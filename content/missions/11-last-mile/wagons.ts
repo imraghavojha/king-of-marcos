@@ -387,7 +387,8 @@ function climb(c: C, car: Car, p: PlayerState) {
   p.position = [...car.position];
   p.motion = newMotion();
   p.netTicks = 0;
-  delete p.deck; delete p.stunt; delete p.hooked;
+  // Also when he was just running along to a door of it: this hand is quicker.
+  delete p.deck; delete p.stunt; delete p.hooked; delete p.boards;
   p.swimming = false;
   seats(c, car);
   cue(c, 'hers/up');

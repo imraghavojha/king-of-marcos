@@ -133,7 +133,8 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
     else if (q.netTicks && dist(q.position, p.position) < 5 && !g.world.covered(x, y + 1, z, q.position[0], q.position[1] + 1, q.position[2])) saves('help', q, false);
   });
   if (friend && (p.vehicle !== null || p.carrying)) return friend;
-  if (p.vehicle !== null) return { use: 'drive', on: null, held: false };
+  // `stays/<vehicle>`, the counterpart of `shut/`: a mission keeps him in the saddle until this tick, and the key does not offer what would be taken back at once.
+  if (p.vehicle !== null) return g.s.counters['stays/' + g.s.vehicles[p.vehicle].id] >= g.s.time ? null : { use: 'drive', on: null, held: false };
   if (p.carrying) return { use: 'drop', on: null, held: false };
   s.people.forEach((h, i) => {
     if (fainted(g, p, h)) may('help', ['person', i], h.position, true, true);

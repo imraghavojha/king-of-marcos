@@ -52,7 +52,7 @@ const always: Beat[] = [
 /** One file of the company for each player, one after the other. The others have eaten with you. */
 function files(c: C) {
   const n = c.counters.files ?? 0, want = Math.min(c.players.length, 4);
-  if (n < want && loud(c) > 2 + n * 10) { c.counters.files = n + 1; c.act({ group: 'company' + n, pose: 'join' }); if (!n) for (let k = want; k < 4; k++) c.act({ group: 'company' + k, pose: 'spectate' }); }
+  if (n < want && loud(c) > 2 + n * 10) { c.counters.files = n + 1; c.act({ group: 'company' + n, pose: 'join' }); }
 }
 /** The table with everybody at it. In the metres of the frame in sign.ts: across, up, towards the street. */
 const TABLE = { on: 'board', at: [-1.5, 1, 4.9] as Vec3, half: [2.7, 1.5, 3.8] as Vec3, pull: 0.65, wider: 0, back: 0 };
@@ -206,7 +206,7 @@ export default {
         { id: 'thanks', gap: 4, when: (c) => !rude(c) && !!c.near('line', 11), actions: [lines.thanks] },
         { id: 'sole', gap: 4, when: (c) => !rude(c) && !!c.near('cobbler', 7), actions: [lines.sole] },
         // They look up. Then they look at each other.
-        { id: 'look', when: (c) => !rude(c) && !!c.near('fire', 16), actions: [cue('camp/shadow'), { group: 'guard', pose: 'spectate' }] },
+        { id: 'look', when: (c) => !rude(c) && !!c.near('fire', 16), actions: [cue('camp/shadow')] },
         { id: 'ropes', gap: 4, when: (c) => !rude(c) && !!c.near('neon', 30), actions: [lines.ropes, cue('roof/heave')] },
         { id: 'hums', gap: 5, when: (c) => !rude(c) && !!c.near('neon', 13), actions: [lines.neon] },
         { id: 'riders', when: (c) => since(c, 'rude') > 6 && riders(c), actions: [] },

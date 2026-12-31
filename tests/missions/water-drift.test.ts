@@ -32,14 +32,14 @@ function start(players = 1) {
   g.tick();
   return g;
 }
-interface How { buttons?: number; yaw?: number; /** The prop everybody looks at. Without it, at what he can reach. */ look?: string; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true }
+interface How { buttons?: number; yaw?: number; /** The prop everybody looks at. Without it, at what he can reach. */ look?: string; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true; /** The throttle, for whoever is at a wheel. */ gas?: number }
 /** Who holds the key and sees nothing happen lets go and presses again: a hook wants to be torn at, and the press that did it is spent. */
-function run(g: Game, seconds: number, { buttons = 0, yaw, look, each, until, mortal }: How = {}) {
+function run(g: Game, seconds: number, { buttons = 0, yaw, look, each, until, mortal, gas = 0 }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30 && !until?.(events); i++) {
     each?.(i / 30);
     const at = look && g.s.props.find((q) => q.id === look)!.position;
-    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(at ? { yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0 } : yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons: p.use && !p.done && i % 10 > 7 ? buttons & ~Button.use : buttons }); }
+    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: gas, ...(at ? { yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0 } : yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons: p.use && !p.done && i % 10 > 7 ? buttons & ~Button.use : buttons }); }
     events.push(...g.tick().events);
   }
   return events;
@@ -193,7 +193,8 @@ test('run the boat into them: one of them loses his rope, and she does not go th
   p.deck = undefined; p.vehicle = b.id; p.stance = 'driving'; b.occupants = [0];
   b.position = [x + 9, b.position[1], z + 2.4]; b.yaw = Math.PI / 2; b.rotation = [0, Math.sin(b.yaw / 2), 0, Math.cos(b.yaw / 2)]; b.speed = 9; b.velocity = [-9, 0, 0];
   let least = 99;
-  const events = run(g, 4, { each: () => { const m = middle(g); least = Math.min(least, Math.hypot(b.position[0] - m[0], b.position[2] - m[2])); } });
+  // At the wheel, with the throttle held. She used to coast into them, and a man of the column who waded across her bow took so much way off her that it was no blow any more.
+  const events = run(g, 4, { gas: 1, each: () => { const m = middle(g); least = Math.min(least, Math.hypot(b.position[0] - m[0], b.position[2] - m[2])); } });
   assert.ok(starts(events, 'drift/rams/') === 1 && ropes(ctx(g)) === 1, `${starts(events, 'drift/rams/')}, ${ropes(ctx(g))}`);
   assert.ok(least > 2, `${least} m`);
 });

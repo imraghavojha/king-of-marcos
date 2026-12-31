@@ -121,8 +121,9 @@ const horseOf = (c: C, k: number) => c.vehicle('ride' + k);
 function mount(c: C, i: number) {
   const g = host(c), p = g.s.players[i];
   if (p.health <= 0 || (p.vehicle !== null && g.s.vehicles[p.vehicle].tag?.startsWith('ride'))) return;
-  // The room keeps each player's slot when somebody ahead leaves. The roster shifts.
-  let v = horseOf(c, p.id);
+  // Back into the saddle he had. He got off one horse and sat on another in the same tick, four metres away.
+  // Whoever had none: the room keeps each player's slot when somebody ahead leaves. The roster shifts.
+  let v = horseOf(c, c.counters['ride/on/' + p.id] ?? p.id);
   if (!v || v.occupants.length) {
     for (let k = 0; k < HORSES; k++) {
       v = horseOf(c, k);
@@ -194,7 +195,13 @@ export function ride(c: C) {
     for (const { tag } of TIES) { const v = c.vehicle(tag); if (v) c.counters['shut/' + v.id] = c.tick + 2; }
   }
   // Whoever has got on stays on: a second press of the same key put them off again, and they stood beside the horse until the others left.
-  if (c.big === 'saddles') for (const p of c.players) if (p.vehicle !== null && s.vehicles[p.vehicle].tag?.startsWith('ride')) c.counters['ride/up/' + p.id] = 1;
+  if (c.big === 'saddles' || c.big === 'go' || riding(c)) for (const p of c.players) {
+    const v = p.vehicle === null ? undefined : s.vehicles[p.vehicle], k = v?.tag?.startsWith('ride') ? +v.tag.slice(4) : -1;
+    if (!v || !(k >= 0)) continue;
+    c.counters['ride/on/' + p.id] = k;
+    c.counters['stays/' + v.id] = c.tick + 2;
+    if (c.big === 'saddles') c.counters['ride/up/' + p.id] = 1;
+  }
   if (c.big === 'go' || riding(c)) c.players.forEach((_, i) => mount(c, i));
   else if (c.big === 'saddles') c.players.forEach((p, i) => { if (c.counters['ride/up/' + p.id]) mount(c, i); });
   if (!riding(c)) return;

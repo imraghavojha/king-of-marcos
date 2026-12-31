@@ -26,7 +26,8 @@ import { arena } from './arena.ts';
 import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
-import { pens } from './pens.ts';
+import { city } from '../world/buildings/api.ts';
+import { pens, planks } from './pens.ts';
 import * as small from './small.ts';
 import { dayShaft, foamFront, foamRing, poolWake, roofMap, sprite, wetWalls } from './sprites.ts';
 import { bore, crest, gush, gushes, sparse } from './flood.ts';
@@ -426,6 +427,7 @@ export function create(): ClientModule & { film(id: string): void } {
       part('shock events', () => shock.events(events));
       part('heaving events', () => heaving.events(events, ctx));
       part('siege events', () => siege.events(events, ctx));
+      if (ctx.level?.mission.id === '15-open-gym') part('timber on the field', () => planks(events, ctx.level!.mission.structures ?? [], (specs, seed, push) => city.rubble(specs, seed, [...push])));
       for (const e of events) {
         if (e.type === 'brought' && e.player === ctx.local?.state.id) brought = true;
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
