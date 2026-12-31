@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 05:45. Written by the lead, kept current, never a diary. Orders of the owner in force: [31 December](owner/2026-12-31.md), and before it "a complete gameplay fundamentals overhaul across all 16 missions … no creative mission redesign until the game is fundamentally dependable first".
+31 December 2026, 06:15. Written by the lead, kept current, never a diary. Orders of the owner in force: [31 December](owner/2026-12-31.md), and before it "a complete gameplay fundamentals overhaul across all 16 missions … no creative mission redesign until the game is fundamentally dependable first".
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The installed game of the owner is `213364adc`, broken in its fundamentals; it is our known-bad build.
 
@@ -9,7 +9,7 @@
 ## Who does what
 | Part | Branch | State |
 |---|---|---|
-| Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, one step height, falling pieces, boat view: in; [audit](audit/physics-driving.md). Now each vehicle on film: bus, pickup, horse, boat done; golf cart, suburban, sedan open. Dirt bike (11) open |
+| Physics, driving, getting in and out; merging | the integrated branch, lead | cars with tyres, one step height, falling pieces, boat view: in; [audit](audit/physics-driving.md). Each vehicle on film: pickup, bus, horse, boat, golf cart, dirt bike done; suburban, sedan open. Falling pieces kill soldiers under them, nobody is beamed in sight (`d91cb9c28`): to be counted in whole games (`heave/crushed`, `sim/buried`, `sim/wedged`) |
 | Movement, animation, clothes and weapons on bodies | `t3/fundamentals-movement-and-animation` | merged `f19b6176c`: quiet feet, soldiers on floors and seats, guns from the saddle. Seen in play only on the horse of 15. Next: blows and throws nobody can read, the pool of 1, feet in floors |
 | Camera, aiming, selection | `t3/fundamentals-camera-aiming-weapon-choice` | merged to `0ca58d06d`; [audit](audit/camera-aiming.md). Red camera tests; no new special cases before experiment C |
 | Interactions, menus, screen | `t3/fundamentals-interactions-menus-screen` | merged to `96b4b0ea5`, playing missions 5 to 16 |
@@ -18,11 +18,11 @@
 | Drawn-clip meter `tools/clip` | `t3/a-clip-meter-that-measures-what-is-drawn` | done, merged `b63f39748`; [what it finds and misses](audit/clip-meter.md) |
 | Missions 1 5 9 13 | `t3/missions-1-5-9-13-…` | merged to `c54ede597`; second round: every act played with keys, films looked at |
 | Missions 4 8 12 16 | `t3/missions-4-8-12-16-…` | merged to `f938ad003`; [audit](audit/soldiers-and-bosses.md); second round as above |
-| Missions 2 6 10 14 | `t3/missions-2-6-10-14-…` | merged to `371fab071`, at work. Open: mantlets out of nothing (14), a jump of 3.3 m on the breaking bridge (2 `out`) and of 1.2 m (6 `board`) |
+| Missions 2 6 10 14; and how soldiers and frightened people find their way (`land`, `errands`, `entrance`, `recovery`), for all 16 | `t3/missions-2-6-10-14-…` | merged to `371fab071`, at work: mantlets that are built (14), the slab of 2, a frightened one who runs between two exits for ever (10) |
 | Missions 3 7 11 15 | the same | at work, nothing merged yet |
 | Playing with friends | `t3/fundamentals-playing-with-friends` | merged to `31c74cf70`; a tool for two and more real clients, then what each screen shows |
 | Reuse before our own: three experiments, by people who did not write ours | `t3/reuse-a-…`, `-b-…`, `-c-…` | since 05:35: A walking and vehicles, B animation, C camera and interactions; [rule and results](REUSE.md). Until they report, no new substantial system in these five; repairs go on |
-| Were tests made easier? 161 older test files were changed | `t3/were-tests-made-easier-…` | began 05:50, by somebody who wrote none of them; result in `docs/audit/tests-changed.md` |
+| Were tests made easier? 161 older test files were changed | `t3/were-tests-made-easier-…` | since 05:50, by somebody who wrote none of them; result in `docs/audit/tests-changed.md` |
 | Blind players Anna and Boris | none, in a folder outside the repository | playing the unmarked known-bad build |
 
 ## Established
@@ -44,7 +44,7 @@
 Whole games by anybody who does not know the way. Real-time feel. Two or more real clients. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, two jobs of at most two workers (`/tmp/king-of-marcos-cpu.jobs`), and two lanes for checks under 60 s (`KOM_QUICK=1`): since 05:55, when 25 short checks stood in one line. Pictures: two pages work at a time (`/tmp/king-of-marcos-gpu.jobs`), eight may be open (`/tmp/king-of-marcos-pages.jobs`, raised from six at 05:47 with 23 GB in browsers and no pressure): twelve of them brought the Mac to its memory limit at 05:17 and everything stood still. Nobody keeps more than one. Measured with that: load 20 to 23 on ten cores, swap steady at 2.3 GB, 34 GB of disk. The processor is full: no more agents that compute. Only the lead changes the numbers.
+Tests: `tools/heavy.sh`, two jobs of at most two workers (`/tmp/king-of-marcos-cpu.jobs`), and two lanes for checks under 60 s (`KOM_QUICK=1`): since 05:55, when 25 short checks stood in one line. Waiting there cost four cores until `72a5e1c2b`; whoever has an older `tools/heavy.sh` takes the new one. Pictures: two pages work at a time (`/tmp/king-of-marcos-gpu.jobs`), eight may be open (`/tmp/king-of-marcos-pages.jobs`, raised from six at 05:47 with 23 GB in browsers and no pressure): twelve of them brought the Mac to its memory limit at 05:17 and everything stood still. Nobody keeps more than one. Measured with that: load 20 to 23 on ten cores, swap steady at 2.3 GB, 34 GB of disk. The processor is full: no more agents that compute. Only the lead changes the numbers.
 
 ## Next
 1. Judge the blind round: found, met but missed, never met, false alarms. Then fresh players for missions 6, 9, 10, 13, 14, 15, 16.
