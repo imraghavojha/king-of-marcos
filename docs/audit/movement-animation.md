@@ -1,0 +1,90 @@
+# Movement and animation: what was seen, what was repaired, what is open
+
+Owner: the movement and animation team. Started 30 December 2026. The team does not approve its own work: "repaired" means that a test or a measurement
+of the drawn result says so, with the command beside it. "Seen" means somebody looked at the moving picture of the game itself.
+
+Orders: `docs/owner/2026-12-31.md`. What a man's body may do: `docs/FUNDAMENTALS.md`, `docs/LOCOMOTION.md`, `src/sim/BODY.md`.
+
+## 1. Faults of the player
+
+| Where, when | What | Cause | State |
+|---|---|---|---|
+| 01, after the opening film | Shoulders swell to balls under the shirt while the arms hang | The sleeve bones kept the arms of the film's last pose | Repaired: the shoulder follows the drawn arm |
+| all | The key answers late: 0.4 s and more to a jog, longer to stand | Low push in `gait.ts` | Repaired: jog in 0.30 s, stands in 0.23 s, turned back at zero after 0.3 s. **Exception:** out of a sprint he stands after 0.40 s, on purpose: 6 m/s has weight |
+| all | Joints jump when one move follows another | Two poses were swapped, not led over | Repaired, see 3 for the numbers |
+| all | A shoe slides when he stops, and when the hands or a new step take it over | The hips lagged behind what the legs asked for; the shoe was planted flat although it was drawn on its toe | In work: `mover/stairs.ts`, `mover/contact.ts` |
+| 01, wall beside the window | Pressed sideways into the wall he bends far over | not looked into yet | open |
+| all | After a climb at full speed both shoes stay 45 cm behind him and he leans hard | The steps of the climb's end belong to nobody | open |
+| 01, first room | The wall fills the right half of the picture | camera | for the owner of the camera |
+
+## 2. Faults of the soldiers
+
+| Where | What | Cause | State |
+|---|---|---|---|
+| all; clip meter: 128 s of 857 s | The fallen lie with a thigh in the ground | The poses of the pack themselves: `death_side` 35 cm, `death_spin` 25 cm, `death_knees` 14 cm under the floor they were made for; squats 15 to 18 cm; everybody on his knees his toes 5 cm | Repaired for all clips at once: `army/firm.ts`. Test `firm.test.ts` fails on the clips as delivered |
+| all with seats; clip meter: 129 s | Who sits has his feet in the floor | One height for every seat and fixed angles: ankles 8 cm too low on each. And the foot planter pulled the feet of a seated man to where a standing man has them | Repaired: `army/seated.ts` asks for the height of the seat and of the floor before it. Test `seated.test.ts` |
+| 03 (151 times), 15 (240 times) | He turns 1.6 to 3.1 radians in one step | The game sets which way he looks; the picture took it over at once | Repaired in the picture: 12 radians a second at most. Test `turns.test.ts` |
+| all, falls under 1.2 m | He runs on in the air | The picture did not know that he falls | Repaired: he braces himself, his knees give as far as he came down fast. Test `air.test.ts`, also that no stair, kerb or slope counts as a fall |
+| 08, 10: 57 s | Living soldiers stand in benches | The benches are no solids: theatre house (furniture c25905) and hall (c38384) | for the owners of physics and of missions 08 and 06 |
+| 81 s | A weapon in the neighbour | `army/clear.ts` clears the point, not the shaft and not the butt | open |
+| 44 s | A weapon in the ground | `giveWay` stopped the point on level ground and knew neither the butt nor a slope | Written, not measured yet: the pole slides up through his hands, both ends know the slope |
+
+People of the stage: measured with the same rule on 31 December. Their clips are at most 4 cm in the floor (toes of `hauled`, `yield`), so nothing was changed.
+My guess that they would need the same repair as the soldiers was wrong.
+
+## 3. How it is measured
+
+- The drawn joints and shoes of the player over twelve moves at 60 pictures a second: greatest jump of a joint between two pictures beyond its own way, and
+  greatest speed of a shoe that is down.
+- `src/client/characters/mover/mover.test.ts`: the shoe that stands stays (limit 5 mm in all), stairs, kerbs, handover.
+- `tools/clip` (team of the clip meter): what is drawn inside what, in seconds.
+- Not a measure of feel: for that only moving pictures in real time count (section 5).
+
+Red before this branch and still red, checked on the lead's own state on 31 December with the same command and the same numbers: `motion/seen.test.ts` 2
+(sprinting the pack) and 3 (pushed along a wall he runs upright), `motion/slow.test.ts` 1 (course at 30 pictures).
+
+## 4. Compared with others
+
+Read at the source, licence file first. Nothing of it has been copied so far; ideas are named where they were used.
+
+| Project | Licence (file read) | What was read | What follows |
+|---|---|---|---|
+| bevy-tnua | MIT (`LICENSE-MIT`) or Apache-2.0 | `src/builtins/walk.rs`: acceleration 60, in the air 20, `coyote_time` 0.15 s, up to twice the push against the way he goes; `src/builtins/jump.rs`: `input_buffer_time` 0.2 s | Ours pushed too weakly and now pushes harder against the way he goes. Our jump key is remembered for 4 ticks (0.13 s), the edge for 3 (0.10 s): both shorter than there, to be tried in play |
+| ecctrl | MIT (`LICENSE`) | `src/character/Ecctrl.tsx`: full speed asked for within `accDeltaTime` 0.2 s and standing within `decDeltaTime` 0.2 s, gravity times 3 while he falls, `slopeMaxAngle` 72 degrees, spring 80 / damper 6 under a floating capsule | Its 0.2 s are the mark for a jog; ours are 0.30 and 0.23 s |
+| Jolt Physics | MIT (`LICENSE`) | `Jolt/Physics/Character/CharacterVirtual.cpp`, `ExtendedUpdate`, `StickToFloor`, `WalkStairs`: down to 0.5 m he stays on the floor when he was on it and does not rise; a stair is tried against the face that stops him and not along his way, so it also works at a slant; at least 2 cm forward | For the owner of physics: compare with `Walker` on stairs taken at a slant |
+| orangeduck Motion-Matching | MIT (`LICENSE`) | `controller.cpp`, `contact_update`: a foot is locked where it is **drawn**, not where the recording has it, the height of the floor is taken over at once and the rest decays with a half-life of 0.1 s; let go at 0.2 m | The same thought as our handover: where the shoe is drawn it stays. We also keep how far the heel is up and the toe out, which it does not know |
+| JLPM22 MotionMatching | MIT | `Runtime/Core/MotionMatchingController.cs`, `UpdateFootLock`: the same rule with the same numbers, a search every 10/60 s | nothing new |
+| Godot TPS demo | assets CC-BY 3.0: not usable here | licence only | nothing |
+
+The Last of Us, Left 4 Dead, Kingmakers: no comparison picture by picture has been made yet. Nothing here claims to equal them.
+
+## 5. The sixteen missions
+
+Two minutes of play in each at least. "not checked" stays until somebody has looked.
+
+| Mission | Place, what was done | Seen to work | Seen to fail | Not checked |
+|---|---|---|---|---|
+| 01-quiet-hours | | | | all |
+| 02-toll-road | | | | all |
+| 03-dine-in | | | | all |
+| 04-new-year | | | | all |
+| 05-still-water | | | | all |
+| 06-home-court | | | | all |
+| 07-high-water | | | | all |
+| 08-command-performance | | | | all |
+| 09-top-down | | | | all |
+| 10-epiphany | | | | all |
+| 11-last-mile | | | | all |
+| 12-quiet-floor | | | | all |
+| 13-bus-loop | | | | all |
+| 14-office-hours | | | | all |
+| 15-open-gym | | | | all |
+| 16-first-day | | | | all |
+
+## 31 December, merged state 139286778: aiming from a saddle or a seat
+
+- **Broken:** whoever steered a horse or a cart shot with two raised, empty hands (mission 15, `ride`, tick 353, nine rounds then eight). `players/index.ts` hid the gun of everybody at the reins, while the host let him shoot. Passengers had theirs only up to 40 degrees aside: the joint limits hold the chest at 44 degrees from the hips because on foot the feet turn the rest, and in a seat nothing did. The gun went on round them, up to a metre from their hands. The barrel pointed past the cross at everything near.
+- **Changed:** one rule for every seat, `players/saddle.ts`. Hips turn up to 34 (saddle) or 24 degrees (bench), the chest up to 61 more, a rifle changes the shoulder behind him, a pistol goes to the hand of the side he shoots to and the other one stays on the reins or the wheel. Loading and changing use both hands and the vehicle is not turned for it. The gun gives way to the hands, never the other way round. The gun of whoever plays points from where he holds it to what lies under the cross.
+- **Measured:** hand to grip 0 cm, hand under the barrel at most 3.5 cm, all the way round with four weapons in four seats (`players/saddle.test.ts`: 17 of 18 fail on the old state, 18 pass). In the running game the barrel is 0.1 to 0.2 degrees off the cross at 1 m from a wall and at 49 m, 6.5 before the last change.
+- **Seen** (`tools/play`, mission 15, films of every step): standing to the wall, to the side, behind him, at a gallop, after a blow, loading; the horse keeps its way.
+- **Not seen yet:** golf cart and cars in the running game, a friend's rider over the net, all weapons.

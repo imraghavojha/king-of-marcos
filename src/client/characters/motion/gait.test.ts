@@ -12,18 +12,21 @@ const flat: MovementWorld = { groundHeight: () => 0 }, speed = (p: PlayerState) 
 const go = (p: PlayerState, steps: number, moveY: number, buttons = 0, world = flat) => { for (let i = 0; i < steps; i++) p = stepMovement(p, { seq: i, moveX: 0, moveY, yaw: 0, pitch: 0, buttons, weaponSlot: 0 }, world); return p; };
 const withGait = (name: string, run: () => void) => test(name, () => { const was = gait.on; gait.on = true; try { run(); } finally { gait.on = was; } });
 
+// The player's times. Until December 2026 a jog took 0.43 s to build up and 0.59 m to run out, a sprint 1.2 s and 2.2 m: true to a man, but the keys felt
+// like a boat, and in every shooter this one is measured against the figure stands when the key is let go. Asked for now: an answer within 0.1 s, a jog in
+// 0.3 s, standing within 0.25 s. A sprint may take 0.4 s to stand: two steps, or the shoes glide. Soldiers and horses keep the old weight (stride.test.ts).
 withGait('speed builds up and runs out', () => {
   assert.ok(speed(go(man(), 3, 1)) > 0.3, 'something happens within a tenth of a second');
-  assert.ok(speed(go(man(), 6, 1)) < PACE.jog * 0.7); assert.ok(speed(go(man(), 24, 1)) > PACE.jog * 0.97);
-  assert.ok(speed(go(man(), 20, 1, Button.sprint)) < PACE.sprint * 0.9); assert.ok(speed(go(man(), 50, 1, Button.sprint)) > PACE.sprint * 0.97);
-  const stop = go(go(man(), 60, 1, Button.sprint), 9, 0); assert.ok(speed(stop) > 1, 'nobody stops from a sprint in 0.3 s'); assert.ok(speed(go(stop, 24, 0)) < 0.05);
+  assert.ok(speed(go(man(), 3, 1)) < PACE.jog * 0.4, 'but not at once'); assert.ok(speed(go(man(), 9, 1)) > PACE.jog * 0.97);
+  assert.ok(speed(go(man(), 9, 1, Button.sprint)) < PACE.sprint * 0.7); assert.ok(speed(go(man(), 19, 1, Button.sprint)) > PACE.sprint * 0.97);
+  const stop = go(go(man(), 60, 1, Button.sprint), 6, 0); assert.ok(speed(stop) > 2, 'nobody stops from a sprint in 0.2 s'); assert.ok(speed(go(stop, 7, 0)) < 0.05);
   const run = go(man(), 60, 1, Button.sprint), steps = (keys: number) => { let p = run, n = 0; while (speed(p) > 0.05 && n < 60) { p = go(p, 1, 0, keys); n++; } return n; };
-  assert.ok(steps(0) >= 24 && steps(0) <= 29, `a free stop takes ${steps(0)} steps of 1/30 s`); assert.ok(steps(Button.aim) <= 20, 'who aims stands sooner');
-  let p = go(man(), 60, 1), n = 0; while (speed(p) > 0.15 && n < 60) { p = go(p, 1, 0); n++; } assert.ok(n >= 11 && n <= 13, `from a jog ${n} steps`);
+  assert.ok(steps(0) >= 11 && steps(0) <= 13, `a free stop takes ${steps(0)} steps of 1/30 s`); assert.ok(steps(Button.aim) <= 10, 'who aims stands sooner');
+  let p = go(man(), 60, 1), n = 0; while (speed(p) > 0.15 && n < 60) { p = go(p, 1, 0); n++; } assert.ok(n >= 6 && n <= 8, `from a jog ${n} steps`);
 });
 withGait('a walk takes its time, and turning back there is a moment without a push', () => {
-  const calm = { ...man(), stroll: true }; assert.ok(speed(go(calm, 9, 1)) < PACE.walk * 0.85); assert.ok(speed(go(calm, 19, 1)) > PACE.walk * 0.95);
-  let p = go(man(), 60, 1, Button.sprint), slow = 0; for (let i = 0; i < 45; i++) { p = go(p, 1, -1, Button.sprint); if (speed(p) < 0.9) slow++; } assert.ok(slow >= 6 && slow <= 14, `hardly moves for ${slow} steps`);
+  const calm = { ...man(), stroll: true }; assert.ok(speed(go(calm, 3, 1)) < PACE.walk * 0.5); assert.ok(speed(go(calm, 9, 1)) > PACE.walk * 0.95);
+  let p = go(man(), 60, 1, Button.sprint), slow = 0; for (let i = 0; i < 45; i++) { p = go(p, 1, -1, Button.sprint); if (speed(p) < 0.9) slow++; } assert.ok(slow >= 4 && slow <= 7, `hardly moves for ${slow} steps`);
 });
 withGait('stairs and slopes cost speed, down more than up', () => {
   const on = (rise: number, buttons = 0) => speed(go(man(), 70, 1, buttons, { groundHeight: (_x, z) => -z * rise }));
@@ -69,7 +72,9 @@ withGait('who comes gliding and then leans straight on a wall stays there', () =
   }
 });
 withGait('in a crowd he pushes with all he has from the first step', () => {
-  const p = { ...man(), crush: 0 }, q = { ...man(), crush: 0x5555 }; assert.ok(speed(go(p, 4, 1, Button.sprint)) < 0.8); assert.ok(speed(go(q, 4, 1, Button.sprint)) > 1);
+  const p = { ...man(), crush: 0 }, q = { ...man(), crush: 0x5555 }; const alone = speed(go(p, 2, 1, Button.sprint)), pressed = speed(go(q, 2, 1, Button.sprint));
+  // Without the lean of a free start, but with two thirds of the grip: a crowd that flees has to carry off whoever runs against it (herd.test.ts).
+  assert.ok(alone < 0.6 && pressed > 0.52, `${alone} ${pressed}`);
 });
 
 withGait('one speed ladder, a jog under a low roof and a planted reversal', () => {
@@ -84,7 +89,7 @@ withGait('one speed ladder, a jog under a low roof and a planted reversal', () =
   assert.ok(Math.abs(speed(p) - 5.2) < 0.12);
   let elapsed = 0;
   while (p.velocity[2] < 0 && elapsed < 30) { p = go(p, 1, -1, shift); elapsed++; }
-  assert.ok(elapsed >= 11 && elapsed <= 15, String(elapsed));
+  assert.ok(elapsed >= 8 && elapsed <= 10, String(elapsed));
 });
 
 withGait('an overlap from a moving obstacle resolves at most four cm per tick', () => {

@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { B, BONES, FRAME, STORED, type Clip, type Grip, type Motion } from './data.ts';
-import { clamp, qblend, qinvmul, qmul, qturn, rotate, type Flat } from './maths.ts';
+import { clamp, qaxis, qblend, qinvmul, qmul, qturn, rotate, type Flat } from './maths.ts';
 
 /** three.js reads bone matrices from here. We write them ourselves, so there are no Bone objects to walk. */
 export class DirectSkeleton extends THREE.Skeleton {
@@ -125,8 +125,24 @@ export class Rig {
     qturn(t0, 0, this.bone[(name === 'arm' ? 'fore' : 'calf') + S], n0, fx, fy, fz, hx * side, hy * side, hz * side); this.joint(pose, lower); this.place(pose, lower, t0, 0); this.joint(pose, lower); this.joint(pose, end);
   }
 
+  /** The sleeves: the turn of the wrist is shared with the forearm, and the top of the upper arm swings with it but does not twist. Both follow from the arm
+   *  as it is drawn. Whoever poses an arm need not think of them: left to each of them, the sleeve of a man whose arm hangs stayed where another had raised it,
+   *  and his shoulders stood out like balls. */
+  sleeves(pose: Pose) {
+    const { local, q } = pose;
+    for (const S of ['L', 'R'] as const) {
+      const upper = B[`upperarm${S}`], fore = B[`forearm${S}`], u = this.bone[`upper${S}`], f = this.bone[`fore${S}`], o = upper * 4;
+      qinvmul(t0, 0, q, fore * 4, q, B[`hand${S}`] * 4);
+      const sign = t0[3] < 0 ? -1 : 1, turn = 2 * Math.atan2((t0[0] * f[0] + t0[1] * f[1] + t0[2] * f[2]) * sign, t0[3] * sign);
+      qaxis(local, B[`twist${S}`] * 4, f[0], f[1], f[2], clamp(turn * 0.75, -1.6, 1.6)); this.joint(pose, B[`twist${S}`]);
+      qaxis(t1, 0, u[0], u[1], u[2], -2 * Math.atan2(local[o] * u[0] + local[o + 1] * u[1] + local[o + 2] * u[2], local[o + 3]));
+      qmul(local, B[`rootarm${S}`] * 4, local, o, t1, 0); this.joint(pose, B[`rootarm${S}`]);
+    }
+  }
+
   /** Bone matrices for the shader. Rest rotations are identity, so each is a rotation about the joint's rest position. */
   write(pose: Pose, out: Flat) {
+    this.sleeves(pose);
     const { q, p } = pose, r = this.rest;
     for (let i = 0; i < BONES; i++) {
       const o = i * 16, x = q[i * 4], y = q[i * 4 + 1], z = q[i * 4 + 2], w = q[i * 4 + 3], a = i * 3;

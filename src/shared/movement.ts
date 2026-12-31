@@ -962,7 +962,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
         askZ = dz * on;
         if (reeling(staggers)) reel(v, dx * on, dz * on, staggers!);
         else if (staggers) stagger(v, dx * on, dz * on);
-        else drive(v, dx * on, dz * on, 1 - 0.91 * slip, dt, faces || crouch || !!p.crush);
+        // Between other people's feet there is no room to dig in: a crowd carries off whoever runs against it.
+        else drive(v, dx * on, dz * on, (1 - 0.91 * slip) * (p.crush ? 0.66 : 1), dt, faces || crouch || !!p.crush);
         // On a floor that tips his shoes hold against the pull, and the further he slides the more, but the less the steeper it is.
         if (slip) {
           const steep = Math.sqrt(downX * downX + downZ * downZ), a = downX / steep, b = downZ / steep, back = (v[0] - dx * on) * a + (v[2] - dz * on) * b;

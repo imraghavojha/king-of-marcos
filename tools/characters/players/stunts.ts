@@ -168,8 +168,14 @@ export function posed(folder: string, who: string, pose: string, mask?: Mask, ha
   // shape-fist and so on: one of the hands from hands.ts, on an arm that hangs.
   if (pose.startsWith('shape-')) for (const S of ['L', 'R'] as const) FINGERS[S].forEach((b, i) => { a.pose.local.set(shapes(rig)[S][pose.slice(6) as HandShape].subarray(i * 4, i * 4 + 4), b * 4); rig.joint(a.pose, b); });
   if (mask) for (const e of [B.eyeL, B.eyeR]) { qeuler(a.pose.local, e * 4, mask.eyes[0], mask.eyes[1], 0); rig.joint(a.pose, e); }
+  const out = dressed(folder, who, rig, a, s, mask); ready.set(key, out); return out;
+}
+const read = new Map<string, { j: any; blob: ArrayBuffer }>();
+/** Every point of him in the world, in the pose the animator has just made. */
+export function dressed(folder: string, who: string, rig: Rig, a: Animator, s: Shown, mask?: Mask): Ready {
   const m = new Float32Array(BONES * 16), cy = Math.cos(a.yaw), sy = Math.sin(a.yaw); rig.write(a.pose, m);
-  const j = JSON.parse(readFileSync(`${folder}/${who}.json`, 'utf8')), raw = gunzipSync(readFileSync(`${folder}/${who}.bin.gz`)), blob = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer, bends = [a.folds[0], a.folds[1], a.folds[2], a.folds[3], 1], kinds: Ready['kinds'] = [];
+  let file = read.get(who); if (!file) { const raw = gunzipSync(readFileSync(`${folder}/${who}.bin.gz`)); read.set(who, file = { j: JSON.parse(readFileSync(`${folder}/${who}.json`, 'utf8')), blob: raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer }); }
+  const { j, blob } = file, bends = [a.folds[0], a.folds[1], a.folds[2], a.folds[3], 1], kinds: Ready['kinds'] = [];
   for (const k of j.kinds) {
     if (k.name === 'glass' || (k.name === 'brow' && !mask)) continue;
     const n = k.vertices, P = new Float32Array(blob, k.position, n * 3), N = new Int8Array(blob, k.normal, n * 4), W = new Uint8Array(blob, k.skinWeight, n * 4), J_ = new Uint8Array(blob, k.skinIndex, n * 4), v = new Float32Array(n * 3), w = new Float32Array(n * 3), folds = (k.name === 'cloth' || (mask && k.name !== 'limb')) && k.morphs, much = k.name === 'cloth' ? bends : Array.from(mask?.face ?? []), morph = folds ? new Int16Array(blob, k.morph, n * k.morphs * 3) : null, slope = folds && k.slope >= 0 ? new Int8Array(blob, k.slope, n * k.morphs * 3) : null, d = j.morphRange / 32767, e = j.slopeRange / 127;
@@ -177,14 +183,14 @@ export function posed(folder: string, who: string, pose: string, mask?: Mask, ha
       const o = i * 3; let x = P[o], y = P[o + 1], z = P[o + 2], nx = N[i * 4] / 127, ny = N[i * 4 + 1] / 127, nz = N[i * 4 + 2] / 127;
       if (morph) for (let t = 0; t < Math.min(k.morphs, much.length); t++) { const b = much[t]; if (!b) continue; const q = (t * n + i) * 3; x += morph[q] * d * b; y += morph[q + 1] * d * b; z += morph[q + 2] * d * b; if (slope) { nx += slope[q] * e * b; ny += slope[q + 1] * e * b; nz += slope[q + 2] * e * b; } }
       let X = 0, Y = 0, Z = 0, U = 0, V = 0, R = 0; for (let t = 0; t < 4; t++) { const g = W[i * 4 + t] / 255; if (!g) continue; const b = J_[i * 4 + t] * 16; X += g * (m[b] * x + m[b + 4] * y + m[b + 8] * z + m[b + 12]); Y += g * (m[b + 1] * x + m[b + 5] * y + m[b + 9] * z + m[b + 13]); Z += g * (m[b + 2] * x + m[b + 6] * y + m[b + 10] * z + m[b + 14]); U += g * (m[b] * nx + m[b + 4] * ny + m[b + 8] * nz); V += g * (m[b + 1] * nx + m[b + 5] * ny + m[b + 9] * nz); R += g * (m[b + 2] * nx + m[b + 6] * ny + m[b + 10] * nz); }
-      const l = Math.hypot(U, V, R) || 1; v[o] = s.position[0] + X * cy + Z * sy; v[o + 1] = Y; v[o + 2] = s.position[2] - X * sy + Z * cy; w[o] = (U * cy + R * sy) / l; w[o + 1] = V / l; w[o + 2] = (-U * sy + R * cy) / l;
+      const l = Math.hypot(U, V, R) || 1; v[o] = s.position[0] + X * cy + Z * sy; v[o + 1] = s.position[1] + Y; v[o + 2] = s.position[2] - X * sy + Z * cy; w[o] = (U * cy + R * sy) / l; w[o + 1] = V / l; w[o + 2] = (-U * sy + R * cy) / l;
     }
     const c = new Uint8Array(blob, k.color, n * 4).slice();
     // The iris is painted by the game's shader. Here it is a dark disc, so that one sees where he looks.
     if (mask && k.name === 'skin') { const L = new Uint8Array(blob, k.extra, n * 4); for (let i = 0; i < n; i++) if (L[i * 4] === 14) { const e = (P[i * 3] < 0 ? B.eyeL : B.eyeR) * 3, x = P[i * 3] - rig.rest[e], y = P[i * 3 + 1] - rig.rest[e + 1], z = P[i * 3 + 2] - rig.rest[e + 2], off = Math.atan2(Math.hypot(x, y), -z), shade = off < 0.20 ? 8 : off < 0.46 ? 62 : 215; if (Math.hypot(x, y, z) < 0.016) c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = shade; } }
     kinds.push({ name: k.name, v, w, c, uv: new Float32Array(blob, k.uv, n * 2), x: new Uint8Array(blob, k.extra, n * 4), levels: k.levels.map((g: [number, number][]) => g.map(([at, count]) => new Uint32Array(blob, at, count))) });
   }
-  const out = { pose: a.pose, rig, s, bends, groups: j.groups as string[], kinds }; ready.set(key, out); return out;
+  return { pose: a.pose, rig, s, bends, groups: j.groups as string[], kinds };
 }
 /** One picture of a dressed body in a pose of play, seen from `view` (yaw, up, metres): shape, baked shade and folds, without the weaves of the real shader. `level`: which level of detail. */
 export function still(o: { folder: string; who: string; pose: string; view: string; size: number; level?: number; middle?: number; /** Looks at this joint instead. */ joint?: number; mask?: Mask; hand?: Reach; /** Paints red where one looks at the inside of cloth. */ inside?: boolean; /** Only these garments. */ only?: string[] }) {
