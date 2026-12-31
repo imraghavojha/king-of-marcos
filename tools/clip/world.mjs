@@ -11,6 +11,11 @@ const words = (name) => name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[^A-Za
 /** `arba/home bed 1` is a whole bedroom in one piece, wardrobe and all. */
 export const soft = (name) => !name.startsWith('arba ') && SOFT.test(words(name)), air = (name) => AIR.test(words(name)) && !/\b(key|swim) ring\b/.test(words(name));
 
+/** Chunks thrown by src/client/combat/debris.ts: counted apart, a fresh pile lies in itself and on everybody. */
+export const rubble = (name) => /^nameless extrude 1\.00 x \d\.\d+ x 1\.00 m$/.test(name);
+/** Reeds and grass without a name: hundreds of blades over a whole field in one mesh, so its triangles are the size of a hand. Kerbs in one mesh have ten times that. */
+function blades(s) { if (s.blades !== undefined) return s.blades; s.blades = false; if (!/^nameless shape/.test(s.name) || s.size < 30) return false; const p = s.position, ix = s.index; let area = 0; for (let i = 0; i + 2 < ix.length; i += 3) { const [a, b, c] = [ix[i] * 3, ix[i + 1] * 3, ix[i + 2] * 3], u = [0, 1, 2].map((k) => p[b + k] - p[a + k]), v = [0, 1, 2].map((k) => p[c + k] - p[a + k]); area += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; } return (s.blades = area / (ix.length / 3) < 0.03); }
+
 const box = new Box3(), inverse = new Matrix4();
 export class World {
   constructor() { this.shapes = new Map(); this.rigs = new Map(); this.items = new Map(); this.town = new Map(); this.levels = new Map(); this.frame = null; this.n = -1; }
@@ -66,7 +71,7 @@ export class World {
   }
 }
 function grow(shape) { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(shape.position, 3)); g.setIndex(new BufferAttribute(shape.index, 1)); return new MeshBVH(g, { maxLeafTris: 6 }); }
-function item(key, name, shape, matrix, more, n = 0) { const it = { key, name, shape, matrix, inverse: null, box: new Box3(), was: null, moved: 0, last: -1, since: n, ...more }; it.prop = /(^| )(Phones|Bags|Suitcases|Scripts|Bread)$/.test(name); it.soft = it.prop || soft(name); it.air = air(name); return place(it); }
+function item(key, name, shape, matrix, more, n = 0) { const it = { key, name, shape, matrix, inverse: null, box: new Box3(), was: null, moved: 0, last: -1, since: n, ...more }; it.prop = /(^| )(Phones|Bags|Suitcases|Scripts|Bread)$/.test(name); it.soft = it.prop || soft(name); it.air = air(name) || blades(shape); it.rubble = rubble(name); return place(it); }
 function place(it) { it.inverse = null; it.box.copy(it.shape.box).applyMatrix4(it.matrix); return it; }
 export const apply = (e, p) => [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]];
 function slab(b, a, d, most) { let lo = 0, hi = most; const min = [b.min.x, b.min.y, b.min.z], max = [b.max.x, b.max.y, b.max.z]; for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-12) { if (a[k] < min[k] || a[k] > max[k]) return false; continue; } const p = (min[k] - a[k]) / d[k], q = (max[k] - a[k]) / d[k]; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); if (lo > hi) return false; } return true; }

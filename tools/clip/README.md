@@ -38,7 +38,7 @@ A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start w
 | car, parked car, set piece | deeper than 8 cm (cars) or 5 cm in the world or in each other |
 
 `how deep` is the shortest way out for the whole limb, through any side of the thing. `seen`: the seconds in which the spot is in the picture, larger than 4 of its 720 lines, with nothing drawn and nobody standing before it, and the picture is not black there. The order is by depth and by how long it is seen. Contact that is meant is counted apart, by its reason, in the
-last line of each table and under `meant` in result.json: sitting (up to 9 cm), lying (6), something soft, a hand that touches (4.5), loose clothes and gear (12), rider and horse (14 to 20), carried (10).
+last line of each table and under `meant` in result.json: sitting (up to 9 cm), lying (6), something soft, loose rubble, a hand that touches (4.5), loose clothes and gear (12), rider and horse (14 to 20), carried (10).
 
 `far soldiers not measured`: at most 90 soldiers of an army are written down for a picture. Bodies further away than 18 m are looked at in every third picture.
 
