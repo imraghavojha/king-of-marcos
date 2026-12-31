@@ -1,6 +1,6 @@
 // Plays the real game turn by turn, with keys, mouse and pictures only. For players who do not know the way: see README.md here.
 //
-//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu]
+//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle's left door
 //   node tools/play/play.mjs do <name> "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1" [--every 0.5] [--film]
 //   node tools/play/play.mjs facts <name> [--last 20]      what the simulation knows, for whoever checks a session and never for whoever plays it
 //   node tools/play/play.mjs stop <name>
@@ -40,10 +40,22 @@ else if (order === 'facts') console.log(readFileSync(log, 'utf8').trim().split('
 else if (order === 'stop') { await ask({ stop: true }).catch(() => {}); rmSync(socket, { force: true }); console.log(`Over. Pictures and log: ${dir}`); }
 else await serve().catch((error) => { console.error(error); writeFileSync(join(dir, 'failed'), ''); process.exit(1); });
 
+/** An open page holds 6 GB, also while it does nothing. Nine of them held up everybody's work on 31 December. Whoever began first goes first; the number is in /tmp/king-of-marcos-pages.jobs. */
+async function room() {
+  const age = (t) => t.split(/[-:]/).reverse().reduce((n, x, i) => n + Number(x) * [1, 60, 3600, 86400][i], 0);
+  for (let told = false; ; await new Promise((r) => setTimeout(r, 2000))) {
+    const all = execFileSync('ps', ['-axo', 'pid=,etime=,command='], { encoding: 'utf8', maxBuffer: 1 << 26 }).split('\n').map((l) => l.trim().split(/\s+/)).filter((w) => /(^|\/)node$/.test(w[2] ?? '') && w.some((x, i) => x.endsWith('play.mjs') && w[i + 1] === 'serve')).map(([pid, t]) => ({ pid: Number(pid), age: age(t) }));
+    const mine = all.find((o) => o.pid === process.pid)?.age ?? 0, before = all.filter((o) => o.age > mine || (o.age === mine && o.pid < process.pid)).length;
+    let most = 6; try { most = Number(readFileSync('/tmp/king-of-marcos-pages.jobs', 'utf8')) || most; } catch { /* nobody has set it */ }
+    if (before < most) return;
+    if (!told) { told = true; console.log(`Waiting: ${before} pages are open on this Mac, ${most} may be. Stop your own when you do not need them.`); }
+  }
+}
 async function serve() {
+  await room();
   const { open, takeTurn } = await import('../bench/page.mjs');
   const KEYS = { w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', shift: 'ShiftLeft', space: 'Space', c: 'KeyC', x: 'KeyX', r: 'KeyR', b: 'KeyB', f: 'KeyF', e: 'KeyE', g: 'KeyG', q: 'KeyQ', p: 'KeyP', tab: 'Tab', esc: 'Escape', enter: 'Enter', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => [n, `Digit${n}`])) }, MOUSE = { lmb: 'left', rmb: 'right' };
-  const FRAME = 1000 / 30, IDLE = 25 * 60_000, LONGEST = 30, FILMED = 12, PIXEL = 0.0021, menu = option('menu') === 'true';
+  const FRAME = 1000 / 30, IDLE = 12 * 60_000, LONGEST = 30, FILMED = 12, PIXEL = 0.0021, menu = option('menu') === 'true';
   /** The clock of the page is ours, and a hidden browser may not capture the mouse. Everything else is as in a visible one. */
   const before = (page) => page.addInitScript(() => {
     const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6, held = null;
@@ -58,7 +70,7 @@ async function serve() {
     // A browser takes Escape for itself while it holds the mouse: it gives the mouse back, and the page hears only of that. So the pause opens here as it does for people.
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) { e.stopImmediatePropagation(); e.preventDefault(); document.exitPointerLock(); } }, true);
   });
-  const query = menu ? '' : `${option('act') ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
+  const beside = option('beside'), query = menu ? '' : `${option('act') || beside ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
   const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
   const session = await turn(async () => {
     const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before });
@@ -67,6 +79,10 @@ async function serve() {
     await opened.page.evaluate(() => window.__game.pause(true));
     await opened.page.waitForFunction(() => window.__game.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => {});
     await opened.page.waitForTimeout(3000);
+    if (beside) await opened.page.evaluate((want) => {
+      const { ctx, view, lab } = window.__game, v = ctx.snapshot.vehicles.find((o) => o.kind === want); if (!v) throw new Error(`No ${want} here: ${ctx.snapshot.vehicles.map((o) => o.kind).join(' ')}`);
+      const x = Math.cos(v.yaw), z = -Math.sin(v.yaw); lab.command({ do: 'teleport', player: 0, to: [v.position[0] - x * 2.4, v.position[1] + 0.1, v.position[2] - z * 2.4] }); view.yaw = v.yaw - Math.PI / 2;
+    }, beside);
     await opened.page.evaluate(() => { document.querySelector('canvas').requestPointerLock(); window.__clock.start(); window.__game.pause(false); });
     return opened;
   });
