@@ -25,8 +25,12 @@ export const NORTH_DOOR: Vec3 = [-181.59, -25.34, 708.67];
 /** Upstairs at Harvers, at the window over the balcony. Hers is the only electric light in the row. */
 export const HERS: Vec3 = [-154.9, -21.49, 661.5];
 export const WINDOW: Vec3 = [-154.4, -20.3, 664];
+/** The foot of the stairs at the back of Harvers. */
+export const FOOT: Vec3 = [-158.5, -25.89, 642.5];
+/** From the street in at the front door of Harvers, between the tables, and up its stairs. The tables are solid since the 31st of December: the straight way led through them. */
+export const INSIDE: Vec3[] = [[-158.5, -25.89, 668.5], [-155, -25.9, 664], [-154.4, -25.9, 662], [-154.4, -25.9, 654.2], [-156.6, -25.9, 654], [-156.7, -25.9, 650.2], [-158.5, -25.9, 648.6], FOOT, [-161.5, -25.82, 639.5], [-161.5, -21.49, 646]];
 /** How she gets there: off the stage, over the street, in at the front door of the pub, past the stage and up its stairs. She used to work there. */
-export const FLIGHT: Vec3[] = [DOCK, [-185.5, -25, 700.5], [-184.5, -25, 700], [-184, -25.1, 692.4], [-158.5, -25.89, 668.5], [-155, -25.9, 664], [-158.5, -25.89, 642.5], [-161.5, -25.82, 639.5], [-161.5, -21.49, 646], [-155.5, -21.49, 659], HERS];
+export const FLIGHT: Vec3[] = [DOCK, [-185.5, -25, 700.5], [-184.5, -25, 700], [-184, -25.1, 692.4], ...INSIDE, [-157.6, -21.49, 653.3], [-157.6, -21.49, 659.9], [-155.2, -21.49, 660], HERS];
 /** And back, once it is over, with a string of bulbs over her shoulder: as far as the judge's table. */
 export const RETURN: Vec3[] = [...FLIGHT.slice(3).reverse(), [-185.4, -25.15, 697.6]];
 /** Under the dome. */

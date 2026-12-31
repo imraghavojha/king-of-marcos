@@ -702,8 +702,10 @@ function lesson(f: Frame, saved: FirstDay['homecoming']) {
   if (age < 0) for (let i = 0; i < 6; i++) {
     // To the end of it, a look at the number of the room, and back: whoever began again at the other end was suddenly there, before everybody's eyes.
     // They keep to the right, and cross over where they turn.
-    const u = (f.t / 17 + i * 0.171 + (i % 2)) % 2, back = u >= 1, w = (u % 1) * 1.08, t = clamp(w), over = clamp((w - 1) / 0.08), side = (back ? 1 : -1) * (1 - 2 * over) * 0.52, at = mix(f.at('corridor', 5 - i, 0, side - 0.59 + 0.14 * i), f.at('corridor', 31, 0, side - 4.22), back ? 1 - t : t);
-    const a = f.at('corridor', 5, 0, -0.59), b = f.at('corridor', 31, 0, -4.22), goes = (back ? face(b, a) : face(a, b)) + (back ? -1 : 1) * Math.PI / 2 * (over ? 1 : 0);
+    const u = (f.t / 17 + i * 0.171 + (i % 2)) % 2, back = u >= 1, w = (u % 1) * 1.08;
+    const t = clamp(w), over = clamp((w - 1) / 0.08), side = (back ? 1 : -1) * (1 - 2 * over) * 0.52;
+    const a = CLASS.hall(12 + i, side), b = CLASS.hall(-11.2, side), at = mix(a, b, back ? 1 - t : t);
+    const goes = (back ? face(b, a) : face(a, b)) + (back ? -1 : 1) * Math.PI / 2 * (over ? 1 : 0);
     f.actor('walker' + i, ['student', 'roommate', 'neighbour', 'student', 'mechanic', 'roommate'][i], at, 'walk', goes, { ground: true });
     if (i % 2) f.put('books' + i, 'ledger', f.at(at, 0.2, 1.05, -0.2), { pitch: -0.9, size: 0.7 });
   }

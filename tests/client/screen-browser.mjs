@@ -22,7 +22,7 @@ try {
     const snapshot = { tick: 1, players: [me, player(1, 'aadin', [0, 0, -9]), player(2, 'mohit', [0.1, 0, -10]), player(3, 'dhruv', [-0.1, 0, -11])], soldiers: army, vehicles: [], props: [{ id: 'lamp', position: [0, 1, -1.5], active: true }], people: [], pickups: [], objective: { id: 'a', goal: 'Load the truck', target: [0, 0, -60] } };
     const film = { names: true, holds: false };
     const ctx = window.__ctx = { ui, camera, film, snapshot, previous: null, alpha: 1, local: { state: me }, transport: { playerId: 0 }, level: { mission: { id: 'x', areas: {}, props: [{ id: 'lamp', says: 'Hold: light the lamp', via: 'use', work: 1 }] } } };
-    ui.replaceChildren(); hud.init(ctx);
+    window.__hud = hud; ui.replaceChildren(); hud.init(ctx);
     // Every drawn frame is looked at, not only the moment a test asks for: two texts in one corner may be there for a second only.
     const seen = window.__seen = { both: 0, frames: 0 }, has = (q) => +getComputedStyle(document.querySelector(q) ?? document.body).opacity;
     const name = document.createElement('div'); name.className = 'name'; ui.append(name);
@@ -48,6 +48,25 @@ try {
   assert.equal(boxes.length, 3);
   for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) assert.ok(a[2] <= b[1] || b[2] <= a[1] || a[4] <= b[3] + 1 || b[4] <= a[3] + 1, `${a[0]} lies on ${b[0]}: ${JSON.stringify(boxes)}`);
   await shot('names');
+
+  // While somebody speaks, whatever is marked behind his words stands above them: the way, and the three friends.
+  await page.evaluate(() => {
+    const { snapshot, camera } = window.__ctx, hud = window.__hud;
+    hud.events([{ type: 'line', id: 'Ofelia Trevino. An oven that speaks. And one more, so that it is a long one.' }], window.__ctx);
+    const r = document.querySelector('.line').getBoundingClientRect();
+    /** Twelve metres off, and on the screen just there. */
+    const behind = (x, y, up) => { const v = camera.position.clone().set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2, 0.5).unproject(camera).sub(camera.position).setLength(12).add(camera.position); return [v.x, v.y - up, v.z]; };
+    const middle = (r.top + r.bottom) / 2;
+    window.__was = snapshot.players.map((p) => [...p.position]);
+    snapshot.objective = { id: 'c', goal: 'Load the truck', target: behind(r.left + 80, middle - 10, 1.6) };
+    for (const p of snapshot.players.slice(1)) p.position = behind(r.right - 200, middle, 2.05);
+  });
+  await page.waitForTimeout(400); await shot('spoken');
+  const at = await page.evaluate(() => { const box = (n) => { const r = n.getBoundingClientRect(); return [n.className, r.left, r.right, r.top, r.bottom]; }; return { line: box(document.querySelector('.line.on')), rest: [...document.querySelectorAll('.friend, .mark b')].map(box), mark: document.querySelector('.mark').style.top }; });
+  assert.equal(at.rest.length, 4);
+  for (const b of at.rest) assert.ok(b[2] <= at.line[1] || at.line[2] <= b[1] || b[4] <= at.line[3] + 1 || at.line[4] <= b[3] + 1, `${b[0]} lies on what is said: ${JSON.stringify(at)}`);
+  for (const b of at.rest) assert.ok(at.line[3] - b[4] < 60 && b[2] > at.line[1] && b[1] < at.line[2], `${b[0]} is not near it, so nothing was tried: ${JSON.stringify(at)}`);
+  await page.evaluate(() => { const { snapshot } = window.__ctx; snapshot.players.forEach((p, i) => { p.position = window.__was[i]; }); });
 
   // At a thing: the key and what it does, without "Hold", and a ring that says so.
   const set = (more) => page.evaluate((more) => Object.assign(window.__ctx.snapshot.players[0], more), more);

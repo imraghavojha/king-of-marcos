@@ -551,7 +551,8 @@ function lift(c: C) {
   const ok = n['rd/lift/calm'] !== undefined && c.tick - n['rd/lift/calm'] < 60 && n['rd/helped'] === undefined;
   if (c.prop('road/lift')?.active !== ok) c.act({ setProp: 'road/lift', active: ok });
   if (ok && living(c).some((p) => flat(p.position, g.runtime.prop('road/lift')!.position) < 8) && mark(c, 'rd/say/lift')) { c.act(LINES.lift); cue(c, 'road/lift/asks'); }
-  if (c.used('road/lift') && mark(c, 'rd/helped')) { c.act(LINES.thanks); cue(c, 'road/helped'); }
+  if (c.used('road/lift') && mark(c, 'rd/helped')) { c.act(LINES.thanks); cue(c, 'road/helped');
+    c.act({piece:'cart waits',do:'remove'}); c.act({piece:'cart loaded',do:'start'}); }
 }
 
 // ---- The Champion, if he is on their side. A few steps behind the last of them, and slower than they are.

@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, atReceipts, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, clearRoad, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, pullers, riding, seated, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
+import { areas, atReceipts, barrier, brush, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
+import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, clearRoad, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, pullers, riding, seated, settled, pullBack, shies, remains, spears, strays, through, truck } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { FELLED, lying } from './trunks.ts';
@@ -115,7 +115,7 @@ const everywhere = [...highway, 'west', 'under'];
 const people: Action[] = [
   { person: 'walt', kind: 'neighbour', at: [2378.6, -28.1, -362.4] },
   { person: 'rosa', kind: 'neighbour', at: [2374.4, -28.1, -363] },
-  { person: 'teo', kind: 'student', at: [2380.6, -28.1, -365.2] },
+  { person: 'teo', kind: 'student', at: [2381.8, -28.1, -365.2] },
 ];
 /** Where something can be done about the gate: at the chain with a truck, otherwise at their winch behind it. */
 const gateBeacon = (c: C) => {
@@ -160,12 +160,20 @@ const down = (c: C): Vec3 | null => {
 /** One stretch of the way at a time, for whoever is not on the road yet: down the bank, out from under the new bridge, along the road. */
 /** Between the posts beside the road, town side. Whoever is in there is led out of it first, and all the way: at its very edge the marker went to and fro. */
 const inBay = (p: Vec3, edge: number) => p[0] > 2574 && p[0] < 2622 && p[2] < edge && p[2] > -442 && p[1] < -26.4;
+/** The middle between two pillars. */
+const GAP = 2539.65;
 const stretch = (c: C): Vec3 | null => {
   const who = foremost(c), p = who?.position;
   if (!p) return null;
   // The gate is open, and what they built beside it still stands. So through the middle of it, and off the bank on this side of all that.
   if (c.id === 'out' && p[0] > 2538 && p[0] < 2566 && p[2] > -391 && p[1] > -30.5 && p[1] < -26) return [2568, -32, -400];
-  if (c.id === 'out' && p[0] < 2550 && p[1] < -28) return Math.abs(p[2] + 411) < 5 && p[0] > 2526 ? [2572, -32, -411] : [2536, -31.4, -411];
+  // A row of pillars stands along the north side of its lane, before the gate and behind it, 3.5 m from one to the next. A car that comes from
+  // the bank is led through one gap, squarely, and everybody then along the middle of the lane until the last pillar is behind them.
+  if (c.id === 'out' && p[0] < 2550 && p[1] < -28) {
+    if (who!.vehicle !== null && p[2] > -410 && p[0] > 2526) return Math.abs(p[0] - GAP) < 1.1 ? [GAP, -31.2, -414] : [GAP, -31, -402.5];
+    return Math.abs(p[2] + 412) < 6 && p[0] > 2526 ? [2572, -32, -412.6] : [2534.4, -31.4, -413.4];
+  }
+  if (c.id === 'out' && p[0] < 2574 && p[1] < -28 && Math.abs(p[2] + 412) < 6) return [2584, -32, -412.6];
   // Up there already, from the ramp or over their own gangway.
   // Low down on it, after all is over, the way is the same as beside it, and stays that (`way/off`): along its edge, and with every step up again, the marker went to and fro.
   if ((onRamp(p) && !(c.id === 'motel' && (c.counters['way/off'] || p[1] < -30.3))) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
@@ -259,7 +267,6 @@ const always: Beat[] = [
   alive('gate', gate),
   alive('caltrops', caltrops),
   alive('trodden', trodden),
-  alive('wedged', wedged),
   alive('spears', spears),
   alive('remains', remains),
   alive('fires', (c) => { if (c.id === 'line') keepFires(c, fires.line); if (c.id !== 'motel') keepFires(c, fires.strip); if (c.id === 'strip' && !freed(c)) keepFires(c, fires.ahead); if (open(c)) keepFires(c, fires.east); }),
@@ -314,7 +321,7 @@ export default {
   yaw: SOUTH,
   areas,
   course,
-  structures: [barrier, closed, queue, southQueue, camp, parked, lying],
+  structures: [barrier, closed, queue, southQueue, camp, parked, lying, brush],
   ladders,
   // Four flat sheets on poles. Ours is in camp.ts.
   heroSets: { 'strip-tapo': { camp: false } },
@@ -585,7 +592,7 @@ export default {
         // They know what the chain is for, and that somebody will come for it.
         { id: 'works', when: (c) => c.elapsed > 12 && !!c.near('mouth', 60) && (c.act(builders('innLot', c.players.length > 1)), true), actions: [] },
       ],
-      nudge: (c) => (!freed(c) ? [lines.idleStrip] : c.prop('hook')?.active ? [lines.waltChain] : []),
+      nudge: (c) => (freed(c) ? [] : [lines.idleStrip]),
       done: (c) => since(c, 'gate/down') > 3 && ready(c),
     },
     {

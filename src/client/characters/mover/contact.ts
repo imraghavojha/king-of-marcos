@@ -6,6 +6,7 @@ import { clamp, qeuler, qmul, rotate, type Flat } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { wallAt } from '../players/clear.ts';
 import { decay } from './inertial.ts';
+import { LEAD } from './stairs.ts';
 import { tread } from './treads.ts';
 
 const q = new Float32Array(4), v = new Float32Array(3);
@@ -26,6 +27,8 @@ export class Contact {
   private previousX = 0; private previousZ = 0;
   private swing = 0; private over = 0;
   locked = false;
+  /** It stands, and the leg still reaches it. */
+  get firm() { return this.locked && this.strain < .006; }
   private x = 0;
   private y = 0;
   private z = 0;
@@ -35,6 +38,8 @@ export class Contact {
   private foot = new Float32Array(4);
   private pole = new Float32Array(3);
   private roll = 0;
+  /** What is left of the shoe as it was taken over: heel up, toe out, radians. */
+  private tilt = 0; private twist = 0;
   private leg: number;
   private side: 'L' | 'R';
   constructor(left: boolean) {
@@ -43,7 +48,7 @@ export class Contact {
   }
 
   reset() {
-    this.age = this.swing = this.roll = this.held = 0;
+    this.age = this.swing = this.roll = this.held = this.tilt = this.twist = 0;
     this.tracked = false; this.state = this.locked = false;
     this.offset.fill(0); this.velocity.fill(0); this.atX = NaN;
   }
@@ -91,7 +96,8 @@ export class Contact {
     if (alone && lower && !this.locked && this.tracked && this.sole < .034) {
       const sx = at[0]+this.shoe[0], sz = at[2]+this.shoe[2];
       if (Math.hypot(sx-this.moveX-x,sz-this.moveZ-z) < .3) {
-        this.x = sx-this.moveX; this.y = toe+.012; this.z = sz-this.moveZ;
+        // On its heel it stands too. The ball comes down after it.
+        this.x = sx-this.moveX; this.y = Math.max(toe+.012,at[1]+this.shoe[1]); this.z = sz-this.moveZ;
         this.locked = true; this.age = .001; this.swing = this.roll = 0;
         offset.fill(0); velocity.fill(0);
       }
@@ -178,12 +184,14 @@ export class Contact {
     const excess = Math.hypot(target[0]-p[h],target[1]-p[h+1],behind)-length;
     const roll = this.locked && (stride > 1.05 || push) ? clamp(behind/.24)*clamp(8.3*(excess+.018),0,.92) : 0;
     this.roll += (roll-this.roll)*(1-Math.exp(-dt*(roll>this.roll ? 52 : 20)));
-    if (this.roll > .001) {
+    const left = Math.exp(-dt*(this.locked ? 9 : 16)); this.tilt *= left; this.twist *= left;
+    if (this.roll > .001 || Math.abs(this.tilt)+Math.abs(this.twist) > .002) {
       target[0] += v[0]; target[1] += v[1]; target[2] += v[2];
-      qeuler(q, 0, 0, -this.roll, 0); qmul(foot,0,foot,0,q,0);
+      qeuler(q, 0, 0, -this.roll-this.tilt, 0); qmul(foot,0,foot,0,q,0);
+      if (this.twist) { qeuler(q, 0, this.twist, 0, 0); qmul(foot,0,q,0,foot,0); }
       rotate(v,0,foot,0,rig.offset[b],rig.offset[b+1],rig.offset[b+2]);
       target[0] -= v[0]; target[1] -= v[1]; target[2] -= v[2];
-      qeuler(q, 0, 0, this.roll, 0); qmul(pose.local,(i+3)*4,q,0,pose.local,(i+3)*4);
+      qeuler(q, 0, 0, this.roll+Math.max(0,this.tilt), 0); qmul(pose.local,(i+3)*4,q,0,pose.local,(i+3)*4);
     }
     const from = this.base, d = Math.hypot(target[0]-from[0],target[1]-from[1],target[2]-from[2]);
     // A shoe that carries him may stay further behind the recorded one.
@@ -193,7 +201,12 @@ export class Contact {
     this.ground = toe-at[1];
     this.clearance = Math.min(target[1]+at[1]-heel-.075,target[1]+v[1]+at[1]-toe-.012);
     rotate(this.pole, 0, pose.q, i*4, 0, 0, -1);
-    return this.locked ? Math.max(0, Math.hypot(target[0]-p[h],target[1]-p[h+1],target[2]-p[h+2])-length) : 0;
+    if (!this.locked) return 0;
+    // His hips take a moment to come down, and he goes on meanwhile: a slow
+    // walker's leg is asked for where he will be then, or it lifts the shoe.
+    const lead = alone && this.body && dt > 0 ? LEAD/dt*Math.min(1,2.2/this.body) : 0;
+    const short = (by: number) => Math.hypot(target[0]-p[h]-by*(c*this.moveX-s*this.moveZ),target[1]-p[h+1],target[2]-p[h+2]-by*(s*this.moveX+c*this.moveZ))-length;
+    return Math.max(0,short(0),lead ? short(lead) : 0);
   }
   // The ankle may not reach the intended tread, putting its toe across
   // a riser. Recheck the achieved footprint before publishing the skeleton.
@@ -238,13 +251,16 @@ export class Contact {
     this.shoe[0] = this.x-at[0]; this.shoe[1] = p[i+1]; this.shoe[2] = this.z-at[2];
   }
   // From a flight, where Stairs led the shoe.
-  take(x: number, y: number, z: number, at: Vec3, planted: boolean) {
+  take(x: number, y: number, z: number, at: Vec3, planted: boolean, heel = 0, out = 0) {
     this.shoe[0] = x-at[0]; this.shoe[1] = y-at[1]; this.shoe[2] = z-at[2];
     this.x = x; this.y = y; this.z = z;
     this.atX = at[0]; this.atZ = at[2];
     this.previousX = x; this.previousZ = z;
     this.locked = this.state = planted; this.tracked = true; this.held = planted ? .1 : 0;
-    this.age = planted ? .001 : 0; this.swing = this.roll = this.over = this.strain = 0;
+    this.age = planted ? .001 : 0; this.swing = this.over = this.strain = 0;
+    // The heel stays as high and the toe turned as far as it was drawn: about the
+    // ball of the foot it comes to the recorded one by degrees.
+    this.roll = 0; this.tilt = heel; this.twist = out;
     this.offset.fill(0); this.velocity.fill(0);
   }
   /** Where the shoe was drawn. */
@@ -288,7 +304,7 @@ export class Contact {
     shoe[0] = c*p[b]+s*p[b+2]; shoe[1] = p[b+1]; shoe[2] = c*p[b+2]-s*p[b];
     // The leg does not reach back to it any longer.
     this.strain = this.locked && this.age ? Math.hypot(this.atX+shoe[0]-this.x,this.atZ+shoe[2]-this.z) : 0;
-    this.sole = p[b+1]-this.ground-.012;
+    this.sole = Math.min(p[b+1]-this.ground-.012,p[b-2]-this.ground-.06);
     this.tracked = true;
   }
 }

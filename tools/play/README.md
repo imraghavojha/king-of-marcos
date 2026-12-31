@@ -1,5 +1,7 @@
 # Playing the real game, turn by turn
 
+For two to four real pages in one room, see [Playing together](TOGETHER.md).
+
 `play.mjs` opens the game people get (same loop, worker, renderer, key and mouse listeners) in a silent hidden browser and stops its time between two orders. Whoever plays sees pictures and the text on the screen, and nothing else.
 
 ```sh

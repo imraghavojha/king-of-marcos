@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { CITY_TILE, CITY_VERSION, type CityEntry, type CityIndex, type CompiledBuilding, type GroundCut } from '../../../src/shared/city.ts';
 import { writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
-import { loadCityTile } from '../../../src/shared/city-load.ts';
+import { readCityTile } from '../../../src/shared/city-load.ts';
 import { readLooks, writeLooks, type BuildingLook } from '../../../src/client/world/buildings/look.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { findEstates } from './estates.ts';
@@ -264,7 +264,7 @@ export async function checkCity(folder: string): Promise<string> {
     expected.add(name);
     if (!files.has(name)) { wrong.push(`${name} is in the index but not in the folder`); continue; }
     try {
-      const data = loadCityTile(await bufferOf(folder + name)), looks = readLooks(data.extra).looks, at = new Map(data.buildings.map((b, i) => [b.id, i]));
+      const data = readCityTile(await bufferOf(folder + name)), looks = readLooks(data.extra).looks, at = new Map(data.buildings.map((b, i) => [b.id, i]));
       if (at.size !== ids.length) wrong.push(`${name} holds ${at.size} buildings, the index says ${ids.length}`);
       for (const id of ids) {
         const i = at.get(id), entry = index.buildings[id], slug = slugOf[entry.source];
@@ -279,7 +279,7 @@ export async function checkCity(folder: string): Promise<string> {
     expected.add(`heroes/${slug}.mesh`); expected.add(`heroes/${slug}.panels`);
     if (!files.has(`heroes/${slug}.mesh`) || !files.has(`heroes/${slug}.panels`)) { wrong.push(`${slug} has no mesh or panels`); continue; }
     if (fingerprint(await readFile(`${folder}heroes/${slug}.mesh`)) !== index.builds?.[slug]) wrong.push(`the mesh of ${slug} is from another build than its walls`);
-    const hero = loadCityTile(await bufferOf(`${folder}heroes/${slug}.panels`)).buildings[0];
+    const hero = readCityTile(await bufferOf(`${folder}heroes/${slug}.panels`)).buildings[0];
     if (furnishings.has(slug) && furnishings.get(slug)!==shape(hero)) wrong.push(`the furniture of ${slug} differs between the tile and the panels file`);
     if (hero.panels.length !== entry?.panels) wrong.push(`the panels file of ${slug} is from another build`);
   }

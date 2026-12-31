@@ -32,13 +32,14 @@ function start(players = 1) {
   g.tick();
   return g;
 }
-interface How { buttons?: number; yaw?: number; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true }
+interface How { buttons?: number; yaw?: number; /** The prop everybody looks at. Without it, at what he can reach. */ look?: string; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true }
 /** Who holds the key and sees nothing happen lets go and presses again: a hook wants to be torn at, and the press that did it is spent. */
-function run(g: Game, seconds: number, { buttons = 0, yaw, each, until, mortal }: How = {}) {
+function run(g: Game, seconds: number, { buttons = 0, yaw, look, each, until, mortal }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30 && !until?.(events); i++) {
     each?.(i / 30);
-    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons: p.use && !p.done && i % 10 > 7 ? buttons & ~Button.use : buttons }); }
+    const at = look && g.s.props.find((q) => q.id === look)!.position;
+    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(at ? { yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0 } : yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons: p.use && !p.done && i % 10 > 7 ? buttons & ~Button.use : buttons }); }
     events.push(...g.tick().events);
   }
   return events;
@@ -51,7 +52,7 @@ function beside(g: Game, u: number, w: number) {
 }
 const roped = (g: Game) => run(g, HOOKS[1] + 3);
 /** Rope `k` cut from the boat. */
-function cut(g: Game, k: number) { let n = 0; return run(g, 8, { buttons: Button.use, each: () => { if (n++ % 20 === 0) beside(g, 3, k ? 4.6 : -4.6); }, until: (e) => said(e, 'drift/cut/' + k) }); }
+function cut(g: Game, k: number) { let n = 0; run(g, 1 / 30, { each: () => beside(g, 3, k ? 4.6 : -4.6) }); return run(g, 8, { look: 'drift/rope' + k, buttons: Button.use, each: () => { if (n++ % 20 === 0) beside(g, 3, k ? 4.6 : -4.6); }, until: (e) => said(e, 'drift/cut/' + k) }); }
 
 test('they come down behind it, throw two hooks, and pull it on: faster, and nobody up there takes a hand', () => {
   const g = start(), z = bus(g).position[2];
@@ -78,7 +79,7 @@ test('each rope one cuts makes it turn, and after the second one they take a han
     assert.ok(swings(ctx(g)) > was + 0.9, `${was} to ${swings(ctx(g))}`);
   }
   let n = 0;
-  assert.ok(said(run(g, 14, { buttons: Button.use, each: () => { if (n++ % 20 === 0) beside(g, 3, 0); }, until: (e) => said(e, 'lake/aboard/bus') }), 'lake/aboard/bus'));
+  assert.ok(said(run(g, 14, { look: 'save/bus', buttons: Button.use, each: () => { if (n++ % 20 === 0) beside(g, 3, 0); }, until: (e) => said(e, 'lake/aboard/bus') }), 'lake/aboard/bus'));
 });
 test('whoever loses his rope to a knife throws his hook, late enough to be seen, and lets go again', () => {
   const g = start(), p = g.s.players[0], caught = (e: SimEvent[]) => e.some((q) => q.type === 'hook');
@@ -117,7 +118,8 @@ test('left lying askew and six metres off, she is pulled in, to one rope and the
   const reach = () => g.s.props.some((o, i) => o.id.startsWith('drift/rope') && propInReach(g, g.s.players[0], i));
   const events: SimEvent[] = [];
   for (let i = 0; i < 40 * 30 && ropes(ctx(g)); i++) {
-    events.push(...run(g, 1 / 30, { buttons: reach() ? Button.use : 0 }));
+    const k = reach();
+    events.push(...run(g, 1 / 30, k === undefined ? {} : { look: 'drift/rope' + k, buttons: Button.use }));
     // Without his hook in the way. That one has its own test.
     for (const k of [0, 1]) if (said(events, 'drift/cut/' + k) && g.s.army.hp[theirs(g)[k]] > 0) wound(g, theirs(g)[k], 500, [0, 0, 0], 'bullet');
   }
@@ -153,7 +155,7 @@ test('one can jump up from the boat, stands on its roof while it turns, and cuts
   // Whoever walks to its end reaches the rope.
   const v = bus(g);
   p.position = [v.position[0] + 4.3 * Math.sin(v.yaw), v.position[1] + vehicleHeight.bus, v.position[2] + 4.3 * Math.cos(v.yaw)];
-  assert.ok(said(run(g, 5, { buttons: Button.use, until: (e) => said(e, 'drift/cut/1') }), 'drift/cut/1'));
+  assert.ok(said(run(g, 5, { look: 'drift/rope1', buttons: Button.use, until: (e) => said(e, 'drift/cut/1') }), 'drift/cut/1'));
   run(g, 4);
   assert.ok(Math.abs(high()) < 0.15, 'it has turned under him, and he is still on it');
 });

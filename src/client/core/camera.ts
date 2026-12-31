@@ -50,9 +50,9 @@ function aboard(player: PlayerState, at: Vec3, course: Course | undefined, tick:
 }
 
 const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
-/** How far back and how high the camera rides, in metres. */
+/** How far back and how high the camera rides, in metres. On the boat it stays under her roof: from above the roof had to be cut away, and the driver was a dark spot in the hull. */
 const SEAT: Record<VehicleId, [back: number, height: number]> = {
-  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [8.5, 3.4], horse: [5.7, 2.35],
+  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [4.2, 1.45], horse: [5.7, 2.35],
 };
 /** Asked for less motion: nothing but the mouse moves the view. */
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
@@ -233,6 +233,7 @@ export class ChaseCamera {
   private side = 1;
   private cornerHold = 0;
   private height = 1.6;
+  private lastRide = NaN;
   private floor: number | null = null; private readonly climbs = { v: 0 };
   private back = 2.4;
   private pace = 0;
@@ -346,7 +347,8 @@ export class ChaseCamera {
         this.waits = player.vehicle !== null && this.lastVehicle === null && ride?.occupants[0] === player.id ? Math.max(0, (ride.settles ?? 0) / 30 - 0.45) : 0;
         if (gap < 7) this.transfer = { delta, time: 0, duration: this.waits ? 0.9 : Math.max(0.35, (ride?.settles ?? 0) / 30, gap / 6) };
         else this.waits = 0;
-        this.homes = this.transfer && player.vehicle !== null && this.lastVehicle === null ? 2.5 : 0;
+        // A horse goes where he looks, so the picture stays where it is.
+        this.homes = this.transfer && player.vehicle !== null && this.lastVehicle === null && ride?.kind !== 'horse' ? 2.5 : 0;
         if (this.transfer && !this.waits && player.vehicle !== null && this.lastVehicle === null) this.besides(this.transfer.delta);
       }
       this.lastVehicle = player.vehicle;
@@ -378,7 +380,7 @@ export class ChaseCamera {
         const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore);
         if (v.kind === 'bus' && to.far < 1.6) want = heading + b.side * DOORWAY;
         else if (to.far > 1.2) want = Math.atan2(x - to.x, z - to.z);
-      } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : heading;
+      } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : v.kind === 'horse' ? null : heading;
       else if (this.homes > 0 && Math.abs(v.driveSpeed ?? 0) < 1) want = heading;
     }
     // Twelve metres behind him the same turn carries the lens four times as far.
@@ -546,6 +548,10 @@ export class ChaseCamera {
     this.yaw += turn;
     this.pitch += tip;
     const driving = seated && !shoulderView && !(this.waits > 0), down = player.stance === 'downed' || player.stance === 'dead';
+    // On a covered boat the free eye-height range is much smaller than
+    // the radius of the chase view. Look up and down inside that gap.
+    const cabin = driving && ride?.kind === 'glassBoat';
+    if (cabin) this.pitch = Math.max(-0.26, Math.min(0.28, this.pitch));
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // Leave a full 30 Hz input tick inside the 0.2 s budget for 98% zoom.
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 26 : 8, dt);
@@ -584,7 +590,15 @@ export class ChaseCamera {
     if (this.floor === null || Math.abs(shown[1] - this.floor) > 1.2 || player.stance === 'air') { this.floor = shown[1]; this.climbs.v = 0; }
     // The game puts him on a block or a stair in one step, his body takes 0.17 s to rise (motion/). The lens sets off as softly as he does.
     // While he walks, the ground as his hips take it: stepping down they sink before the game's own height falls, and his head would dip in the picture. It is smooth already.
-    const rides = this.down?.floor ?? NaN, walks = !driving && Math.abs(rides - shown[1]) < 0.6; this.floor = follow(this.floor, walks ? rides : shown[1], this.climbs, walks ? CLIMBS * 3 : CLIMBS, dt);
+    const rides = this.down?.floor ?? NaN, walks = !driving && Math.abs(rides - shown[1]) < 0.6;
+    // The animator gives the camera the previous picture's eased floor.
+    // On descent, follow its progress to this frame without filtering it
+    // a second time. The actual landing is the lower bound.
+    if (walks && rides > shown[1] && this.lastRide >= rides && this.lastRide - rides < 0.15) {
+      this.floor = Math.max(shown[1], rides - (this.lastRide - rides));
+      this.climbs.v = 0;
+    } else this.floor = follow(this.floor, walks ? rides : shown[1], this.climbs, walks ? CLIMBS * 3 : CLIMBS, dt);
+    this.lastRide = walks ? rides : NaN;
 
     this.roofs(dt, world, shown); if (Number.isNaN(this.yawed)) this.yawed = this.yaw; this.spins = ease(this.spins, Math.atan2(Math.sin(this.yaw - this.yawed), Math.cos(this.yaw - this.yawed)) / Math.max(dt, 1e-3), 14, dt); this.yawed = this.yaw;
     if (this.sinceShot > 0.3) this.kickTarget = [0, 0];
@@ -599,7 +613,7 @@ export class ChaseCamera {
     this.swing[0] = ease(this.swing[0], swing[0], 20, dt);
     this.swing[1] = ease(this.swing[1], swing[1], 20, dt);
     // He stops aiming with a wall at his back: the lens stays at his shoulder until he moves or turns. On its way to the middle he would cross the picture for a moment, half gone.
-    if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0]; this.steep = 0; this.going = null; }
+    if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.steep = 0; this.going = null; }
     // The picture looks past the hand and he begins to aim: the hand takes over what the picture shows, so that the crosshair stays on what it was on.
     if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
     this.moves(dt, player);
@@ -645,7 +659,7 @@ export class ChaseCamera {
     // What is missing in height it comes nearer to his shoulder, down to SNUGLY, and beyond that he stands lower in the picture.
     const stands_ = !driving && !player.under && !player.swimming && !player.stunt && !world?.under && !this.star && !this.apart, hung = Math.max(0.05, pivot[1] - this.floor + this.lift - (0.06 + (player.aiming ? 0 : 0.07 * this.tight + LOW * (1 - this.open))) * (1 - z) - mix(KNEE[0], KNEE[1], this.low));
     const steepest = stands_ ? Math.min(Math.PI / 4, Math.asin(Math.min(1, hung / SNUGLY))) : Infinity;
-    const orbit = Math.min(steepest, driving || player.aiming || player.under || player.swimming ? pitch : Math.max(guided ? -0.055 : -Math.PI / 4, pitch));
+    const orbit = cabin ? pitch * 0.25 : Math.min(steepest, driving || player.aiming || player.under || player.swimming ? pitch : Math.max(guided ? -0.055 : -Math.PI / 4, pitch));
     if (stands_ && orbit > 0.05) want = Math.min(want, hung / Math.sin(orbit));
     const back_ = direction(yaw, orbit - 0.27 * this.under), behind: Vec3 = [-back_[0], -back_[1], -back_[2]];
     // The same way without the tip of a raised lens, for whatever decides about raising it.
@@ -757,7 +771,15 @@ export class ChaseCamera {
         if (wall === sign && Math.abs(across) > 0.01) {
           trial[0] = pivot[0]; trial[2] = pivot[2];
           const centred = this.stands(world, pivot, right, behind, 0, high + this.lift, much);
-          if (centred >= Math.min(much, this.least())) { take = 0; much = centred; }
+          if (centred >= Math.min(much, this.least())) {
+            // Between two parallel walls the centre line keeps his back
+            // over the sight for the whole corridor. Keep half a shoulder
+            // whenever that still gives the same clear line.
+            const offset = sign * this.beside(world, pivot, right, sign, room_ * 0.6, false);
+            take = Math.abs(offset) > 0.2 && this.stands(world, pivot, right, behind, offset, high + this.lift, centred) >= centred - 0.02 ? 0.6 : 0;
+            if (take) { trial[0] += right[0] * offset; trial[2] += right[2] * offset; }
+            much = centred;
+          }
           else { trial[0] += right[0] * across; trial[2] += right[2] * across; }
         }
         // When even the centre is beside the wall, check that there is
@@ -784,7 +806,9 @@ export class ChaseCamera {
         }
       }
       this.chosen = take; this.part += Math.max(-4.4 * dt, Math.min(3 * dt, (Math.min(take, mix(1, 0.28, this.tight)) - this.part) * (1 - Math.exp(-12 * dt)) * 2));
-      const across = sign * this.beside(world, pivot, right, sign, room_ * this.part, false); base = [pivot[0] + right[0] * across, pivot[1] + high + this.lift, pivot[2] + right[2] * across];
+      // Do not collapse the shoulder offset twice during a swap.
+      const width = Math.min(room_, usual * this.part);
+      const across = sign * this.beside(world, pivot, right, sign, width, false); base = [pivot[0] + right[0] * across, pivot[1] + high + this.lift, pivot[2] + right[2] * across];
       // Where a turn of the view would sweep it into a wall it stands nearer beforehand: that is what makes one distance for a whole narrow place.
       if (open < 0.99) { let snug = 9; for (const [turn, spare_] of FAN) { const d = direction(yaw + turn, orbit + this.lifted), c = Math.cos(yaw + turn), n = -Math.sin(yaw + turn); snug = Math.min(snug, this.stands(world, pivot, [c, 0, n], [-d[0], -d[1], -d[2]], sign * room_ * 0.25, high, want) + spare_); } this.snug = ease(this.snug, Math.max(mix(SNUG, 1, this.tight), Math.min(want, snug)), snug < this.snug ? 6 : 1.2, dt); much = Math.min(much, mix(this.snug, want, open)); }
       // Beside or above him because of a wall it is no further away than it need be.
@@ -973,6 +997,13 @@ export class ChaseCamera {
     // A downed player still needs to see the threat and the way out.
     // Trace from his drawn torso, since his feet may be across a doorway.
     const prone = down && this.down?.falls ? this.down : null;
+    // Check the bounded arm against scenery, including during boarding.
+    // The boat's own roof is decorative and absent from the wall query.
+    if (cabin) {
+      const keel = ride.position[1];
+      this.position[1] = Math.max(keel + 1.32, Math.min(keel + 2.06, this.position[1]));
+      camera.position.fromArray(this.position);
+    }
     let distance = ridden;
     if (world && this.cleans && ((!falling && !lies) || prone) && !player.under && !swimming && !grip && !this.apart && !stunt) {
       const centre: Vec3 = prone
@@ -1036,14 +1067,15 @@ export class ChaseCamera {
   private clearance = Infinity;
   private lastDepth = Infinity;
   private lastDistance = 0;
+  private slide = 0;
 
   private protect(dt: number, world: World, player: PlayerState, anchor: Vec3, eye: Vec3,
     yaw: number, pitch: number, fov: number, aspect: number, cut: boolean, walking: boolean) {
     const dx = eye[0] - anchor[0], dy = eye[1] - anchor[1], dz = eye[2] - anchor[2];
     const length = Math.hypot(dx, dy, dz);
     if (length < 0.15) { this.clearance = this.lastDepth = Infinity; return length; }
-    const point = (d: number): Vec3 => [anchor[0] + dx * d / length, anchor[1] + dy * d / length, anchor[2] + dz * d / length];
     const arm: Vec3 = [dx / length, dy / length, dz / length];
+    const point = (d: number): Vec3 => [anchor[0] + arm[0] * d, anchor[1] + arm[1] * d, anchor[2] + arm[2] * d];
     const forward = direction(yaw, pitch), right: Vec3 = [Math.cos(yaw), 0, -Math.sin(yaw)];
     const half = Math.tan(fov * Math.PI / 360);
     // The same local Rapier space as prediction. reaches measures from the
@@ -1065,6 +1097,47 @@ export class ChaseCamera {
       }
       // A pivot inside a mount or a low beam cannot be used for a sweep.
       if (lo > 0.08) safe = lo;
+    }
+    // If the preferred line would put the lens in his back, look for
+    // an open direction on the same orbit. A post can be narrower than
+    // the change in arm length caused by moving straight in front of it.
+    const room = mix(1.07, NEAREST[1], this.open);
+    const prior = this.slide;
+    this.slide = 0;
+    if (walking && !cut && length > 0.8 && (prior || safe < room || (this.open > 0.5 && safe < this.lastDistance - 0.25))) {
+      const min = mix(1.01, 1.82, this.open);
+      const target = Math.max(min, Math.min(length, this.lastDistance - IN * dt));
+      const flat = Math.hypot(arm[0], arm[2]);
+      const angle = wrap(Math.atan2(arm[0], arm[2]) - yaw);
+      const toward = Math.sign(prior || -angle) || 1;
+      const decay = Math.sign(prior) * Math.max(0, Math.abs(prior) - dt * 4);
+      // Prefer giving up a little distance to crossing a post in one
+      // frame. Slide back to the original orbit once that line opens.
+      let best = Infinity, chosen = safe;
+      const limit = Math.atan(half * aspect);
+      // Include the outermost visible direction on both sides. A narrow
+      // opening can fall between the last sample and the frame edge.
+      for (let i = 0; i <= 2 * limit / 0.05 + 1 && (i * 0.05 * min) ** 2 < best; i++) for (const sign of [toward, -toward]) {
+        const offset = angle + decay + sign * i * 0.05;
+        if (Math.abs(offset) > limit + 0.05) continue;
+        const turn = Math.max(-limit, Math.min(limit, offset)) - angle;
+        const ray: Vec3 = [flat * Math.sin(yaw + angle + turn), arm[1], flat * Math.cos(yaw + angle + turn)];
+        // Choose the smallest combined change in angle and distance.
+        // A tiny turn at the short radius can mean a metre-long cut.
+        for (const far of [target, Math.max(min, target - 0.18), min]) {
+          const change = (far - target) ** 2 + (far * i * 0.05) ** 2;
+          if (change >= best) continue;
+          if (far < safe && !decay) break;
+          if (solidRay(world, anchor, ray, far + radius, true) < far + radius - 0.001) continue;
+          const end: Vec3 = [anchor[0]+ray[0]*far, anchor[1]+ray[1]*far, anchor[2]+ray[2]*far];
+          if (!clear(end)) continue;
+          best = change; chosen = far;
+          this.slide = turn;
+          arm[0] = ray[0]; arm[2] = ray[2];
+          break;
+        }
+      }
+      if (this.slide) safe = chosen;
     }
     // The ordinary crowd lift needs time. A soldier can also appear at
     // the lens on the first tick. Measure the surface around the requested
@@ -1093,7 +1166,7 @@ export class ChaseCamera {
     const [vx, , vz] = player.velocity, speed = Math.hypot(vx, vz);
     // The indoor orbit is already short. Only a long outdoor approach
     // needs extra room to stop before the player rounds the corner.
-    const follow = mix(SNUG, 1.15, this.open);
+    const follow = mix(SNUG, NEAREST[1], this.open);
     if (walking && !cut && safe > follow && speed > 2 && vx * forward[0] + vz * forward[2] > speed * 0.6) {
       const path: Vec3 = [vx / speed, 0, vz / speed];
       // Start behind him so the arm stays short until the
@@ -1134,7 +1207,8 @@ export class ChaseCamera {
       }
       return false;
     };
-    const min = player.vehicle === null || player.aiming ? 0.78 : 2;
+    // An edge alone must not drive the camera into his back.
+    const min = walking ? room : player.vehicle === null || player.aiming ? 0.78 : 2;
     if (safe > min && crowded(safe)) {
       let lo = min, hi = safe;
       for (let i = 0; i < 5; i++) {
@@ -1157,7 +1231,7 @@ export class ChaseCamera {
     this.lastDistance = limit;
     this.lastDepth = walking ? limit * projection : Infinity;
     this.clearance = limit < length - 0.005 ? limit : Infinity;
-    if (limit < length - 0.005) {
+    if (this.slide || limit < length - 0.005) {
       const at = point(limit);
       for (let i = 0; i < 3; i++) eye[i] = at[i];
     }
@@ -1459,7 +1533,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
         }
         // Walls on three sides: the only place with room hangs so steeply over him that he is below the picture. Then to his shoulder, as when he aims.
         if (this.frames(Math.abs(to[0] + this.off), least * Math.cos(to[1] - this.pitch), 0.1 - least * Math.sin(to[1] - this.pitch), this.pitch)[1] < -PAST - 0.2) this.steep += dt; else this.steep = 0;
-        if (this.steep > STEEP) { this.steep = 0; this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0]; this.going = null; return; }
+        if (this.steep > STEEP) { this.steep = 0; this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.going = null; return; }
         if (this.steep) return;
         // What stopped it where it was does not count any more on another way.
         if (Math.abs(wrap(to[0] - this.round)) + Math.abs(to[1] - this.raise) > 0.05) this.stop = 9; this.going = [this.yaw + to[0], to[1]];
@@ -1467,7 +1541,17 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     };
     // Aiming, it comes in beside his head instead, see `beyond`: turned round him, his head would lie over the crosshair.
     // Until he or the view has moved on, and then it looks round again.
-    if (this.cramped) { const c = this.crampedAt; c[3] += dt; if (driving || !world || player.aiming || jumped || (c[3] > 0.15 && this.back < NECK) || (c[3] > 0.8 && (Math.hypot(shown[0] - c[0], shown[2] - c[1]) > 0.35 || Math.abs(Math.sin((this.yaw - c[2]) / 2)) > 0.2))) this.cramped = false; }
+    if (this.cramped) {
+      const c = this.crampedAt;
+      c[3] += dt;
+      // A short arm alone is not a reason to leave the close orbit.
+      // With nowhere to go it would choose that orbit again every 150 ms.
+      const moved = Math.hypot(shown[0] - c[0], shown[1] - c[4], shown[2] - c[1]);
+      const turned = Math.hypot(wrap(this.yaw - c[2]), this.pitch - c[5]);
+      const tight = this.back < NECK;
+      if (driving || !world || player.aiming || jumped ||
+          (c[3] > (tight ? 0.15 : 0.8) && (moved > (tight ? 0.05 : 0.35) || turned > (tight ? 0.05 : 0.4)))) this.cramped = false;
+    }
     if (driving || !world || aims || this.apart > 0.05 || player.under || !(player.stance === 'stand' || player.stance === 'crouch' || player.stance === 'air')) this.going = null;
     // Its place and the room it finds there may each change the other for ever. He and the view have been still for a while: it stays where it is.
     else if (jumped || Math.hypot(pivot[0] - this.held[0], pivot[2] - this.held[1]) > 0.01 || Math.abs(wrap(this.yaw - this.held[2])) > 0.004 || Math.abs(this.pitch - this.held[3]) > 0.004 || aims !== this.held[4] > 0) { this.held = [pivot[0], pivot[2], this.yaw, this.pitch, +aims, 0]; choose(); }
@@ -1484,7 +1568,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       // In a low place there is no other place to go to that is worth it: over his shoulder, near and low, as when he aims. A cut to another side of him, and another one back, is worse than a close lens. Under the sky it goes round him.
       const low = !jumped && solidRay(world, pivot, [0, 1, 0], ROOF, true) < ROOF;
       if (jumped || (best > Math.min(this.back, this.pinch) + 0.3 && (low ? (this.back < 0.6 && (this.since > 0.7 || this.back < 0.25 || (this.since > 0.15 && this.back < NECK))) || (best > least - 0.15 && this.since > 0.7) : this.back < 0.6 || (best > least - 0.15 && this.since > 0.5)))) { if (low && this.shoulders(world, pivot, usual) > (this.since < 1.2 ? NECK : SHOULDER)) {
-        this.since = 0; this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0]; this.steep = 0; this.going = null; } else { this.since = 0; cuts = true; this.stop = 9; this.aside = false; this.wait = 0; this.back = best; this.part = this.chosen = take; why = `cut to ${to.map((q) => q.toFixed(2))} at ${best.toFixed(2)}`; } }
+        this.since = 0; this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.steep = 0; this.going = null; } else { this.since = 0; cuts = true; this.stop = 9; this.aside = false; this.wait = 0; this.back = best; this.part = this.chosen = take; why = `cut to ${to.map((q) => q.toFixed(2))} at ${best.toFixed(2)}`; } }
     }
     if (cuts) { this.round = to[0]; this.raise = to[1]; } return why;
   }
@@ -1734,6 +1818,8 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       // A horse right before the lens fills the picture also from above. Then in front of it, if there is room between them.
       if (thing < free && thing > this.least() + 0.25 && far - thing < 1.9) near = thing - 0.25;
       else if (body < free) { for (rise = 0.3; rise < 1.15 && body < free; rise += 0.3) body = sees(hips, rise, true); rise = body < free ? 0 : rise - 0.3; }
+      // Right behind his back stands a horse or a car: over that his hips are never seen, and in front of it there is no room. His head and shoulders are, from higher up. It went into his cap instead and stayed there.
+      if (!rise && near === 9 && thing < free) for (let up_ = 0.3; up_ < 1.55 && !rise; up_ += 0.3) if (sees(head, up_, true) >= free) rise = up_;
       // A bar thinner than an arm keeps no lens away, but it lies across his back: on a catwalk the lens hangs outside the rail. It goes up until the bar passes under his hips.
       if (!rise && near === 9 && world) { const chest: Vec3 = [shown[0], shown[1] + 1.2, shown[2]]; const d: Vec3 = [from[0] + behind[0] * far - chest[0], from[1] + behind[1] * far - chest[1], from[2] + behind[2] * far - chest[2]], l = Math.hypot(...d); for (let i = 0; i < 3; i++) d[i] /= l; if (solidRay(world, chest, d, l) < l - 0.02 && solidRay(world, chest, d, l, true) >= l - 0.02) bar = 0.24; /* With the tip of the view a third of a metre. */ }
       // His head is hidden too, and not by a wall: those keep the lens away anyway.

@@ -635,7 +635,7 @@ export async function run(params: URLSearchParams) {
     });
 
     // Read by the bench and by automated checks.
-    Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, tape, pause: (on: boolean) => { paused = on; }, ready: true } });
+    Object.assign(window, { __game: { ctx, modules, THREE, input, view, predictor, net, tape, lab, pause: (on: boolean) => { paused = on; }, ready: true } });
     lab?.start({ ctx, modules, input, view });
     // Behind the card the simulation waits, but building fades and the camera need real time.
     // The recorder starts the tape only after this promise resolves.

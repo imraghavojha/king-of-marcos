@@ -63,7 +63,8 @@ const stairs: Piece = {
 const road: Piece = {
   id: 'ramp', at: at(LIP), yaw: WEST, keys: [],
   blocks: [
-    { at: [0, -0.4, (HEAD - LIP) / 2], half: [WIDE, 0.4, (HEAD - LIP) / 2], look: 'road', torn: ['z0'] },
+    // It reaches a hand's breadth over the ramp: where two slabs only touched, the edge between them was a wall to a car.
+    { at: [0, -0.4, (HEAD - LIP + 0.15) / 2], half: [WIDE, 0.4, (HEAD - LIP + 0.15) / 2], look: 'road', torn: ['z0'] },
     { at: [WIDE - 0.15, 0.45, (HEAD - LIP) / 2 + 0.4], half: [0.15, 0.45, (HEAD - LIP) / 2 - 0.4], look: 'concrete' },
     // The south side has a gap where the workmen's stair comes up.
     ...([[0.8, STAIR[1]], [STAIR[1] + LANDING, HEAD - LIP]] as const).map(([a, b]): Block => ({ at: [-(WIDE - 0.15), 0.45, (a + b) / 2], half: [0.15, 0.45, (b - a) / 2], look: 'concrete' })),

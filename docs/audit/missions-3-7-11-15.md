@@ -98,11 +98,34 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 | `src/sim/slabs.ts`, `dropping()` | `authority.ts` gives whoever has no floor 0.6 m/s in his first tick, and here more than 0.5 took the bow out of his hands. Everybody a mission stands on something the world does not know never shot again: the crew of the pontoon in `drift` | The same limit as for a throw, `STARTS` (0.7) | `water-drift`, three tests; `slabs`, `falls`, `falls-on`, `own-fall`, `rail-fall`, `climb-stopped` |
 | `src/sim/falls-on.ts`, called in `heave.ts` | It looks 0.8 s ahead and left out what he rides on. On the pickup in the garage of mission 11 a floor slab came down where he was, he would have been 8 m on, and it threw him (29.77 s after the start, piece `floor13`) | His place is taken along with the piece under him | `space-11`, one and four players |
 
+### Mission 15, from the lead's list
+
+| What | Cause | Repair | Proof | State |
+|---|---|---|---|---|
+| A ridden horse goes through the 44 standing ones | Seen on a build without this branch: since `6b0110ab5` each of them has a body here | None needed | `herd-solid-15`: on foot into all 44, at a gallop into the eleven loose ones, a shot at all 44 | Developer tested, not filmed |
+| Begun with `ride`, `field` or later, all of them still stood in their stalls | The jump never told them to go | They left a minute ago, `herd()` in `works.ts`; the five loose ones and the hidden rails go too, `arrived()` in `ride.ts` | `herd-solid-15`, and looked at in one picture of the hall | Developer tested |
+| Begun with `field`, the player stood in the hall before a horse that could not move a metre: its hooves were on the hidden rails | As above | He begins in the saddle on the grass, where the ride ends. If somebody is out there on foot already, nothing is put beside him | `herd-solid-15`, one film of 3 s | Developer tested |
+| The timber on the field breaks into grey sheets with pink dust | Not known. The picture is told that it is wood | None | | Failed (lead's film) |
+
+### Mission 7, one whole game counted on this branch before the merge (seed 1, one player, 14.5 min)
+
+Six severe cases in sight, fifteen in all. No severe jump in sight. The sergeant of the lead's list does not appear.
+
+| Act, step | What | In sight |
+|---|---|---|
+| `water`, 6682 | One of the column 1.07 m in a concrete wall of house 505 for 30 s, `[485.4, -42.2, 102.5]` | Yes |
+| `drift`, 25050 | The gardener 0.49 m over the ground for 0.4 s | Yes |
+| `tide`, 9986 | One of the lake's people 0.62 m in a trunk for 1.5 s, `[461.9, -41, 197.9]` | Yes |
+| `dam`, 2128 | One of `west` 0.67 m in the kerb for 0.3 s | Yes |
+| `water`, 7792 | One of the column 0.44 m in the bridge piece `west` for 0.1 s | Yes |
+| `bed`, 1175 | The player 0.32 m in the kerb for 0.1 s, `[475.7, -42.4]` | Yes |
+| `lake`, `drift`, `tide` | 170 turns in one step, 70 of them in sight | Shared |
+
 ### Shared and open
 
 | Owner | What | Small case |
 |---|---|---|
-| **Physics, first of all: every mission** | **Thrown by a thing that stands still.** Whoever touches a piece of the course that does not move can be thrown up to 13 m in one tick. `Space.fresh()` (`src/physics/space.ts`) makes a step of 0.0000001 s. Far from the origin the rounding of a place, 0.00003 m, divided by that is 400 m/s for the standing piece. `Bodies.solve()` calls it through `room()` in the middle of its loop, when others already have their speed for this tick: whoever touches the piece takes the 400 m/s into the real step. With the speeds put back after `fresh()` the red test passes, tried from outside in a test that was thrown away. `src/physics` has not been touched | `docs/audit/cases/standing-box-speed.ts`, no mission in it. In mission 7: act `drum`, seed 5, war wagon `[472.9, -44, 102.8]`, ticks 53, 117, 205, 245 of `water-contact`, "somebody drives the bus slowly into them" |
+| Physics, every mission | **Repaired by the lead in `0b8499bf0`.** Whoever touched a piece of the course that does not move could be thrown up to 13 m in one tick: a step of no time gave the standing piece 400 m/s, and `Bodies.solve()` made that step when others already had their speed | `tests/physics/bodies.test.ts`; in mission 7 `water-contact`, "somebody drives the bus slowly into them" |
 | Driving | A car whose place is told in every tick piles up speed, and hurts people with it. Whoever does that has to clear `velocity`, `speed`, `driveSpeed`, `slip` and `chassis` himself | `rests()` in `lake.ts` shows what is needed |
 | Driving | An empty bus that stands on the steep edge of the river bed slides down 3 to 8 m, now and then after seconds at rest | `water`, seed 5, bus put to `[479.4, ground, 88.5]`, yaw -1.5 |
 | Bodies | The mark `props/<id>` that keeps somebody from falling is lost as soon as he fights. There is no way to say "he stands on this" for something the world has no floor for | crew of the pontoon, `drift` |
@@ -166,7 +189,7 @@ States as in the owner's order of 31 December. A bot played, never a person, alw
 
 | | 3 Dine In | 7 High Water | 11 Last Mile | 15 Open Gym |
 |---|---|---|---|---|
-| Physics | Needs revalidation: no severe case in sight in one game | Failed: thrown by a thing that stands still | Failed: the same engine, not yet seen here | Failed: `duel`, knight in a horse |
+| Physics | Needs revalidation: no severe case in sight in one game | Needs revalidation: thrown by a thing that stands still, repaired in `0b8499bf0` | Needs revalidation | Failed: `duel`, knight in a horse |
 | Movement | Needs revalidation | Needs revalidation | Needs revalidation | Failed: `officers`, west stair closed |
 | Driving | Needs revalidation | Failed: no climb into the boat | Needs revalidation: `ride` looked right in one film | Needs revalidation: the ride |
 | Animation | Failed: turns in one step | Failed: turns in one step | Not tested | Failed: turns in one step |
@@ -184,7 +207,7 @@ Never looked at in a film: mission 7 `bed`, mission 11 `porch`, mission 15 `fiel
 
 | Owner | Faults in this list |
 |---|---|
-| Physics, driving | **Thrown by a thing that stands still, in every mission.** Getting into the boat, the pickup thrown out of its bed, the horse at the handrail, the knight in a riderless horse, the hounds that jump, the jumps in the bed of mission 7, the step beside the lawn |
+| Physics, driving | Getting into the boat, the pickup thrown out of its bed, the horse at the handrail, the knight in a riderless horse, the hounds that jump, the jumps in the bed of mission 7, the step beside the lawn |
 | Movement, animation | Turns in one step, the man who gets up into the floor, the closed stair in Blanco Hall (`src/sim/entrance.ts`) |
 | Camera, aiming, selection | Everything under "Camera" |
 | Interactions, menus, screen | The key without a word, "Get out" as the first thing one reads |

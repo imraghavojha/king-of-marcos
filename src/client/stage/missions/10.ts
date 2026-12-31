@@ -284,14 +284,14 @@ function market(f: Frame) {
     const target = f.s.objective?.target;
     const next = f.is('market') && target && Math.hypot(target[0] - talk.near[0], target[2] - talk.near[2]) < 1;
     const heard = f.age('heard/' + talk.id);
-    const bright = k % 2 === 0 ? 2 : 4.2;
+    const bright = k % 2 === 0 ? 2.4 : 4.5;
     const strength = heard >= 0 ? 1 - 0.65 * clamp(heard / 2) : next ? bright : 1;
     // Between them and whoever listens, a little to the side, so that nobody has to walk through it.
     const mid = middleOf(talk), at = f.at(mix(mid, talk.near, 0.46), 0.55 * Math.cos(k * 2), 0, 0.55 * Math.sin(k * 2)), breath = 40 * Math.sin(f.t * 8 + k * 2);
     if (k % 2 === 0) {
       f.put('basketFire' + k, 'fireBasket', at, { ground: true });
       f.put('basketBlaze' + k, 'blaze', f.at(at, 0, 1.2), { size: 0.5 });
-      f.light('basketLight' + k, f.at(at, 0, 1.55), (225 + breath) * strength, next ? 6 : 4.5, FLAME);
+      f.light('basketLight' + k, f.at(at, 0, 1.75), (300 + breath) * strength, next ? 8 : 5.5, FLAME);
       return;
     }
     // One sells candles for a hanging. The other keeps the book of who has stood here.
@@ -299,7 +299,7 @@ function market(f: Frame) {
     f.put('standKeg' + k, 'cask', at, { ground: true, size: 0.8 });
     if (k === 1) for (let i = 0; i < 9; i++) f.put('wax' + i, 'flame', f.at(at, 0.26 * Math.cos(i * 0.7), 0.76, 0.26 * Math.sin(i * 0.7)), { size: 0.3 + 0.04 * Math.sin(f.t * 9 + i) });
     else { f.put('dues', 'ledger', f.at(at, 0, 0.7), { yaw: 0.6 }); f.put('duesWax', 'flame', f.at(at, 0.3, 0.76, 0.1), { size: 0.34 }); }
-    f.light('standLight' + k, f.at(at, 0, 1), (78 + breath * 0.3) * strength, next ? 5 : 3.3, FLAME);
+    f.light('standLight' + k, f.at(at, 0, 1.75), (170 + breath * 0.3) * strength, next ? 8 : 5, FLAME);
   });
 }
 /** Four small things at the edge of it. What was on the rug, in the chair and at the fire is still there afterwards. */

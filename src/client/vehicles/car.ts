@@ -143,10 +143,14 @@ export class Car {
   /** Doors swing for whoever gets in or out, then shut behind them. */
   private board(now: readonly number[], dt: number): void {
     const { riders, spec } = this;
-    if (riders && (riders.length !== now.length || riders.some((id, i) => id !== now[i]))) spec.seats.forEach((seat, i) => { if (seat.door && riders[i] !== now[i]) for (const name of seat.door === 'doorF' ? ['doorFA', 'doorFB'] : seat.door === 'doorR' ? ['doorRA', 'doorRB'] : [seat.door]) { const p = this.part(name); if (p >= 0) this.held[p] = 1.15; } });
+    if (riders && (riders.length !== now.length || riders.some((id, i) => id !== now[i]))) spec.seats.forEach((seat, i) => { if (seat.door && riders[i] !== now[i]) for (const name of seat.door === 'doorF' ? ['doorFA', 'doorFB'] : seat.door === 'doorR' ? ['doorRA', 'doorRB'] : [seat.door]) { const p = this.part(name); if (p >= 0 && !(this.spared > 0 && this.spare === p)) this.held[p] = 1.15; } });
+    if (this.spared > 0) this.spared -= dt;
     this.riders = now.slice(); for (let i = 0; i < this.held.length; i++) if (this.held[i] > 0) this.held[i] -= dt;
   }
+  /** The door of his own seat, that stays shut because he goes through the other one. */
+  private spare = -1; private spared = 0;
   /** Somebody goes in or out by the door of a seat that is not his. */
+  passes(name: string, own?: string): void { this.opens(name); const p = own ? this.part(own) : -1; if (p >= 0) { this.held[p] = 0; this.spare = p; this.spared = 0.4; } }
   opens(name: string, seconds = 1.15): void { this.wake(); const p = this.part(name); if (p >= 0) this.held[p] = Math.max(this.held[p], seconds); }
   crack(p: number, amount: number, at: THREE.Vector3): void { this.wake();
     if (p < 0 || this.state[p * 4] >= GONE) return;
@@ -288,7 +292,7 @@ export class Car {
     const old = blow.now - blow.side, grips = blow.now * old > 0 && Math.abs(blow.now) > 0.6 * Math.abs(old);
     const ahead = Math.abs(blow.ahead) > Math.max(2, blow.before * 0.2) && along * blow.ahead >= 0 ? blow.ahead : 0, side = !grips && Math.abs(blow.side) > Math.max(4, blow.before * 0.25) ? blow.side : 0;
     if (!ahead && !side) return;
-    this.crash = Math.max(this.crash, Math.min(1, Math.hypot(ahead, side) / 20)); this.struck = Math.sign(ahead) || 0;
+    /* One blow may take two steps. */ this.crash = Math.min(1, this.crash + Math.hypot(ahead, side) / 20); this.struck = Math.sign(ahead) || 0;
     if (!this.tyres) { this.dive.speed += clamp(ahead * 0.085, -1.9, 1.9); this.lateral.speed += clamp(side * 0.07, -1.3, 1.3); }
     this.jarred = 1; this.nods.speed += clamp(ahead * 0.16, -3.2, 2); this.swayed.speed += clamp(side * 0.16, -2.4, 2.4);
   }

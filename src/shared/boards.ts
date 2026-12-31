@@ -1,5 +1,6 @@
 import { Button as B, type EntityId, type InputFrame, type PlayerState, type VehicleId, type VehicleState } from './types.ts';
-import { outline } from './vehicle.ts';
+import type { MovementWorld } from './movement.ts';
+import { outline, withinVehicle } from './vehicle.ts';
 
 // Getting into a vehicle. Whoever presses the key anywhere beside one walks round it to the door by himself, and only there he is in it: from behind a bus he
 // was at its wheel within one step, eight metres further on. Both sides of the wire take these steps, so his own machine shows them at once.
@@ -15,9 +16,12 @@ export const seatEye = (v: Pick<VehicleState, 'kind'> | undefined) => (v?.kind =
 
 /** Metres from its flank to the middle of whoever stands at the door. */
 export const BESIDE = 0.58;
-/** Metres from the door within which he takes hold of it. */
-export const HOLDS = 0.8;
+/** Metres from his place beside it within which he takes hold of it: he has to be out of the way of a door, and under the saddle. From a metre off his legs stayed behind while he was drawn up. A bus is entered on foot anyway. */
+export const holds = (kind: VehicleId) => (kind === 'bus' ? 0.8 : 0.25);
 type Door = readonly [side: 1 | -1, fore: number];
+/** Where he stands for the front and for the rear seats, metres ahead of the middle: behind the arc of the door, which is up to 1.36 m long. In front of it the door went
+ * through him when it opened, and again when it shut. The rear seats of a pickup are its bed. */
+const CLEAR: Partial<Record<VehicleId, readonly [front: number, rear: number]>> = { pickup: [-0.625, -1.375], sedan: [-0.375, -1.25], suburban: [-0.25, -1.3125] };
 const BUS: readonly Door[] = [[1, 4.82], [1, -0.86]];
 /** Steps from the door until he sits at the wheel, as long as the picture of it takes (client/characters/players/boarding.ts): up two steps and round to the seat of a bus, over the back of a horse. */
 export const sits = (kind: VehicleId) => (kind === 'bus' ? 43 : kind === 'horse' ? 22 : 13);
@@ -25,7 +29,7 @@ export const sits = (kind: VehicleId) => (kind === 'bus' ? 43 : kind === 'horse'
  * right, and through the rear one nobody gets to the wheel without walking through the whole bus. */
 export function doorsOf(kind: VehicleId, seat: number): readonly Door[] {
   if (kind === 'bus') return seat < 2 ? BUS : [BUS[1], BUS[0]];
-  const own = seat % 2 ? 1 : -1, fore = seat > 1 && kind !== 'golfCart' && kind !== 'dirtBike' && kind !== 'horse' ? -0.8 : 0;
+  const own = seat % 2 ? 1 : -1, fore = CLEAR[kind]?.[seat > 1 ? 1 : 0] ?? 0;
   return [[own, fore], [-own as 1 | -1, fore]];
 }
 const place = (v: Pick<VehicleState, 'position' | 'rotation'>, right: number, ahead: number): [number, number] => {
@@ -51,6 +55,21 @@ export function wayRound(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>
   }
   const [X, Z] = place(v, to[0] * side, to[1]);
   return { x: X, z: Z, far };
+}
+/** Faster than this nobody walks round it to its door. */
+export const ROLLS = 1.5;
+/** The door with the shortest way to it. Behind the one there may be a wall or a drop. */
+export function walkToDoor(world: MovementWorld, p: PlayerState, v: VehicleState): Boards | undefined {
+  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || v.kind === 'glassBoat' || p.swimming || p.position[1] > v.position[1] + 0.6 || withinVehicle(v, p.position[0], p.position[2], 0)) return;
+  let best: { side: 1 | -1; fore: number; far: number } | null = null;
+  for (const [side, fore] of doorsOf(v.kind, v.occupants.length)) {
+    const [x, z] = doorAt(v, side, fore), y = world.groundHeight(x, z, v.position[1] + 0.6);
+    if (Math.abs(y - v.position[1]) > 1 || world.blocked?.(x, y, z, 0.29, 1.7)) continue;
+    const { far } = wayRound(v, p.position[0], p.position[2], side, fore);
+    if (!best || far < best.far) best = { side, fore, far };
+    if (v.kind === 'bus') break;
+  }
+  if (best && best.far >= holds(v.kind)) return { car: v.id, side: best.side, fore: best.fore };
 }
 /** What his legs do instead of what his hand says, as long as he is on his way there. */
 export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleState[]): InputFrame {

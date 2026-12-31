@@ -3,7 +3,7 @@
 import { existsSync, lstatSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { loadCityTile } from '../../../src/shared/city-load.ts';
+import { readCityTile } from '../../../src/shared/city-load.ts';
 import type { CityIndex } from '../../../src/shared/city.ts';
 import { readLooks, writeLooks } from '../../../src/client/world/buildings/look.ts';
 import { writeMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
@@ -21,7 +21,7 @@ const index = JSON.parse(await readFile(`${root}index.json`, 'utf8')) as CityInd
 for (const slug of process.argv.slice(2)) {
   const source = Object.entries(index.heroes).find((e) => e[1] === slug)?.[0], id = index.buildings.findIndex((b) => b.source === source); if (id < 0) throw new Error(`${slug} is not in this city`);
   const { building, meshes, sets, info } = await buildHero(slug, id), file = `${root}tiles/${index.buildings[id].tile}.bin`, data = await readFile(file);
-  const { buildings, extra } = loadCityTile(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer), looks = readLooks(extra), at = buildings.findIndex((b) => b.id === id);
+  const { buildings, extra } = readCityTile(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer), looks = readLooks(extra), at = buildings.findIndex((b) => b.id === id);
   const before = buildings.slice(0, at).reduce((n, b) => n + b.panels.length, 0) * 4, old = buildings[at].panels.length * 4, panels = new Uint8Array(looks.panels.length - old + building.panels.length * 4);
   panels.set(looks.panels.subarray(0, before)); panels.set(looks.panels.subarray(before + old), before + building.panels.length * 4); // a hero's own panels have no look
   buildings[at] = building; looks.looks[at] = { ...looks.looks[at], origin: info.origin } as never;

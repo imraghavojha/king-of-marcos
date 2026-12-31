@@ -166,8 +166,8 @@ export class Pictures {
     for (let k = 0; k < p.leads.length; k++) { if (p.leads[k].off?.test(name)) { this.shut[k] = true; if (!p.leads[k].every) this.scene.mixer.cut(p.leads[k].id, 0.05); } if (p.leads[k].on?.test(name)) this.shut[k] = false; }
     if (name === 'spoon/down') this.spoons--;
     // Only anticipate blows with a fixed interval in the mission. A checkpoint clears all pending holds.
-    if (this.key === '06' && name === 'board/cable') this.prepare(6.6);
-    if (this.key === '06' && name === 'board/runs') this.prepare(2.9);
+    if (this.key === '06' && name === 'board/tears') this.prepare(2.4);
+    if (this.key === '06' && name === 'board/runs') this.prepare(2.3);
     if (this.key === '03' && name === 'big/knock') { this.spoons = 0; this.scene.mixer.cut('spoon', 0.04); }
     if (this.key === '03' && name === 'big/through') this.prepare(4.2);
     if (this.key === '16' && name === 'big/silence') {

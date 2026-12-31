@@ -1,3 +1,4 @@
+import { shelter } from './shelter.ts';
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { SurfaceId, Vec3 } from '../../../src/shared/types.ts';
 import { bowl, yaw } from './places.ts';
@@ -97,15 +98,13 @@ put('box', -45, 27, 0);
 interface Solid { half: Vec3; up?: number; health: number; surface: SurfaceId; dx?: number; dz?: number }
 const wood = (x: number, y: number, z: number, health: number, more: Partial<Solid> = {}): Solid => ({ half: [x, y, z], health, surface: 'wood', ...more });
 /** Boxes of each kind. Most of it is a fence: a truck goes through, a man goes over or round. */
-const SOLID: Record<Kind, Solid[]> = {
+const SOLID: Record<Exclude<Kind, 'tent' | 'lean'>, Solid[]> = {
   hurdle: [wood(1.5, 0.56, 0.07, 26)],
   stakes: [wood(1.5, 0.62, 0.3, 44)],
   wagon: [wood(2.05, 0.85, 0.55, 130)],
   bales: [{ half: [1.6, 0.52, 0.45], health: 60, surface: 'foliage' }],
   crowdFence: [{ half: [1.3, 0.54, 0.05], health: 22, surface: 'metal' }],
   bench: [{ half: [1.7, 0.46, 0.3], health: 60, surface: 'metal' }],
-  tent: [],
-  lean: [wood(0.08, 1.05, 0.08, 40, { dx: -1.7, dz: -1 }), wood(0.08, 1.05, 0.08, 40, { dx: 1.7, dz: -1 })],
   brazier: [{ half: [0.3, 0.5, 0.3], health: 40, surface: 'metal' }],
   campfire: [],
   banner: [wood(0.06, 2.4, 0.06, 30)],
@@ -132,7 +131,16 @@ things.forEach((t, thing) => {
   const own: number[] = [],
     c = Math.cos(t.turn),
     s = Math.sin(t.turn);
-  for (const { half, up = 0, health, surface, dx = 0, dz = 0 } of SOLID[t.kind]) {
+  if (t.kind === 'tent' || t.kind === 'lean') {
+    // The whole instance, including the canvas, goes with its main post.
+    const [post, ...rest] = shelter(t.kind, t.seed % 3).map(part => {
+      const [u, h, v] = part.at, [w, height, d] = part.size;
+      const surface: SurfaceId = part.material === 'tin' ? 'metal' : part.material === 'canvas' || part.material === 'patch' ? 'cloth' : 'wood';
+      return { surface, center: bowl(t.x + u*c + v*s, t.z - u*s + v*c, 0.13 + h), half: [w/2, height/2, d/2] as Vec3, yaw: yaw + t.turn + part.yaw, pitch: part.pitch };
+    });
+    own.push(panels.length);
+    panels.push({ ...post, kind:'partition', build:'woodPost', storey:0, health:40, mass:60, supports:[], need:0, outline:null, opening:null, furniture:rest });
+  } else for (const { half, up = 0, health, surface, dx = 0, dz = 0 } of SOLID[t.kind]) {
     own.push(panels.length);
     const [x, y, z] = bowl(t.x + dx * c + dz * s, t.z - dx * s + dz * c, 0.14 + up);
     panels.push({

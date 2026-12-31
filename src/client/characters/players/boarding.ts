@@ -228,6 +228,15 @@ export class Boarding {
   private readonly saved = new Matrix4();
 
   reset() { this.previous = undefined; this.elapsed = -1; }
+  /** How far he sits in the saddle, 0 to 1, for whoever puts his feet into the stirrups and his hands to the reins (army/mounts.ts). */
+  get sat(): number {
+    if (this.elapsed < 0) return 1;
+    if (!this.climbs || !this.climb.horse) return 0;
+    const run = this.climb.runs, u = (this.elapsed-run)/(this.duration-run);
+    return this.entering ? smooth(0.72,1,u) : smooth(0.3,0,u);
+  }
+  /** The vehicle he is on his way out of. */
+  get leaves(): number | null { return this.elapsed >= 0 && !this.entering ? this.car : null; }
   /** Before the animator changes coordinate systems, keep the pose that was actually visible. */
   before(ctx: ClientContext, s: Shown, group: Group, pose: Pose) {
     const p = s.state, id = p.vehicle, last = this.previous;
@@ -311,7 +320,7 @@ export class Boarding {
       if (boat || other < 0 || occupants[other] !== undefined || !car.has(seats[other].door!) ||
           !route.plan(at,seat,size[0],size[2],false,-Math.sign(seat.hip[0]))) return false;
       door = seats[other].door;
-      car.opens(door!);
+      car.passes(door!, seat.door ?? undefined);
     }
     if (!this.entering && !boat) route.fromSeat(target.copy(this.source).applyMatrix4(local));
     this.door = door ? car.part(door) : -1;

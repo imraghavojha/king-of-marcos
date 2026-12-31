@@ -10,6 +10,7 @@ import { isLean } from '../../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { SPECS, type Seat } from '../../vehicles/specs.ts';
 import { vehicles } from '../../vehicles/api.ts';
+import { canUseWeaponInSeat } from '../../../shared/boards.ts';
 import { Animator, SEATED, type GunMotion, type Shown } from './animator.ts';
 import { bodies, wardrobe, type Look } from './api.ts';
 import { Breath } from './breath.ts';
@@ -17,7 +18,7 @@ import { FACE, FACES, loadPerson, loadShared, type Person, type Shared } from '.
 import { personMaterials, type PersonMaterials } from './material.ts';
 import { clamp, ease, smooth, wrap } from './maths.ts';
 import { outline } from './outline.ts';
-import { DirectSkeleton, Rig } from './skeleton.ts';
+import { DirectSkeleton, Rig, type Pose } from './skeleton.ts';
 import { Held, heldMesh } from './held.ts';
 import { Speech } from './speech.ts';
 import { REACHES } from '../motion/ward.ts';
@@ -82,7 +83,7 @@ export class Body {
   private gun: THREE.Object3D | undefined; private search = 0; private gunMotion: GunMotion = { position: new Float32Array(3), quaternion: Float32Array.of(0, 0, 0, 1) };
   /** Pack, straps, hood, hem and holster: late, because they have weight. */
   private readonly supporting = [true, true];
-  readonly boarding = new Boarding();
+  readonly boarding = new Boarding(); /** The pose he was drawn in last. */ posed?: Pose;
   readonly hang = new Hang(); private folds = [0, 0, 0, 0, 0]; private strapped = 0; private next = 0;
   /** Marks a hit on the side it came from. Clothes stay torn until the mission is over; a new mission starts in clean ones. */
   private mark(yaw: number, amount: number) {
@@ -238,7 +239,7 @@ export class Body {
     s.recovering = this.flesh.falls || s.rising;
     s.simple = ctx.tier === 'low';
     this.boarding.before(ctx, s, this.group, a.pose);
-    let seated = this.ride(ctx); { const e = this.seat.elements; if (seated && s.seat!.pose === 'sit') a.ride.sits(dt, [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[8], e[9], e[10]], this.id, this.carGoes); else if (!s.seat && !a.deck.on) a.ride.forget(); } this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
+    let seated = this.ride(ctx); { const e = this.seat.elements; if (seated && s.seat!.pose === 'sit') a.ride.sits(dt, [e[12], e[13], e[14]], [e[0], e[1], e[2]], [e[8], e[9], e[10]], this.id, this.carGoes); else if (!s.seat && !a.deck.on) a.ride.forget(); } /* On a horse the gun on his back is seen as it is on foot; in a car it would stick in the seat. */ this.mount.userData.armed = s.seat !== null && s.seat.gunner && (a.armed || s.seat.pose === 'ride');
     const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.wards(ctx); if (ctx.tier === 'low') this.animator.clear.off = true; else this.close(ctx, bodies); if (!a.mover) this.room(dt, ctx, bodies);
     // Sample before changing to the deck's local coordinates. A voluntary
     // jump frees the feet, but the face still needs protection.
@@ -292,7 +293,7 @@ export class Body {
       const g = this.group; { const d = this.sights.find((x) => x.kind === 'danger'); this.shown.threat = d ? [d.x, d.y, d.z] : null; } this.mien.look(dt, toil, this.sights, this.rig, a.pose, (x, y, z, out) => { direction.set(x, y, z).sub(g.position).applyQuaternion(turn.copy(g.quaternion).conjugate()).toArray(out); });
     } else this.mien.plain(a.face);
     const f = this.face; this.materials.state.mouth.value = smooth(0.04, 0.22, f[FACE.jaw]! + f[FACE.shout]! + f[FACE.part]! * 0.35 + f[FACE.effort]! * 0.5);
-    this.rig.write(filmed ? a.pose : riding, this.skeleton.boneMatrices!);
+    this.posed = filmed ? a.pose : riding; this.rig.write(this.posed, this.skeleton.boneMatrices!);
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
     this.soil(dt, ctx, p, a); this.shape(dt, ctx);
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped * (0.5 + this.hang.pull * 0.5);
@@ -440,10 +441,13 @@ export class Body {
     this.aboard = id; this.carGoes = now.velocity; from.fromArray(old.position).lerp(eye.fromArray(now.position), ctx.alpha); turn.fromArray(old.rotation).slerp(other.fromArray(now.rotation), ctx.alpha); this.frame.compose(from, turn, ONE); this.seat.multiplyMatrices(this.frame, this.offset);
     const near = (p: readonly number[]): Vec3 => [p[0] - seat.hip[0] + SEATED[0], p[1] - seat.hip[1] + SEATED[1], p[2] - seat.hip[2] + SEATED[2]], hands: [Vec3, Vec3] = [near(seat.hands[0]), near(seat.hands[1])];
     if (known && index === 0 && vehicles.grips(id, eye, from)) { eye.applyMatrix4(shift); from.applyMatrix4(shift); hands[0] = [eye.x + SEATED[0], eye.y + SEATED[1], eye.z + SEATED[2]]; hands[1] = [from.x + SEATED[0], from.y + SEATED[1], from.z + SEATED[2]]; }
-    s.seat = { hands, feet: [near(seat.feet[0]), near(seat.feet[1])], pose: seat.pose, drives: index === 0, window: seat.pose === 'sit' && seat.door ? Math.sign(seat.hip[0]) : 0, recline: seat.lean, ...(seat.pose === 'sit' && now.kind !== 'horse' && { room: SPECS[now.kind].size[1] - ROOF - seat.hip[1] }) };
+    s.seat = { hands, feet: [near(seat.feet[0]), near(seat.feet[1])], pose: seat.pose, drives: index === 0, gunner: !now.settles && canUseWeaponInSeat(this.id, now), window: seat.pose === 'sit' && seat.door ? Math.sign(seat.hip[0]) : 0, recline: seat.lean, ...(seat.pose === 'sit' && now.kind !== 'horse' && { room: SPECS[now.kind].size[1] - ROOF - seat.hip[1] }) };
     if (seat.pose === 'stand') { this.onBed = now.kind === 'pickup'; this.animator.ride.rails = this.onBed ? null : seat.hands.map(([x, y, z]) => [x, y - seat.feet[0][1], z]); this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; this.place.fromArray(seat.hip).setY(seat.feet[0][1]); return false; }
     // The aim, seen from the seat.
-    direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch)).applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
+    direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch));
+    // What lies under the cross is known here: his gun points there from where he holds it. By the angle alone it pointed past the cross at everything near.
+    const aim = ctx.local?.state.id === this.id && s.seat.gunner ? ctx.local.aim : undefined; if (aim) { from.fromArray(aim).sub(eye.set(0, SHOULDERS, 0).lerp(other_.fromArray(this.animator.mountPosition).sub(HIPS), this.animator.saddle.up).applyMatrix4(this.seat)); if (from.lengthSq() > 0.6 && from.dot(direction) > 0.5 * from.length()) direction.copy(from).normalize(); }
+    direction.applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
   }
   dispose(ctx: ClientContext) {
     ctx.scene.remove(this.group, this.mount);
@@ -458,6 +462,10 @@ export class Body {
     for (const material of [cloth, skin, limb, hair, brow, glass]) material.dispose();
   }
 }
+
+/** Metres from his hips up to the middle of his shoulders. */
+const SHOULDERS = 0.5;
+const HIPS = new THREE.Vector3(...SEATED), other_ = new THREE.Vector3();
 
 export function create(): ClientModule & { bodies: Map<number, Body> } {
   const people = new Map<string, Promise<Person>>(), closet = new Map<string, Person>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), outfits = new Outfits(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;

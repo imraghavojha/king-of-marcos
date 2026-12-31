@@ -1,3 +1,4 @@
+import { libraryId, floorUnder } from '../../../shared/library-furniture.ts';
 import * as T from 'three/webgpu';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { ClientContext } from '../../core/context.ts';
@@ -560,11 +561,13 @@ export const matrixOf = (o: Item, m = new T.Matrix4()): T.Matrix4 => m.compose(p
 /** Whether a thing is drawn for an eye at this place, in metres of the house. One floor at a time: there is a ceiling between any two. */
 export const shows = (at: Vec3, far: number, eye: Vec3): boolean => Math.abs(at[1] - eye[1] + 1.35) < 3.4 && (at[0] - eye[0]) ** 2 + (at[2] - eye[2]) ** 2 < far * far;
 
-interface Batch { mesh: T.InstancedMesh; far: number; items: { at: Vec3; matrix: T.Matrix4; tint: T.Color }[] }
+interface Batch { mesh: T.InstancedMesh; far: number; items: { owner?: number; at: Vec3; matrix: T.Matrix4; tint: T.Color }[] }
 export class Rooms {
   readonly root = new T.Group();
   readonly batches: Batch[] = [];
   readonly loose: T.InstancedMesh;
+  private world?: NonNullable<ClientContext['level']>['world'];
+  private revision = -1;
   private readonly seen = new T.Vector3(1e6, 0, 0);
   private readonly eye = new T.Vector3();
   constructor() {
@@ -587,10 +590,28 @@ export class Rooms {
   update(ctx: ClientContext, t: number): void {
     const { root, eye, seen } = this; root.updateWorldMatrix(true, false); root.worldToLocal(eye.copy(ctx.camera.position));
     const at: Vec3 = [eye.x, eye.y, eye.z];
-    if (seen.distanceToSquared(eye) > 1) {
+    const world = ctx.level?.world;
+    if (world !== this.world && world) {
+      this.world = world;
+      this.revision = -1;
+      const floors: number[] = [];
+      for (let i = world.panelBase(libraryId) ?? -1; world.boxes[i]?.b === libraryId; i++)
+        if (world.boxes[i].panel.kind === 'floor') floors.push(i);
+      const c = Math.cos(HOUSE.yaw), s = Math.sin(HOUSE.yaw);
+      for (const { mesh, items } of this.batches) {
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+        const mid = mesh.geometry.boundingBox!.getCenter(new T.Vector3());
+        for (const o of items) {
+          const { x, z } = p.copy(mid).applyMatrix4(o.matrix);
+          o.owner = floors.find(i => floorUnder(world.boxes[i].panel, HOUSE.at[0]+x*c+z*s, o.at[1], HOUSE.at[2]-x*s+z*c));
+        }
+      }
+    }
+    if (seen.distanceToSquared(eye) > 1 || (world && this.revision !== world.revision)) {
+      this.revision = world?.revision ?? -1;
       seen.copy(eye); const near = ctx.tier === 'low' ? 0.72 : 1;
       for (const { mesh, far, items } of this.batches) {
-        let n = 0; for (const o of items) if (shows(o.at, far * near, at)) { mesh.setMatrixAt(n, o.matrix); mesh.setColorAt(n++, o.tint); }
+        let n = 0; for (const o of items) if ((o.owner === undefined || !world || world.active(o.owner)) && shows(o.at, far * near, at)) { mesh.setMatrixAt(n, o.matrix); mesh.setColorAt(n++, o.tint); }
         mesh.count = n; mesh.visible = n > 0;
         if (n) {
           mesh.computeBoundingSphere();

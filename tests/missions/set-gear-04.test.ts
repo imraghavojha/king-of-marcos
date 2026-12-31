@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { Course } from '../../src/shared/course.ts';
+import { World } from '../../src/sim/world.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+import { Session } from '../../src/lab/session.ts';
+import { Frame } from '../../src/client/stage/score.ts';
+import { newYear } from '../../src/client/stage/missions/04.ts';
+import { gear, guardPost, equipment, roadside, waiting, loaded } from '../../content/missions/04-new-year/gear.ts';
+import { bowl } from '../../content/missions/04-new-year/places.ts';
+import { FIRES, ROAD } from '../../content/missions/04-new-year/road.ts';
+import { LEAD } from '../../src/sim/heave.ts';
+import { marks } from '../../tools/furniture/marks.ts';
+import mission from '../../content/missions/04-new-year/index.ts';
+
+test('04 guard post and training table stop a body and a shot, leaving the passage and the gap between cart shafts open', () => {
+  const c = new Course({ pieces: gear }),
+    w = new World();
+  w.install(c);
+  for (const {
+    key,
+    position: [x, y, z],
+  } of [...guardPost, ...equipment]) {
+    assert.ok(w.blocked(x, y, z, 0.28, 1.72), key);
+    assert.ok(c.ray(x, y + 2, z, 0, -1, 0, 2) >= 0, key);
+  }
+  const {
+    position: [x, y, z],
+    yaw,
+  } = guardPost[0];
+  assert.ok(!w.blocked(x - 1.6 * Math.sin(yaw), y, z - 1.6 * Math.cos(yaw), 0.28, 1.72));
+  for (let v = 19; v < 41; v += 0.1)
+    for (let u = 56.5; u <= 58.6; u += 0.1) assert.ok(!w.blocked(...bowl(u, v, 0.2), 0.3, 1.75), u + ',' + v);
+  for (const { who, at, settled, radius } of marks(mission)) if (!settled) assert.ok(!w.blocked(...at, radius, 1.72), who);
+});
+
+test(
+  '04 the parking camp and its load appear and disappear with their collision, including across a restore',
+  { skip: !existsSync('assets/built/city') },
+  async () => {
+    const load = await levelFor(mission.id);
+    const g = new Session({ mission: mission.id, act: ROAD, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, load()).game;
+    const w = g.world,
+      c = w.course!;
+    const check = (outside: boolean, up: boolean) => {
+      const { snapshot } = g.tick(),
+        f = new Frame(mission, snapshot, new Map(), ROAD, 1);
+      newYear(f);
+      for (const [list, shown] of [
+        [roadside, outside],
+        [waiting, outside && !up],
+        [loaded, outside && up],
+      ] as const)
+        for (const {
+          key,
+          position: [x, y, z],
+        } of list) {
+          const note = f.notes.find((n) => n.key === key && n.position[1] === y);
+          assert.equal(!!note, shown, key + ' drawn at ' + snapshot.tick);
+          assert.equal(c.ray(x, y + 1.85, z, 0, -1, 0, 1.75) >= 0, shown, key + ' solid at ' + snapshot.tick);
+        }
+    };
+    check(false, false);
+    for (let i = 1; i < LEAD; i++) g.tick();
+    check(true, false);
+    for (const {
+      at: [x, z],
+      men,
+    } of FIRES)
+      for (const [, a, b] of men) {
+        const [X, , Z] = bowl(x + a, z + b),
+          y = w.groundHeight(X, Z, -35, true);
+        assert.ok(!c.overlap(X, y, Z, 0.28, 1.72), [x + a, z + b].join());
+      }
+    const save = g.save();
+    g.runtime.run([
+      { piece: 'cart waits', do: 'remove' },
+      { piece: 'cart loaded', do: 'start' },
+    ]);
+    for (let i = 1; i < LEAD; i++) g.tick();
+    check(true, true);
+    g.restore(save);
+    check(true, false);
+  },
+);

@@ -7,7 +7,7 @@ import { drawnAt, phaseOf } from '../../world/buildings/carry.ts';
 
 export { drawnAt, phaseOf, toLocal, type Course };
 /** The physical body lets go of him as if he had a seat: his floor is worked out here. */
-export const STOOD: NonNullable<Shown['seat']> = { hands: [[0, 0, 0], [0, 0, 0]], feet: [[0, 0, 0], [0, 0, 0]], pose: 'stand', drives: false, window: 0, recline: 0 };
+export const STOOD: NonNullable<Shown['seat']> = { hands: [[0, 0, 0], [0, 0, 0]], feet: [[0, 0, 0], [0, 0, 0]], pose: 'stand', drives: false, gunner: true, window: 0, recline: 0 };
 /** The piece that drives this one, if it has taken the place of a vehicle or rides on one that has. -1: none. */
 export function drives(c: Course, i: number): number { for (let k = i; k >= 0; ) { const p = c.def.pieces![k]; if (p.vehicle !== undefined && c.state.starts[k] > 0) return k; k = p.on === undefined ? -1 : c.piece(p.on); } return -1; }
 /** Any other piece under him that moves just now, a third of a second ago or in a quarter of a second: a board, a deck, a hall that slides. To the figure its speed looked like his own, and he ran on the spot with one leg out while he stood. Leaning by more than half a radian it is no floor to stand on: there he slides. -1: it lies still. */

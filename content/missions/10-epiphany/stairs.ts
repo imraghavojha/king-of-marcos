@@ -31,8 +31,9 @@ const LANDING: Vec3 = [-158.8, -21.5, 649.6];
 const ROUND: Vec3[] = [[-161.65, -25.8, 639.2], [-161.65, -25.8, 639.2], [-161.05, -21.5, 646.8], [-155, -21.5, 648.4], [-152.75, -21.5, 651.2], [-152.6, -21.5, 653.8], [-152.3, -21.5, 655.8], HERS];
 
 /** The way of the beam: through the yard, up the stairs, across the big room, through the gap in the wall and into hers. */
-export const WAY: Vec3[] = [[-162, -25.8, 627], [-161.6, -25.8, 639.4], [-161.5, -21.5, 646.6], [-159.4, -21.5, 649], [-158.75, -21.5, 650.4], [-158.75, -21.5, 657]];
-const LEGS = WAY.slice(1).map((p, i) => flat(p, WAY[i])), LENGTH = LEGS.reduce((a, b) => a + b, 0), HEAD = LEGS[0] + LEGS[1];
+// Below her stairs there is one opening in the partition, 3 m to the side of them: that is where they have to come through with it.
+export const WAY: Vec3[] = [[-162, -25.8, 627], [-160.6, -25.8, 634], [-158.5, -25.8, 636.9], [-158.5, -25.8, 638.6], [-159.2, -25.8, 639.15], [-161, -25.8, 639.15], [-161.75, -25.8, 639.8], [-161.25, -21.5, 646.3], [-158.85, -21.5, 648.5], [-158.75, -21.5, 650.4], [-158.75, -21.5, 657]];
+const LEGS = WAY.slice(1).map((p, i) => flat(p, WAY[i])), LENGTH = LEGS.reduce((a, b) => a + b, 0), HEAD = LEGS.slice(0, 7).reduce((a, b) => a + b, 0);
 /** Metres a second, and half its length. */
 const PACE = 2.1, HALF = 1.15;
 /** A point so many metres along the way, and which way it goes there. */
@@ -54,7 +55,7 @@ export function climbers(c: C, t: number, all: number) {
   // All of the row, not only the first of it: nobody comes out of nothing in front of somebody.
   const free = (far: number, row = 1) => YARD.find(([x, y, z]) => up(c).every((p) => flat(p.position, [x, 0, z]) > far) && Array.from({ length: row }, (_, i) => i).every((i) => hidden(g, x, y, z - i * 0.9)));
   if (n > 1 && t > 22) beam(c);
-  if (n < FILE.length && t > FILE[n].at && t < all - 6 && (n !== 2 || (counters['beam/s'] ?? 0) > 9 || t > 34)) {
+  if (n < FILE.length && t > FILE[n].at && t < all - 6 && (n !== 2 || (counters['beam/s'] ?? 0) > 12 || t > 34)) {
     const file = FILE[n], k = many(n, c.players.length), from = free(9, 2 * k) ?? (t > file.at + 5 ? free(9) : undefined);
     if (from) {
       counters['wire/sent'] = n + 1;
@@ -125,6 +126,8 @@ function beam(c: C) {
   crew.forEach((i, k) => {
     if (a.stun[i] || a.vy[i]) return;
     const back = (0.3 + 0.8 * k) * (1 - turned) + (0.35 + 0.95 * Math.floor(k / 2)) * turned, side = (k % 2 ? 0.6 : -0.6) * turned, p = along(s - back), to: Vec3 = [p.at[0] + p.dz * side, p.at[1], p.at[2] - p.dx * side];
+    // Whoever has missed the stairs has nothing in his hands any more.
+    if (Math.abs(v.y[i] - p.at[1]) > 1.6) { rise(c, CARRY, i); return; }
     if (k < 2) late = Math.max(late, flat([v.x[i], 0, v.z[i]], to));
     if (towards(c, i, to, PACE + 1)) doing(c, i, 'carry', [to[0] + p.dx * 4, to[1], to[2] + p.dz * 4]);
   });

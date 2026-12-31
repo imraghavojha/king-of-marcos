@@ -8,7 +8,7 @@ case " $* " in *" --test-concurrency"*) ;; *" --test "*) case $1 in node|*/node)
 case " $* " in *tools/play/play.mjs*|*tests/stage/film.mjs*|*tests/stage/film/continuous.mjs*|*tests/core/solo-exit.mjs*) exec "$@";; esac
 # Checking the types takes three seconds.
 case "$*" in "npm run typecheck"|*tsc\ --noEmit*) exec "$@";; esac
-# KOM_QUICK=1: a measurement of a few seconds does not wait behind suites of twenty minutes. One at a time, on a lane of its own, and it is ended after a minute.
+# KOM_QUICK=1: a measurement of a few seconds does not wait behind suites of twenty minutes. Two at a time, on lanes of their own, and it is ended after a minute.
 if [ -n "$KOM_QUICK" ]; then
   lane=/tmp/king-of-marcos-quick line=/tmp/king-of-marcos-quick.line; mkdir -p "$line"
   me="$line/${KOM_FIRST:+0}$(date +%s)_$$"; : > "$me"
@@ -17,9 +17,13 @@ if [ -n "$KOM_QUICK" ]; then
   while :; do
     first=
     for place in "$line"/*; do if kill -0 "${place##*_}" 2>/dev/null; then first=$place; break; else rm -f "$place"; fi; done
-    [ "$first" = "$me" ] && mkdir "$lane" 2>/dev/null && break
+    # Two lanes: with twenty-five short checks in one line everybody waited for half an hour (31 December).
+    if [ "$first" = "$me" ]; then
+      mkdir "$lane" 2>/dev/null && break
+      mkdir "${lane}2" 2>/dev/null && { lane=${lane}2; break; }
+    fi
     [ -f "$me" ] || : > "$me"
-    owner=$(cat "$lane/pid" 2>/dev/null); [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$lane"
+    for l in "$lane" "${lane}2"; do owner=$(cat "$l/pid" 2>/dev/null); [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$l"; done
     sleep 0.3
   done
   echo $$ > "$lane/pid"; trap 'rm -rf "$lane"' EXIT; rm -f "$me"

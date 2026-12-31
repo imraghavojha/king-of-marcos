@@ -16,7 +16,9 @@ const EAST = [[3632, -368], [3638, -364], [3642, -359], [3659, -348], [3680, -34
 // through the street doors. The last turn carries them away past the gate.
 const STREET: Spot[] = [
   [3535.5, -366, 0.21], [3527, -369, 0.2], [3522, -368.5, 0.2],
-  [3517.5, -364, 0.18], [3506.5, -369, 0.18], [3489, -400.5, 0.22],
+  // Between the two tables in the lounge, round the dining chair before turning back to the street.
+  [3517.5, -364, 0.18], [3515.3, -365.05, 0.18], [3513.3, -366.6, 0.18], [3510.7, -367.07, 0.18],
+  [3506.5, -369, 0.18], [3489, -400.5, 0.22],
   [3472.5, -411.5, 0.2], [3440, -420, 0.35],
 ];
 /** Ways that stay clear of the abandoned cars, of the corner of the clubhouse and of the rail behind it. Those with a third number were found and measured in the built mission. The first is the way of the players, and goes on past the shutter to the next light. */
@@ -25,22 +27,22 @@ export const WAYS = {
   /** Out of the dark on the right, close before the players, to the pool. */
   across: [[3613, -364.6], [3602, -363.2], [3593.6, -360.8], [3584.6, -357], [3576, -351.6, 0.8], [3568, -345, 0.8], [3560, -341, 1], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   /** Along the carports, away from the fire. */
-  right: [[3607.5, -345.5, 0.5], [3610, -358.5, 0.5], [3620.5, -367.5, 1.3], [3626, -370], ...EAST],
+  right: [[3607.5, -345.5, 0.5], [3610, -358.5, 0.5], [3615.5, -366.5, 0.5], [3620.5, -367.5, 1.3], [3626, -370], ...EAST],
   /** Along the house that burns, from the left. */
   /** The shutter is locked: from there past the players, along the house to the pool. */
   pool: [[3597, -368, 0.85], [3589, -358, 0.85], [3584.6, -357, 0.85], [3576, -351.6, 0.8], [3568, -345, 0.8], [3560, -341, 1], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   /** From the shutter and pool through the clubhouse. Each starts where the preceding group has reached. */
-  yard: [[3604, -366.5, 0.8], [3601, -363.4, 0.8], [3593, -362.5, 0.8], [3590, -357, 0.8], [3588, -348, 0.8], [3585, -344.3, 0.85], [3579.5, -344.3, 1], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
-  corner: [[3584, -345], [3569, -342.7, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
+  yard: [[3604, -366.5, 0.8], [3601, -363.4, 0.8], [3593, -362.5, 0.8], [3590, -357, 0.8], [3588, -348, 0.8], [3585, -344.3, 0.85], [3579.5, -344.3, 1], [3569, -343.8, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
+  corner: [[3584, -345], [3569, -343.8, 1.3], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   club: [[3554.1, -347.4, 0.55], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
   /** The other way out of building 4, by the back, as people walk it. */
   garden: [[3579, -379, 0.6], [3580, -380.5, 0.3], [3574.3, -386.6, 0.4], [3573.3, -386.6, 0.4], [3561.3, -375.5, 0.7], [3559.3, -372.8, 0.4], [3558, -372, 0.3], [3552, -377.8, 0.3], [3551.2, -377.9, 0.3], [3541.5, -368.5, 0.4], [3537.5, -365.3, 0.6], [3536.5, -365.3, 0.6], [3528.3, -372.3, 0.7], [3529, -387.3, 1.5], [3527, -392]],
   /** Along the corridor of building 4 and out by its west door: ahead of whoever goes through the hall. */
-  four: [[3571.5, -372, 0.6], [3557.8, -357.3, 0.6], [3554.3, -353.8, 0.3], [3539.8, -364.3, 0.7], ...STREET],
+  four: [[3571.5, -372, 0.33], [3557.8, -357.3, 0.6], [3554.3, -353.8, 0.3], [3539.8, -364.3, 0.7], ...STREET],
   // The last four by the pool take the west corner. Running back across
   // the open shutter drew people east to the grass, away from both exits.
   back: [[3562, -341.6, 1.1], [3558.45, -341.3, 1], [3552.9, -348.9, 0.9], [3542.5, -362, 0.7], ...STREET],
-  left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.6], [3589, -362.3], [3596, -367.6, 1.2], [3603.8, -366.1], [3618.8, -367.1], [3624, -369], ...EAST],
+  left: [[3575.8, -332.3, 0.6], [3579.3, -347.3, 0.35], [3589, -362.3], [3596, -367.6, 1.2], [3603.8, -366.1], [3618.8, -367.1], [3624, -369], ...EAST],
 } satisfies Record<string, Spot[]>;
 export interface Runner {
   way: keyof typeof WAYS;
