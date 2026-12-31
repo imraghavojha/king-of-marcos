@@ -54,8 +54,7 @@ export function onward(c: C): Vec3 {
     p = car?.position ?? c.players.find((q) => q.health > 0)?.position;
   if (!p) return on(1e4).at;
   const door = () => doorOf(truck!);
-  // It goes nowhere without them.
-  if (waits(c)) return door();
+  if (!car && waits(c)) return door();
   // It runs, and nobody sits in it. That is the way: to the driver's door, not onto the roof. Whoever has stood beside it
   // for twenty seconds does not want it, and is shown the road.
   if (!car && truck && truck.health > 0 && far(p, truck.position) < 70 && (c.counters['drive/beside it'] ?? 0) < 600)
@@ -73,7 +72,7 @@ function threatened(c: C, at: Vec3) {
   for (let i = 0; i < v.count; i++) if (army.hp[i] > 0 && !v.pose[i] && far(at, [v.x[i], 0, v.z[i]]) < 25) return true;
   return false;
 }
-// ---- The truck and a crew. Alone nothing of this happens. ----
+// ---- The truck and the spare car. ----
 const crew = (c: C) => c.players.length > 1;
 const inLot = (car: Car) => far(car.position, truckAt) < 30;
 /**
@@ -82,16 +81,14 @@ const inLot = (car: Car) => far(car.position, truckAt) < 30;
  */
 export function shut(c: C, least: number) {
   const truck = c.vehicle('truck');
-  if (!truck || !crew(c)) return;
+  if (!truck) return;
   if (!truck.occupants.length) truck.held = 0;
   truck.health = Math.max(truck.health, least);
 }
-/** Seconds it waits at most until all of them sit in it. After that nobody can hold the others up. */
-const WAITS = 60;
-/** It stands in the lot with the engine running, and somebody is not in it yet. */
+/** Help nearby friends board while the driver is stationary. Never lock the throttle. */
 export const waits = (c: C) => {
   const truck = c.vehicle('truck');
-  return crew(c) && !!truck && inLot(truck) && c.counters['drive/goes'] === undefined;
+  return crew(c) && !!truck && inLot(truck) && Math.abs(truck.speed) < 1 && c.counters['drive/goes'] === undefined;
 };
 /** Seconds the noise keeps them away from somebody alone who is not in it yet. It was seven, and he often starts with thirty of a hundred. */
 const QUIET = 45;
@@ -99,38 +96,27 @@ export const lingers = (c: C) => {
   const truck = c.vehicle('truck');
   return !crew(c) && !hard(c) && c.elapsed < QUIET && !!truck && inLot(truck) && c.players[0].vehicle === null;
 };
-/** One of four once drove off with the other three in a fight forty metres away, and they walked twelve hundred. */
+/** Leave the spare sedan available to stragglers as soon as the pickup opens. */
 function board(c: C) {
   const truck = c.vehicle('truck');
   if (truck && lingers(c)) scare(c, truck.position);
   // Mended for somebody alone as well, as for a crew below: what the lot has left of it has to do for the whole road.
   if (truck && truck.health > 0 && !crew(c) && !hard(c) && inLot(truck) && c.players[0].vehicle === null) truck.health = Math.max(truck.health, Math.min(540, Math.max(truck.health, 300) + 4));
-  if (!truck || !crew(c)) return;
+  const spare = c.vehicle('left0');
+  if (spare) delete spare.held;
+  if (!truck) return;
   delete truck.held;
+  if (!crew(c)) return;
+  if (Math.abs(truck.speed) >= 1 || spare?.occupants.length) mark(c, 'drive/goes');
   const { counters } = c;
   if (waits(c)) {
     // The bonnet is shut and nobody hits it any more: with what the lot has left of it, it would not have come to the 7-Eleven.
     truck.health = Math.min(540, Math.max(truck.health, 300) + 4);
-    const game = host(c),
-      late = c.elapsed > WAITS,
-      hand = (p: C['players'][number], reach: number) => p.vehicle === null && p.health > 0 && far(p.position, truck.position) < reach;
-    if (truck.occupants.length && c.elapsed > 3 && c.players.some((p) => p.vehicle === null) && mark(c, 'drive/calls')) c.act(lines.getIn);
-    // One sits in it and the others are beside it: they pull them in, and nobody has to find the key at the same moment.
-    // When the minute is over, whoever is near enough to jump comes along as well. If it stands empty then, it goes with the first who sits down:
-    // once it was free at the sixtieth second, and one drove off a moment later past three who stood at its doors.
-    if (truck.occupants.length && (late || c.players.every((p) => p.vehicle !== null || hand(p, 9)))) {
-      // The nine metres mean the crew is gathering, not that a hand can
-      // reach a door. Use the usual range and cover from each runner's side.
-      for (const p of c.players) {
-        if (!hand(p, late ? 14 : 9) || enter(game, p, true, truck) || !late) continue;
-        const from = p.position;
-        // placed: at the door, to ask from there whether there is a seat. Whoever gets one is brought to it with a black picture.
-        p.position = doorOf(truck);
-        if (enter(game, p, true, truck)) game.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
-        else p.position = from; // placed: back where he stood, within the same tick
-      }
-      if (late || c.players.every((p) => p.vehicle !== null)) mark(c, 'drive/goes');
-    } else if (c.elapsed > WAITS + 30) mark(c, 'drive/goes');
+    if (truck.occupants.length) {
+      for (const p of c.players) if (p.vehicle === null) enter(host(c), p, true, truck);
+      if (c.players.every(p => p.vehicle !== null)) mark(c, 'drive/goes');
+      else if (c.elapsed > 3 && mark(c, 'drive/calls')) c.act(lines.getIn);
+    }
     scare(c, truck.position);
   } else if (counters['drive/health'] > truck.health && truck.health > 0) {
     // A blow meant for somebody in a car goes into the car, twice as hard (hurt in src/sim/combat.ts), and four in it are four who are struck at.
@@ -139,11 +125,6 @@ function board(c: C) {
     truck.health = counters['drive/health'] - (counters['drive/health'] - truck.health) * (Math.abs(truck.speed) < 1 ? Math.min(0.5, share) : share);
   }
   counters['drive/health'] = truck.health;
-  // Whatever else runs in the lot waits as well. One wheel is enough to lose the others.
-  truck.throttleLocked = waits(c);
-  const other = c.vehicle('left0');
-  if (other && waits(c)) other.held = 0;
-  else if (other) delete other.held;
 }
 /** No horse has ever heard a V8 without a muffler, and no pilgrim either. Whoever is near it runs, and whoever keeps one of them from coming, until they are gone. */
 function scare(c: C, at: Vec3) {

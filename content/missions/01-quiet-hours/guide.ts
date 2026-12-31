@@ -18,8 +18,7 @@ export const LEAD: Vec3[] = [[3577.5, -31.94, -374.2], [3566, -31.94, -366.5], [
 /** Straight across the lounge. Keep the west side of the sign and both cab doors clear. */
 export const ROUND: Vec3[] = [[3509.5, -31.9, -363.5], [3506.5, -32, -368.5], [3503.5, -32.1, -370.5], [3504.5, -32.3, -382.5], [3498, -32.3, -395]];
 export function homeward(c: C, truck: Vec3): Vec3 {
-  const has = (id: number) => Number(!!c.counters['leads/' + id]),
-    p = c.players.filter((q) => q.health > 0).sort((a, b) => has(b.id) - has(a.id) || flat(a.position, truck) - flat(b.position, truck))[0]?.position;
+  const p = c.players.filter((q) => q.health > 0).sort((a, b) => flat(a.position, truck) - flat(b.position, truck))[0]?.position;
   if (!p || p[2] < -380) return truck;
   if (p[2] < -369) return ROUND[3];
   return p[0] > 3511 ? ROUND[0] : ROUND[2];
