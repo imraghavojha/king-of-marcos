@@ -423,7 +423,8 @@ function wall(f: Frame) {
   // Somebody beside him puts a coat over it as soon as the white one is seen.
   if (!f.has('wall/goes')) f.lamp('gateLamp', [-319.1, -4.3, 52.6], !f.is('breach') || !f.has('light/runs'), 45);
   // The blow throws it across the yard. Where it stood it was in the middle of his way through the crush, and between the lens and his legs.
-  const rolls = f.has('wall/blown') ? clamp((f.age('wall/blown') - 0.15) / 0.7) : 0, stood = areas.basket.center, basket = mix(stood, [-319.7, stood[1], 40.3], rolls); basket[1] += 2.2 * rolls * (1 - rolls);
+  // It lies beside the lane in which they run from the tower (z 40.4 and north of it): it is solid now.
+  const rolls = f.has('wall/blown') ? clamp((f.age('wall/blown') - 0.15) / 0.7) : 0, stood = areas.basket.center, basket = mix(stood, [-319.7, stood[1], 39.1], rolls); basket[1] += 2.2 * rolls * (1 - rolls);
   f.put('basket', 'watchBasket', basket, { ground: rolls === 0 || rolls === 1, yaw: rolls * 4 });
   if (lit) blaze(f, 'gateBasket', [basket[0], basket[1] + 0.9, basket[2]], 130 + 540 * clamp(1 - f.age('quad/lamps') / 4), 11);
   else {
