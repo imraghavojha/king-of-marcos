@@ -1,5 +1,6 @@
 import { BONES, FRAME_WORDS, STORED } from './data.ts';
 import { LEG_WORDS, planted } from '../motion/crowd.wgsl.ts';
+import { ANKLE, KNEES, LEANS, OVER, SHIN, THIGH } from './seated.ts';
 
 /** Words per pose command. See `pose` below for the layout. */
 export const COMMAND_WORDS = 43 + LEG_WORDS;
@@ -57,11 +58,11 @@ fn plant(hip: u32, goal: vec3f) {
 // its circle about the hip-to-ankle line, keeping both bone lengths.
 fn restKnee(i: u32) {
   let h = P[i-1u]; let k = P[i]; let a = P[i+1u];
-  if (k.y >= 0.035 || distance(h,a) < 0.001) { return; }
+  if (k.y >= 0.055 || distance(h,a) < 0.001) { return; }
   let axis = normalize(a-h); let centre = h + axis*dot(k-h,axis);
   let side = cross(axis,vec3f(0.,1.,0.)); let s = length(side);
   if (s < 0.001) { return; }
-  let r = distance(k,centre); let y = clamp((0.035-centre.y)/s,-r,r);
+  let r = distance(k,centre); let y = clamp((0.055-centre.y)/s,-r,r);
   let d = select(-1.,1.,dot(k-centre,side)>=0.)*sqrt(max(0.,r*r-y*y));
   let next = centre + (side*d + cross(side,axis)*y)/s;
   G[i-1u] = qmul(between(normalize(k-h),normalize(next-h)),G[i-1u]);
@@ -184,7 +185,7 @@ fn toward(at: u32, goal: vec3f, dt: f32, most: f32) -> vec3f {
   let last = vec3f(cloth[at].w, cloth[at + 1u].w, cloth[at + 2u].w); let way = (goal - last) * (1.0 - exp(-30.0 * dt)); let next = last + way * min(1.0, most * dt / max(length(way), 0.00001));
   cloth[at].w = next.x; cloth[at + 1u].w = next.y; cloth[at + 2u].w = next.z; return next;
 }
-fn giveWay(w: u32, wall: u32, keep: u32, dt: f32) {
+fn giveWay(w: u32, wall: u32, keep: u32, dt: f32, slope: vec2f) {
   let ends = half2(commands[w]); let plane = half2(wall); let n = vec3f(cos(plane.x), 0.0, sin(plane.x)); let Y = vec3f(0.0, 1.0, 0.0);
   // The shield first, it hangs on the other arm.
   var held = vec3f(0.0); let boss = P[31]; /* On a stair the next man stands higher or lower. */
@@ -222,7 +223,7 @@ fn giveWay(w: u32, wall: u32, keep: u32, dt: f32) {
       dir = normalize(dir + away * clamp(lack / max(abs(t), 0.3), 0.0, 0.7) * select(-1.0, 1.0, t > 0.0)); grip += away * min(lack, 0.12) * (1.0 - smoothstep(0.0, 0.5, abs(t)));
     }
     // Its point stops at the ground: who kneels leans on his blade and does not push it half a metre in. It slides out before him.
-    let floorAt = (0.02 - grip.y) / tip;
+    let floorAt = (0.02 + dot(slope, grip.xz + dir.xz * tip) - grip.y) / tip;
     if (dir.y < floorAt && floorAt < 0.0) { let out = normalize(vec2f(dir.x, dir.z - 0.05)); dir = vec3f(out.x, 0.0, out.y) * sqrt(1.0 - floorAt * floorAt) + Y * floorAt; }
     if (wall != 0u) {
       grip -= n * clamp(dot(grip, n) + 0.06 - plane.y, 0.0, 0.25); let room = plane.y - 0.03 - dot(grip, n); let part = dot(dir, n); let front = part * tip - room; let rear = -part * butt - room;
@@ -238,6 +239,11 @@ fn giveWay(w: u32, wall: u32, keep: u32, dt: f32) {
         if (butt > 0.5 && !aimed) { grip.y += clamp(0.02 - min(grip.y - dir.y * butt, grip.y + dir.y * tip), 0.0, 0.22) * smoothstep(0.3, 0.6, start.y); }
       }
     }
+    // And so does its other end. A pole held level tilts for it, one held upright slides up through his hands, below.
+    if (butt > 0.5 && !aimed && dir.y > 0.0) {
+      let most = clamp((grip.y - 0.02 - dot(slope, grip.xz - dir.xz * butt)) / butt, 0.0, 1.0); let y = mix(min(dir.y, most), dir.y, smoothstep(0.25, 0.5, dir.y));
+      if (y < dir.y) { let flat = dir.xz / max(length(dir.xz), 0.0001) * sqrt(1.0 - y * y); dir = vec3f(flat.x, y, flat.y); }
+    }
     let wanted = between(first, dir); let bent = length(wanted.xyz); let turned = toward(keep, wanted.xyz * (2.0 * atan2(bent, wanted.w) / max(bent, 0.00001)), dt, 9.0); let angle = length(turned);
     let delta = turn(turned / max(angle, 0.00001), angle); let shift = toward(keep + 3u, grip - start, dt, 2.0); grip = start + shift;
     if (dot(delta.xyz, delta.xyz) > 0.000001 || dot(shift, shift) > 0.000001) {
@@ -246,6 +252,11 @@ fn giveWay(w: u32, wall: u32, keep: u32, dt: f32) {
       let left = mix(P[9], grip + qrot(delta, P[9] - start), on); let palm = qmix(G[9], qmul(delta, G[9]), on);
       let hand = qmul(delta, G[16]); let offset = qrot(delta, P[16] - start); follow(14u, grip + offset, hand); P[30] = P[16] - offset; G[30] = qmul(delta, G[30]);
       if (on > 0.0) { follow(7u, left, palm); }
+    }
+    let now = qrot(delta, first);
+    if (butt > 0.5 && !aimed && now.y > 0.0) {
+      let end = P[30] - now * butt; let under = 0.02 + dot(slope, end.xz) - end.y;
+      P[30] += now * clamp(under / max(now.y, 0.3), 0.0, 0.45);
     }
   }
   held = toward(keep + 6u, held, dt, 2.0);
@@ -316,7 +327,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       L[leg+2u]=turn(X,select(.64,-.54,front)*lift);
     }
   }
-  let seat = commands[c+22u];
+  let sits = commands[c+22u]; let seat = sits & 255u;
   let beat=frame.time*(2.5+bend.y)+bend.y*41.0;
   let passive=seat!=0u && seat!=7u && commands[c+23u]==0u;
   if(passive) {
@@ -338,10 +349,14 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     }
   }
   if ((seat==1u || seat==2u || seat==6u) && passive) {
-    root = vec3f(0.0, -0.46, 0.0);
-    L[0]=turn(X,-.065-.065*sin(beat*.32));
+    // seated.ts: hips on the seat, soles on the floor, and the knees where both leave them.
+    let high = f32((sits >> 8u) & 4095u) / 4095.0 * 1.2; let floorAt = f32(sits >> 20u) / 4095.0 - 0.5;
+    let hangs = acos(clamp((high + ${OVER} - floorAt - ${ANKLE} - ${SHIN}) / ${THIGH}, -.85, .97)) - ${KNEES};
+    let leans = ${LEANS} * (1.0 + sin(beat*.32));
+    root = vec3f(0.0, high + ${OVER} - restAt(20u).y, 0.0);
+    L[0]=turn(X,leans);
     for(var leg=20u;leg<=24u;leg+=4u) {
-      L[leg]=turn(X,1.52); L[leg+1u]=turn(X,-1.52); L[leg+2u]=turn(X,0.0);
+      L[leg]=turn(X,hangs-leans); L[leg+1u]=turn(X,-hangs); L[leg+2u]=turn(X,0.0);
     }
   }
   G[0] = L[0]; P[0] = restAt(0u) + root;
@@ -397,7 +412,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   }
   if (skeleton == 0u && near && commands[c + 35u] != 0xffffffffu) {
     let keep = slot * 16u; if (fresh || planted > 0.0) { for (var i = 0u; i < 9u; i++) { cloth[keep + i].w = 0.0; } }
-    if (planted <= 0.0) { giveWay(c + ${CLEAR}u, commands[c + 35u], keep, select(min(frame.dt, 0.05), 1.0, fresh)); }
+    if (planted <= 0.0) { giveWay(c + ${CLEAR}u, commands[c + 35u], keep, select(min(frame.dt, 0.05), 1.0, fresh), slope); }
   }
   // Into the world. Height scales everything, girth widens the trunk and limbs.
   let drop = bitcast<f32>(commands[c+23u]);

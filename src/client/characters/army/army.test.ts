@@ -136,7 +136,8 @@ test('charging polearms get a second hand, while a seated unit keeps its hands f
   assert.equal(m.drive, 1);
   pose(c, m, 0, ctx, 0.016, 1, true, false, 1);
   assert.equal(c.commands[27], 0);
-  assert.equal(c.commands[22], 1);
+  // The seat's number is the low byte. Above it are the height of the seat and of the floor (seated.ts).
+  assert.equal(c.commands[22] & 255, 1);
 });
 
 test('the press drill keeps 120 animated soldiers inside fifteen metres', async () => {

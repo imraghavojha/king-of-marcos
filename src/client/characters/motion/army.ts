@@ -92,7 +92,7 @@ export function rigLegs(p: V[], q: Q[], rest: V[], tread: Tread, x: number, y: n
 }
 
 /** What is read of a Man of march.ts, and of the world he stands in. */
-interface Walker extends Shoved { tread?: Tread; /** What the floor does to him that drives under him, and how far he leans for it: forward, right. */ rides?: Deck; leans?: [number, number]; alive: boolean; flags: number; seatX: number; seatY: number; seatZ: number; anim: number; position: ArrayLike<number>; clips?: (Steps | undefined)[]; body: Steps; old: Steps; cycle: number; oldCycle: number; yaw: number; vx: number; vz: number; beast?: { riding?: boolean }; outfit: { look: { height: number; mount?: unknown } } }
+interface Walker extends Shoved { tread?: Tread; /** Nothing under him: no foot to plant. */ airborne?: boolean; /** What the floor does to him that drives under him, and how far he leans for it: forward, right. */ rides?: Deck; leans?: [number, number]; alive: boolean; flags: number; seatX: number; seatY: number; seatZ: number; anim: number; position: ArrayLike<number>; clips?: (Steps | undefined)[]; body: Steps; old: Steps; cycle: number; oldCycle: number; yaw: number; vx: number; vz: number; beast?: { riding?: boolean }; outfit: { look: { height: number; mount?: unknown } } }
 interface Floors { floorBelow?(x: number, z: number, max: number): number; groundHeight(x: number, z: number): number }
 let world: Floors; const floor: Ground = (x, z, most) => world.floorBelow?.(x, z, most) ?? world.groundHeight(x, z);
 /** The one question march.ts asks, once per man and frame. Nothing comes back while the switches are off, and for everybody who is far away, rides, sits, climbs, kneels, falls or is dead. */
@@ -104,7 +104,7 @@ export function treadOf(data: Packed, m: Walker, mix: number, near: boolean, sea
   const plant = on.ranks && detailed; if (!plant && !on.weight) return undefined; const { anim, outfit: { look }, position: p } = m;
   // Everything that loops leaves him his own feet: standing, walking, running, waiting. In a blow the clip says where they belong, and they go there in steps: given to the clip
   // outright, a foot was dragged half a metre over the ground in a tenth of a second. A seat and a fall bring theirs along.
-  if (!near || !m.alive || !where || m.beast?.riding || look.mount || m.flags & 8 || m.seatY !== 0 || anim === 16 || anim === 12 || anim === 14) { if (m.alive && m.tread) m.tread.on = false; return undefined; }
+  if (!near || !m.alive || !where || m.beast?.riding || look.mount || m.flags & 8 || m.seatY !== 0 || m.airborne || anim === 16 || anim === 12 || anim === 14 || seat === 1 || seat === 2 || seat === 6 || seat === 10) { if (m.alive && m.tread) m.tread.on = false; return undefined; }
   // Low keeps the original weight response without probing the floor or building a foot track.
   if (!plant) {
     const tread = (m.tread ??= new Tread());
