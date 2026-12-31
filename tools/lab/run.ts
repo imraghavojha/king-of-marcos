@@ -15,7 +15,7 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { availableParallelism, homedir, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Recording } from '../../src/lab/session.ts';
 import './gait.ts';
@@ -59,6 +59,10 @@ async function frozen(): Promise<number> {
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => { stopped = true; child?.kill('SIGTERM'); });
   // Whoever stops npm stops only npm. This process then belongs to nobody, and must not go on playing for an hour.
   if (process.env.npm_lifecycle_event) { const parent = process.ppid; setInterval(() => { if (process.ppid !== parent && !stopped) { stopped = true; child?.kill('SIGTERM'); } }, 2000).unref(); }
+  // Both reports are files requested by the caller. A relative name would
+  // otherwise write into the disposable copy (or a missing reports directory).
+  const out = rest.indexOf('--out');
+  if ((rest[0] === 'acts' || rest[0] === 'standing') && out >= 0 && rest[out + 1]) rest[out + 1] = resolve(rest[out + 1]);
   const go = (copy: string) => new Promise<number>((resolve) => {
     child = spawn(process.execPath, [...NODE, join(copy, 'tools/lab/run.ts'), ...rest], { cwd: copy, stdio: 'inherit', env: { ...process.env, LAB_PROJECT: HERE, LAB_REPORTS: process.env.LAB_REPORTS || join(HERE, 'reports') } });
     child.on('close', (code) => resolve(code ?? 1));
