@@ -26,8 +26,8 @@ export function word(p: PlayerState, s: Snapshot, defs: Mission['props']): strin
   const use = p.use!, [kind, id] = p.on ?? ['', -1];
   if (kind === 'prop') return use === 'drag' && !defs?.[id]?.says ? WORDS.drag : plain(defs?.[id]?.says);
   if (use === 'drive') {
-    const horse = s.vehicles.find((v) => v.id === (p.vehicle ?? id))?.kind === 'horse';
-    return p.vehicle !== null ? (horse ? 'Get off' : 'Get out') : horse ? 'Ride' : WORDS.drive;
+    const kind = s.vehicles.find((v) => v.id === (p.vehicle ?? id))?.kind, astride = kind === 'horse' || kind === 'dirtBike';
+    return p.vehicle !== null ? (astride ? 'Get off' : 'Get out') : kind === 'horse' ? 'Ride' : astride ? 'Get on' : WORDS.drive;
   }
   if (kind === 'pickup') { const what = s.pickups?.[id]?.reward; return what ? `${WORDS.take} ${THINGS[what] ?? what}` : WORDS.take; }
   if (use === 'help' && !p.on && p.stance === 'downed') return 'Get up';

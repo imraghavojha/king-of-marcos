@@ -173,6 +173,49 @@ test('the words: what the ring says already is left out, and there is always one
   assert.equal(plain('Hold: lift the bar'), 'Lift bar'); assert.equal(plain('Hold to pry'), 'Pry'); assert.equal(plain(undefined), 'Use'); assert.equal(plain('Hold the buzzer'), 'Hold buzzer');
   const g = world({ setup: [{ vehicle: 'horse', at: [0, 0, -1.6] }] }), p = g.s.players[0];
   const { snapshot } = turn(g, 0); assert.equal(word(p, snapshot, undefined), 'Ride');
+  // One sits on a bike and not in it.
+  for (const [vehicle, on, off] of [['dirtBike', 'Get on', 'Get off'], ['pickup', 'Get in', 'Get out']] as const) {
+    const g = world({ setup: [{ vehicle, at: [0, 0, -2.6] }] }), p = g.s.players[0];
+    p.position = [vehicle === 'pickup' ? -1.9 : -1.2, 0, -2.6];
+    assert.equal(word(p, turn(g, -Math.PI / 2).snapshot, undefined), on);
+    for (let t = 0; t < 90 && p.vehicle === null; t++) turn(g, -Math.PI / 2, t ? 0 : B.use);
+    assert.equal(word(p, turn(g, 0).snapshot, undefined), off, vehicle);
+  }
+});
+test('whoever lies thrown off his feet is offered nothing and sees no marks, and has it all again when he stands', () => {
+  for (const what of ['bell', 'bike', 'friend'] as const) {
+    const g = world({ setup: what === 'bike' ? [{ vehicle: 'dirtBike', at: [0, 0, -1.4] }] : [], props: [{ id: 'bell', via: 'use', at: [0, 1, what === 'bell' ? -1.5 : -5], repeat: true, actions: [] }] }, what === 'friend' ? 2 : 1), p = g.s.players[0];
+    if (what === 'friend') Object.assign(g.s.players[1], { position: [0, 0, -1.4], health: 0, stance: 'downed' }), g.s.kit[1].bleed = 600;
+    for (let t = 0; t < 6; t++) turn(g, 0);
+    const use = p.use; assert.ok(use && p.around?.length, what);
+    p.floored = 26;
+    let lay = 0;
+    // He tries it all the same, over and over, and stops a while before he stands: a press just before counts, as anywhere.
+    for (let t = 0; p.floored; t++) { turn(g, 0, t % 6 < 3 && p.floored > 12 ? B.use : 0); if (p.floored) { lay++; assert.equal(g.runtime.used('bell'), false); assert.deepEqual([p.use, p.on, p.done, p.no], [null, undefined, undefined, undefined], what); if (t > 5) assert.equal(p.around, undefined, what); } }
+    assert.ok(lay > 15);
+    for (let t = 0; t < 12; t++) turn(g, 0);
+    assert.equal(p.use, use, what);
+  }
+});
+test('knocked down beside the friend he was helping up, he helps nobody while he lies there', () => {
+  const g = world({}, 2), [p, q] = g.s.players;
+  Object.assign(q, { position: [0, 0, -1.4], health: 0, stance: 'downed' }); g.s.kit[1].bleed = 600;
+  for (let t = 0; t < 12; t++) turn(g, 0, B.use);
+  assert.ok(p.done! > 0.1);
+  p.floored = 26; for (let t = 0; t < 20; t++) turn(g, 0, B.use);
+  assert.ok(p.floored && !g.s.kit[1].rescue, 'his ring goes on filling');
+  for (let t = 0; t < 70; t++) turn(g, 0, B.use);
+  assert.notEqual(q.stance, 'downed');
+});
+test('a bike that is broken for good is offered from no side, has no mark, and says why', () => {
+  for (const [x, z] of [[1.2, 0], [-1.2, 0], [0, 1.7], [0, -1.7], [0.9, 1.3]]) {
+    const g = world({ setup: [{ vehicle: 'dirtBike', at: [0, 0, 0] }] }), p = g.s.players[0], look = Math.atan2(x, z);
+    p.position = [x, 0, z]; for (let t = 0; t < 6; t++) turn(g, look);
+    assert.equal(p.use, 'drive');
+    g.s.vehicles[0].health = 0;
+    for (let t = 0; t < 40; t++) { turn(g, look, t === 20 ? B.use : 0); assert.notEqual(p.use, 'drive', `${x}, ${z}`); if (t > 5) assert.equal(p.around, undefined); if (t === 21) assert.equal(p.no, 'wreck', `${x}, ${z}`); }
+    assert.equal(p.vehicle, null);
+  }
 });
 
 test('half a step too soon is soon enough: a press on the run counts a quarter of a second, and not a whole one', () => {
