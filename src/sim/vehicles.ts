@@ -292,8 +292,29 @@ function patrol(g: Game, v: Game['s']['vehicles'][number]) {
       const creeps = time - (counters[waits] ??= time) > 90 + STOPS;
       f.moveY = creeps ? (v.speed < 1.2 ? 0.4 : v.speed > 2 ? -1 : 0) : v.speed > 0.7 ? -1 : 0;
     }
+    if (counters[waits] === undefined) backs(g, v, error);
   }
   return f;
+}
+/** Ticks at a standstill with the foot down after which something is in the way for good, and how long one backs away from it at most. */
+const STUCK = 18, BACKS = 80;
+/**
+ * No car turns on the spot. Where the road is too narrow to come round in one go, or its nose stands against something, it backs with the wheel over the other way
+ * until it points about where it wants to go, or until it touches something behind it, and tries again.
+ */
+function backs(g: Game, v: Car, error: number) {
+  const { counters, time } = g.s, f = g.autoDrive, still = `car/still/${v.id}`, from = `car/backs/${v.id}`;
+  if (counters[from] === undefined) {
+    if (f.moveY <= 0 || Math.abs(v.speed) > 0.35) { delete counters[still]; return; }
+    if (time - (counters[still] ??= time) < STUCK) return;
+    delete counters[still];
+    counters[from] = time;
+  }
+  const since = time - counters[from];
+  if (since > BACKS || (since > 12 && Math.abs(error) < 0.5) || (since > STUCK && v.speed > -0.2)) { delete counters[from]; return; }
+  f.moveX = -Math.sign(error) * Math.min(1, Math.abs(error) * 2);
+  f.moveY = v.speed > -2.6 ? -1 : 0;
+  f.buttons = 0;
 }
 // ---- A car and people. The car's side is here: it is never inside a person, pays for him, and says so. The body's side reads carMeets()
 // at the end of the tick, and it alone moves people, throws them and hurts players.
