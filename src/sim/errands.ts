@@ -2,7 +2,6 @@ import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { along, spot } from './population.ts';
 import { onWay, type Walk } from './legs.ts';
-import { withinVehicle } from '../shared/vehicle.ts';
 
 /** Somebody on his way to a place, whatever lies in between. */
 export interface Errand extends Walk {
@@ -52,10 +51,6 @@ export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
   delete h.player;
   g.s.errands[id] = { way: [...h.position, ...route], done: 0, run };
 }
-/** Radius with which somebody passes a wall, and the turns he tries beside it: first straight for his way, then more and more along the wall. */
-const SLIM = 0.2, ALONG = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57, -1.57];
-/** The same round a car: all on one side first. And how far from its sides he keeps. */
-const AROUND = [0, 0.4, 0.8, 1.2, 1.57, 1.9, -0.4, -0.8, -1.2, -1.57], BESIDE_CAR = 0.28;
 export function errandTick(g: Game) {
   const { errands, people } = g.s;
   for (const id in errands) {
@@ -64,7 +59,9 @@ export function errandTick(g: Game) {
       h = people[n];
     // A new order from the mission or a player ends the errand.
     const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }) : null;
-    if (!h || at === null || !along(e.way, at)) {
+    // Sent to a car, or to where others stand already, he is there when he can get no nearer.
+    const there = !!h && (e.held ?? 0) > 20 && Math.hypot(e.way[e.way.length - 3] - h.position[0], e.way[e.way.length - 1] - h.position[2]) < 1.4;
+    if (!h || there || at === null || !along(e.way, at)) {
       delete errands[id];
       continue;
     }
@@ -108,22 +105,6 @@ export function errandTick(g: Game) {
       x = h.position[0] + (x - h.position[0]) * step * 1.35 / distance;
       z = h.position[2] + (z - h.position[2]) * step * 1.35 / distance;
     }
-    const w = g.world, [X, Y, Z] = h.position;
-    // The line back to the way, or a step to his own side of it, can lead through the end of a wall. He goes along the wall then.
-    // Whoever is in one already, or far behind his way, only gets out of there.
-    // Cars too, also with somebody in them: people walked through whatever stood parked before the door they were sent to. Not the one they are on their way to.
-    const goal = e.way.slice(-3), cars = g.s.vehicles.filter((c) => Math.abs(c.position[0] - X) < 9 && Math.abs(c.position[2] - Z) < 9 && Math.abs(c.position[1] - Y) < 1.6 && c.kind !== 'horse' && Math.hypot(c.velocity[0], c.velocity[2]) < 2 && !withinVehicle(c, goal[0], goal[2], 0.3) && !withinVehicle(c, X, Z, BESIDE_CAR - 0.08));
-    const car = cars.find((c) => withinVehicle(c, x, z, BESIDE_CAR));
-    const free = (u: number, v: number) => { const y = w.groundHeight(u, v, spot[1] + 0.6); return Math.abs(y - Y) < 0.6 && !w.blocked(u, y, v, SLIM, 1.6) && !cars.some((c) => withinVehicle(c, u, v, BESIDE_CAR)); };
-    if (!free(x, z) && Math.hypot(spot[0] - X, spot[2] - Z) < (car ? 8 : 3) && (car || free(X, Z))) {
-      const ways = Math.atan2(x - X, z - Z), far = Math.hypot(x - X, z - Z), way = Math.atan2(spot[0] - X, spot[2] - Z);
-      // Round a car on the side that is shorter, and he keeps to it.
-      const shorter = car && Math.sin(ways) * (car.position[2] - Z) - Math.cos(ways) * (car.position[0] - X) > 0 ? 1 : -1;
-      for (const turn of car ? AROUND : ALONG) {
-        const u = X + Math.sin((turn ? ways : way) + turn * (car ? shorter : 1)) * far, v = Z + Math.cos((turn ? ways : way) + turn * (car ? shorter : 1)) * far;
-        if (free(u, v)) { x = u; z = v; break; }
-      }
-    }
-    h.position = [x, w.groundHeight(x, z, spot[1] + 0.6), z];
+    h.position = [x, g.world.groundHeight(x, z, spot[1] + 0.6), z];
   }
 }

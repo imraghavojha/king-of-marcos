@@ -352,6 +352,8 @@ function runFrom(g: Game, i: number) {
     side = bearing(ran, away) > 0.2 ? Math.sign(Math.sin(ran - away)) || 1 : i & 1 ? 1 : -1;
   // Nobody runs over an edge. Only a man whose own floor is gone comes down wherever there is one.
   const lowest = hangs(g, x, v.y[i], z) ? -Infinity : v.y[i] - DROP;
+  // On the very rim he could not turn round any more.
+  const toes = (angle: number, X: number, Z: number) => lowest === -Infinity || g.world.groundHeight(X + Math.sin(angle) * 0.25, Z + Math.cos(angle) * 0.25, v.y[i] + 0.4) >= lowest;
   besides(g, i, x, v.y[i], z);
   const down = a.attempt[i] >= TRIES;
   if (down && lowest > -Infinity && !full(x, z, x, z) && !g.world.blocked(x, v.y[i], z, 0.06, 1.6)) {
@@ -360,7 +362,7 @@ function runFrom(g: Game, i: number) {
     // He gets up again only for a way that leads somewhere: three steps of it, away from the player or past him. Whoever was only in the way of others for a moment does not stay down for good.
     if (!ASIDE.slice(0, 5).some((turn) => [1, 2, 3].every((n) => {
       const X = x + Math.sin(away + turn * side) * STRIDE * n, Z = z + Math.cos(away + turn * side) * STRIDE * n, y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
-      return y >= lowest && !full(x, z, X, Z) && !g.world.blocked(X, y, Z, 0.25, 1.6);
+      return y >= lowest && toes(away + turn * side, X, Z) && !full(x, z, X, Z) && !g.world.blocked(X, y, Z, 0.25, 1.6);
     }))) return;
     // The next time it goes no further he is down at once.
     a.attempt[i] = TRIES - 1;
@@ -375,7 +377,7 @@ function runFrom(g: Game, i: number) {
         X = x + Math.sin(angle) * far,
         Z = z + Math.cos(angle) * far,
         y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
-      if (y < lowest || (step && (full(x, z, X, Z) || g.world.blocked(X, y, Z, 0.25, 1.6)))) continue;
+      if (y < lowest || (step && !toes(angle, X, Z)) || (step && (full(x, z, X, Z) || g.world.blocked(X, y, Z, 0.25, 1.6)))) continue;
       if (step && bearing(angle, ran) > Math.PI / 2) {
         // Back again. Once or twice he tries that, then he sees that he is caught.
         giveUp(a, i);

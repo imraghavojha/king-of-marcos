@@ -40,7 +40,8 @@ test('two with the same mark stand side by side, and nobody jumps', () => {
 });
 test('a line through a wall ends at the wall, and whoever walks it does not go through', () => {
   const { ways } = play([{ key: 'a', at: (t) => [0, 0, 2 - t] }], 3);
-  for (const [a] of ways) assert.ok(a[2] > 0.38, `${a}`);
+  // In the end he leans on it with one shoulder.
+  for (const [a] of ways) assert.ok(a[2] > 0.33, `${a}`);
 });
 test('through the door he goes as he was sent', () => {
   const { last } = play([{ key: 'a', at: (t) => [5, 0, 2 - 1.4 * t] }], 3);

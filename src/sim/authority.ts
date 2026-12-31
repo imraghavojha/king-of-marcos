@@ -43,7 +43,6 @@ const off = (globalThis as { process?: { env?: Record<string, string | undefined
 export function authority(g: Game) {
   if (off) return;
   const { s } = g, a = s.army, b = a.view;
-  if (!g.world.boxes.length && !g.world.ground && !g.world.course) return;
   const { space, bodies, people } = engineOf(g), k = kept.get(g)!;
   const eyes = s.players.map((p) => (p.vehicle === null ? p : (s.vehicles[p.vehicle] ?? p)).position);
   moved.length = folk.length = 0;
@@ -61,8 +60,7 @@ export function authority(g: Game) {
     let key = people.get(h.id);
     const known = key !== undefined;
     if (key === undefined) people.set(h.id, (key = 1e6 + k.next++));
-    const [x, top, z] = h.position, was = bodies.all.get(key), y = was?.over ? g.world.groundHeight(x, z, top + STEP) : top;
-    if (was?.over && top - y < 0.05) was.over = false;
+    const [x, y, z] = h.position;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < NEAR * NEAR) || seated(g, x, y, z)) continue;
     folk.push([h, bodies.want(key, Kind.person, x, y, z, 0, { build: PERSON, fresh: !known })]);
   }
@@ -83,7 +81,7 @@ function seated(g: Game, x: number, y: number, z: number) {
   });
 }
 const spot: [number, number, number] = [0, 0, 0];
-/** Where the floor is under the place at which the engine has left him. Nobody is pushed over an edge by that: there he stays where he had one. */
+/** Where the floor is under the place at which the engine has left him. */
 function feet(g: Game, o: Body) {
   const { world: w } = g, moving = Math.hypot(o.x - o.X, o.z - o.Z) > 0.003;
   spot[0] = o.x; spot[1] = o.Y; spot[2] = o.z;
@@ -92,6 +90,6 @@ function feet(g: Game, o: Body) {
   // In the air he falls on.
   if (o.Y - under > 0.3) return spot;
   const y = w.groundHeight(o.x, o.z, o.Y + STEP);
-  if (o.Y - y < 0.75) spot[1] = y; else o.over = true;
+  if (o.Y - y < 0.75) spot[1] = y;
   return spot;
 }
