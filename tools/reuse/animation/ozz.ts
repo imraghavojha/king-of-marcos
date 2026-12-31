@@ -1,0 +1,42 @@
+// One figure, one picture: two recordings half faded, all joints, four limbs. Ours, ozz-animation as WebAssembly, and three.js' mixer with its CCD solver. And do they agree?
+//   node --experimental-strip-types --no-warnings tools/reuse/animation/ozz.ts <ozz.wasm>
+import { readFileSync } from 'node:fs';
+import { WASI } from 'node:wasi';
+import { AnimationClip, AnimationMixer, Bone, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack, type SkinnedMesh } from 'three/webgpu';
+import { CCDIKSolver } from 'three/addons/animation/CCDIKSolver.js';
+import { B } from '../../../src/client/characters/players/data.ts';
+import { Pose } from '../../../src/client/characters/players/skeleton.ts';
+import { qblend, rotate } from '../../../src/client/characters/players/maths.ts';
+import { db, player } from './rig.ts';
+const { rig } = player(), N = 28, wasi = new WASI({ version: 'preview1' }), { instance } = await WebAssembly.instantiate(readFileSync(process.argv[2]), wasi.getImportObject() as WebAssembly.Imports); wasi.initialize(instance);
+const z = instance.exports as unknown as { memory: WebAssembly.Memory; take(n: number): number; skeleton(n: number, p: number, o: number): number; clip(at: number, f: number, n: number, q: number, r: number, o: number): number; pose(a: number, ra: number, b: number, rb: number, w: number, out: number): number; reach(a: number, b: number, c: number, v: number, soft: number, out: number): number };
+const f32 = (at: number, n: number) => new Float32Array(z.memory.buffer, at, n), parent = z.take(N), offset = z.take(N * 3); new Int32Array(z.memory.buffer, parent, N).set(rig.parent.slice(0, N)); f32(offset, N * 3).set(rig.offset.subarray(0, N * 3)); if (z.skeleton(N, parent, offset) !== N) throw Error('no skeleton');
+const names = ['Jog_Loop', 'Sprint_Loop'], takes = names.map((n) => db.clips[n]), pose = new Pose(), v = new Float32Array(3), bones: Bone[] = [], tracks = takes.map(() => ({ q: [] as number[], r: [] as number[] }));
+let bytes = 0; takes.forEach((t, k) => { const n = t.last - t.first + 1, q = z.take(n * N * 4), r = z.take(n * 3); for (let f = 0; f < n; f++) { db.sample(t.first + f, pose, v); tracks[k].q.push(...pose.local.subarray(0, N * 4)); tracks[k].r.push(...pose.root); } f32(q, n * N * 4).set(tracks[k].q); f32(r, n * 3).set(tracks[k].r); bytes += z.clip(k, n, N, q, r, offset); });
+for (let i = 0; i < N; i++) { const b = new Bone(); b.name = `b${i}`; b.position.fromArray(rig.offset, i * 3); bones.push(b); if (i) bones[rig.parent[i]].add(b); }
+const mixer = new AnimationMixer(bones[0]), actions = takes.map((t, k) => { const n = t.last - t.first + 1, times = Array.from({ length: n }, (_, i) => i / 30); const root = tracks[k].r.map((x, i) => x + rig.offset[i % 3]); const a = mixer.clipAction(new AnimationClip(names[k], (n - 1) / 30, [new VectorKeyframeTrack('b0.position', times, root), ...Array.from({ length: N }, (_, i) => new QuaternionKeyframeTrack(`b${i}.quaternion`, times, times.flatMap((_, f) => tracks[k].q.slice((f * N + i) * 4, (f * N + i) * 4 + 4))))])); a.play(); a.setEffectiveWeight(0.5); return a; });
+const LIMBS = [['arm', 'L', B.upperarmL], ['arm', 'R', B.upperarmR], ['leg', 'L', B.thighL], ['leg', 'R', B.thighR]] as const, aims = LIMBS.map(() => { const b = new Bone(); bones.push(b); return b; });
+const ccd = new CCDIKSolver({ skeleton: { bones } } as unknown as SkinnedMesh, LIMBS.map(([kind, S, a], i) => ({ effector: a + 2, target: N + i, iteration: 10, links: [{ index: a + 1, limitation: new Vector3().fromArray(kind === 'arm' ? rig.bend[S] : [-1, 0, 0]) }, { index: a }] })));
+const second = new Pose(), out = z.take(N * 16), ask = z.take(9), got = z.take(8), at = [0, 0];
+const ours = () => { const p0 = db.sample(takes[0].first + at[0], pose, v); db.sample(takes[1].first + at[1], second, v); for (let i = 0; i < N * 4; i += 4) qblend(pose.local, i, pose.local, i, second.local, i, 0.5); for (let k = 0; k < 3; k++) pose.root[k] = (pose.root[k] + second.root[k]) / 2; rig.solve(pose, 0, N); return p0; };
+const ozz = () => z.pose(0, at[0] / (takes[0].last - takes[0].first), 1, at[1] / (takes[1].last - takes[1].first), 0.5, out);
+const three = () => { actions[0].time = at[0] / 30; actions[1].time = at[1] / 30; mixer.update(0); bones[0].updateMatrixWorld(true); };
+// Do they agree on the pose, and on the limb?
+let apart = 0, apart3 = 0, limb = 0, short = 0; for (let k = 0; k < 200; k++) {
+  at[0] = (k * 0.73) % (takes[0].last - takes[0].first - 1); at[1] = (k * 0.61) % (takes[1].last - takes[1].first - 1); ours(); if (ozz()) throw Error('ozz refused'); three(); const m = f32(out, N * 16);
+  for (let i = 0; i < N; i++) { apart = Math.max(apart, Math.hypot(...[0, 1, 2].map((c) => m[i * 16 + 12 + c] - pose.p[i * 3 + c]))); const e = bones[i].matrixWorld.elements; apart3 = Math.max(apart3, Math.hypot(...[0, 1, 2].map((c) => e[12 + c] - pose.p[i * 3 + c]))); }
+  for (const [kind, S, a] of LIMBS) {
+    const p = pose.p, u = a * 3, e = u + 6, reach = (kind === 'arm' ? rig.length[`upper${S}`] + rig.length[`fore${S}`] : rig.length[`thigh${S}`] + rig.length[`calf${S}`]), d = [Math.sin(k), Math.cos(k * 1.7), Math.sin(k * 0.9)], l = Math.hypot(...d), far = (0.45 + 0.45 * ((k % 10) / 9)) * reach, t = d.map((x, c) => p[u + c] + x / l * far), pole = [d[1], d[2], -d[0]], along = Math.abs(d[0] * d[1] + d[1] * d[2] - d[2] * d[0]) / (l * l), hinge = kind === 'arm' ? rig.bend[S] : Float32Array.of(-1, 0, 0);
+    f32(ask, 9).set([...t, ...pole, ...hinge.map((x) => -x)]); const ok = z.reach(a, a + 1, a + 2, ask, 1, got), c = f32(got, 8); if (!ok) short++;
+    // Its two corrections on the pose, then the same limb by ours.
+    const mine = new Pose(); mine.copy(pose); const mul = (i: number, o: number) => { const x = Array.from(mine.local.subarray(i * 4, i * 4 + 4)), y = c.subarray(o, o + 4); mine.local.set([x[3] * y[0] + x[0] * y[3] + x[1] * y[2] - x[2] * y[1], x[3] * y[1] - x[0] * y[2] + x[1] * y[3] + x[2] * y[0], x[3] * y[2] + x[0] * y[1] - x[1] * y[0] + x[2] * y[3], x[3] * y[3] - x[0] * y[0] - x[1] * y[1] - x[2] * y[2]], i * 4); }; mul(a, 0); mul(a + 1, 4); rig.solve(mine, 0, N);
+    const his = new Pose(); his.copy(pose); rig.solve(his, 0, N); rig.reach(his, a, a + 1, a + 2, kind, S, t[0], t[1], t[2], pole[0], pole[1], pole[2]); const off = (w: ArrayLike<number>, i: number, x: ArrayLike<number>, j: number) => Math.hypot(...[0, 1, 2].map((q) => w[i + q] - x[j + q])); if (along < 0.8) limb = Math.max(limb, off(mine.p, u + 3, his.p, u + 3), off(mine.p, e, his.p, e)); if (process.env.SHOW && k < 3) console.log(kind, S, 'ozz to target', off(mine.p, e, t, 0).toFixed(3), 'ours', off(his.p, e, t, 0).toFixed(3), 'middle joints apart', off(mine.p, u + 3, his.p, u + 3).toFixed(3), 'model', off(f32(out, N * 16), (a + 2) * 16 + 12, p, e).toFixed(3), Array.from(c).map((x) => x.toFixed(2)).join(' '));
+  } }
+const clock = (name: string, f: () => void, n = 20000) => { for (let i = 0; i < 4000; i++) f(); const t = performance.now(); for (let i = 0; i < n; i++) { at[0] = (i * 0.13) % 18; at[1] = (i * 0.11) % (takes[1].last - takes[1].first - 1); f(); } console.log(`${name.padEnd(62)} ${((performance.now() - t) / n * 1000).toFixed(1).padStart(7)} us`); };
+const targets = LIMBS.map(([, , a]) => [0, 1, 2].map((c) => pose.p[a * 3 + c] + [0.1, -0.3, -0.2][c]));
+console.log(`joints apart from ours: ozz ${(apart * 100).toFixed(2)} cm, mixer ${(apart3 * 100).toFixed(2)} cm; elbow, knee, wrist or ankle ozz against ours ${(limb * 100).toFixed(2)} cm, called out of reach ${short} of 800; its two clips ${(bytes / 1024).toFixed(0)} kB`);
+clock('ours: two recordings, blend, 28 joints', ours); clock('ozz: the same, results in its memory', ozz); clock('three.js: AnimationMixer, matrices of 28 bones', three);
+clock('ours: four limbs', () => LIMBS.forEach(([kind, S, a], i) => rig.reach(pose, a, a + 1, a + 2, kind, S, targets[i][0], targets[i][1], targets[i][2], 0, 0, 1)));
+clock('ozz: four limbs', () => LIMBS.forEach(([kind, S, a], i) => { f32(ask, 9).set([...targets[i], 0, 0, 1, ...(kind === 'arm' ? rig.bend[S] : [1, 0, 0])]); z.reach(a, a + 1, a + 2, ask, 0.97, got); }));
+clock('three.js: CCDIKSolver, four limbs, 10 rounds', () => { LIMBS.forEach(([, , a], i) => { bones[a].quaternion.identity(); bones[a + 1].quaternion.identity(); aims[i].position.fromArray(targets[i]); aims[i].updateMatrixWorld(true); }); bones[0].updateMatrixWorld(true); ccd.update(); }, 5000);
+void rotate;

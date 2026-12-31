@@ -77,6 +77,8 @@ export class Mover {
   private upper = new Pose();
   private upperWeight = 0;
   masked = false;
+  /** An experiment of docs/audit/reuse-animation.md (`?fade=`), never there without its switch. */
+  fade?: { step(dt: number, db: Database, frame: number, changed: boolean, rate: number, pose: Pose): void; reset(): void };
 
   constructor(rig: Rig, db: Database) {
     this.rig = rig;
@@ -505,6 +507,7 @@ export class Mover {
         for (let i=0;i<112;i+=4) qblend(to.local,i,to.local,i,swing.local,i,flat);
       }
     }
+    const fades = this.fade && !this.falling; if (fades) this.fade!.step(dt,db,this.locomotionFrame,changed,rate*(this.backing ? -1 : 1),sample); else this.fade?.reset();
     // The straight run was recorded with the hands held still before the
     // belly, the leaps from a stand with the arms spread. The arms of the
     // sprint swing for both, at the same moment of the stride.
@@ -577,7 +580,7 @@ export class Mover {
       this.dip = Math.min(.05,(this.dip+step)*e); this.sink = (this.sink-this.give*step)*e;
       if (Math.abs(this.dip) < .0005 && Math.abs(this.sink) < .01) this.dip = this.sink = 0;
     }
-    this.blend.apply(sample, dt, changed, next, this.falling && this.prone ? 30 : 30*rate);
+    this.blend.apply(sample, dt, changed && !fades, next, this.falling && this.prone ? 30 : 30*rate);
     a.pose.copy(sample);
     const pose = a.pose;
     // Data-driven displacement, exponential adjustment and clamping. The
