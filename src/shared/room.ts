@@ -1,3 +1,4 @@
+import packed from './packed-rooms.json' with { type: 'json' };
 import fixtures from './room-fixtures.json' with { type: 'json' };
 import { readLooks, skinOf, type BuildingLook } from './building-look.ts';
 import type { CompiledBuilding, Furniture, Panel } from './city.ts';
@@ -106,7 +107,7 @@ export function furnishRooms(buildings: CompiledBuilding[], extra: Uint8Array, c
   for (const [j, b] of buildings.entries()) {
     const look = looks[j], start = first;
     first += b.panels.length;
-    if (look.hero) continue;
+    if (look.hero) { furnishPacked(b, look); continue; }
     const top = Math.max(1, ...b.panels.map(p => p.kind === 'roof' ? p.storey : 0));
     for (const [id, p] of b.panels.entries()) {
       if (p.kind !== 'floor' || p.storey >= top || panels[4 * (start + id)] === skinOf('base')) continue;
@@ -127,5 +128,25 @@ export function furnishSites(buildings: CompiledBuilding[]) {
       const [id, surface, x, y, z, w, h, d, yaw] = row as [number, Furniture['surface'], ...number[]];
       (b.panels[id].furniture ??= []).push({ surface, center: [x,y,z], half: [w,h,d], yaw });
     }
+  }
+}
+
+// Rectangular tops and seats recovered from the packed interior triangles by tools/furniture/packed.mjs.
+// The build fingerprint changes when the artist moves a chair or rebatches its parent mesh.
+function furnishPacked(b: CompiledBuilding, look: BuildingLook) {
+  const site = (packed as Record<string,{panels:number; build:string; shapes:number[][]; rows:number[][]}>)[look.hero!];
+  if (!site || !look.origin || site.build !== look.build || site.panels !== b.panels.length) return;
+  const [ox,oy,oz] = look.origin;
+  for (const [id,shape,u,v,w,angle] of site.rows) {
+    const [a,h,d,axis,edge,top] = site.shapes[shape], yaw = angle/10000;
+    const x = ox+u/1000, y = oy+v/1000, z = oz+w/1000;
+    const list = b.panels[id].furniture ??= [];
+    list.push({center:[x,y,z],half:[a/1000,h/1000,d/1000],yaw,surface:'wood'});
+    if (axis === undefined) continue;
+    const turn = axis === 0 ? yaw + Math.PI/2 : yaw;
+    list.push({
+      center:[x+Math.sin(turn)*edge/1000,y+top/2000,z+Math.cos(turn)*edge/1000],
+      half:[(axis===0?d:a)/1000,(top-2*h)/2000,0.04], yaw:turn, surface:'wood',
+    });
   }
 }

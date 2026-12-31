@@ -72,3 +72,13 @@ test('the library is furnished only in Quiet Floor, once, on the matching floors
   const world = new World([library]);
   for (const {center:[x,y,z],half:[,h]} of pieces.flat()) assert.ok(world.blocked(x,y-h,z,.05,1.72));
 });
+
+test('01 club, ticks 573 from armed and 267 from drive: the dining chair in the lounge', built, async () => {
+  const { readCityTile } = await import('../../src/shared/city-load.ts');
+  const blocked = (city: ReturnType<typeof tile>) => {
+    const world = new World([city.buildings.find(b => b.name === 'Arba Clubhouse')!]);
+    return world.blocked(3513.69, -31.9, -365.57, .3, 1.75);
+  };
+  assert.equal(blocked(readCityTile(Uint8Array.from(readFileSync(path)).buffer)),false);
+  assert.ok(blocked(tile()));
+});

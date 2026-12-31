@@ -31,4 +31,4 @@ export function compact(b,items) {
 export const file = new URL('../../src/shared/room-fixtures.json',import.meta.url);
 export const format = data => '{\n' + Object.entries(data).map(([id,{name,panels,rows}]) =>
   '  "'+id+'":{"name":'+JSON.stringify(name)+',"panels":'+panels+',"rows":[\n    '+rows.map(row=>JSON.stringify(row)).join(',\n    ')+'\n  ]}').join(',\n')+'\n}\n';
-if (process.argv.includes('--write')) writeFileSync(file,format(catalogue()));
+if (process.argv[1]?.endsWith('catalogue.mjs') && process.argv.includes('--write')) writeFileSync(file,format(catalogue()));
