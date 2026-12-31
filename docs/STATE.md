@@ -36,7 +36,7 @@
 4. Camera in hulls, reeds, trunks and furniture.
 5. Soldiers turn half round in one step; somebody who falls less than a storey goes on running in the air. Movement.
 6. On a line of 150 ms the walk to a car door begins with a correction of up to 0.35 m. Riders' hands look empty. In 15 the 44 loose horses are only drawn: one walks and rides through them.
-7. Replays of recordings diverged between browser and Node (7, 8, 16): the browser's own save restarted the engine, repaired in `01c174b0d`. Not yet proved with new recordings. A recording made with a bot that uses the game's own path search does not match its replay either.
+7. Replays of recordings diverged between browser and Node (7, 8, 16): the browser's own save restarted the engine, repaired in `01c174b0d`. Not yet proved with new recordings. A recording made with a bot that uses the game's own path search does not match its replay either. The same 1,020 inputs without that search do: all 34 marks in Node, and no difference in the browser up to step 940 (reported by the team of 1 5 9 13, mission 13, not checked by anybody else).
 8. The untracked room files of Arba (`tools/city/heroes/arba-props/*.bin`) were missing in every worktree: rooms were empty in our pictures, not in the owner's game. The dev server fetches them now or refuses to start (`tools/whole.ts`).
 
 ## Never tested
