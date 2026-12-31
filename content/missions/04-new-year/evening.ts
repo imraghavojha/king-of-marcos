@@ -63,10 +63,10 @@ const burnsAt = (ctx: MissionContext) => (ctx.counters.early ? 105 : 5);
 // --- Below ---------------------------------------------------------------------------------------------------------
 
 export const PRISONERS: [string, number, number][] = [
-  ['ours/1', 67.9, 17.6], ['ours/2', 64.4, 12], ['ours/3', 62.2, 16.4], ['ours/4', 68.3, 12.4], ['ours/5', 66, 18.1], ['ours/6', 62, 11.7],
+  ['ours/1', 67.9, 16.25], ['ours/2', 64.4, 12], ['ours/3', 62.2, 16.4], ['ours/4', 68.3, 12.4], ['ours/5', 65.2, 16.5], ['ours/6', 62, 11.7],
 ];
 export const OTHERS: [string, number, number][] = [
-  ['far/1', 63.6, 31], ['far/2', 66.4, 34.6], ['far/3', 67.8, 30.4], ['far/4', 62.6, 34.8],
+  ['far/1', 63.6, 31], ['far/2', 66.4, 34.2], ['far/3', 67.8, 30.4], ['far/4', 62.6, 34.2],
 ];
 
 export function untie(ctx: MissionContext) {
@@ -149,11 +149,16 @@ function prisoners(ctx: MissionContext) {
   // never costs the evening. They are out of the cell when it breaks, and that is what it is worth.
   if (c.midnight === undefined || ctx.tick % 15) return;
   let near = false;
-  for (const [id] of [...PRISONERS, ...OTHERS]) {
+  for (const [k, [id]] of [...PRISONERS, ...OTHERS].entries()) {
     const h = ctx.person(id);
     if (!h) continue;
-    // They follow a face they know. Whoever takes another way can still join on the road.
-    if (h.mode === 'wait' && ctx.near(h.position, 15)) {
+    // With the gates open they can find their own way to the yard. Stagger the two
+    // files so an empty cell stops calling someone back into the burning stadium.
+    if (ctx.id === 'Out' && h.mode === 'wait' && since(ctx, 'leaving') > 8 + k * 0.65 && mark(ctx, 'yard/' + id)) {
+      ctx.act({ person: id, to: bowl(84 + k % 2 * 1.3, 39.5 - Math.floor(k / 2) * 1.25), pace: 'run' });
+      continue;
+    }
+    if (h.mode === 'wait' && c['yard/' + id] === undefined && ctx.near(h.position, 15)) {
       ctx.act({ person: id, mode: 'follow' });
       near = true;
     }
@@ -438,6 +443,8 @@ function tower(ctx: MissionContext) {
     c['tower/x'] = v.x[i] + Math.cos(v.yaw[i]) * 6.5;
     c['tower/z'] = v.z[i] - Math.sin(v.yaw[i]) * 6.5;
     c['tower/y'] = v.y[i];
+    ctx.act({ piece: 'guild', do: 'remove' });
+    if (c['tower/there'] !== undefined) ctx.act({ piece: 'guildWreck', do: 'start', in: 2.1 });
     cue(ctx, 'tower/falls');
     for (const id of ['lashing0', 'lashing1', 'knot0', 'knot1']) ctx.act({ setProp: id, active: false });
     hush(ctx, 1.4);
@@ -817,7 +824,6 @@ function strays(ctx: MissionContext) {
   const c = ctx.counters,
     gone = ctx.players.filter((p) => outside(p.position));
   if (!gone.length) {
-    delete c.dragged;
     return;
   }
   c.strayed = (c.strayed ?? 0) + 1;
@@ -831,28 +837,8 @@ function strays(ctx: MissionContext) {
     ctx.act({ send: hunt, from: gone[0].position, contingent: 'orsola', group: 'hunt', horn: true });
   }
   if (due(ctx, 'said/leave', 'said/gone', 26)) say(ctx, lines.leave);
-  // In a net or on the ground, he goes back in over somebody's saddle.
-  // Getting up again in between does not help: once he has been down among them, they have him.
-  const down = gone.filter((p) => p.netTicks || p.stance === 'downed');
-  if (!down.length && c.dragged === undefined) return;
-  const caught = down.length ? down : gone;
-  c.dragged ??= ctx.tick;
-  if (ctx.tick - c.dragged < 75) return;
-  delete c.dragged;
-  c.strayed = 0;
-  for (const p of caught) {
-    // placed: at the drain, after they have been dragged off. The picture goes black, as for everybody whom the simulation moves.
-    p.position = bowl(37 + (p.id % 2), 45.2 + (p.id % 3) * 0.6);
-    p.velocity = [0, 0, 0];
-    p.health = Math.max(55, p.health);
-    p.stance = 'crouch';
-    p.netTicks = 0;
-    p.motion = newMotion();
-  }
-  ctx.act({ group: 'hunt', pose: 'flee' });
-  cue(ctx, 'moment/dragged');
-  say(ctx, lines.back);
-  please(ctx, 'bleed');
+  // Nets and knockdowns use the same rescue and recovery as the fight on the grass.
+  // A runner may take the outside route. Let the guards follow instead of resetting the party.
 }
 /** Whoever has gone home is gone, once nobody can see him walk. */
 function home(ctx: MissionContext) {
@@ -975,7 +961,7 @@ export function away(ctx: MissionContext): boolean {
 export function waiting(ctx: MissionContext): Vec3 | null {
   const people = [...PRISONERS, ...OTHERS].map(([id]) => ctx.person(id)).filter((h) => !!h);
   if (ctx.counters.outsideSince !== undefined || people.filter((h) => h.mode === 'follow').length >= 7) return null;
-  const h = people.find((q) => q.mode === 'wait');
+  const h = people.find((q) => q.mode === 'wait' && ctx.counters['yard/' + q.id] === undefined);
   return h ? h.position : null;
 }
 export { won };

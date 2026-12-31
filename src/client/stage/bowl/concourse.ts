@@ -27,7 +27,7 @@ function rises(x: number): number {
 function ahead(age: number): [at: [number, number], heading: number, gone: number] {
   const legs = LEAD.slice(1).map((b, i) => Math.hypot(b[0] - LEAD[i][0], b[1] - LEAD[i][1])), all = legs.reduce((a, b) => a + b);
   if (!(age > 0) || age === Infinity) return [LEAD[0], west + 0.15, 0];
-  let left = Math.min(all, Math.max(0, age - 0.8) * 1.7);
+  let left = Math.min(all, Math.max(0, age - 0.8) * 1.6);
   const gone = left / all;
   for (let i = 0; i < legs.length; i++) {
     const [a, b] = [LEAD[i], LEAD[i + 1]];
@@ -93,7 +93,7 @@ export function concourse(f: Frame) {
   const facing = yaw + Math.PI * (0.92 * (1 - turn(0)) - 0.5 * turn(4.35) - 0.5 * turn(6.7) + 0.035 * turn(13) - 0.115 * turn(17));
   const moving = (out > 0 && out < 1) || (back > 0 && back < 1);
   const pose = moving ? 'walk' : (age >= 7.25 && age <= 9) || (age >= 13.7 && age < 17) ? 'point' : age >= 4.9 && age < 6.7 ? 'beckon' : 'wait';
-  f.actor('way/guard0', 'soldier', bowl(55.1, 20.2 - 6.2 * (out - back), 0.2), pose, facing, { ground: true });
+  f.actor('way/guard0', 'soldier', bowl(55.1, 20.2 - 6 * (out - back), 0.2), pose, facing, { ground: true });
   // The second sentry waits at the turn. Once somebody comes up to him he
   // goes ahead with his lantern, west to the boards, and stays there.
   const send = lead > 0 && age % 8 < 3;

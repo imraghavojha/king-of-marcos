@@ -2,7 +2,7 @@ import { FIELDS, onRoad, readChassis, roundTo, STEPS, yawOf, type Chassis } from
 import { CARS, GROUND, ROAD, type CarSpec } from './car-specs.ts';
 import { cars } from './solid.ts';
 import { Button as B, type InputFrame, type VehicleId, type VehicleState } from './types.ts';
-import { carried, handling, type DrivingState, type Impact, type Shove, type VehicleWorld } from './vehicle.ts';
+import { carried, rides, type DrivingState, type Impact, type Meeting, type Motion, type Shove, type VehicleWorld } from './vehicle.ts';
 
 // A car that stands on four tyres. The model on one page, what it remembers and why it is exact on every machine: CAR.md.
 // Only + - * / and Math.sqrt, floor, abs, min, max here. Whatever is remembered is in the state; the arrays below are paper to count on
@@ -169,6 +169,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   if (W.course) { v.yaw = roundTo(v.yaw, 16384); const old = v.yaw; carried(v, W.course); v.yaw = nearTurn(v.yaw, old); }
   const x0 = p[0], y0 = p[1], z0 = p[2];
   let u = roundTo(v.speed, STEPS), w = roundTo(v.slip ?? 0, STEPS), r = c.yawRate, yaw = roundTo(v.yaw, 16384);
+  const yaw0 = yaw;
   if (c.owedU || c.owedW || c.owedTurn || c.owedLoss) {
     const more = due('owedU'), left = 1 - c.owedLoss, keeps = left > 0.97 ? left : Math.sqrt(Math.sqrt(left));
     u = (u + more) * keeps; w = (w + due('owedW')) * keeps; r = clamp(r + due('owedTurn'), -8, 8);
@@ -240,8 +241,10 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       u = w = r = vy = vp = vr = 0;
       for (const k of TREAD) c[k] = 0;
       c.yaw = yaw; c.yawRate = c.rise = c.pitchRate = c.rollRate = 0;
-      partly(v, W, x0, y0, z0, s0, c0, m);
-      return finish(v, c, x0, y0, z0, x0 + freed.x, z0 + freed.z, 0, 0);
+      // Whoever leans on it pushes it along.
+      set(x0, y0, z0, yaw, 0, 0, 0);
+      if (rides(v, W, at, m, Iz, ahead, impact, bump, shove)) { c.yaw = at.yaw = nearTurn(at.yaw, yaw); return finish(v, c, x0, y0, z0, at.x, at.z, 0, 0); }
+      return finish(v, c, x0, y0, z0, x0, z0, 0, 0);
     }
   }
 
@@ -360,202 +363,37 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   for (let i = 0; i < 4; i++) { c[TREAD[i]] = tread[i]; c[SPRING[i]] = press[i]; last.slipping[i] = Math.floor(slipping / (1 << i)) % 2; }
   // ---- What stands in the way
   v.speed = u; v.slip = w;
-  body.x = cx; body.z = cz; body.yaw = yaw; body.turn = r;
-  meet(v, s, W, x0 - s0 * ahead, z0 - c0 * ahead, yaw1 - r * STEP, up, cliff, impact, bump, shove);
-  // A hard blow stops the wheels as well. Else they went on at the old speed and pushed the car along the wall without any gas.
-  if (Math.abs(u - v.speed) > 3) for (const t of TREAD) c[t] = clamp(c[t], Math.min(0, v.speed), Math.max(0, v.speed));
-  u = v.speed; w = v.slip; yaw = body.yaw;
-  const water = W.waterHeight?.(body.x, body.z) ?? -Infinity;
-  if (water > up + 0.65) { u *= 0.89; w *= 0.89; }
-  c.yaw = yaw; c.yawRate = body.turn; c.pitch = pitch; c.pitchRate = vp; c.roll = roll; c.rollRate = vr; c.rise = vy;
-  const sy = sine(yaw), cy = cosine(yaw), ex = body.x + sy * ahead, ez = body.z + cy * ahead;
-  partly(v, W, ex, up, ez, sy, cy, m);
-  finish(v, c, x0, y0, z0, ex + freed.x, ez + freed.z, u, w, up);
-}
-
-/** Centre of mass, heading and yaw rate while a step looks for its end. */
-const body = { x: 0, z: 0, yaw: 0, turn: 0 };
-const way = { x: 0, z: 0 };
-/** Weight of a car that stands somewhere and has no kind of its own. */
-const PARKED = 1500;
-/** Of the speed at which two things meet, so much they have left when they part. */
-const BOUNCE = 0.12, SCRAPE = 0.35;
-
-/** Walls, parked cars and other cars. The front and the back of a car are a circle each, as wide as the car. */
-function meet<T extends DrivingState>(v: T, s: CarSpec, W: VehicleWorld, oldX: number, oldZ: number, oldYaw: number, y: number, cliff: number, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove) {
-  const H = handling[v.kind], r = H.width, reach = Math.max(0, H.length - r), { mass: m, ahead, Iz } = all;
-  if (c.bumpedFor > 0 && --c.bumpedFor === 0) c.bumped = 0;
-  const lead = v.speed < 0 ? -1 : 1, moves = Math.abs(v.speed) + Math.abs(v.slip!) + Math.abs(body.turn) * reach;
-  if (moves < 0.02) return;
-  nose = sine(clamp(c.pitch, -1, 1)) * reach * 1.3; side = sine(clamp(c.roll, -1, 1)) * r;
-  for (let n = 0; n < 2; n++) {
-    const end = n ? -lead : lead, a = end * reach - ahead;
-    // The other end only when it swings about.
-    if (n && Math.abs(v.slip! - body.turn * a) < 0.8) break;
-    let sy = sine(body.yaw), cy = cosine(body.yaw), x = body.x - sy * a, z = body.z - cy * a;
-    const vw = v.slip! - body.turn * a, vx = -sy * v.speed + cy * vw, vz = -cy * v.speed - sy * vw, fast = Math.sqrt(vx * vx + vz * vz);
-    let stopped = !!(cliff & (end > 0 ? 1 : 2)) || solid(W, x, y, z, r, a, sy, cy, end);
-    if (stopped && !cliff && impact && n === 0 && Math.abs(v.speed) > 4) {
-      impact(v, -sy, -cy, vx, vz);
-      stopped = solid(W, x, y, z, r, a, sy, cy, end);
-    }
-    if (stopped) {
-      // Where the wall is and which way it faces, asked from where this end was a moment ago.
-      const so = sine(oldYaw), co = cosine(oldYaw), ox = oldX - so * a, oz = oldZ - co * a;
-      if (n && solid(W, ox, y, oz, r, a, so, co, end)) continue;
-      const mx = fast > 0.05 ? vx / fast : -sy * end, mz = fast > 0.05 ? vz / fast : -cy * end;
-      facing(W, ox, y, oz, r, mx, mz);
-      const blow = knock(v, way.x, way.z, a, ox, oz, r, oldYaw, m, Iz, 0, 0, 0);
+  const cx0 = x0 - s0 * ahead, cz0 = z0 - c0 * ahead;
+  let ex = cx + sine(yaw) * ahead, ez = cz + cosine(yaw) * ahead;
+  c.bumped = c.bumpedFor = 0;
+  if ((cliff & 1 && u > 0) || (cliff & 2 && u < 0)) {
+    // A wall of earth: there it stays.
+    if (fast > 4) v.health = Math.max(0, v.health - fast * fast * s.tender);
+    u *= -BOUNCE; w *= 0.3; r = 0; yaw = yaw0; ex = x0; ez = z0;
+  } else {
+    set(x0, up, z0, yaw0, (cx - cx0) / STEP, (cz - cz0) / STEP, (yaw - yaw0) / STEP);
+    at.pitch = pitch; at.roll = roll;
+    const met: Meeting | null = rides(v, W, at, m, Iz, ahead, impact, bump, shove);
+    if (met) {
+      const a = sine(at.yaw), b = cosine(at.yaw), was = u;
+      u = -a * at.vx - b * at.vz; w = b * at.vx - a * at.vz; r = clamp(at.turn, -4, 4); yaw = nearTurn(at.yaw, yaw0); ex = at.x; ez = at.z;
+      const blow = Math.min(met.wall, fast + Math.abs(v.slip!));
       if (blow > 4) v.health = Math.max(0, v.health - blow * blow * s.tender);
-      // On along the wall if there is room, else it stays where it is.
-      const yaw = oldYaw + body.turn * STEP; sy = sine(yaw); cy = cosine(yaw);
-      const px = oldX + (-sy * v.speed + cy * v.slip!) * STEP, pz = oldZ + (-cy * v.speed - sy * v.slip!) * STEP;
-      x = px - sy * a; z = pz - cy * a;
-      if (!cliff && !solid(W, x, y, z, r, a, sy, cy, end)) { body.x = px; body.z = pz; body.yaw = yaw; }
-      else { body.x = oldX; body.z = oldZ; body.yaw = oldYaw; body.turn = 0; v.speed *= 0.5; v.slip! *= 0.3; }
-      continue;
-    }
-    const id = W.parkedAt ? W.parkedAt(x, y, z, r) : -1;
-    if (id >= 0 && c.bumped !== id + 1) {
-      const it = W.lot?.bodies.get(id), hull = it?.hulls[0];
-      if (it && hull) boxed(x, z, it.state.x, it.state.z, it.s, it.c, hull.width, hull.front, hull.back); else { way.x = -vx / (fast || 1); way.z = -vz / (fast || 1); }
-      const slow = Math.abs(v.speed) < 3.5, before = v.speed, blow = knock(v, way.x, way.z, a, x, z, r, body.yaw, m, Iz, PARKED, 0, 0);
-      if (blow > 0) {
-        if (slow) {
-          // In low gear a driver can keep nudging a wreck aside. At walking speed that is pressure and not thirty crashes a second.
-          v.speed = before * 0.93;
-          bump?.(id, vx * Math.min(2.5, 2.8 / Math.max(0.5, fast)), vz * Math.min(2.5, 2.8 / Math.max(0.5, fast)), 0);
-        } else {
-          const give = m / (m + PARKED), k = blow * give * (1 + BOUNCE);
-          bump?.(id, vx * 0.25 * give - way.x * k, vz * 0.25 * give - way.z * k, Math.max(0, fast - 3.5));
-          if (blow > 4) v.health = Math.max(0, v.health - (blow - 4) * 1.6 * (PARKED / (m + PARKED)) * 2);
-          c.bumped = id + 1; c.bumpedFor = 10;
-        }
-      }
-    }
-    if (W.boats) for (const o of W.boats) {
-      if (o.id === v.id || o.held !== undefined || o.kind === 'glassBoat' || o.kind === 'horse') continue;
-      const dx = x - o.position[0], dz = z - o.position[2], O = handling[o.kind];
-      if (dx * dx + dz * dz > (O.length + O.width + r) * (O.length + O.width + r) || Math.abs(o.position[1] - y) > 1.6) continue;
-      // A car with tyres sends its heading and speed exactly. Its rotation and velocity are rounded more coarsely on the wire.
-      const exact = o.chassis && hasTyres(o.kind) ? yawOf(o.chassis) : null;
-      const os = exact === null ? 2 * o.rotation[1] * o.rotation[3] : sine(exact), oc = exact === null ? 1 - 2 * o.rotation[1] * o.rotation[1] : cosine(exact);
-      if (!boxed(x, z, o.position[0], o.position[2], os, oc, O.width, -O.length, O.length, r)) continue;
-      // With what it is owed already: else it would be hit again and again until it gets going.
-      let ovx = o.velocity[0], ovz = o.velocity[2];
-      if (exact !== null) { const [ou, ow] = afterwards(roundTo(o.driveSpeed ?? 0, STEPS), roundTo(o.slip ?? 0, STEPS), o.chassis); ovx = oc * ow - os * ou; ovz = -oc * ou - os * ow; }
-      const M = heft(o), blow = knock(v, way.x, way.z, a, x, z, r, body.yaw, m, Iz, M, ovx, ovz);
-      if (blow <= 0) continue;
-      if (blow > 4) v.health = Math.max(0, v.health - blow * blow * s.tender * 0.5 * (M / (m + M)) * 2);
-      const push = hit.push / M, lat = (x - way.x * r - o.position[0]) * way.z - (z - way.z * r - o.position[2]) * way.x;
-      shove?.(o, -way.x * push, -way.z * push, (-lat * hit.push) / (M * O.length * O.length * 0.45), blow);
+      if (met.car > 4) v.health = Math.max(0, v.health - met.car * met.car * s.tender * 1.4);
+      // A hard blow stops the wheels as well. Else they went on at the old speed and pushed the car along the wall without any gas.
+      if (Math.abs(was - u) > 3) for (const t of TREAD) c[t] = clamp(c[t], Math.min(0, u), Math.max(0, u));
     }
   }
+  const water = W.waterHeight?.(ex, ez) ?? -Infinity;
+  if (water > up + 0.65) { u *= 0.89; w *= 0.89; }
+  c.yaw = yaw; c.yawRate = r; c.pitch = pitch; c.pitchRate = vp; c.roll = roll; c.rollRate = vr; c.rise = vy;
+  finish(v, c, x0, y0, z0, ex, ez, u, w, up);
 }
-/** How much of a step goes into getting out of another car, metres at most and as a share of what is still in it, and what they may touch. */
-const OUT = 0.12, EASES = 0.6, TOUCHING = 0.03;
-/** So deep two cars nobody sits in may stand in each other: a mission has put them there. */
-const PLACED = 0.2;
-export const freed = { x: 0, z: 0 };
-/**
- * A blow changes how fast two cars go, and not where they are: whoever kept his foot down stood two metres deep in the other one, and both
- * stayed there after everybody had got out. So whoever is in another car goes out of it by the shortest way, the lighter one more of it,
- * unless a wall is there. Two horses do the same; a horse and a car are sim/horse-car.ts. Into `freed`, metres. The other one does its own part when its turn comes.
- */
-export function partly(v: DrivingState, W: VehicleWorld, x: number, y: number, z: number, sy: number, cy: number, m: number) {
-  freed.x = freed.z = 0;
-  if (!W.boats) return;
-  const H = handling[v.kind];
-  for (const o of W.boats) {
-    if (o.id === v.id || o.held !== undefined || o.kind === 'glassBoat' || (o.kind === 'horse') !== (v.kind === 'horse')) continue;
-    // Whoever a mission sends along a way of its own follows that and nothing else. The empty car in front of it gives way.
-    const empty = !v.occupants.length && !o.occupants.length, comes = empty && !!(o as { route?: unknown }).route;
-    if (empty && (v as { route?: unknown }).route) continue;
-    const O = handling[o.kind], dx = x + freed.x - o.position[0], dz = z + freed.z - o.position[2], near = H.length + H.width + O.length + O.width;
-    if (dx * dx + dz * dz > near * near || Math.abs(o.position[1] - y) > 1.6) continue;
-    const exact = o.chassis && hasTyres(o.kind) ? yawOf(o.chassis) : null;
-    const os = exact === null ? 2 * o.rotation[1] * o.rotation[3] : sine(exact), oc = exact === null ? 1 - 2 * o.rotation[1] * o.rotation[1] : cosine(exact);
-    // Two boxes seen from above: the side on which they are the least in each other.
-    const turned = Math.abs(sy * os + cy * oc), aside = Math.abs(cy * os - sy * oc);
-    let deep = 99, nx = 0, nz = 0;
-    for (let k = 0; k < 4; k++) {
-      const ax = k === 0 ? sy : k === 1 ? cy : k === 2 ? os : oc, az = k === 0 ? cy : k === 1 ? -sy : k === 2 ? oc : -os, along = k % 2 === 0;
-      const mine = k < 2 ? (along ? H.length : H.width) : along ? H.length * turned + H.width * aside : H.length * aside + H.width * turned;
-      const his = k > 1 ? (along ? O.length : O.width) : along ? O.length * turned + O.width * aside : O.length * aside + O.width * turned;
-      const far = dx * ax + dz * az, over = mine + his - Math.abs(far);
-      if (over < deep) { deep = over; nx = far < 0 ? -ax : ax; nz = far < 0 ? -az : az; }
-      if (over <= 0) break;
-    }
-    if (deep <= (empty && !comes ? PLACED : TOUCHING)) continue;
-    const M = heft(o), step = Math.min(OUT, deep * EASES * (comes ? 1 : Math.min(1, (1.4 * M) / (m + M)))), X = x + freed.x + nx * step, Z = z + freed.z + nz * step, reach = Math.max(0, H.length - H.width);
-    let free = true;
-    for (let k = -1; k < 2 && free; k++) if (W.blocked?.(X - sy * reach * k, y, Z - cy * reach * k, H.width, 1.5, true)) free = false;
-    if (free) { freed.x += nx * step; freed.z += nz * step; }
-  }
-}
-const hit = { push: 0 };
-/** How much higher the nose is than the middle, and the right edge. */
-let nose = 0, side = 0;
-/** Is there anything here that does not give way? */
-function solid(W: VehicleWorld, x: number, y: number, z: number, r: number, a: number, sy: number, cy: number, end: number) {
-  if (W.blocked?.(x, y, z, r, 1.5, true)) return true;
-  // At the height of the bumper, which has gone up with the wheels if it is on a ramp.
-  if (W.course) for (let k = -0.7; k < 1; k += 0.7) if (W.course.overlap(x - sy * end * 0.3 * Math.abs(a) + cy * k * r, y + 0.34 + Math.max(0, nose * end) + Math.max(0, side * k), z - cy * end * 0.3 * Math.abs(a) - sy * k * r, 0.3, 1.2) > 0.05) return true;
-  return false;
-}
-/** Which way the wall faces that somebody has run into who went along mx, mz. */
-function facing(W: VehicleWorld, x: number, y: number, z: number, r: number, mx: number, mz: number) {
-  way.x = -mx; way.z = -mz;
-  let near = r + 1.4;
-  // A trunk is round: it throws him off to the side on which he meets it.
-  const t = W.trees;
-  if (t && t.nearest(x, y, z, near) >= 0 && t.nx * mx + t.nz * mz < -0.05) { near = Math.max(0.01, t.distance); way.x = t.nx; way.z = t.nz; }
-  if (!W.ray || !W.normal) return;
-  for (let k = 0; k < 5; k++) for (let e = 0.55; e < 1.4; e += 0.7) {
-    // Ahead, half left, half right, left, right.
-    const co = k === 0 ? 1 : k < 3 ? 0.7071 : 0.1736, si = k === 0 ? 0 : (k % 2 ? 1 : -1) * (k < 3 ? 0.7071 : 0.9848);
-    const dx = mx * co - mz * si, dz = mz * co + mx * si;
-    if (W.ray(x, y + e, z, dx, 0, dz, near) < 0 || W.distance! < 0.01 || W.distance! >= near) continue;
-    const nx = W.normal[0], nz = W.normal[2], l = Math.sqrt(nx * nx + nz * nz);
-    // Only what he runs towards can have stopped him.
-    if (l < 0.5 || nx * mx + nz * mz > -0.05 * l) continue;
-    near = W.distance!; way.x = nx / l; way.z = nz / l;
-  }
-}
-/** Nearest point of a box to a circle: the way out of it. False if they are apart by more than `r`. */
-function boxed(x: number, z: number, bx: number, bz: number, s: number, co: number, wide: number, front: number, back: number, r = 99) {
-  const dx = x - bx, dz = z - bz, u = dx * co - dz * s, t = dx * s + dz * co, pu = clamp(u, -wide, wide), pt = clamp(t, front, back);
-  let eu = u - pu, et = t - pt, l = Math.sqrt(eu * eu + et * et);
-  if (l > r) return false;
-  if (l < 0.001) {
-    // Inside: out by the shortest way.
-    const side = wide - Math.abs(u), end = Math.min(t - front, back - t);
-    if (side < end) { eu = u < 0 ? -1 : 1; et = 0; } else { eu = 0; et = t - front < back - t ? -1 : 1; }
-    l = 1;
-  }
-  eu /= l; et /= l;
-  way.x = eu * co + et * s; way.z = -eu * s + et * co;
-  return true;
-}
-/**
- * A blow against the end of the car that is `a` ahead of its centre of mass and at x, z, from something that faces nx, nz. Changes how
- * it goes and turns, and says how fast they met. `M` is the weight of the other one, 0 for a wall, `ox, oz` how fast that one goes.
- */
-function knock(v: DrivingState, nx: number, nz: number, a: number, x: number, z: number, r: number, yaw: number, m: number, Iz: number, M: number, ox: number, oz: number) {
-  const sy = sine(yaw), cy = cosine(yaw), nf = -sy * nx - cy * nz, ns = cy * nx - sy * nz, tf = -ns, ts = nf;
-  // Where they touch, seen from the centre of mass.
-  const pa = a - nf * r, pb = -ns * r, vf = v.speed + body.turn * pb + sy * ox + cy * oz, vs = v.slip! - body.turn * pa - cy * ox + sy * oz;
-  const into = -(vf * nf + vs * ns);
-  hit.push = 0;
-  if (into <= 0) return 0;
-  const arm = pb * nf - pa * ns, armT = pb * tf - pa * ts, other = M ? 1.3 / M : 0;
-  const push = ((1 + BOUNCE) * into) / (1 / m + (arm * arm) / Iz + other);
-  const along = vf * tf + vs * ts, rub = clamp(-along / (1 / m + (armT * armT) / Iz + other), -push * SCRAPE, push * SCRAPE);
-  v.speed += (push * nf + rub * tf) / m; v.slip = v.slip! + (push * ns + rub * ts) / m;
-  body.turn = clamp(body.turn + (push * arm + rub * armT) / Iz, -4, 4);
-  hit.push = push;
-  return into;
-}
+
+/** Of the speed at which it runs into a slope of earth, so much is left backwards. */
+const BOUNCE = 0.12;
+const at: Motion = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vz: 0, turn: 0 };
+function set(x: number, y: number, z: number, yaw: number, vx: number, vz: number, turn: number) { at.x = x; at.y = y; at.z = z; at.yaw = yaw; at.pitch = at.roll = 0; at.vx = vx; at.vz = vz; at.turn = turn; }
 /** What the springs lack to carry the weight as it is now: at rest it is nothing. */
 function rest4(front0: number, rear0: number, K: number, m: number) { return 2 * front0 + 2 * rear0 + (press[0] + press[1] + press[2] + press[3]) * K - m * G; }
 

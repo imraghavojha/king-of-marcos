@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { World } from '../../src/sim/world.ts';
 import test from 'node:test';
 import { car, halt, shoved, slowed, willGo } from '../../src/shared/car.ts';
 import { FIELDS, onRoad, readChassis, type Chassis } from '../../src/shared/car-grid.ts';
@@ -140,12 +141,12 @@ test('into another car: the driver counts with what came over the wire, and has 
   try {
     for (const owed of [false, true]) {
       let me = { ...fresh('pickup'), driveSpeed: 13, velocity: [0, 0, -13] } as VehicleState as DrivingState, him = { ...fresh('sedan'), id: 1, position: [0.6, 0, -22], occupants: [] } as VehicleState as DrivingState, met = 0;
-      const none: InputFrame = { seq: 0, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }, ground: VehicleWorld = { groundHeight: () => 0 };
+      const none: InputFrame = { seq: 0, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }, ground: VehicleWorld = { groundHeight: () => 0 }, town = (boats: VehicleState[]) => { const w = new World([]); w.boats = boats; return w as unknown as VehicleWorld; };
       for (let t = 0; t < 90; t++) {
         me = stepVehicle(me, none, ground); him = stepVehicle(him, null, ground);
         if (owed && t % 20 === 5) { shoved(him, 0.4, 0.2, 0.1); slowed(him, 0.95); }
         // As the server has them, and as they arrive: without `speed` and `yaw`.
-        const a = stepVehicle(me, none, { ...ground, boats: [me, him] }), b = stepVehicle(sent(me), none, { ...ground, boats: [sent(me), sent(him)] });
+        const a = stepVehicle(me, none, town([me, him])), b = stepVehicle(sent(me), none, town([sent(me), sent(him)]));
         assert.ok([...b.position, b.speed, b.slip!, ...b.chassis!].every(Number.isFinite), `step ${t} is a number`);
         same(b, a, `step ${t}`);
         if (Math.abs(a.speed - stepVehicle(me, none, ground).speed) > 1) met++;

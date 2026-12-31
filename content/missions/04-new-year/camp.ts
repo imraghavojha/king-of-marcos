@@ -22,7 +22,7 @@ export const ringed = (x: number, z: number) => Math.hypot((x - RING.x) / RING.r
 /** Where people and horses get in: half the width in metres. */
 const gate = (name: string, a: number, half: number) => ({ name, x: onRing(a)[0], z: onRing(a)[1], half });
 export const GATES = [
-  gate('cells', 0.44, 2.7),
+  gate('cells', 0.44, 4.1),
   gate('south', 1.78, 4),
   gate('north', -1.5, 4.4),
   gate('west', 3.42, 3.2),
@@ -64,7 +64,7 @@ for (const g of GATES) {
 // Fires on the inside of the barrier, low, so that everybody in the ring has one behind him from somewhere.
 for (const a of [0.86, 2.3, 2.75, 3.9, 4.25, 5.2]) put('brazier', ...onRing(a, -1.5), 0);
 // From the tunnel to the ring they are driven between two fences, like cattle.
-for (const s of [-1, 1]) for (let k = 0; k < 3; k++) put(k === 1 ? 'hurdle' : 'crowdFence', 38.6 - k * 2.75, 45.6 - k * 1.25 + s * 2.35, 0.42);
+for (const s of [-1, 1]) for (let k = 0; k < 3; k++) put(k === 1 ? 'hurdle' : 'crowdFence', 38.6 - k * 2.75, 45.6 - k * 1.25 + s * 3.4, 0.42);
 
 // Behind it, crowding the sidelines.
 for (const [x, z, t] of [[37, 57, 1.5], [36.6, 26, 1.7], [36.8, 8, 1.4], [30, -13, 2.4], [-22, -8, 0.7], [-28, 4, 1.2], [-26, 62, 4.1], [-13, 73, 3.6], [27, 77, 2.8], [-32, 74, 4]] as const) put('tent', x, z, t);
@@ -80,7 +80,7 @@ for (const [x, z, t] of [[29.6, 69, 0.3], [-5, 70, 1.2], [-34, 56, 1.5]] as cons
 for (const [x, z, t] of [[14, 74, 1.5], [-20, 67, 0.4], [34, -15, 0.8], [-31, -14, 0.5], [21, 80, 0.2]] as const) put('wagon', x, z, t);
 for (const [x, z, t] of [[36.6, 51, 0], [-34, 22, 0.4], [33, 80, 0.7], [-22, 78, 0.2]] as const) put('bales', x, z, t);
 // Inside: what the last fights left. A wagon somebody drove in and nobody drove out, and enough to trip over.
-for (const [x, z, t] of [[4, 40, 0.8], [20, 21, 2.2], [1, 22, 1.5]] as const) put('wreck', x, z, t);
+for (const [x, z, t] of [[4, 40, 0.8], [1, 22, 1.5]] as const) put('wreck', x, z, t);
 for (let k = 0; k < 13; k++) put((['lances', 'shields', 'arrows'] as const)[k % 3], RING.x + Math.cos(k * 2.399) * RING.rx * 0.82 * Math.sqrt((k + 1) / 13), RING.z + Math.sin(k * 2.399) * RING.rz * 0.82 * Math.sqrt((k + 1) / 13), k * 1.3);
 // Stakes against horses, where somebody has thought about it before. Everybody sees them on the way in.
 for (const [x, z, t] of [[25, 36, 0.9], [4.5, 14.5, 2.4], [12, 50, 0.2]] as const) put('stakes', x, z, t);

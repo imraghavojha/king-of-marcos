@@ -4,4 +4,4 @@ import RAPIER from '@dimforge/rapier3d-compat';
 // Its code comes with the file, so there is nothing to fetch, and whoever imports this can use it at once.
 await RAPIER.init();
 export default RAPIER;
-export type { World as Engine, Collider, RigidBody, KinematicCharacterController } from '@dimforge/rapier3d-compat';
+export type { World as Engine, Collider, RigidBody, KinematicCharacterController, PhysicsHooks } from '@dimforge/rapier3d-compat';

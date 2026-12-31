@@ -1,3 +1,4 @@
+import { turnTo } from '../../../src/sim/lure.ts';
 import { clearance, ARRIVAL } from '../../../src/sim/continuity.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { MissionContext, Prop } from '../../../src/sim/mission.ts';
@@ -110,7 +111,7 @@ function release(c: C, i: number) {
   delete c.counters[`up/${id}/w`];
   delete c.counters[`up/${id}/hp`];
   delete c.counters[`up/${id}/sinks`];
-  a.passive[i] = a.gap[i] = 0;
+  a.passive[i] = a.gap[i] = a.climb[i] = 0;
 }
 const climbers = (c: C) => {
   const a = host(c).s.army, v = a.view, group = a.groups.indexOf('assault'), out: number[] = [];
@@ -135,7 +136,7 @@ export function clings(c: C) {
     const [angle, pace] = tips(k, t), [ox, oz] = outward(k), foot = CLIMBS[k].run.at(-1)!, s = Math.sin(angle) * up;
     // placed: on the same rung as a tick before, which goes over with him.
     [v.x[i], v.y[i], v.z[i]] = [foot[0] + ox * s, foot[1] + Math.cos(angle) * up, foot[2] + oz * s];
-    a.passive[i] = 1; a.vy[i] = 0; v.anim[i] = anim.climb;
+    a.passive[i] = 1; a.vy[i] = 0; a.climb[i] = lets ? 0 : 1; v.anim[i] = anim.climb;
     if (lets) { a.passive[i] = 0; const q = pace * up; wound(g, i, a.hp[i], [ox * Math.cos(angle) * q, -Math.sin(angle) * q, oz * Math.cos(angle) * q], 'fall'); }
   }
 }
@@ -222,11 +223,12 @@ function moves(c: C) {
     counters[key] = d = next;
     last[k] = d;
     if (d >= lip) queue[exit] = end - d;
+    a.climb[i] = climbs || (way.bridge && d < 0) ? 1 : 0;
     if (way.bridge && d < 0) {
       const [from, hinge] = way.points;
       // placed: inside the tower, the rung fixes x and z while he climbs to the deck.
       [v.x[i], v.y[i], v.z[i]] = approach(k, d);
-      v.yaw[i] = Math.atan2(from[0] - hinge[0], from[2] - hinge[2]);
+      turnTo(g, i, Math.atan2(from[0] - hinge[0], from[2] - hinge[2]), 0.18);
       v.anim[i] = anim.climb;
       v.phase[i] = (d * 1.1 + 7) % 1;
       a.vy[i] = 0;
@@ -255,7 +257,7 @@ function moves(c: C) {
     // Onto a kerb he steps, in four or five steps of the game, and is not suddenly up there.
     const ground = n < way.climbs && !way.bridge ? g.world.groundHeight(x, z, y + 0.8) : NaN, was = v.y[i];
     v.y[i] = Number.isNaN(ground) ? (Math.abs(under - y) < 0.5 ? under : y) : Math.abs(ground - was) < 0.7 ? was + Math.max(-0.12, Math.min(0.12, ground - was)) : ground;
-    v.yaw[i] = Math.atan2(p[0] - q[0], p[2] - q[2]);
+    turnTo(g, i, Math.atan2(p[0] - q[0], p[2] - q[2]), 0.18);
     // Through a window he ducks: it is a metre and twenty high. The engine's own men are in the same state there.
     const house = k < 2 || k === 4, window = house && ((way.bridge && n === way.climbs && way.at[n] - d < 1.45) || n === way.climbs + 1 || (Math.abs(y - OUT_OF[1]) < 0.7 && Math.hypot(x - OUT_OF[0], z - OUT_OF[2]) < 0.6));
     a.gap[i] = window ? 1 : 0;

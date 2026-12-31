@@ -9,8 +9,8 @@ for (const crew of [1, 4]) test(`the closing shot starts before boarding (crew o
   const players = CHARACTERS.slice(0, crew).map((character, id) => ({ character, id, name: '' }));
   const s = new Session({ mission, act: 'bridge', seed: 1, players }, level());
   const { game } = s, bus = game.s.vehicles.find((v) => v.tag === 'bus')!;
-  // All four are in their seats. They take five seconds from the edge of the bus to there, and it waits for them.
-  for (let i = 0; i < 4; i++) game.s.counters['aboard/' + i] = game.s.time - 6 * 30;
+  // All four are in their seats. They take seven and a half seconds from the edge of the bus to there, and it waits for them.
+  for (let i = 0; i < 4; i++) game.s.counters['aboard/' + i] = game.s.time - 8 * 30;
   for (const p of game.s.players) s.do({ do: 'teleport', player: p.id, to: [bus.position[0] + 12, bus.position[1], bus.position[2] - 1 - p.id] });
   let cuts = 0;
   for (let tick = 0; tick < 30; tick++) {

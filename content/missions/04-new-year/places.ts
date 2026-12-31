@@ -43,7 +43,7 @@ export const areas = {
   waking: mark(66.6, 15.6, 1.2, 0.3),
   far: mark(65, 32, 5, 0.26),
   concourse: mark(59.3, 27, 4),
-  oldHand: mark(63.6, 16.9, 1, 0.26),
+  oldHand: mark(63.6, 16.2, 1, 0.26),
   tunnelStart: mark(58.6, 45.9, 3),
   tunnelMouth: mark(40.4, 45.9, 2),
   light: mark(31, 44, 4),
@@ -169,3 +169,8 @@ export const doors: CompiledBuilding[] = [
  * solid: one walked through the wall and crawled about in the wedge under the seats, and the lens went in and out with him.
  */
 export const tunnels = solid(30049, 'tunnels', 'concrete', ([[49, -6], [49, 46], [-49, 7], [-49, 59]] as const).flatMap(([x, z]) => [-1.55, 1.55].map((s) => ({ at: bowl(x, z + s, 0.12), half: [9, 2.05, 0.09] as Vec3, yaw }))));
+
+// The five basins in each cell are drawn by the city's restroom model.
+// The cast and the player need their real counter, including its underside.
+export const sinks = solid(30050, 'washstands', 'concrete',
+  [17.69, 35.69].map((z) => ({ at: bowl(65, z, 0.905), half: [3.735, 0.155, 0.43], yaw })));

@@ -862,7 +862,7 @@ test('losing both buses retries the bridge with a usable bus', () => {
     // The last of them still has to get round the bus and into a seat before it goes.
     cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick; });
     assert.ok(!g.mission.acts![g.s.step].done(c));
-    cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick - 6 * 30; });
+    cast.forEach((_, i) => { c.counters['aboard/' + i] = c.tick - 8 * 30; });
     assert.ok(g.mission.acts![g.s.step].done(c));
   }
 });
@@ -907,4 +907,27 @@ test('the horn calls the cast and the bus can leave with a missing actor', () =>
   assert.ok(readyToLeave(c));
   c.counters['aboard/0'] = g.s.time;
   assert.ok(!readyToLeave(c), 'somebody is still on the steps');
+});
+
+test('the house breaks a stalled Herald phase after the thrown boot reaches him', () => {
+  const { c, step, heard } = evening('herald');
+  step(2);
+  c.counters.fight = c.tick - 61 * 30;
+  step(10);
+  assert.ok(heard.includes('house/throws'));
+  assert.equal(hits(c), 0);
+  step(35);
+  assert.equal(hits(c), 1);
+  assert.ok(hiding(c));
+});
+
+test('the Herald takes over the battle after a short wait even if the party stays in the wings', () => {
+  const { c, put, step, heard } = evening('battle');
+  put(areas.shop.center);
+  step(3);
+  assert.ok(c.counters['battle/pause'] > 0);
+  c.counters['battle/pause'] = 25 * 30;
+  c.counters['battle/next'] = c.tick;
+  step(6);
+  assert.ok(heard.includes('cue/battle/0'));
 });

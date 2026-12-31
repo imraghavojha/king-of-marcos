@@ -9,6 +9,7 @@ import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { BEFORE, FLOOD, RUN_IN, rush, shoulders } from './runners.ts';
 import { CAMP_ID, pieces, things } from './camp.ts';
+import { guild } from './siege.ts';
 import { bowl, local, yaw } from './places.ts';
 
 // The tower and the mast. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
@@ -151,6 +152,12 @@ export const course: CourseDef = {
         return { t: 0.3 + far / FLOOD_PACE, move: [p[0] - FLOOD[0][0], 0, p[2] - FLOOD[0][2]] as Vec3, ease: 'linear' as const };
       }),
     },
+    // The bank climbs almost two metres in one between the fires and the road.
+    // A timber loading ramp reaches the same lit kerb, from the foot of the bank.
+    { id: 'bankRamp', at: bowl(206, -90.25, 2.13), yaw, keys: [], blocks: [
+      { at: [0, 0, 0], half: [2.15, 0.13, 5.24], pitch: Math.atan2(5.7, 8.65), surface: 'wood', look: 'wood' },
+    ] },
+    ...guild,
     { id: 'frame', on: 'tower', at: [0, 0, 0], late: true, blocks: frame, keys: [] },
   ],
   // A falling player can catch the top rail at the point he reaches it. No assigned places.
