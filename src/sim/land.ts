@@ -401,8 +401,25 @@ export class Land {
   private from = new Int32Array(0);
   private mark = new Uint32Array(0);
   private stamp = 0;
-  /** Fills `reached` with every square within this many steps, nearest first, and returns how many there are. */
-  spread(start: number, limit: number, goal = -1) {
+  /** What the last spread() was for. route() keeps to it when it cuts corners. */
+  private mounted = false;
+  /** Squares where somebody on a horse has room: 1 yes, 2 no, 0 not asked yet. For one state of the map. */
+  private saddle = new Uint8Array(0);
+  private saddled = -1;
+  /**
+   * The map asks whether a man on foot fits. Under sloping stands he does, and a rider goes in with his head first (04, both stands of the square).
+   * From a kerb upwards, as tall as he sits, and a little wider than the horse, for it does not turn on the spot.
+   */
+  rides(i: number) {
+    if (this.saddle.length < this.count || this.saddled !== this.revision) {
+      this.saddle = new Uint8Array(this.x.length);
+      this.saddled = this.revision;
+    }
+    return (this.saddle[i] ||= this.world.blocked(this.x[i], this.y[i] + 0.45, this.z[i], 0.55, 2.2) ? 2 : 1) === 1;
+  }
+  /** Fills `reached` with every square within this many steps, nearest first, and returns how many there are. `mounted`: only where a horse has room. */
+  spread(start: number, limit: number, goal = -1, mounted = false) {
+    this.mounted = mounted;
     if (this.mark.length < this.count) {
       const room = this.x.length;
       this.steps = new Uint16Array(room);
@@ -423,7 +440,7 @@ export class Land {
       if (this.steps[i] >= limit) break;
       for (let d = 0; d < LINKS; d++) {
         const j = this.links[i * LINKS + d];
-        if (j < 0 || this.mark[j] === stamp || this.y[j] === GONE) continue;
+        if (j < 0 || this.mark[j] === stamp || this.y[j] === GONE || (mounted && !this.rides(j))) continue;
         this.mark[j] = stamp;
         this.steps[j] = this.steps[i] + 1;
         this.from[j] = i;
@@ -470,7 +487,7 @@ export class Land {
       const x = this.x[a] + (dx * k) / n,
         z = this.z[a] + (dz * k) / n;
       i = this.step(i, x, z);
-      if (i < 0 || this.step(i, x + sx, z + sz) < 0 || this.step(i, x - sx, z - sz) < 0) return false;
+      if (i < 0 || (this.mounted && i !== a && !this.rides(i)) || this.step(i, x + sx, z + sz) < 0 || this.step(i, x - sx, z - sz) < 0) return false;
     }
     return i === b;
   }
