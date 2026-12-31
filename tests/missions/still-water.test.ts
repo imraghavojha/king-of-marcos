@@ -15,7 +15,7 @@ import { wayDoor } from '../../content/missions/05-still-water/choir.ts';
 import { boxOf, breaths, COIL, TRIDENT, wayDown } from '../../content/missions/05-still-water/house.ts';
 import { MOUTH } from '../../content/missions/05-still-water/pit.ts';
 import { FOOT, GO, HOME, LEVER, wayUp } from '../../content/missions/05-still-water/cable.ts';
-import { BESIDE, FAR, RINGS, theyRing } from '../../content/missions/05-still-water/call.ts';
+import { BESIDE, FAR, RINGS, ROAD, theyRing } from '../../content/missions/05-still-water/call.ts';
 import { lasts } from '../../content/missions/05-still-water/talk.ts';
 import { dreads } from '../../src/sim/dread.ts';
 import { pose as setPose, poses } from '../../src/sim/roles.ts';
@@ -1652,7 +1652,14 @@ test('the last one on the lake: a light while he knocks, none while they ring, a
   }
 });
 test('a lamp that nobody touches: they see it as well, and he comes all the same', () => {
-  const g = from('call'), e = run(g, 130, { at: LAMP, until: () => act(g) === 'lamp' });
+  const g = from('call'), e = run(g, 130, {
+    at: LAMP,
+    each: () => {
+      const patrol = ctx(g).vehicle('lured');
+      if (patrol) assert.ok(flat(patrol.position, ROAD.at(-1)!) > 7, 'the patrol crossed the ferry landing');
+    },
+    until: () => act(g) === 'lamp',
+  });
   assert.ok(said(e, 'call/lands') && when(e, 'call/lands') > when(e, 'call/bell'));
   // Never before somebody has heard the first bell and had time to reach for it.
   assert.ok((g.s.counters['call/lands'] - g.s.counters.call) / 30 > BESIDE[0] + RINGS);
