@@ -1,6 +1,6 @@
 import RAPIER, { type Collider, type PhysicsHooks, type RigidBody } from './rapier.ts';
 import { groups, Kind, type Space } from './space.ts';
-import { handling, heading, outline, shapeOf, type Meeting, type Motion } from '../shared/vehicle.ts';
+import { AFLOAT, handling, heading, outline, shapeOf, type Meeting, type Motion } from '../shared/vehicle.ts';
 import { goes, hasTyres, heft } from '../shared/car.ts';
 import { tiltOf, yawOf } from '../shared/car-grid.ts';
 import { turned } from './shapes.ts';
@@ -312,7 +312,7 @@ export class Driver {
     others.length = 0;
     for (const car of space.town.boats ?? []) {
       if (car.id === own.id || car.held !== undefined || (car.kind === 'glassBoat') !== (own.kind === 'glassBoat') || !near(car)) continue;
-      const [x, y, z] = car.position, [a, b, c, d] = heading(car), [fast0, fast2] = goes(car), vx = onWire(fast0), vz = onWire(fast2), mass = car.kind === 'glassBoat' ? 4000 : car.kind === 'horse' ? 500 : heft(car), half = handling[car.kind].length,
+      const [x, y, z] = car.position, [a, b, c, d] = heading(car), [fast0, fast2] = goes(car), vx = onWire(fast0), vz = onWire(fast2), mass = car.kind === 'glassBoat' ? AFLOAT : car.kind === 'horse' ? 500 : heft(car), half = handling[car.kind].length,
         body = this.stand(x, y, z, leans(car, { x: a, y: b, z: c, w: d }), vx, vz, mass, (mass * (half * half + 1)) / 3), shape = shapeOf(car), { wide, front, back } = shape;
       engine.createCollider(this.bulk(car.kind, FAST, shape).setCollisionGroups(groups(STUFF, FAST)), body);
       engine.createCollider(this.column(wide, (front + back) / 2, (back - front) / 2).setRestitution(car.kind === 'horse' ? 0 : BOUNCE), body);

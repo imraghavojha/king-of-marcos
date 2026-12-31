@@ -292,6 +292,8 @@ function shies(W: VehicleWorld, v: DrivingState) {
 }
 /** The share of its turning that a horse has where it stands. A car needs way on it for that. */
 const WHEELS = 0.6;
+/** What a boat weighs, with everything in it: kilograms. */
+export const AFLOAT = 4000;
 /** Metres a second that a boat loses in every second with its screw astern. */
 const ASTERN = 5;
 const FROM = 35 / 3.6, SLIDES = 26, RUBS = 0.37, CAUGHT = 0.6;
@@ -390,7 +392,7 @@ export function integrateVehicle<T extends DrivingState>(
   // Uphill its nose is up, and it goes over what its wheels go over.
   const long = h.length * 0.68, tilt = (k: number) => W.groundHeight(p[0] + dx * long * k, p[2] + dz * long * k, p[1] + 0.64 + long * 0.3, true),
     at: Motion = { x: p[0], y: p[1], z: p[2], yaw: oldYaw, pitch: boat || !W.drive ? 0 : slope(tilt(1), tilt(-1), p[1], long), roll: 0, vx: dx * v.speed - dz * v.slip, vz: dz * v.speed + dx * v.slip, turn: turn * 30 }, fast0 = Math.hypot(v.speed, v.slip);
-  const met = v.held === undefined ? rides(v, W, at, boat ? 4000 : v.kind === 'horse' ? 500 : heft(v), (boat ? 4000 : v.kind === 'horse' ? 500 : heft(v)) * (h.length * h.length + 1) / 3, 0, impact, bump, shove) : null;
+  const met = v.held === undefined ? rides(v, W, at, boat ? AFLOAT : v.kind === 'horse' ? 500 : heft(v), (boat ? AFLOAT : v.kind === 'horse' ? 500 : heft(v)) * (h.length * h.length + 1) / 3, 0, impact, bump, shove) : null;
   const { x, z } = at;
   const water = W.waterHeight?.(x, z) ?? -Infinity,
     floor = Math.max(W.groundHeight(x, z, p[1] + 0.64, true), course ? course.top(x, z, p[1] + 0.64) : -Infinity);

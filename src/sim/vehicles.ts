@@ -6,7 +6,7 @@ import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
 import { BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, ROLLS, sits, TIGHT, walkToDoor, wayRound } from '../shared/boards.ts';
-import { floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { AFLOAT, floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -531,9 +531,9 @@ export function drive(g: Game) {
         b.z[i] = tz;
         b.y[i] = p[1] + Math.min(0.42, 0.085 * load++);
       }
-    const tyres = hasTyres(v.kind), mass = tyres ? heft(v) : 1;
+    const tyres = hasTyres(v.kind), mass = tyres ? heft(v) : boat ? AFLOAT : 1;
     // Whoever is dragged along scrapes over the road: six tenths of his weight.
-    if (tyres) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), (load * 85 * 0.6 * 9.81 * steps.length) / mass / 30);
+    if (tyres || boat) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), (load * 85 * 0.6 * 9.81 * steps.length) / mass / 30);
     else v.speed *= Math.max(0.9, 1 - 0.006 * load);
 
     // A car that slides sideways sweeps up as much as one that drives.
@@ -561,12 +561,12 @@ export function drive(g: Game) {
           break;
         }
         if (!a.hp[i]) {
-          costs(tyres ? mass / (mass + 60) : 0.94);
+          costs(tyres || boat ? mass / (mass + 60) : 0.94);
           a.pile[i] = 0;
           continue;
         }
         if (b.unit[i] === unit.pavise && b.shield[i]) {
-          costs(tyres ? mass / (mass + 700) : 0.68);
+          costs(tyres || boat ? mass / (mass + 700) : 0.68);
           v.health = Math.max(0, v.health - 28);
           b.shield[i] = 0;
           b.flags[i] &= ~1;
@@ -582,7 +582,8 @@ export function drive(g: Game) {
             load++;
           }
         }
-        if (tyres) costs(mass / (mass + weights[b.unit[i]] * UNDER));
+        // A boat of four tons lost an eighth of its way with every man under its bow.
+        if (tyres || boat) costs(mass / (mass + weights[b.unit[i]] * UNDER));
         else pace *= v.kind === 'dirtBike' ? (b.flags[i] & 8 ? HORSED : ON_FOOT) : v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
         if (Math.abs(pace) + Math.abs(aside) < 3) break;
       }
