@@ -18,7 +18,9 @@ import { missionId, open, survey } from './survey.mjs';
 const FAR = 25,
   OVERHEAD = 2.6,
   /** So much of a box may stick out of a body that is there already. */
-  PAD = 0.075;
+  PAD = 0.075,
+  /** An animal is one rough box here and another one in the course (herd.ts of mission 15): with the ordinary rim forty-four horses stood there twice. */
+  ANIMAL = 0.12;
 const mm = (v) => Math.round(v * 1000) / 1000 || 0;
 
 const fits = new Map();
@@ -62,13 +64,13 @@ export function place(note, y = note.position[1]) {
 const v = new Vector3(),
   back = new Matrix4();
 /** Is this box, but for a rim, inside one of these bodies? */
-function inside(b, bodies) {
+function inside(b, bodies, pad = PAD) {
   const m = pose([b[0], b[1], b[2]], b[6], b[7] ?? 0);
   return bodies.some((o) => {
     back.multiplyMatrices(o.inverse, m);
     for (let k = 0; k < 8; k++) {
       v.set(k & 1 ? b[3] : -b[3], k & 2 ? b[4] : -b[4], k & 4 ? b[5] : -b[5]).applyMatrix4(back);
-      if (Math.abs(v.x) > o.half[0] + PAD || Math.abs(v.y) > o.half[1] + PAD || Math.abs(v.z) > o.half[2] + PAD) return false;
+      if (Math.abs(v.x) > o.half[0] + pad || Math.abs(v.y) > o.half[1] + pad || Math.abs(v.z) > o.half[2] + pad) return false;
     }
     return true;
   });
@@ -166,7 +168,7 @@ export async function gather(id, only = () => true, change = (f) => f) {
       continue;
     }
     const whole = place(r.note, y),
-      boxes = whole.filter((b) => !inside(b, bodies));
+      boxes = whole.filter((b) => !inside(b, bodies, drawn ? PAD : ANIMAL));
     // Nothing in it is as long as a hand: a net of wire, a bunch of keys.
     if (!whole.length) continue;
     // Or there is so little left over beside that body that it is a handle or a rim.
