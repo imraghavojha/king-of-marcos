@@ -1,12 +1,12 @@
-import { along, toLocal } from '../../../src/shared/course.ts';
+import { along, toLocal, toWorld } from '../../../src/shared/course.ts';
 import { HANG, OFF, start as onLine } from '../../../src/shared/stunts.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
-import { crushes, host, mark, since } from '../06-home-court/host.ts';
-import { course, DROPS, LANDS, LIP, onSpan, PIER_AT, rampAt, REACH, SPAN, TOP, Z } from './flyover.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { course, DOWN, DROPS, LANDS, LIP, onSpan, PAST, PIER_AT, rampAt, REACH, SPAN, TOP, Z } from './flyover.ts';
 import { lines } from './lines.ts';
 
 // The deck. The new exit gives way under the truck: first the trestle in front of it with the shield wall on it, then the span
@@ -37,7 +37,7 @@ const depth = { at: [LIP - 9.5, TOP - 6.4, Z] as Vec3, half: [10.5, 7, 5] as Vec
 const gap = { at: [LIP - 14.5, TOP - 3.5, Z] as Vec3, half: [6.5, 4.5, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
 const seats = rungs('cab', 0.1, 0.7);
 /** Ticks after the trestle has gone at which those on foot run for it. The slab drops after 132. */
-const RUN = 72;
+const RUN = 30;
 
 export const big: Big = {
   place: 'span',
@@ -235,6 +235,20 @@ function pull(c: C, p: PlayerState) {
   if (Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 0.12)
     p.stunt = { ...s, kind: 'pull', t: 0, n: 30 };
 }
+/**
+ * The leaning road throws him along, step by step and on his own feet, up past the truck or down to it, to where the first grip is. His own keys still count and whatever stands in his way stops him.
+ * `truck`: how far north of the middle it stands. He goes by on his own side of it.
+ */
+function stumble(c: C, p: PlayerState, i: number, truck: number) {
+  const pose = host(c).world.course!.pose(piece('span')), [x, , z] = local(c, p.position), below = z < -5.6 || (z < -4.8 && Math.abs(x) > 1.2);
+  const side = Math.abs(x - truck) > 0.4 ? (x > truck ? 1 : -1) : truck > 0 ? -1 : 1, way = below ? PAST : DOWN, found = way.find((q) => (below ? q[1] > z + 0.3 : q[1] < z - 0.3)) ?? way.at(-1)!;
+  // To the side first, and then past it: straight at the corner behind the truck he ran against its nose.
+  const next = below && z < -7 && x * side < 2.2 ? [PAST[0][0], z + 0.8] as const : found;
+  // Each beside the next one, or they are all in one another behind the tailgate.
+  const to = toWorld(pose, [next[0] * side + (i ? (i % 2 ? 0.66 : -0.66) * Math.ceil(i / 2) : 0), 0.02, next[1]]), dx = to[0] - p.position[0], dz = to[2] - p.position[2], d = Math.hypot(dx, dz);
+  const fast = (next === way.at(-1) ? Math.min(5.5, d * 5) : 5.5) / (d || 1), a = dx * fast - p.velocity[0], b = dz * fast - p.velocity[2], much = Math.hypot(a, b), part = Math.min(1, 2 / (much || 1));
+  if (much > 0.15) c.act({ throw: [a * part, 0, b * part], player: p.id, near: [...p.position], radius: 1.5, stands: true, now: true });
+}
 export function moment(c: C) {
   const now = c.big;
   if (!now || now === 'over') return;
@@ -268,15 +282,7 @@ export function moment(c: C) {
   }
   // It leans, and the next thing it does is drop. Whoever is still in front of the truck then has nothing to hold on to: he runs, and is seen to run.
   // He used to be at the tailgate in five ticks, from seven metres off.
-  if (now === 'trestle' && g.s.time - g.s.acts.big!.since >= RUN && mark(c, 'deck/run')) {
-    const side = car && local(c, car.position)[0] > 0 ? 'pastSouth' : 'pastNorth';
-    for (const p of crew) if (p.vehicle === null && !p.stunt) {
-      const [x, , z] = local(c, p.position);
-      // Near the grip he has nowhere to run to.
-      if (z >= -5.6 && Math.hypot(x, z + 4.95) < 0.6) continue;
-      c.act({ sweep: z < -5.6 ? side : x > 0 ? 'downNorth' : 'downSouth', near: p.position.map((v, n) => v + p.velocity[n] * 0.2) as Vec3, radius: 1.6 });
-    }
-  }
+  if (now === 'trestle' && g.s.time - g.s.acts.big!.since >= RUN && c.tick % 3 === 0) for (const [i, p] of crew.entries()) if (p.vehicle === null && !p.stunt && !p.floored) stumble(c, p, i, car ? local(c, car.position)[0] : 0);
   if (!car || car.held === undefined) return;
 
   // It has dropped, and everybody is on it: whoever sat in it by themselves, the others with both hands on the tailgate.
