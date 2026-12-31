@@ -36,13 +36,13 @@ export const areas = {
 
   // The bell
   rope1: spot([-396, -3, 18.4], 2),
-  rope2: spot([-398, 3.18, 18.2], 2),
+  rope2: spot([-398, 3.18, 20], 2),
   rope3: spot([-397, 8.6, 19.4], 2),
   rope4: spot([-396.1, 13, 20], 2),
   bell: spot([-396, 14.6, 18.6], 2),
 
   // Up
-  desk: spot([-411, 3.18, 22.6], 4),
+  desk: spot([-411, 3.18, 23.2], 4),
   third: spot([-404, 8.6, 14], 6),
   study: spot([-411, 13, 42], 6),
   lab: spot([-414, 13, 74], 6),

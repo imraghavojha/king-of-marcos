@@ -5,7 +5,7 @@ import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/c
 import type { BodyEvent, SimEvent, UnitId, Vec3 } from '../../src/shared/types.ts';
 import { Game, type Spawn } from '../../src/sim/index.ts';
 import { HAND, KNEE, LEGS, reel, SHIELD, slips } from '../../src/sim/body.ts';
-import { shoot, wound } from '../../src/sim/combat.ts';
+import { melee, shoot, wound } from '../../src/sim/combat.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
 const stage = (spawns: Partial<Spawn>[], walls: ReturnType<typeof wall>[] = [], seed = 5) => {
@@ -103,6 +103,29 @@ test('somebody who is pushed into others takes them along', () => {
   run(g, 8, () => { taken ??= bodies(g).find((e) => e.what === 'shove' && !e.player); });
   assert.ok(taken && taken.who === b.id[1] && taken.by === b.id[0] && taken.cause === 'body', JSON.stringify(taken));
   assert.ok(b.z[1] < from - 0.15, `${from - b.z[1]} m`);
+});
+// Mission 15 beside the vending machine, 31 December: hit twice, and he did not move a finger's breadth.
+test('a shove slantwise into a wall sends him along it, whichever way the wall stands', () => {
+  for (const turn of [0, 0.5, 1.1]) {
+    const c = Math.cos(turn), s = Math.sin(turn), across = 0.42, at: Vec3 = [s * across, 0, -12 + c * across];
+    const g = stage([{ at }], [wall([0, 1.5, -12], [4, 1.5, 0.09], { yaw: turn, health: 1e9 })]), b = g.s.army.view;
+    b.x[0] = at[0]; b.z[0] = at[2];
+    // Half into the wall, half along it.
+    wound(g, 0, 20, [(c - s) * 5.6, 0, (-s - c) * 5.6], 'melee');
+    run(g, 6);
+    const along = (b.x[0] - at[0]) * c - (b.z[0] - at[2]) * s;
+    assert.ok(along > 0.4, `wall turned ${turn}: ${along.toFixed(2)} m along it`);
+  }
+});
+test('a shove sends him away from who shoves, also beside the cross', () => {
+  const g = stage([{ at: [0.95, 0, -0.95] }]), b = g.s.army.view, p = g.s.players[0];
+  p.position = [0, 0, 0]; p.yaw = 0; b.x[0] = 0.95; b.z[0] = -0.95;
+  g.events.length = 0;
+  assert.ok(melee(g, p, false));
+  const e = bodies(g).find((x) => x.what === 'stagger')!;
+  assert.ok(e.push[0] > 2 && e.push[2] < -5, JSON.stringify(e.push));
+  run(g, 6);
+  assert.ok(Math.hypot(b.x[0], b.z[0]) > 1.95, `${Math.hypot(b.x[0], b.z[0]).toFixed(2)} m from him`);
 });
 test('at an edge and on stairs a push is a fall, for soldiers', () => {
   // A platform four metres up, and he stands at its rim.

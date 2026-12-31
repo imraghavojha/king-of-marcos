@@ -56,8 +56,8 @@ export function kitchen(c: C) {
   return true;
 }
 const prompts: Record<string, (Action | undefined)[]> = {
-  flat: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, undefined, lines.lot, lines.lot, lines.arch],
-  home: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, undefined, lines.lot, lines.lot, lines.arch, lines.bend, lines.court],
+  flat: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, undefined, undefined, lines.lot, lines.arch],
+  home: [lines.kitchen, lines.gallery, undefined, lines.stairs, lines.stairs, undefined, undefined, lines.lot, lines.arch, lines.bend, lines.court],
   there: [undefined, lines.hall, lines.hall, lines.garden, undefined, lines.glass, undefined, undefined, lines.cables],
   deck: [undefined, lines.deck, undefined, undefined, undefined, lines.glass, undefined, undefined, lines.cables],
   back: [undefined, lines.out, undefined, undefined, lines.truck],
@@ -69,6 +69,11 @@ export function atClub(c: C) {
 function directions(c: C, leg: string, step: number, p: Vec3, q: Vec3, destination: Vec3) {
   const line = prompts[leg]?.[step];
   if (!line || (line === lines.kitchen && c.counters['lead/started']) || (line === lines.deck && atClub(c))) return;
+  // The hall has a lit but locked exit at the other end. Wait for the
+  // listener to clear the street doors before calling across the yard.
+  if (line === lines.lot && (p[0] < 3547 || p[0] >= 3554 || p[1] > -30)) return;
+  if (line === lines.arch && !approachingArch(p)) return;
+  if (line === lines.stairs && p[1] < -30) return;
   // Call when both the speaker and the thing they name have cleared the wall.
   const landmark: Vec3 =
     line === lines.truck ? truckAt : line === lines.glass ? ENTRY[2] : line === lines.lot ? [3546, -31.9, -284] : line === lines.arch ? [3563.8, -31.3, -282.4] : destination;
@@ -94,6 +99,8 @@ const HALL: Vec3[] = [
   STAIR_HEAD,
 ];
 const ARCH: Vec3 = [3564.5, -31.3, -283.5];
+export const approachingArch = ([x, y, z]: Vec3) =>
+  y < -30 && x >= 3551 && x < ARCH[0] - 1 && Math.abs(z - ARCH[2]) < 14;
 const OUTSIDE: Vec3[] = [
   ...HALL,
   [3536.5, -31.86, -274.5],
@@ -165,11 +172,17 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
   // Wait below it. A fetch here makes him lead the player upstairs again.
   const descending = (leg === 'flat' || leg === 'home') && p[1] > -31.6 && q[1] < p[1] - 0.35 &&
     flat(p, STAIR_HEAD) < 5 && flat(q, STAIR_HEAD) < 5 && d < 6.5;
+  // On a switchback and at the yard door, returning for a straggler
+  // sends them the wrong way. Stay on the far side of the threshold.
+  const leaving = leg === 'flat' || leg === 'home';
+  const inYard = leaving && q[1] < -30 && q[0] >= 3546 && q[0] < 3567 &&
+    p[1] < -30 && p[0] < q[0] && p[0] > 3533 && p[2] < -271;
+  const holdCorner = inYard || descending;
   const close = crossing || (leg === 'back' && d <= 2.8);
   // Whoever keeps three metres behind him stood before every corner for good, and so did he: each waited for the other. Now he goes
   // round it after a while, stands there, and comes back only if nobody follows.
   const unseen = c.tick - (n[k + 'seen'] ?? c.tick), round = (n[k + 'held'] ?? 0) > HOLDS;
-  if (!visible && !close && !descending && unseen > (round ? BEHIND : 12) && !n[k + 'fetch']) {
+  if (!visible && !close && !holdCorner && unseen > (round ? BEHIND : 12) && !n[k + 'fetch']) {
     n[k + 'fetch'] = 1;
     // Once is enough. For somebody who just stands there he went in and out at the kitchen door for as long as they stood.
     if (round) n[k + 'rounds'] = ROUNDS + 1;
@@ -190,6 +203,27 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     if (d > 8 || !visible) n[k + 'fetch'] = 1;
     else send(path[i]);
   }
+  if (holdCorner) {
+    // A fetch can already be in progress when the player steps out.
+    if (n[k + 'fetch']) {
+      n[k + 'fetch'] = 0;
+      c.act({ person: who, mode: 'wait' });
+    }
+    if (!visible && d > 2.8) {
+      const errand = g.s.errands[who];
+      if (errand) errand.pace = 0;
+      return;
+    }
+  }
+  if (leaving && p[1] < -30 && p[0] > 3547 && i < 8) {
+    // A player who overtakes the jacket must not send it back to the exit.
+    const passed = p[0] > 3553 ? 8 : 7;
+    if (passed > i) {
+      n[k + 'fetch'] = n[k + 'wait'] = n[k + 'stay'] = 0;
+      n[k + 'step'] = i = passed;
+      send(path[i]);
+    }
+  }
   if (Math.hypot(p[0] - n[k + 'x'], p[2] - n[k + 'z']) > 1.5) {
     if (arrived || d < 7 || d < (n[k + 'gap'] ?? d)) n[k + 'since'] = c.tick;
     n[k + 'gap'] = d;
@@ -202,7 +236,7 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
   // In sight and further on than they are, he stays where he is and beckons. He ran the whole hall back, turned on his heel and ran it again.
   // Not on the two legs with the first guns: there he keeps to their side, out of the line of fire.
   const onward = leg !== 'there' && leg !== 'deck' && visible && Math.abs(p[1] - q[1]) < 0.5 && distance(q, path[i]) < distance(p, path[i]);
-  if (!n[k + 'waitFor'] && !n[k + 'fetch'] && !fighting && (delay >= 240 || (d > 10 && !(onward && d < 20)))) {
+  if (!holdCorner && !n[k + 'waitFor'] && !n[k + 'fetch'] && !fighting && (delay >= 240 || (d > 10 && !(onward && d < 20)))) {
     n[k + 'fetch'] = 1;
   }
   // Coming back for somebody he comes as far as the corner from which he sees them, and no further.

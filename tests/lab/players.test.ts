@@ -6,12 +6,15 @@ import { Session, type Recipe } from '../../src/lab/session.ts';
 import { vehicleHeight } from '../../src/shared/vehicle.ts';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
 
-// The person of the lab and a car. In 01 "drive" and 02 "gate" the marker stands on the car he is meant to take.
-const mission = '01-quiet-hours', level = await levelFor(mission);
+// The person of the lab and a car. In 01 "drive" and 02 "gate" the marker stands on the car he is meant to take. In 01 it is locked until it runs.
+const mission = '02-toll-road', level = await levelFor(mission);
 function beside(put: (car: Vec3, yaw: number, top: number) => Vec3, seconds: number, goal: (car: Vec3) => Vec3 = (car) => car) {
   const session = new Session({ mission, seed: 1, players: [{ id: 0, character: 'aadin', name: '' }] } as Recipe, level()), { game } = session, who = person(game, 1), me = game.s.players[0];
   const car = game.s.vehicles.find((v) => /sedan|suburban|pickup/.test(v.kind) && v.health > 0 && v.held === undefined && !v.occupants.length && Math.abs(v.rotation[0]) + Math.abs(v.rotation[2]) < 0.05)!;
   const yaw = Math.atan2(2 * (car.rotation[3] * car.rotation[1] + car.rotation[0] * car.rotation[2]), 1 - 2 * (car.rotation[1] ** 2 + car.rotation[0] ** 2)), top = car.position[1] + vehicleHeight[car.kind], at = [...car.position] as Vec3;
+  // With its first step the mission puts whoever stands at the truck into it. That would be no getting in of his own.
+  session.step([]);
+  if (me.vehicle !== null) { game.s.vehicles[me.vehicle].occupants = []; me.vehicle = null; me.stance = 'stand'; }
   me.position = put(at, yaw, top); me.velocity = [0, 0, 0];
   let s = { tick: 0, players: game.s.players, soldiers: game.s.army.view, vehicles: game.s.vehicles, objective: game.s.objective, props: game.s.props, people: game.s.people, pickups: [] } as unknown as Snapshot, highest = -Infinity, sat = false, hangs = 0, longest = 0, y = 0;
   for (let t = 0; t < seconds * 30 && !sat; t++) {
@@ -52,10 +55,10 @@ test('the stair breaks above him: he takes the other one, and gets there in thre
     let s = session.step([], who.look).snapshot, lost = 0, y = me.position[1], top = 0;
     const at = [...s.objective!.target!] as Vec3;
     for (let t = 0; t < 150 * 30 && !top; t++) {
-      // This is about the stairs. Nobody shoots at him.
+      // This is about the stairs. Nobody shoots at him, and he sees nobody: men without health who still stand held him in a fight for most of the time.
       game.s.army.hp.fill(0);
       if (t === 90) for (const j of w.around(-795.2, 264.5, 1)) { const { panel } = w.boxes[j]; if (panel.kind === 'column' && Math.abs(panel.center[1] - 9.5) < 1) w.damage(game, j, 1e5, [0, 0, -1], panel.center); }
-      s = session.step([who.play({ ...s, objective: { ...s.objective!, target: at } } as Snapshot)], who.look).snapshot;
+      s = session.step([who.play({ ...s, soldiers: { ...s.soldiers, count: 0 }, objective: { ...s.objective!, target: at } } as Snapshot)], who.look).snapshot;
       const p = s.players[0].position;
       // Since mission 14 has its new stair he steps down 1.3 m from the broken flight before he turns round. That is no fall.
       if (y - p[1] > 2) lost++;

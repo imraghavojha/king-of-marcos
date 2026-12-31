@@ -1,7 +1,7 @@
 import { Button as B, type Vec3, type VehicleState, type VehicleId, type InputFrame, type WeatherId } from './types.ts';
 import type { MovementWorld } from './movement.ts';
 import { hasTyres, heft, rollCar } from './car.ts';
-import { yawOf } from './car-grid.ts';
+import { tiltOf, yawOf } from './car-grid.ts';
 import { GROUND, ROAD } from './car-specs.ts';
 interface Handling {
   max: number;
@@ -63,6 +63,13 @@ export function heading(v: Pick<VehicleState, 'kind' | 'chassis' | 'rotation'>):
   return [0, Math.sin(half), 0, Math.cos(half)];
 }
 
+/** How high its floor is beside this place. On a road of eighteen degrees the front door of a bus is a metre and a half below its middle, and who stands there stands beside it. */
+export function floorOf(v: Pick<VehicleState, 'kind' | 'position' | 'rotation' | 'chassis'>, x: number, z: number) {
+  if (!v.chassis || !hasTyres(v.kind)) return v.position[1];
+  const [nose, side] = tiltOf(v.chassis), o = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2];
+  const near = (at: number, least: number, most: number) => Math.max(least, Math.min(most, at)), up = (a: number) => near(a, -0.4, 0.4);
+  return v.position[1] + near(-dx * s - dz * c, -o.back, o.front) * up(nose) + near(dx * c - dz * s, -o.wide, o.wide) * up(side);
+}
 /** The place on its hull that is nearest to somebody, at the height of a handle. Its middle is three metres away from whoever stands at the rear light. */
 export function hull(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, [x, , z]: readonly [number, number, number]): [number, number, number] {
   const o = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2],

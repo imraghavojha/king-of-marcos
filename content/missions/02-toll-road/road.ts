@@ -101,8 +101,9 @@ function jams(c: C) {
 }
 /** Down to the gate, round, and back up to the free end of the chain: [x, z, metres a second]. The other one stops behind it, with its lamps on the gate. */
 const LEAD: Record<string, [number, number, number][]> = {
-  // Between the wall and the pier of the bridge there are nine metres, and a truck wants eleven to come round: it goes round in two goes, as anybody would.
-  one: [[2431, -396, 11], [2450, -411, 11], [2484, -413, 11], [2512, -419, 8], [2531, -420.5, 5], [2536, -419.9, 3], [2526, -414, 3]],
+  // A truck comes round in twelve metres, and two posts stand at z -410 in front of the gate. From -420 its nose hit one of them, and it swung round on the spot. South of the
+  // lane everything is free, so it takes the turn from there, in one go. A third post at [2518, -423] stays on its right.
+  one: [[2431, -396, 11], [2450, -411, 11], [2484, -413, 11], [2514, -418.6, 7], [2527, -423.6, 5], [2535, -425.4, 3.6], [2526, -414, 3]],
   two: [[2431, -396, 11], [2450, -411, 11], [2484, -412, 10], [2504, -410, 7], [2516, -408.5, 3]],
 };
 const PULLS = (v: { kind: string; health: number }) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban');

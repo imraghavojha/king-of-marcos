@@ -22,6 +22,11 @@ const towards = (from: readonly number[], to: readonly number[]) => {
   const a = bowl(from[0], from[1]), b = bowl(to[0], to[1]);
   return Math.atan2(a[0] - b[0], a[2] - b[2]);
 };
+/** The nearest one he can be in or on the edge of. The cart and the pickup stand three metres from each other, and the first in the list was the wrong one. */
+function beside(f: Frame, [x, , z]: readonly number[], fits: (v: Frame['s']['vehicles'][number]) => boolean) {
+  const far = (v: Frame['s']['vehicles'][number]) => Math.hypot(v.position[0] - x, v.position[2] - z);
+  return f.s.vehicles.filter((v) => fits(v) && far(v) < 3.2).sort((a, b) => far(a) - far(b))[0] as Frame['s']['vehicles'][number] | undefined;
+}
 /** Those who stood in the queue for the grass. They know the way under the stand, and each of them stands at a corner of it with a torch. */
 function guides(f: Frame) {
   const torch = (key: string, x: number, z: number, y: number, cd = 340) => {
@@ -35,7 +40,7 @@ function guides(f: Frame) {
     const held = f.s.people?.filter((p) => /^(ours|far)\//.test(p.id)) ?? [], go = f.elapsed > 15 || !held.some((p) => p.mode === 'wait') || held.filter((p) => p.mode === 'follow').length >= 7;
     // The key is the name of a speaker: "Don't leave us!" is called from the mouth of the tunnel, and not from the middle of the grass.
     torch('mouth', 40.6, 48.4, 0.2, 1050);
-    f.actor('student', 'held1', bowl(40.4, 47.2, 0.18), 'point', towards([40.4, 47.2], [64.6, 45.1]), { ground: true });
+    f.actor('student', 'held1', bowl(40.4, 47.1, 0.18), 'point', towards([40.4, 47.1], [64.6, 45.1]), { ground: true });
     // The earth rises behind the stand: a metre and a quarter at the basket, ninety centimetres at the corner and in the gap.
     // At the far end of the tunnel, where one sees it from the grass, and brighter than any single fire out there.
     f.put('way/basket', 'fireBasket', bowl(64.6, 45.1, 1.28), { yaw: 0.7 });
@@ -129,7 +134,7 @@ function walkers(f: Frame) {
     if (!note || !who) return;
     const walks = note.pose === 'run' || note.pose === 'walk';
     if (who.mode === 'drag') {
-      const car = f.s.vehicles.find((v) => Math.hypot(v.position[0] - who.position[0], v.position[2] - who.position[2]) < 3.2 && v.occupants.length);
+      const car = beside(f, who.position, (v) => v.occupants.length > 0);
       const him = f.notes.find((n) => n.key === 'person:' + PEOPLE[bears]);
       if (k === asleep && carried && him) {
         // On his back: his knees at the other one's hips, and his head on a shoulder.
@@ -143,7 +148,7 @@ function walkers(f: Frame) {
       return;
     }
     // Just up from the floor of a cart: he sits on the edge of it with his legs outside until his feet are on the ground.
-    const cart = who.mode === 'wait' ? f.s.vehicles.find((v) => (v.kind === 'golfCart' || v.kind === 'pickup') && Math.hypot(v.position[0] - who.position[0], v.position[2] - who.position[2]) < 3.2) : undefined;
+    const cart = who.mode === 'wait' ? beside(f, who.position, (v) => v.kind === 'golfCart' || v.kind === 'pickup') : undefined;
     const up = cart ? who.position[1] - cart.position[1] : 0;
     if (cart && up > 0.14 && up < 1.2) {
       note.position = [who.position[0], who.position[1] - Math.min(up, SEAT), who.position[2]];

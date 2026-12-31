@@ -26,7 +26,7 @@ export class Arms {
   private pitch = 0;
   private clear = new Clear();
   /** Metres the gun is held higher over a table. */
-  private props = 0;
+  private props = 0; private tips = 0;
   /** He lets go of the gun and takes it up again, 0 to 1. Neither it nor his arms get there in one picture. */
   private hold = NaN;
   private kept = new Float32Array(3); private keptQ = new Float32Array(4);
@@ -151,8 +151,12 @@ export class Arms {
         const top = world.groundHeight(origin[0]+muzzle[0]*far, origin[2]+muzzle[2]*far, origin[1]+.2);
         if (top > y+.55) need = Math.max(need, top+.17-(at[1]+y+v[1]*.33));
       }
-      this.props = ease(this.props,Math.min(.26,need),need > this.props ? 30 : 7,dt);
+      // As far as his cheek. What is still missing at a wall to his chest the muzzle gives, upwards: lifted all the way the stock was in his face.
+      const lifts = clamp(joints[13]-.19-at[1],0,Math.min(.26,need)), tips = Math.min(.9,Math.atan((need-lifts)/.33));
+      this.props = ease(this.props,lifts,lifts > this.props ? 30 : 7,dt);
+      this.tips = ease(this.tips,tips,tips > this.tips ? 30 : 7,dt);
       at[1] += this.props;
+      if (this.tips > .002) Clear.tip(gun,-v[2]/h,v[0]/h,this.tips);
       if (motion) {
         qmul(gripQ, 0, gun, 0, motion.quaternion, 0);
         // Absorb translation together. Both wrists still see the full

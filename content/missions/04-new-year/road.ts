@@ -25,11 +25,11 @@ type C = MissionContext;
 type P = readonly [x: number, z: number];
 
 // ---- The place, in the metres of the stadium (places.ts)
-/** The east door, the foot of the bank below the road, the edge of the road above it, and where one sees the town. */
-export const DOOR: P = [86, 14], FOOT: P = [205, -86], KERB: P = [206, -99], TOWN: P = [150, -103];
-/** Three ways to the same bank. Straight on between the fires, or round the outside where it is dark. */
+/** The east door, the foot of the timber ramp up to the road, the edge of the road at its head, and where one sees the town. */
+export const DOOR: P = [86, 14], FOOT: P = [206, -85.2], KERB: P = [206, -99], TOWN: P = [150, -103];
+/** Three ways to the same bank. Straight on between the fires, round the cart they load there, or round the outside where it is dark. */
 export const WAYS = {
-  fires: [DOOR, [137, -25], [146, -34], [174, -65], [190, -76], FOOT, KERB, TOWN],
+  fires: [DOOR, [127.5, -20.5], [130.5, -25], [138, -28], [146, -34], [174, -65], [190, -76], FOOT, KERB, TOWN],
   south: [DOOR, [112, 30], [150, 6], [185, -22], [214, -58], FOOT, KERB, TOWN],
   north: [DOOR, [92, -40], [118, -70], [160, -82], FOOT, KERB, TOWN],
 } as const satisfies Record<string, readonly P[]>;
@@ -269,6 +269,14 @@ export const front = (c: C): Vec3 | undefined => (c.counters['rd/n'] === undefin
 const FAR = 24, NEAR = 12, PATIENCE = 25;
 
 /** Who is with you: everybody who has come out, or was right behind you. The rest have found another way. */
+/** A saved game that no longer fits begins the act afresh, and then nobody has led them out: they sat in their cells behind a shut door, and he with them. */
+function comeOut(c: C) {
+  if (c.counters.away !== undefined || !mark(c, 'rd/fresh')) return;
+  [...PRISONERS, ...OTHERS].forEach(([id, x, z], k) => {
+    const h = c.person(id);
+    if (h && flat(h.position, at([x, z])) < 2) { const [X, Y, Z] = on(c, [DOOR[0] - 1.5 - 1.2 * (k % 2), DOOR[1] - 1 - 1.3 * Math.floor(k / 2)]); h.position = [X, Y, Z]; }
+  });
+}
 function joins(c: C) {
   const n = c.counters, up = living(c).filter((p) => outside(p.position)), first = c.elapsed < 1;
   if (!first && c.tick % 15) return;
@@ -355,6 +363,7 @@ function keepLanding(c: C, id: string) {
 }
 function people(c: C) {
   const n = c.counters, g = host(c);
+  comeOut(c);
   joins(c);
   const us = members(c), out = living(c).filter((p) => outside(p.position));
   // Whoever leads stays the one, until he is gone or somebody else is much nearer to them.
@@ -838,14 +847,20 @@ export function roadGoal(c: C): Vec3 {
   const near = p ?? living(c)[0];
   // From the door the straight line goes through a parked car. On foot nobody notices, with the cart one hangs on it.
   if (near && near.vehicle !== null) { const [x, , z] = local(near.position); if (x < 103 && z > 9 && z < 45) return on(c, [98.5, 6]); }
-  if (near && (local(near.position)[2] < -83 && local(near.position)[0] > 120 && (flat(near.position, on(c, FOOT)) < 12 || near.position[1] > -34.6))) return near.position[1] > -34.6 ? on(c, TOWN, -26) : on(c, KERB, -28);
+  // First to the foot of the ramp, from there up to the kerb, and to the town only from the road itself. Halfway up the marker
+  // used to jump to the town, and whoever followed it went over the side of the ramp and began again.
+  if (near) {
+    const [x, , z] = local(near.position);
+    if (z < -94 && x > 120 && near.position[1] > -34.6) return on(c, TOWN, -26);
+    if (z < FOOT[1] + 1.5 && Math.abs(x - FOOT[0]) < 1.8) return on(c, KERB, -28);
+  }
   return on(c, FOOT);
 }
 /** Nine seconds in which nothing happens. */
 export const roadOver = (c: C) => since(c, 'rd/end') > 9;
 
 export const roadAct: Act = {
-  id: ROAD,
+  id: ROAD, resumeAt: bowl(DOOR[0] + 1, DOOR[1], 0.31),
   goal: 'Walk them home',
   region: ['roadPark', 'roadRamp', 'aroundSouth', 'aroundNorth', 'aroundEast', 'aroundWest'],
   // The ground outside belongs to every act. Only the end of "Out" leads here.

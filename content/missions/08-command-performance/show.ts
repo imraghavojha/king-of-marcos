@@ -434,7 +434,7 @@ function audience(c: C) {
     const side = u < 0 ? -1 : 1, off = Math.abs(u);
     // The side door opens onto a corridor. If anyone can see him there,
     // hand him to the retreating crowd to run on under his own identity.
-    if (left < 0.4) { c.retire(v.id[i], hidden(g, v.x[i], v.y[i], v.z[i])); continue; }
+    if (left < 0.3) { c.retire(v.id[i], hidden(g, v.x[i], v.y[i], v.z[i])); continue; }
     const down = off < 7.9 && !(Math.abs(w - OUT_V) < 0.3 && v.y[i] < STAGE - 1), across_ = !down && Math.abs(w - OUT_V) > 0.15;
     const du = down ? side : across_ ? 0 : side, dw = across_ ? Math.sign(OUT_V - w) : 0, step = 3.1 * dt, to = stagePoint(u + du * step, w + dw * step);
     turnTo(g, i, Math.atan2(v.x[i] - to[0], v.z[i] - to[2]), 0.16);

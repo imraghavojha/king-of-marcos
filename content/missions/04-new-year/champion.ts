@@ -787,9 +787,9 @@ function lost(ctx: MissionContext, i: number): boolean {
     ctx.act(lines.ask);
     letIn(ctx, 'doom');
   }
-  // Nobody else fights either while it is being decided, also those who have only now come through the gate.
+  // Nobody else fights either while it is being decided, also those who have only now come through the gate, and whoever is left of an earlier round.
   a.groups.forEach((name, k) => {
-    if (name !== 'squires' && !name.startsWith('chain/')) return;
+    if (name === 'champion' || name === DOOM) return;
     for (let j = 0; j < v.count; j++) if (a.group[j] === k && a.hp[j] > 0 && !v.pose[j]) {
       v.pose[j] = poses.indexOf('guard');
       a.wind[j] = 0;

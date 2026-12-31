@@ -3,6 +3,7 @@ import type { World } from './world.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { Columns } from './floors.ts';
 import { inside } from './region.ts';
+import { STEP } from '../shared/over.ts';
 
 export type Ground = 'street' | 'yard' | 'room' | 'roof';
 /** Height of a square that no longer exists. */
@@ -207,6 +208,8 @@ export class Land {
   }
   private passes(i: number, j: number) {
     const w = this.world;
+    // Three looks along a step miss a railing twenty centimetres wide. People ran against it for the rest of the evening (10, both railings of the west street).
+    if (w.ground?.fenced(this.x[i], this.y[i], this.z[i], this.x[j], this.y[j], this.z[j], STEP, 1.6)) return false;
     for (let k = 1; k < 4; k++) {
       const t = k / 4,
         x = this.x[i] + (this.x[j] - this.x[i]) * t,
@@ -335,8 +338,13 @@ export class Land {
     }
     return best;
   }
-  /** The closest square to a point, looking at most this many metres around. */
+  /** Does a railing or a low wall stand between this point and that square? Nobody gets over one on foot, however near the square is. */
+  fenced(x: number, y: number, z: number, i: number) {
+    return !!this.world.ground?.fenced(x, y, z, this.x[i], this.y[i], this.z[i], STEP, 1.6);
+  }
+  /** The closest square to a point, looking at most this many metres around. One on his side of a railing, if there is any. */
   near(p: Vec3, reach: number, part = 0) {
+    let beyond = -1;
     for (let r = 0; r <= reach; r++) {
       let best = -1,
         d = Infinity;
@@ -346,14 +354,14 @@ export class Land {
           const j = this.at(p[0] + u, p[1], p[2] + v, 1.3 + r * 0.15);
           if (j < 0 || (part && this.part[j] !== part)) continue;
           const e = (this.x[j] - p[0]) ** 2 + (this.z[j] - p[2]) ** 2 + 4 * (this.y[j] - p[1]) ** 2;
-          if (e < d) {
-            d = e;
-            best = j;
-          }
+          if (e >= d) continue;
+          if (this.fenced(p[0], p[1], p[2], j)) { if (beyond < 0) beyond = j; continue; }
+          d = e;
+          best = j;
         }
       if (best >= 0) return best;
     }
-    return -1;
+    return beyond;
   }
   /** Is there nothing any more where this square was? The lists of an act (`of`, `named`) are those of the undamaged town. */
   gone(i: number) {
@@ -393,8 +401,25 @@ export class Land {
   private from = new Int32Array(0);
   private mark = new Uint32Array(0);
   private stamp = 0;
-  /** Fills `reached` with every square within this many steps, nearest first, and returns how many there are. */
-  spread(start: number, limit: number, goal = -1) {
+  /** What the last spread() was for. route() keeps to it when it cuts corners. */
+  private mounted = false;
+  /** Squares where somebody on a horse has room: 1 yes, 2 no, 0 not asked yet. For one state of the map. */
+  private saddle = new Uint8Array(0);
+  private saddled = -1;
+  /**
+   * The map asks whether a man on foot fits. Under sloping stands he does, and a rider goes in with his head first (04, both stands of the square).
+   * From a kerb upwards, as tall as he sits, and a little wider than the horse, for it does not turn on the spot.
+   */
+  rides(i: number) {
+    if (this.saddle.length < this.count || this.saddled !== this.revision) {
+      this.saddle = new Uint8Array(this.x.length);
+      this.saddled = this.revision;
+    }
+    return (this.saddle[i] ||= this.world.blocked(this.x[i], this.y[i] + 0.45, this.z[i], 0.55, 2.2) ? 2 : 1) === 1;
+  }
+  /** Fills `reached` with every square within this many steps, nearest first, and returns how many there are. `mounted`: only where a horse has room. */
+  spread(start: number, limit: number, goal = -1, mounted = false) {
+    this.mounted = mounted;
     if (this.mark.length < this.count) {
       const room = this.x.length;
       this.steps = new Uint16Array(room);
@@ -415,7 +440,7 @@ export class Land {
       if (this.steps[i] >= limit) break;
       for (let d = 0; d < LINKS; d++) {
         const j = this.links[i * LINKS + d];
-        if (j < 0 || this.mark[j] === stamp || this.y[j] === GONE) continue;
+        if (j < 0 || this.mark[j] === stamp || this.y[j] === GONE || (mounted && !this.rides(j))) continue;
         this.mark[j] = stamp;
         this.steps[j] = this.steps[i] + 1;
         this.from[j] = i;
@@ -462,7 +487,7 @@ export class Land {
       const x = this.x[a] + (dx * k) / n,
         z = this.z[a] + (dz * k) / n;
       i = this.step(i, x, z);
-      if (i < 0 || this.step(i, x + sx, z + sz) < 0 || this.step(i, x - sx, z - sz) < 0) return false;
+      if (i < 0 || (this.mounted && i !== a && !this.rides(i)) || this.step(i, x + sx, z + sz) < 0 || this.step(i, x - sx, z - sz) < 0) return false;
     }
     return i === b;
   }

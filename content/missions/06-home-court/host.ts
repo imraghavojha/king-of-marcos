@@ -1,3 +1,4 @@
+import { wound } from '../../../src/sim/combat.ts';
 import type { Game } from '../../../src/sim/index.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
@@ -28,6 +29,23 @@ export function forget(ctx: MissionContext, key: string) {
 export function eachSoldier(ctx: MissionContext, visit: (i: number, x: number, y: number, z: number) => void) {
   const a = host(ctx).s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i]) visit(i, v.x[i], v.y[i], v.z[i]);
+}
+
+/**
+ * Whoever one of these pieces goes through while it moves does not live. The engine asks that for players only: soldiers stayed inside, and were put down
+ * beside it seconds later, up to eleven metres away. Whoever stands on the piece itself rides on it. Every fourth tick, as for players.
+ */
+export function crushes(ctx: MissionContext, pieces: readonly string[], push: Vec3) {
+  const g = host(ctx), course = g.world.course;
+  if (!course || ctx.tick % 4) return;
+  const was = course.now, ids = pieces.map((id) => course.piece(id)), hit: number[] = [];
+  course.now = g.s.time;
+  if (ids.some((i) => course.moving(i))) eachSoldier(ctx, (i, x, y, z) => {
+    if (!(course.overlap(x, y, z, 0.28, 1.6) > 0.12) || !ids.includes(course.found) || !course.moving(course.found)) return;
+    if (!ids.includes(course.under([x, y, z], course.now))) hit.push(i);
+  });
+  course.now = was;
+  for (const i of hit) wound(g, i, g.s.army.boss[i] ? 200 : g.s.army.hp[i], push, 'crush');
 }
 
 /** Flat distance from the nearest standing player to a point. */

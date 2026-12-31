@@ -39,7 +39,7 @@ export class Stairs {
    * as fast as he wants. And how far he still goes if he wants to stand. */
   private slows = 0; private wants = 0; private rest = Infinity;
   /** A shoe came down in this picture. */
-  touched = false; settled = false; private enter = false; private falls = 0; private age = 0; private treads = false; private slip = new Float32Array(3);
+  touched = false; settled = false; private enter = false; private falls = 0; /** The tread under his middle while he stands. */ private level = NaN; private age = 0; private treads = false; private slip = new Float32Array(3);
 
   /** How far this step goes. Of one taken over on its way, how far for what is left of it. */
   private far = 0; private vx = 0; private vz = 0;
@@ -105,8 +105,9 @@ export class Stairs {
       out[2*i] = up-lies; out[2*i+1] = turn;
     }
   }
-  /** The nearest place to (x,z) along his way where a shoe with this yaw stands, or NaN. */
-  private hold(world: World, x: number, z: number, max: number, yaw: number, low: number): number {
+  /** The nearest place to (x,z) along his way where a shoe with this yaw stands, or NaN. `level`: he stands
+   * still there. Both shoes belong on that tread, or one knee stays up as long as he waits. */
+  private hold(world: World, x: number, z: number, max: number, yaw: number, low: number, level: number): number {
     const hx = -Math.sin(yaw), hz = -Math.cos(yaw);
     let best = NaN, cost = Infinity;
     for (let i = -11; i <= 11; i++) {
@@ -119,14 +120,14 @@ export class Stairs {
       if (tread(world,X+hx*TIP,Z+hz*TIP,ball+.4) > ball+.05 || tread(world,X-hx*HEEL,Z-hz*HEEL,ball+.4) > ball+.05) continue;
       if (tread(world,X+hx*.02,Z+hz*.02,max) < ball-.05 || tread(world,X-hx*.045,Z-hz*.045,max) < ball-.05) continue;
       const hangs = tread(world,X-hx*(HEEL-.03),Z-hz*(HEEL-.03),max) < ball-.05 ? .09 :
-        tread(world,X+hx*.05,Z+hz*.05,max) < ball-.05 ? .02 : 0;
-      if (price+hangs < cost) { cost = price+hangs; best = o; }
+        tread(world,X+hx*.05,Z+hz*.05,max) < ball-.05 ? .02 : 0, other = Math.abs(ball-level) > .05 ? .3 : 0;
+      if (price+hangs+other < cost) { cost = price+hangs+other; best = o; }
     }
     return best;
   }
 
   private aim(world: World | null, f: Shoe, x: number, z: number, at: Vec3, yaw: number, keep: boolean) {
-    const max = at[1]+.66, o = world ? this.hold(world,x,z,max,yaw,at[1]-.66) : 0;
+    const max = at[1]+.66, o = world ? this.hold(world,x,z,max,yaw,at[1]-.66,this.still > 0 ? this.level : NaN) : 0;
     const by = Number.isFinite(o) ? o : 0, X = x+this.dx*by, Z = z+this.dz*by;
     const moved = Math.hypot(X-f.to[0],Z-f.to[2]);
     if (keep && moved < .14) return;
@@ -197,10 +198,14 @@ export class Stairs {
         this.kept = 0;
         const far = (leg: number) => { const [X,Z] = place(leg,0); return Math.hypot(X-shoes[leg].at[0],Z-shoes[leg].at[2]); };
         if (far(0) > far(1)) this.leg = 0; else this.leg = 1;
+        // His own height may lie between two treads: under many flights of the city there is a slope.
+        this.level = world && this.treads ? tread(world,at[0],at[2],at[1]+.3) : NaN;
+        const other = (f: Shoe) => f.down && Math.abs(f.at[1]-SOLE-this.level) > .08;
+        if (other(shoes[this.leg^1]) && !other(shoes[this.leg])) this.leg ^= 1;
         // Nor does he rest half over an edge.
         const loose = (f: Shoe) => !!world && Math.abs(tread(world,f.at[0],f.at[2],f.at[1]+.3)-f.at[1]) > .05;
         if (loose(shoes[this.leg^1]) && !loose(shoes[this.leg])) this.leg ^= 1;
-        go = this.still > .08 && (far(this.leg) > (this.treads ? .24 : .16) || loose(shoes[this.leg])) && this.quiet < (this.treads ? 3 : 4);
+        go = this.still > .08 && (far(this.leg) > (this.treads ? .24 : .16) || other(shoes[this.leg]) || loose(shoes[this.leg])) && this.quiet < (this.treads ? 3 : 4);
         this.settled = !go && this.still > .1;
         if (go) this.quiet++;
       } else {

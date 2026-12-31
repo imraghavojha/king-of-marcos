@@ -46,7 +46,8 @@ export function call(c: C) {
   // He can see across the queue. A bow already requested must finish even when that player moves away.
   if (m[key] === undefined) {
     const visible = here && !g.world.covered(v.x[i], v.y[i] + 1.5, v.z[i], p.position[0], p.position[1] + 1.3, p.position[2]);
-    if (!go(here ? p.position : [LINE[0] + 1.2, LINE[1], LINE[2]], visible ? 2.6 : 1.15) || !visible) return;
+    // With a wall between them arm's length is not close enough: it looks for a wall only as far as he still has to go, and pushed against this one.
+    if (!go(here ? p.position : [LINE[0] + 1.2, LINE[1], LINE[2]], visible ? 2.6 : here ? 0.4 : 1.15) || !visible) return;
   }
   if (mark(c, key)) { c.act({ signal: 'call/looks/' + (as ?? 'coats') }); c.act(as === 'king' ? lines.lookKing : as === 'sergeant' ? lines.lookSergeant : as === 'tree' ? lines.lookTree : lines.lookActor); }
   const t = since(c, key), bows = p.stance === 'crouch' || p.stance === 'dive';

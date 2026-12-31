@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local } from '../../content/missions/04-new-year/places.ts';
+import { RING } from '../../content/missions/04-new-year/camp.ts';
 import { ringed } from '../../content/missions/04-new-year/camp.ts';
 import { ARM, BARREL, COUCH, DESK, FALLS, HALL, HIDDEN, KENNEL, LINE, PARKED, PEG, RACK, SCRAPS, SHIRT, WALL } from '../../content/missions/04-new-year/life.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
@@ -511,11 +512,16 @@ test('9, the clicker: with his lamp up those who are still inside find the door 
     g.s.counters.broken = g.s.counters.midnight = g.s.time;
     g.s.next = 'Out';
     for (const id of ['bars', 'farBars', 'back', 'farBack']) g.runtime.prop(id)!.active = false;
-    run(60, bowl(46, -22));
-    return { far: g.s.people.filter((h) => h.kind === 'prisoner' && local(h.position)[0] > 82).length, said, person };
+    const far = () => g.s.people.filter((h) => h.kind === 'prisoner' && local(h.position)[0] > 82).length, from = g.s.time;
+    run(60, bowl(46, -22), { until: () => far() >= 7 });
+    const after = (g.s.time - from) / 30;
+    run(0.2, bowl(46, -22));
+    return { far: far(), after, said };
   };
+  // Without it they come out as well, after they have waited for somebody. With it they come at once.
   const dark = out(false), lit = out(true);
-  assert.ok(dark.far === 0 && lit.far >= 7, `${dark.far} ${lit.far}`);
+  assert.ok(dark.far >= 7 && lit.far >= 7, `${dark.far} ${lit.far}`);
+  assert.ok(lit.after < dark.after - 5 && !dark.said.includes('count/come'), `${dark.after} ${lit.after}`);
   assert.ok(lit.said.includes('count/come') && lit.said.includes('count/fits'));
 });
 
@@ -660,7 +666,8 @@ test('life: whoever stands beside one of them sees it, and nothing is drawn twic
   assert.ok(chalk.n('chalk/edge') === 20 && chalk.n('chalk/cross') === 2 && chalk.n('chalk/night') === 11 && chalk.keys.includes('life/walterFlame') && chalk.keys.includes('life/shirt'));
   // Up is up: every stroke lies flat on the wall, and the cross is where the wagon is.
   const cross = local(chalk.get('life/chalk/cross1').position), wall = local(WALL);
-  assert.ok(cross[2] < wall[2] && cross[1] > wall[1] && Math.abs(cross[0] - wall[0]) < 0.02, `${cross} ${wall}`);
+  const [up, right] = [HIDDEN[0] - RING.x, HIDDEN[1] - RING.z];
+  assert.ok(Math.sign(cross[1] - wall[1]) === Math.sign(up) && Math.sign(cross[2] - wall[2]) === Math.sign(right) && Math.abs(cross[0] - wall[0]) < 0.02, `${cross} ${wall}`);
   use('life/shirt'); use('life/scraps'); use('cut');
   run(1, BEFORE);
   run(0.6, BEFORE, { yaw: 2.5, buttons: Button.melee });

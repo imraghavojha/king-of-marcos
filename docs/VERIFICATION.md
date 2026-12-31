@@ -1,13 +1,13 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 76c9ebbd4. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 81d43cce4. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
 | | physics | movement | driving | animation | camera | aiming | selection | interactions | cutscenes | progression |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 01 Quiet Hours | **F** | r | r | **F** | **F** | · | · | r | r | **F** |
-| 02 Toll Road | **F** | · | · | · | · | · | · | · | · | · |
+| 01 Quiet Hours | **F** | r | r | **F** | **F** | · | · | r | **F** | **F** |
+| 02 Toll Road | **F** | d | d | · | · | d | · | d | d | d |
 | 03 Dine In | **F** | · | · | · | · | · | · | · | · | · |
 | 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | · |
 | 05 Still Water | **F** | r | · | **F** | **F** | r | r | · | r | · |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | · | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
 
-Of 160: 0 verified, 39 failed, 0 developer tested, 31 to be repeated, 0 not applicable, 90 not tested.
+Of 160: 0 verified, 40 failed, 6 developer tested, 30 to be repeated, 0 not applicable, 84 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -65,3 +65,4 @@ Of 160: 0 verified, 39 failed, 0 developer tested, 31 to be repeated, 0 not appl
 - 01, animation: shoulders swollen to balls when the arms hang (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
 - 01, progression: nothing says what to do or which key does what in the first half minute (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
 - 11 `chase`, interactions: "Any car. Go!" and no car shows that it can be used (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
+- 01 `home`, cutscenes: Local guest joined 0.6 s late. At tick 94 the host was in bed on one screen and standing at the desk on the other. Space skipped for the host and jumped for the guest. Paired home/004 films. (31c74cf70, playing together; [evidence](audit/together.md))

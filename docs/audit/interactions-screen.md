@@ -32,13 +32,19 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 - One press does one thing. Whoever gets out of a car with the key and keeps it down does not go on to work at what lies there. Tests of missions 2, 3, 4, 7, 10 and 15 that stood with their backs to a thing, or never let go, were corrected, with the reason beside them.
 - `tools/play` sessions open with `person`, so pause and end screen are there as people have them (`src/client/core/game.ts`).
 - Menus: up and down by line, left and right along it, one light for mouse, keys and pad, Escape goes back, "Continue" first, "Last checkpoint" in the pause (alone only), readable ground.
+- After two blind players (build 213364adc): with bare hands a bottle can be thrown (`players.ts` never reached the throw without a gun, so in mission 1 it stayed in his hand); W in a vehicle that does not run says "Won't start"; B without a bag says "No bag"; Tab in the first act says "Leave the apartment" and not "Look around"; the key at a shut door that belongs to no house (a piece of the course with `hinge` still closed, or marked `shut`) says "Locked" on both halves. Mission 1 has to mark its fire doors `shut` for that; until then they are silent.
+- What he has hold of goes away in the middle (broken, or finished by somebody else): that press is over until he lets go. Before, the held key went on to the next thing beside it. Pushed out of reach he keeps hold of the same thing, takes nothing else, and goes on when he is back.
+- A vehicle that a mission keeps shut and that does not run says "Won't start" and not "Locked": in mission 1 he stood before his own truck, its hood up, and heard that it was locked.
+- While the game is paused nothing of the play stands behind the menu: the cross, the marker and what was being said lay under the settings.
+- The word of a refusal is as bright as any other and stands clear below the cross. In the first film "Locked" was there, grey on wet asphalt and on the lower tick of the cross: nobody would have read it.
 - Wire format 15.
 
 ## Tests that stay
 
 | Test | Fails on |
 |---|---|
-| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat |
+| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat, the pedal of what does not run, a shut door on both halves, a held key that goes on to the neighbour |
+| `tests/sim/toss.test.ts` | a throw with bare hands (red without the repair) |
 | `tests/missions/use-key.test.ts` | all sixteen: from three distances and eight sides he gets the thing he looks at; nothing usable inside a wall (red: two controls, below) |
 | `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
 | `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
@@ -106,8 +112,11 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 | 09 Top Down | `roof`, `knocking`, 2:13 | Fell off the roof, up the ladder, took the radio, down through the house, went down, got up | The mark on the radio from the ladder; name of the mission, then the goal; marker on the way down; "Get up" | At the first try he fell to his death beside the ladder: the picture does not say where it is (mission) | Crate, bridge, siege |
 | 10 Epiphany | `market`, 2:13 | Yard, stairs, roofs, the lane, the horse | Goal and marker, mark on the horse from 20 m, "Ride" | The metres of the marker lay on what was being said (repaired since). He climbed onto the neck of the horse instead of vaulting it (movement) | The market itself, the trial, the houses |
 | 11 Last Mile | `load`, 1:28, `chase`, 0:55, and with four players from a recording, 0:30 | Loaded the cooler, opened the hood, started the engine; ran at a car, pressed too early, drove, got out; one goes down, a friend lets go once and helps again | Mark on the car, "Get in", "Get out" only after standing; "Down", "Helping", "Getting up", both rings start again after letting go | Name of the mission and goal lay on each other, the fallen one saw no ring, names lay on each other (all three repaired, seen again) | |
-| 12 Quiet Floor | `candles`, `quiet`, 1:55 | Yard, wall, stairs with candles, into the hall, went down between four monks, got up, went down again | "Throw" and "Bag" once with a bottle in the hand; mark on the pickup in the dark; "Get up" the first time, back at the checkpoint the second | – | Wicks, the desk, the microphone |
-| 13 Bus Loop | `queue`, 1:45 | From the bus into the garage, the stairs, four fights, down four times | Goal and marker, the marker goes up the stairs with him, arcs, red bar, "×" where the barrel is blocked | The second time he goes down the picture shows a wall and not him (camera) | The bus, kettle, bridge |
+| 12 Quiet Floor | `candles`, `quiet`, 1:55, and `dark`, 1:01 | Yard, wall, stairs with candles, into the hall, went down between four monks, got up, went down again | "Throw" and "Bag" once with a bottle in the hand; mark on the pickup in the dark; "Get up" the first time, back at the checkpoint the second | The desk in the hall says only "Use": the mission has no word for it | Wicks, the microphone, the list upstairs |
+| 13 Bus Loop | `queue`, 1:45, and `tower`, 1:02 (most of it in a corner of the hall) | From the bus into the garage, the stairs, four fights, down four times | Goal and marker, the marker goes up the stairs with him, arcs, red bar, "×" where the barrel is blocked | The second time he goes down the picture shows a wall and not him (camera). In `tower` the marker points at the garage roof straight through the wall of the hall, and the way out is another: whoever follows it stands in a corner and is beaten there | The bus, kettle, bridge |
+| 14 Office Hours | `site`, 1:04, and `forge`, 1:18 | Ran to the machine shop, in, up the stairs, hurt down to 14 | Goal "Climb to the crane", the marker high up with its arrow, arcs, "×", red bar; "Free the student" and its marker, "Get up" after a fall | In `forge` the marker points at the student 145 m off, straight out over the edge of the building: whoever follows it climbs the rail and falls, twice in one minute | The crane itself, the student, everything after |
+| 15 Open Gym | `ready` to `stampede`, 1:40, `ride`, 0:34, and the pause and the end | Court, hall, down once and up again, took the saddles, opened a door | "Get the saddles", then "Open the court doors" at once, "Get up", the hint about alarm and scoreboard, "Open doors", "Ride" at the horse; pause, settings, controls and back by clicking; the end offers "January 13, Old Main" and "Leave" | When he lies behind a pillar the picture shows the pillar (camera) | The horses, the alarm, the end |
+| 16 First Day | `wall`, 2:10 | Yard, brazier, up to the wall, down three times | Mark on the case, "Take bottle", "Get up" when he can save himself and no key when he cannot, goal, marker, arcs, "×" | – | Ladders, the later acts |
 @@REST@@
 
 ## Faults of others, seen in passing
@@ -118,6 +127,14 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 - **Mission 9.** Red without this work too: `top-down-crate.test.ts:47`, `top-down-way.test.ts:80`.
 - **Mission 16.** "wounded, horse, king" (`tests/missions/first-day.test.ts:193`) fails on the base copy too, before any of this work. Cause not looked for.
 - **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
+
+## A friend on the ground, tried by hand
+
+Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play start x --mission 16-first-day --act wall --query "friends=1&down=1"`). He wins against everything up to 109 degrees beside the look, also when the look goes straight at the case; and beyond that he loses against everything, although he still lies in the picture, lower right, with the camera over the shoulder: the key said "Take rifle" with the friend in plain sight. Not changed yet.
+
+## The marker shows where, and not the way
+
+Missions 13 (`tower`) and 14 (`forge`): the marker stands at the target, through walls and over the edge of a roof. The owner wants it obvious where to go when it is not. One rule for all missions and not a repair in each: the marker stands at the next door, stair or corner of the way there and moves on when he is past it. Whether the paths of the soldiers can give that way has not been looked at yet.
 
 ## Weak in our own system
 

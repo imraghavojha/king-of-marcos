@@ -15,7 +15,7 @@ const WORDS: Record<UseAction, string> = {
 const THINGS: Partial<Record<string, string>> = {
   pumpShotgun: 'shotgun', doubleBarrel: 'shotgun', autoShotgun: 'shotgun', huntingRifle: 'rifle', leverAction: 'rifle', battleRifle: 'rifle', fiftyCal: 'heavy rifle', beltFed: 'machine gun', grenadeLauncher: 'launcher',
 };
-const NO = { locked: 'Locked', wreck: 'Wrecked', full: 'Full' } as const;
+const NO = { locked: 'Locked', wreck: 'Wrecked', full: 'Full', dead: 'Won’t start' } as const;
 
 /** What a mission calls it, as short as a button is read: without the articles, and without "Hold", which the ring says already. */
 export function plain(says: string | undefined): string {
@@ -61,7 +61,7 @@ export function prompts() {
   const key = document.createTextNode('E'), said = el('span'), fill = svg('circle', { cx: '20', cy: '20', r: '17', class: 'fill', 'stroke-dasharray': `${ROUND}` }), ring = svg('svg', { viewBox: '0 0 40 40' });
   ring.append(svg('circle', { cx: '20', cy: '20', r: '17' }), fill);
   const node = el('div', 'use', el('kbd', '', key, ring), said), no = el('div', 'no'), marks = Array.from({ length: 4 }, () => el('i', 'usable')), root = el('div', 'prompts', ...marks, node, no), at = new Vector3();
-  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0;
+  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0, bagless = 0;
   /** Nobody who has just taken the wheel wants to hear how to leave it. It is said when he has come somewhere and stands, or has sat there for long without setting off. */
   const wouldLeave = (now: number, me: PlayerState, s: Snapshot) => {
     const v = me.vehicle === null ? undefined : s.vehicles.find((c) => c.id === me.vehicle);
@@ -80,9 +80,11 @@ export function prompts() {
   };
   return {
     root,
-    show(own: PlayerState | undefined, me: PlayerState, s: Snapshot, was: Snapshot | null, alpha: number, camera: THREE.PerspectiveCamera, defs: Mission['props'], pad: boolean) {
-      const now = performance.now(), on = own?.on, leaves = wouldLeave(now, me, s), use = own?.use === 'drive' && !on && !leaves ? null : own?.use;
-      no.textContent = own?.no && !use ? NO[own.no] : '';
+    show(own: PlayerState | undefined, me: PlayerState, s: Snapshot, was: Snapshot | null, alpha: number, camera: THREE.PerspectiveCamera, defs: Mission['props'], pad: boolean, bare = false) {
+      const now = performance.now(), on = own?.on, leaves = wouldLeave(now, me, s), use = own?.no === 'dead' || (own?.use === 'drive' && !on && !leaves) ? null : own?.use;
+      // Whoever asks for a bag that he has not got hears it once, or he goes on trying the key.
+      if (bare && (me.motion?.buttons ?? 0) & Button.bag && me.health > 0) bagless = now + 1200;
+      no.textContent = own?.no && !use ? NO[own.no] : now < bagless && !use ? 'No bag' : '';
       // Whoever lies there and is being helped has nothing to press, and sees how far it is.
       const raised = !use && me.stance === 'downed' && !!own?.done;
       const id = use ? `${use}/${on ?? ''}/${me.vehicle !== null}` : raised ? 'raised' : '';

@@ -267,11 +267,12 @@ test('four in front of his sword: one swing never takes more than one of them of
 test('alone with him: whoever has just got himself up is not at once under the sword again', () => {
   const g = toCourt(), p = g.s.players[0], at: Vec3 = [-179.9, -25.34, 719];
   g.s.counters['captain/met/0'] = 1;
-  assert.ok(run(g, 40, { at, mortal: true, until: (e) => e.some((x) => x.type === 'playerDowned') }).some((x) => x.type === 'playerDowned'), 'he never brought him down');
-  // He lies there for longer than the old man rests after it.
-  run(g, 6, { at, mortal: true });
-  assert.ok(p.stance === 'downed');
+  // He has the bandage before he falls. Alone there are 3.8 seconds with one and two without (acts.ts), and getting up takes two of them.
   g.s.kit[0].self = true;
+  assert.ok(run(g, 40, { at, mortal: true, until: (e) => e.some((x) => x.type === 'playerDowned') }).some((x) => x.type === 'playerDowned'), 'he never brought him down');
+  // He lies there for as long as anybody can who still gets up.
+  run(g, 1.6, { at, mortal: true });
+  assert.ok(p.stance === 'downed');
   assert.ok(run(g, 6, { at, mortal: true, buttons: Button.use, until: (e) => e.some((x) => x.type === 'playerRevived') }).some((x) => x.type === 'playerRevived'), 'he did not get up');
   const calm = run(g, 58 / 30, { at, mortal: true });
   assert.ok(!said(calm, 'captain/draws') && !said(calm, 'captain/swing') && p.health > 0, 'under the sword again');

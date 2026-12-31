@@ -84,3 +84,16 @@ test('a hard bend does not smoke; the handbrake burns the rear tyres and not the
     }
   } finally { tyres.on = old; }
 });
+test('who gets off a bike sees it come down onto its stand, not lean over in one picture', { skip: !index }, () => {
+  for (const from of [0, 9]) {
+    const car = make('dirtBike'); let v = fresh('dirtBike', from), last: number | undefined, rides = 0, most = 0;
+    const lean = () => Math.asin(at.set(1, 0, 0).transformDirection(car.body).y);
+    for (let i = 0; i < 180; i++) {
+      // In a bend, and then nobody is on it.
+      const before = v; v = stepVehicle(v, i < 60 ? keys({ moveX: from ? 1 : 0, moveY: from ? 0.5 : 0 }) : keys({})); if (i >= 60) v.occupants = [];
+      for (const a of [0.5, 1]) { car.update(1 / 60, before, v, a, around); const now = lean(), by = Math.abs(now - (last ?? now)); if (i < 60) rides = Math.max(rides, by); else most = Math.max(most, by); last = now; }
+    }
+    // No faster than it leans into a bend under him.
+    assert.ok(most < Math.max(0.035, rides * 1.25), `from ${from} m/s: ${(most * 57.3).toFixed(1)} degrees in one picture, ${(rides * 57.3).toFixed(1)} while he rides`); assert.ok(Math.abs(last! - 0.2) < 0.01, `rests at ${last}`);
+  }
+});

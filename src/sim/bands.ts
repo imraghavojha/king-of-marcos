@@ -46,6 +46,8 @@ export interface Plan<S = any> {
   aims?(c: Band, state: S): number;
   /** Is the idea lost? Asked with every think. Too few men in a role breaks it in any case. */
   broken?(c: Band, state: S): boolean;
+  /** Told once when the band is no more, however that came about. */
+  ends?(c: Band, state: S): void;
   /** Told of every explosion, wherever it is, in the moment it happens. */
   hears?(c: Band, state: S, at: Vec3): void;
   /** The same for something that only makes them look: a bottle, a brick, a telephone. */
@@ -232,6 +234,7 @@ export function dissolve(g: Game, data: BandState, broken: boolean) {
   const a = g.s.army,
     c = band.load(g, data),
     how = plans.get(data.plan)!.after ?? 'waver';
+  if (data.formed) plans.get(data.plan)!.ends?.(c, data.state);
   if (broken && data.formed) {
     g.events.push({ type: 'mission', id: g.mission.id, phase: `band/${data.plan}/broken`, at: c.centre() });
     counter(g.s, `band/${data.plan}/broken`);
