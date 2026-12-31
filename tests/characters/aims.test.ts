@@ -11,6 +11,11 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { told, type Shot } from '../../tools/characters/locomotion/aims.ts';
 
+// The old 200-place survey had 13 blocked stances after the geometry
+// changes. In 05 alone, ten placed the head inside a partition for all
+// 528 frames each. Re-sample only invalid starts on the same storey in
+// 5 cm rings, retaining stance, 1.5 m separation, and a wall 0.3–1.5 m
+// away. No camera result is used to choose a position.
 const TOOL = fileURLToPath(new URL('../../tools/characters/locomotion/aims.ts', import.meta.url)), run = promisify(execFile);
 test('aiming with a wall beside him, his own body never lies over the crosshair', { timeout: 600_000 }, async () => {
   // This test starts its own processes. Respect the shared two-worker

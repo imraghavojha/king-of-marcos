@@ -110,7 +110,23 @@ export function round(world: World, q: Place, n = 0): Shot[] {
   return out;
 }
 export async function places(list: Place[]): Promise<Shot[]> {
-  gait.on = true; const out: Shot[] = []; for (const mission of new Set(list.map((q) => q.mission))) { const world = new Player({ version: 1, ticks: 0, inputs: [], recipe: { mission, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, commands: [], marks: [] } as never, (await levelFor(mission))()).session.game.world; list.forEach((q, n) => { if (q.mission === mission) out.push(...round(world, q, n)); }); } return out;
+  gait.on = true;
+  const out: Shot[] = [];
+  for (const mission of new Set(list.map(q => q.mission))) {
+    const world = new Player({ version: 1, ticks: 0, inputs: [], recipe: { mission, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, commands: [], marks: [] } as never, (await levelFor(mission))()).session.game.world;
+    try {
+      for (const [n,q] of list.entries()) if (q.mission === mission) {
+        // A geometry change must not silently turn the survey into an
+        // inside-wall camera test or cause the place to be skipped.
+        const [x,y,z] = q.at;
+        if (world.walk(man(q)).blocked!(x, y, z, 0.31, q.low ? 1.29 : 1.75) || nearest(world, q.at) <= 0.3) {
+          throw new Error(`Blocked aiming stance in ${mission} at ${q.at.join(',')}`);
+        }
+        out.push(...round(world, q, n));
+      }
+    } finally { world.rest(); }
+  }
+  return out;
 }
 export function told(name: string, all: Shot[]) {
   const n = all.length, share = (is: (p: Shot) => boolean) => { const k = all.filter(is).length; return `${k} (${((k / Math.max(1, n)) * 100).toFixed(1)} %)`; }, by = new Map<string, number>(); for (const p of all) if (p.share) by.set(p.by.split('+')[0], (by.get(p.by.split('+')[0]) ?? 0) + 1);
