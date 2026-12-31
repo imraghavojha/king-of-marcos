@@ -57,6 +57,13 @@ export const SHORE: P[] = [[477.2, 206.4], [478.6, 208], [477.4, 209.8], [479.8,
 /** Where she stands afterwards, on the first dry grass. */
 export const STALL: P = [475.5, 203.5];
 
+/**
+ * Eight trees that are not there in this mission, neither drawn nor solid (`felled` in index.ts). With the lake up their boughs hang where the boat's roof
+ * goes, on the straight way from one of the places to the next or beside the drifting bus, and the juniper stood right where she lands. Measured with every
+ * branch as it is drawn, tests/missions/water-boughs.test.ts. The two elms men hold on to stay.
+ */
+export const CLEARED: readonly P[] = [[460.7, 209.7], [467.8, 149.5], [461.4, 143.6], [494.3, 113.2], [453.2, 51.3], [452.1, 69], [417.8, 141.9], [460.5, 180.1]];
+
 // ---- The places
 export interface Spot {
   id: string;
