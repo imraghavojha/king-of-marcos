@@ -69,9 +69,9 @@ for (const ping of ([80, 150] as const).filter((n) => !only || +only === n)) {
       // He falls, slides as far as the road lets him, lies and gets up (bodies.ts). On a line that is stuck the steps take longer, or come late and all at once.
       assert.ok(seen.down[n] >= 24 && seen.down[n] <= 105, `${n} lay for ${seen.down[n]} ticks`);
       assert.ok(seen.inside[n] < 8, `${seen.inside[n]} ticks inside`);
-      // The blow itself comes from the room. That is one correction, and what is left of it must be gone at once.
+      // The blow itself comes from the room. That is one correction, and what is left of it must be gone at once: the end of the push takes the three snapshots that are on their way.
       const mine = pulls.filter((p) => p.who === n && p.metres > 0.15);
-      assert.ok(mine.length <= 3, mine.map((p) => p.line).join('\n'));
+      assert.ok(mine.length <= 4 && mine.slice(1).every((p) => p.metres < 1.3), mine.map((p) => p.line).join('\n'));
     }
     assert.equal(seen.least, 100, 'it costs nobody health');
   });

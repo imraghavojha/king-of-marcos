@@ -152,8 +152,24 @@ export class Walker {
   }
 
   private readonly out: [number, number, number] = [0, 0, 0];
+  /** The same for somebody whom something that is driven may have caught up with. */
+  clear(p: PlayerState, r: number, h: number): readonly [number, number, number] | null {
+    this.at(p);
+    const [x, y, z] = p.position, { space, town, out } = this, found = this.push(x, y, z, r, h, MEETS);
+    if (found) return found;
+    // Between two of them each one pushes him into the other. Then it is the nearest place with room for him, on this side of every wall.
+    space.near(x, y, z, 4, h); space.fresh();
+    const under = Math.min(y, town.groundHeight(x, z, y + STEP));
+    for (let ring = 0.25; ring < 4; ring *= 1.3) for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8 + ring, X = x + Math.sin(a) * ring, Z = z + Math.cos(a) * ring, Y = town.groundHeight(X, Z, y + STEP);
+      if (Math.abs(Y - under) > 0.5 || space.inside(X, Math.max(y, Y), Z, r, h, MEETS) || space.sweep([x, y, z], [X, Y, Z], 0.1, h, TOWN & ~Kind.parked)) continue;
+      out[0] = X - x; out[1] = 0; out[2] = Z - z;
+      return out;
+    }
+    return null;
+  }
   /** The shortest way out of what a body here would be in, metres, or null where there is none near. Downwards only from a ceiling. */
-  push(x: number, y: number, z: number, r: number, h: number): readonly [number, number, number] | null {
+  push(x: number, y: number, z: number, r: number, h: number, from = SOLID): readonly [number, number, number] | null {
     const { space, out } = this, c = this.body(r, h, 0), up = y + STEP + 0.01 + (h - STEP - 0.01) / 2, half = (h - STEP) / 2;
     out[0] = out[1] = out[2] = 0;
     space.near(x, y, z, r + 0.5, h);
@@ -164,7 +180,7 @@ export class Walker {
       const at = { x: x + out[0], y: up + out[1], z: z + out[2] };
       space.engine.collidersWithAabbIntersectingAabb(at, { x: r, y: half, z: r }, (o) => {
         const kind = space.ownerOf(o)?.kind ?? 0;
-        if (!(kind & SOLID)) return true;
+        if (!(kind & from)) return true;
         let t = o.contactShape(c, at, upright, 0);
         if (!t || -t.distance <= deep) return true;
         let l = Math.hypot(t.normal1.x, t.normal1.z);
@@ -182,7 +198,7 @@ export class Walker {
       if (deep <= 0.0015) return out;
       if (ny > 0) return null;
       // From the middle of a car it is further than from the middle of a wall.
-      if (is & (Kind.car | Kind.parked)) most = 5;
+      if (is & (Kind.car | Kind.driven | Kind.parked)) most = 25;
       out[0] += nx * (deep + 0.001);
       out[1] += ny * (deep + 0.001);
       out[2] += nz * (deep + 0.001);

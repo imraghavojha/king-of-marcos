@@ -1,9 +1,9 @@
-import { horseCars } from './horse-car.ts';
 import { flankedAsleep } from './truck.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3, VehicleState } from '../shared/types.ts';
 import { strike } from '../shared/movement.ts';
-import { handling, vehicleHeight } from '../shared/vehicle.ts';
+import { outline, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { hasTyres } from '../shared/car.ts';
 import { cars, STANDS } from '../shared/solid.ts';
 import { contact, contactPlayer } from './body.ts';
 import { helpless, resting } from './control.ts';
@@ -41,16 +41,9 @@ const BODY = 0.31,
   LEFT = 21,
   /** Ticks on its way after which a car throws whom it hits, and metres a second below which one without a driver only pushes: 10 km/h. */
   WARNS = 60,
-  ROLLS = 10 / 3.6,
-  /** Whoever lies beside a car that stands, or rolls slower than so many metres a second, crawls clear of it before he gets up: so far from its side, for him and what he has on his back, so many metres a tick, and not in the first ticks, in which he still falls. */
-  SLOW = 2,
-  ROOM = 0.8,
-  CRAWLS = 0.04,
-  FALLS = 10,
-  /** Metres a tick a soldier gets out of a car that stands: lying, and on his feet. */
-  OUT = [0.05, 0.1],
-  /** Metres that nobody runs in one tick, with a push from the men beside him. Who was not in it a tick ago and is no deeper now has just run into it, and stands at its side. */
-  SHUT = 0.4;
+  /** Metres a tick at which somebody who lies gets out from under a car that stands. */
+  CRAWLS = 0.12,
+  ROLLS = 10 / 3.6;
 /** Has it only just started? A stolen truck once stood there with two of them at its bonnet and went at 25 km/h in the next tick. */
 const young = (g: Game, v: VehicleState) => g.s.time - (g.s.counters[`car/off/${v.id}`] ?? g.s.time) < WARNS;
 const eighth = (n: number) => Math.round(n * 8) / 8;
@@ -86,14 +79,13 @@ export function meetCars(g: Game) {
       was = lately ? [s.counters[`${pushed}/x`], s.counters[`${pushed}/z`]] : [0, 0];
     if (lately && s.openingHold) delete p.swept;
     if (s.softCars || away(g, p)) continue;
-    if (p.floored && s.time - (s.counters[`fall/last/${p.id}`] ?? -FALLS) >= FALLS) leaves(g, p);
     let push = [0, 0],
       most = 0.5;
     for (const v of s.vehicles) {
       const [vx, , vz] = v.velocity,
         speed = Math.hypot(vx, vz);
       if (v.kind === 'glassBoat' || v.held !== undefined || speed < STANDS) continue;
-      const h = handling[v.kind],
+      const { wide } = outline[v.kind],
         [x, y, z] = p.position,
         ox = x - v.position[0],
         oz = z - v.position[2];
@@ -104,11 +96,11 @@ export function meetCars(g: Game) {
         fz = -Math.cos(v.yaw) * back,
         along = ox * fx + oz * fz,
         side = -ox * fz + oz * fx,
-        front = h.length + BODY - along,
-        flank = h.width + BODY - Math.abs(side),
+        front = reach(v.kind, back) + BODY - along,
+        flank = wide + BODY - Math.abs(side),
         // The car's side has stopped it where it only touches him, so there is nothing to be seen of it from here.
         met = carMeets(g).find((m) => m.player === p.id && m.car === v.id && (m.side === 'front' || m.side === 'back'));
-      if (!met && (front <= (speed < DOWN ? -AHEAD : 0) || flank <= 0 || along < -h.length - BODY)) {
+      if (!met && (front <= (p.floored ? -2 * AHEAD : speed < DOWN ? -AHEAD : 0) || flank <= 0 || along < -reach(v.kind, -back) - BODY)) {
         if (cars.on && speed > 7 && front <= 0 && flank > -0.3 && -front / speed < HEARD && p.health > 0 && behindBy(p, -ox, -oz) > 0.3) warn(g, v, p);
         continue;
       }
@@ -129,7 +121,7 @@ export function meetCars(g: Game) {
         last = s.counters[`car/hit/${p.id}`] ?? -AGAIN;
       if (blow >= STUMBLE && (met || front > 0) && !clear && s.time - last >= AGAIN && p.health > 0 && p.stance !== 'downed' && !p.carrying && !helpless(g, p) && !resting(g, p)) {
         s.counters[`car/hit/${p.id}`] = s.time;
-        hit(g, v, p, blow, [vx, 0, vz], [sx, 0, sz], [x - sx * BODY - (head ? fx * BODY : 0), y + 0.8, z - sz * BODY - (head ? fz * BODY : 0)], Math.min(1, Math.abs(side) / h.width), soft);
+        hit(g, v, p, blow, [vx, 0, vz], [sx, 0, sz], [x - sx * BODY - (head ? fx * BODY : 0), y + 0.8, z - sz * BODY - (head ? fz * BODY : 0)], Math.min(1, Math.abs(side) / wide), soft);
       }
       // Whatever else: nobody stands in a car. It takes him along in front of it, or he slides off its side.
       const free = (dx: number, dz: number, far: number) => {
@@ -138,83 +130,74 @@ export function meetCars(g: Game) {
           const X = x + dx * r,
             Z = z + dz * r,
             Y = w.groundHeight(X, Z, y + 0.42);
-          if (Math.abs(Y - y) > 0.9 || w.blocked(X, Math.max(Y, y), Z, BODY - 0.03, 1.5, true)) return false;
+          // Whoever flies does not mind how deep it is under him.
+          if (Y - y > 0.9 || (y - Y > 0.9 && !p.floored) || w.blocked(X, Math.max(Y, y), Z, BODY - 0.03, 1.5, true)) return false;
           if (r >= far) return true;
         }
       };
       let go: readonly [number, number] = [0, 0];
       const beside = free(sx, sz, flank + 0.05),
-        other = !beside && free(-sx, -sz, h.width + BODY + Math.abs(side) + 0.05),
+        other = !beside && free(-sx, -sz, wide + BODY + Math.abs(side) + 0.05),
         ahead = head && free(fx, fz, 0.35),
         // What he already has from the blow is not given twice.
         carry = ahead ? Math.max(0, speed - Math.max(0, p.velocity[0] * fx + p.velocity[2] * fz)) : 0,
         off = beside ? (head ? (speed > DOWN ? 4 : 1.2) : 0.8 + flank * 6) : other ? -3 : 0;
       go = [fx * carry + sx * off, fz * carry + sz * off];
       if (!ahead && !beside && !other) pays(g, v, 1);
-      else pays(g, v, 0.04);
+      // Whoever has been thrown has cost it his weight already.
+      else if (!p.floored) pays(g, v, 0.04);
       const len = Math.hypot(go[0], go[1]),
         k = (len > FASTEST ? FASTEST / len : 1) * (front < 0 ? 1 + front / AHEAD : 1);
-      // Whoever is thrown flies by himself. A push on top of it his own machine would count twice.
       if (!p.floored) push = [go[0] * k, go[1] * k];
-      most = Math.max(0.5, speed * 0.25);
-      // He is off in this very tick and not in the next, or the car would have to stop for him: as far as it comes until then.
-      if (met && ahead && (speed < DOWN || s.time - (s.counters[`car/hit/${p.id}`] ?? -AGAIN) < 4)) {
-        // The push only grows, and of a blow three quarters are left in his next step.
-        const pushed = Math.max(0, Math.min(push[0] * fx + push[1] * fz, was[0] * fx + was[1] * fz + most)), goes = Math.max(0, p.velocity[0] * fx + p.velocity[2] * fz) * (p.motion?.thrown && !p.floored ? 0.7 : 1),
-          far = Math.min(p.floored ? 0.6 : CRAWLS, Math.max(0, front) + Math.max(0, speed - goes - pushed) / 30 + 0.02);
-        if (free(fx, fz, far)) {
-          p.position[0] += fx * far;
-          p.position[2] += fz * far;
-          break;
-        }
-      }
-      // It was too fast for that, or it was put on top of him. Then he is set beside it.
-      const deep = Math.min(front, flank);
-      if (deep > (p.floored ? 0.2 : 0.35) && (beside || other)) {
-        const way = beside ? 1 : -1,
-          step = Math.min(p.floored ? 0.45 : CRAWLS, beside ? flank : h.width + BODY + Math.abs(side));
-        if (free(sx * way, sz * way, step)) {
-          p.position[0] = x + sx * way * step;
-          p.position[2] = z + sz * way * step;
-          p.position[1] = Math.max(p.position[1], w.groundHeight(p.position[0], p.position[2], y + 0.42));
-        }
-      }
+      // Whoever is thrown flies by himself, and as long as the car is faster it has him before it and throws him off to the side. His own machine has to know that as well.
+      else if (head) { const more = Math.max(0, speed - Math.max(0, p.velocity[0] * fx + p.velocity[2] * fz)), off = beside ? 2.5 + Math.max(0, more - 5) * 0.4 : 0; push = [fx * more + sx * off, fz * more + sz * off]; /* The same as long as it is about the same: each change is one that his machine did not expect. */ if (Math.hypot(push[0] - was[0], push[1] - was[1]) < 2) push = was; }
+      // The blow is told at once and in one go.
+      most = p.floored ? 99 : Math.max(0.5, speed * 0.25);
       break;
     }
     const dx = push[0] - was[0],
       dz = push[1] - was[1],
-      k = Math.min(1, most / (Math.hypot(dx, dz) || 1)),
+      // Nothing pushes him any more: that is soon over, however fast it was.
+      k = Math.min(1, Math.max(most, push[0] || push[1] ? 0 : (Math.hypot(was[0], was[1]) - 4) * 0.5) / (Math.hypot(dx, dz) || 1)),
       x = eighth(was[0] + dx * k),
       z = eighth(was[1] + dz * k);
-    if (!x && !z) continue;
-    // In a crowd that pushes him too, the car is the stronger one.
-    p.swept = [x, z];
-    s.counters[pushed] = s.time;
-    s.counters[`${pushed}/x`] = x;
-    s.counters[`${pushed}/z`] = z;
+    if (x || z) {
+      // In a crowd that pushes him too, the car is the stronger one.
+      p.swept = [x, z];
+      s.counters[pushed] = s.time;
+      s.counters[`${pushed}/x`] = x;
+      s.counters[`${pushed}/z`] = z;
+    }
+    outOfCars(g, p);
   }
   for (const v of s.vehicles) s.carsWere[v.id] = [v.position[0], v.position[2]];
 }
-/** The way out of a car's outline and how far it still is to `room` metres from it; null when he is that far. */
-function outOf(v: VehicleState & { yaw: number }, x: number, z: number, room: number): { x: number; z: number; far: number }[] | null {
-  const h = handling[v.kind], fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), ox = x - v.position[0], oz = z - v.position[2], along = ox * fx + oz * fz, side = oz * fx - ox * fz, a = Math.abs(along) - h.length, b = Math.abs(side) - h.width;
-  if ((a > 0 && b > 0 ? Math.hypot(a, b) : Math.max(a, b)) >= room) return null;
-  const s = side < 0 ? -1 : 1, on = along < 0 ? -1 : 1, ways = [{ x: -fz * s, z: fx * s, far: room - b }, { x: fx * on, z: fz * on, far: room - a }, { x: fz * s, z: -fx * s, far: room - b + 2 * Math.abs(side) }];
-  if (a > b) [ways[0], ways[1]] = [ways[1], ways[0]];
-  return ways;
-}
-/** Nobody gets up inside a car, or with his back in its door: as long as he lies he gets clear of it, by the way that is open. */
-function leaves(g: Game, p: PlayerState) {
-  const w = g.world, [x, y, z] = p.position;
-  for (const v of g.s.vehicles) {
-    if (v.kind === 'glassBoat' || v.kind === 'horse' || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > SLOW || y > v.position[1] + vehicleHeight[v.kind] - 0.35 || y < v.position[1] - 1.2) continue;
-    for (const way of outOf(v, x, z, ROOM) ?? []) {
-      const step = Math.min(CRAWLS, way.far), X = x + way.x * step, Z = z + way.z * step, end = Math.min(0.5, way.far), Y = w.groundHeight(X, Z, y + 0.42);
-      if (Math.abs(Y - y) > 0.3 || w.blocked(x + way.x * end, y, z + way.z * end, BODY - 0.03, 0.9, true)) continue;
-      p.position[0] = X; p.position[2] = Z; p.position[1] = Math.max(y, Y);
-      return;
+/** Whatever has become of him: he is in no car. The engine says which way is the shortest out of it, past walls and everybody's bodywork. If there is none, the car has not come that far. */
+function outOfCars(g: Game, p: PlayerState) {
+  const [x, y, z] = p.position, near = g.s.vehicles.filter((v) => { const o = outline[v.kind]; return v.kind !== 'glassBoat' && v.held === undefined && (v.position[0] - x) ** 2 + (v.position[2] - z) ** 2 < (Math.max(o.front, o.back) + o.wide + BODY) ** 2 && Math.abs(v.position[1] - y) < 3.5; });
+  if (!near.length) return;
+  // Whoever lies is as broad as he is, and cars stand high above the road.
+  const tall = p.floored || p.stance === 'downed' ? 0.9 : p.stance === 'crouch' || p.stance === 'slide' ? 1.25 : 1.75;
+  let out = g.world.clear(p, BODY - 0.01, tall);
+  if (!out) {
+    for (const v of near) {
+      const was = g.s.carsWere[v.id], t = g.s.bumps.find((b) => b[0] === v.id);
+      // Only one that is coming at him.
+      if (!was || !withinVehicle(v, x, z, BODY + 0.05) || !(Math.hypot(v.position[0] - was[0], v.position[2] - was[1]) < 2) || Math.hypot(v.velocity[0], v.velocity[2]) < STANDS || (v.position[0] - was[0]) * (x - v.position[0]) + (v.position[2] - was[1]) * (z - v.position[2]) <= 0) continue;
+      v.position[0] = was[0]; v.position[2] = was[1];
+      if (!hasTyres(v.kind)) v.speed = v.driveSpeed = Math.sign(v.speed) * Math.min(Math.abs(v.speed), 0.5);
+      if (t) t[1] = 1; else pays(g, v, 1);
     }
+    out = g.world.clear(p, BODY - 0.01, tall);
+    if (!out) return;
   }
+  const far = Math.hypot(out[0], out[2]);
+  if (!far) return;
+  // Whoever lies crawls out, as fast as the car comes after him and a little faster.
+  const goes = Math.max(...near.map((v) => { const was = g.s.carsWere[v.id]; return was ? Math.min(1.5, Math.hypot(v.position[0] - was[0], v.position[2] - was[1])) : 0; })), k = p.floored ? Math.min(1, (CRAWLS + goes * 1.1) / far) : 1;
+  p.position[0] += out[0] * k; p.position[2] += out[2] * k;
+  const floor = g.world.groundHeight(p.position[0], p.position[2], y + 0.42);
+  if (floor > p.position[1]) p.position[1] = floor;
 }
 /** `wide`: 0 in the middle of its nose, 1 at its corner. From the middle he goes the way it goes, from a corner less far and more to the side. */
 function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, out: Vec3, at: Vec3, wide = 0, soft = false) {
@@ -222,10 +205,11 @@ function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, o
     speed = Math.max(0.1, Math.hypot(to[0], to[2])),
     // The faster the farther, from two metres up to four or five.
     along = (Math.min(blow, 16) * (1.02 - 0.3 * wide * wide)) / speed,
-    aside = 1.4 + 3 * wide;
+    // A fast car is faster than he flies. From the middle of its bonnet he has to come off to the side, or it would drive on through him.
+    aside = Math.max(1.4 + 4 * wide, along * speed * (0.3 + 0.35 * wide) * Math.max(0, Math.min(1, (blow - 6) / 6)));
   s.counters[`brush/${p.id}`] = s.time;
   pushed(g, p);
-  if (!soft && speed > DOWN && blow >= DOWN && fell(g, p, { x: to[0] * along + out[0] * aside, z: to[2] * along + out[2] * aside, up: Math.min(5, 2.4 + (blow - DOWN) * 0.2), cause: 'vehicle', at }, 'car')) {
+  if (!soft && speed > DOWN && blow >= DOWN && fell(g, p, { x: to[0] * along + out[0] * aside, z: to[2] * along + out[2] * aside, up: Math.min(4, 2.4 + (blow - DOWN) * 0.2), cause: 'vehicle', at }, 'car')) {
     pays(g, v, 0.12);
     return;
   }
@@ -253,57 +237,19 @@ export function meetMen(g: Game) {
     // One that a mission drives has nobody of ours in it. Its own men get out of its way too, all but those a scene has put somewhere.
     const alone = !v.occupants.length;
     if ((alone && !v.route?.length) || v.held !== undefined || v.kind === 'glassBoat' || Math.hypot(v.velocity[0], v.velocity[2]) < 0.3) continue;
-    const h = handling[v.kind], [X, Y, Z] = v.position, fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), reach = (h.length + BODY) ** 2 + (h.width + BODY) ** 2;
+    const o = outline[v.kind], [X, Y, Z] = v.position, fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), far = (Math.max(o.front, o.back) + BODY) ** 2 + (o.wide + BODY) ** 2;
     for (let i = 0; i < b.count; i++) {
       const ox = b.x[i] - X, oz = b.z[i] - Z;
-      if ((b.flags[i] & 8) || ox * ox + oz * oz > reach || !(a.hp[i] > 0) || a.drag[i] || a.deck[i] || a.climb[i] || b.engine[i] || a.aboard[i] || (alone && (b.pose[i] || a.herd[i] || a.boss[i])) || b.y[i] > Y + vehicleHeight[v.kind] - 0.35 || b.y[i] < Y - 1.2) continue;
-      const side = oz * fx - ox * fz, along = ox * fx + oz * fz, flank = h.width + BODY - Math.abs(side), front = h.length + BODY - Math.abs(along);
+      if ((b.flags[i] & 8) || ox * ox + oz * oz > far || !(a.hp[i] > 0) || a.drag[i] || a.deck[i] || a.climb[i] || b.engine[i] || a.aboard[i] || (alone && (b.pose[i] || a.herd[i] || a.boss[i])) || b.y[i] > Y + vehicleHeight[v.kind] - 0.35 || b.y[i] < Y - 1.2) continue;
+      const side = oz * fx - ox * fz, along = ox * fx + oz * fz, flank = o.wide + BODY - Math.abs(side), front = reach(v.kind, along) + BODY - Math.abs(along);
       if (flank <= 0 || front <= 0) continue;
-      // Out by the nearer way, in one step: a car does not wait for him. If there is a wall, by the other.
-      const right = side === 0 ? (b.look[i] & 1 ? 1 : -1) : Math.sign(side), on = along < 0 ? -1 : 1, ways = [[-fz * right * flank, fx * right * flank], [fx * on * front, fz * on * front]];
-      if (front < flank) {
-        ways.reverse();
-        // Before its nose he is not pushed along for ever, but off to the side he is on.
-        ways.unshift([fx * on * front - fz * right * ASIDE, fz * on * front + fx * right * ASIDE]);
-      }
-      ways.push([fz * right * (2 * h.width + 2 * BODY - flank), -fx * right * (2 * h.width + 2 * BODY - flank)]);
-      for (const [dx, dz] of ways) {
-        const x = b.x[i] + dx, z = b.z[i] + dz, y = w.groundHeight(x, z, b.y[i] + 0.42);
-        if ((!a.thrown[i] && Math.abs(y - b.y[i]) > 0.9) || w.blocked(x, Math.max(y, b.y[i]), z, 0.26, 1.5)) continue;
-        b.x[i] = x;
-        b.z[i] = z;
-        if (!a.thrown[i]) b.y[i] = y;
-        a.coast[i] = 0;
-        break;
-      }
+      const right = side === 0 ? (b.look[i] & 1 ? 1 : -1) : Math.sign(side);
+      // The engine pushes him out of its way (authority.ts). Before its nose he is not pushed along for ever, but off to the side he is on.
+      if (front < flank && !a.thrown[i]) { b.x[i] -= fz * right * ASIDE; b.z[i] += fx * right * ASIDE; a.coast[i] = 0; }
       const key = `car/aside/${b.id[i]}`;
       if (!a.stun[i] && !a.thrown[i] && s.time - (s.counters[key] ?? -30) >= 30) {
         s.counters[key] = s.time;
         contact(g, i, { what: 'shove', cause: 'vehicle', push: [v.velocity[0] * 0.5 - fz * right * 1.5, 0, v.velocity[2] * 0.5 + fx * right * 1.5] });
-      }
-    }
-  }
-  horseCars(g);
-}
-/** Soldiers who are still in the outline of a car that stands: in which tick they were moved last, and where to. */
-const inside = new WeakMap<object, Map<number, [tick: number, x: number, z: number]>>();
-/** Nobody stands in a car that has stopped either. One was thrown into its boot and got up in there. He crawls out as long as he lies, and steps out if he already stands. What he runs further into it on his way to somebody does not count: men came in 0.27 m a tick and out 0.1. */
-export function stepOut(g: Game) {
-  const s = g.s, a = s.army, b = a.view, w = g.world, had = inside.get(a) ?? new Map<number, [number, number, number]>(); if (!had.size) inside.set(a, had);
-  for (const v of s.vehicles) {
-    if (v.held !== undefined || v.kind === 'glassBoat' || v.kind === 'horse' || Math.hypot(v.velocity[0], v.velocity[2]) >= 0.3) continue;
-    const h = handling[v.kind], [X, Y, Z] = v.position, reach = (h.length + BODY) ** 2 + (h.width + BODY) ** 2, alone = !v.occupants.length;
-    for (let i = 0; i < b.count; i++) {
-      const ox = b.x[i] - X, oz = b.z[i] - Z;
-      if (ox * ox + oz * oz > reach || !(a.hp[i] > 0) || a.thrown[i] || a.drag[i] || a.deck[i] || a.climb[i] || b.engine[i] || a.aboard[i] || (alone && (b.pose[i] || a.herd[i] || a.boss[i])) || b.y[i] > Y + vehicleHeight[v.kind] - 0.35 || b.y[i] < Y - 1.2) continue;
-      const left = had.get(b.id[i]), was = left && left[0] === s.time - 1 ? left : undefined;
-      for (const way of outOf(v, b.x[i], b.z[i], 0.28) ?? []) {
-        const deeper = was ? Math.min(SHUT, Math.max(0, (was[1] - b.x[i]) * way.x + (was[2] - b.z[i]) * way.z)) : 0, pace = OUT[a.stun[i] ? 0 : 1],
-          step = !was && !a.stun[i] && way.far <= SHUT ? way.far : Math.min(way.far, pace + deeper), x = b.x[i] + way.x * step, z = b.z[i] + way.z * step, y = w.groundHeight(x, z, b.y[i] + 0.42);
-        if (Math.abs(y - b.y[i]) > 0.9 || w.blocked(b.x[i] + way.x * way.far, Math.max(y, b.y[i]), b.z[i] + way.z * way.far, 0.26, 1.5, true)) continue;
-        b.x[i] = x; b.z[i] = z; b.y[i] = y; a.coast[i] = 0;
-        if (step < way.far) had.set(b.id[i], [s.time, x, z]); else had.delete(b.id[i]);
-        break;
       }
     }
   }

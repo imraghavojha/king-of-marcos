@@ -9,7 +9,7 @@ import {
 import type { Vec3 } from '../shared/types.ts';
 import type { World } from './world.ts';
 
-interface Hull {
+export interface Hull {
   width: number;
   bottom: number;
   top: number;
