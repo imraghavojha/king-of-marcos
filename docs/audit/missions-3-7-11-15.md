@@ -47,7 +47,7 @@ The player in every film and count is the lab's bot. Nobody has played these mis
 
 ### Bodies in the engine
 
-Whole counted game of mission 7 on this branch with the bodies of `c7f024a8d`, seed 1. The mission asks for steps of 0.24 m at most, `place()` in `bed.ts`. The finder names `lanes.ts:188` and `src/sim/authority.ts:85` together. Which of the two makes the jump had not been proven then. **Probably** all of these are the fault of 31 December, "thrown by a thing that stands still", below: they lie at the war wagon and at the pieces of the bridge. Count again once that is repaired.
+Whole counted game of mission 7 on this branch with the bodies of `c7f024a8d`, seed 1. The mission asks for steps of 0.24 m at most, `place()` in `bed.ts`. The finder names `lanes.ts:188` and `src/sim/authority.ts:85` together. Which of the two makes the jump had not been proven then. **Probably** all of these are the fault of 31 December, "thrown by a thing that stands still", below, repaired in `0b8499bf0`: with that repair a trace of every tick of `bed` and `drum`, seeds 1 and 5, has no jump over 0.6 m any more. The whole game has not been counted again yet.
 
 | Act, tick | Who and where | What happens |
 |---|---|---|
@@ -88,6 +88,7 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 | 7 `water` | The arrow led through a bus that lies across the bed. Whoever followed it ran against its side for half a minute | It leads round the nearer end that can be walked, `past()` in `moment.ts` | `water`, "by the arrow alone" | Developer tested |
 | 7 `bed`, `water`, `drum` | Whoever of the column stood in the war wagon went on straight through it, and the files led up a bank as steep as a wall | He steps out by the shortest way, 0.12 m a tick; ground that rises more than 0.42 m within 0.6 m counts as a wall, `tread()` and `solid()` in `lanes.ts` | `water-bed` 3 of 3, `water-contact`, "nobody stands in it" | Developer tested |
 | 11 `chase` | With somebody on the bed the thief hung on a car and was put past it, 10 m in one tick | He steers round it on the side that is free, and is only put past it after 8 s, `crew.ts` | `last-mile`, `wagons-11`, `jam-11`, 76 of 76 | Developer tested. Never seen in play |
+| 7 `lake` | Whoever was taken into the glass boat, or let out, climbed over her side through the glass, the posts and the benches | In and out by the open stern: beside her to the rail, up, across, down, past the engine to one of four places; out the same way back, or behind the stern if the shore is there, `climbs()` in `lake.ts` | `water-aboard`, four cases (boat from beside, ahead, astern, askew): nobody in anything she is made of, no step over 0.2 m in one tick | Developer tested, **not filmed** |
 | 7 `drift` | The mark for tying up the bus was in its middle, 5 m off, and the wheel of the boat right under his feet: who looked at the bus and pressed got the wheel | It is on the side of the bus he lies at, `hands()` in `lake.ts` | `water-lake`, `water-drift` | Developer tested |
 | 3 `ride` | The riders ahead of the light kept 7 m/s whatever the car did | Their pace follows the car, `comes()` in `ride.ts` | `dine-in`, "two ride beside the light", limits unchanged | Developer tested |
 
@@ -105,7 +106,7 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 | A ridden horse goes through the 44 standing ones | Seen on a build without this branch: since `6b0110ab5` each of them has a body here | None needed | `herd-solid-15`: on foot into all 44, at a gallop into the eleven loose ones, a shot at all 44 | Developer tested, not filmed |
 | Begun with `ride`, `field` or later, all of them still stood in their stalls | The jump never told them to go | They left a minute ago, `herd()` in `works.ts`; the five loose ones and the hidden rails go too, `arrived()` in `ride.ts` | `herd-solid-15`, and looked at in one picture of the hall | Developer tested |
 | Begun with `field`, the player stood in the hall before a horse that could not move a metre: its hooves were on the hidden rails | As above | He begins in the saddle on the grass, where the ride ends. If somebody is out there on foot already, nothing is put beside him | `herd-solid-15`, one film of 3 s | Developer tested |
-| The timber on the field breaks into grey sheets with pink dust | Not known. The picture is told that it is wood | None | | Failed (lead's film) |
+| The timber on the field breaks into grey sheets with pink dust | Wooden posts and rails (`woodPost`) broke like plasterboard: sheets with a grey core, `src/client/world/buildings/chunks.ts` | They break into planks with splintered ends, crumbs in the colour of the wood. Columns stay as they were. Shared: missions 2, 7, 9, 12, 14 and 16 use the same wood | `timber.test.ts`, red without the repair; the older rubble tests, 37 of 37 | Needs revalidation: only numbers so far, **no film yet**, and the pink of the dust has not been looked into |
 
 ### Mission 7, one whole game counted on this branch before the merge (seed 1, one player, 14.5 min)
 
@@ -129,7 +130,8 @@ Six severe cases in sight, fifteen in all. No severe jump in sight. The sergeant
 | Driving | A car whose place is told in every tick piles up speed, and hurts people with it. Whoever does that has to clear `velocity`, `speed`, `driveSpeed`, `slip` and `chassis` himself | `rests()` in `lake.ts` shows what is needed |
 | Driving | An empty bus that stands on the steep edge of the river bed slides down 3 to 8 m, now and then after seconds at rest | `water`, seed 5, bus put to `[479.4, ground, 88.5]`, yaw -1.5 |
 | Bodies | The mark `props/<id>` that keeps somebody from falling is lost as soon as he fights. There is no way to say "he stands on this" for something the world has no floor for | crew of the pontoon, `drift` |
-| Bodies | `water-contact`, "somebody drives the bus slowly into them": still red, 10.35 m in one tick, the fault in the first row | It fails the same way without my changes, 10.36 m |
+| Driving | **Open, with the lead.** A vehicle at rest leaves its step with up to 1,828 m/s. The bus of mission 7 lies up to 0.55 m deep in the hulls of the ground, the contacts point almost straight up, and `stand()` lets it move only sideways: the solver pushes with the tiny sideways part. `bound()` does not limit it, as everybody was slow before. Not from the last merge: 38 such steps in 108 ticks before it, 19 after | `docs/audit/cases/vehicle-at-rest-speed.ts`; `water-drift`, "20 s", stays red until then, and its expectation stays as it is |
+| Bodies | The floor of her deck counts as flat over the glass well too: a player on the glass boat can stand 0.8 m over the glass | Mission 7, `lake`, middle of the boat |
 | Bodies | `blanco-15`, "way 1, the front stair": still red, the closed stair further up in this list | `src/sim/entrance.ts` |
 
 ### Tests changed, and why
