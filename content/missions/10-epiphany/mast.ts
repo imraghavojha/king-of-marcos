@@ -203,8 +203,8 @@ export const lines: Line[] = [
   { id: 'in', kind: 'sweep', speed: 8.5, width: 0.7, points: [...[1, 2, 3, 4, 5].map((k) => over(END[k])), over(DIVES.a, 0.3), over(DIVES.b, 0.4), ...PLANKS] },
   // From the gallery behind it.
   { id: 'back', kind: 'sweep', speed: 5, width: 0.7, points: [[HUNG[0] + 0.48, HUNG[1] + 0.06, HUNG[2] + 3.4], [HUNG[0] + 0.1, HUNG[1] + 0.06, HUNG[2] + 0.7]] },
-  // Off a length that is about to go, onto the one before it. The line rides on it.
-  ...[0, 1, 2, 3].map((k): Line => ({ id: 'on' + k, on: name(k), kind: 'sweep', speed: 6.5, width: 0.7, points: [[0, SIDE + 0.08, 0.6], [0, SIDE + 0.08, PART], [0, SIDE + 0.25, PART + 3]] })),
+  // Off the roof of the saloon, onto the length that lies on it. The line rides on it.
+  { id: 'on0', on: name(0), kind: 'sweep', speed: 6.5, width: 0.7, points: [[0, SIDE + 0.08, 0.6], [0, SIDE + 0.08, PART], [0, SIDE + 0.25, PART + 3]] },
 ];
 
 // ---- Questions about it, for the mission and the stage

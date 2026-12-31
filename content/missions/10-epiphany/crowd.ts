@@ -21,6 +21,8 @@ type C = MissionContext;
 const HOUSES = 4;
 /** Nobody moves before this. Then the fright runs outwards at 12 m/s. */
 const STUNNED = 0.7, FRIGHT = 12, FOREVER = 4e9;
+/** So many come back at the end. */
+const BACK = 24;
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 /** Who sits where. Those who will stay are the ones closest to the place they go back to. */
@@ -406,11 +408,13 @@ function arrive(g: Game, i: number, q: Cast, leaves: boolean) {
 export function comeBack(c: C) {
   if (!mark(c, 'crowd/back')) return;
   const g = host(c);
-  casts[0].seats.forEach((at, i) => {
-    // Nor where the forty will stand.
-    if (i % 4 || flat(at, DOCK) < 13 || (at[0] > -205 && at[0] < -183 && at[2] > 684.5 && at[2] < 691) || !hidden(g, at[0], at[1], at[2])) return;
+  // Nor where the forty will stand.
+  const free = casts[0].seats.filter((at) => flat(at, DOCK) >= 13 && !(at[0] > -205 && at[0] < -183 && at[2] > 684.5 && at[2] < 691) && hidden(g, at[0], at[1], at[2]));
+  // Spread over all places that are free, so the number does not hang on which seat happens to be out of sight.
+  for (let n = 0, all = Math.min(BACK, free.length); n < all; n++) {
+    const at = free[Math.floor((n * free.length) / all)];
     c.act({ spawn: { at, unit: 'levy', pose: 'patrol', group: 'returned', fixed: true, yaw: Math.atan2(at[0] - DOCK[0], at[2] - DOCK[2]) } });
-  });
+  }
   const a = g.s.army, code = a.groups.indexOf('returned');
   for (let i = 0; i < a.view.count; i++) if (code > 0 && a.group[i] === code) [a.steady[i], a.calm[i]] = [FOREVER, 1];
 }

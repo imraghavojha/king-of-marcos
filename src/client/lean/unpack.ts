@@ -1,3 +1,4 @@
+import { moveBaked } from '../world/buildings/room-moves.ts';
 import { lowerBack } from '../world/buildings/supper-chair.ts';
 import { chairPanel } from '../../shared/supper-chair.ts';
 import { clearLanding } from '../world/buildings/kellam.ts';
@@ -28,6 +29,8 @@ work.onmessage = async ({ data: { id, data } }) => {
     if (!(data instanceof ArrayBuffer)) { const out = pack(data); work.postMessage({ id, out }, [out.vertices.buffer, out.indices.buffer, out.runs.buffer, out.clusters.buffer]); return; }
     const h = new Uint8Array(data, 0, 2), raw = h[0] === 0x1f && h[1] === 0x8b ? await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : data, n = new DataView(raw).getUint32(0, true), head = new TextDecoder().decode(new Uint8Array(raw, 4, n)), { vertices: V, indices: I, runs: R, clusters: C, buildings, columns } = JSON.parse(head) as { columns?: number; vertices: number; indices: number; runs: number; clusters: number; buildings: number[] }; if (columns !== 1) throw new Error('made by an older tools/lean/town.mjs');
     const { vertices, indices, runs: list, clusters } = decode(new Uint8Array(raw, 4 + n), { vertices: V, indices: I, runs: R, clusters: C }), key = (i: number): number => buildings[list[i * 3] >>> 16] * 65536 + (list[i * 3] & 65535), order = Uint32Array.from({ length: R }, (_, i) => i).sort((a, b) => key(a) - key(b)), runs = new Uint32Array(R * 3); order.forEach((from, to) => { runs[to * 3] = key(from); runs[to * 3 + 1] = list[from * 3 + 1]; runs[to * 3 + 2] = list[from * 3 + 2]; });
+    const layout = JSON.parse(head);
+    if (!layout.arranged) moveBaked(layout.squares, vertices, indices, runs, clusters);
     if (buildings.includes(1965)) {
       const p = new Int16Array(vertices.buffer);
       for (let i = 0; i < runs.length; i += 3)

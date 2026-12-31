@@ -62,7 +62,8 @@ const among = (p: PlayerState) => p.health > 0 && p.vehicle === null && (inside(
 export const low = (p: PlayerState) => p.stance === 'crouch' || p.stance === 'slide' || p.stance === 'dive';
 
 // ---- The sergeant
-const ROUND: Vec3[] = [[-207, -24.8, 691], [-202, -25.4, 711], [-207.5, -26.3, 725.4], [-200, -26.4, 723.5]];
+/** On the lawn, on the far side of the low wall: through the crowd he pushed them out of their places. */
+const ROUND: Vec3[] = [[-203, -25.5, 711], [-207.5, -26.3, 725.4], [-200, -26.4, 723.5]];
 const WALKS = 0, COMES = 1, LOOKS = 2, GOES = 3;
 function hoods(c: C) {
   const { counters } = c, g = host(c), v = g.s.army.view, [boss, mate] = cast(c, 'hoods');
@@ -143,8 +144,9 @@ function rail(c: C) {
   for (const p of c.players) for (const [at, r] of [[DOCK, 5.6], [JUDGE, 4.6]] as const) {
     const dx = p.position[0] - at[0], dz = p.position[2] - at[2], d = Math.hypot(dx, dz);
     if (p.health <= 0 || d > r + 0.5 || Math.abs(p.position[1] - at[1]) > 3) continue;
-    const k = 0.14 / Math.max(d, 0.3), x = p.position[0] + dx * k, z = p.position[2] + dz * k;
-    if (d < r && !host(c).world.blocked(x, p.position[1] + 0.1, z, 0.35, 1.6)) p.position = [x, p.position[1], z];
+    // Their hands on his chest: he comes no nearer, and is walked back a step. On his own feet, so walls and people stop him as always.
+    const ux = dx / Math.max(d, 0.3), uz = dz / Math.max(d, 0.3), out = p.velocity[0] * ux + p.velocity[2] * uz, back = Math.max(0, Math.min(2.6, (r - d) * 2.6)) - out;
+    if (d < r && back > 0) p.velocity = [p.velocity[0] + ux * back, p.velocity[1], p.velocity[2] + uz * back];
     say(c, 'rail', lines.rail);
   }
 }
@@ -188,6 +190,8 @@ function one2one(c: C, talk: Talk) {
     if (line) c.act(line[1]);
     if (n >= LONG * 30 - 1) tell(c, 'heard/' + talk.id);
   }
+  // Until somebody has heard them out their hands say from across the street that these two are talking. Then they only stand there.
+  const chats = !done && !close && !watched(c, at), turn = Math.floor((c.tick + at[0] * 7) / 78) % 2;
   const says = talk.says[Math.min(talk.says.length - 1, Math.floor(Math.max(0, n - 12) / BEAT))][0], shows = busy && n % BEAT >= 42 && n % BEAT < 60;
   men.forEach((i, k) => {
     if (host(c).s.army.hp[i] <= 0) return;
@@ -195,7 +199,7 @@ function one2one(c: C, talk: Talk) {
     // At each other, and at what they are talking about. At whoever stands between them.
     const step: Step = close ? [0, 'stand', talk.at[k], close.position]
       : shows && k === says ? [0, 'point', talk.at[k], talk.to]
-      : [0, k === says && busy ? 'talk' : 'stand', talk.at[k], shows && n % BEAT > 50 ? talk.to : talk.at[1 - k]];
+      : [0, busy ? (k === says ? 'argue' : 'answer') : chats ? (k === turn ? 'argue' : 'answer') : 'stand', talk.at[k], shows && n % BEAT > 50 ? talk.to : talk.at[1 - k]];
     play(c, talk.id, k, [step], 0);
   });
 }

@@ -61,18 +61,14 @@ export function tread(g: Game, i: number, ux: number, uz: number, step: number, 
     }
   return false;
 }
-/** One step towards a place, over the ground as it is. True when he is there. */
 const SLIDES = [0, 0.6, -0.6, 1.1, -1.1, 1.5, -1.5];
-/** One step that way, or along the wall that is in it. Whoever finds no way round one for two seconds is let through that one, and the next one stops him again. */
+/** One step that way, or along the wall that is in it. What he may not walk through stops him anyway (src/sim/authority.ts). */
 function past(c: C, i: number, dx: number, dz: number): [number, number] {
-  const { world } = host(c), v = host(c).s.army.view, { counters: n } = c, key = 'slid/' + v.id[i], to = (a: number): [number, number] => [v.x[i] + dx * Math.cos(a) + dz * Math.sin(a), v.z[i] + dz * Math.cos(a) - dx * Math.sin(a)];
+  const { world } = host(c), v = host(c).s.army.view, to = (a: number): [number, number] => [v.x[i] + dx * Math.cos(a) + dz * Math.sin(a), v.z[i] + dz * Math.cos(a) - dx * Math.sin(a)];
   const free = ([x, z]: [number, number]) => !(world.blocked(x, world.groundHeight(x, z, v.y[i] + 0.6), z, 0.3, 1.7) && world.stopped >= 0);
-  if ((n[key] ?? 0) > 60) { n[key] = n[key] > 85 ? 0 : n[key] + 1; return to(0); }
-  if (!free([v.x[i], v.z[i]])) return to(0);
-  const a = SLIDES.find((s) => free(to(s)));
-  if (a !== 0) n[key] = (n[key] ?? 0) + 1; else if (n[key]) n[key]--;
-  return to(a ?? 0);
+  return to((free([v.x[i], v.z[i]]) && SLIDES.find((s) => free(to(s)))) || 0);
 }
+/** One step towards a place, over the ground as it is. True when he is there. */
 export function towards(c: C, i: number, [X, , Z]: Vec3, pace = 1.35): boolean {
   const g = host(c), v = g.s.army.view, dx = X - v.x[i], dz = Z - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.12) return true;

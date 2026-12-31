@@ -94,7 +94,6 @@ export const lines = {
   steam: say('walt', 'She’s boiling! Get the hood up, there’s a jug behind the seat!'),
   waltFixes: say('walt', 'Fine. I got it. I got it. Ow.'),
   built: say('player', 'They’re closing the road again!'),
-  waltChain: say('walt', 'Put the chain on my hitch! I’ll pull!'),
   hooked: say('player', 'It’s on. Go. Go!'),
   waltDrives: say('walt', 'I got the wheel! Just keep them off me!'),
   waltHooks: say('walt', 'I got the hook! Big ring! Got it!'),

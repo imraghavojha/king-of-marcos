@@ -36,7 +36,7 @@ self.onmessage = ({ data }: MessageEvent<ToSolo>) => {
     const done = () => postMessage({ type: 'flushed' });
     if (!saving || !sim.s.objective || sim.s.retry || !sim.s.players.some(p => p.health > 0)) { done(); return; }
     try {
-      const slot = { checkpoint: sim.save(), retry: sim.savedCheckpoint(), choices: choices.slice() };
+      const slot = { checkpoint: sim.copy(), retry: sim.savedCheckpoint(), choices: choices.slice() };
       void writeSlot(saving, slot, actOf(sim.mission,sim.s.step))
         .then(() => postMessage({ type: 'saved' }), cannotSave).finally(done);
     } catch (error) { cannotSave(error); done(); }
@@ -86,7 +86,7 @@ function step(sim: Game, data: Extract<ToSolo, { type: 'input' }>) {
       void writeSlot(saving, null).catch(cannotSave);
       saving = undefined;
     } else if (sim.s.acts.lastSave === sim.s.time || (sim.s.time === 90 && !sim.s.acts.lastSave && !sim.s.retry && sim.s.players.every(p => p.health > 0))) {
-      void writeSlot(saving, { checkpoint: sim.save(), retry: sim.s.acts.lastSave ? undefined : sim.savedCheckpoint(), choices: choices.slice() }, actOf(sim.mission, sim.s.step)).then(() => postMessage({ type: 'saved' }), cannotSave);
+      void writeSlot(saving, { checkpoint: sim.copy(), retry: sim.s.acts.lastSave ? undefined : sim.savedCheckpoint(), choices: choices.slice() }, actOf(sim.mission, sim.s.step)).then(() => postMessage({ type: 'saved' }), cannotSave);
     }
   }
   let broken: Record<number, number[]> | undefined;

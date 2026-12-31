@@ -30,24 +30,39 @@ export const slots = (c: C, name: string) => {
 };
 export const say = (c: C, key: string, line: Action) => { if (mark(c, 'said/' + key)) c.act(line); };
 
-/** Moves somebody along a way that is known to be clear, a little further each tick. True at its end. */
+/** Moves somebody along a way that is known to be clear, a little further each tick. True at its end. Whoever is held up is waited for, and after a second and a half
+ *  he looks for a way of his own to the next point of it: the line used to go on without him, up the stairs, and he ran after it under the floor. */
 export function go(c: C, id: string, key: string, way: readonly Vec3[], pace: number): boolean {
-  const h = c.person(id), { counters } = c;
+  const h = c.person(id), g = host(c), { counters } = c;
   if (!h) return false;
   // From where he stands, not from where his way begins: that would be a jump.
   if (counters[key] === undefined) [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']] = h.position;
   way = [[counters[key + '/x'] ?? way[0][0], counters[key + '/y'] ?? way[0][1], counters[key + '/z'] ?? way[0][2]], ...way];
-  let d = (counters[key] = (counters[key] ?? 0) + pace / 30);
+  const long = way.slice(1).map((p, i) => Math.max(0.01, flat(way[i], p)));
+  const after = (d: number): { at: Vec3; next: number } => {
+    for (let i = 1; i < way.length; i++) {
+      if (d > long[i - 1]) { d -= long[i - 1]; continue; }
+      const t = d / long[i - 1], a = way[i - 1], b = way[i], x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t, floor = g.world.groundHeight(x, z, y + 0.7);
+      return { at: [x, Math.abs(floor - y) < 1.2 ? floor : y, z], next: i };
+    }
+    return { at: [...way[way.length - 1]], next: way.length };
+  };
+  let d = counters[key] ?? 0;
+  const apart = (p: Vec3, m: number) => flat(h.position, p) > m || Math.abs(h.position[1] - p[1]) > 1.2, now = after(d), held = apart(now.at, 0.7) ? (counters[key + '/held'] ?? 0) + 1 : 0;
+  counters[key + '/held'] = held;
+  if (held > 45) {
+    const next = way[Math.min(now.next, way.length - 1)];
+    if (apart(next, 0.9)) { if ((held - 46) % 150 === 0) c.act({ person: id, to: next, pace: 'run' }); return false; }
+    counters[key + '/held'] = 0;
+    d = long.slice(0, now.next).reduce((a, b) => a + b, 0);
+  } else if (!held) d += pace / 30;
+  // From here on this moves him alone. The way round that he was sent on is over: left standing, it fetched him back down to where it ended.
+  delete g.s.errands[id];
+  counters[key] = d;
   h.mode = 'wait';
-  for (let i = 1; i < way.length; i++) {
-    const long = Math.max(0.01, flat(way[i - 1], way[i]));
-    if (d > long) { d -= long; continue; }
-    const t = d / long, a = way[i - 1], b = way[i], x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t, floor = host(c).world.groundHeight(x, z, y + 0.7);
-    h.position = [x, Math.abs(floor - y) < 1.2 ? floor : y, z];
-    return false;
-  }
-  h.position = [...way[way.length - 1]];
-  return true;
+  const then = after(d);
+  h.position = then.at;
+  return then.next === way.length;
 }
 
 /** Inside, between the door and the dome. */

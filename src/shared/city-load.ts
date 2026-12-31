@@ -1,3 +1,4 @@
+import { furnishRooms, furnishSites } from './room.ts';
 import { BUILDS, CITY_ROOT, CITY_VERSION, PANEL_KINDS, isFlat, type CityIndex, type CompiledBuilding, type GroundCut, type Panel } from './city.ts';
 import { SURFACES } from './constants.ts';
 import type { Vec3 } from './types.ts';
@@ -9,7 +10,7 @@ import type { Vec3 } from './types.ts';
 //   supports   u16 each, panel ids inside the same building, padded to 4 bytes
 //   floats     f32 pool for outlines, then openings
 //   names      utf-8
-//   extra      opaque bytes for the client only: looks and dressing
+//   extra      looks and dressing, including the room seed
 export const TILE_MAGIC = 0x31424d4b;
 export const HEADER_WORDS = 16;
 export const BUILDING_WORDS = 12;
@@ -25,11 +26,19 @@ export const tilePath = (tile: string) => `${CITY_ROOT}/tiles/${tile}.bin`;
 
 export interface CityTile {
   buildings: CompiledBuilding[];
-  /** Client-only bytes. The sim ignores them. */
+  /** The city worker also uses these bytes for its meshes. */
   extra: Uint8Array;
 }
 
 export function loadCityTile(data: ArrayBufferLike): CityTile {
+  const tile = readCityTile(data);
+  furnishSites(tile.buildings);
+  furnishRooms(tile.buildings, tile.extra, new Uint32Array(data, 0, HEADER_WORDS)[4]);
+  return tile;
+}
+
+/** The city before adding client dressing. For audits and repacking, so a round trip never bakes it twice. */
+export function readCityTile(data: ArrayBufferLike): CityTile {
   if (data.byteLength < HEADER_WORDS * 4) throw new Error('Truncated city tile');
   const header = new Uint32Array(data, 0, HEADER_WORDS);
   if (header[0] !== TILE_MAGIC || header[1] !== data.byteLength) throw new Error('Invalid city tile');
@@ -108,19 +117,6 @@ export function loadCityTile(data: ArrayBufferLike): CityTile {
       p.furniture.push({ surface, yaw, center: at(side * 0.385, 1, -0.37), half: [0.03, 0.04, 0.31] });
     }
   }
-  // Arba's kitchen_run packs only the 2.10 × 0.62 × 0.92 m base, inset
-  // by dress.py. A soldier could climb onto it through the wall cupboards.
-  // Keep the slot over the range open and attach the upper to the same floor.
-  for (const b of buildings) if (/^Arba Building [1-4]$/.test(b.name ?? '')) {
-    for (const p of b.panels) if (p.kind === 'floor' && p.furniture) {
-      for (const { half: [w, h, d], center: [x, y, z], yaw, surface } of p.furniture) {
-        if (surface !== 'wood' || Math.abs(w - 1.015) > 0.001 || Math.abs(h - 0.435) > 0.001 || Math.abs(d - 0.275) > 0.001) continue;
-        // Packed yaw gives the axis but can face either way. Use the inset
-        // along that axis, inside the face of the microwave on either side.
-        p.furniture.push({ surface, center: [x, y + 1.35, z], half: [w, 0.4, 0.09], yaw });
-      }
-    }
-  }
   // The packed strip-tapo kit repeats the pedestal as its own child. Replace that
   // duplicate with the oak slab (model.py, Court and vinyl booths). Keep its owner
   // so each quarter falls with its own foot, for prediction and simulation alike.
@@ -133,7 +129,8 @@ export function loadCityTile(data: ArrayBufferLike): CityTile {
     foot.half = [0.68, 0.045, 0.646];
     foot.yaw = p.yaw;
   }
-  return { buildings, extra: u8.subarray(extraOffset, extraOffset + extraBytes) };
+  const extra = u8.subarray(extraOffset, extraOffset + extraBytes);
+  return { buildings, extra };
 }
 
 export function loadCityIndex(index: CityIndex): CityIndex {

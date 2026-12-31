@@ -13,6 +13,7 @@ const { sound } = await import('../../src/client/core/settings.ts');
 const { usable } = await import('../../src/client/core/solo-save.ts');
 const { actOf, goOn } = await import('../../src/sim/start-at.ts');
 const { Game } = await import('../../src/sim/index.ts');
+const { spawn } = await import('../../src/sim/army.ts');
 const { arena, config } = await import('../sim/arenas.ts');
 
 test('a field that is broken costs that field', () => {
@@ -120,4 +121,20 @@ test('quit keeps the exact position and inventory, dying uses the earlier safe c
   on.game.restore();
   assert.equal(on.game.s.time,10);
   assert.deepEqual(on.game.s.players[0].position,retry.state.players[0].position);
+});
+
+test('writing a game down does not change it: the browser does it by itself, and no recording knows', () => {
+  // With people close to each other, or the engine has nothing to remember.
+  const play = (written: boolean) => {
+    const g = new Game(config(4), { mission: arena() });
+    spawn(g, { unit: 'levy', at: [0, 0, -7], count: 14 });
+    for (let t = 0; t < 240; t++) {
+      if (written && (t === 90 || t === 133)) g.copy();
+      g.input(0, { seq: t + 1, moveX: 0, moveY: t > 40 ? 1 : 0, yaw: Math.sin(t / 40) * 0.6, pitch: 0, buttons: 0, weaponSlot: 0 });
+      g.tick();
+    }
+    const v = g.s.army.view;
+    return { players: g.s.players.map((p) => p.position), men: [...v.x.subarray(0, v.count), ...v.z.subarray(0, v.count)] };
+  };
+  assert.deepEqual(play(true), play(false));
 });

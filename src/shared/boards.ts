@@ -15,9 +15,12 @@ export const seatEye = (v: Pick<VehicleState, 'kind'> | undefined) => (v?.kind =
 
 /** Metres from its flank to the middle of whoever stands at the door. */
 export const BESIDE = 0.58;
-/** Metres from the door within which he takes hold of it. */
-export const HOLDS = 0.8;
+/** Metres from his place beside it within which he takes hold of it: he has to be out of the way of a door, and under the saddle. From a metre off his legs stayed behind while he was drawn up. A bus is entered on foot anyway. */
+export const holds = (kind: VehicleId) => (kind === 'bus' ? 0.8 : 0.25);
 type Door = readonly [side: 1 | -1, fore: number];
+/** Where he stands for the front and for the rear seats, metres ahead of the middle: behind the arc of the door, which is up to 1.36 m long. In front of it the door went
+ * through him when it opened, and again when it shut. The rear seats of a pickup are its bed. */
+const CLEAR: Partial<Record<VehicleId, readonly [front: number, rear: number]>> = { pickup: [-0.625, -1.375], sedan: [-0.375, -1.25], suburban: [-0.25, -1.3125] };
 const BUS: readonly Door[] = [[1, 4.82], [1, -0.86]];
 /** Steps from the door until he sits at the wheel, as long as the picture of it takes (client/characters/players/boarding.ts): up two steps and round to the seat of a bus, over the back of a horse. */
 export const sits = (kind: VehicleId) => (kind === 'bus' ? 43 : kind === 'horse' ? 22 : 13);
@@ -25,7 +28,7 @@ export const sits = (kind: VehicleId) => (kind === 'bus' ? 43 : kind === 'horse'
  * right, and through the rear one nobody gets to the wheel without walking through the whole bus. */
 export function doorsOf(kind: VehicleId, seat: number): readonly Door[] {
   if (kind === 'bus') return seat < 2 ? BUS : [BUS[1], BUS[0]];
-  const own = seat % 2 ? 1 : -1, fore = seat > 1 && kind !== 'golfCart' && kind !== 'dirtBike' && kind !== 'horse' ? -0.8 : 0;
+  const own = seat % 2 ? 1 : -1, fore = CLEAR[kind]?.[seat > 1 ? 1 : 0] ?? 0;
   return [[own, fore], [-own as 1 | -1, fore]];
 }
 const place = (v: Pick<VehicleState, 'position' | 'rotation'>, right: number, ahead: number): [number, number] => {

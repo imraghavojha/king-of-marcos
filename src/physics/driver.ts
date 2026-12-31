@@ -26,8 +26,9 @@ const ROUND = 0.05, BOUNCE = 0.2, SCRAPES = 0.5;
 const BACK = 0.12;
 /** Metres that it is set out of another car in one tick, before it drives on. Every car moves in its own turn, so the last one may have been left standing in the one before. */
 const PARTS = 0.12;
-/** Metres above the lower edge of its bodywork that its wheels still climb: 0.64 m above the road, as in shared/vehicle.ts. A ramp, a kerb and the edge of a deck are the road. */
-const CLIMBS = 0.44, /** With wheels as small as those of a golf cart a third of a metre is a wall. It flew over it, a metre and a half high. */ SMALL = 0.1;
+/** Metres above the road that its wheels still climb, as in shared/vehicle.ts. A ramp, a kerb and the edge of a deck are the road. It was counted from the lower edge of the
+ * bodywork, and that of a horse is its belly: it went through every table and bench. */
+const CLIMBS = 0.64, /** With wheels as small as those of a golf cart a third of a metre is a wall. It flew over it, a metre and a half high. */ SMALL = 0.1;
 const TICK = 1 / 30;
 
 /** What stands here for a vehicle or a parked car as long as the step lasts: as heavy as it is, and free to give way. The ones everybody else asks about stay as they are. */
@@ -73,7 +74,7 @@ export class Driver {
     space.move();
     space.near(at.x, at.y, at.z, Math.max(front, back) + far + 0.4, top);
     space.fresh();
-    const climbs = own.kind === 'golfCart' ? SMALL : CLIMBS, long = (front + back) / 2, mid = (back - front) / 2, high = (top - low) / 2, shape = this.hull(own.kind, wide, high, long),
+    const climbs = own.kind === 'golfCart' ? SMALL : CLIMBS - low, long = (front + back) / 2, mid = (back - front) / 2, high = (top - low) / 2, shape = this.hull(own.kind, wide, high, long),
       // Seen from its origin the middle of the hull lies behind or before it, and above.
       placed = (x: number, z: number, turn: number) => { const q = spun(turn, at.pitch, at.roll), o = turnBy(q, 0, (low + top) / 2, mid); return { p: { x: x + o.x, y: at.y + o.y, z: z + o.z }, q }; },
       mine = (c: Collider) => { if (this.under.has(c.handle)) return false; const o = space.ownerOf(c); return !(o && o.id === own.id && (o.kind === Kind.car || o.kind === Kind.driven)); }, meets = own.kind === 'glassBoat' ? MEETS & ~Kind.floor : MEETS;

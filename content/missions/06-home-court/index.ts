@@ -1,13 +1,13 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ram, rowsOut, student, LEANS, unseen, zero } from './army.ts';
-import { course, galleries } from './board.ts';
-import { big, fall, wayOut, wayUp } from './fall.ts';
+import { CABLES, course, galleries } from './board.ts';
+import { big, fall, waySeats, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL, water } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, lie, loud, wake } from './keys.ts';
-import { ahead, approach, back, eight, LANES, lead, waved } from './lead.ts';
+import { ahead, approach, back, eight, gateBar, LANES, lead, waved } from './lead.ts';
 import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
 import { siege } from './siege.ts';
 import { lines, voices } from './lines.ts';
@@ -16,7 +16,7 @@ import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, COR
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, up } from './small.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
-import { areas, diners, held, inHall, seat, sides, start } from './places.ts';
+import { areas, court, diners, held, inHall, seat, sides, start } from './places.ts';
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
@@ -61,10 +61,10 @@ export default {
   yaw: Math.PI / 2,
   areas,
   course: { ...course, pieces: [...course.pieces!, ...LEAVES] },
-  structures: [galleries],
+  structures: [galleries, gateBar],
   objectives: [],
   setup: [
-    { piece: 'upperAisle', do: 'start', in: 1 },
+    { piece: 'upperAisle', do: 'start', in: 1 }, { piece: 'hatch', do: 'start', in: 1 },
     { weather: 'overcast', hour: 15.2 },
     ...camp,
     { spawn: { at: 'guardSouth', unit: 'crossbowman', pose: 'guard', group: 'towers', fixed: true, wakes: 'seen' } },
@@ -78,6 +78,7 @@ export default {
     { person: 'mascot', kind: 'neighbour', at: SAINT },
   ],
   props: [
+    ...CABLES.map(({ id, at, radius }) => ({ id, at: court(...at), via: 'shot' as const, radius, actions: [] })),
     ...sides.map((s) => ({ id: 'cell/' + s, at: `gate${s}`, via: 'use' as const, radius: 2.4, says: 'Hold: open the pen', work: 1.2, actions: [cue('pen/' + s.toLowerCase())] })),
     { id: 'keys', at: BARS, via: 'use', radius: 2.1, says: 'Take the keys', repeat: true, actions: [] },
     { id: 'blow', at: HORN, via: 'use', radius: 2.4, says: 'Hold: blow the horn', work: 1.5, actions: [] },
@@ -86,6 +87,8 @@ export default {
     { id: 'wave', at: [598.3, -35, 118.6], via: 'use', radius: 4, says: 'Wave them over', repeat: true, actions: [] },
     { id: 'locker', at: LOCKER, via: 'use', radius: 1.9, says: 'Take her inhaler', work: 0.6, actions: [] },
     { id: 'bar', at: [598.4, -35.1, 150.6], via: 'use', radius: 2.4, says: 'Hold: lift the bar', work: 1.2, actions: [] },
+    // The same beam as a thing in the way, see settle() in solid.ts. Nobody uses this one.
+    { id: 'gateBar', at: [598.21, -35.11, 150.94], via: 'shot', radius: 0.01, actions: [] },
     ...things.map((t) => ({ id: t.id, at: t.at, via: 'use' as const, radius: 2.2, says: t.says, work: t.work, actions: [] })),
     // The ring once more, on the same belt, and the iron box under the table it opens.
     { id: 'button', at: [605.9, -35.1, 83.2], via: 'use', radius: 2.2, says: 'Press the buzzer', work: 0.4, actions: [] },
@@ -222,7 +225,7 @@ export default {
         { id: 'opens', when: (c) => since(c, 'out/opens') > 1.6, actions: [lines.opens] },
       ],
       nudge: () => [lines.idleOutside],
-      settle: [cue('out/shut')],
+      settle: [cue('out/opens'), { setProp: 'gateBar', active: false }, cue('out/shut')],
       done: (c) => since(c, 'out/opens') > 5,
     },
     {
@@ -271,7 +274,7 @@ export default {
       enter: 'done',
       beacon: (c) => (c.big === '' ? wayUp(c) : wayOut(c)),
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
-      arrive: [cue('dock/ram')],
+      arrive: [cue('dock/ram'), ...CABLES.map(({ id }): Action => ({ setProp: id, active: false }))],
       beats: [
         alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, lone, pens, strays, gone, siege, flood, fall, dusk(16.6)),
         { id: 'plan', gap: 3, when: (c) => c.elapsed > 1.5 && c.big === '', actions: [lines.plan] },
@@ -288,7 +291,7 @@ export default {
       goal: 'Hold out until zero',
       region: ['hall', 'bowl', ...AROUND],
       enter: 'done',
-      beacon: (c) => (c.counters.night !== undefined && left(c) < 3 ? null : when(c) ? BALLS : 'seats'),
+      beacon: (c) => (c.counters.night !== undefined && left(c) < 3 ? null : when(c) ? BALLS : waySeats(c) ?? 'seats'),
       pressure: { limit: 8, mobs: false, specials: false },
       quiet: true,
       arrive: [cue('strahan/dark'), cue('clock/run'), ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
@@ -364,11 +367,10 @@ export default {
 /** Begun here by a save or by somebody who skipped the rest: the stands are shut and the board lies in the tunnel. */
 function sitDown(c: C) {
   if (c.piece('board') > 0) return;
-  // Nobody is thrown off it a second time.
-  for (const key of ['board/hits', 'board/rim', 'rows/loose', 'rows/shut', 'span/down', 'torn/goes', 'torn/down']) mark(c, key);
+  for (const key of ['board/lay', 'board/hits', 'board/near', 'board/shock', 'board/swings', 'board/lies', 'rows/loose', 'rows/shut']) mark(c, key);
   empty(c);
-  for (const piece of ['board', 'rowsSouth', 'rowsNorth', 'slideSouth', 'slideNorth']) c.act({ piece, do: 'start' });
-  for (const piece of ['joint', 'shutWest', 'shutEast', 'span', 'torn', 'stub']) c.act({ piece, do: 'remove' });
+  for (const piece of ['board', 'span', 'rowsSouth', 'rowsNorth', 'slideSouth', 'slideNorth']) c.act({ piece, do: 'start' });
+  c.act({ piece: 'joint', do: 'remove' });
   c.counters.flood = c.tick;
   c.counters['flood/shut'] = c.tick;
 }

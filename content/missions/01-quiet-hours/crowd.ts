@@ -16,7 +16,9 @@ const EAST = [[3632, -368], [3638, -364], [3642, -359], [3659, -348], [3680, -34
 // through the street doors. The last turn carries them away past the gate.
 const STREET: Spot[] = [
   [3535.5, -366, 0.21], [3527, -369, 0.2], [3522, -368.5, 0.2],
-  [3517.5, -364, 0.18], [3506.5, -369, 0.18], [3489, -400.5, 0.22],
+  // Between the two tables in the lounge, round the dining chair before turning back to the street.
+  [3517.5, -364, 0.18], [3515.3, -365.05, 0.18], [3513.3, -366.6, 0.18], [3510.7, -367.07, 0.18],
+  [3506.5, -369, 0.18], [3489, -400.5, 0.22],
   [3472.5, -411.5, 0.2], [3440, -420, 0.35],
 ];
 /** Ways that stay clear of the abandoned cars, of the corner of the clubhouse and of the rail behind it. Those with a third number were found and measured in the built mission. The first is the way of the players, and goes on past the shutter to the next light. */

@@ -4,7 +4,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { loadCityTile } from '../../../src/shared/city-load.ts';
+import { readCityTile } from '../../../src/shared/city-load.ts';
 import type { CityIndex } from '../../../src/shared/city.ts';
 import { readLooks } from '../../../src/client/world/buildings/look.ts';
 import { readMeshes } from '../../../src/client/world/buildings/mesh-file.ts';
@@ -20,7 +20,7 @@ const tiles = [...new Set(index.buildings.filter((b) => index.heroes[b.source] &
 let rails = 0, written = 0;
 for (const [n, tile] of tiles.entries()) {
   if (n % parts !== part) continue;
-  const file = `${root}tiles/${tile}.bin`, old = await buffer(file), { buildings, extra } = loadCityTile(old), looks = readLooks(extra).looks;
+  const file = `${root}tiles/${tile}.bin`, old = await buffer(file), { buildings, extra } = readCityTile(old), looks = readLooks(extra).looks;
   let any = false; const own: [string, Uint8Array][] = []; // the panels of a house also lie in a file of their own, and both have to agree
   for (const [i, b] of buildings.entries()) {
     const slug = index.heroes[index.buildings[b.id].source], mesh = `${root}heroes/${slug}.mesh`, origin = (looks[i] as { origin?: number[] }).origin;

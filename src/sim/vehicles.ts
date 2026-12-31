@@ -5,7 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { BESIDE, doorAt, doorsOf, HOLDS, sits, wayRound } from '../shared/boards.ts';
+import { BESIDE, doorAt, doorsOf, holds, sits, wayRound } from '../shared/boards.ts';
 import { handling, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -128,7 +128,7 @@ export function board(g: Game, p: PlayerState, apply = true, only?: Car) {
   if (!v || !apply) return !!v;
   const near = Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || v.kind === 'glassBoat' || p.swimming || p.position[1] > v.position[1] + 0.6 ? null : nearestDoor(g, p, v);
   // Whoever stands in it already, because it was put where he was, has no way to go.
-  if (!near || near.far < HOLDS || withinVehicle(v, p.position[0], p.position[2], 0)) { getIn(g, p, v); return true; }
+  if (!near || near.far < holds(v.kind) || withinVehicle(v, p.position[0], p.position[2], 0)) { getIn(g, p, v); return true; }
   p.boards = { car: v.id, side: near.side, fore: near.fore };
   g.s.counters[`boards/${p.id}`] = g.s.time;
   return true;
@@ -159,12 +159,12 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
     // A second press right after the first comes from impatience and is no change of mind.
     pressed & ((since > 15 ? B.use : 0) | B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
   const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore);
-  if (far < HOLDS) { stops(); getIn(g, p, v); return; }
+  if (far < holds(v.kind)) { stops(); getIn(g, p, v); return; }
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
   // The key he came with is still down for a moment, and it points at the car.
   if (since > 5 && Math.hypot(wx, wz) > 0.5 && (wx * (x - p.position[0]) + wz * (z - p.position[2])) < 0 && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
   // Something stands in the way round it. From here he gets in as well as he can.
-  if (since % 20 === 19) { if ((g.s.counters[key] ?? Infinity) - far < 0.3) { stops(); if (inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
+  if (since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if (inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
 }
 export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   const v = inReach(g, p, only), selected = v ? v.id : -1;
@@ -209,7 +209,10 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   const h = handling[v.kind], W = g.world, sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), [vx, vy, vz] = v.position;
   // His own door first, or a step further along, then the one on the other side.
   const more = v.kind === 'bus' ? [0, 0.7, -0.7] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7], ways: (readonly [number, number])[] = [];
-  for (const [side, fore] of doorsOf(v.kind, seat)) for (const off of more) ways.push([side, fore + off]);
+  const doors = [...doorsOf(v.kind, seat)], looks = Math.sin(p.yaw - v.yaw);
+  // Out of a saddle he comes down on the side he is seen from. On the other one the horse stood between him and the lens.
+  if ((v.kind === 'horse' || v.kind === 'dirtBike') && Math.abs(looks) > 0.3) doors.sort((a, b) => (b[0] - a[0]) * looks);
+  for (const [side, fore] of doors) for (const off of more) ways.push([side, fore + off]);
   // A bus that lies against something on that side lets them out on the other, by the window of the driver.
   if (v.kind === 'bus') for (const fore of [4.4, 0]) ways.push([-1, fore]);
   const at = (side: number, fore: number): Vec3 => {

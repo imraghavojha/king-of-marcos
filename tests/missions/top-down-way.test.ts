@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { areas, building, clearance, CLINGS, floorOf, inTower, JAM, levels, SHAFT, spot, storey, WINDOWS } from '../../content/missions/09-top-down/places.ts';
+import { areas, building, clearance, CLINGS, DOOR, floorOf, inTower, JAM, levels, SHAFT, spot, storey, WINDOWS } from '../../content/missions/09-top-down/places.ts';
 import { hang } from '../../content/missions/09-top-down/cloth.ts';
 import { HIT, LOADING } from '../../content/missions/09-top-down/shaft.ts';
 import { spawn } from '../../src/sim/army.ts';
@@ -86,6 +86,8 @@ test('his last round: two do it for him, at two places, and he is ready much soo
     t.g.runtime.act({ setProp: 'round/pane', active: false });
     g.s.used.push('door');
     assert.ok(t.until(() => n['guard/found'] !== undefined, 8), 'found');
+    assert.ok(has('door/open'), 'the rescue has opened his door');
+    assert.equal(g.world.hp[g.world.panelBase(DOOR)!], 0, 'he can walk through the doorway');
     assert.ok(t.until(() => n['guard/signs'] !== undefined, 12), 'and he has something to do');
     const from = g.s.time;
     if (help) for (const k of ['pane', 'book']) {

@@ -117,7 +117,8 @@ export default {
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
       region: ['site', 'street', 'road'],
-      beacon: (c) => (c.big === 'hook' || (!c.big && c.inside('boarding')) ? [-786.3, 25, 266.35] : c.big ? bound(c) : gone(c) ? OTHER : 'top'),
+      // Whoever has fallen down the stair again is shown the stair, and not the load through the ceiling.
+      beacon: (c) => ((c.big === 'hook' && c.players.some((p) => p.health > 0 && p.position[1] > 24)) || (!c.big && c.inside('boarding')) ? [-786.3, 25, 266.35] : c.big && c.big !== 'hook' ? bound(c) : gone(c) ? OTHER : 'top'),
       arrive: [cue('film/printer')],
       population: [
         { id: 'yardmen', kind: 'camp', pastime: true, at: 'yard', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'spearman', 'levy'] },

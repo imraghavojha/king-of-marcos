@@ -8,7 +8,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 /** In the back corner of the kitchen. */
 export const WALKIN: Vec3 = [2370.6, -28.1, -353.8];
-export const props = [{ id: 'harold/knock', at: [WALKIN[0] + 0.6, WALKIN[1] + 1.2, WALKIN[2] - 0.6] as Vec3, via: 'use' as const, radius: 2.4, says: 'Knock', work: 0.3, actions: [] as Action[] }];
+export const props = [{ id: 'harold/knock', at: [WALKIN[0] + 0.6, WALKIN[1] + 1.2, WALKIN[2] - 0.6] as Vec3, via: 'use' as const, radius: 2.4, says: 'Knock', actions: [] as Action[] }];
 export const closed: Action[] = [{ setProp: 'harold/knock', active: false }];
 
 const TELLS = [[4.2, lines.haroldTen], [7.4, lines.haroldWhere]] as const;

@@ -3,10 +3,10 @@ import type { Vec3 } from '../../src/shared/types.ts';
 import { layout, shapeOf, FLOORS, HOUSE, type KindName } from '../../src/client/stage/missions/12-rooms.ts';
 import { floorOf, outside } from './rooms-12.ways.ts';
 
-// The furniture of mission 12 is only drawn. This is the list of what a body would bump into, for the author, who alone can make it solid:
+// The furniture of mission 12, for library-furniture.ts:
 // a box for each thing, centre and half sizes in metres of the city, its angle about the upright axis in radians, floor by floor.
-//   node --experimental-strip-types tests/missions/rooms-12.solids.ts      writes rooms-12.solids.json again
-export const SOLIDS = new URL('./rooms-12.solids.json', import.meta.url).pathname;
+//   node --experimental-strip-types tests/missions/rooms-12.solids.ts      writes library-furniture.json again
+export const SOLIDS = new URL('../../src/shared/library-furniture.json', import.meta.url).pathname;
 /** No box for what one steps over, pushes aside or would only touch with a sleeve. */
 const SOFT = new Set<KindName>(['guide', 'broom', 'ladder', 'coats', 'pans', 'rolls', 'stool', 'flourSack', 'sacks', 'pile', 'pileB', 'shelfDown', 'bench', 'copy']);
 export interface Solid { kind: KindName; center: Vec3; half: Vec3; yaw: number }
