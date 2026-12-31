@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { ClimbPlane } from '../characters/players/climb-plane.ts';
 import { rotate } from '../characters/players/maths.ts';
 import { SHIN } from '../../physics/space.ts';
-import { canUseWeaponInSeat, seatEye, wayRound } from '../../shared/boards.ts';
+import { canUseWeaponInSeat, seatEye } from '../../shared/boards.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import { depthAt, LENS_GAP, lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
@@ -64,8 +64,6 @@ const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia
 /** Half width, height and half length of the engines, in the order of their kind. */
 const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2.2, 11, 2.65], [1.1, 2.1, 0.3]];
 const DEATH = ANIMS.indexOf('death');
-/** Radians off the way the bus looks from which one sees him go in at its door: from behind him, and a little from the rear. */
-const DOORWAY = 1.05;
 /** Seconds after the touch that the lens which has gone aside stays there if he keeps his feet. */
 const STAYS = 0.6;
 /** Before the touch: seconds from now at which it is asked where it stands. Not where it is now, the lens is not there sooner; and long enough that its whole way past him counts, or the lens goes to one side and back again. */
@@ -392,7 +390,7 @@ export class ChaseCamera {
   }
   /** Radians a second at which the view goes round with him to the door of a vehicle, and behind it once he sits. */
   private swings = 0; /** Seconds it still takes to get behind the vehicle he has just sat down in. */ private homes = 0;
-  /** He walks to the door by himself, so the view goes with him: round the front of a bus he had left the picture. The mouse is always right. */
+  /** He walks to the door by himself, and meanwhile the view goes to where he will look once he drives. The mouse is always right. */
   private escort(dt: number, player: PlayerState, ride: VehicleState | null) {
     let want: number | null = null;
     // He has looked somewhere himself: then the view stays there.
@@ -400,11 +398,8 @@ export class ChaseCamera {
     const b = player.boards, v = b ? this.others?.vehicles.find((v) => v.id === b.car) : ride;
     if (v && !this.taped && !calm.matches && !player.aiming && this.idle > 0.45) {
       const heading = 2 * Math.atan2(v.rotation[1], v.rotation[3]);
-      if (b) {
-        const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore, b.tight);
-        if (v.kind === 'bus' && to.far < 1.6) want = heading + b.side * DOORWAY;
-        else if (to.far > 1.2) want = Math.atan2(x - to.x, z - to.z);
-      } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : v.kind === 'horse' ? null : heading;
+      // The shortest way to the view he drives with, from the first step on, whichever way he walks round to the door: he turns, the picture does not turn after him. A horse goes where he looks.
+      if (b || this.waits > 0) want = v.kind === 'horse' ? null : heading;
       else if (this.homes > 0 && Math.abs(v.driveSpeed ?? 0) < 1) want = heading;
     }
     // Twelve metres behind him the same turn carries the lens four times as far.
