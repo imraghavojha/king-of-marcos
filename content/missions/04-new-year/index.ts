@@ -168,7 +168,7 @@ const acts: Act[] = [
   },
   {
     id: 'The bowl', resumeAt: bowl(25, 43),
-    goal: 'Face the levy',
+    goal: 'Last until midnight',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
     // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
     beacon: fight,
@@ -263,7 +263,7 @@ export default {
     { spawn: { unit: 'levy', at: bowl(61.6, -2.6), group: 'escort', yaw: south, pose: 'sit', fixed: true } },
     ...[...PRISONERS, ...OTHERS].map(([person, x, z]): Action => ({ person, kind: 'prisoner', at: bowl(x, z, 0.26) })),
     // Three frightened men and nobody has told them why either.
-    { spawn: { unit: 'levy', at: bowl(27.2, 39.6), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard' } },
+    { spawn: { unit: 'levy', at: bowl(27.2, 39.6), group: 'r1', count: 3, yaw: east, contingent: 'pilgrims', pose: 'guard', wakes: 'hurt' } },
     { vehicle: 'pickup', at: 'truck', tag: 'truck', yaw },
     { vehicle: 'golfCart', at: 'cart', tag: 'cart', yaw: west },
     ...SHOULDERS.map((id): Action => ({ setProp: id, active: false })),
