@@ -72,3 +72,15 @@ test('a wall that slides at a walk pushes soldiers before it and hurts nobody', 
   const [m] = under([[0, 0, -4]], 'gate');
   assert.ok(m.alive && m.inside < 5 && m.leap < 0.5, JSON.stringify(m));
 });
+test('a soldier closed in by something solid is not beamed out of it before the eyes of a player', () => {
+  for (const half of [3, 5]) {
+    const g = new Game(config(3, 1), { mission: arena({ start: [0, 0, 0], course: { pieces: [{ id: 'slab', at: [0, 0, -20], whole: true, keys: [], blocks: [{ at: [0, 1.2, 0], half: [half, 1.2, half] }] }] } } as never) }), a = g.s.army, b = a.view;
+    let seq = 0, leap = 0; const tick = () => { g.input(0, keys({ seq: ++seq })); g.tick(); };
+    g.runtime.act({ spawn: { unit: 'levy', count: 1, at: [12, 0, -20], fixed: true } });
+    for (let t = 0; t < 3; t++) tick();
+    b.x[0] = 0; b.y[0] = 0; b.z[0] = -20; g.runtime.act({ alert: true });
+    for (let t = 0, x = 0, z = -20; t < 90; t++) { tick(); leap = Math.max(leap, Math.hypot(b.x[0] - x, b.z[0] - z)); x = b.x[0]; z = b.z[0]; }
+    assert.ok(leap < 0.5, `${half} m: he went ${leap.toFixed(2)} m in one tick`);
+    assert.equal(a.hp[0], 0);
+  }
+});
