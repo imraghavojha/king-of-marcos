@@ -46,6 +46,9 @@ const AROUND = 7;
 /** Ticks before he turns his shoulders, and how broad he is then. */
 const TURNS = 20, SLIM = 0.72;
 
+/** Metres that a horse is set aside at once. */
+const SHIES = 0.15;
+
 function shapes(kind: number, b: Build, slim = 1) {
   if (slim !== 1) b = { ...b, r: b.r * slim };
   const out: [InstanceType<typeof RAPIER.ColliderDesc>, number][] = [];
@@ -189,6 +192,7 @@ export class Bodies {
       if (low && !b.out) b.tight++;
       else { b.x = t.x; b.z = t.z; if (!low) b.tight = 0; }
       b.y = b.Y;
+      if (b.kind === Kind.horse && !b.led && !b.loose) this.flanks(b);
       if (!b.led && !b.loose && !b.falls) this.brim(b);
       const off = Math.hypot(b.X - b.x, b.Z - b.z);
       if (off > 0.02 && !b.led) { this.tally.stopped++; b.late++; b.free = 0; } else { b.late = b.side = 0; if (b.tries && ++b.free > 30) b.tries = 0; }
@@ -224,6 +228,31 @@ export class Bodies {
     } else if (c.shape instanceof RAPIER.ConvexPolyhedron) for (let i = 0; i < c.shape.vertices.length; i += 3) { const k = along(c.shape.vertices[i] + o.x, c.shape.vertices[i + 2] + o.z); low = Math.min(low, k); high = Math.max(high, k); }
     else low = high = along(o.x, o.z);
     return Math.abs(high + low) < 0.02 ? (b.key & 1 ? 1 : -1) : high < -low ? 1 : -1;
+  }
+  /**
+   * Which way a horse stands it is told, up to ten degrees in a tick, and its nose is a metre and a half before the saddle: it swung a hand's breadth into the horse beside it, the
+   * player's too, and the engine takes its time to part what is already in each other. So it is set beside it at once, the shortest way over the ground, and never into a wall.
+   */
+  private flanks(b: Body) {
+    const { space } = this, t = b.body.translation(), turn = b.body.rotation();
+    for (let n = 0; n < 3; n++) {
+      let deep = 0.01, nx = 0, nz = 0;
+      for (const c of b.colliders) {
+        const o = c.translation(), p = { x: o.x + b.x - t.x, y: o.y, z: o.z + b.z - t.z }, q = c.rotation(), shape = c.shape;
+        space.engine.intersectionsWithShape(p, q, shape, (other) => {
+          const hit = other.contactShape(shape, p, q, 0), l = hit ? Math.hypot(hit.normal1.x, hit.normal1.z) : 0;
+          if (!hit || l < 0.3) return true;
+          // Two that nobody holds make room for each other.
+          const far = (-hit.distance / l) * (space.ownerOf(other)?.kind === Kind.horse ? 0.55 : 1);
+          if (far > deep) { deep = far; nx = hit.normal1.x / l; nz = hit.normal1.z / l; }
+          return true;
+        }, undefined, groups(0xffff, Kind.horse | Kind.driven), undefined, b.body);
+      }
+      if (!nx && !nz) return;
+      const x = b.x + nx * Math.min(deep, SHIES), z = b.z + nz * Math.min(deep, SHIES);
+      if (space.sweep([b.x, b.Y, b.z], [x, b.Y, z], 0.33, b.build.h, WALLS)) return;
+      b.x = x; b.z = z;
+    }
   }
   /** Nobody is pushed over an edge by the others. Over it goes who wants to, or whom a blow sends there. */
   private brim(b: Body) {

@@ -45,9 +45,12 @@ export class Predictor {
   lastError = 0;
   private from: Vec3 = [0, 0, 0];
   private offset: Vec3 = [0, 0, 0];
+  private shoved = false;
   private pending: InputFrame[] = [];
   private world: MovementWorld;
-  constructor(world: MovementWorld) { this.world = world; }
+  /** Is told before each step who takes it and how many ticks after the last answer, so that whatever walks beside him has gone on as well. */
+  private before?: (ticks: number, who: PlayerState) => void;
+  constructor(world: MovementWorld, before?: (ticks: number, who: PlayerState) => void) { this.world = world; this.before = before; }
 
   step(frame: InputFrame) {
     // Kept even before the first answer, which has to be brought up to date with them.
@@ -55,11 +58,11 @@ export class Predictor {
     if (this.pending.length > 60) this.pending.shift();
     if (!this.current) return;
     this.from = [...this.current.position];
-    if (this.current.health > 0 || this.current.stance === 'downed') this.current = predict(this.current, frame, this.world);
+    if (this.current.health > 0 || this.current.stance === 'downed') { this.before?.(this.pending.length - 1, this.current); this.current = predict(this.current, frame, this.world); }
   }
 
   /** Everything begins anew: a checkpoint, the next mission. What he pressed before belongs to a time that never was. */
-  forget() { this.pending.length = 0; this.current = null; this.offset = [0, 0, 0]; }
+  forget() { this.pending.length = 0; this.current = null; this.offset = [0, 0, 0]; this.shoved = false; }
 
   /** For somebody whom another one moves. He only looks where he likes. */
   look(frame: InputFrame) {
@@ -83,7 +86,7 @@ export class Predictor {
         // They come unevenly, one or two at a time. That is no reason to shake the ground.
         if (old?.clock !== undefined && Math.abs(old.clock - next.clock) <= 2) next.clock = old.clock;
       }
-    } else for (const frame of this.pending) next = predict(next, frame, this.world);
+    } else this.pending.forEach((frame, n) => { this.before?.(n, next); next = predict(next, frame, this.world); });
     this.current = next;
     if (!old) { this.from = [...next.position]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3;
@@ -92,6 +95,9 @@ export class Predictor {
     // Slide small corrections in; a respawn or a vehicle seat jumps.
     // Knocked off his feet he flies, and his own machine hears of it late. The way there is part of the blow, so he is not simply put there.
     // An old place that is not a number is no place to slide from, and would never leave the picture again.
+    // A car began to push him while its packets were held up, and all of it comes at once, with the steps he has still on their way (0.54 m at 150 ms).
+    // Nobody could know it earlier. But the car is drawn where it was, so he must not shoot off ahead of it: he goes there about as fast as it pushes.
+    if (next.swept && !next.floored && this.lastError > 0.15) this.shoved = true;
     const jump = !(this.lastError <= (next.floored ? 4.5 : 2.5)) || next.vehicle !== old.vehicle;
     for (let i = 0; i < 3; i++) {
       this.from[i] -= gap[i];
@@ -103,7 +109,8 @@ export class Predictor {
   /** `alpha` is 0..1 between the last two steps. */
   show(dt: number, alpha: number) {
     if (!this.current) return this.shown;
-    const keep = Math.exp(-dt * 12);
+    if (this.shoved && Math.hypot(...this.offset) < 0.05) this.shoved = false;
+    const keep = Math.exp(-dt * (this.shoved ? 4 : 12));
     for (let i = 0; i < 3; i++) {
       this.offset[i] *= keep;
       this.shown[i] = this.from[i] + (this.current.position[i] - this.from[i]) * alpha + this.offset[i];
@@ -123,15 +130,17 @@ export class DrivePredictor {
   private pending: InputFrame[] = [];
   private world: MovementWorld;
   private impact?: Impact<DrivingState>;
+  /** Is told before each step on a horse how many ticks after the last answer that is: the riders it may run into have gone on as well. */
+  private before?: (ticks: number) => void;
   /** `impact`: what gives way when he drives into it. */
-  constructor(world: MovementWorld, impact?: Impact<DrivingState>) { this.world = world; this.impact = impact; }
+  constructor(world: MovementWorld, impact?: Impact<DrivingState>, before?: (ticks: number) => void) { this.world = world; this.impact = impact; this.before = before; }
 
   forget() { this.pending.length = 0; this.current = this.from = this.shown = null; }
 
   step(frame: InputFrame) {
     this.pending.push(frame);
     if (this.pending.length > 60) this.pending.shift();
-    if (this.current) { this.from = this.current; this.current = stepVehicle(this.current, frame, this.world, this.impact); }
+    if (this.current) { this.from = this.current; if (this.current.kind === 'horse') this.before?.(this.pending.length - 1); this.current = stepVehicle(this.current, frame, this.world, this.impact); }
   }
 
   /** `state` is null when the player is not at the wheel. */
@@ -140,7 +149,7 @@ export class DrivePredictor {
     if (!state) { this.current = this.from = this.shown = null; return; }
     const old = this.current;
     let next: VehicleState = state;
-    for (const frame of this.pending) next = stepVehicle(next, frame, this.world, this.impact);
+    this.pending.forEach((frame, n) => { if (next.kind === 'horse') this.before?.(n); next = stepVehicle(next, frame, this.world, this.impact); });
     this.current = next;
     if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
     const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = !((this.lastError = Math.hypot(...gap)) <= 6);

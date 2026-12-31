@@ -50,7 +50,7 @@ for (const tyres of [false, true]) test(`${tyres ? 'on tyres' : 'as they are'}: 
     const e = two(a, b, at);
     for (const p of [e.p, e.q]) { p.vehicle = null; p.stance = 'stand'; p.position = [50, 0, 50]; } e.v.occupants = []; e.o.occupants = [];
     e.go(30); assert.ok(deep(e.v, e.o) < 0.25, `empty ${a} and ${b}: ${deep(e.v, e.o).toFixed(2)}`);
-    const [x, z] = [e.v.position[0], e.v.position[2]]; e.go(30); assert.ok(Math.hypot(e.v.position[0] - x, e.v.position[2] - z) < 0.03, `and then they stand: ${a} and ${b}, ${Math.hypot(e.v.position[0] - x, e.v.position[2] - z).toFixed(3)} m`);
+    const [x, z] = [e.v.position[0], e.v.position[2]]; e.go(30); assert.ok(Math.hypot(e.v.position[0] - x, e.v.position[2] - z) < 0.02, `and then they stand: ${a} and ${b}, ${Math.hypot(e.v.position[0] - x, e.v.position[2] - z).toFixed(3)} m`);
   }
 });
 for (const tyres of [false, true]) test(`${tyres ? 'on tyres' : 'as they are'}: nobody is pushed into a wall by it: then the other one goes`, () => {

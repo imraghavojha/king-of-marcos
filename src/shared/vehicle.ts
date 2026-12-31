@@ -48,6 +48,11 @@ export const outline: Record<VehicleId, { wide: number; front: number; back: num
   glassBoat: { wide: 1.5, front: 4.7, back: 4.7, low: -0.4, top: 1.2 },
   horse: { wide: 0.35, front: 1.58, back: 1.2, low: 0.55, top: 1.65 },
 };
+/** A dirt bike that is broken lies on its side: as the picture has it, about its middle. */
+const LYING = { wide: 0.56, front: 1.05, back: 1.05, low: 0.1, top: 0.5 };
+export const lies = (v: Pick<VehicleState, 'kind' | 'health' | 'held'>) => v.kind === 'dirtBike' && !(v.health > 0) && v.held === undefined;
+/** What one sees of this one, as it is now. */
+export const shapeOf = (v: Pick<VehicleState, 'kind' | 'health' | 'held'>) => (lies(v) ? LYING : outline[v.kind]);
 /** Metres from its middle to the end that goes ahead: forwards, or backwards below 0. */
 export const reach = (kind: VehicleId, way: number) => (way < 0 ? outline[kind].back : outline[kind].front);
 /** Its body in one step of 1/30 s: where it is and how it lies, metres and radians per second in the world, the turn to the left. */
@@ -78,13 +83,13 @@ export function hull(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, [x
 }
 
 export function withinVehicle(
-  v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>,
+  v: Pick<VehicleState, 'kind' | 'position' | 'rotation'> & Partial<Pick<VehicleState, 'health' | 'held'>>,
   x: number,
   z: number,
   r: number,
 ) {
   if (v.kind === 'glassBoat') return false;
-  const { wide, front, back } = outline[v.kind],
+  const { wide, front, back } = v.health === undefined ? outline[v.kind] : shapeOf(v as VehicleState),
     dx = x - v.position[0],
     dz = z - v.position[2];
   if (dx * dx + dz * dz > (Math.max(front, back) + wide + r) ** 2) return false;

@@ -28,17 +28,9 @@ async function road(ping: 80 | 150, seed: number, gas: (speed: number) => number
   await e.run(2.5);
   for (const f of e.friends) { f.pulls.length = 0; f.steps = 0; f.heard.clear(); if (f.n) f.hand = (t) => others(f.n, t); }
   driver.hand = () => ({ moveY: gas(Math.hypot(v.velocity[0], v.velocity[2])) });
-  if (process.env.TRACE_PUSH) {
-    const f = e.friends[1], pred = f.mirror.predictor, answer = pred.answer.bind(pred);
-    const at = (p: typeof pred.current) => p && [p.position[0], p.position[2], p.swept ?? null, p.ackSeq];
-    e.after = truth => console.log(JSON.stringify({ tick: truth.tick, ms: e.time.now, side: 'room', person: at(s.players[1]), car: [v.position[2], v.velocity[2]], carPushTick: s.counters['car/push/1'], herds: s.herds.length }));
-    pred.answer = (p, led) => {
-      const before = at(pred.current);
-      answer(p, led);
-      console.log(JSON.stringify({ tick: f.net.newest?.tick, ms: e.time.now, side: 'client', wire: at(p), before, replay: at(pred.current), pending: pred['pending'].length, metres: pred.lastError }));
-    };
-  }
-  const seen = { inside: [0, 0, 0, 0], down: [0, 0, 0, 0], fastest: 0, least: 100 };
+  const seen = { inside: [0, 0, 0, 0], down: [0, 0, 0, 0], drawn: [0, 0, 0, 0], fastest: 0, least: 100 };
+  // How fast he slides over his own screen, in m/s.
+  for (const f of e.friends) { let was: Vec3 | null = null, at = 0; f.drawn = (now) => { const t = e.time.now; if (was && t > at) seen.drawn[f.n] = Math.max(seen.drawn[f.n], Math.hypot(now[0] - was[0], now[2] - was[2]) / ((t - at) / 1000)); was = [...now] as Vec3; at = t; }; }
   for (let t = 0; t < seconds * 30; t++) {
     await e.run(1 / 30);
     seen.fastest = Math.max(seen.fastest, Math.hypot(v.velocity[0], v.velocity[2]));
@@ -49,6 +41,7 @@ async function road(ping: 80 | 150, seed: number, gas: (speed: number) => number
       seen.least = Math.min(seen.least, p.health);
     }
   }
+  for (const f of e.friends) f.drawn = null;
   return { e, seen, v };
 }
 const list = (e: Evening) => e.friends.flatMap((f) => f.pulls.map((p) => ({ ...p, line: `${f.n} ${p.metres.toFixed(2)} m ${p.why} ${p.first?.slice(0, 200)}` })));
@@ -92,6 +85,8 @@ for (const ping of ([80, 150] as const).filter((n) => !only || +only === n)) {
     try { await agree(e); } finally { e.time.restore(); }
     assert.equal(seen.least, 100);
     assert.deepEqual(seen.down, [0, 0, 0, 0]);
+    // The car is drawn a little behind. Whoever shoots off ahead of it at 6 m/s has been thrown, not pushed.
+    assert.ok(seen.drawn.every((v) => v < 4), `${seen.drawn} m/s on their own screens, the car ${seen.fastest}`);
     assert.ok(seen.inside[1] < 8, `${seen.inside}`);
     // A lost packet holds up all that follow, and then he learns the end of a push in one go. That is once, not a jitter.
     for (let n = 1; n < 4; n++) {

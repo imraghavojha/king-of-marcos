@@ -7,7 +7,7 @@ import { inside } from '../../sim/region.ts';
 import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
-import type { PlayerState, Snapshot } from '../../shared/types.ts';
+import type { PlayerState, Snapshot, Vec3 } from '../../shared/types.ts';
 import { prompts } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { saysNothing } from '../../shared/goals.ts';
@@ -43,7 +43,7 @@ export function create(): ClientModule {
   // Each local player may lose sight of them independently of the crew.
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
-  let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1;
+  let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0;
   let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, said: DOMRect | null = null, page = 0;
 
   /** Screen position in pixels, or null behind the camera. */
@@ -179,6 +179,11 @@ export function create(): ClientModule {
       // Not the place behind the wall but the next door, corner or stair on the way there, with the metres he still has to go (src/sim/way.ts).
       const step = objective?.target && me.vehicle === null ? snapshot.players.find((p) => p.id === me.id) : undefined, target = step?.way ?? objective?.target;
       const away = !target ? 0 : step?.way ? step.far ?? 0 : Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]);
+      // The way to a new place is known a moment later. Until then nothing is shown: the mark would stand behind a wall and jump.
+      const to = objective?.target ?? null;
+      if (!to || !placedAt || Math.hypot(to[0] - placedAt[0], to[1] - placedAt[1], to[2] - placedAt[2]) > 6) placedSince = now;
+      placedAt = to;
+      const unknown = !!step && step.far === undefined && now - placedSince < 1000;
       const guided = ctx.level?.mission.id === '01-quiet-hours', asks = asking || pad.asks || now < asked + 4000;
       let lost = false;
       if (guided) {
@@ -203,7 +208,7 @@ export function create(): ClientModule {
       if (target && Math.round(away) !== shownAway) metres.textContent = `${shownAway = Math.round(away)} m`;
       // The mark stays three seconds longer than the words: by then he has turned round to it.
       // On the ground he goes nowhere: only if he asks.
-      const spot = target && (step?.way || away > 5) && (asks || (me.health > 0 && (guided ? lost : now < goalUntil + 3000))) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
+      const spot = target && !unknown && (step?.way || away > 5) && (asks || (me.health > 0 && (guided ? lost : now < goalUntil + 3000))) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
       place(mark, clear(spot, 28, 42, now));
       // At the edge of the picture it is an arrow that points out of it, and not the mark that stands on the place itself.
       mark.classList.toggle('aside', spot?.[2] !== undefined);

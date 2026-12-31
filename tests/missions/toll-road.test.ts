@@ -481,10 +481,12 @@ test('after it is over, whoever hangs on the broken edge and does not get up is 
 });
 // Until 31 December the mission pushed a stuck car sideways through the world, five centimetres a tick, and two tests held it to that: one that it
 // did so for somebody who keeps driving at the wreck, one that it did not push a wing into a trunk. Cars roll on tyres now and nothing pushes them.
-// So this asks what the player needs: he drives against any wreck, from any side, does what everybody does, back with the wheel turned and on again,
-// and is away from it. (Measured: 5 to 13 s, with a wheel that only knows left, right and a clock.)
-test('whoever has driven against a dead car gets away from it by reversing and steering', () => {
-  for (const [w, turn] of [[1, 1.57], [2, 0], [4, 1.57], [5, 4.71], [6, 3.14], [7, 0], [7, 3.14]] as const) {
+// So this asks what the player needs: he drives against any of the eight wrecks, from each of four sides, does what everybody does, back with the wheel
+// turned and on again, and is away from it. With a wheel that only knows left, right and a clock. Each case is a test, so one that fails stays visible.
+// Red on 31 December: wreck 2, 3.14, with 11.96 m. The truck is off the wreck after 4 s and 16.5 m from it after 13.5 s, then the blind wheel leads it in a circle
+// back to where it began, from where this measures. Left red until somebody else has decided about the ruler.
+for (const w of wreckAt.keys()) for (const turn of [0, 1.57, 3.14, 4.71])
+  test(`whoever has driven against a dead car gets away from it by reversing and steering: wreck ${w}, ${turn}`, () => {
     const g = start(1), v = g.runtime.vehicle('truck')!, [x, up, z] = wreckAt[w], to = deck(0, 40), yaw = Math.atan2(x - to[0], z - to[2]) + turn, X = x + Math.sin(yaw) * 5, Z = z + Math.cos(yaw) * 5;
     g.runtime.act({ director: false });
     if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
@@ -500,9 +502,8 @@ test('whoever has driven against a dead car gets away from it by reversing and s
       g.tick();
       far = Math.max(far, Math.hypot(v.position[0] - at[0], v.position[2] - at[2]));
     }
-    assert.ok(far >= 12, `wreck ${w}, ${turn}: it got ${far.toFixed(1)} m away in 20 s`);
-  }
-});
+    assert.ok(far >= 12, `wreck ${w}, ${turn}: it got ${far.toFixed(2)} m away in 20 s`);
+  });
 test('from the bridge the marker leads a truck down to the others, and not into the rail', () => {
   for (const id of ['strip', 'gate']) {
     // Past the wall the first act is over, and whoever is still up there when the people are out is in the third.

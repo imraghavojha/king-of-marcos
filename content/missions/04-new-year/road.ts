@@ -27,6 +27,8 @@ type P = readonly [x: number, z: number];
 // ---- The place, in the metres of the stadium (places.ts)
 /** The east door, the foot of the timber ramp up to the road, the edge of the road at its head, and where one sees the town. */
 export const DOOR: P = [86, 14], FOOT: P = [206, -85.2], KERB: P = [206, -99], TOWN: P = [150, -103];
+/** The first metres of the ramp. */
+const SLOPE: P = [206, -88.8];
 /** Three ways to the same bank. Straight on between the fires, round the cart they load there, or round the outside where it is dark. */
 export const WAYS = {
   fires: [DOOR, [127.5, -20.5], [130.5, -25], [138, -28], [146, -34], [174, -65], [190, -76], FOOT, KERB, TOWN],
@@ -37,16 +39,16 @@ export const WAYS = {
 const UNDER: P = [146, -119], MOUTH: P = [143, -90];
 
 interface Fire { at: P; who: Contingent; men: readonly (readonly [UnitId, dx: number, dz: number, does: Gesture])[]; /** A lantern instead of a fire. */ lantern?: true }
-/** Who sits where. All of it goes on whether anybody comes past or not. */
+/** Who sits where, clear of the parked cars. All of it goes on whether anybody comes past or not. */
 export const FIRES: readonly Fire[] = [
-  { at: [107.5, 8], who: 'pilgrims', men: [['levy', -2.2, 0.8, 'sleep'], ['levy', 0.4, 2.5, 'nap'], ['spearman', 1.6, -1.6, 'cook'], ['levy', -1.2, -2, 'stare']] },
+  { at: [107.5, 8], who: 'pilgrims', men: [['levy', -2.2, 0.8, 'sleep'], ['levy', 0.4, 2.5, 'nap'], ['spearman', 0.6, -2.1, 'cook'], ['levy', -1.2, -2, 'stare']] },
   { at: [110, -17], who: 'household', men: [['manAtArms', -1.8, 0.4, 'dice'], ['spearman', 0.3, -1.9, 'dice'], ['manAtArms', 1.9, 1.1, 'drink']] },
   // They load a cart. It is too heavy for three.
   { at: [136.5, -19.5], who: 'redBoar', men: [['manAtArms', -2.4, -2.2, 'load'], ['levy', -3.6, 0.2, 'haul'], ['spearman', 1.8, 1.6, 'drink'], ['levy', 0.2, 2.4, 'nap']] },
   // Somebody is buried here, between two parking bays.
   { at: [141, -45.5], who: 'lantern', lantern: true, men: [['spearman', -1.9, 0.2, 'kneel'], ['levy', 1.9, 0.5, 'pray'], ['levy', 0.3, -2.4, 'pray'], ['sergeant', -0.4, 2.6, 'stare']] },
   { at: [164.5, -40], who: 'orsola', men: [['levy', -1.9, 0.6, 'mend'], ['spearman', 0.6, 1.9, 'write'], ['levy', 1.9, -0.8, 'chat'], ['spearman', 0.9, -2, 'chat']] },
-  { at: [168, -67], who: 'household', men: [['levy', -1.6, 1.4, 'hurt'], ['levy', -0.5, 2, 'tend'], ['manAtArms', 1.8, -0.6, 'stare']] },
+  { at: [168, -67], who: 'household', men: [['levy', -1.6, 1.4, 'hurt'], ['levy', -0.5, 2, 'tend'], ['manAtArms', -0.6, -2.1, 'stare']] },
   { at: [195.5, -65.5], who: 'guild', men: [['engineer', -1.8, -0.8, 'cook'], ['levy', 0.6, 2.1, 'sleep'], ['engineer', 1.8, 0.4, 'mend'], ['levy', -0.7, -2.2, 'drink']] },
 ];
 /** They look for each other: from fire to fire, and into every face on the way. Round the parked cars, not through their corners. */
@@ -64,7 +66,8 @@ export const roadAreas = {
 function ground([x, z]: P): readonly [number, number] { const p = bowl(x, z); return [p[0], p[2]]; }
 export const roadProps: Prop[] = [
   // The other end of what they are lifting.
-  { id: 'road/lift', at: bowl(132.4, -20.4, -0.2), via: 'use', radius: 2.4, work: 0.8, actions: [] },
+  // On the side of the cart where the way comes past, at its edge. In the middle of it the cart itself was between the hand and the mark.
+  { id: 'road/lift', at: bowl(130.95, -20.6, -0.2), via: 'use', radius: 2.4, work: 0.8, actions: [] },
   // The fire on the roadside. A runner can finish now or wait for the rest of the group.
   { id: 'road/home', at: bowl(...TOWN, 8), via: 'use', radius: 6, work: 0.6, says: 'Leave without stragglers', actions: [] },
   // Not a thing: who is lame, who sleeps, and who has him on his back. -1 is nobody.
@@ -862,6 +865,8 @@ export function roadGoal(c: C): Vec3 {
   // From the door the straight line goes through a parked car. On foot nobody notices, with the cart one hangs on it.
   if (near && near.vehicle !== null) { const [x, , z] = local(near.position); if (x < 103 && z > 9 && z < 45) return on(c, [98.5, 6]); }
   const next = near ? bank(near.position) : FOOT;
+  // Whoever has parked there has parked on the mark, and nobody gets to it any more. Then it is on the ramp, in front of the bonnet.
+  if (next === FOOT && host(c).s.vehicles.some((v) => flat(v.position, at(FOOT)) < 3.5)) return on(c, SLOPE, -34.5);
   return on(c, next, next === TOWN ? -26 : next === KERB ? -28 : undefined);
 }
 /** Nine seconds in which nothing happens. */

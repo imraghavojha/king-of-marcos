@@ -535,7 +535,7 @@ export async function run(params: URLSearchParams) {
         input.pack = p?.pack;
         input.packing = input.pack?.opened !== undefined;
         ctx.usingPad = input.usingPad;
-        const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
+        const turned = input.poll(dt, view.slows), facing = ctx.film?.facing;
         view.taped = !!facing;
         if (facing) [view.yaw, view.pitch] = facing; else view.turn(...turned);
       }
@@ -589,7 +589,7 @@ export async function run(params: URLSearchParams) {
         }
         const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle);
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null);
-        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
+        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.slows)) });
         local.state = me; local.phase = phase; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.visibleShoulder; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
         // A scene that cannot go on would hold him for good.
         try { ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx); } catch (error) { if (held.note('scene', error) > 10) ctx.film?.stop?.(ctx); }

@@ -320,11 +320,6 @@ export function drag(c: C) {
   else if (counters['gen/held'] !== undefined && up(c).some((p) => flat(p.position, at) < 9)) counters['gen/slow']++;
   const taken = counters['gen/taken'] !== undefined || (counters['gen/slow'] > 450 && mark(c, 'gen/taken'));
   if (c.players.some((p) => p.dragging === 'generator')) counters['gen/held'] = c.tick;
-  // Between two boards there is a gap of two millimetres, and whoever puts his foot right there while he pulls is in it up to the knee.
-  for (const p of c.players) if (p.dragging === 'generator' && p.position[1] < at[1] - 0.25) {
-    const floor = Math.max(...[-0.05, 0.05].map((d) => world.groundHeight(p.position[0], p.position[2] + d, at[1] + 0.2)));
-    if (floor > p.position[1] + 0.25) p.position = [p.position[0], floor, p.position[2] + 0.05];
-  }
   // Down from her room, along the houses and in by the front door. From then on behind it, with both hands.
   const { who } = HOUSES[counters['gen/who']], h = c.person(who);
   if (h && counters['gen/there'] === undefined) {
