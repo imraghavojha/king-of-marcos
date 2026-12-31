@@ -112,8 +112,8 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 | 11 Last Mile | `load`, 1:28, `chase`, 0:55, and with four players from a recording, 0:30 | Loaded the cooler, opened the hood, started the engine; ran at a car, pressed too early, drove, got out; one goes down, a friend lets go once and helps again | Mark on the car, "Get in", "Get out" only after standing; "Down", "Helping", "Getting up", both rings start again after letting go | Name of the mission and goal lay on each other, the fallen one saw no ring, names lay on each other (all three repaired, seen again) | |
 | 12 Quiet Floor | `candles`, `quiet`, 1:55, and `dark`, 1:01 | Yard, wall, stairs with candles, into the hall, went down between four monks, got up, went down again | "Throw" and "Bag" once with a bottle in the hand; mark on the pickup in the dark; "Get up" the first time, back at the checkpoint the second | The desk in the hall says only "Use": the mission has no word for it | Wicks, the microphone, the list upstairs |
 | 13 Bus Loop | `queue`, 1:45, and `tower`, 1:02 (most of it in a corner of the hall) | From the bus into the garage, the stairs, four fights, down four times | Goal and marker, the marker goes up the stairs with him, arcs, red bar, "×" where the barrel is blocked | The second time he goes down the picture shows a wall and not him (camera). In `tower` the marker points at the garage roof straight through the wall of the hall, and the way out is another: whoever follows it stands in a corner and is beaten there | The bus, kettle, bridge |
-| 14 Office Hours | `site`, 1:04 | Ran to the machine shop, in, up the stairs, hurt down to 14 | Goal "Climb to the crane", the marker high up with its arrow, arcs, "×", red bar | – | The crane itself, the forge, everything after |
-| 15 Open Gym | `ready` to `stampede`, 1:40 | Court, hall, down once and up again, took the saddles, opened a door | "Get the saddles", then "Open the court doors" at once, "Get up", the hint about alarm and scoreboard | When he lies behind a pillar the picture shows the pillar (camera) | The horses, the alarm, the end |
+| 14 Office Hours | `site`, 1:04, and `forge`, 1:18 | Ran to the machine shop, in, up the stairs, hurt down to 14 | Goal "Climb to the crane", the marker high up with its arrow, arcs, "×", red bar; "Free the student" and its marker, "Get up" after a fall | In `forge` the marker points at the student 145 m off, straight out over the edge of the building: whoever follows it climbs the rail and falls, twice in one minute | The crane itself, the student, everything after |
+| 15 Open Gym | `ready` to `stampede`, 1:40, and `ride`, 0:34 | Court, hall, down once and up again, took the saddles, opened a door | "Get the saddles", then "Open the court doors" at once, "Get up", the hint about alarm and scoreboard, "Open doors", "Ride" at the horse | When he lies behind a pillar the picture shows the pillar (camera) | The horses, the alarm, the end |
 | 16 First Day | `wall`, 2:10 | Yard, brazier, up to the wall, down three times | Mark on the case, "Take bottle", "Get up" when he can save himself and no key when he cannot, goal, marker, arcs, "×" | – | Ladders, the later acts |
 @@REST@@
 
@@ -125,6 +125,10 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 - **Mission 9.** Red without this work too: `top-down-crate.test.ts:47`, `top-down-way.test.ts:80`.
 - **Mission 16.** "wounded, horse, king" (`tests/missions/first-day.test.ts:193`) fails on the base copy too, before any of this work. Cause not looked for.
 - **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
+
+## The marker shows where, and not the way
+
+Missions 13 (`tower`) and 14 (`forge`): the marker stands at the target, through walls and over the edge of a roof. The owner wants it obvious where to go when it is not. One rule for all missions and not a repair in each: the marker stands at the next door, stair or corner of the way there and moves on when he is past it. Whether the paths of the soldiers can give that way has not been looked at yet.
 
 ## Weak in our own system
 
