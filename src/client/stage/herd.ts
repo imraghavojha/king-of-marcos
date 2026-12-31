@@ -41,7 +41,7 @@ export class Herd {
   /** The four saddled mounts are real vehicles from the start. These are the loose ones that run before them, and they are there as long. */
   private company(f: Frame, ctx: ClientContext, drawn: Set<number>) {
     const go = f.cues.get('ride/go'), t = go === undefined ? -1 : (f.s.tick - 1 + ctx.alpha - go) / 30 - 0.4;
-    if (go === undefined ? f.is('officers', 'ridge', 'last', 'complete') : t > RIDE + 6) return;
+    if (go === undefined ? !f.is('stable', 'ready', 'stampede', 'ride') : t > RIDE + 6) return;
     for (let k = 0; k < LOOSE_ONES.length; k++) {
       const h = runs(k, t);
       if (!h) continue;

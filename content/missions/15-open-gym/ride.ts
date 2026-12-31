@@ -149,8 +149,30 @@ const saddled = (c: C) => {
   // Four seconds of one horse dancing under its rider, and the others go too.
   return on === c.players.length || (c.counters['ride/waits'] = (c.counters['ride/waits'] ?? 0) + 1) > 120;
 };
+/**
+ * Whoever begins after the ride, from the list of acts, begins where it ends: the four are out on the grass and nothing holds them any more. He stood in
+ * the hall before a horse whose hooves were on the rails of its pen, and could not ride a metre.
+ */
+function arrived(c: C) {
+  mark(c, 'ride/over');
+  for (const piece of ['five', ...stands.map((_, k) => 'pen' + k)]) c.act({ piece, do: 'remove' });
+  for (let k = 0; k < HORSES; k++) {
+    const h = horseOf(c, k), { at: [x, y, z], yaw } = rider(k, RIDE);
+    if (!h) continue;
+    // placed: the first tick of an act that nobody has come to by himself.
+    h.position = [x, host(c).world.groundHeight(x, z, y + 1), z];
+    h.yaw = yaw;
+    h.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
+    h.velocity = [0, 0, 0];
+    h.speed = 0;
+    h.throttleLocked = false;
+    delete h.chassis;
+  }
+  if (c.id === 'field') c.players.forEach((_, i) => mount(c, i));
+}
 export function ride(c: C) {
   const g = host(c), { s } = g, t = c.piece('pen0');
+  if (!['stable', 'ready', 'stampede', 'ride'].includes(c.id) && t <= 0 && s.counters['ride/over'] === undefined) arrived(c);
   // The pens keep these four on their marks. Leave them solid, but keep the
   // saddles unavailable until the court clears, including to late arrivals.
   if (c.id === 'stable' || c.id === 'ready' || c.id === 'stampede' || c.id === 'ride') {

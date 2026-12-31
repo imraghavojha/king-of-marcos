@@ -12,7 +12,7 @@ type G = ReturnType<typeof start>;
 const run = (g: G, ticks: number, yaw: number, ahead: number, each: () => void) => {
   for (let i = 0; i < ticks; i++) { g.s.players[0].health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: ahead, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); each(); }
 };
-const here = (g: G) => !!g.world.course!.here(g.world.course!.def.pieces!.findIndex((p) => p.id === 'herd'));
+const here = (g: G, id = 'herd') => !!g.world.course!.here(g.world.course!.def.pieces!.findIndex((p) => p.id === id));
 
 test('on foot into every one of the horses that stand there: it stops him at its chest', () => {
   const g = start('ready'), p = g.s.players[0];
@@ -57,6 +57,17 @@ test('begun after the stampede: the stalls are empty, and before it they are ful
     const g = start(act);
     run(g, 40, 0, 0, () => {});
     assert.equal(here(g), full, act);
+    assert.equal(here(g, 'five'), full || act === 'ride', `the five loose ones, ${act}`);
     assert.equal(g.s.counters['herd/go'] === undefined, full, act);
   }
+});
+test('begun with the field: he sits on his horse on the grass, and it goes where he rides', () => {
+  const g = start('field'), p = g.s.players[0];
+  run(g, 40, 0, 0, () => {});
+  const h = g.s.vehicles[p.vehicle!];
+  assert.equal(h?.tag, 'ride0');
+  assert.ok(Math.abs(h.position[1] - g.world.groundHeight(h.position[0], h.position[2], h.position[1] + 0.5)) < 0.15, 'its hooves are on the grass');
+  const [x, , z] = h.position;
+  run(g, 90, h.yaw, 1, () => {});
+  assert.ok(Math.hypot(h.position[0] - x, h.position[2] - z) > 10, `it went ${Math.hypot(h.position[0] - x, h.position[2] - z).toFixed(1)} m in three seconds`);
 });
