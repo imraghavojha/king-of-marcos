@@ -1,0 +1,55 @@
+// What the picture shows of a fight at arm's length: he himself, and those who strike at him. The real game plays: rules, walls, soldiers. Only the hand on the keys is written down.
+//   node --experimental-strip-types --no-warnings tools/characters/locomotion/scuffle.ts [scene ...] [--trace]
+import { PerspectiveCamera, Vector3 } from 'three/webgpu';
+import { ChaseCamera } from '../../../src/client/core/camera.ts';
+import { hides } from '../../../src/client/core/near.ts';
+import { solidRay } from '../../../src/client/core/aim.ts';
+import { Session } from '../../../src/lab/session.ts';
+import { ANIMS } from '../../../src/shared/constants.ts';
+import { Button as K, type UnitId, type Vec3 } from '../../../src/shared/types.ts';
+import { levelFor } from '../../lab/level.ts';
+
+/** Stick x and y, buttons, seconds, and degrees the hand turns meanwhile, to the right and up. */
+export type Step = readonly [x: number, y: number, keys: number, seconds: number, right?: number, up?: number];
+export interface Scene { mission: string; act?: string; at: Vec3; yaw: number; units: UnitId[]; /** Where they stand, x and z from him. */ from: readonly (readonly [number, number])[]; keys: readonly Step[] }
+const DEATH = ANIMS.indexOf('death'), AIM = K.aim, FIRE = K.fire;
+const three: UnitId[] = ['levy', 'sergeant', 'levy'];
+/** The hand of a blind player at the lockers (Dan, order 20), and what anybody does with his back to a wall. */
+const LOCKERS: readonly Step[] = [[0, 0, 0, 0.6], [0, 0, 0, 0.2, 40], [0, 1, K.sprint, 2.5], [0, 0, 0, 0.3, 180], [0, 0, AIM, 0.5], [0, 0, AIM | FIRE, 0.1], [0, 0, AIM, 0.4], [0, 0, AIM | FIRE, 0.1], [0, 0, AIM, 0.9], [0, 0, 0, 0.8]];
+const CORNERED: readonly Step[] = [[0, 0, 0, 2.5], [0, -1, 0, 1], [0, 0, 0, 1], [1, 0, 0, 0.8], [0, 0, 0, 0.6, 90], [0, 0, 0, 0.8], [-1, 0, 0, 0.8], [0, 0, 0, 0.4, -180], [0, 0, 0, 1.2], [0, 0, AIM, 1], [0, 0, 0, 1]];
+export const SCENES: Record<string, Scene> = {
+  lockers: { mission: '06-home-court', at: [614.23, -36.06, 141.69], yaw: 1.84 + Math.PI, units: three, from: [[-1.8, 1.4], [-2, -0.8], [2.4, 1.6]], keys: LOCKERS },
+  wall: { mission: '06-home-court', at: [619.87, -36.11, 144], yaw: 1.14 + Math.PI, units: three, from: [[-2.4, -1.4], [-2.2, 0.2], [-1, -2.6]], keys: CORNERED },
+  gap: { mission: '05-still-water', act: 'coats', at: [856, -39.96, -525], yaw: 1.5, units: three, from: [[-1.6, 1.4], [1.8, 1.4], [0.2, -2.4]], keys: CORNERED },
+  corridor: { mission: '12-quiet-floor', at: [NaN, 0, 0], yaw: 0, units: three, from: [[0.3, -2.4], [-0.4, -3.4], [0.2, 2.8]], keys: CORNERED },
+  open: { mission: '04-new-year', act: 'The bowl', at: [NaN, 0, 0], yaw: 0, units: [...three, 'levy', 'spearman'] as UnitId[], from: [[2.2, 1.4], [2.6, -0.6], [-1.8, 2.6], [-2.4, -0.4], [0.4, -2.6]], keys: CORNERED },
+};
+
+export interface Report { frames: number; /** Shares of the pictures: his head or chest out of it; his whole upper body hidden by somebody; only his cap at the lower edge; */ lost: number; covered: number; low: number; /** at least one who stands within 2.2 m of him is in the picture, of those with somebody there; */ foe: number; /** a wall within a metre fills more than a third. */ wall: number; /** Metres: how far the lens hangs over his eyes at most, and how near it comes. */ high: number; near: number; /** Largest step of the lens against him in a thirtieth of a second. */ step: number; rows: string[] }
+export async function scuffle(scene: Scene, seed = 1): Promise<Report> {
+  const { mission, act } = scene, game = new Session({ mission, act, seed, players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(mission))());
+  const view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 500), world = game.game.world, start = game.game.s.players[0], at = Number.isNaN(scene.at[0]) ? ([...start.position] as Vec3) : scene.at;
+  view.yaw = Number.isNaN(scene.at[0]) ? start.yaw : scene.yaw; game.do({ do: 'god', on: true }); if (!Number.isNaN(scene.at[0])) game.do({ do: 'teleport', player: 0, to: at });
+  for (const [i, unit] of scene.units.entries()) { const [x, z] = scene.from[i], to: Vec3 = [at[0] + x, 0, at[2] + z]; to[1] = world.groundHeight(to[0], to[2], at[1] + 0.6); game.game.runtime.act({ spawn: { unit, at: to, group: 'scuffle' } }); }
+  const out: Report = { frames: 0, lost: 0, covered: 0, low: 0, foe: 0, wall: 0, high: 0, near: 9, step: 0, rows: [] }; let seq = 0, foes = 0, was: Vec3 | null = null; const q = new Vector3(), d = new Vector3();
+  const spot = (x: number, y: number, z: number) => { q.set(x, y, z); d.copy(q).applyMatrix4(lens.matrixWorldInverse); q.project(lens); return d.z < -0.05 && Math.abs(q.x) < 0.97 && Math.abs(q.y) < 0.97; };
+  for (const [x, y, keys, seconds, right = 0, up = 0] of scene.keys) for (let n = Math.round(seconds * 30), i = 0; i < n; i++) {
+    view.turn((-right * Math.PI) / 180 / n, (up * Math.PI) / 180 / n);
+    const { snapshot: s } = game.step([{ seq: ++seq, moveX: x, moveY: y, buttons: keys, yaw: view.yaw + view.glance, pitch: view.pitch - view.tip, weaponSlot: 0 }]), me = s.players[0], [X, Y, Z] = me.position, army = s.soldiers;
+    view.others = s as never; view.army = army; view.update(1 / 30, me, me.position, world, lens); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); if (seq < 15) continue;
+    const eye = lens.position.toArray() as Vec3, tall = me.stance === 'crouch' ? 0.65 : 1; out.frames++;
+    const head = spot(X, Y + 1.62 * tall, Z), headY = q.y, headX = q.x, chest = spot(X, Y + 1.2 * tall, Z), stands = me.stance === 'stand' || me.stance === 'crouch'; if (!head || (!chest && !me.aiming && !me.swimming)) out.lost++; if (stands && headY < -0.5) out.low++;
+    let who = '', hidden = false, close = 0, seen = 0; for (let k = 0; k < army.count; k++) { if (army.anim[k] === DEATH) continue; const p: Vec3 = [army.x[k], army.y[k], army.z[k]]; if (hides(eye, me.position, p, 1.9)) { hidden = true; who += ` by ${Math.hypot(p[0] - X, p[2] - Z).toFixed(2)} m, ${ANIMS[army.anim[k]]}, unit ${army.unit[k]}, high ${(p[1] - Y).toFixed(2)}`; } if (Math.hypot(p[0] - X, p[2] - Z) < 2.2 && Math.abs(p[1] - Y) < 1.5) { close++; if (spot(p[0], p[1] + 1.35, p[2])) seen++; } }
+    if (hidden) out.covered++; if (close) { foes++; if (seen) out.foe++; }
+    let near = 0; const e = lens.matrixWorld.elements, t = Math.tan((lens.fov * Math.PI) / 360); for (let a = 0; a < 10; a++) for (let b = 0; b < 5; b++) { const u = ((a + 0.5) / 5 - 1) * t * (16 / 9), v = (1 - (b + 0.5) / 2.5) * t, r: Vec3 = [e[0] * u + e[4] * v - e[8], e[1] * u + e[5] * v - e[9], e[2] * u + e[6] * v - e[10]], l = Math.hypot(...r); if (solidRay(world, eye, r.map((c) => c / l) as Vec3, l, true) < l) near++; } if (near > 17) out.wall++;
+    const off: Vec3 = [eye[0] - X, eye[1] - Y, eye[2] - Z]; out.high = Math.max(out.high, off[1] - 1.62 * tall); out.near = Math.min(out.near, Math.hypot(off[0], off[1] - 1.5 * tall, off[2])); if (was) out.step = Math.max(out.step, Math.hypot(off[0] - was[0], off[1] - was[1], off[2] - was[2])); was = off;
+    out.rows.push(`${(seq / 30).toFixed(2)} at ${X.toFixed(2)} ${Y.toFixed(2)} ${Z.toFixed(2)} ${me.stance}${me.aiming ? ' aims' : ''} head ${headX.toFixed(2)} ${headY.toFixed(2)}${head && (chest || me.aiming) ? '' : ' OUT'}${hidden ? ' COVERED' + who : ''} foes ${seen}/${close} wall ${near} back ${Math.hypot(off[0], off[2]).toFixed(2)} over ${(off[1] - 1.62 * tall).toFixed(2)} look ${lens.rotation.x.toFixed(2)} ${JSON.stringify(Object.fromEntries(['crush', 'over', 'lift', 'tight', 'open', 'round', 'raise', 'cramped', 'nod'].map((k) => [k, typeof (view as never)[k] === 'number' ? +((view as never)[k] as number).toFixed(2) : (view as never)[k]])))}`);
+  }
+  world.rest(); const n = out.frames; for (const k of ['lost', 'covered', 'low', 'wall'] as const) out[k] /= n; out.foe = foes ? out.foe / foes : 1; return out;
+}
+if (process.argv[1]?.endsWith('scuffle.ts')) {
+  const names = process.argv.slice(2).filter((a) => !a.startsWith('--')), trace = process.argv.includes('--trace'); for (const name of names.length ? names : Object.keys(SCENES)) {
+    const r = await scuffle(SCENES[name]), pc = (v: number) => `${(v * 100).toFixed(0)} %`; if (trace) for (const [i, row] of r.rows.entries()) if (i % 3 === 0) console.log(row);
+    console.log(`${name}: ${r.frames} pictures · he is out of it ${pc(r.lost)} · somebody covers him ${pc(r.covered)} · only his cap, low down ${pc(r.low)} · an attacker in sight ${pc(r.foe)} · wall right before the lens ${pc(r.wall)} · lens ${r.high.toFixed(2)} m over his eyes, ${r.near.toFixed(2)} m near, step ${r.step.toFixed(2)} m`);
+  }
+}
