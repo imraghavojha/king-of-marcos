@@ -16,6 +16,7 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | Off the horse he and the horse were invisible | Lens between them, 0.48 m from his head | He gets off on the side he is seen from; the lens rises | `tests/core/drive-orbit.test.ts` |
 | The horse went where its head pointed, the view stayed behind | Steered like a car | It goes where the rider looks, the view follows | the same |
 | A ridden horse went through tables and benches | What it climbs was counted from its belly | From the road: 0.64 m for wheels and hooves | `tests/sim/driving/legs.test.ts` |
+| At 83 km/h into the roadside the dirt bike burned and its rider stood beside it unhurt | Nothing asked how hard it had stopped | Who loses 25 km/h in one blow goes over the bars by the one rule for falls (`src/sim/bed.ts`), is hurt and lives | `tests/sim/driving/legs.test.ts`: at 12 and 20 m/s he used to stay on |
 | On the boat the driver was a dark spot in an open hull | The lens stood above the roof, which was cut away for it | The lens rides under the roof | film only |
 
 ## Looked at in films by me
@@ -27,12 +28,12 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | horse | 15 `field` | good | good | good | rode through horses that are only drawn (missions 3/7/11/15 have it); hurdles break like paper |
 | glass boat | 7 `lake` | good | good, new lens | not with the new lens | looking down from the side the roof edge covers him |
 | golf cart | 4 "The bowl" | good | could not be judged: it stands against crates, a tent without a body filled half the picture | good | tents: furniture team |
-| dirt bike | 11 | – | – | – | not looked at |
+| dirt bike | 11 `chase` | good | good; at 23 m/s the lens is 8.8 m away and the bike tiny (camera has it) | thrown off now, not filmed again | its wreck stays upright on its stand. Laid on its side it would be wider than its body in the simulation, and one would walk through it |
 | sedan, suburban | 1, 3, 9 | – | – | – | not looked at |
 
 ## Open
 1. On a line of 150 ms: a correction of up to 0.35 m when the walk to a door begins, one of 0.54 m when a car pushes somebody along slowly. With the owner of playing together.
-2. Whoever rides a dirt bike into a wall at 72 km/h stays on it unharmed (the bike keeps 8 of 110). It works, and it is hard to believe.
+2. A wrecked dirt bike stands. It needs a body that lies, in the simulation first (`outline` in `src/shared/vehicle.ts`), then in the picture.
 3. Replays: the repair of `copy()` is not yet proved with new recordings of 7, 8 and 16.
 4. Never tried: driving with a full car of friends, getting in while shot at, getting in on a slope or beside a wall, every vehicle in every mission where it stands.
 5. No independent review of any of it.
