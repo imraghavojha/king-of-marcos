@@ -323,6 +323,7 @@ export class Animator {
       return;
     }
     if (this.vaults.on) this.vaults.end();
+    this.creases();
     this.mode = s.state.stance === 'air' ? 'air' : 'ground';
     if (m.masked) { this.attach(s,gunMotion,true); return; }
     this.stow = 0;
@@ -719,6 +720,13 @@ export class Animator {
     this.finish(s, cy, sy);
     this.tell(s);
     if (ground && !whole && !this.drop.catching) this.water.legs(rig, pose, s, this.going.down);
+    this.creases();
+  }
+  /** The folds of bent arms and knees, from the pose that is drawn, whoever made it. */
+  private creases() {
+    const { pose } = this;
+    const reach = (A: number, C: number) => Math.hypot(pose.p[A * 3] - pose.p[C * 3], pose.p[A * 3 + 1] - pose.p[C * 3 + 1], pose.p[A * 3 + 2] - pose.p[C * 3 + 2]);
+    this.folds[0] = clamp((0.472 - (reach(B.upperarmL, B.handL) + reach(B.upperarmR, B.handR)) / 2) / 0.12); { const high = clamp((pose.p[B.forearmR * 3 + 1] + pose.p[B.forearmL * 3 + 1]) / 2 - (pose.p[B.upperarmR * 3 + 1] + pose.p[B.upperarmL * 3 + 1]) / 2 + 0.2, 0, 0.13) / 0.13, all = this.folds[0]; this.folds[3] = all * high; this.folds[0] = all * (1 - high); } this.folds[1] = clamp((0.865 - reach(B.thighL, B.footL)) / 0.28); this.folds[2] = clamp((0.865 - reach(B.thighR, B.footR)) / 0.28);
     const w = (a: number, b: number) => { qinvmul(q0, 0, pose.q, a * 4, pose.q, b * 4); return clamp(Math.acos(clamp(Math.abs(q0[3]), 0, 1)) * 2 / 2.2); };
     this.bends[0] = w(B.upperarmL, B.forearmL); this.bends[1] = w(B.upperarmR, B.forearmR); this.bends[2] = w(B.thighL, B.calfL); this.bends[3] = w(B.thighR, B.calfR);
   }
@@ -753,13 +761,11 @@ export class Animator {
     if (c) { c.flees = this.flees; c.look = ease(c.look, f.back * 0.4, 14, dt); }
   }
 
-  /** How the chest is thrown about, for the gun that hangs from it, and the folds of bent arms and knees. What swings on him is in hang.ts. */
+  /** How the chest is thrown about, for the gun that hangs from it. What swings on him is in hang.ts. */
   private dangle(dt: number, s: Shown, cy: number, sy: number) {
     const { pose } = this, c = B.chest * 3, at = this.chestAt, v = this.chestV, a = this.chestA, local = pose.local, inv = 1 / Math.max(dt, 1 / 240);
     const x = s.position[0] + pose.p[c] * cy + pose.p[c + 2] * sy, y = s.position[1] + pose.p[c + 1], z = s.position[2] - pose.p[c] * sy + pose.p[c + 2] * cy, now = [x, y, z];
     const jump = Math.hypot(x - at[0], y - at[1], z - at[2]) > 1; for (let i = 0; i < 3; i++) { const speed = jump ? 0 : (now[i] - at[i]) * inv, old = v[i]; v[i] = ease(v[i], speed, 24, dt); a[i] = jump ? 0 : ease(a[i], (v[i] - old) * inv, 18, dt); at[i] = now[i]; }
-    const reach = (A: number, C: number) => Math.hypot(pose.p[A * 3] - pose.p[C * 3], pose.p[A * 3 + 1] - pose.p[C * 3 + 1], pose.p[A * 3 + 2] - pose.p[C * 3 + 2]);
-    this.folds[0] = clamp((0.472 - (reach(B.upperarmL, B.handL) + reach(B.upperarmR, B.handR)) / 2) / 0.12); { const high = clamp((pose.p[B.forearmR * 3 + 1] + pose.p[B.forearmL * 3 + 1]) / 2 - (pose.p[B.upperarmR * 3 + 1] + pose.p[B.upperarmL * 3 + 1]) / 2 + 0.2, 0, 0.13) / 0.13, all = this.folds[0]; this.folds[3] = all * high; this.folds[0] = all * (1 - high); } this.folds[1] = clamp((0.865 - reach(B.thighL, B.footL)) / 0.28); this.folds[2] = clamp((0.865 - reach(B.thighR, B.footR)) / 0.28);
   }
 
   /** What the face shows, and where the eyes go. */
