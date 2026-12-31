@@ -3,8 +3,9 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import { BOSSES } from '../../../shared/look.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, round, speaker, stew, stoves, tins, tooth, trays, VAN_FRONT, VAN_REAR, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, round, speaker, stew, stoves, tins, tooth, trays, VAN_FRONT, VAN_REAR, wagon, washYaw, way, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { BOWLS, goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
+import { BOY } from '../../../../content/missions/03-dine-in/boy.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -295,6 +296,13 @@ export function bringing(f: Frame) {
   // He who mended the van still has his lamp.
   const boy = f.s.people?.find((p) => p.id === 'boy')?.position;
   if (boy) { f.lamp('boyLamp', f.at(boy, 0.32, 0.75), true, 260); if (f.has('answer/yes') && f.age('answer/yes') < f.age('now/boy')) f.put('boyBread', 'loaf', f.at(boy, -0.25, 1.05), { size: 0.8 }); }
+  // He calls them into the kitchen and then to the bolt. Under way his legs belong to the way.
+  const was = f.age('boy/pulls') >= 0 ? 'boy/pulls' : 'boy/calls', me = f.s.players.find((p) => p.health > 0);
+  if (boy && me && f.is('house') && f.has('boy/calls') && since(f, 'cooler/open', 'cook') < 0) {
+    const post = was === 'boy/pulls' ? BOY.pulls : BOY.calls, bolt = room(-5.53, 6.62);
+const note = f.notes.find((n) => n.key === 'person:boy');
+    if (note && Math.hypot(boy[0] - post[0], boy[2] - post[2]) < 0.8) { note.pose = was === 'boy/pulls' ? 'pull' : 'beckon'; note.yaw = face(boy, was === 'boy/pulls' ? bolt : me.position); }
+  }
 }
 
 /** The brightest thing in town: a violet box on the roof of a small car. */
@@ -390,6 +398,21 @@ function busy(f: Frame) {
   if (!f.has('life/shirts/off')) f.lamp('tubLamp', off(laundry.tub, -0.5, 0.4, -0.29), true, 380);
 }
 
+/** Fires behind the kerb, left and right in turn: the way west is the lit one, and from each of them one sees the next two. Metres off the middle of the way, measured clear on the real ground. */
+const ROAD_FIRES: readonly Vec3[] = way.slice(0, -2).flatMap((a, i): Vec3[] => {
+  const from = i ? way[i - 1] : delivery, far = Math.hypot(a[0] - from[0], a[2] - from[2]), n = Math.max(1, Math.round(far / 22));
+  return Array.from({ length: n }, (_, k): Vec3 => {
+    const p = mix(from, a, (k + 0.6) / n), side = (i + k) % 2 ? 7 : -7;
+    return [p[0] - (side * (a[2] - from[2])) / far, p[1], p[2] + (side * (a[0] - from[0])) / far];
+  });
+});
+function road(f: Frame) {
+  const me = f.is('ride') && f.s.players.find((p) => p.health > 0);
+  if (!me) return;
+  // Only those ahead and the last one behind: the lights are few, and what has been passed says nothing any more.
+  for (const [i, at] of ROAD_FIRES.entries()) if (at[0] < me.position[0] + 14 && at[0] > me.position[0] - 75) fire(f, 'road' + i, at, 1500, 11);
+}
+
 /** Two lamps come round the corner, side by side, as far apart as they are on a car. Then they are further apart. */
 function hers(f: Frame) {
   const t = f.age('home/lights');
@@ -422,6 +445,7 @@ export const dineIn: Score = (f) => {
   // West of the interstate nobody sees the house any more.
   bringing(f);
   light(f);
+  road(f);
   washing(f);
   hers(f);
   busy(f);
@@ -454,8 +478,15 @@ export const dineIn: Score = (f) => {
   }
   f.light('neonBack', room(0, 12.6, 3), 1500, 12, RED);
   for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), (sent ? 220 : 1500) * flicker(f, x), 9, RED);
-  if (since(f, 'cooler/open', 'cook') < 0) f.light('cooler', room(-4.9, 6, 1.9), f.recent('cooler/bang', 0.5) ? 1500 : 420, 5, 0x9ed4ff);
-  f.light('kitchen', room(0.6, 5, 2.3), 760, 8, 0xd3ddff);
+  // Shut, and somebody in it: the lamp over the cold room goes round, slowly, and the rest of the kitchen is dim beside it. With every
+  // blow the cold comes out along the top of the door. Seen from the hall there is one thing in there that asks for somebody.
+  const calls = f.is('house') && since(f, 'cooler/open', 'cook') < 0, turn = Math.max(0, Math.sin(f.t * 4.2)) ** 3;
+  if (since(f, 'cooler/open', 'cook') < 0) f.light('cooler', room(-4.9, 6, 2.1), f.recent('cooler/bang', 0.5) ? 3400 : calls ? 1000 + 2400 * turn : 420, calls ? 13 : 5, 0x9ed4ff);
+  if (calls && f.recent('cooler/bang', 2.2)) {
+    const t = f.age('cooler/bang') / 2.2;
+    for (let i = 0; i < 4; i++) f.put('coldAir' + i, 'steam', room(-5.4 + i * 0.32, 6.4 - t * (0.5 + i * 0.2), 2.05 + t * 0.7), { size: (0.5 + 1.3 * t) * (1 - t * 0.6), yaw: i });
+  }
+  f.light('kitchen', room(0.6, 5, 2.3), calls ? 200 : 760, 8, 0xd3ddff);
   f.light('counter', room(0.4, -1.4, 2.3), 700, 7, WARM);
 
   // ---- The camp: fires on parking spaces, things in rows
@@ -540,8 +571,10 @@ export const dineIn: Score = (f) => {
   const front = room(-5.105, 6.75, 0), out = yaw + Math.PI, hinge = f.at(front, -0.46, 0, -0.005, out), opens = since(f, 'cooler/open', 'cook'), jolt = f.recent('cooler/bang', 0.8) ? Math.sin(f.t * 40) : 0;
   f.put('coolerFront', 'coolerFront', front, { yaw: out });
   f.put('coolerLeaf', 'coolerLeaf', hinge, { yaw: out + (opens >= 0 ? 1.7 * clamp(opens / 0.7) : 0.008 * Math.max(0, jolt)) });
-  if (opens < 0) f.put('cold', 'coolerBolt', f.at(hinge, 0.88, 0.8, -0.12, out), { yaw: out, roll: 0.25 * jolt });
-  if (broken) { f.light('hatch', f.at('hatch', 0, 2.8), 620, 5, 0xa4ddff); f.lamp('roofLamp', room(-3.2, 4.8, 3.62), true, 520); }
+  // Under somebody's hands it comes up at once, and shakes.
+  const pulled = opens < 0 && f.s.players.some((p) => p.use === 'work' && Math.hypot(p.position[0] - front[0], p.position[2] - front[2]) < 3.4);
+  if (opens < 0) f.put('cold', 'coolerBolt', f.at(hinge, 0.88, pulled ? 0.88 + 0.02 * Math.sin(f.t * 23) : 0.8, -0.12, out), { yaw: out, roll: pulled ? 0.5 + 0.12 * Math.sin(f.t * 17) : 0.25 * jolt });
+  if (broken) { f.light('hatch', f.at('hatch', 0, 2.8), calls ? 160 : 620, 5, 0xa4ddff); f.lamp('roofLamp', room(-3.2, 4.8, 3.62), true, 520); }
 
   // ---- Her van: full of people who are not coming out, and dark, until it catches
   const van = f.s.vehicles.find((v) => v.kind === 'suburban'), runs = since(f, 'van/catches', 'runs') >= 0;

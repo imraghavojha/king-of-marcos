@@ -9,7 +9,7 @@ import { areas, coldLine, room, VAN_FRONT, VAN_REAR } from '../../content/missio
 
 const level = await levelFor('03-dine-in');
 
-test('starting at the keys opens the cooler and the cook can run all the way to the van', () => {
+test('starting at the keys opens the cooler, the cook waits behind the house for them, and then runs ahead all the way to the van', () => {
   const g = new Game({ mission: '03-dine-in', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, level());
   g.tick();
   enterAct(g, g.mission.acts!.findIndex((act) => act.id === 'keys'));
@@ -17,7 +17,13 @@ test('starting at the keys opens the cooler and the cook can run all the way to 
   g.tick();
   const cook = g.runtime.person('cook')!;
   assert.ok(g.s.errands.cook);
-  for (let i = 0; i < 40 * 30 && g.s.errands.cook; i++) errandTick(g);
+  const run = (seconds: number, at = room(0, 0)) => { for (let i = 0; i < seconds * 30; i++) { g.s.players[0].position = [...at]; g.s.players[0].health = 100; g.tick(); } };
+  const from = (p: readonly number[]) => Math.hypot(cook.position[0] - p[0], cook.position[2] - p[2]);
+  run(15);
+  assert.ok(from(room(1.3, 11)) < 1.5, 'she has not waited: ' + cook.position.join(' '));
+  g.s.counters['keys/have'] = g.s.time;
+  // Somebody who stays close behind her is never waited for at a corner.
+  for (let k = 0; k < 40 && from(VAN_FRONT) > 1.5; k++) run(1, cook.position);
   const [x, , z] = areas.van.center;
   assert.ok(Math.hypot(cook.position[0] - x, cook.position[2] - z) < areas.van.radius, cook.position.join(' '));
 });

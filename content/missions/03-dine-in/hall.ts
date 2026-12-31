@@ -2,7 +2,8 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, beside, coldLine, HEAD, indoors, VAN_FRONT } from './places.ts';
+import { areas, beside, coldLine, HEAD, indoors, room, round, VAN_FRONT } from './places.ts';
+import { SIDE } from './lane.ts';
 import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
 import { LEAD, letGo, T, upend, YET } from './sign.ts';
@@ -71,13 +72,26 @@ export function lesson(c: C) {
     }
   }
   if (n['door/ask'] === undefined) { if (c.near('porch', 6)) { mark(c, 'door/ask'); c.act(lines.door); c.act(cue('guard/open')); } return; }
-  if (n['door/told'] !== undefined) return;
+  if (n['door/told'] !== undefined) return shows(c);
   gestures(c);
   const t = since(c, 'door/ask'), i = c.players.findIndex((_, k) => (n[`head/${k}/at`] ?? -1) > n['door/ask'] + 25), says = i < 0 ? 0 : n['head/' + i];
   if (!says && t < 7.5) return;
   mark(c, 'door/told');
   c.act(says === 1 ? lines.doorYes : says === 2 ? lines.doorNo : lines.doorNone);
   c.act(cue('door/told'));
+}
+
+/** Round the house: he does not only say it, he goes ahead, and waits at every corner. The other one steps in front of the door. */
+const AHEAD: readonly Vec3[] = [room(4.4, -14.2), room(9.8, -13), round[1], room(2.4, 11.9)];
+function shows(c: C) {
+  if (since(c, 'door/told') < 1.2) return;
+  const [stays, goes] = slotsOf(c, 'door'), { counters: n } = c, v = host(c).s.army.view;
+  if (goes === undefined) return;
+  walk(c, stays, room(0.4, -11.1), 1.4, areas.awning.center);
+  const k = n['shows/leg'] ?? 0, at: Vec3 = [v.x[goes], v.y[goes], v.z[goes]], guest = alive(c).sort((p, q) => flat(p.position, at) - flat(q.position, at))[0];
+  // Not further ahead than somebody can see him in the rain.
+  const waits = !!guest && flat(guest.position, at) > 8;
+  if (walk(c, goes, waits ? at : AHEAD[k], 2.6, guest?.position ?? AHEAD[k]) < 0.5 && !waits && k < AHEAD.length - 1) n['shows/leg'] = k + 1;
 }
 
 /** Whoever has run far enough is gone. Nobody counts them, except one. */
@@ -175,7 +189,21 @@ export function now(c: C) {
 
 // ---- The cook
 export const free = (c: C) => c.counters['cook/out'] !== undefined;
-const HER_PATIENCE = 38;
+const HER_PATIENCE = 12;
+/** Drawn by hand, or shot off. */
+const unbolted = (c: C) => c.used('breakerPin') || c.used('boltShot');
+/** Where she waits for her keys: outside, under the red lamp of the back door. Then the dark way round to her van. */
+const LEADS: readonly Vec3[] = [room(1.3, 11), ...SIDE.slice(1), VAN_FRONT];
+/** She runs ahead and waits at every corner until somebody comes. Whoever has already passed her is not waited for. */
+function leads(c: C) {
+  const { counters: n } = c, h = c.person('cook'), k = n['cook/leg'] ?? 0, last = LEADS.length - 1;
+  if (!h) return;
+  if (mark(c, 'cook/leg/' + k)) c.act({ person: 'cook', to: LEADS[k], pace: 'run' });
+  if (k === last || n['keys/have'] === undefined) return;
+  const ahead = alive(c).some((p) => flat(p.position, areas.van.center) < flat(h.position, areas.van.center) - 2);
+  if (ahead || n['van/go'] !== undefined) n['cook/leg'] = last;
+  else if (flat(h.position, LEADS[k]) < 1.8 && (alive(c).some((p) => flat(p.position, h.position) < 9) || since(c, 'cook/leg/' + k) > 14)) n['cook/leg'] = k + 1;
+}
 const spot = (c: C): Vec3 | null => { const him = c.boss('quartermaster'), v = host(c).s.army.view, i = him ? v.id.indexOf(him.id) : -1; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; };
 /** He is on his feet, or about to be, and not at the far end of the house. */
 const stuck = (c: C) => { if (c.id !== 'house' || beaten(c)) return false; const him = spot(c), h = c.person('cook'); return him ? !!h && flat(him, h.position) < 9.5 : c.counters.risen === undefined; };
@@ -185,21 +213,22 @@ export function cook(c: C) {
   // The walking map learns about the open door on the next tick. Asking on the
   // tick the panels fall gives her a route that ends inside the cooler.
   if (free(c)) {
-    if (since(c, 'cooler/out') > 0 && mark(c, 'cook/runs')) c.act({ person: 'cook', to: VAN_FRONT, pace: 'run' });
+    if (since(c, 'cooler/out') > 0) { mark(c, 'cook/runs'); leads(c); }
     return;
   }
   // Somebody can get her out while the others keep him talking. It is loud, and then supper is over.
-  if (!over(c) && !c.used('breakerPin')) return;
+  if (!over(c) && !unbolted(c)) return;
   const h = c.person('cook');
   if (!h) return;
   if (!over(c)) finish(c, 'slipped');
   const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 60 : 95);
-  if (!c.used('breakerPin') && !alone) return;
+  if (!unbolted(c) && !alone) return;
   if (mark(c, 'cooler/out')) {
     c.act(coldLine);
     c.act({ setProp: 'breakerPin', active: false });
+    c.act({ setProp: 'boltShot', active: false });
     c.act(cue('cooler/open'));
-    c.act(alone && !c.used('breakerPin') ? lines.herself : lines.cook1);
+    c.act(alone && !unbolted(c) ? lines.herself : lines.cook1);
   }
   // The door is open, and between it and the way out stands the man who has had her cook for him since noon. She does not
   // walk past him. When he has sat down, or somebody has drawn him to the other end of the house, or she has had enough.

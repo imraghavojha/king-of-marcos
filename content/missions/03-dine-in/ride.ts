@@ -286,7 +286,7 @@ export function lit(c: C) {
   for (const i of slotsOf(c, 'hounds')) if (a.view.pose[i] === 8) { a.passive[i] = a.calm[i] = 0; pose(g, i, 'join'); }
   c.act({ group: 'curious', pose: 'flee' });
 }
-export const plugProp = { id: 'plug', at: 'streetWest', via: 'use' as const, radius: 2.2, work: 5, phase: 'nobody', actions: [cue('light/plug')] };
+export const plugProp = { id: 'plug', at: 'streetWest', via: 'use' as const, radius: 2.2, work: 1.5, says: 'Plug it in', phase: 'nobody', actions: [cue('light/plug')] };
 
 /** Nobody is left standing in the car park while the others are away. */
 function gather(c: C) {

@@ -106,7 +106,7 @@ export function fooled(c: C) {
   if (seen || post || (n['push/x'] !== undefined && c.work('push') > 0.3) || n['van/go'] !== undefined || t > LASTS) wake(c, seen || !!post);
 }
 /** As long as nobody has noticed: not across the front, where all of them are running to, but through the kitchen. */
-const SIDE: readonly Vec3[] = [areas.back.center, room(-10, 11), room(-28, 2)];
+export const SIDE: readonly Vec3[] = [areas.back.center, room(-10, 11), room(-28, 2)];
 export function unseen(c: C): Vec3 | null {
   const n = c.counters, k = n['lane/leg'] ?? 0;
   if (n['lane/loud'] !== undefined || k >= SIDE.length) return null;

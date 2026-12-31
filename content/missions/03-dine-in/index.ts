@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
+import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock, stoveGap } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
 import { soaped } from './soaped.ts';
 import { lampProp, moths, mothSpawns } from './moths.ts';
@@ -111,6 +111,7 @@ export default {
   setup: [
     { weather: 'rain', hour: 21.4 },
     { weaponsLowered: true, allowRaise: true },
+    { setProp: 'boltShot', active: false },
     { vehicle: 'suburban', at: 'van', yaw: -0.6, tag: 'van' },
     { throttle: 'van', enabled: false },
     { person: 'cook', kind: 'neighbour', at: 'cooler' },
@@ -133,7 +134,7 @@ export default {
     men('manAtArms', 'canvas', 5, 'guard', 'guard'),
     men('manAtArms', 'strip', 4, 'guard', 'guard'),
     { spawn: { unit: 'crossbowman', at: 'vent', group: 'roofmen', count: 2, yaw: campYaw, pose: 'guard', fixed: true } },
-    looted,
+    looted, stoveGap,
     ...[-2.6, 2.6].map((x): Action => ({ spawn: { unit: 'manAtArms', at: room(x, -11.6), group: 'door', yaw: campYaw + Math.PI, pose: 'guard', fixed: true } })),
     ...eaters.map((at, i): Action => ({ spawn: { unit: i % 3 === 1 ? 'spearman' : 'manAtArms', at, yaw: Math.atan2(at[0] - HEAD[0], at[2] - HEAD[2]), group: 'eater' + i, pose: 'eat', fixed: true } })),
     { spawn: { unit: 'spearman', at: mourner, group: 'mourner', yaw: campYaw + Math.PI / 2, pose: 'sit', fixed: true } },
@@ -163,7 +164,9 @@ export default {
     { id: 'sole', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
     // Everybody who has eaten here is in it.
     { id: 'book', via: 'use', at: 'book', radius: 1.7, work: 3.5, actions: [] },
-    { id: 'breakerPin', via: 'use', at: 'ice', radius: 2.4, work: 13, actions: [cue('cooler/unpin')] },
+    { id: 'breakerPin', via: 'use', at: 'ice', radius: 2.4, work: 3.5, says: 'Pull the bolt', actions: [cue('cooler/unpin')] },
+    // The same bolt, for whoever would rather shoot at it.
+    { id: 'boltShot', via: 'shot', at: room(-5.53, 6.62, 0.8), radius: 0.4, actions: [cue('cooler/unpin')] },
     { id: 'cutBand', at: 'stack', via: 'shot', radius: 0.65, actions: [] },
     { id: 'pullChain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
@@ -265,43 +268,47 @@ export default {
         { id: 'wrap', when: (c) => c.big === 'terms' && !ruined(c) && mark(c, 'wrapped'), actions: [cue('meal/wrap')] },
         { id: 'refused2', when: (c) => how(c) === 'refused' && since(c, 'tb/ended') > 2.4, actions: [lines.refused2] },
       ],
-      done: (c) => c.big === 'over' || (c.id === 'supper' && over(c) && c.big === '' && since(c, 'truce/end') > 20),
+      // Not while they are still counted, with everybody's hands down: the fight and its goal begin together.
+      done: (c) => (c.big === 'over' && (c.counters.risen !== undefined || since(c, 'truce/end') > 36)) || (c.id === 'supper' && over(c) && c.big === '' && since(c, 'truce/end') > 20),
     },
     {
       id: 'house',
-      goal: 'Reach the cooler door',
+      goal: 'Free the cook',
+      arrive: [{ setProp: 'boltShot', active: true }],
       region: ['indoors', 'top', ...camp],
       enter: 'done',
-      beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : inHerWay(c) ?? 'ice'),
+      beacon: (c) => (free(c) ? 'back' : inHerWay(c) ?? 'ice'),
       population: [
         { id: 'pans', kind: 'looters', pastime: true, at: 'prep', count: [2, 3, 3, 4], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'yard', kind: 'patrol', pastime: true, at: 'behind', count: [3, 3, 4, 5], units: ['levy', 'porter', 'levy'] },
       ],
       // The house has only just come down. For a while nobody comes in to look.
-      breath: 14,
+      breath: 5,
       pressure: { limit: 9, rest: [16, 26], mix: house },
       beats: [
         alive('apart', apart),
         ...always,
         alive('bolt', atBolt),
         // They do not queue at a door. The windows on both sides of it go first, then the long one on the lane.
-        { id: 'windows', when: (c) => c.elapsed > 17, actions: [{ collapse: 1965, panels: [229, 230] }] },
-        { id: 'sides', when: (c) => c.elapsed > 26, actions: [{ collapse: 1965, panels: [208, 211] }] },
-        { id: 'bang', once: false, when: (c) => c.counters['cooler/out'] === undefined && c.elapsed % 9 > 7.6, actions: [cue('cooler/bang')] },
+        { id: 'windows', when: (c) => c.elapsed > 8, actions: [{ collapse: 1965, panels: [229, 230] }] },
+        { id: 'sides', when: (c) => c.elapsed > 16, actions: [{ collapse: 1965, panels: [208, 211] }] },
+        { id: 'bang', once: false, when: (c) => c.counters['cooler/out'] === undefined && c.elapsed % 4 > 3, actions: [cue('cooler/bang')] },
+        // She calls, and it comes from there.
+        { id: 'calls', once: false, when: (c) => c.counters['cooler/out'] === undefined && c.work('breakerPin') < 0.02 && c.elapsed % 15 > 2.5 && c.elapsed % 15 < 4, actions: [lines.bolt] },
         { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.work('breakerPin') < 0.02 && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
-        { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
+        { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 1.5 * 30) > 0, actions: [cue('cooler/knack')] },
         { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.counters['cooler/out'] === undefined && mark(c, 'said/hold') && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
-        { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55 && (c.counters['cooler/out'] === undefined && c.act(lines.half), true), actions: [send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
+        { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55 && (c.counters['cooler/out'] === undefined && c.act(lines.half), true), actions: [] },
         { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
         // From above, now that there is a hole.
-        { id: 'up', when: (c) => c.elapsed > 34, actions: [send(['climber', 'climber', 'climber'], 'behind')] },
+        { id: 'up', when: (c) => c.elapsed > 25, actions: [send(['climber', 'climber', 'climber'], 'behind')] },
         // Somebody who has not been given away sends them round the wrong side.
-        { id: 'wrong', when: (c) => c.elapsed > 26 && !outdoors(c) && c.counters['wall/covered'] !== undefined, actions: [lines.wrongWay, cue('wall/points')] },
+        { id: 'wrong', when: (c) => c.elapsed > 18 && !outdoors(c) && c.counters['wall/covered'] !== undefined, actions: [lines.wrongWay, cue('wall/points')] },
         // The men he sent to her van stand there.
         { id: 'posted', when: (c) => c.counters['van/watched'] !== undefined && c.elapsed > 1, actions: [{ spawn: { unit: 'manAtArms', at: 'van', group: 'posted', count: 3, pose: 'guard' } }] },
-        { id: 'glass', when: (c) => c.elapsed > 44 && !outdoors(c) && c.counters['wall/covered'] === undefined, actions: [send(['sergeant', 'levy', 'manAtArms', 'levy', 'spearman'], 'strip', 'hunt', true), cue('kitchen/grate')] },
-        { id: 'pots', when: (c) => c.inside('top') && c.elapsed > 40, actions: [send(['firePot', 'crossbowman'], 'line')] },
+        { id: 'glass', when: (c) => c.elapsed > 34 && !outdoors(c) && c.counters['wall/covered'] === undefined, actions: [send(['sergeant', 'levy', 'manAtArms', 'levy', 'spearman'], 'strip', 'hunt', true), cue('kitchen/grate')] },
+        { id: 'pots', when: (c) => c.inside('top') && c.elapsed > 30, actions: [send(['firePot', 'crossbowman'], 'line')] },
       ],
       nudge: (c) => {
         if (free(c)) return [lines.idleOut];
@@ -313,7 +320,7 @@ export default {
     {
       // The hall they have eaten in, dark. He asks for a count again, and this time somebody can be three.
       id: 'keys',
-      goal: 'Find keys by counter',
+      goal: 'Get her keys',
       region: ['indoors', 'top', ...camp],
       enter: 'done',
       beacon: wanted,
@@ -324,7 +331,7 @@ export default {
     },
     {
       id: 'lane',
-      goal: 'Get to her van',
+      goal: 'Follow the cook',
       region: ['road', 'indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : unseen(c) ?? 'van'),
@@ -362,7 +369,7 @@ export default {
     {
       // She goes one way with the children, and whoever has the light goes the other.
       id: 'ride',
-      goal: 'Drive taco car west',
+      goal: 'Take the taco car',
       region: ['streetEast', 'streetWest', 'washYard', 'road', ...camp],
       enter: 'done',
       beacon: heading,
@@ -370,8 +377,8 @@ export default {
       arrive: [{ director: false }, cue('delivery/lit')],
       beats: [
         alive('van', van), alive('now', now), alive('ride', ride), alive('strays', strays), alive('life', life),
-        { id: 'car', when: (c) => c.elapsed > 14 && c.counters['ride/on'] === undefined, actions: [lines.idleRide] },
-        { id: 'plug', when: (c) => dark(c) && since(c, 'light/out') > 11, actions: [lines.idlePlug] },
+        { id: 'car', when: (c) => c.elapsed > 8 && c.counters['ride/on'] === undefined, actions: [lines.idleRide] },
+        { id: 'plug', when: (c) => dark(c) && since(c, 'light/out') > 5, actions: [lines.idlePlug] },
         { id: 'lit', when: (c) => c.used('plug') && (lit(c), true), actions: [] },
       ],
       nudge: (c) => (atWash(c) ? [] : [dark(c) ? lines.idlePlug : boarded(c) ? lines.idleDrive : lines.idleRide]),

@@ -17,7 +17,7 @@ import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
 import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
 import { beside, down, lane as laneOf, leaks, stew, stoves, areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
-import { BOWLS, bowl, goes, kitchen, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
+import { BOWLS, bowl, goes, kitchen, served, wanted, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
 import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in/fires.ts';
 import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
@@ -573,7 +573,7 @@ test('life: the speaker tells whoever listens how the bolt goes, and the cooler 
   assert.ok(h.s.pickups.some((o) => apart(o.position, till.front) < 1), 'and the till opens');
   const seconds = (knows: boolean) => { const q = start(); enterAct(q, q.mission.acts!.findIndex((a) => a.id === 'house')); if (knows) q.s.counters['knows/bolt'] = 1; let n = 0; while (q.s.counters['cooler/out'] === undefined && n < 20) { stay(q, 0.5, [areas.ice.center], Button.use); q.s.players[0].health = 100; n += 0.5; } return n; };
   const slow = seconds(false), quick = seconds(true);
-  assert.ok(slow - quick >= 4, `${slow} s, and ${quick} s for whoever has listened`);
+  assert.ok(slow <= 5 && slow - quick >= 1, `${slow} s, and ${quick} s for whoever has listened`);
 });
 
 test('life: a penny taken and a bowl kicked cost something at the table, a bowl turned over is a credit', () => {
@@ -783,16 +783,18 @@ test('kitchen returns a bowl when another guest gets the same slot before the ne
   assert.equal(bowl(c, 'window'), 1);
 });
 
-test('kitchen: four bowls, one after the other, alone and with four, and then he says sit', () => {
+test('kitchen: alone the one for the cooler and his, with four all four, and then he says sit', () => {
   for (const n of [1, 4]) {
     const g = helping(n), events = serve(g, 150, reach('supper')(g));
     assert.equal(ctx(g).id, 'supper', `${n}: ${JSON.stringify(BOWLS.map((id) => bowl(ctx(g), id)))}`);
-    for (const id of BOWLS) assert.ok(served(ctx(g), id), id);
-    for (const l of [lines.toWindow, lines.list, lines.toCold, lines.hatch2, lines.toWall, lines.wall, lines.toHim, lines.notMine]) assert.ok(line(events, l), JSON.stringify(l));
+    // Whoever is alone has stood before the cooler and heard her in it, and carries nothing that teaches him nothing.
+    assert.deepEqual([...wanted(ctx(g))], n === 1 ? ['cold', 'his'] : [...BOWLS]);
+    for (const id of BOWLS) assert.equal(served(ctx(g), id), wanted(ctx(g)).includes(id), id);
+    for (const l of [lines.toCold, lines.hatch2, lines.toHim, lines.notMine, ...(n === 4 ? [lines.toWindow, lines.list, lines.toWall, lines.wall] : [])]) assert.ok(line(events, l), JSON.stringify(l));
     assert.ok(g.s.weaponsLowered && !over(ctx(g)));
     // With four hands more than one bowl is on its way at once.
     const at = (phase: string) => events.findIndex((e) => e.type === 'mission' && e.phase === phase);
-    assert.equal(at('tray/up/wall') < at('tray/down/window'), n === 4);
+    if (n === 4) assert.ok(at('tray/up/wall') < at('tray/down/window'));
     // With four somebody ought to have stood at the pot.
     const word = (g.s.counters['pot/burnt'] ?? 0) > 1 ? lines.seatBurnt : lines.seatServed, then = dine(g, 16, [{}], (e) => line(e, word));
     assert.ok(line(then, word));
@@ -800,9 +802,9 @@ test('kitchen: four bowls, one after the other, alone and with four, and then he
 });
 test('kitchen: what somebody was told there is asked for at the table, and never of a table that knows nothing', () => {
   for (const [head, eaten, van] of [['nod', 'wall/covered', 'van/watched'], ['shake', 'wall/betrayed', 'van/believed'], ['still', 'wall/betrayed', 'van/watched']] as const) {
-    const g = helping();
+    const g = helping(3), say = (ask: string): Head => (ask === 'eaten' || ask === 'van' ? head : honest(ask));
     serve(g, 150, reach('supper')(g));
-    const events = dine(g, 110, [{ say: (ask) => (ask === 'eaten' || ask === 'van' ? head : honest(ask)), eats: true }], ended);
+    const events = dine(g, 110, [{ say, eats: true }, { say, eats: true }, { say, eats: true }], ended);
     assert.ok(line(events, questions.eaten.ask) && line(events, questions.van.ask), 'he has not asked');
     assert.ok(!line(events, questions.heard.ask), 'she is no news to somebody who brought her soup');
     assert.ok(g.s.counters[eaten] !== undefined && g.s.counters[van] !== undefined, head);
@@ -872,7 +874,7 @@ test('kitchen: with a bowl a walk is safe, and a sprint shows it sliding and the
 });
 test('kitchen: the two who have run off. A nod, a shake of the head, or nothing', () => {
   for (const [head, answer] of [['nod', lines.missingYes], ['shake', lines.missingNo], ['still', lines.missingNone]] as const) {
-    const g = helping(), events = serve(g, 60, () => g.s.counters['asks/done'] !== undefined, { head });
+    const g = helping(3), events = serve(g, 60, () => g.s.counters['asks/done'] !== undefined, { head });
     assert.ok(line(events, lines.missing) && line(events, answer), head);
     assert.equal(g.s.counters['leavers/told'] !== undefined, head === 'nod');
   }
@@ -963,7 +965,13 @@ test('house: she does not walk past him. He is beaten, or drawn away, or she has
   const g = start();
   g.tick();
   act(g, 'house');
-  const events = stay(g, 22, [areas.ice.center], Button.use, () => (g.s.players[0].health = 100)), n = g.s.counters;
+  const n = g.s.counters, events: SimEvent[] = [];
+  // Whoever is quick has her out before he comes. Here he is let come first, and only then the bolt is drawn.
+  const near = () => { const him = ctx(g).boss('quartermaster'), v = g.s.army.view, i = him ? v.id.indexOf(him.id) : -1; return i >= 0 && Math.hypot(v.x[i] - areas.ice.center[0], v.z[i] - areas.ice.center[2]) < 7; };
+  for (let t = 0; t < 120 && !near(); t++) stay(g, 0.5, [areas.ice.center], 0, () => (g.s.players[0].health = 100));
+  assert.ok(near(), 'he comes for whoever stands at her door');
+  // Until the door is open, and five seconds more: she says why she does not come. Twelve, and she has had enough.
+  for (let t = 0; t < 40 && (n['cooler/out'] === undefined || g.s.time - n['cooler/out'] < 150); t++) events.push(...stay(g, 0.5, [areas.ice.center], Button.use, () => (g.s.players[0].health = 100)));
   assert.ok(n['cooler/out'] !== undefined && !free(ctx(g)) && line(events, lines.pastHim), 'the door is open, and she is in it');
   const saved = g.save(), him = ctx(g).boss('quartermaster')!, a = g.s.army, i = a.view.id.indexOf(him.id);
   // He has shown all he can do, the flour too. Before that nobody is through with him.
@@ -973,7 +981,7 @@ test('house: she does not walk past him. He is beaten, or drawn away, or she has
   assert.ok(n.beaten !== undefined && free(ctx(g)));
   g.restore(saved);
   assert.ok(!free(ctx(g)));
-  stay(g, 40, [], 0, () => (g.s.players[0].health = 100));
+  stay(g, 11, [], 0, () => (g.s.players[0].health = 100));
   assert.ok(free(ctx(g)), 'and nobody has to');
 });
 test('keys: one, two, and somebody has to be three. What he says about it was decided at the table', () => {
@@ -1006,9 +1014,8 @@ test('keys: whoever has only walked round him finds him sitting there all the sa
   const g = start();
   g.tick();
   act(g, 'house');
-  stay(g, 62, [areas.ice.center], Button.use, () => (g.s.players[0].health = 100));
   const n = g.s.counters;
-  for (let t = 0; t < 40 && ctx(g).id === 'house'; t++) stay(g, 1, [areas.ice.center], 0, () => (g.s.players[0].health = 100));
+  for (let t = 0; t < 100 && ctx(g).id === 'house'; t++) stay(g, 1, [areas.ice.center], n['cooler/out'] === undefined ? Button.use : 0, () => (g.s.players[0].health = 100));
   assert.equal(ctx(g).id, 'keys');
   stay(g, 3, [areas.pass.center], 0, () => (g.s.players[0].health = 100));
   assert.ok(n.beaten !== undefined && !ctx(g).boss('quartermaster'));
