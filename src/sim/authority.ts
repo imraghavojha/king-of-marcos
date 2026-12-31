@@ -22,7 +22,7 @@ const SETTLED = new Set([1, 2, 4]);
 const HANGS = 0.45, POSED = 0.6, /** From which he does not come down on his feet. */ DEEP = 1.2, /** Metres a second he gains in a tick, and with which it kills him, as in army.ts. */ GAINS = 0.6, KILLS = 12;
 const heavy = new Set<number>([U.knight, U.boss, U.porter]);
 
-interface Kept { space: Space; bodies: Bodies; people: Map<string, number>; /** Where the people of the stage stood on something at the end of the last tick. */ stood: Map<string, Vec3>; next: number; state: Game['s']; /** Nobody has been moved in it yet. */ anew: boolean }
+interface Kept { space: Space; bodies: Bodies; people: Map<string, number>; /** Where the people of the stage stood on something at the end of the last tick. */ stood: Map<string, Vec3>; /** How high the soldiers were at the end of it, by number. */ left: Map<number, number>; next: number; state: Game['s']; /** Nobody has been moved in it yet. */ anew: boolean }
 const kept = new WeakMap<Game, Kept>();
 /** The engine's world of a game. It belongs to the state it was made for: after a restart there is a new one, or the same save would go on differently each time. */
 export function engineOf(g: Game): Kept {
@@ -30,7 +30,7 @@ export function engineOf(g: Game): Kept {
   if (k && k.state === g.s) return k;
   k?.space.free();
   const space = new Space(g.world);
-  kept.set(g, (k = { space, bodies: new Bodies(space), people: new Map(), stood: new Map(), next: 0, state: g.s, anew: true }));
+  kept.set(g, (k = { space, bodies: new Bodies(space), people: new Map(), stood: new Map(), left: new Map(), next: 0, state: g.s, anew: true }));
   return k;
 }
 /** With the next tick it starts from what the state says, as whoever loads this state will. */
@@ -60,7 +60,7 @@ export function authority(g: Game) {
     if (!(a.hp[i] > 0) || b.engine[i] || a.climb[i] || a.deck[i] || b.water[i] === 1 || b.water[i] === 2 || b.water[i] === 3 || b.y[i] < -800) continue;
     const key = b.id[i], x = b.x[i], z = b.z[i], reach = bodies.all.has(key) ? FAR : NEAR;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < reach * reach)) continue;
-    if (known(was, i, key) && b.y[i] > was!.y[i] - 0.003 && (broke || a.vy[i] < 0 || (s.time + i) % 3 === 0)) unsupported(g, i, was!.y[i]);
+    if (known(was, i, key) && b.y[i] > was!.y[i] - 0.003 && (a.vy[i] < 0 || Math.max(b.y[i] - was!.y[i], b.y[i] - (k.left.get(key) ?? b.y[i])) < 0.003) && (broke || a.vy[i] < 0 || (s.time + i) % 3 === 0)) unsupported(g, i, was!.y[i]);
     if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
     // Into the saddle or out of it, or over somebody's shoulder: then he is in his horse or on that man, and goes where they go.
     if ((s.counters[`saddle/${b.id[i]}`] ?? -9) >= s.time - 1) continue;
@@ -85,20 +85,23 @@ export function authority(g: Game) {
     b.x[i] = at[0]; b.y[i] = at[1]; b.z[i] = at[2];
   }
   for (const [h, o] of folk) if (o.x !== h.position[0] || o.z !== h.position[2] || o.Y !== h.position[1]) { const at = feet(g, o); h.position[0] = at[0]; h.position[1] = at[1]; h.position[2] = at[2]; }
+  k.left.clear();
+  for (const [i] of moved) k.left.set(b.id[i], b.y[i]);
   stood.clear();
   for (const [h] of folk) if (!h.falls && Math.abs(g.world.groundHeight(h.position[0], h.position[2], h.position[1] + STEP) - h.position[1]) < 0.12) stood.set(h.id, [...h.position]);
 }
 const known = (was: ReturnType<typeof before>, i: number, id: number) => !!was && i < was.count && was.id[i] === id;
 /**
- * He is no lower than a tick ago. If there is nothing under him he falls, whatever he was about to do: told to stand guard while the scaffold went from
+ * He is no lower than a tick ago, and nobody has lifted him since: on a ladder a script gives him his rung. If there is nothing under him he falls, whatever he was about to do: told to stand guard while the scaffold went from
  * under him he hung over the gap for a minute, and hit at the top of a climb he stood in the air until the blow was over. Whoever plans his way does not
  * see that, for in a flinch, a pose or a push he has no legs of his own.
  */
 function unsupported(g: Game, i: number, from: number) {
   const a = g.s.army, b = a.view, x = b.x[i], z = b.z[i];
   if (a.boss[i] || a.aboard[i] || a.thrown[i] || a.cling[i] || a.drag[i] || !g.world.course && !g.world.boxes.length && !g.world.ground) return;
+  if (g.s.counters[`props/${b.id[i]}`]) { if (b.pose[i]) return; delete g.s.counters[`props/${b.id[i]}`]; }
   // Who is told his place anew in every tick would else begin to fall anew each time.
-  const y = a.vy[i] < 0 ? Math.min(b.y[i], from) : b.y[i], under = g.world.groundHeight(x, z, y + STEP), high = y - under;
+  const y = a.vy[i] < 0 ? Math.min(b.y[i], from) : b.y[i], under = floorOf(g, x, y, z), high = y - under;
   if (high < (a.vy[i] < 0 ? 0.03 : b.pose[i] ? POSED : HANGS)) { if (b.pose[i]) a.vy[i] = 0; return; }
   if (b.pose[i] && high > DEEP && drop(g, i)) { contact(g, i, { what: 'fall', cause: 'floor', push: [0, 0, 0] }); return; }
   a.vy[i] = Math.min(a.vy[i], 0) - GAINS;
@@ -108,9 +111,16 @@ function unsupported(g: Game, i: number, from: number) {
   a.vy[i] = 0;
   if (hard) wound(g, i, 150, [0, -4, 0], 'fall');
 }
+/** The highest floor under his soles: over a crack between two boards he stands on both of them. */
+function floorOf(g: Game, x: number, y: number, z: number) {
+  let under = g.world.groundHeight(x, z, y + STEP);
+  for (let k = 0; k < 4 && y - under > 0.03; k++) under = Math.max(under, g.world.groundHeight(x + SOLES[k], z + SOLES[(k + 1) % 4], y + STEP));
+  return under;
+}
+const SOLES = [0.16, 0, -0.16, 0];
 /** Whoever only stands somewhere asks for no way, so nobody asked for his floor either. If it is gone he falls. Whom his scene holds up there never stood on one. */
 function lost(g: Game, h: Person, at?: readonly number[]) {
-  const [x, y, z] = h.position, under = g.world.groundHeight(x, z, y + STEP);
+  const [x, y, z] = h.position, under = floorOf(g, x, y, z);
   if (y - under < (h.falls ? 0.03 : HANGS) || (!h.falls && at && Math.abs(at[0] - x) + Math.abs(at[1] - y) + Math.abs(at[2] - z) > 0.02)) { if (h.falls) { h.position[1] = Math.max(y, under); delete h.falls; } return; }
   h.falls = (h.falls ?? 0) + GAINS;
   h.position[1] = Math.max(under, y - h.falls / 30);

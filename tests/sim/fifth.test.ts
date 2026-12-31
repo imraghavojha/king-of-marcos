@@ -46,12 +46,15 @@ test('a parked truck is solid for host and replay, the side door remains usable'
     const z = p.position[2], corrected = stepMovement(structuredClone(p), frame, g.world);
     g.input(0, frame);
     g.tick();
-    assert.deepEqual(p.position, corrected.position);
+    // The host's engine and the replay on a player's own machine may differ by a hair (a millimetre here, as in parking.test.ts), never by a step anybody sees.
+    for (const i of [0, 1, 2]) assert.ok(Math.abs(p.position[i] - corrected.position[i]) < 1e-3, `${p.position} and ${corrected.position}`);
     assert.ok(Math.abs(p.position[2] - z) < 0.041, 'no jump');
   }
   assert.ok(Math.abs(p.position[2]) > 1.3);
   g.input(0, { ...frame, buttons: B.use });
   g.tick();
+  // He walks to the door and gets in there: a moment, and not a jump into the seat.
+  for (let t = 0; t < 60 && p.vehicle === null; t++) { g.input(0, frame); g.tick(); }
   assert.equal(p.vehicle, 0);
 });
 test('a pedestrian cannot walk through an empty sedan, and lands on the roof from above', () => {
@@ -307,6 +310,7 @@ test('a parked body cannot trap a stationary guard when its driver dismounts', (
   const g = new Game(config(), { mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 0] }] }) });
   g.input(0, { ...frame, buttons: B.use });
   g.tick();
+  for (let t = 0; t < 60 && (g.s.players[0].vehicle === null || g.s.vehicles[0].settles); t++) { g.input(0, frame); g.tick(); }
   assert.equal(g.s.players[0].vehicle, 0);
   g.runtime.act({ spawn: { unit: 'levy', pose: 'guard', at: [0, 0, 0] } });
   g.input(0, frame);

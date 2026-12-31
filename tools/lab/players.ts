@@ -550,7 +550,8 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
     if (flat(car.position, drive.at) > 3 || s.tick < drive.since) { drive.at = [...car.position]; drive.since = s.tick; }
     const stuck = s.tick - drive.since;
     const runs = !!target && flees(i, s.tick, target);
-    if (!target || (flat(car.position, target) < 5 && !runs) || stuck > 500) { if (speed > 1) stops(f, car); else f.buttons |= bodies[i].tap(s, i, 30); if (stuck > 500) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 560) drive.since = s.tick; return f; }
+    // A car needs its way to stop: at sixteen metres a second twenty-three of them.
+    if (!target || (flat(car.position, target) < Math.max(5, (speed * speed) / 11) && !runs) || stuck > 700) { if (speed > 1) stops(f, car); else f.buttons |= bodies[i].tap(s, i, 30); if (stuck > 700) dead[i] = { car: car.id, until: s.tick + 600 }; if (stuck > 760) drive.since = s.tick; return f; }
     // Round a trunk beside the road, which he sees as well as anybody.
     let to = bearing(car.position, target);
     const w = g.world, wide = handling[car.kind].width;
