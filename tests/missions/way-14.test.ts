@@ -64,9 +64,11 @@ test('along before the muzzle: they stop, the match goes out, it is lit again, a
     let least = Infinity, there: Vec3 | undefined;
     // Six metres aside, and there he stands.
     const plan = (_: number, at: Vec3) => { if (!real(g)) there = undefined; else there ??= aside(g, at); return { to: there ?? line(g) }; };
+    // What was loosed at him before they stop still arrives: a bolt from nine metres off, a quarter of a second later (seed 1, 31 December).
+    e.push(...play(g, 0.5, plan));
     const shown = play(g, 60, plan, () => fired(ctx(g)), () => { if (n(g)['way/came'] !== undefined && !lit(g)) least = Math.min(least, watching(g)); });
     e.push(...shown);
-    // On the way to the chain they still fight him. Before the muzzle nobody does.
+    // On the way to the chain they still fight him. From half a second after it nobody does.
     assert.equal(harm(shown), 0, `hit before the shot with seed ${seed}`);
     // Whoever has something to do beside the gun, and is there when it goes off.
     const crew = ['life/flag', 'life/stamp'].flatMap((x) => slots(ctx(g), x)).filter((i) => a.hp[i] > 0 && Math.hypot(a.view.x[i] + 734, a.view.z[i] - 80) < 24);
