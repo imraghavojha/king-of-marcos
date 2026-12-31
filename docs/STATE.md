@@ -4,7 +4,7 @@
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
-**Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper repairs physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test: six teams pause; what waits for them: [list](audit/waiting.md).
+**Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper repairs physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test: five teams pause; what waits for them: [list](audit/waiting.md).
 
 **Nothing is independently verified yet:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); [the second too](evidence/review-driving-2.md): one crash is paid many times, story people are pushed standing, a bike does not fall. Seven of the first one's faults are gone.
 
@@ -18,7 +18,7 @@
 | First review of the camera, aiming, selection | none | first stage done (6, 12, 1, 5); **pause** until the repairs are in |
 | Blind players | outside the repository | [first round](evidence/blind-1.md) judged. Second round: Cora plays (6 on ours), Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | repairs what [its first review](evidence/review-camera-1.md) refused; [audit](audit/camera-aiming.md) |
-| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | **pause**, merged; open: a bike's words, marks while he lies |
+| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | woken: things used by key fail in tests of 1, 2, 3, 7, 9, 12, 13, 14; at the bench 14 may not go on |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged up to `d55170ec8`; two pages played 3 to 11, half of 12 and 14; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged; none of the four played to its end with keys |
