@@ -1,12 +1,12 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { Button } from '../../../src/shared/types.ts';
+import { Button, type InputFrame } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { withinVehicle } from '../../../src/shared/vehicle.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { unit } from '../../../src/sim/state.ts';
-import { enter } from '../../../src/sim/vehicles.ts';
+import { enter, hands } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, barrier, convoyWay, GATE, HOOK, LEAVES, RING } from './places.ts';
 import { onStair } from './flyover.ts';
@@ -19,6 +19,7 @@ import { stalled } from './stall.ts';
 // Everything with a mind of its own: who sits in the truck at first, the chain, the gate, the cars of the travellers.
 // All memory is in the saved counters.
 type C = MissionContext;
+type Car = ReturnType<typeof host>['s']['vehicles'][number];
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 /** Metres north-east of the toll beam, along the interstate. */
@@ -82,6 +83,7 @@ export function gateFalls(c: C) {
   }
   c.act({ blast: at, radius: 4.5, damage: 1 });
   for (const id of ['hook', 'windlass']) c.act({ setProp: id, active: false });
+  if (c.counters.towing !== undefined) { const v = g.s.vehicles[c.counters.towing]; if (hands.delete(v)) delete v.route; }
   delete c.counters.towing;
   dropHood(c);
   const t = truck(c);
@@ -156,6 +158,20 @@ function noCars(c: C) {
   c.counters['gate/noCars'] ??= c.tick;
   return since(c, 'gate/noCars') > 40;
 }
+/** Its nose is at the ring, and the way out is behind it. */
+const backs = (v: Car) => Math.sin(v.yaw) * (v.position[0] - RING[0]) + Math.cos(v.yaw) * (v.position[2] - RING[2]) > 0;
+/** Walt's hands and feet while he backs away from the ring: straight, with an eye on whoever stands behind him. */
+function away(c: C, v: Car): InputFrame {
+  const turned = v.yaw - Math.atan2(v.position[0] - RING[0], v.position[2] - RING[2]), off = Math.atan2(Math.sin(turned), Math.cos(turned)), sin = Math.sin(v.yaw), cos = Math.cos(v.yaw);
+  const behind = host(c).s.players.some((p) => {
+    const x = p.position[0] - v.position[0], z = p.position[2] - v.position[2], back = x * sin + z * cos;
+    return p.vehicle === null && p.health > 0 && back > 0 && back < 5 && Math.abs(x * cos - z * sin) < 1.5 && Math.abs(p.position[1] - v.position[1]) < 2;
+  });
+  // As he does forwards: three seconds of patience, and then he creeps, and pushes nobody over.
+  if (!behind) delete c.counters['gate/behind']; else mark(c, 'gate/behind');
+  const fast = !behind ? 2.4 : since(c, 'gate/behind') > 3 ? 0.9 : 0;
+  return { seq: 0, moveX: Math.max(-1, Math.min(1, -off * 2)), moveY: v.speed > -fast ? (fast ? -1 : v.speed > 0.1 ? -1 : 0) : v.speed < -fast - 0.6 ? 1 : 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
+}
 export function gate(c: C) {
   if (open(c)) return;
   const g = host(c),
@@ -209,6 +225,9 @@ export function gate(c: C) {
     v.cruise = 6;
     if (mark(c, 'said/walt')) c.act(lines.waltDrives);
   } else if (v.occupants.length && v.route) delete v.route;
+  // The chain hangs on whichever end stands at the ring, and he pulls with that one. Nose to the gate he used to go forwards all the same, and pushed whoever had just hooked it on before
+  // him for half a minute, against the gate, with a slack chain.
+  if (v.route) { if (backs(v)) hands.set(v, { frame: away(c, v) }); else hands.delete(v); } else hands.delete(v);
   const d = flat(v.position, RING);
   if (d <= REACH) {
     counters.strain = Math.max(0, (counters.strain ?? 0) - 0.5);
