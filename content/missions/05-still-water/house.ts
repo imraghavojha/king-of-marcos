@@ -202,7 +202,7 @@ export function knocks(c: C) {
   if (!c.used('grate') && since(c, 'say/shoes') > 4.5) say(c, 'foot', { fresh: 99 });
   // Whoever has picked it up on his way does not have to be told.
   if (since(c, 'say/foot') > 0 && k.trident === undefined && c.prop('grate')?.active === false) say(c, 'iron', { fresh: 99 });
-  for (const p of up(c)) if (p.under && away(p.position, TRIDENT) < 1.85 && mark(c, 'trident')) cue(c, 'house/trident');
+  for (const p of up(c)) if (p.under && away(p.position, TRIDENT) < 1.6 && mark(c, 'trident')) cue(c, 'house/trident');
   on(c, 'grate', k.trident !== undefined && there && !c.used('grate'));
   // The plan was to come up again and row away. Then something above them bumps against wood that is theirs.
   if (since(c, 'trident') > 2 && (told(c, 'foot') || c.used('grate')) && mark(c, 'house/boat')) cue(c, 'deep/bumps');

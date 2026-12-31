@@ -1055,7 +1055,9 @@ test('from the bank up to the cabin there is a way, and whoever jumps out over t
   const g = from('ride');
   run(g, 0.2);
   assert.ok(route(g.world, FOOT, LEVER, 1.5, 60_000).reached);
-  g.s.players[0].position = [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]];
+  assert.equal(ctx(g).prop('lever')?.active, false);
+  run(g, 0.1, { at: [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]] });
+  assert.equal(ctx(g).prop('lever')?.active, true);
   use(g, 'lever');
   run(g, 10);
   const e = run(g, GO.there, { at: [560, -40, -200], until: (v) => said(v, 'call') });
@@ -1240,7 +1242,9 @@ test('the stage in the new places: the theatre with their boat in it, strings wi
   b.saw('ram0', 'ramBack1');
   const ride = from('ride'), c = film(ride);
   c.play(1, { at: LAMP });
-  ride.s.players[0].position = [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]];
+  assert.equal(ctx(ride).prop('lever')?.active, false);
+  run(ride, 0.1, { at: [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]] });
+  assert.equal(ctx(ride).prop('lever')?.active, true);
   use(ride, 'lever');
   c.play(40);
   c.saw('wireLamp0', 'wireMan1', 'stationLamp', 'whole0', 'whole8', 'swallowed3', 'swimmer');
