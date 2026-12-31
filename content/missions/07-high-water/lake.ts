@@ -1,4 +1,5 @@
 import { berthOf, relieve, strands, waits } from './marooned.ts';
+import { hull } from '../../../src/shared/vehicle.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { roundTrunks } from '../../../src/shared/trunks.ts';
@@ -261,6 +262,9 @@ function hands(c: C) {
     const id = 'save/' + s.id, prop = g.s.props.find((p) => p.id === id), at = where(c, s);
     if (!prop) continue;
     if (s.floats || s.id === 'bus') prop.position = [at[0], Math.min(at[1] + (s.floats ? 0.9 : 0), LAKE + 1.2), at[2]];
+    // On the side of the bus somebody lies at. In its middle it was five metres off, and the wheel of the boat right under his feet was what the key took.
+    const hers = s.id === 'bus' && bus(c), who = hers && up(c).sort((q, r) => flat(q.position, at) - flat(r.position, at))[0];
+    if (hers && who) { const [x, , z] = hull(hers, who.position); prop.position = [x, prop.position[1], z]; }
     // A hand held out: on the side somebody comes from, never inside the horse and never behind the boards of the shed.
     const arm = ARMS[s.id];
     if (arm) {

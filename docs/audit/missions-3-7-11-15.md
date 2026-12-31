@@ -86,6 +86,7 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 | 11 `wagons` | She ran the wagon against a wheel that was turned and stood there | She backs out with the wheel turned, `backs()` in `wagons.ts` | `jam-11`, `wagons-11` | Developer tested |
 | 7 `drift` | The bus kept the speed it had fallen with, 24 m/s, while its place was told in every tick, and killed the man with the hook | It has no speed of its own, `rests()` in `lake.ts` | `water-drift` | Developer tested |
 | 7 `water` | The arrow led through a bus that lies across the bed. Whoever followed it ran against its side for half a minute | It leads round the nearer end that can be walked, `past()` in `moment.ts` | `water`, "by the arrow alone" | Developer tested |
+| 7 `drift` | The mark for tying up the bus was in its middle, 5 m off, and the wheel of the boat right under his feet: who looked at the bus and pressed got the wheel | It is on the side of the bus he lies at, `hands()` in `lake.ts` | `water-lake`, `water-drift` | Developer tested |
 | 3 `ride` | The riders ahead of the light kept 7 m/s whatever the car did | Their pace follows the car, `comes()` in `ride.ts` | `dine-in`, "two ride beside the light", limits unchanged | Developer tested |
 
 ### Repaired at the source, for the owner to look at

@@ -192,6 +192,7 @@ test('the bus is tied to whoever comes alongside, and goes on without them', () 
   assert.ok(four.every((i) => v.y[i] > bus(g).position[1] + 2));
   moor(g, ...beside(g, 'bus'));
   const gap = Math.hypot(b.position[0] - bus(g).position[0], b.position[2] - bus(g).position[2]), z = bus(g).position[2];
+  run(g, 0.1);
   const e = run(g, 14, { buttons: Button.use, until: (x) => said(x, 'lake/aboard/bus') });
   assert.ok(said(e, 'lake/aboard/bus'));
   assert.ok(bus(g).position[2] > z + 1.2, `${bus(g).position[2] - z} m`);
