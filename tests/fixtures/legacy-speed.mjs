@@ -5,6 +5,12 @@ import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
+// One batch of tests at a time on this Mac, across everybody (docs/ACCEPTANCE.md). tools/heavy.sh waits for a turn and says so to the run.
+if (process.platform === 'darwin' && !process.env.KOM_TURN) {
+  console.error('Start this through tools/heavy.sh: it waits for its turn, one batch at a time for everybody on this Mac.');
+  process.exit(75);
+}
+
 const root = new URL('../../', import.meta.url);
 const courses = [
   ...['begins', 'critic', 'gives', 'leaps', 'seen', 'shock', 'side', 'slow', 'stance', 'under', 'upper', 'weight']
