@@ -53,12 +53,12 @@ for (const [from, yaw, u, w] of [['her side', 0, -2.8, 0], ['ahead', 0, 0.4, -6.
   test(`from ${from}: into her over the rail at the stern, and out of her again`, () => {
     const g = start();
     run(g, 1, null, () => {});
-    const faults = new Set<string>(), steps: number[] = [], was = new Map<string, Vec3>(), done: string[] = [];
+    const faults = new Set<string>(), steps: [number, string][] = [], was = new Map<string, Vec3>(), done: string[] = [];
     const look = () => {
       for (const id of done) all(g, id).forEach((at, k) => {
         const key = id + k, old = was.get(key), l = local(g, at), t = through(l);
         if (t) faults.add(`${id} ${k} in ${t} at ${l.map((q) => q.toFixed(2))}`);
-        if (old) steps.push(Math.hypot(at[0] - old[0], at[1] - old[1], at[2] - old[2]));
+        if (old) steps.push([Math.hypot(at[0] - old[0], at[1] - old[1], at[2] - old[2]), `${id} ${k} at tick ${g.s.time} from ${local(g, old).map((q) => q.toFixed(2))} to ${l.map((q) => q.toFixed(2))}, she lies at ${boat(ctx(g))!.position.map((q) => q.toFixed(2))} yaw ${boat(ctx(g))!.yaw.toFixed(2)}`]);
         was.set(key, at);
       });
     };
@@ -68,16 +68,18 @@ for (const [from, yaw, u, w] of [['her side', 0, -2.8, 0], ['ahead', 0, 0.4, -6.
       hold(); run(g, 0.2, 'save/' + id, hold);
       assert.ok(said(run(g, 14, 'save/' + id, hold, (e) => said(e, 'lake/aboard/' + id)), 'lake/aboard/' + id), id);
       done.push(id);
-      run(g, 10, null, () => { hold(); look(); });
+      run(g, 10, null, () => { look(); hold(); });
       // Everybody kneels on her boards, and nobody in anybody.
       const sit = done.flatMap((o) => all(g, o)).map((at) => local(g, at));
       sit.forEach((a, k) => { assert.ok(Math.abs(a[1] - 0.355) < 0.02 && Math.abs(a[0]) < 1.2 && a[2] > 3.3 && a[2] < 4.6, `${id}: ${a.map((q) => q.toFixed(2))}`); for (const b of sit.slice(0, k)) assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.5); });
     }
+    // Where she lies now they are after one tick, and only from there on it is a way. What she is made of is asked where she is, before she is put back.
+    const slip = () => lies(g, SLIP[0], SLIP[1], yaw), out = run(g, 1 / 30, null, slip);
     was.clear();
-    const slip = () => lies(g, SLIP[0], SLIP[1], yaw);
-    const out = run(g, 14, null, () => { slip(); look(); });
+    out.push(...run(g, 14, null, () => { look(); slip(); }));
     for (const id of done) assert.ok(said(out, 'lake/ashore/' + id), id);
     for (const id of done) for (const at of all(g, id)) assert.ok(local(g, at)[0] ** 2 + local(g, at)[2] ** 2 > 9, `${id} is still beside her`);
     assert.deepEqual([...faults].slice(0, 6), []);
-    assert.ok(Math.max(...steps) < 0.2, `${Math.max(...steps).toFixed(2)} m in one tick`);
+    const [far, whose] = steps.reduce((p, q) => (q[0] > p[0] ? q : p));
+    assert.ok(far < 0.2, `${far.toFixed(2)} m in one tick: ${whose}`);
   });
