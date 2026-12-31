@@ -6,6 +6,7 @@ import type { Game } from './index.ts';
 import { contact } from './body.ts';
 import { wound } from './combat.ts';
 import { before } from './jostle.ts';
+import { fits } from './horse.ts';
 import { drop } from './kick.ts';
 import { unit as U } from './state.ts';
 
@@ -42,6 +43,9 @@ export function forgetEngine(g: Game) {
 }
 /** Somebody else moves him, or he holds on to something: his place follows from that and not from his feet. */
 const carried = (p: PlayerState) => p.vehicle !== null || p.stance === 'dead' || !!p.stunt || p.draggedBy !== undefined || p.hooked !== undefined || !!p.swimming || p.deck !== undefined || (!!p.motion?.ticks && p.stance === 'mantle');
+
+/** Metres between the place the engine gives a horse and the one its own rules keep, from which the engine is right in any case. */
+const APART = 0.5;
 
 type Person = Game['s']['people'][number];
 const moved: [number, Body][] = [], folk: [Person, Body][] = [];
@@ -86,7 +90,8 @@ export function authority(g: Game) {
     const at = feet(g, o);
     b.x[i] = at[0]; b.y[i] = at[1]; b.z[i] = at[2];
     // Where the wall has left it is where the horse goes on from. horse.ts kept a place of its own, up to 70 cm away, and in every tick each put him back to his.
-    if (a.rein[i]) { a.reinX[i] = at[0]; a.reinZ[i] = at[2]; }
+    // Only where the whole horse has room, though: the engine's is shorter by a hand at both ends, and without the last place where it stood free it finds no way out.
+    if (a.rein[i] && (Math.hypot(at[0] - a.reinX[i], at[2] - a.reinZ[i]) > APART || fits(g.world, ...at, b.yaw[i], !!g.mission.firmHorses))) { a.reinX[i] = at[0]; a.reinZ[i] = at[2]; }
   }
   for (const [h, o] of folk) if (o.x !== h.position[0] || o.z !== h.position[2] || o.Y !== h.position[1]) { const at = feet(g, o); h.position[0] = at[0]; h.position[1] = at[1]; h.position[2] = at[2]; }
   k.left.clear();
