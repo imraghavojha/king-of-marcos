@@ -12,7 +12,7 @@ import { Button, type PlayerState, type SoldierView, type Vec3, type VehicleId, 
 import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
 import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
 import { Steady } from './steady.ts';
-import { DriveEye } from '../vehicles/view.ts';
+import { DriveEye, FOLLOW_TURN } from '../vehicles/view.ts';
 import type { World } from '../../sim/world.ts';
 import { atTrim, trimRay } from './trims.ts';
 import { aimPoint, anglesTo, climbAim, direction, solidRay as solid } from './aim.ts';
@@ -384,7 +384,7 @@ export class ChaseCamera {
       else if (this.homes > 0 && Math.abs(v.driveSpeed ?? 0) < 1) want = heading;
     }
     // Twelve metres behind him the same turn carries the lens four times as far.
-    const most = Math.min(2.8, 11 / Math.max(1, this.back));
+    const most = Math.min(FOLLOW_TURN, 11 / Math.max(1, this.back));
     this.swings = ease(this.swings, want === null ? 0 : Math.max(-most, Math.min(most, wrap(want - this.yaw) * 3.4)), want === null ? 14 : 7, dt);
     if (Math.abs(this.swings) < 0.002) this.swings = 0;
     return this.swings * dt;

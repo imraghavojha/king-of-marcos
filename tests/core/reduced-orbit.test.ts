@@ -28,7 +28,8 @@ test('reduced motion keeps steering follow but removes speed zoom, roll and susp
     assert.ok(Math.abs(c.yaw - before - 0.85) < 1e-6, 'look wins immediately');
     car.driveSpeed = -6;
     step(300);
-    assert.ok(Math.cos(c.yaw - 1) < -0.99, 'turn to show the road behind');
+    // It used to go round to the bonnet by itself: see src/client/vehicles/view.test.ts.
+    assert.ok(Math.cos(c.yaw - 1) > 0.99, 'backwards too the view stays behind the car');
   } finally {
     if (original) Object.defineProperty(globalThis, 'matchMedia', original);
     else Reflect.deleteProperty(globalThis, 'matchMedia');
