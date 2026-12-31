@@ -351,7 +351,7 @@ test('30 Hz handoffs preserve the drawn pelvis across both sides of the gate', {
       p.reloading = on && kind==='reload';
       p.floored = on && kind==='blast' ? 85-i : 0;
       p.stunt = on && kind==='hang' ? { kind:'hang', t:i-25, n:0, on:0, u:0, face:0 } : undefined;
-      s.seat = on && kind==='seat' ? { pose:'sit', drives:true, hands:[[-.2,1.2,-.42],[.2,1.2,-.42]],
+      s.seat = on && kind==='seat' ? { pose:'sit', drives:true, gunner:false, hands:[[-.2,1.2,-.42],[.2,1.2,-.42]],
         feet:[[-.2,.25,-.51],[.2,.25,-.51]], window:-1, recline:.12 } : null;
       const last = a.pose.root.slice(), q = a.pose.q.slice(0,4), yaw = a.yaw;
       a.update(1/30,s,null,null);

@@ -39,6 +39,8 @@ const goes = (c: C, id: string, to: Vec3) => {
   if (round) c.counters['out/round/' + id] = c.tick; else delete c.counters['out/round/' + id];
   c.act({ person: id, to: round ? ROUND(i) : to, pace: 'run' });
 };
+/** Up into the west stand. Whoever is still on their way round the ramp forgets where that was to lead: it took them back to the middle of the floor. */
+export const toBench = (c: C, id: string) => { delete c.counters['out/round/' + id]; c.act({ person: id, to: benches[id], pace: 'run' }); };
 /** Whoever is round it goes on. In every act in which they are sent somewhere. */
 export function rounds(c: C) {
   eight.forEach((id, i) => {
@@ -128,7 +130,7 @@ export function lead(c: C) {
 /** Back, all of them, and up under the wall of the west stand. */
 export function back(c: C) {
   if (mark(c, 'back')) {
-    for (const id of eight) c.act({ person: id, to: benches[id], pace: 'run' });
+    for (const id of eight) toBench(c, id);
     // The corridor ends at iron. They turn round and go where the ram is.
     for (const herd of ['van', 'host2']) c.act({ herd, way: [[598.2, -36.1, 174]], pace: 4, width: 1.6 });
   }

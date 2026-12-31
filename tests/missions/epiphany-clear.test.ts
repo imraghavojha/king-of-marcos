@@ -7,6 +7,7 @@ import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { IN, HOUSES, CROSS, TRACK } from '../../content/missions/10-epiphany/list.ts';
+import { FLIGHT } from '../../content/missions/10-epiphany/places.ts';
 
 test('neighbors reach the staircase and the generator without crossing posts or partitions', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
   const mission = '10-epiphany';
@@ -23,4 +24,7 @@ test('neighbors reach the staircase and the generator without crossing posts or 
   for (const {room} of HOUSES) check(room, IN.at(-1)!);
   const path=[...IN].reverse().concat(CROSS,TRACK.slice(0,-1).reverse());
   for(let k=1;k<path.length;k++)check(path[k-1],path[k]);
+  // She runs the same way and on to her window. The window itself has a table before it: the last step is the engine's.
+  const hers=FLIGHT.slice(4,-1);
+  for(let k=1;k<hers.length;k++)check(hers[k-1],hers[k]);
 });

@@ -55,3 +55,24 @@ test('a direct Quad restart keeps the player on solid ground with control of the
   }
   assert.ok(fired && p.aiming);
 });
+
+test('the pilgrims captain does not materialize in plain view as the fight reaches the Quad', async () => {
+  const { watched } = await import('../../src/sim/entrance.ts');
+  const mission = '16-first-day';
+  const g = new Game({ mission, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(mission))());
+  startAt(g, 'breach');
+  const p = g.s.players[0], yaw = Math.atan2(-55, 19);
+  p.position = [-297.6, -8.2, 36.3];
+  g.input(0, { seq: 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+  g.s.next = 'quad';
+  for (let t = 0; t < 30; t++) {
+    g.tick();
+    const a = g.s.army, v = a.view;
+    const i = a.group.findIndex((k, i) => i < v.count && a.groups[k] === 'captain/pilgrims');
+    if (i < 0) continue;
+    assert.ok(a.hp[i] > 0);
+    assert.ok(!watched(g, v.x[i], v.y[i], v.z[i]), 'appeared at ' + [v.x[i], v.y[i], v.z[i]]);
+    return;
+  }
+  assert.fail('no captain arrived');
+});

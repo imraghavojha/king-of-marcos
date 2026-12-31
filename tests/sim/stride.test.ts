@@ -1,8 +1,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { UNITS } from '../../src/shared/constants.ts';
-import { gait, PACE, PUSH } from '../../src/shared/gait.ts';
-import { arrive, build, crept, fit, GEARS, gearOf, glimpse, heed, HORSE, horsey, LIMP, nudge, runOut, storm, stretch, stride, swing, unfit, WAS, type Gear } from '../../src/shared/stride.ts';
+import { gait, PACE } from '../../src/shared/gait.ts';
+import { arrive, build, crept, fit, GEARS, gearOf, glimpse, heed, HORSE, horsey, LIMP, nudge, PUSH, runOut, storm, stretch, stride, swing, unfit, WAS, type Gear } from '../../src/shared/stride.ts';
 import { Button as B, type UnitId } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
 import { onWay } from '../../src/sim/legs.ts';

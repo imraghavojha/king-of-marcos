@@ -15,9 +15,7 @@ import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, landing, LIP, PIER_AT, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
-import { Trees } from '../../src/shared/trunks.ts';
-import { handling } from '../../src/shared/vehicle.ts';
-import { freed, gateFalls, jammed, open, wedged } from '../../content/missions/02-toll-road/road.ts';
+import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
 import { shoot as bullet } from '../../src/sim/combat.ts';
 import { stalled } from '../../content/missions/02-toll-road/stall.ts';
@@ -457,48 +455,29 @@ test('after it is over, whoever hangs on the broken edge and does not get up is 
   assert.ok(!holds(), `still ${holds()}`);
   assert.ok(g.s.players[0].position[1] > TOP - 0.5 && g.s.players[0].position[0] > LIP, 'and he is up');
 });
-test('a wedged car can back off a trunk but cannot slide its front wing into one', () => {
-  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
-  const { width, length } = handling[v.kind], key = 'wedge/' + v.id;
-  v.occupants = [g.s.players[0].id];
-  v.health = 300;
-  v.position = [0, 0, 0];
-  v.yaw = 0;
-  delete v.route;
-  delete v.held;
-  const step = (way: number) => {
-    c.counters[key + 'go'] = c.tick + 60;
-    c.counters[key + 'way'] = way;
-    wedged(c);
-  };
-  // One centimetre clear, beside the front wing. Diagonally back and right
-  // takes its centre further from the trunk while taking the wing into it.
-  g.world.trees = new Trees({ count: 1, data: new Float32Array([width + 0.21, 0, -length + 0.3, 0.2, 9, 1]) });
-  step(2);
-  assert.deepEqual(v.position, [0, 0, 0]);
-  assert.ok(c.counters[key + 'go'] <= c.tick);
-  v.position[0] = 0.1;
-  step(0);
-  assert.equal(v.position[0], 0.1);
-  step(8);
-  assert.equal(v.position[0], 0.05);
-});
-test('a truck wedged against a dead car slides free while the driver keeps his foot down', () => {
-  const g = start(1), v = g.runtime.vehicle('truck')!, [x, , z] = wreckAt[7];
-  g.runtime.act({ director: false });
-  if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
-  const a = g.s.army; for (let i = 0; i < a.view.count; i++) a.hp[i] = 0;
-  const to = deck(0, 40), yaw = Math.atan2(x - to[0], z - to[2]), at: Vec3 = [x + Math.sin(yaw) * 5, -26, z + Math.cos(yaw) * 5];
-  v.position = [at[0], g.world.groundHeight(at[0], at[2], -24), at[2]]; v.yaw = yaw; v.speed = 0;
-  let far = 0;
-  for (let i = 0; i < 40 * 30; i++) {
-    v.health = 500;
-    // As people do it: forward, and when it does not go, back a little, and forward again.
-    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: i % 120 < 90 ? 1 : -1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
-    g.tick();
-    far = Math.max(far, Math.hypot(v.position[0] - at[0], v.position[2] - at[2]));
+// Until 31 December the mission pushed a stuck car sideways through the world, five centimetres a tick, and two tests held it to that: one that it
+// did so for somebody who keeps driving at the wreck, one that it did not push a wing into a trunk. Cars roll on tyres now and nothing pushes them.
+// So this asks what the player needs: he drives against any wreck, from any side, does what everybody does, back with the wheel turned and on again,
+// and is away from it. (Measured: 5 to 13 s, with a wheel that only knows left, right and a clock.)
+test('whoever has driven against a dead car gets away from it by reversing and steering', () => {
+  for (const [w, turn] of [[1, 1.57], [2, 0], [4, 1.57], [5, 4.71], [6, 3.14], [7, 0], [7, 3.14]] as const) {
+    const g = start(1), v = g.runtime.vehicle('truck')!, [x, up, z] = wreckAt[w], to = deck(0, 40), yaw = Math.atan2(x - to[0], z - to[2]) + turn, X = x + Math.sin(yaw) * 5, Z = z + Math.cos(yaw) * 5;
+    g.runtime.act({ director: false });
+    if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
+    const a = g.s.army; for (let i = 0; i < a.view.count; i++) a.hp[i] = 0;
+    v.position = [X, g.world.groundHeight(X, Z, up + 1.2), Z]; v.yaw = yaw; v.speed = 0;
+    hold(g, 0.2);
+    const at = [...v.position];
+    let far = 0, k = 0;
+    for (; k < 20 * 30 && far < 12; k++) {
+      v.health = 500;
+      const back = k % 150 >= 75;
+      g.input(0, { seq: g.s.time + 1, moveX: k < 60 ? 0 : back ? -1 : 1, moveY: back ? -1 : 1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+      g.tick();
+      far = Math.max(far, Math.hypot(v.position[0] - at[0], v.position[2] - at[2]));
+    }
+    assert.ok(far >= 12, `wreck ${w}, ${turn}: it got ${far.toFixed(1)} m away in 20 s`);
   }
-  assert.ok(far > 12, `it got ${far.toFixed(1)} m away from there`);
 });
 test('from the bridge the marker leads a truck down to the others, and not into the rail', () => {
   for (const id of ['strip', 'gate']) {
@@ -878,8 +857,10 @@ test('life: the light on the roof sends the patrol away, and the keys call the o
     assert.ok(drive().every((i) => a.view.pose[i] === FLEES), `seed ${seed}: they still walk about`);
   }
   // Out of a quiet camp. Whoever has been woken by the gate is after him already, and does not go to look at a car.
-  const k = visit(scenes.window, place(scenes.window, 0.9), 0.1, 5, [2585, -31.7, -411]), events = hold(k, 2, Button.use);
-  assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'nobody goes to look at the car');
+  for (const seed of [5, 1, 2, 3]) {
+    const k = visit(scenes.window, place(scenes.window, 0.9), 0.1, seed, [2585, -31.7, -411]), events = hold(k, 2, Button.use);
+    assert.ok(events.some((e) => e.type === 'heard' && e.goes), `seed ${seed}: nobody goes to look at the car`);
+  }
 });
 test('life: what goes on is the same after a restore', () => {
   const g = visit(scenes.drill, place(scenes.drill, 20), 4), save: Checkpoint = g.save();
@@ -1005,16 +986,27 @@ test('nothing in the camp leaves a slot along the rail in which men get stuck in
   }
 });
 
+// This used to set two of them 9.2 m down beside a trestle that still stood. A man is a body in the engine now, and it put them back where they stood.
+// So the trestle falls for real, under the truck, and whoever is on it goes with it.
 test('nobody who went down with the trestle lies on down there, stunned for ever and inside the next one', () => {
-  const g = start(1, 'out'), a = g.s.army, v = a.view;
-  hold(g, 1);
-  const own = a.groups.indexOf('trestle'), men = Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => a.group[i] === own);
-  assert.ok(men.length > 1);
-  // As a recording of the lab had two of them: 9.2 m down, stunned anew by every slope, one in the other. Those who still stand on it stay as they are.
-  const down = men.slice(0, 2);
-  for (const i of down) { v.pose[i] = 0; v.x[i] = 2608.4; v.y[i] = TOP - 9.2; v.z[i] = -430.6; }
-  hold(g, 1, 0, () => { for (const i of down) if (a.hp[i] > 0) a.stun[i] = 14; return false; });
-  assert.deepEqual(men.map((i) => a.hp[i] > 0), men.map((i) => !down.includes(i)));
+  for (const seed of [1, 2]) {
+    const g = start(1, 'out', seed), a = g.s.army, v = a.view, below = new Map<number, number>();
+    hold(g, 1);
+    const own = a.groups.indexOf('trestle'), men = new Set([...Array(v.count).keys()].filter((i) => a.group[i] === own && a.hp[i] > 0).map((i) => v.id[i]));
+    assert.ok(men.size > 20, 'the shield wall stands on it');
+    drive(g);
+    let fell = 0;
+    follow(g, 40, () => fell > 0 && g.s.time - fell > 12 * 30, () => {
+      g.s.players[0].health = 100;
+      if (!fell && g.runtime.big === 'hangs') fell = g.s.time;
+      for (let i = 0; i < v.count; i++) if (men.has(v.id[i]) && a.hp[i] > 0 && v.y[i] < TOP - 6) below.set(v.id[i], (below.get(v.id[i]) ?? 0) + 1);
+    });
+    assert.ok(fell, 'it falls');
+    const left = [...Array(v.count).keys()].filter((i) => men.has(v.id[i]) && a.hp[i] > 0 && v.y[i] < TOP - 6);
+    assert.deepEqual(left.map((i) => v.id[i]), [], `seed ${seed}: alive down there twelve seconds later`);
+    assert.ok(Math.max(0, ...below.values()) < 10 * 30, `seed ${seed}: one of them lived ${(Math.max(...below.values()) / 30).toFixed(1)} s down there`);
+    assert.ok(men.size - [...Array(v.count).keys()].filter((i) => men.has(v.id[i]) && a.hp[i] > 0).length > 15, `seed ${seed}: it took them with it`);
+  }
 });
 
 // ---- The one who is missing, and the batteries
@@ -1583,7 +1575,9 @@ test('saved and restored while she is on her way back, and while Walt pulls', ()
     const g = start(1, id), c = g.runtime;
     hold(g, 1);
     if (id === 'ines') { stand(g, UNLOCKS); knock(g); hold(g, 9); assert.ok(c.person('ines'), 'on foot'); } else { hold(g, 48); assert.ok(c.counters['cart/walt'] !== undefined, 'he pulls'); }
-    const save: Checkpoint = g.save(); if (again) { hold(g, 6); g.restore(save); }
+    // Both go on from the save: it keeps four digits, and whoever never wrote one goes on with all sixteen.
+    const save: Checkpoint = g.save(); if (again) hold(g, 6);
+    g.restore(save);
     hold(g, 8);
     return { act: act(g), who: c.person(id === 'ines' ? 'ines' : 'walt')?.position, cart: c.prop('cart/pull')?.position };
   };

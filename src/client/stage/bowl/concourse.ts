@@ -1,3 +1,4 @@
+import { guardPost } from '../../../../content/missions/04-new-year/gear.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import { render, surfaceNoise, type LocalLight } from '../../render/api.ts';
@@ -63,9 +64,7 @@ function post(f: Frame, rest: number) {
 export function concourse(f: Frame) {
   const calm = !f.has('evening/breaks') && !f.has('stadium/salvo') && !f.is('Out');
   // A guard post: a cart with what they took from the prisoners, a torch, and men who have been told to wait.
-  f.put('way/cart', 'cart', bowl(54.95, 26.8, 0.2), { yaw: yaw + 0.35 });
-  for (const [i, [x, z, a]] of ([[54.5, 24.3, 0.2], [55.5, 24.7, 1.2], [54.7, 23.5, 0.9]] as const).entries()) f.put('way/crate' + i, 'crate', bowl(x, z, 0.2), { yaw: yaw + a });
-  f.put('way/crate3', 'crate', bowl(54.6, 24.2, 0.68), { yaw: yaw + 0.5 });
+  for (const {key,model,position,yaw,size} of guardPost) f.put(key,model,position,{yaw,size});
   f.put('way/bucket', 'bucket', bowl(55.9, 23.1, 0.2), {});
   for (const [i, [x, z, a]] of ([[55, 28.9, 0.3], [54.4, 30.4, 1.4], [55.5, 31.4, 0.8], [54.9, 25.4, 0.2], [54.9, 22, 2], [59.6, 27.4, 0.6]] as const).entries()) f.put('way/straw' + i, 'straw', bowl(x, z, 0.2), { yaw: a });
   f.put('way/torch', 'torchPole', bowl(TORCH[0], TORCH[1], 1.35), { yaw: 0, size: 1.5 });

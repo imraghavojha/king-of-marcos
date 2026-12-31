@@ -17,11 +17,12 @@ export const hazard = opening('Toll Road', [
 
 const FROM: Vec3 = [2722, -32.2, -409], HERE = areas.tray.center, SETS_OUT = 2.6, ARRIVES = 10.6;
 /** The tray on one hand, the lamp in the other. At the end he holds it out, and nobody has taken it when it goes dark. */
-const steward = (): SetPiece => ({
+export const steward = (): SetPiece => ({
   staged(f, t) {
     f.notes = f.notes.filter((n) => !n.key.startsWith('steward'));
     const k = clamp((t - SETS_OUT) / (ARRIVES - SETS_OUT)), at = mix(FROM, HERE, k), yaw = face(FROM, HERE), walks = k > 0 && k < 1, out = clamp((t - ARRIVES - 0.5) / 0.9), bob = walks ? 0.012 * Math.sin(t * 11) : 0;
-    const x = -0.17 + 0.1 * out, y = 1.13 + 0.05 * out + bob, z = -0.4 - 0.12 * out, swing = walks ? 0.03 * Math.sin(t * 5.5) : 0;
+    // Before his own shoulder: in front of his belly the forearm lay across him, and the hand hung sideways under the rim.
+    const x = -0.25, y = 1.13 + 0.05 * out + bob, z = -0.4 - 0.12 * out, swing = walks ? 0.03 * Math.sin(t * 5.5) : 0;
     f.actor('steward', 'cook', at, walks ? 'walk' : 'wait', yaw, { ground: true, leftHand: f.at(at, x, y - 0.035, z, yaw), rightHand: f.at(at, 0.31, 0.89 + bob, -0.12 + swing, yaw) });
     f.put('stewardTray', 'tray', f.at(at, x, y, z, yaw), { yaw });
     f.put('stewardCup', 'tinMug', f.at(at, x + 0.1, y + 0.04, z, yaw));

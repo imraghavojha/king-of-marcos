@@ -161,6 +161,8 @@ test('help, carry, boarding, cooldowns, and objective use have no speculative si
   assert.equal(car.s.players[0].vehicle, null);
   car.input(0, press);
   car.tick();
+  // He goes to the door first (src/sim/vehicles.ts), and on the way nothing is offered.
+  for (let t = 0; t < 90 && car.s.players[0].vehicle === null; t++) { assert.equal(car.s.players[0].boards?.car, 0); assert.equal(car.s.players[0].use, null); car.input(0, frame); car.tick(); }
   assert.equal(car.s.players[0].vehicle, 0);
   assert.equal(car.s.players[0].use, 'drive');
   const siege = new Game(config(), { mission: arena({ setup: [{ spawn: { unit: 'trebuchet', at: [0, 0, 1] } }] }) });

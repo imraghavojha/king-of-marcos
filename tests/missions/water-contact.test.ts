@@ -18,13 +18,14 @@ import { part, things } from '../../content/missions/07-high-water/lanes.ts';
 const level = await levelFor('07-high-water');
 const start = (act: string) => new Session({ mission: '07-high-water', seed: 5, act, players: [{ id: 0, name: '', character: 'raghav' }] }, level()).game;
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
-function run(g: Game, seconds: number, each: () => void, at?: Vec3, buttons = 0) {
+function run(g: Game, seconds: number, each: () => void, at?: Vec3, buttons = 0, /** The prop he looks at: the key takes what one looks at. */ look?: string) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
     const p = g.s.players[0];
     p.health = 100;
     if (at) { p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.6), at[2]]; p.velocity = [0, 0, 0]; }
-    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons });
+    const to = look && g.s.props.find((q) => q.id === look)!.position;
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: to ? Math.atan2(p.position[0] - to[0], p.position[2] - to[2]) : 0, pitch: 0, weaponSlot: 0, buttons });
     events.push(...g.tick().events);
     each();
   }
@@ -102,7 +103,7 @@ test('into the boat over the rail and not all at once', () => {
   moor(); p.vehicle = null; p.stance = 'stand'; p.deck = b.id; p.position = [b.position[0], b.position[1] + 0.5, b.position[2] - 0.6];
   const k = slot(ctx(g), crew.findIndex((m) => m.spot === 'table'));
   let was: Vec3 | null = null, most = 0;
-  const events = run(g, 16, () => { moor(); const now: Vec3 = [v.x[k], v.y[k], v.z[k]]; if (was) most = Math.max(most, Math.hypot(now[0] - was[0], now[1] - was[1], now[2] - was[2])); was = now; }, undefined, Button.use);
+  const events = run(g, 16, () => { moor(); const now: Vec3 = [v.x[k], v.y[k], v.z[k]]; if (was) most = Math.max(most, Math.hypot(now[0] - was[0], now[1] - was[1], now[2] - was[2])); was = now; }, undefined, Button.use, 'save/table');
   assert.ok(events.some((e) => e.type === 'mission' && e.phase === 'lake/aboard/table'), 'he is not aboard');
   assert.ok(most < 0.6, `${most.toFixed(2)} m in one tick`);
 });

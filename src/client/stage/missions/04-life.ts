@@ -1,3 +1,4 @@
+import { equipment } from '../../../../content/missions/04-new-year/gear.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { BARREL, BLANKETS, COUCH, DESK, FALLS, HALL, HIDDEN, KENNEL, LINE, PARKED, PATIENTS, PEG, RACK, SCRAPS, SHIRT, TABLE, TROUGH, WALL, WENT } from '../../../../content/missions/04-new-year/life.ts';
 import { bowl, local } from '../../../../content/missions/04-new-year/places.ts';
@@ -13,6 +14,7 @@ const SOUTH = face(bowl(0, 0), bowl(0, 1)), WEST = face(bowl(0, 0), bowl(-1, 0))
 const ALONG = SOUTH + Math.PI / 2, LONG = 1.91;
 
 export function life(f: Frame) {
+  for (const {key,model,position,yaw,size} of equipment) f.put(key,model,position,{yaw,size,far:30});
   const near = (at: Vec3, far: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < far && Math.abs(p.position[1] - at[1]) < 6);
   const put: Put = (key, model, at, yaw = 0, size = 1, more) => f.put('life/' + key, model, at, { yaw, size, far: 30, ...more });
   if (near(bowl(LINE.x, 20), 60)) line(f, put);
@@ -135,7 +137,6 @@ function hidden(f: Frame, put: Put) {
 // ---- The Guild's dogs
 function dogs(f: Frame, put: Put) {
   for (const [k, p] of KENNEL.entries()) put('kennel' + k, 'straw', at(p, 0.14), WEST + k * 1.3, 0.9);
-  put('butcher', 'crate', bowl(TABLE[0] + 1, TABLE[1] + 0.3, 0.15), SOUTH + 0.3);
   const top = bowl(TABLE[0] + 1, TABLE[1] + 0.3, 0.66), fed = f.has('dogs/fed');
   // His own bread. He cuts it in half, every time.
   put('bread', 'bread', top, SOUTH, f.recent('dogs/bread', 14) ? 0.6 : 1);
@@ -183,7 +184,6 @@ function girths(f: Frame, put: Put) {
 
 // ---- The ankles
 function ankles(f: Frame, put: Put) {
-  put('couch', 'tapingTable', at(COUCH, 0.18), SOUTH, 1, { ground: true });
   put('ice', 'cooler', bowl(COUCH[0] - 1.3, COUCH[1] - 1.4, 0.18), WEST, 1, { ground: true });
   for (const k of [0, 1, 2]) put('roll' + k, 'tapeRoll', bowl(COUCH[0] - 0.17 + 0.13 * k, COUCH[1] - 0.15 + 0.05 * (k % 2), 0.88), k);
   for (const [k, p] of PATIENTS.entries()) put('seat' + k, 'crate', bowl(p[0], p[1] + 0.25, 0.18), SOUTH, 0.9, { ground: true });
@@ -215,8 +215,6 @@ function waltz(f: Frame, put: Put) {
 // ---- The clicker
 function clicker(f: Frame, put: Put) {
   const he = person(f, 'usher', 'elder'), up = f.has('count/lamp');
-  put('desk', 'crate', bowl(DESK[0] + 0.9, DESK[1] + 0.5, 0.2), WEST, 1.1, { ground: true });
-  put('stool', 'chair', bowl(DESK[0] + 0.2, DESK[1] + 1.2, 0.2), WEST, 1, { ground: true });
   if (he && !he.walks && !he.hides) {
     // He looks at the thing in his hand. When it clicks he looks at whoever it was.
     he.note.pose = up && f.has('midnight') ? 'beckon' : f.recent('count/one', 2) ? 'point' : 'read';
@@ -232,7 +230,6 @@ function clicker(f: Frame, put: Put) {
 
 // ---- The cart. He took one blanket with him.
 function cart(f: Frame, put: Put) {
-  put('box', 'crate', at(BLANKETS, 0.3), WEST, 1, { ground: true });
   const left = f.active('life/blanket') ? 3 : 2;
   for (let k = 0; k < left; k++) put('fold' + k, 'foldedBlanket', at(BLANKETS, 0.85 + 0.115 * k), WEST + 0.1 * k);
   // Where he went. There is still a light at the end of it.
