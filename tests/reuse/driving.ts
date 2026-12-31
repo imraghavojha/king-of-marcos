@@ -55,7 +55,7 @@ export function driveBatch(mode: string) {
   trials.wheels = mode;
   const w = road('launch'), cars = [0, 1, 2, 3].map(i => fresh('launch', i));
   w.boats = cars;
-  return { step(t: number) {
+  return { states: cars, step(t: number) {
     for (let i = 0; i < cars.length; i++) cars[i] = drive(cars[i], 'launch', t, w);
   }, free: () => w.rest() };
 }

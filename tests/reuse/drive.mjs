@@ -1,5 +1,8 @@
+import RAPIER from '../../src/physics/rapier.ts';
+import { outline } from '../../src/shared/vehicle.ts';
+import { turned } from '../../src/physics/shapes.ts';
 import assert from 'node:assert/strict';
-import { driving, driveBatch, push } from './driving.ts';
+import { driving, push } from './driving.ts';
 import { readChassis } from '../../src/shared/car-grid.ts';
 const f = n => +n.toFixed(3);
 for (const mode of ['game','rapier']) {
@@ -17,9 +20,15 @@ for (const mode of ['game','rapier']) {
     if (process.env.SHOW===s) for(let i=0;i<120;i+=5) console.log(i,path[i].position.map(f),f(path[i].speed),f(path[i].yaw),f(cs[i].pitch),f(cs[i].rise),f(cs[i].treadFL),f(cs[i].treadRL));
   }
 }
+// The same plan and 5 cm corner radius as Driver. A distance along Z
+// alone confuses getting round the other car with going through it.
+const { wide, front, back } = outline.pickup;
+const box = new RAPIER.RoundCuboid(wide-.05, .75, (front+back)/2-.05, .05);
+const centre = v => ({ x:v.position[0] + Math.sin(v.yaw)*(back-front)/2, y:0, z:v.position[2] + Math.cos(v.yaw)*(back-front)/2 });
+const penetration = ([a,b]) => Math.max(0, -(box.contactShape(centre(a), turned(a.yaw), box, centre(b), turned(b.yaw), 0)?.distance ?? 0));
 for (const mode of ['game','rapier']) {
   const path = push(mode);
   assert.deepStrictEqual(path,push(mode));
   assert.deepStrictEqual(path.slice(20),push(mode,structuredClone(path[19])));
-  console.log(mode,'push',f(-12-path.at(-1)[1].position[2]),'min centre gap',f(Math.min(...path.map(([a,b])=>a.position[2]-b.position[2]))));
+  console.log(mode,'push',f(-12-path.at(-1)[1].position[2]),'deepest', f(Math.max(...path.map(penetration))), 'at', path.map(penetration).indexOf(Math.max(...path.map(penetration)))+1, 'final x,z',path.at(-1).map(v=>v.position.map(f)));
 }

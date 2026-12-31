@@ -90,7 +90,7 @@ export function walkBatch(mode: string, crowd: boolean) {
   trials.walker = mode;
   const w = town(crowd ? 'crowd' : 'wall'), crew = [-3, -1, 1, 3].map((x, i) => person(i, [x, 0, 0]));
   w.crew = crew; w.steerCrew = true;
-  return { step(t: number) {
+  return { states: crew, step(t: number) {
     for (const p of crew) stepMovement(p, { ...keys(t, 'wall'), moveY: t % 60 < 36 ? 1 : -1, moveX: 0 }, w, p);
   }, free: () => w.rest() };
 }

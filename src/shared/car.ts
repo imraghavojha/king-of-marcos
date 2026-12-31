@@ -131,7 +131,13 @@ function crowded(v: DrivingState, W: VehicleWorld) {
 /** How fast it goes over the ground once it has taken what it is owed: for whoever runs into it, on the host and on every other machine alike. */
 export function goes(v: VehicleState): [x: number, z: number] {
   if (!v.chassis || !hasTyres(v.kind)) return [v.velocity[0], v.velocity[2]];
-  const [u, w] = afterwards(v.driveSpeed ?? 0, v.slip ?? 0, v.chassis), s = 2 * v.rotation[1] * v.rotation[3], k = 1 - 2 * v.rotation[1] ** 2;
+  const [u, w] = afterwards(v.driveSpeed ?? 0, v.slip ?? 0, v.chassis);
+  // The wire rounds the picture quaternion. Read the exact heading for contact.
+  if (trials.wheels === 'rapier') {
+    const yaw = yawOf(v.chassis), s = sine(yaw), k = cosine(yaw);
+    return [-s * u + k * w, -k * u - s * w];
+  }
+  const s = 2 * v.rotation[1] * v.rotation[3], k = 1 - 2 * v.rotation[1] ** 2;
   return [-s * u + k * w, -k * u - s * w];
 }
 const OWED = FIELDS.findIndex(([name]) => name === 'owedU'), LOSS = OWED + 3;
