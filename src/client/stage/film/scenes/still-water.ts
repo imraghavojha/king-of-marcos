@@ -102,7 +102,7 @@ export const still = opening('Still Water', [
   // Black water, then a light that lies on it, then what it hangs from. Somewhere in there a bell.
   take(DARK, { from: [BOAT[0] - 12.5, LAKE + 0.3, BOAT[2] + 9.6], to: [BOAT[0] - 10.6, LAKE + 0.24, BOAT[2] + 8], look: [BOAT[0] - 8.6, LAKE + 0.38, BOAT[2] + 6.2], lookTo: [BOW[0], LAKE + 1.15, BOW[2]], lens: 30, lensTo: 27, hand: 0.2, grade: { stops: -4.4, haze: 2.4, saturation: 0.7, contrast: 1.3, vignette: 0.5 } }),
   // Look along the underside of the pane so the surface cannot hide the knuckles.
-  take(3.2, { from: aboard(0.17, -0.79, -0.55), to: aboard(0.1, -0.61, -0.48), look: aboard(0.02, -0.43, 0.03), lens: 39, sharp: GLASS, range: 0.5, hand: 0.1, grade: { stops: -0.6, contrast: 1.12 } }),
+  take(3.2, { from: aboard(0.17, -0.66, -0.55), to: aboard(0.1, -0.61, -0.48), look: aboard(0.02, -0.43, 0.03), lens: 39, sharp: GLASS, range: 0.5, hand: 0.1, grade: { stops: -0.6, contrast: 1.12 } }),
   // The four of them at the edge of a car park, and a bell.
   take(3.6, { from: [start[0] + Math.sin(yaw) * 5.4 + 0.8, start[1] + 1.9, start[2] + Math.cos(yaw) * 5.4], to: [start[0] + Math.sin(yaw) * 3.5 + 0.5, start[1] + 1.8, start[2] + Math.cos(yaw) * 3.5], look: [start[0] - Math.sin(yaw) * 12, start[1] + 1.3, start[2] - Math.cos(yaw) * 12], lens: 42, hand: 0.7, grade: { stops: -1.3, contrast: 1.24, haze: 0.7 } }),
 ], {

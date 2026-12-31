@@ -18,6 +18,8 @@ const FAST = Kind.solid | Kind.floor | Kind.holds | Kind.tree | Kind.piece, MEET
 const FINE = 0.35;
 /** Weight of a parked car, and of one that is nudged aside at walking pace: that is pressure and not thirty crashes a second. */
 const PARKED = 1500, NUDGED = 150, SLOW = 3.5;
+/** Metres by which the lower edge of a parked one is higher while it rolls: a kerb is for its wheels. */
+const LIFT = 0.2;
 /** So round are its corners, and of the speed at which two things meet so much they have left when they part. */
 const ROUND = 0.05, BOUNCE = 0.2, SCRAPES = 0.5;
 /** Metres above the lower edge of its bodywork that its wheels still climb: 0.64 m above the road, as in shared/vehicle.ts. A ramp, a kerb and the edge of a deck are the road. */
@@ -114,6 +116,30 @@ export class Driver {
     if (!this.apart(at, placed, shape, firm)) { const x = at.x, z = at.z, turned = at.yaw; at.x = x0; at.z = z0; at.yaw = yaw0; at.turn = 0; if (!this.apart(at, placed, shape, firm)) { at.x = x; at.z = z; at.yaw = turned; } }
     space.soil();
     return met;
+  }
+
+  /** One tick of a parked car that somebody has run into: with its own hulls, until something stops it. `v`: metres per second and its turn, and afterwards what is left of that. */
+  coast(id: number, v: [number, number, number]) {
+    const { space, under } = this, { engine, town } = space, car = town.lot!.bodies.get(id)!, b = car.state, far = Math.hypot(v[0], v[2]) / 30;
+    space.mend(); space.move();
+    space.near(b.x, b.y, b.z, 3.4 + far, 2);
+    space.fresh();
+    under.clear();
+    for (const c of space.parkedIn(id)) under.add(c.handle);
+    const body = this.stand(b.x, b.y, b.z, turned(b.yaw), v[0], v[2], PARKED, (PARKED * (2.3 * 2.3 + 1)) / 3);
+    body.setAngvel({ x: 0, y: v[1], z: 0 }, true);
+    for (const h of car.hulls) engine.createCollider(RAPIER.ColliderDesc.cuboid(h.width, (h.top - h.bottom) / 2 - LIFT / 2, Math.abs(h.back - h.front) / 2).setTranslation(0, (h.top + h.bottom + LIFT) / 2, (h.front + h.back) / 2)
+      .setDensity(0).setFriction(SCRAPES).setCollisionGroups(groups(Kind.stand, MEETS)).setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS), body);
+    const was = engine.timestep;
+    engine.timestep = TICK;
+    engine.step(undefined, this.hooks);
+    engine.timestep = was;
+    const t = body.translation(), go = body.linvel(), f = turnBy(body.rotation(), 0, 0, -1), at = { x: t.x, z: t.z, yaw: Math.atan2(-f.x, -f.z) };
+    v[0] = go.x; v[1] = body.angvel().y; v[2] = go.z;
+    engine.removeRigidBody(body);
+    under.clear();
+    space.soil();
+    return at;
   }
 
   /** Of what it touches here, all that its wheels take: where they would stand is no higher than they climb. */

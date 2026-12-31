@@ -2,7 +2,9 @@ import { Bodies, type Body, type Build } from '../physics/bodies.ts';
 import { Kind, Space, STEP } from '../physics/space.ts';
 import type { PlayerState } from '../shared/types.ts';
 import type { Game } from './index.ts';
+import { ANIMS } from '../shared/constants.ts';
 import { before } from './jostle.ts';
+import { FALLS } from './slabs.ts';
 import { unit as U } from './state.ts';
 
 // The last word on where everybody is. Plans, scenes, pushes, horses and cars have all said by now where they want somebody to be. That was a wish.
@@ -15,6 +17,8 @@ const MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, HEAVY: Build = { r: 0.3, h: 1
   PLAYER: Build = { r: 0.3, h: 1.75, mass: 100 }, LOW: Build = { r: 0.3, h: 1.29, mass: 100 }, PERSON: Build = { r: 0.27, h: 1.66, mass: 75 };
 /** Whoever sits, eats, works or lies has a chair, a bench or a bed round him, and is where his author put him. */
 const SETTLED = new Set([1, 2, 4]);
+/** Whom a scene walks across a gap has the floor of his scene. */
+const WALKS = ANIMS.indexOf('walk');
 const heavy = new Set<number>([U.knight, U.boss, U.porter]);
 
 interface Kept { space: Space; bodies: Bodies; people: Map<string, number>; next: number; state: Game['s']; /** Nobody has been moved in it yet. */ anew: boolean }
@@ -56,6 +60,11 @@ export function authority(g: Game) {
     if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
     // Into the saddle or out of it, or over somebody's shoulder: then he is in his horse or on that man, and goes where they go.
     if ((s.counters[`saddle/${b.id[i]}`] ?? -9) >= s.time - 1) continue;
+    // Told to stand guard while the scaffold went from under him he hung over the gap for a minute: whoever waits somewhere has no legs of his own.
+    if (b.pose[i] && a.vy[i] >= 0 && (s.time + i) % 6 === 0 && !a.boss[i] && !a.aboard[i] && !a.thrown[i] && b.anim[i] !== WALKS && g.world.course && g.world.groundHeight(x, z, b.y[i] + STEP) < b.y[i] - 0.6) {
+      b.pose[i] = a.passive[i] = 0;
+      a.vy[i] = FALLS;
+    }
     const mounted = !!(b.flags[i] & 8), build = mounted ? RIDER : b.unit[i] === U.dog ? DOG : heavy.has(b.unit[i]) ? HEAVY : MAN;
     moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !here && (!was || i >= was.count || was.id[i] !== key) })]);
   }

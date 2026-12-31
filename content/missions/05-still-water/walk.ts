@@ -175,7 +175,7 @@ export function across(c: C) {
 export function wayWalk(c: C, end: Vec3): Vec3 {
   // First of all up onto it. From down here the bank on the other side looks nearer than it is.
   if (c.counters['walk/up'] === undefined && c.players.some((p) => along(p.position).s < 16)) return walk(1.5).at;
-  const all = up(c), wet = all.map((p) => along(p.position)).filter((w, i) => all[i].swimming && !all[i].stunt && w.off < 16 && w.s < LAST);
+  const all = up(c), wet = all.map((p) => along(p.position)).filter((w, i) => all[i].swimming && (!all[i].stunt || all[i].stunt!.kind === 'borne') && w.off < 16 && w.s < LAST);
   if (!all.length || wet.length < all.length || front(c) >= 0) return end;
   const last = all.reduce((a, b) => (along(a.position).s < along(b.position).s ? a : b)), s = along(last.position).s, next = STEPS.find(([at]) => at > s - 3);
   if (!next) return end;

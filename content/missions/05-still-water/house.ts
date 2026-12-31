@@ -30,7 +30,8 @@ export const drain: Stream = {
   },
 };
 export const current = {
-  id: 'current', kind: 'water', speed: 12, width: 15, high: 4, rough: 0.04, force: 2,
+  // It lets go of them before the boardwalk. Up to its end it dragged whoever swims beside the first planks back to the steps.
+  id: 'current', kind: 'water', speed: [12, 12, 12, 12, 12, 12, 12, 12, 12, 9, 4, 1, 0], width: 15, high: 4, rough: 0.04, force: 2,
   points: [house(-6, -2.75, 14), house(-7, -2.4, 18), ...([[618, -340], [606, -318], [598, -296], [604, -280], [622, -268], [648, -263], [676, -262], [694, -262]] as const).map(([x, z]): Vec3 => [x, LAKE - 2.3, z]),
     [705, LAKE - 1.3, -262], [713, LAKE - 0.5, -262], [722, LAKE + 0.1, -261]],
 } satisfies Stream;
@@ -183,7 +184,7 @@ const dive: Vec3 = [SEAT[0], SEAT[1] + 0.35, SEAT[2]];
 const drift = [dive, house(-5.5, -2.75, 12), house(-6, -2.75, 14), ...current.points.slice(1, -3), walk(0.5, 2, LAKE - 1.15).at];
 const metres = [0];
 for (let i = 1; i < drift.length; i++) metres.push(metres[i - 1] + away(drift[i - 1], drift[i]));
-const pace = current.speed ?? 12;
+const pace = current.speed[0];
 export const SWIM_TIME = 0.8 + metres.at(-1)! / pace;
 /** Ease into the current over the first 1.6 seconds. */
 export function swept(t: number) {

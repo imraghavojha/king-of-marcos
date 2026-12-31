@@ -185,6 +185,7 @@ export class Space {
   lots(x: number, z: number, r: number, each: (at: { x: number; y: number; z: number; yaw: number }, id: number, hulls: readonly Hull[]) => void) {
     for (const [id, p] of this.parked) if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) each(p, id, this.town.lot!.bodies.get(id)!.hulls);
   }
+  parkedIn(id: number): readonly Collider[] { return this.parked.get(id)?.colliders ?? []; }
   /** Something in here is not where it was, and the next question has to know. */
   soil() { this.stale = true; }
 
