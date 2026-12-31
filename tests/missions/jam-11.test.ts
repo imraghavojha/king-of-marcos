@@ -28,6 +28,9 @@ test('a pickup rocking against a sedan at the wagons backs out even when the whe
   };
   for (let t = 0; t < 90 && !k['hers/back']; t++) against(t);
   assert.ok(k['hers/back'] > g.s.time, 'she never reversed');
-  against(91);
-  assert.ok(truck.speed < 0 && Math.abs(truck.position[0] + 1118.58) < 0.02);
+  // She has the keys of a car on tyres in her hands, and no speed out of nothing: a second and a half, and it has rolled back.
+  const [x, , z] = truck.position, nose = [-Math.sin(truck.yaw), -Math.cos(truck.yaw)];
+  for (let t = 0; t < 45; t++) g.tick();
+  assert.ok(truck.speed < -1, `${truck.speed} m/s`);
+  assert.ok((truck.position[0] - x) * nose[0] + (truck.position[2] - z) * nose[1] < -0.3, 'and away from it');
 });

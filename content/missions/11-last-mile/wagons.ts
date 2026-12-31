@@ -7,6 +7,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { easeGap } from '../../../src/sim/ease.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { hands } from '../../../src/sim/vehicles.ts';
 import { callShot } from '../../../src/sim/second.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, on, pressed, up } from '../06-home-court/small.ts';
@@ -443,12 +444,18 @@ function drives(c: C, patience: number): Car {
   return car;
 }
 const here = (c: C, car: Car) => c.counters['hers/at'] ?? nearest(track(ROUND), car.position[0], car.position[2]);
-/** Ticks for which she goes back when something holds her up, first and second time. */
-const BACKS = [40, 65];
+/** Ticks for which she goes back when something holds her up, first and second time, and how fast, in metres per second. */
+const BACKS = [70, 95], BACKWARDS = 3.5;
+/** She backs away with the wheel turned, the second time to the other side: straight back and straight on again only ended in the same wood. */
+function backs(c: C, car: Car) {
+  const { counters } = c, t = track(ROUND), n = Math.min(t.x.length - 1, here(c, car) + 5), off = Math.atan2(car.position[0] - t.x[n], car.position[2] - t.z[n]) - car.yaw, side = Math.sin(off) < 0 ? -1 : 1;
+  hands.set(car, { frame: { seq: 0, moveX: (counters['hers/tries'] ?? 1) > 1 ? -side : side, moveY: car.speed > -BACKWARDS ? -1 : 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 } });
+}
 /** Whatever holds her up, she backs out of it. Twice, and if that does not help everybody on the car has a black picture, and it is on the street. */
 function go(c: C, car: Car, cruise: number, nerve = 0.8) {
   const { counters } = c;
-  if (c.tick < (counters['hers/back'] ?? 0)) { steer(car, ROUND, here(c, car), 0, 0, nerve); car.speed = -3; return here(c, car); }
+  if (c.tick < (counters['hers/back'] ?? 0)) { backs(c, car); return here(c, car); }
+  hands.delete(car);
   const at = (counters['hers/at'] = steer(car, ROUND, here(c, car), cruise, 0, nerve));
   if (car.cruise! > 0 && car.speed < car.cruise! - 1) car.speed += 0.09;
   // At the gate a bumper against a sedan can leave the speed reading
@@ -463,15 +470,18 @@ function go(c: C, car: Car, cruise: number, nerve = 0.8) {
   if (counters['hers/stuck'] > 75 && (counters['hers/tries'] ?? 0) < BACKS.length) {
     const n = counters['hers/tries'] ?? 0;
     [counters['hers/tries'], counters['hers/back'], counters['hers/stuck']] = [n + 1, c.tick + BACKS[n], 0];
+    if (!n) [counters['hers/held/x'], counters['hers/held/z']] = [x, z];
   } else if (counters['hers/stuck'] > 75) {
     delete counters['hers/tries'];
-    for (const player of real(c, car)) host(c).events.push({ type: 'brought', player, yaw: car.yaw });
+    // Whoever rides along or stands near enough to see it has a black picture for that.
+    for (const p of c.players) if (car.occupants.includes(p.id) || flat(p.position, car.position) < 80) host(c).events.push({ type: 'brought', player: p.id, yaw: car.occupants.includes(p.id) ? car.yaw : p.yaw });
     const t = track(ROUND), n = Math.min(t.x.length - 3, at + 2);
     car.position = ground(c, [t.x[n], car.position[1], t.z[n]]);
     car.yaw = Math.atan2(t.x[n] - t.x[n + 1], t.z[n] - t.z[n + 1]);
     counters['hers/stuck'] = 0;
   }
-  if (car.speed > 6) delete counters['hers/tries'];
+  // Free of it is whoever has got away from it, not whoever takes a run at it again.
+  if (counters['hers/tries'] && Math.hypot(x - counters['hers/held/x'], z - counters['hers/held/z']) > 12) delete counters['hers/tries'];
   return at;
 }
 /** She has kept up with you before, down by the river. She pulls her rope out of the ground when the truck comes by, and does it again. */
@@ -514,7 +524,7 @@ export function boarding(c: C) {
     // The last twenty metres with her foot down: a wagon without a chain is firewood at twelve metres a second.
     const wood = counters['wagon/' + GATE] === undefined, near = u > -24 && Math.abs(right(car.position)) < 4;
     if (near && wood && car.speed < 14) car.speed += 0.25;
-    go(c, car, near ? 15 : 10, 1.2);
+    go(c, car, near ? 15 : 10, 1);
     if (wood && u > -4.2) { mark(c, 'hers/rams'); c.act({ collapse: WALL, panels: [GATE] }); }
     return;
   }
@@ -565,6 +575,7 @@ export function riding(c: C) {
 /** Whoever got on first drives. She is on the trunk again, with the cooler on her knees. */
 function hand(c: C, car: Car) {
   car.occupants = real(c, car);
+  hands.delete(car);
   delete car.route; delete car.waypoint; delete car.cruise;
   car.speed = 0;
   mark(c, 'hers/yours');
