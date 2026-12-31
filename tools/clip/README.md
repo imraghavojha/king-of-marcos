@@ -11,10 +11,14 @@ graphics chip says what is inside what. The game does not know about it and has 
     node tools/clip/rank.mjs                                                             everything judged so far together: by recording, by cause, the worst cases
     node tools/clip/rank.mjs --compare before/result.json after/result.json              what is gone, new, better, worse. Keep a copy of `out/` before a change
     node --experimental-strip-types --no-warnings tools/clip/solid.ts 01-play-run        the second mode: drawn but not solid, solid but not drawn
+    node tools/clip/audit.mjs --seed 3 --out /tmp/audit                                  draws lots: findings and clean stretches to be judged by eye, nothing chosen by hand
     node tools/clip/overlay.mjs 03-caught 20 out.jpg                                     the measured points over the picture, to see that the recording is right
 
 After a change of the GAME plan, film and judge again. After a change of a RULE of the meter judging again is enough. Scenes are played at their own moment of the mission: filmed anywhere else, the
 world would stand differently and half of the clips would be made by the tool. After a change of the simulation the old recordings go another way: `apart` in job.json says from which tick, plan again then.
+
+A fresh worktree needs `node_modules`, `assets/built` and the three `tools/city/heroes/arba-props/{library,colour,surface}.bin` from the main checkout, linked. Without the last Mission 1 stands there without furniture; capture.mjs refuses
+then. Whatever the page complains about stands above the table as `THE PAGE SAID`.
 
 A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start with less than 33 GB free. Delete raw folders after judging: `rm -r reports/clip/raw/<name>`; the results stay in out/.
 
@@ -33,7 +37,7 @@ A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start w
 | camera | the near plane cuts a surface, or the lens is inside something closed or in a body |
 | car, parked car, set piece | deeper than 8 cm (cars) or 5 cm in the world or in each other |
 
-`seen`: the seconds in which the spot is in the picture with nothing drawn before it, and the picture is not black. The order is by depth and by how long it is seen. Contact that is meant is counted apart, by its reason, in the
+`how deep` is the shortest way out for the whole limb, through any side of the thing. `seen`: the seconds in which the spot is in the picture, larger than 4 of its 720 lines, with nothing drawn and nobody standing before it, and the picture is not black there. The order is by depth and by how long it is seen. Contact that is meant is counted apart, by its reason, in the
 last line of each table and under `meant` in result.json: sitting (up to 9 cm), lying (6), something soft, a hand that touches (4.5), loose clothes and gear (12), rider and horse (14 to 20), carried (10).
 
 `far soldiers not measured`: at most 90 soldiers of an army are written down for a picture. Bodies further away than 18 m are looked at in every third picture.
@@ -50,5 +54,8 @@ floating, a box over the lens, a cart into a wall, vanishing. They are really dr
 - A body in itself (hand in the own hip), hair, beards, crests, skirts that go through legs.
 - Leaves, boughs, grass, crape myrtles and junipers, wires, banners and curtains that the shader moves. Trunks are round pillars up to 3 m. Bullet holes, rubble thrown by the shader and the soldiers beyond the army's own (`Distant ranks`) are not there.
 - Cloth that the shader bends is measured where it hangs at rest.
+- What stands behind leaves: they are not recorded, so `seen` is too high there.
+- Glass that is only a pane of light: the second mode calls such windows solid but not drawn.
+- Rooms of Mission 1 are drawn in one piece each: the table says `arba/home bed 1`, not whether it is the chair or the desk.
 - What the script means. A man who lies in a car window on purpose is a clip.
 - Which code did it: rank.mjs guesses from what is in what. It names the file where to start, not the line.
