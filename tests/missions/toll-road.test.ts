@@ -986,16 +986,27 @@ test('nothing in the camp leaves a slot along the rail in which men get stuck in
   }
 });
 
+// This used to set two of them 9.2 m down beside a trestle that still stood. A man is a body in the engine now, and it put them back where they stood.
+// So the trestle falls for real, under the truck, and whoever is on it goes with it.
 test('nobody who went down with the trestle lies on down there, stunned for ever and inside the next one', () => {
-  const g = start(1, 'out'), a = g.s.army, v = a.view;
-  hold(g, 1);
-  const own = a.groups.indexOf('trestle'), men = Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => a.group[i] === own);
-  assert.ok(men.length > 1);
-  // As a recording of the lab had two of them: 9.2 m down, stunned anew by every slope, one in the other. Those who still stand on it stay as they are.
-  const down = men.slice(0, 2);
-  for (const i of down) { v.pose[i] = 0; v.x[i] = 2608.4; v.y[i] = TOP - 9.2; v.z[i] = -430.6; }
-  hold(g, 1, 0, () => { for (const i of down) if (a.hp[i] > 0) a.stun[i] = 14; return false; });
-  assert.deepEqual(men.map((i) => a.hp[i] > 0), men.map((i) => !down.includes(i)));
+  for (const seed of [1, 2]) {
+    const g = start(1, 'out', seed), a = g.s.army, v = a.view, below = new Map<number, number>();
+    hold(g, 1);
+    const own = a.groups.indexOf('trestle'), men = new Set([...Array(v.count).keys()].filter((i) => a.group[i] === own && a.hp[i] > 0).map((i) => v.id[i]));
+    assert.ok(men.size > 20, 'the shield wall stands on it');
+    drive(g);
+    let fell = 0;
+    follow(g, 40, () => fell > 0 && g.s.time - fell > 12 * 30, () => {
+      g.s.players[0].health = 100;
+      if (!fell && g.runtime.big === 'hangs') fell = g.s.time;
+      for (let i = 0; i < v.count; i++) if (men.has(v.id[i]) && a.hp[i] > 0 && v.y[i] < TOP - 6) below.set(v.id[i], (below.get(v.id[i]) ?? 0) + 1);
+    });
+    assert.ok(fell, 'it falls');
+    const left = [...Array(v.count).keys()].filter((i) => men.has(v.id[i]) && a.hp[i] > 0 && v.y[i] < TOP - 6);
+    assert.deepEqual(left.map((i) => v.id[i]), [], `seed ${seed}: alive down there twelve seconds later`);
+    assert.ok(Math.max(0, ...below.values()) < 10 * 30, `seed ${seed}: one of them lived ${(Math.max(...below.values()) / 30).toFixed(1)} s down there`);
+    assert.ok(men.size - [...Array(v.count).keys()].filter((i) => men.has(v.id[i]) && a.hp[i] > 0).length > 15, `seed ${seed}: it took them with it`);
+  }
 });
 
 // ---- The one who is missing, and the batteries
@@ -1564,7 +1575,9 @@ test('saved and restored while she is on her way back, and while Walt pulls', ()
     const g = start(1, id), c = g.runtime;
     hold(g, 1);
     if (id === 'ines') { stand(g, UNLOCKS); knock(g); hold(g, 9); assert.ok(c.person('ines'), 'on foot'); } else { hold(g, 48); assert.ok(c.counters['cart/walt'] !== undefined, 'he pulls'); }
-    const save: Checkpoint = g.save(); if (again) { hold(g, 6); g.restore(save); }
+    // Both go on from the save: it keeps four digits, and whoever never wrote one goes on with all sixteen.
+    const save: Checkpoint = g.save(); if (again) hold(g, 6);
+    g.restore(save);
     hold(g, 8);
     return { act: act(g), who: c.person(id === 'ines' ? 'ines' : 'walt')?.position, cart: c.prop('cart/pull')?.position };
   };

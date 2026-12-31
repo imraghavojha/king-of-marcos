@@ -115,11 +115,19 @@ function standing(c: C): Vec3 | null {
   if (!c.players.some((p) => p.health > 0 && p.vehicle === null)) return null;
   return car === undefined ? [STUCK, TOP, Z] : [...host(c).s.vehicles[car].position];
 }
-/** Who goes down with the trestle falls nine metres. The engine forgets that for a man who is stunned, and stuns him again on every slope he lies on. */
+/**
+ * Who goes down with the trestle falls nine metres. The engine forgets that for a man who is stunned, and stuns him again on every slope he lies on:
+ * also on the trestle itself, which comes to rest askew. Two of them lay there for good, seven metres down and six above the ground.
+ */
 export function fell(c: C) {
   if (c.tick % 10) return;
-  const g = host(c), a = g.s.army, v = a.view, own = a.groups.indexOf('trestle');
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i] === own && v.y[i] < TOP - 8.5) wound(g, i, 150, [0, -4, 0], 'fall');
+  const g = host(c), a = g.s.army, v = a.view, [trestle, pier] = ['trestle', 'pier'].map((id) => a.groups.indexOf(id));
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || (a.group[i] !== trestle && a.group[i] !== pier)) continue;
+    // Those from the pier may have walked down. Who lies stunned and still down there has not.
+    const lies = a.stun[i] > 0 && !a.thrown[i] && Math.abs(a.vy[i]) < 1 && v.y[i] < TOP - 5;
+    if (lies || (a.group[i] === trestle && v.y[i] < TOP - 8.5)) wound(g, i, 150, [0, -4, 0], 'fall');
+  }
 }
 /** The men know what they have built it with. As soon as somebody is out on the new span, whoever is up there backs off it, and it is quiet when it cracks. */
 export function shy(c: C) {
