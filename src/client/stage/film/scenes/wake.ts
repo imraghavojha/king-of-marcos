@@ -14,13 +14,13 @@ export const wake: Scene = {
   place, star, control: CONTROL, home: [RISE + 0.9, CONTROL + 0.35], facing: [YAW + Math.PI, -0.03],
   shots: [
     // Level with the pillow: the phone in front, and behind it a face that does not want to know.
-    { at: 0, eye: [[0, [-12.17, 0.672, 17.64]], [CUT, [-12.09, 0.69, 17.63]]], look: [[0, [-11.1, 0.61, 17.47]], [1.2, [-11.1, 0.62, 17.47]], [2.1, [-11.1, 0.7, 17.48]], [CUT, [-11.12, 0.8, 17.52]]], lens: [[0, 29], [1.2, 28.5], [CUT, 26]], focus: [[0, LYING], [1.1, LYING], [1.8, [-11.13, 0.76, 17.45]], [CUT, [-11.2, 0.95, 17.5]]], range: 0.03, spread: 6, hand: 0.7 },
+    { at: 0, eye: [[0, [-12.24, 0.715, 17.61]], [CUT, [-12.21, 0.76, 17.61]]], look: [[0, [-11.1, 0.61, 17.47]], [1.2, [-11.1, 0.62, 17.47]], [2.1, [-11.1, 0.7, 17.48]], [CUT, [-11.32, 0.69, 17.51]]], lens: [[0, 33], [1.2, 32], [CUT, 43]], focus: [[0, LYING], [1.1, LYING], [1.8, [-11.13, 0.76, 17.45]], [CUT, [-11.2, 0.95, 17.5]]], range: 0.03, spread: 6, hand: 0.7 },
     // From the doorway, on his right: the window behind him, the lamp on this side of his face, the phone on the other. It comes
     // closer while he listens, lets him turn to the window, and is behind him when he stands. No cut until the player has him.
     { at: CUT,
-      eye: [[CUT, [-12.66, 1.02, 17.08]], [CLOSE, [-12.4, 1.17, 17.3]], [RISE - 0.5, [-12.3, 1.22, 17.36]], [RISE + 0.7, [-12.42, 1.36, 17.2]], [CONTROL, [-12.5, 1.52, 16.95]]],
+      eye: [[CUT, [-12.66, 1.05, 17.36]], [CLOSE, [-12.4, 1.17, 17.3]], [RISE - 0.5, [-12.3, 1.22, 17.36]], [RISE + 0.7, [-12.42, 1.36, 17.2]], [CONTROL, [-12.5, 1.52, 16.95]]],
       look: [[CUT, [-11.56, 0.98, 17.72]], [4.5, [-11.62, 1.2, 18.3]], [CLOSE, [-11.66, 1.27, 18.28]], [RISE - 0.5, [-11.68, 1.28, 18.3]], [RISE + 0.7, [-11.85, 1.4, 18.9]], [CONTROL, [-12.05, 1.46, 20.4]]],
-      lens: [[CUT, 34], [CLOSE, 25], [RISE - 0.5, 23.5], [CONTROL, 46]], focus: [[CUT, [-11.52, 1.0, 17.55]], [4.5, [-11.5, 1.2, 18.0]], [CLOSE, [-11.58, 1.33, 18.12]], [RISE, [-11.6, 1.33, 18.16]], [CONTROL, [-12, 1.5, 18.1]]], range: 0.07, spread: 6, hand: 1.2, grade: { stops: -1.4, contrast: 1.2, fill: 0.4 } },
+      lens: [[CUT, 34], [CLOSE, 25], [RISE - 0.5, 23.5], [CONTROL, 46]], focus: [[CUT, [-11.52, 1.0, 17.55]], [4.5, [-11.5, 1.2, 18.0]], [CLOSE, [-11.58, 1.33, 18.12]], [RISE, [-11.6, 1.33, 18.16]], [CONTROL, [-12, 1.5, 18.1]]], range: 0.07, spread: 6, hand: 1.2, grade: { stops: -0.85, contrast: 1.14, fill: 0.46 } },
   ],
   grade: { stops: -0.2, contrast: 1.22, saturation: 0.94, vignette: 0.36, grain: 0.35, fill: 0.04 }, linger: 12,
   voice: [-11.5, 1.3, 18.25],

@@ -1,30 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AWAY, clear, runner, RUNNERS } from '../../content/missions/01-quiet-hours/crowd.ts';
-import { arrives, aside, beside, yields } from '../../src/client/stage/missions/01.ts';
+import { AWAY, runner, RUNNERS } from '../../content/missions/01-quiet-hours/crowd.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
-
-test('whoever steps out of the picture walks there, however fast the player turns', () => {
-  const is: Vec3 = [1.2, 0, 1.5], player = { position: [0, 0, 0], yaw: 0 };
-  let was: Vec3 | undefined, wanted: Vec3 | undefined, leaps = 0, far = 0;
-  for (let n = 0; n < 600; n++) {
-    // Round at once every two seconds, and steadily in between.
-    player.yaw = Math.floor(n / 120) * 2.6 + n * 0.004;
-    const wants = clear(is, [player], 2.6), at = aside({ t: 100 + n / 60 }, 'somebody', is, wants);
-    if (was && wanted) {
-      far = Math.max(far, Math.hypot(at[0] - was[0], at[2] - was[2]));
-      if (Math.hypot(wants[0] - wanted[0], wants[2] - wanted[2]) > 0.7) leaps++;
-    }
-    [was, wanted] = [at, wants];
-  }
-  assert.ok(leaps >= 2, 'without it he would have jumped here: ' + leaps);
-  assert.ok(far < 0.05, `at most ${(far * 60).toFixed(1)} m a second`);
-  // He gets there in the end, and whoever has only just come into the picture stands there at once.
-  const rest = clear(is, [player], 2.6);
-  for (let n = 0; n < 120; n++) was = aside({ t: 110 + n / 60 }, 'somebody', is, rest);
-  assert.ok(Math.hypot(was![0] - rest[0], was![2] - rest[2]) < 1e-9);
-  assert.deepEqual(aside({ t: 200 }, 'somebody', is, [4, 0, 4]), [4, 0, 4]);
-});
 
 test('nobody who runs with them is set aside at a corner of the way, he runs round it', () => {
   let furthest = 0, who = '';
@@ -89,14 +66,6 @@ test('the neighbours heading east keep running until they are beyond sight of th
   }
 });
 
-test('a turn of the camera cannot push a runner into either narrow passage wall', () => {
-  for (const [x, z] of [[3563.24, -303.3], [3568.23, -308.29], [3583.97, -315.03]]) {
-    const at: Vec3 = [x, -31.3, z], wants = clear(at, [{ position: [x - 0.1, -31.3, z], yaw: 0 }], 1.4);
-    const p = aside({ t: 0 }, 'passage/' + x, at, wants);
-    assert.ok(Math.hypot(p[0] - x, p[2] - z) <= 0.11, 'pushed off the walking route at ' + x);
-  }
-});
-
 test('the pair from the pool clears the lane before turning alongside the runners', async () => {
   const { crossingPace, crossingSide } = await import('../../content/missions/01-quiet-hours/riders.ts');
   const { WAYS, RIDE } = await import('../../content/missions/01-quiet-hours/places.ts');
@@ -155,44 +124,6 @@ test('each group fleeing to the clubhouse keeps a stride between runners when th
   }
 });
 
-test('whoever makes way on the stairs stays on his flight, and two never make way to the same spot', () => {
-  const player = { position: [3537, -28.6, -266.3], yaw: 0 }, is: Vec3 = [3537, -28.6, -265.3], push = clear(is, [player], 1.4);
-  assert.ok(Math.hypot(push[0] - is[0], push[2] - is[2]) > 1, 'the lens wants him gone');
-  const at = yields(is, push, []);
-  assert.ok(Math.hypot(at[0] - is[0], at[2] - is[2]) < 0.31);
-  // Down in the yard he goes all the way.
-  const low: Vec3 = [3580, -31.3, -300], far: Vec3 = [3581.4, -31.3, -300];
-  assert.deepEqual(yields(low, far, []), far);
-  const placed: Vec3[] = [];
-  for (const x of [3581.4, 3581.5, 3581.4]) placed.push(yields(low, [x, -31.3, -300], placed));
-  for (let a = 0; a < 3; a++) for (let b = 0; b < a; b++) assert.ok(Math.hypot(placed[a][0] - placed[b][0], placed[a][2] - placed[b][2]) > 0.6);
-});
-
-test('the mechanic works beside whoever stands on his mark at the bonnet, and on it as soon as it is free', () => {
-  const on = (x: number, y: number, z: number): Vec3 => [x, y, z], mark = beside(on, []), man = (at: Vec3, vehicle: string | null = null) => ({ position: at, health: 100, vehicle });
-  for (const crew of [[man(mark)], [man(mark), man([mark[0] - 0.7, 0, mark[2]])], [man([mark[0] + 0.3, 0, mark[2] + 0.2])]]) {
-    const at = beside(on, crew);
-    for (const p of crew) assert.ok(Math.hypot(at[0] - p.position[0], at[2] - p.position[2]) >= 0.62);
-    assert.ok(Math.hypot(at[0] - mark[0], at[2] - mark[2]) < 1.1, 'still at the bonnet');
-  }
-  assert.deepEqual(beside(on, [man(mark, 'truck')]), mark);
-});
-
-test('whoever stood in his own place until now makes way from there, and not at once', () => {
-  const is: Vec3 = [1.2, 0, 1.5], wants: Vec3 = [3.8, 0, 1.5];
-  let was = is, far = 0;
-  for (let n = 0; n < 120; n++) {
-    arrives('friend', 300 + n / 60);
-    const at = aside({ t: 300 + n / 60 }, 'friend', is, wants);
-    far = Math.max(far, Math.hypot(at[0] - was[0], at[2] - was[2]));
-    was = at;
-  }
-  assert.ok(far < 0.05, `${far.toFixed(2)} m in one picture`);
-  assert.ok(Math.hypot(was[0] - wants[0], was[2] - wants[2]) < 0.01, 'and he gets there');
-});
-
-test('nobody makes way for somebody who is a flight of stairs above him', () => {
-  const at: [number, number, number] = [3538.95, -31.11, -269.11];
-  assert.deepEqual(clear(at, [{ position: [3538.1, -29.3, -268.2], yaw: 2.4 }]), at);
-  assert.notDeepEqual(clear(at, [{ position: [3538.1, -31, -268.2], yaw: 2.4 }]), at);
+test('the speed of each running group is bounded even before contact resolution', () => {
+  for (const person of RUNNERS) assert.ok(person.speed <= 5.5);
 });

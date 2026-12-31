@@ -45,7 +45,6 @@ function breaks(c: C) {
       if (army.group[i] !== code || !(army.hp[i] > 0)) continue;
       const d = Math.hypot(v.x[i] - me.position[0], v.z[i] - me.position[2]);
       if (d < 50) near = true;
-      if (gone > 3 && d > 24 && d < 60 && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
     }
     if (near && c.counters['breaks/' + group] === undefined) { mark(c, 'breaks/' + group); c.act({ group, pose: 'flee' }); }
   }
