@@ -79,3 +79,28 @@ test('a horse goes where he looks, and with his arm up it goes on along its way'
     for (let t = 0; t < 75; t++) tick({ moveY: -1, yaw: to }); assert.ok(v.speed <= 0 && v.speed > -1.6 && Math.abs(v.yaw - was) < 0.05, `${name}: ${v.speed}`);
   }
 });
+
+/** A friend drives past him, straight on, at this speed. He stands `beside` metres from the middle of its way, with its front just past him, and presses the key. */
+function passing(kind: VehicleId, speed: number, beside: number) {
+  const WHERE = speed > 5 ? -40 : -14;
+  const { g, p, v, tick } = place(kind, [beside, 0, WHERE], 0, [], 2), q = g.s.players[1]; let last: Vec3 = [...p.position], most = 0, ticks = 0, inside = 0;
+  q.vehicle = 0; q.stance = 'driving'; v.occupants.push(1);
+  const go = (keys: object = {}) => { g.input(1, { seq: 9000 + g.s.time, moveX: 0, moveY: v.speed < speed ? 1 : 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }); tick(keys); };
+  for (let t = 0; t < 400 && v.position[2] > WHERE + outline[kind].front - 1; t++) { p.position = [beside, 0, WHERE]; go(); }
+  const yaw = Math.sign(beside) * Math.PI / 2, was = v.speed; last = [...p.position]; go({ yaw }); const offered = p.use; go({ yaw, buttons: B.use });
+  while (p.vehicle === null && ticks++ < 180) { most = Math.max(most, Math.hypot(p.position[0] - last[0], p.position[2] - last[2])); if (withinVehicle(v, p.position[0], p.position[2], 0.2)) inside++; last = [...p.position]; go({ yaw }); }
+  return { p, v, was, offered, most, inside, ticks, seat: Math.hypot(p.position[0] - last[0], p.position[2] - last[2]) };
+}
+test('beside one that rolls he runs along to its door, and into one that drives past nobody jumps', () => {
+  for (const kind of ['pickup', 'sedan', 'suburban'] as const) for (const beside of [2.4, -2.4]) for (const speed of [2, 3.5]) {
+    const { p, was, most, inside, ticks, seat } = passing(kind, speed, beside), what = `${kind} at ${was.toFixed(1)} m/s, ${beside} m beside it`;
+    assert.ok(was > speed - 0.6 && was < speed + 0.8, what);
+    assert.equal(p.vehicle, 0, `${what}: not in after ${ticks} ticks`);
+    assert.ok(ticks > 8 && most < 0.3 && !inside, `${what}: ${ticks} ticks, ${most.toFixed(2)} m in one of them, ${inside} inside it`);
+    assert.ok(seat < 2.9, `${what}: ${seat.toFixed(1)} m into the seat`);
+  }
+  for (const kind of ['pickup', 'sedan'] as const) {
+    const { p, was, offered } = passing(kind, 9, 2.4);
+    assert.ok(was > 7, `${was}`); assert.equal(offered ?? null, null, 'nothing is offered'); assert.equal(p.vehicle, null, `${kind} at ${was.toFixed(1)} m/s: he jumped into it`);
+  }
+});
