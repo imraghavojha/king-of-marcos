@@ -372,6 +372,16 @@ export function leave(c: C, quiet = false) {
 }
 export function guide(c: C) {
   if (c.used('leads')) return back(c);
+  // Once the charge has reached the rifle, stay low until the whole
+  // firing lane clears. Starting a new errand here stands him up again.
+  if (c.elapsed < 22 && c.players.some(p => c.posture(p.id) === 'fire' || p.aiming))
+    c.counters['lead/charging'] = c.tick;
+  if (c.elapsed < 22 && c.tick - (c.counters['lead/charging'] ?? -1000) < 90 &&
+      c.players.some(p => p.health > 0 && busy(c, p.position, 30))) {
+    const h = c.person(leader(c));
+    if (h && h.mode !== 'hide' && h.mode !== 'carry') c.act({ person: h.id, mode: 'hide' });
+    return;
+  }
   // The first gun and the charge belong together. When the party commits
   // to the deck instead, the same person joins them by that entrance.
   if (makeRoom(c) || holdFireLane(c) || c.elapsed < 3) return;

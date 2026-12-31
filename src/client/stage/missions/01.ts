@@ -667,7 +667,7 @@ export const quietHours: Score = (f) => {
       if (act === 1 && !f.has('big/corner') && (p.id === 'runner2' || p.id === 'runner4')) continue;
       const [still, course] = trail(f, p.id, p.position);
       // While somebody fights near he keeps his head down, where the way goes on.
-      if (p.id === guide && still && (lens.some((q) => q.aiming) || (act === 2 && f.elapsed < 40 && fights(f, p.position)))) {
+      if (p.id === guide && still && ((act === 2 && p.mode === 'hide') || lens.some((q) => q.aiming) || (act === 2 && f.elapsed < 40 && fights(f, p.position)))) {
         actor(p.id, p.position, 'cower', course);
         continue;
       }
