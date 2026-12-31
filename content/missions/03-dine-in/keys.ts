@@ -22,19 +22,21 @@ type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** The way of the one with the lantern: where he stops, for how long, what he turns his light on, and what is said there. */
 interface Stop { at: Vec3; stays: number; look: Vec3; says?: Action; /** In the kitchen he has his back to the hall. */ away?: boolean }
+/** Metres across the hall: the aisle between the chairs and the benches. The sign lies in the gap between the tables, so there is one way to it: along the front wall behind the first chairs, `PASS` metres deep, where one man has room. */
+const AISLE = 2.85, PASS = -9.04;
 const ROUND: readonly Stop[] = [
   { at: room(0.4, -8.7), stays: 1, look: room(0.4, -3) },
-  // Round the crates on the free side: between them and the first man nobody gets through.
-  { at: room(3.1, -8.5), stays: 0, look: counted[0] },
-  { at: room(2.9, -6.4), stays: 1.4, look: counted[0], says: lines.countOne },
-  { at: room(2.9, -4.7), stays: 1.8, look: GAP, says: lines.countTwo },
-  // Round the end of the row, and a light on the hook.
-  { at: room(4.2, -3.2), stays: 0, look: GAP },
+  // He comes to a stop half a metre before a place, so this one lies beyond the aisle.
+  { at: room(AISLE + 0.6, PASS), stays: 0, look: counted[0] },
+  { at: room(AISLE, -6.4), stays: 1.4, look: counted[0], says: lines.countOne },
+  { at: room(AISLE, -4.7), stays: 1.8, look: GAP, says: lines.countTwo },
+  // To the end of the row, and a light on the hook.
+  { at: room(AISLE, -3), stays: 0, look: GAP },
   { at: room(3.4, -1.6), stays: 1, look: HOOK },
   { at: room(0.1, 2.1), stays: 2.8, look: room(-3, 5.5), away: true },
   // Back the same way, and he stops right behind whoever sits there.
-  { at: room(4.2, -3.2), stays: 0, look: GAP },
-  { at: room(2.9, -4.1), stays: 99, look: GAP, says: lines.three },
+  { at: room(AISLE, -3), stays: 0, look: GAP },
+  { at: room(AISLE, -4.1), stays: 99, look: GAP, says: lines.three },
 ];
 const LAST = ROUND.length - 1;
 /** The others keep the door, with a lamp each. With three or four guests one of them has a look along the wreck as well, to and fro. */
@@ -136,18 +138,20 @@ export function keys(c: C) {
 }
 /** Does this lantern shine on him? */
 const lit = (c: C, at: Vec3, p: C['players'][number]) => flat(p.position, at) < LIGHT && !host(c).world.covered(at[0], at[1] + 1.35, at[2], p.position[0], p.position[1] + (p.stance === 'crouch' ? 0.8 : 1.3), p.position[2]);
+/** From the aisle to the door: along the front wall again. */
+const back = (at: Vec3): Vec3 => (across(at) < 1.1 ? WITHIN : depthOf(at) > PASS + 0.07 ? room(AISLE, PASS - 0.4) : room(0.4, PASS));
 /** The one with the lantern goes his round, twice past the row. The others stand at the door. */
 function walks(c: C, party: number[], leave: number) {
   const g = host(c), v = g.s.army.view, { counters: n } = c, leg = n['round/at'] ?? 0;
   for (const [k, i] of party.entries()) {
     const at: Vec3 = [v.x[i], v.y[i], v.z[i]], d = depthOf(at), first = !k;
-    if (leave >= 0) { walk(c, i, leave < k * 1.1 ? at : d > -9 && Math.abs(across(at) - 0.4) > 0.6 ? WITHIN : OUTSIDE, 1.9, GAP, anim.idle); continue; }
+    if (leave >= 0) { walk(c, i, leave < k * 1.1 ? at : d > -9.3 && Math.abs(across(at) - 0.4) > 0.6 ? back(at) : OUTSIDE, 1.9, GAP, anim.idle); continue; }
     // Through the door one after the other: whoever is behind waits beside it, one on each side, until the one before him is through.
     if (d < -9.2 && k && depthOf([v.x[party[k - 1]], 0, v.z[party[k - 1]]]) < -8.6) { walk(c, i, room(0.4 + (k % 2 ? 2 : -2), -11 - 1.2 * Math.floor((k - 1) / 2)), 1.6, GAP, anim.idle); continue; }
     if (d < -9.2) { walk(c, i, Math.abs(across(at) - 0.4) > 0.55 ? room(0.4, Math.min(-10.6, d)) : WITHIN, Math.abs(across(at) - 0.4) > 3 ? 2.8 : 1.9, GAP, anim.idle); continue; }
     if (!first) {
       const looks = n['party/looks'] !== undefined, strolls = k === 1 && c.players.length > 2;
-      walk(c, i, looks && k === 1 ? room(-0.8, 3) : strolls ? WRECK[Math.floor(Math.max(0, since(c, 'party/in')) / 5.5) % 2] : DOOR[(k - 1) % DOOR.length], 1.6, strolls ? room(-1, -4) : HOOK, anim.idle);
+      walk(c, i, looks && k === 1 ? WRECK[1] : strolls ? WRECK[Math.floor(Math.max(0, since(c, 'party/in')) / 5.5) % 2] : DOOR[(k - 1) % DOOR.length], 1.6, strolls ? room(-1, -4) : HOOK, anim.idle);
       continue;
     }
     if (mark(c, 'party/in')) { c.act(cue('party/in')); c.act(lines.whoLives); }

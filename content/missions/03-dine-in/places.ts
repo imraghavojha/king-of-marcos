@@ -227,8 +227,9 @@ export const company: { at: Vec3; yaw: number; n: number }[] = Array.from({ leng
 export const fires: [Vec3, number][] = ([['kettle', 0.9], ['fire', 0.9], ['brazier', 0.8], ['flood', 0.7], ['hill', 0.8], ['station', 0.7]] as const).map(([name, r]) => [[areas[name].center[0] + 1.2, areas[name].center[1], areas[name].center[2] + 0.8], r]);
 
 /** Where the eight sit and stand who eat while you talk, in the order in which they stop. The
- * first two can be seen from every seat; the others are out of the way of what comes through the roof. */
-export const eaters: Vec3[] = ([[1.6, -7.2], [1.9, -3.4], [-5, -7.6], [-5.5, -4.5], [-5, -2.8], [-4.4, -8.8], [4.6, -2.2], [-3.6, -1.2]] as const).map(([x, d]) => room(x, d));
+ * first two can be seen from every seat; the others are out of the way of what comes through the roof.
+ * All of them on free floor: three sat in the middle of a table, a chair and a booth. */
+export const eaters: Vec3[] = ([[3.5, -7.6], [1.9, -2.75], [-5, -7.6], [-5.5, -4.5], [-5, -2.8], [-4.4, -8.8], [4.6, -2.2], [-2.2, -1]] as const).map(([x, d]) => room(x, d));
 
 // ---- Life. Ten small situations, see life.ts: where each of them is. Heights are the ground there, as the world has it.
 const at = (x: number, z: number, y: number): Vec3 => [x, y, z];
