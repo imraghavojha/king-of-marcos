@@ -102,7 +102,26 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 | 15 Open Gym | `ready` to `stampede`, 1:40, `ride`, 0:34, and the pause and the end | Court, hall, down once and up again, took the saddles, opened a door | "Get the saddles", then "Open the court doors" at once, "Get up", the hint about alarm and scoreboard, "Open doors", "Ride" at the horse; pause, settings, controls and back by clicking; the end offers "January 13, Old Main" and "Leave" | When he lies behind a pillar the picture shows the pillar (camera) | The horses, the alarm, the end |
 | 16 First Day | `wall`, 2:10 | Yard, brazier, up to the wall, down three times | Mark on the case, "Take bottle", "Get up" when he can save himself and no key when he cannot, goal, marker, arcs, "×" | – | Ladders, the later acts |
 
+## Using things by key: is it the game or the test?
+
+Red tests of the full run in eight missions, decided by playing, not by reading (31 December). There is no single fault behind them.
+
+| Mission | Verdict | Cause |
+|---|---|---|
+| 14 bench and screen, 3 kitchen, 7 "all three out", 9 aerial, archive, bales, 16 chairs | Test | It leaned on the key from one deed to the next. One press is one deed (`grasp()`): whoever goes on holding after "Take the gun" is asked "Lay it down" on the screen and has to press again. A person reads that and does it; done so with real keys at the bench. The scripts now use `tests/fixtures/thumb.ts`, a thumb that lets go when the offer changes. No demand of a test was changed. In the bales test he also began to walk before he had hold of the bale |
+| 9 cake | Game, repaired | The back of a chair, 0.94 m, stood in the one line from his chest to the plate. Now chest or eyes have to see it (`propInReach()`) |
+| 6 horn | Game, repaired | It was switched off for good as soon as its guard was dead or alarmed, with "Blow their horn" still the goal. Test: "the horn hangs there for whoever has shot the man beside it". It is still off for 17 of every 38 seconds while a calm guard blows it himself |
+| 2 tug | Not the key | The thieves arrive too late. The team of mission 2 has an uncommitted change that names exactly this |
+| 12 `life-12.test.ts:393` | Not the key | The key part passes; Tally does not get 20 m away. Cause not looked for |
+| 13 `life-13.test.ts:362` | Not the key | The case opens; red at line 368, `takeAmmo`. Cause not looked for |
+| 1 `rest-01.test.ts:9` | Not the key | "an idle friend still comes along": no key involved. Cause not looked for |
+
+**Mission 14 with keys:** `forge` (talk, answer, take, lay down), `store`, `gun` (went down alone, got up, lit the fuse), `learned`, `ending`, in three sessions started at the acts. The first act, `site` with the crane, was not played by hand. So it is not shown in one go from the first second to the last.
+
 ## Faults of others, seen in passing
+
+- **Mission 14.** Wedged for four seconds between anvil and plasma cutter at (-653.5, -5.07, 229.5), free after a jump. "Get out" has no marker (`o.target = null`). The gun lies on the master's table before anybody has laid it down.
+- **Mission 6, the chains of the scoreboard.** They have to be shot; the blind player had no round left and nothing there gives any. That is what stopped them, not the key.
 
 - **Camera.** 03 at about 11 s: the lantern post stands right before the lens. 01 bathroom: the lens goes behind the shower curtain and he cannot be seen. 01 clubhouse: when he goes down, the soldiers around him fill the picture.
 - **Camera.** 05, off the boat house deck: the lens goes into the tall reeds and he cannot be seen for a moment; under water a reed lies across the picture.
@@ -166,7 +185,8 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 ## Not checked, or still open
 
 - The marker as above: table, films, cost since the last change.
-- Films of a player who goes down alone and gets up, and of one who cannot.
+- A film of a player who goes down alone and cannot get up. The one who can: `reports/screen/get-up-alone-14.mp4` (not in the repository), the horn of 6: `horn-06.mp4`.
+- Mission 9, from the blind player: "Use" at the desk and at the robot vacuum without effect, the chests, the first-aid bag, the lamp that does not say "hold", and that the time limit on the ground is not shown.
 - In a car the mark still stands at the place, also behind walls.
 - At the wheel the first thing offered is getting out again. A bare fist gives no sign whether it hit.
 - **"Get in" at a dirt bike** (lead's film, mission 11 `chase`, `--beside dirtBike`). `word()` in `src/client/ui/prompts.ts` knows only the horse as something one sits on. To be: "Get on" and "Get off" at the bike.
