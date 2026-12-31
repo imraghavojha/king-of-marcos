@@ -249,7 +249,7 @@ export function already(c: C, n: number) {
 export const props = [
   { id: 'engine', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, says: 'Hold: pull the cord', work: 1.5, actions: [] as Action[] },
   { id: 'generator', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, says: 'Hold: drag it', heavy: { to: OUTSIDE, within: 1.2 }, actions: [] as Action[] },
-  ...[0, 1, 2].map((k) => ({ id: 'pull' + k, at: by(OUTSIDE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, says: 'Hold: pull the cord', work: k < 2 ? 1.2 : 2.5, actions: [] as Action[] })),
+  ...[0, 1, 2].map((k) => ({ id: 'pull' + k, at: by(OUTSIDE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, says: 'Hold: pull the cord', work: [1.2, 1.8, 2.5][k], actions: [] as Action[] })),
   { id: 'panel', at: PANEL, via: 'use' as const, radius: 2.2, says: 'Press the green one', actions: [] as Action[] },
   { id: 'again', at: PANEL, via: 'use' as const, radius: 2.2, says: 'Press it again', actions: [] as Action[] },
   ...PHONES.map((at, k) => ({ id: 'ring' + k, at: [at[0], at[1] + 0.8, at[2]] as Vec3, via: 'use' as const, radius: 2.2, says: 'Pick up', actions: [] as Action[] })),
