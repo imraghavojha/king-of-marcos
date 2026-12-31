@@ -5,7 +5,7 @@ import { areas, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST,
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { barProps } from './hold.ts';
-import { approach, door, indoors, out, readers, wayDown, wayUp } from './door.ts';
+import { approach, door, indoors, inWing, out, readers, wayDown, wayUp } from './door.ts';
 import { called, hushed, life, things } from './life.ts';
 import { act as fire, ashes, peopled, wayOut } from './fire.ts';
 import { fireAreas, fireCourse, STANDS } from './well.ts';
@@ -118,7 +118,7 @@ export default {
         { id: 'names', gap: 5, when: (c) => c.elapsed > 13, actions: [lines.names] },
       ],
       nudge: northDoor,
-      done: (c) => c.players.some((p) => p.health > 0 && indoors(p.position) && (p.position[2] < 30 || p.position[2] > 61)),
+      done: (c) => c.players.some((p) => p.health > 0 && inWing(p.position)),
     },
     {
       id: 'quiet', goal: 'Follow the stair candles',

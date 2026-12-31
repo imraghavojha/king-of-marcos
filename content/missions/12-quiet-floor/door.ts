@@ -157,6 +157,8 @@ export function readers(c: C) {
 }
 /** In the building, on any floor. West of it the hill is as high as its fifth. */
 export const indoors = (at: Vec3) => inside(areas.low, ...at) || inside(areas.high, ...at) || (inside({ ...areas.low, height: undefined }, ...at) && at[1] > 0 && at[1] < 32);
+/** In one of the two wings. The passage between them has a roof and no door: whoever stands there has not come in yet. */
+export const inWing = (at: Vec3) => indoors(at) && (at[2] < 30 || at[2] > 61);
 /** Outside, and nobody behind them any more. Under the grand steps is not outside: floor 1 leads there, and it is a dead end. */
 export function out(c: C) {
   const { counters } = c;
