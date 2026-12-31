@@ -27,7 +27,7 @@ const BACK = 0.12;
 /** Metres that it is set out of another car in one tick, before it drives on. Every car moves in its own turn, so the last one may have been left standing in the one before. */
 const PARTS = 0.12;
 /** Metres above the lower edge of its bodywork that its wheels still climb: 0.64 m above the road, as in shared/vehicle.ts. A ramp, a kerb and the edge of a deck are the road. */
-const CLIMBS = 0.44;
+const CLIMBS = 0.44, /** With wheels as small as those of a golf cart a third of a metre is a wall. It flew over it, a metre and a half high. */ SMALL = 0.1;
 const TICK = 1 / 30;
 
 /** What stands here for a vehicle or a parked car as long as the step lasts: as heavy as it is, and free to give way. The ones everybody else asks about stay as they are. */
@@ -73,13 +73,13 @@ export class Driver {
     space.move();
     space.near(at.x, at.y, at.z, Math.max(front, back) + far + 0.4, top);
     space.fresh();
-    const long = (front + back) / 2, mid = (back - front) / 2, high = (top - low) / 2, shape = this.hull(own.kind, wide, high, long),
+    const climbs = own.kind === 'golfCart' ? SMALL : CLIMBS, long = (front + back) / 2, mid = (back - front) / 2, high = (top - low) / 2, shape = this.hull(own.kind, wide, high, long),
       // Seen from its origin the middle of the hull lies behind or before it, and above.
       placed = (x: number, z: number, turn: number) => { const q = spun(turn, at.pitch, at.roll), o = turnBy(q, 0, (low + top) / 2, mid); return { p: { x: x + o.x, y: at.y + o.y, z: z + o.z }, q }; },
       mine = (c: Collider) => { if (this.under.has(c.handle)) return false; const o = space.ownerOf(c); return !(o && o.id === own.id && (o.kind === Kind.car || o.kind === Kind.driven)); }, meets = own.kind === 'glassBoat' ? MEETS & ~Kind.floor : MEETS;
     const { p, q } = placed(X, Z, yaw);
     this.under.clear();
-    if (own.kind !== 'glassBoat') this.rolls(p, q, shape);
+    if (own.kind !== 'glassBoat') this.rolls(p, q, shape, climbs);
     if (!engine.intersectionWithShape(p, q, shape, undefined, groups(0xffff, meets), undefined, undefined, mine) && !(own.kind === 'glassBoat' && town.boats?.some((o) => o.id !== own.id && o.kind === own.kind && o.held === undefined && near(o) && this.beside(o, p, q, shape)))) return free();
     // What may break is told what comes at it before it has to hold.
     if (strikes) for (let n = 0; n < 4; n++) {
@@ -89,7 +89,7 @@ export class Driver {
       space.mend(); space.fresh();
     }
 
-    if (own.kind !== 'glassBoat') { const { p, q } = placed(at.x, at.z, at.yaw); this.rolls(p, q, shape); }
+    if (own.kind !== 'glassBoat') { const { p, q } = placed(at.x, at.z, at.yaw); this.rolls(p, q, shape, climbs); }
     if (own.kind !== 'glassBoat') this.part(own, at, placed, shape);
     met.wall = met.car = 0; met.cars.length = met.parked.length = 0;
     const body = this.stand(at.x, at.y, at.z, spun(at.yaw, at.pitch, at.roll), at.vx, at.vz, mass, inertia, 0.6, -ahead), firm = own.kind === 'glassBoat' ? FAST & ~Kind.floor : FAST,
@@ -149,14 +149,14 @@ export class Driver {
   }
 
   /** Of what it touches here, all that its wheels take: where they would stand is no higher than they climb. */
-  private rolls(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
+  private rolls(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk, climbs: number) {
     const { space: { engine, town }, under } = this, nose = turnBy(q, 0, 0, -1), flat = Math.hypot(nose.x, nose.z) || 1, rise = nose.y / flat, half = shape.halfExtents.y + ROUND;
     engine.intersectionsWithShape(p, q, shape, (o) => {
       if (under.has(o.handle)) return true;
       const t = o.contactShape(shape, p, q, 0);
       if (!t) return true;
       const l = Math.hypot(t.normal1.x, t.normal1.z), k = l > 0.01 ? 0.06 / l : 0, x = t.point1.x - t.normal1.x * k, z = t.point1.z - t.normal1.z * k,
-        low = p.y - half + (((x - p.x) * nose.x + (z - p.z) * nose.z) / flat) * rise, high = low + CLIMBS, from = high + 1,
+        low = p.y - half + (((x - p.x) * nose.x + (z - p.z) * nose.z) / flat) * rise, high = low + climbs, from = high + 1,
         far = o.castRay(new RAPIER.Ray({ x, y: from, z }, { x: 0, y: -1, z: 0 }), 3, true), top = far < 0 ? t.point1.y : from - far;
       if (top <= high && Math.max(town.groundHeight(x, z, high, true), town.course?.top(x, z, high) ?? -Infinity) >= top - 0.08) under.add(o.handle);
       return true;

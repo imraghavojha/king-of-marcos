@@ -50,7 +50,7 @@ export function dropping(g: Game, i: number, k: number) {
       b.z[i] = Z;
     }
   }
-  const under = g.world.groundHeight(b.x[i], b.z[i], y + 0.4);
+  const under = g.world.groundHeight(b.x[i], b.z[i], y + 0.41);
   // For a man who walks that is a step, for one who falls the last bit of his way.
   if (under > y - 0.42 && a.vy[i] > FALLS) return false;
   // The first tick of it does not take the bow out of his hands: whoever is held goes on drawing.

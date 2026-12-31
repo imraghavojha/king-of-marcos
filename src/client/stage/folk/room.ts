@@ -1,7 +1,8 @@
 import type { ClientContext } from '../../core/context.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { Bodies, type Build } from '../../../physics/bodies.ts';
-import { Kind, Space, STEP } from '../../../physics/space.ts';
+import { Kind, Space } from '../../../physics/space.ts';
+import { STEP } from '../../../shared/over.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import { World } from '../../../sim/world.ts';
 import type { Frame, Note } from '../score.ts';

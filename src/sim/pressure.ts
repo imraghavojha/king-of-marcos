@@ -363,7 +363,7 @@ export function pressing(g: Game, i: number) {
     const step = Math.min(0.26, Math.max(0, d - 0.72)) / Math.max(0.01, d),
       x = b.x[i] + dx * step,
       z = b.z[i] + dz * step,
-      y = g.world.groundHeight(x, z, b.y[i] + 0.4);
+      y = g.world.groundHeight(x, z, b.y[i] + 0.41);
     if (Math.abs(y - b.y[i]) < 0.5 && !g.world.blocked(x, y, z, 0.28, 1.66)) {
       b.x[i] = x;
       b.y[i] = y;
@@ -437,7 +437,7 @@ export function unstack(g: Game) {
               const x = b.x[k] + (dx * Math.cos(turn) + dz * Math.sin(turn)) * s,
                 z = b.z[k] + (dz * Math.cos(turn) - dx * Math.sin(turn)) * s;
               if (w.boxes.length || w.ground || w.lot) {
-                const y = w.groundHeight(x, z, b.y[k] + 0.4);
+                const y = w.groundHeight(x, z, b.y[k] + 0.41);
                 if (Math.abs(y - b.y[k]) > 0.4 || (b.flags[k] & 8 && !tight ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.66))) continue;
                 b.y[k] = y;
               }
@@ -485,7 +485,7 @@ export function unstackPosed(g: Game) {
             for (const turn of TURNS) {
               const x = b.x[i] + Math.sin(away + turn) * 0.2,
                 z = b.z[i] + Math.cos(away + turn) * 0.2,
-                y = w.groundHeight(x, z, b.y[i] + 0.4);
+                y = w.groundHeight(x, z, b.y[i] + 0.41);
               if (y - b.y[i] > 0.4 || y - b.y[i] < -2 || (b.flags[i] & 8 ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.6))) continue;
               b.x[i] = x;
               // A man without a pose falls by himself.

@@ -1,4 +1,5 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
+import { canUseWeaponInSeat, seatEye } from '../shared/boards.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
 import { climbOut } from './wedged.ts';
@@ -345,7 +346,7 @@ function revive(g: Game, i: number) {
 }
 function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
   const w = WEAPON_STATS[id],
-    o: Vec3 = [p.position[0], p.position[1] + eyeHeight(p) - 0.09, p.position[2]];
+    o: Vec3 = [p.position[0], p.position[1] + ((p.vehicle === null ? undefined : seatEye(g.s.vehicles[p.vehicle])) ?? eyeHeight(p)) - 0.09, p.position[2]];
   if (id === 'knife' || id === 'poleaxe') k.meleeTick = g.s.time;
   else k.fireTick = g.s.time;
   const seed = g.random(),
@@ -492,7 +493,7 @@ export function playerTick(g: Game, i: number) {
       return;
     }
   }
-  if (p.vehicle !== null && g.s.vehicles[p.vehicle].occupants[0] === p.id) return;
+  if (p.vehicle !== null && !canUseWeaponInSeat(p.id, g.s.vehicles[p.vehicle])) return;
   const single = p.dragging !== undefined || p.hooked !== undefined || oneHand(p);
   if ((down || single) && k.guns.length) {
     let side = k.guns.indexOf('pistol');

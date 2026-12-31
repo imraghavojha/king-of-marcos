@@ -527,7 +527,7 @@ export function body(c: C, def: Def): Body | null {
   a.vx[i] = a.vy[i] = a.vz[i] = 0;
   v.flags[i] &= ~4;
   // A trapdoor, a stair that is gone: he falls like anybody else, and gets up.
-  const under = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
+  const under = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.41);
   if (under < v.y[i] - 0.05) v.y[i] = Math.max(under, v.y[i] - 0.28);
   quiet(b);
   // With hooks/wounds.patch the engine itself stops here.
