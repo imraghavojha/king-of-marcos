@@ -10,13 +10,15 @@ const OVER = new Set(['life_ledge', 'life_ledge_b', 'life_upLedge', 'climb']);
 /** Half as thick as he is there, in metres: from the joint to his clothes on the floor. */
 const TRUNK: readonly (readonly [joint: number, thick: number])[] = [[0, .1], [1, .1], [3, .11], [5, .085], [20, .08], [24, .08], [7, .06], [14, .06]];
 export const KNEE = .055, ANKLE = .05, TOE = .006, ELBOW = .045, WRIST = .03;
+/** From the joint of the toes to the tip of the shoe. */
+export const TIP = .075;
 /** Less than this nobody sees, and a sole that gives by it stands better than one that floats. */
 const SLACK = .012;
 const JOINTS = 28, WORDS = 64;
 
 const still = Float32Array.of(0, 0, 0, 1);
 const done = new WeakSet<Uint32Array>();
-const p = new Float32Array(3 * JOINTS), G = new Float32Array(4 * JOINTS), L = new Float32Array(4 * JOINTS), was = new Float32Array(4 * JOINTS), q = new Float32Array(4);
+const way = new Float32Array(3), p = new Float32Array(3 * JOINTS), G = new Float32Array(4 * JOINTS), L = new Float32Array(4 * JOINTS), was = new Float32Array(4 * JOINTS), q = new Float32Array(4);
 
 export function settleClips(data: Pick<MotionData, 'frames' | 'clips' | 'skeletons'>) {
   const { frames } = data;
@@ -63,6 +65,15 @@ export function settleClips(data: Pick<MotionData, 'frames' | 'clips' | 'skeleto
     q[0] = (y * Z - z * Y) / l; q[1] = (z * X - x * Z) / l; q[2] = (x * Y - y * X) / l; q[3] = 1 + (x * X + y * Y + z * Z) / l;
     const n = 1 / Math.hypot(q[0], q[1], q[2], q[3]); for (let k = 0; k < 4; k++) q[k] *= n;
     qmul(G, 4 * a, q, 0, G, 4 * a); qinvmul(L, 4 * a, G, 4 * parents[a], G, 4 * a); qinvmul(L, 4 * b, G, 4 * a, G, 4 * b); solve(b);
+  };
+  /** Who kneels on his toes had them straight down in the ground. They bend at their joint, until they lie on it. */
+  const curl = (toe: number) => {
+    rotate(way, 0, G, 4 * toe, 0, 0, -1);
+    const flat = Math.hypot(way[0], way[2]), under = TOE - p[3 * toe + 1] - TIP * way[1]; if (under <= SLACK || flat < .05) return false;
+    const up = Math.asin(clamp((TOE - p[3 * toe + 1]) / TIP, -.9, .3)) - Math.asin(clamp(way[1], -.999, .999)); if (up <= 0) return false;
+    qaxis(q, 0, -way[2] / flat, 0, way[0] / flat, up * smooth(SLACK, 2 * SLACK, under));
+    qmul(G, 4 * toe, q, 0, G, 4 * toe); qinvmul(L, 4 * toe, G, 4 * parents[toe], G, 4 * toe);
+    return true;
   };
   /** By how much joint i is too low. Nothing for the first centimetre, all of it from the second on. */
   const low = (i: number, thick: number) => { const d = thick - p[3 * i + 1]; return d <= SLACK ? 0 : d * smooth(SLACK, 2 * SLACK, d); };
@@ -118,6 +129,7 @@ export function settleClips(data: Pick<MotionData, 'frames' | 'clips' | 'skeleto
           if (lies < 1) fold(hip, foot * (1 - lies));
         }
       }
+      if (!falls || turn < 0) for (const toe of [23, 27]) if (curl(toe)) moved = true;
       if (!falls || turn < 0) for (const arm of [7, 14]) {
         const elbow = goes(arm + 1, ELBOW, up); if (elbow) { raise(arm, arm + 1, elbow); moved = true; }
         const wrist = low(arm + 2, WRIST) || (elbow < 0 ? goes(arm + 2, WRIST, up + elbow) : 0); if (wrist) { raise(arm + 1, arm + 2, wrist); moved = true; }

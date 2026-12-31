@@ -39,6 +39,10 @@ export class Clearing {
   begin() { this.men.length = 0; this.by.clear(); this.frame++; }
   /** Everybody on his feet near the lens, before anybody is drawn. */
   add(m: Man) { this.men.push(m); this.by.set(m.id, m); }
+  /** For those behind the first dozen, who ask for no wall and no neighbour: only how long it is, so that it does not stand in the ground. */
+  floor(a: Uint32Array, wall: number, w: number, m: Man) {
+    a[wall] = 0; for (let k = 0; k < 7; k++) a[w + k] = 0; const reach = m.aside ? undefined : REACH[m.outfit.look.held]; if (reach) a[w] = half2(reach[0], reach[1]);
+  }
   /** Fills the words from `w` on: the wall, the reach of the weapon, two men. */
   write(a: Uint32Array, wall: number, w: number, m: Man, ctx: ClientContext, dt: number, fresh: boolean, near: boolean) {
     a[wall] = 0; for (let k = 0; k < 7; k++) a[w + k] = 0; const l = m.outfit.look, reach = REACH[l.held], shield = l.shield !== 'none';

@@ -29,6 +29,8 @@ function measure(data: MotionData, clip: Clip) {
       if (d > deep) { deep = d; where = `${name} at picture ${n}`; }
       if (n === clip.count - 1 && d > end) { end = d; ends = name; }
     }
+    // The tip of his toes: 7.5 cm before their joint.
+    for (const t of [23, 27]) { const d = .006 - p[t].y - v.set(0, 0, -.075).applyQuaternion(q[t]).y; if (d > deep) { deep = d; where = `tip of the toes at picture ${n}`; } if (n === clip.count - 1 && d > end) { end = d; ends = 'tip of the toes'; } }
     if (n) for (let i = 0; i < 28; i++) step = Math.max(step, p[i].distanceTo(before[i]));
     p.forEach((a, i) => before[i].copy(a));
   }
@@ -55,8 +57,14 @@ test('a second time, or a clip that stands well, changes nothing', { skip }, () 
   const raw = pack(), data = pack(); settleClips(data);
   const once = data.frames.slice(); settleClips(data);
   assert.deepEqual(data.frames, once);
+  // The walks were in this list with all their joints. Measured with the tips of the toes, those are 2 to 7 cm in the ground when he pushes off
+  // (walk_b 7.0, run_b 4.1): there the toes bend now, and everything else has to be as it was recorded.
+  const TOES = [23, 27];
   for (const name of ['idle_a', 'walk_a', 'run_a', 'guard_a']) {
-    const c = data.clips.find((c) => c.name === name)!;
-    assert.deepEqual(data.frames.subarray(c.start * 64, (c.start + c.count) * 64), raw.frames.subarray(c.start * 64, (c.start + c.count) * 64), name);
+    const c = data.clips.find((c) => c.name === name)!, walks = c.stride !== undefined && c.stride !== 0;
+    for (let n = c.start; n < c.start + c.count; n++) for (let w = 0; w < 64; w++) {
+      if (walks && TOES.includes(w >> 1)) continue;
+      assert.equal(data.frames[n * 64 + w], raw.frames[n * 64 + w], `${name}, picture ${n - c.start}, word ${w}`);
+    }
   }
 });
