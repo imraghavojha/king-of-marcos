@@ -10,7 +10,7 @@ import { contact, contactPlayer, reel, slips } from './body.ts';
 import { letGo } from './drag.ts';
 import { gustTick } from './gust.ts';
 import { LOOSE, RIDES } from './rest.ts';
-import { fallsOn } from './falls-on.ts';
+import { fallsOn, fallsOnArmy, fallsOnCars } from './falls-on.ts';
 
 // The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
 // a hand, and whoever falls too far is dead. Players themselves move in shared/movement.ts.
@@ -351,6 +351,8 @@ export function heaveTick(g: Game) {
     fallsOn(g, p, c, (i) => root >= 0 && rootOf(pieces, i) === root);
     c.now = now;
   }
+  fallsOnArmy(g, c, (i) => rootOf(pieces, i));
+  fallsOnCars(g, c);
   if (now % 4 === 0)
     for (const p of s.players) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
