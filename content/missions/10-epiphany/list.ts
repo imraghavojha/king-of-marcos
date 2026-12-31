@@ -5,7 +5,7 @@ import { letGo } from '../../../src/sim/drag.ts';
 import { Button } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, one, play, rise, seek, tell, towards, type Step } from './cast.ts';
-import { barAt, bars, FLIGHT, HERS } from './places.ts';
+import { barAt, bars, FOOT, HERS, INSIDE } from './places.ts';
 import { dark, first } from './dark.ts';
 import { climbers, DARK, WAY } from './stairs.ts';
 import { barred, door, next as nextTo, out, SILL_B, swing, WEDGE } from './door.ts';
@@ -34,7 +34,7 @@ export const JUKE: Vec3 = [-184.6, -24.6, 648.5], ENGINE: Vec3 = [-169.2, -24.7,
 /** Three telephones, one further back than the other. He is behind the last. */
 export const PHONES: Vec3[] = [[-141, -26.2, 655.6], [-142.4, -26.2, 643.6], [-143.4, -26.2, 633.4]];
 export const HOUSES: House[] = [
-  { who: 'bethann', at: [-184.3, -24.6, 646.6], room: [-156.9, -21.49, 658.4], men: [['levy', [-180.6, -24.6, 647]], ['spearman', [-179.6, -24.6, 644.6]], ['levy', [-182, -24.6, 644.4]], ['levy', [-181.4, -24.6, 641.6]], ['levy', [-179.4, -24.6, 641.4]]] },
+  { who: 'bethann', at: [-184.3, -24.6, 646.6], room: [-157.3, -21.49, 658.4], men: [['levy', [-180.6, -24.6, 647]], ['spearman', [-179.6, -24.6, 644.6]], ['levy', [-182, -24.6, 644.4]], ['levy', [-181.4, -24.6, 641.6]], ['levy', [-179.4, -24.6, 641.4]]] },
   { who: 'imani', at: [-167.8, -24.7, 643.8], room: [-153.95, -21.49, 655.3], men: [['levy', [-170.4, -25.4, 648.6]], ['penitent', [-168.8, -25.4, 648.8]], ['levy', [-171.2, -25.4, 650.2]], ['levy', [-169.4, -25.4, 650.6]], ['levy', [-167.6, -25.4, 650.4]]] },
   { who: 'luis', at: [-156.6, -25.9, 642.2], room: [-156.95, -21.49, 655.4], men: [['levy', by(TABLE, -1.4, -1)], ['levy', by(TABLE, 0.2, -1.1)], ['levy', by(TABLE, 1.6, -0.9)]] },
   { who: 'ofelia', at: [-145.6, -26.2, 653.6], room: [-157, -21.49, 657.2], men: [['levy', [-149.6, -26.2, 646.6]], ['porter', [-150.6, -26.2, 644.4]], ['levy', [-151.2, -26.2, 646.2]], ['levy', [-149.4, -26.2, 643.8]]] },
@@ -44,8 +44,8 @@ export const HOUSES: House[] = [
 const DOORS: Vec3[] = [[-180.6, -24.6, 657], [-170.4, -25.4, 658], [-158, -25.9, 650], [-146.4, -26.2, 658.4], [-141, -26.2, 657]];
 // At the head of the stairs they split before the two pillars. Walking all
 // the way to the window first took them through the pillar beside the beds.
-const key = (k: number) => 'l' + k, FRONT = FLIGHT[4];
-export const IN: Vec3[] = [...FLIGHT.slice(4, 9), [-157.65, -21.49, 653.25]];
+const key = (k: number) => 'l' + k, FRONT = INSIDE[0];
+export const IN: Vec3[] = [...INSIDE, [-157.65, -21.49, 653.25]];
 // Past the street furniture and around the post before she enters the taproom.
 export const CROSS: Vec3[] = [[-165.85, -25.5, 668.6], [-166.6, -25.5, 669.4], OUTSIDE];
 /** Out of the back of one kitchen, and out of two front doors. Where nobody lives any more. */
@@ -73,12 +73,12 @@ function free(c: C, k: number) {
   mark(c, 'free/' + k);
   c.act({ signal: 'free/' + bars[k] });
   c.act(lines.freed[k]);
-  c.act({ person: HOUSES[k].who, to: k === 2 ? FLIGHT[6] : FRONT, pace: 'run' });
+  c.act({ person: HOUSES[k].who, to: k === 2 ? FOOT : FRONT, pace: 'run' });
   c.act({ checkpoint: true });
 }
 /** Over the street and up her stairs. They know the house. */
 function homewards(c: C, k: number) {
-  const { counters } = c, { who, room } = HOUSES[k], h = c.person(who), up = [...(k === 2 ? IN.slice(2) : IN), room];
+  const { counters } = c, { who, room } = HOUSES[k], h = c.person(who), up = [...(k === 2 ? IN.slice(IN.indexOf(FOOT)) : IN), room];
   if (!h || counters['room/' + k] !== undefined) return;
   // Whoever cannot get to the door in half a minute has gone another way.
   if (counters['stairs/' + k] === undefined && (flat(h.position, up[0]) < 1.6 || since(c, 'free/' + k) > 30)) mark(c, 'stairs/' + k);
