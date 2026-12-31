@@ -101,7 +101,9 @@ export const areas = {
   // The open leaf in the north wall is centred on u = 11.2.
   turn201: spot(room(11.2, 0, 5.45), 1),
   door: spot(room(11.2, -1.3, 5.45), 2),
-  inside201: spot(room(11.2, -3.4, 5.45), 1),
+  inside201: spot(room(11.2, -2.4, 5.45), 1),
+  board201: spot(room(8.14, -2.4, 5.45), 0.5),
+  aisle201: spot(room(8.14, -6.335, 5.45), 0.5),
   seat: spot(room(11.75, -6.335, 5.45), 1.25),
 };
 // Room 201 in old-main/rooms.py and quad-kit/inside.py. The interaction
