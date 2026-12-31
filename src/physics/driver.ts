@@ -1,6 +1,6 @@
 import RAPIER, { type Collider, type PhysicsHooks, type RigidBody } from './rapier.ts';
 import { groups, Kind, type Space } from './space.ts';
-import { handling, heading, outline, type Meeting, type Motion } from '../shared/vehicle.ts';
+import { handling, heading, outline, shapeOf, type Meeting, type Motion } from '../shared/vehicle.ts';
 import { goes, hasTyres, heft } from '../shared/car.ts';
 import { tiltOf, yawOf } from '../shared/car-grid.ts';
 import { turned } from './shapes.ts';
@@ -82,7 +82,7 @@ export class Driver {
   go(own: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[]) => boolean): Meeting | null {
     const { space, met } = this, { town, engine } = space, { wide, front, back, low, top } = outline[own.kind], far = Math.hypot(at.vx, at.vz) * TICK, X = at.x + at.vx / 30, Z = at.z + at.vz / 30, yaw = at.yaw + at.turn / 30, x0 = at.x, z0 = at.z, yaw0 = at.yaw;
     const free = () => { at.x = X; at.z = Z; at.yaw = yaw; return null; };
-    const still = far < 1e-5 && Math.abs(at.turn) < 1e-5, reach = Math.max(front, back) + wide, near = (o: VehicleState) => { const u = outline[o.kind], r = reach + Math.max(u.front, u.back) + u.wide + far + 0.2; return (o.position[0] - at.x) ** 2 + (o.position[2] - at.z) ** 2 < r * r && Math.abs(o.position[1] - at.y) < 1.8; };
+    const still = far < 1e-5 && Math.abs(at.turn) < 1e-5, reach = Math.max(front, back) + wide, near = (o: VehicleState) => { const u = shapeOf(o), r = reach + Math.max(u.front, u.back) + u.wide + far + 0.2; return (o.position[0] - at.x) ** 2 + (o.position[2] - at.z) ** 2 < r * r && Math.abs(o.position[1] - at.y) < 1.8; };
     // One that stands and that nobody comes near needs no answer.
     if (still && !town.course && !town.boats?.some((o) => o.id !== own.id && o.held === undefined && near(o))) return null;
     space.mend();
@@ -270,7 +270,7 @@ export class Driver {
   }
   /** A boat is not in the space, or nobody could stand on its deck. */
   private beside(o: VehicleState, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
-    const [a, b, c, d] = heading(o), turn = { x: a, y: b, z: c, w: d }, { front, back, low, top } = outline[o.kind], m = turnBy(turn, 0, (low + top) / 2, (back - front) / 2);
+    const [a, b, c, d] = heading(o), turn = { x: a, y: b, z: c, w: d }, { front, back, low, top } = shapeOf(o), m = turnBy(turn, 0, (low + top) / 2, (back - front) / 2);
     const there = { x: o.position[0] + m.x, y: o.position[1] + m.y, z: o.position[2] + m.z };
     return shape.intersectsShape(p, q, shape, there, turn) || this.awning.intersectsShape(p, q, this.awning, there, turn) || this.awning.intersectsShape(p, q, shape, there, turn) || shape.intersectsShape(p, q, this.awning, there, turn);
   }
@@ -279,8 +279,8 @@ export class Driver {
       .enabledTranslations(true, false, true).enabledRotations(false, true, false).setCanSleep(false).setSoftCcdPrediction(FINE)
       .setAdditionalMassProperties(mass, { x: 0, y: up, z: mid }, { x: inertia, y: inertia, z: inertia }, { x: 0, y: 0, z: 0, w: 1 }));
   }
-  private bulk(kind: VehicleState['kind'], meets: number) {
-    const { wide, front, back, low, top } = outline[kind];
+  private bulk(kind: VehicleState['kind'], meets: number, shape = outline[kind]) {
+    const { wide, front, back, low, top } = shape;
     const w = wide - ROUND, h = (top - low) / 2 - ROUND, l = (front + back) / 2 - ROUND;
     return (kind === 'glassBoat' ? RAPIER.ColliderDesc.roundConvexHull(bow(w, h, l), ROUND)! : RAPIER.ColliderDesc.roundCuboid(w, h, l, ROUND)).setTranslation(0, (low + top) / 2, (back - front) / 2)
       .setDensity(0).setFriction(SCRAPES).setRestitution(kind === 'horse' ? 0 : BOUNCE).setCollisionGroups(groups(Kind.stand, meets | Kind.stand));
@@ -295,8 +295,8 @@ export class Driver {
     for (const car of space.town.boats ?? []) {
       if (car.id === own.id || car.held !== undefined || (car.kind === 'glassBoat') !== (own.kind === 'glassBoat') || !near(car)) continue;
       const [x, y, z] = car.position, [a, b, c, d] = heading(car), [fast0, fast2] = goes(car), vx = onWire(fast0), vz = onWire(fast2), mass = car.kind === 'glassBoat' ? 4000 : car.kind === 'horse' ? 500 : heft(car), half = handling[car.kind].length,
-        body = this.stand(x, y, z, leans(car, { x: a, y: b, z: c, w: d }), vx, vz, mass, (mass * (half * half + 1)) / 3), { wide, front, back } = outline[car.kind];
-      engine.createCollider(this.bulk(car.kind, FAST).setCollisionGroups(groups(STUFF, FAST)), body);
+        body = this.stand(x, y, z, leans(car, { x: a, y: b, z: c, w: d }), vx, vz, mass, (mass * (half * half + 1)) / 3), shape = shapeOf(car), { wide, front, back } = shape;
+      engine.createCollider(this.bulk(car.kind, FAST, shape).setCollisionGroups(groups(STUFF, FAST)), body);
       engine.createCollider(this.column(wide, (front + back) / 2, (back - front) / 2).setRestitution(car.kind === 'horse' ? 0 : BOUNCE), body);
       others.push({ body, id: car.id, car, vx, vz, gx: 0, gz: 0 });
     }
