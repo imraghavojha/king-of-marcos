@@ -21,11 +21,14 @@ Everything here is developer tested only. Build: see the lead's message. Details
 ## Known to be open
 
 * 15: a small tree by that house hides the rider for half a second while the view turns. Branches and reeds hide him in 05 and 07 too.
-* 05, between two hulls: aiming with the hull half a metre behind him, his head is out of the picture.
+* 05 `coats`, in the water between the houseboats: while he turns, boards of the cabin cross the picture and hide him for half a second; aiming there, only his cap is in it.
 * In the saddle or at the wheel, somebody who runs through the lens fills the picture for a moment (11; the enemy boat in 05).
 * 06, against a wall: in about one picture of ten somebody still stands before him.
 * The table of 16 missions is from earlier builds; since then only the places above were seen again.
 
+* `through.test.ts` 9, run16, run20 and 9 on a slow machine are red; the first two and the last were red before today's changes too.
+
 ## Not checked
 
+The dirt bike above 9.5 m/s on film.
 A gamepad in the hand. A real mouse at real speed. Two or more real players. Whole missions with this camera.

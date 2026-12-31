@@ -114,7 +114,7 @@ Developer tested. The reviewer's orders (`docs/evidence/review-driving-1.md`) we
 | before | | | | | 14.6 % |
 | now | 36.6 % | 35.0 % | 35.1 % | 35.2 % | 35.3 % |
 
-Computed with the test's own ride. BIKEFILM
+Computed with the test's own ride. On film (`bike3/0002.mp4`) rider and bike are well in the picture up to 9.5 m/s. **Not seen:** full speed; the rider hit hedges before that.
 
 **A soldier who runs through the lens** while he sits on the bike fills the picture for half a second (`bike2/0003.mp4`, 3 s). On foot the lens steps aside or goes in front of him, in the saddle it does not. Open.
 
@@ -131,8 +131,8 @@ Computed with the test's own ride. BIKEFILM
 | `corridor` (12), before and now | 0 % | 0 % | 7 % |
 
 * Cause: the lens rose over a man from three metres back and kept that height after it had come in. It rose for the crowd and once more for the man in front of it, and stepped aside where the wall left no room.
-* The first repair looked right in numbers and wrong on film (`fight6/0002.mp4`): two seconds of bare wall with his cap below it. `backed` is that fight. FIGHTFILM
-* Between two hulls (`gap`, 05) the lens no longer stands in the hull. Aiming there, half a metre from it, his head is out of the picture: 7 %. Open.
+* The first repair looked right in numbers and wrong on film (`fight6/0002.mp4`): two seconds of bare wall with his cap below it. `backed` is that fight. After the second repair (`fight7/0002.mp4`) he is in the picture throughout with head and chest, and so is whoever strikes at him most of the time. But when he aimed, the cross sank to the floor and stayed there: his hand took over the whole tilt that had kept him in sight. Over men it now takes 0.12 rad of it at most (0.30 before, 0.15 left in the same fight).
+* **05, the lens in the cabin while he stands in the water between hull and jetty** (`coats`, 856, −39.96, −525). Cause: for a swimmer the last clearance sweep was switched off, because it would have brought the lens under water. Now it runs, from his head at the surface. Film `hulls/0002.mp4`: standing still, the lens is in the open behind him, close, his pack fills much of the picture. **Open:** while he turns and swims, boards of the cabin cross the picture twice (6 and 8 s) and hide him for about half a second. Aiming with the hull half a metre behind him, only the top of his cap is in the picture.
 * Ruled out: a height limit by the distance the lens has just now. It swings with men who mill about (`behind-him.test.ts`).
 
 ## Slow frames in 09: what differs
@@ -145,3 +145,4 @@ Computed with the test's own ride. BIKEFILM
 * The other partings last 0.2 to 0.5 s and stay under 0.45 m, mostly a change of shoulder that begins one slow picture later. In the uneven rhythm there are two longer ones, from 17.4 s (2.8 s, 0.8 m) and from 28.2 s (0.8 s, 0.7 m).
 * It is a decision that depends on the moment it is asked, and neither the gait nor a speed.
 * The 20 a second case, every parting over the whole walk: three are longer than a second, from 28.2 s (1.8 s, 1.25 m), from 30.7 s (3.1 s, 0.9 m) and from 37.2 s (4.1 s, 2.15 m). The last two are the same thing as at 12 s: the fast camera has seen the corner and gives the shoulder to the left, the slow one never does. At 28.2 s the slow camera is still stepping aside after a stop (`aside`), the fast one is through with it. 30 a second shows the corner at 37.2 s as well (1.6 s, 1.4 m).
+* `tests/characters/through.test.ts`: 9, 16 (`run16`) and 9 on a slow machine are red here and with the camera of 3d84cd351 alike. 9 gives the same numbers. `run16` is a little worse: hidden 0.98 to 1.18 s, too near 6.63 to 7.70 s. `run20` is red here and was not compared. In 9 on a slow machine one jump of the lens is left at 30 pictures a second; the 11.2 % at 20 a second are repaired.
