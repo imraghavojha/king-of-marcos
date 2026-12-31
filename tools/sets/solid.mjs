@@ -86,6 +86,21 @@ const laced = (long) => ({
 const noShafts = { keep: (o) => Math.abs(o.at[0]) < 2.6 };
 export const SHAPES = {
   ...CITY_SHAPES,
+  // A doorway with strips of plastic in it, which give way: two sides and what is over the door.
+  coolerFront: {
+    boxes: [
+      ...[-1, 1].map((s) => ({ at: [s * 0.8, 1.2, 0.05], half: [0.34, 1.2, 0.05], yaw: 0 })),
+      { at: [0, 2.22, 0.05], half: [0.465, 0.22, 0.05], yaw: 0 },
+    ],
+  },
+  // The shell over the prompter's hole, open towards the stage: the head of whoever stands in the hole is under it.
+  prompterBox: {
+    boxes: [
+      { at: [0, 0.28, 0.37], half: [0.44, 0.28, 0.07], yaw: 0 },
+      ...[-1, 1].map((s) => ({ at: [s * 0.53, 0.26, 0.14], half: [0.07, 0.26, 0.2], yaw: 0 })),
+      { at: [0, 0.62, 0.19], half: [0.38, 0.07, 0.19], yaw: 0 },
+    ],
+  },
   haywain: noShafts,
   housewain: noShafts,
   tollTentA: laced(2.2),

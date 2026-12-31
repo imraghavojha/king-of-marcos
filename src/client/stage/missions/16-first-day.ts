@@ -222,7 +222,9 @@ function below(f: Frame, k: number, role: string, key: string, one: (typeof FRIE
       return at;
     }
     // 0.9 m further east than the corner: the groundsman's straight way led through the elm at (-339.7, 34.8).
-    const q = crowd.go(key, age < 0.5 + 0.3 * k ? { x: from[0], z: from[2] } : { x: CORNER.x - 0.6 * k + 0.9, z: CORNER.z - 5, from: { x: from[0], z: from[2] } }, others);
+    // The cook stands behind the soup, and the table is four metres long: first round its near end, then to the corner. Straight on he ran through it.
+    const stood = crowd.all.get(key), behind = one.id === 'cook' && (!stood || (stood.x < -345.3 && stood.z > 44)), corner = behind ? { x: -344.9, z: 45.7 } : { x: CORNER.x - 0.6 * k + 0.9, z: CORNER.z - 5 };
+    const q = crowd.go(key, age < 0.5 + 0.3 * k ? { x: from[0], z: from[2] } : { ...corner, from: { x: from[0], z: from[2] } }, others);
     if (q.z < 33) return undefined;
     const at: Vec3 = [q.x, floor(q.x) + 0.12, q.z]; f.actor(key, role, at, q.speed > 0.6 ? 'run' : 'wait', q.speed > 0.6 ? q.yaw : -Math.PI / 2, { ground: true });
     return at;

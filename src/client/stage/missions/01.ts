@@ -230,8 +230,9 @@ export const quietHours: Score = (f) => {
       f.light('errand/ring', f.at(flatPhone, 0, 0.24), 2 + 16 * pulse, 2.1, 0xbfd8ff, 20);
     }
     // Someone left the long gun's case open and took only the gun.
-    f.put('errand/case', 'case', f.at(officeAmmo, 0, 0, 0.78), { far: 25 });
-    f.put('errand/lid', 'lid', f.at(officeAmmo, 0, 0.16, 0.54), { pitch: -1.85, far: 25 });
+    // On the far side of the ammunition: between it and the lounge the lid hid it from whoever looks in.
+    f.put('errand/case', 'case', f.at(officeAmmo, 0, 0, -0.42), { far: 25 });
+    f.put('errand/lid', 'lid', f.at(officeAmmo, 0, 0.16, -0.66), { pitch: -1.85, far: 25 });
     // The old battery and a wheel chock left where the car stood.
     f.put('errand/battery', 'battery', f.at(yardBrick, -0.6, 0, -0.3), { yaw: 0.6, far: 32, ground: true });
     f.put('errand/glove', 'glove', f.at(yardBrick, -0.33, 0.04, 0.21), { pitch: 1.57, yaw: -0.5, far: 24 });
