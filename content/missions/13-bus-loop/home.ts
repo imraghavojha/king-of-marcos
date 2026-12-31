@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { outline } from '../../../src/shared/vehicle.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { kickAway } from '../../../src/sim/kick.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -19,7 +20,7 @@ export const WRECK: Vec3 = edge(27, 12, 13);
 export const jolt: Piece = { id: 'jolt', at: [WRECK[0], WRECK[1] + 0.8, WRECK[2]], blocks: [], keys: [{ t: 0.1 }], cues: [{ t: 0.03, what: 'break', energy: 0.7, dust: 0.5 }] };
 /** Those who came to look at what is left of their tower. They stand in the road. */
 export const GAWKERS: [at: Vec3, yaw: number][] = [[[-617.6, 12.2, -75.6], -2.5], [[-620.4, 11.7, -79.4], -2.4], [[-622.8, 11.3, -80.4], -2.7], [[-626.2, 10.9, -86.8], -2.4], [[-629.8, 10.5, -88.6], -2.3], [[-634.4, 10.3, -94.2], -2]];
-const LONG = 5.8, WIDE = 1.3;
+const { front: LONG, wide: WIDE } = outline.bus;
 
 /** The bus while somebody of the crew sits at its wheel. */
 const driven = (c: C) => { const bus = coach(c); return bus?.occupants.length ? bus : undefined; };
