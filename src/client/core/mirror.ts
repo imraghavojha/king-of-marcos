@@ -31,7 +31,8 @@ export class Mirror {
   /** Ticks by which he, and the ground he stands on, are ahead of what the snapshots show of the others. */
   private lead = NaN;
   /** Panels he has just driven through as far as this machine can tell, and for how many more steps it believes that without an answer. */
-  private expected = new Map<number, { hp: number; steps: number }>();
+  private expected = new Map<number, { hp: number; steps: number; /** The step that broke it. */ seq: number }>();
+  private at = 0;
   constructor(level: Pick<Level, 'world' | 'cityIndex'>) {
     this.level = level;
     this.predictor = new Predictor(level.world);
@@ -40,7 +41,7 @@ export class Mirror {
       // Furniture falls as a whole.
       const panel = world.boxes[world.boxes[hit].owner].panel.furnishing ? world.boxes[hit].owner : hit;
       if (!(world.hp[panel] > 0) || world.hp[panel] > force) return false;
-      this.expected.set(panel, { hp: world.hp[panel], steps: 45 });
+      this.expected.set(panel, { hp: world.hp[panel], steps: 45, seq: this.at });
       world.hp[panel] = 0;
       world.revision++;
       return true;
@@ -100,12 +101,19 @@ export class Mirror {
     this.level.world.soldiers = near;
     if (newest.world.weather) this.level.world.rain = rainOf(newest.world.weather);
     this.predictor.answer(self, inOtherHands(self));
+    // The steps since that answer are driven again. What broke in them has to stand for them, or breaking it costs nothing this time.
+    // What broke before is behind the car already, and would cost it twice.
+    const { world } = this.level, waiting = [...this.expected].filter(([, e]) => e.seq > self.ackSeq);
+    if (waiting.length) { for (const [panel, e] of waiting) world.hp[panel] = e.hp; world.revision++; }
     this.drive.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq);
+    // Not met again: the server has driven through it already, or somewhere else. Believed as long as before, and not longer.
+    if (waiting.length) { for (const [panel, e] of waiting) { world.hp[panel] = 0; this.expected.set(panel, e); } world.revision++; }
     return true;
   }
   step(frame: InputFrame) {
     const me = this.predictor.current;
     if (me && inOtherHands(me)) this.predictor.look(frame); else this.predictor.step(frame);
+    this.at = frame.seq;
     this.drive.step(frame);
     // It did not break after all.
     for (const [panel, e] of this.expected) if (!--e.steps) { this.level.world.hp[panel] = e.hp; this.level.world.revision++; this.expected.delete(panel); }

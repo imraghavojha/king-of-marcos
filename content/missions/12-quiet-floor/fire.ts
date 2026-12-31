@@ -42,7 +42,7 @@ export const climbs: Big = {
     { id: 'nods', matters: box(-9.2, -5.6, SEVEN + 1.4, [1.6, 1.4, 1.4], 0.9, 0), stand: STANDS.list, men: 'busy', actions: [cue('fire/nods')] },
     // A week of pages on a line, and the flame walks along it, over their heads, to the only door.
     { id: 'line', after: 4.2, when: minds, atMost: 12, matters: { on: 'spark', at: [0, 0, 0], half: [0.9, 1, 0.9], pull: 1, wider: 4 }, stand: STANDS.list, men: 'busy', actions: [cue('fire/line'), words.fire] },
-    { id: 'beam', after: 3, place: 'doorway', when: (c) => passed(c) && minds(c), atMost: 12, matters: box(-19.5, -11.2, SEVEN + 1.8, [1.4, 2.1, 2.8], 1), stand: STANDS.door, late: STANDS.door, behind: 'west', men: 'busy', actions: [cue('fire/beam'), { piece: 'beam', do: 'start', in: 1 }] },
+    { id: 'beam', after: 3, place: 'doorway', when: (c) => passed(c) && minds(c), atMost: 12, matters: box(-19.5, -11.2, SEVEN + 1.8, [1.4, 2.1, 2.8], 1), stand: STANDS.door, late: STANDS.door, behind: 'west', men: 'busy', actions: [cue('fire/beam')] },
     { id: 'spark', after: 4.2, when: minds, atMost: 12, matters: { on: 'spark', at: [0, 0, 0], half: [1.4, 1.3, 1.4], pull: 1, wider: 4 }, stand: STANDS.door, late: STANDS.door, behind: 'scribes', men: 'busy', actions: [cue('fire/out'), { piece: 'shut', do: 'start', in: 1 }, words.shut] },
     // The middle of the house, with everything on it that they have finished.
     { id: 'far', after: 3.4, place: 'brink', when: minds, atMost: 12, lost: 9, matters: box(0.9, 2, SEVEN + 1.3, [2.2, 2.3, 3.6], 1, 6), stand: STANDS.brink, late: STANDS.brink, behind: 'passage', men: 'busy', actions: [cue('fire/far'), { piece: 'far7', do: 'start' }, ...['stack0', 'stack1', 'stack2'].map((piece): Action => ({ piece, do: 'start' })), { piece: 'far6', do: 'start', in: T.far + T.six }, { piece: 'far5', do: 'start', in: T.far + T.five }] },
@@ -123,8 +123,11 @@ function players(c: C) {
   const n = reached(c), t = (key: string) => since(c, 'fire/' + key);
   crew(c).forEach((p) => {
     const [u, v] = inWell(p.position), [x, z] = inWell(soon(p)), y = p.position[1];
+    // The cloth runs under the toes at its top. A player who reached it
+    // and stopped before it unfurled is already in contact when it opens.
+    const touching = Math.abs(v - HOLE.north) < 0.4 && Math.abs(u - 0.8) < 0.98 && z >= v - 0.02;
     if (past(c, 'banner') && !past(c, 'smoke') && t('near') > 1.6 && level(p, SEVEN)
-      && Math.abs(u - 0.8) < 1.3 && Math.abs(v - HOLE.north) < 1.45 && z > v + 0.2 && Math.abs(x - 0.8) < 1.4)
+      && Math.abs(u - 0.8) < 1.3 && Math.abs(v - HOLE.north) < 1.45 && (touching || z > v + 0.2) && Math.abs(x - 0.8) < 1.4)
       take(c, p, 'cloth');
     if (past(c, 'sheet') && !past(c, 'pages') && level(p, FIVE)
       && Math.abs(v - 3) < 1.3 && Math.abs(u - HOLE.west) < 1.5 && x > u + 0.2 && Math.abs(z - 3) < 1.4)
@@ -162,6 +165,7 @@ function numbered(c: C, key: string, list: One[]): (One & { k: number })[] {
 const keep = (c: C) => [...chain(c), ...holders(c), ...alive(c, 'life/novice/0')];
 function stands(c: C, i: number, to: Vec3, how: keyof typeof anim, looks?: Vec3) {
   const g = host(c), v = g.s.army.view, a = anim[how];
+  if (g.s.army.vy[i] < 0 || g.s.army.thrown[i]) return;
   own(c, i);
   v.pose[i] = 3;
   const here: Vec3 = [v.x[i], v.y[i], v.z[i]];
@@ -210,6 +214,10 @@ function blindLeads(c: C) {
   const ranks = numbered(c, 'fire/runs', alive(c, 'copyists'));
   all.forEach(({ i }, k) => {
     const n = c.counters, key = 'fire/behind/' + v.id[i];
+    // Once the stair loses contact, let the army finish the fall before
+    // resuming this walk. A guard pose used to cancel gravity every tick.
+    const a = host(c).s.army;
+    if (a.vy[i] < 0 || a.thrown[i]) return;
     own(c, i);
     v.pose[i] = 3;
     // They have the whole flight down the well to form up. Keep running from
@@ -225,7 +233,11 @@ function blindLeads(c: C) {
       const from: Vec3 = [n[key + '/x'], n[key + '/y'], n[key + '/z']];
       const offset = 1.05 * n[key + '/rank'], meet = along(CANE, HEAD - offset).at;
       const route = rank === undefined ? wayTo(c, from, meet) : [...wayTo(c, from, STAIR), ...wayTo(c, STAIR, meet)];
-      if (!paces(c, i, [...route, meet], t * 5.5, true)) return;
+      // A crowded turn must not send the next step across the stairwell.
+      const distance = n[key + '/metres'] ?? 0, path = [...route, meet];
+      const [x, , z] = along(path, distance).at;
+      if (Math.hypot(x - v.x[i], z - v.z[i]) < 0.42) n[key + '/metres'] = distance + 5.5 / 30;
+      if (!paces(c, i, path, n[key + '/metres'] ?? 0, true)) return;
       n[key] = d - HEAD + offset;
     }
     // One step behind the other. When one falls, close up walking.
@@ -360,7 +372,17 @@ export function fire(c: C) {
   if (past(c, 'spark') && mark(c, 'fire/goes')) c.act({ piece: 'spark', do: 'then' });
   const { counters } = c;
   for (const s of climbs.steps) if (past(c, s.id)) mark(c, 'fire/' + KEYS[s.id]);
-  for (const { i } of keep(c)) own(c, i);
+  // Let a party still crossing the doorway clear the falling timbers. The
+  // fire continues even if someone stays under the beam for the entire beat.
+  if (c.big === 'beam' && since(c, 'fire/beam') >= 1 && counters['fire/beamClear'] === undefined) {
+    const under = crew(c).some((p) => {
+      const [u, v] = inWell(p.position);
+      return level(p, SEVEN) && Math.abs(u + 19.7) < 3 && Math.abs(v + 11.2) < 4.5;
+    });
+    if (!under && mark(c, 'fire/beamClear')) c.act({ piece: 'beam', do: 'start' });
+  }
+  const army = host(c).s.army;
+  for (const { i } of keep(c)) if (army.vy[i] >= 0 && !army.thrown[i]) own(c, i);
   if (past(c, 'line')) flight(c);
   scribes(c);
   blindLeads(c);

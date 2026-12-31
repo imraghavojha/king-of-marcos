@@ -219,3 +219,64 @@ test('the roof close-up clears the gameplay clip plane and focuses on the cup', 
   run(1 / 30);
   assert.equal(ctx.camera.near, 0.75);
 });
+
+test('a missing cue cannot keep the controls, even when no skip was requested', () => {
+  const { film, ctx, run } = stage();
+  Object.assign(ctx.snapshot!, { told: [], objective: { id: 'walk' } });
+  film.play({ ...scene, cutOn: { signal: 'late', at: 1 } }, ctx);
+  run(2);
+  assert.ok(film.holds && film.time < 1);
+  run(12);
+  assert.ok(!film.holds && !film.active);
+});
+
+test('a live ending can be skipped without waiting on a black screen for the host', () => {
+  const { film, ctx, run, ui } = stage();
+  Object.assign(ctx.snapshot!, { objective: { id: 'walk' } });
+  film.play({ ...scene, black: 7, control: Infinity }, ctx);
+  key('keydown', 'Space'); run(0.65); key('keyup', 'Space'); run(0.5);
+  assert.ok(!film.active && !ui.names.has('over'));
+});
+
+test('a crew member in a vehicle or on the ground prevents an ordinary scene', () => {
+  const { film, ctx, me, run } = stage();
+  ctx.snapshot!.players.push({ ...ctx.snapshot!.players[0], id: 3, vehicle: 0 });
+  assert.equal(film.play(scene, ctx), false);
+  Object.assign(ctx.snapshot!.players[1], { vehicle: null, stance: 'downed' });
+  assert.equal(film.play(scene, ctx), false);
+  Object.assign(ctx.snapshot!.players[1], { stance: 'stand' });
+  assert.equal(film.play(scene, ctx), true);
+  run(0.2);
+  Object.assign(me, { vehicle: 1 });
+  run(0.1);
+  assert.ok(!film.holds);
+});
+
+test('a pause in the simulation does not run through the opening under the loading card', () => {
+  const {film, ctx, run} = stage();
+  film.play(scene, ctx); run(0.2);
+  const at = film.time;
+  for (let i = 0; i < 90; i++) film.camera(1 / 30,ctx);
+  assert.ok(film.time < at + 0.12);
+  run(4);
+  assert.ok(!film.active);
+});
+
+test('a doorway clear at the spine alone is not a clear handoff', async () => {
+  const { clearHeading } = await import('../../../src/client/stage/film/heading.ts');
+  const open = { raycast: () => null };
+  assert.equal(clearHeading(open, [0,0,0], 0), 0);
+  const jamb = { raycast: (o: number[], d: number[]) => o[0] > 0.5 && d[2] > 0 && d[0] > -0.2 ? { distance: 0.8 } : null };
+  assert.ok(clearHeading(jamb as never, [0,0,0], 0) < -0.2);
+});
+
+test('the truck opening explicitly accepts a driver', async () => {
+  const { SCENES } = await import('../../../src/client/stage/film/index.ts');
+  const { ctx, film, me, run } = stage();
+  Object.assign(me, { vehicle: 0, stance: 'driving' });
+  assert.ok(film.play(SCENES.hazard, ctx));
+  run(1);
+  assert.ok(film.holds);
+  key('keydown','Space'); run(0.5); key('keyup','Space');
+  assert.ok(!film.active);
+});

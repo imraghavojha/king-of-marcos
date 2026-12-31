@@ -2,7 +2,7 @@ import { FIELDS, onRoad, readChassis, roundTo, STEPS, yawOf, type Chassis } from
 import { CARS, GROUND, ROAD, type CarSpec } from './car-specs.ts';
 import { cars } from './solid.ts';
 import { Button as B, type InputFrame, type VehicleId, type VehicleState } from './types.ts';
-import { carried, rides, type DrivingState, type Impact, type Meeting, type Motion, type Shove, type VehicleWorld } from './vehicle.ts';
+import { carried, outline, rides, type DrivingState, type Impact, type Meeting, type Motion, type Shove, type VehicleWorld } from './vehicle.ts';
 
 // A car that stands on four tyres. The model on one page, what it remembers and why it is exact on every machine: CAR.md.
 // Only + - * / and Math.sqrt, floor, abs, min, max here. Whatever is remembered is in the state; the arrays below are paper to count on
@@ -34,8 +34,10 @@ const ALONG = 0.11, ACROSS = 0.14;
 const BACKWARDS = 0.75;
 /** Share of the g at which it would go over that a turned wheel may ask for. */
 const UPRIGHT = 0.68;
-/** What a foot on the brake uses of the grip there is. Less than in truth, because there is more grip than in truth: braking is to stay long. */
-const FOOT = 0.84;
+/** What a foot on the brake uses of the grip there is: 50 km/h is gone after ten metres, as in GTA V. */
+const FOOT = 0.97;
+/** And what the car loses by itself once the foot is off the gas. With an engine brake alone it rolled on for two hundred metres, and on keys nobody brakes lightly. */
+const LIFTS = 0.12;
 const LEAD = 0.35, SHORT = 0.35;
 /** How much of the engine it takes away from somebody who pushes wide, and how hard it brakes the wheel behind on the inside. */
 const HELP_GAS = 1, HELP_BRAKE = 1.5;
@@ -116,8 +118,20 @@ export function revs(v: Pick<VehicleState, 'kind' | 'chassis' | 'occupants'>): n
 }
 const ratio = (s: CarSpec, gear: number) => (gear < 0 ? s.reverse : s.gears[Math.max(0, Math.min(s.gears.length, gear) - 1)]);
 
-/** What goes in now of a push it still has to take. The last little bit goes in whole. */
-function due(k: 'owedU' | 'owedW' | 'owedTurn') { const left = c[k], now = Math.abs(left) < 0.08 ? left : left * 0.25; c[k] = left - now; return now; }
+/** What goes in now of a push it still has to take. The last little bit goes in whole, and all of it beside another car: whoever is met there must
+ * meet it as fast as it really goes, or one crash is paid for two and three times. An empty saloon at a wall threw a bus back at 28 km/h. */
+function due(k: 'owedU' | 'owedW' | 'owedTurn', whole: boolean) { const left = c[k], now = whole || Math.abs(left) < 0.08 ? left : left * 0.25; c[k] = left - now; return now; }
+/** Another one is so near that they may touch in this step. */
+function crowded(v: DrivingState, W: VehicleWorld) {
+  const a = outline[v.kind], long = Math.max(a.front, a.back) + a.wide;
+  return !!W.boats?.some((o) => { if (o.id === v.id || o.held !== undefined) return false; const b = outline[o.kind], far = long + Math.max(b.front, b.back) + b.wide, dx = o.position[0] - v.position[0], dz = o.position[2] - v.position[2]; return dx * dx + dz * dz < far * far; });
+}
+/** How fast it goes over the ground once it has taken what it is owed: for whoever runs into it, on the host and on every other machine alike. */
+export function goes(v: VehicleState): [x: number, z: number] {
+  if (!v.chassis || !hasTyres(v.kind)) return [v.velocity[0], v.velocity[2]];
+  const [u, w] = afterwards(v.driveSpeed ?? 0, v.slip ?? 0, v.chassis), s = 2 * v.rotation[1] * v.rotation[3], k = 1 - 2 * v.rotation[1] ** 2;
+  return [-s * u + k * w, -k * u - s * w];
+}
 const OWED = FIELDS.findIndex(([name]) => name === 'owedU'), LOSS = OWED + 3;
 /** How fast it goes along and across once it has taken what it is owed, metres per second. */
 export const willGo = (v: DrivingState) => afterwards(v.speed, v.slip ?? 0, v.chassis);
@@ -171,8 +185,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   let u = roundTo(v.speed, STEPS), w = roundTo(v.slip ?? 0, STEPS), r = c.yawRate, yaw = roundTo(v.yaw, 16384);
   const yaw0 = yaw;
   if (c.owedU || c.owedW || c.owedTurn || c.owedLoss) {
-    const more = due('owedU'), left = 1 - c.owedLoss, keeps = left > 0.97 ? left : Math.sqrt(Math.sqrt(left));
-    u = (u + more) * keeps; w = (w + due('owedW')) * keeps; r = clamp(r + due('owedTurn'), -8, 8);
+    const near = crowded(v, W), more = due('owedU', near), left = 1 - c.owedLoss, keeps = left > 0.97 ? left : Math.sqrt(Math.sqrt(left));
+    u = (u + more) * keeps; w = (w + due('owedW', near)) * keeps; r = clamp(r + due('owedTurn', near), -8, 8);
     c.owedLoss = left > 0 ? 1 - left / keeps : 0;
     // Wheels that turn go along with it, those that stand are dragged.
     for (const k of TREAD) { const t = c[k]; if (t) c[k] = (t > 0 ? Math.max(0, t + more) : Math.min(0, t + more)) * keeps; }
@@ -190,7 +204,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   if (v.throttleLocked || !alive) gas = 0;
   if (gas && y < 0 && c.gear !== -1) { c.gear = -1; c.shift = 0; } else if ((y > 0 || u > 1.5) && c.gear < 1) { c.gear = 1; c.shift = 0; }
   // Whoever leaves the wheel leaves it in gear with the brake half on. That holds on every ramp, and lets go when the ground tips to more than twenty degrees. And nobody rolls backwards down a hill because he let go of the keys.
-  if (!f) brake = Math.abs(c.pitch) > 0.36 ? 0.1 : 0.5; else if (!y && fast < 0.7) brake = 0.5;
+  if (!f) brake = Math.abs(c.pitch) > 0.36 ? 0.1 : 0.5; else if (!y) brake = fast < 0.7 ? 0.5 : LIFTS;
   if (hand && !y) brake = Math.max(brake, Math.abs(x) < 0.15 ? 0.75 : 0);
   c.gas += clamp(gas - c.gas, -10 * STEP, 5.5 * STEP); c.brake += clamp(brake - c.brake, -12 * STEP, 9 * STEP);
 

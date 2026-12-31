@@ -11,7 +11,8 @@ export interface Pack {
   offering?: number;
   moved?: number;
 }
-export const OPEN = 24, TEND = 60;
+// Six ticks to choose a loop. Treatment still takes two seconds.
+export const OPEN = 6, TEND = 60;
 export const freshPack = (): Pack => ({ loops: [null, null, null], slot: 0 });
 export const bundle = (gun: WeaponId) => gun === 'crossbow' ? 1 : 2;
 export const anchor = (bag: Pack, slot: number) => slot && bag.loops[slot - 1] === 'brick' ? slot - 1 : slot;

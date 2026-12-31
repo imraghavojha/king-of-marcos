@@ -319,6 +319,7 @@ for (const [when, tick] of [['at once', 0], ['exactly when its start would be 0'
     const t = await tower(1, 3), { g, has } = { ...t, has: (id: string) => t.heard.includes(id) }, n = g.s.counters, c = g.world.course!, p = g.s.players[0], pieces = ['car', 'stones'].map((id) => c.piece(id)), high = () => c.pose(pieces[0]).p[1];
     const until = (what: () => boolean, seconds: number) => { for (let k = 0; k < seconds * 30 && !what(); k++) { g.s.army.hp.fill(0); t.step(); } return what(); };
     startAt(g, 'lift');
+    assert.equal(floorOf(p), 5, 'a fresh lift start belongs on the red floor');
     // The leaning is behind them. Without this it calls everybody back to the act after it.
     n['lean/skip'] = g.s.time;
     t.wait(1);

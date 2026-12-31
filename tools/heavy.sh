@@ -4,11 +4,30 @@
 # A test run gets two workers. The number of jobs is in /tmp/king-of-marcos-cpu.jobs (1 without that file). Only the lead writes it, after looking at memory,
 # swap and load (docs/STATE.md). When battery, memory or space run low, tools/guard lowers it further.
 case " $* " in *" --test-concurrency"*) ;; *" --test "*) case $1 in node|*/node) node=$1; shift; set -- "$node" --test-concurrency=2 "$@";; esac;; esac
+# Play and films wait for the graphics chip by themselves. Waiting there they would hold up every test here.
+case " $* " in *tools/play/play.mjs*|*tests/stage/film.mjs*|*tests/stage/film/continuous.mjs*|*tests/core/solo-exit.mjs*) exec "$@";; esac
+# Checking the types takes three seconds.
+case "$*" in "npm run typecheck"|*tsc\ --noEmit*) exec "$@";; esac
+# KOM_QUICK=1: a measurement of a few seconds does not wait behind suites of twenty minutes. One at a time, on a lane of its own, and it is ended after two minutes.
+if [ -n "$KOM_QUICK" ]; then
+  lane=/tmp/king-of-marcos-quick
+  while ! mkdir "$lane" 2>/dev/null; do owner=$(cat "$lane/pid" 2>/dev/null); [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null && rm -rf "$lane"; sleep 1; done
+  echo $$ > "$lane/pid"; trap 'rm -rf "$lane"' EXIT; trap 'exit 130' INT TERM HUP
+  export KOM_TURN=1
+  "$@" <&0 &
+  job=$!; end=$(($(date +%s) + 120))
+  while kill -0 "$job" 2>/dev/null; do
+    [ "$(date +%s)" -ge "$end" ] && { kill -TERM "$job"; echo "Ended after two minutes: what takes longer goes through the ordinary line (without KOM_QUICK)." >&2; break; }
+    sleep 0.2
+  done
+  wait "$job"; exit $?
+fi
 slots=/tmp/king-of-marcos-heavy
 line=/tmp/king-of-marcos-heavy.line
 guard="$HOME/.cache/kingofmarcos/guard"
 mkdir -p "$slots" "$line"
-me="$line/$(date +%s)_$$"
+# KOM_FIRST=1 goes ahead of the others: only for what everybody waits for, a merge above all.
+me="$line/${KOM_FIRST:+0}$(date +%s)_$$"
 : > "$me"
 trap 'rm -f "$me"' EXIT
 trap 'exit 130' INT TERM HUP
