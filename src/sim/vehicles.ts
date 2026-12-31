@@ -6,7 +6,7 @@ import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
 import { BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, ROLLS, sits, TIGHT, walkToDoor, wayRound } from '../shared/boards.ts';
-import { floorOf, handling, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -93,6 +93,12 @@ function outOfReach(g: Game, p: PlayerState, v: Car) {
     end = Math.max(-o.front, Math.min(o.back, (x - vx) * s + (z - vz) * c));
   return g.world.covered(x, y, z, vx + side * c + end * s, floorOf(v, x, z) + 1, vz - side * s + end * c);
 }
+/** `withinVehicle` says no to every boat, because one stands on its deck. From the bank its bow and stern are as good as its side. */
+function besideHull(v: Car, p: PlayerState, r: number) {
+  if (v.kind !== 'glassBoat') return withinVehicle(v, p.position[0], p.position[2], r);
+  const [x, , z] = hull(v, p.position);
+  return Math.hypot(p.position[0] - x, p.position[2] - z) < r;
+}
 /** The vehicle he can get into from here, the nearest one. */
 function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
   if (p.vehicle !== null || !p.health) return;
@@ -110,7 +116,7 @@ function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
       // Nobody jumps from the road into one that drives past. Whoever stands on it does not have to, and the one that rolls off without a driver is meant to be caught.
       (Math.hypot(v.velocity[0], v.velocity[2]) <= CATCH || !!v.runaway || withinVehicle(v, p.position[0], p.position[2], 0.1)) &&
       (d < (outline[v.kind].wide + 2.1) ** 2 ||
-        (Math.abs(p.position[1] - floorOf(v, p.position[0], p.position[2])) < 1.55 && withinVehicle(v, p.position[0], p.position[2], 1.6))) &&
+        (Math.abs(p.position[1] - floorOf(v, p.position[0], p.position[2])) < 1.55 && besideHull(v, p, 1.6))) &&
       d < best &&
       !outOfReach(g, p, v)
     ) {
