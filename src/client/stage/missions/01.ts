@@ -10,7 +10,7 @@ import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
 import { on as onWay } from '../../../sim/mover.ts';
 import { crossingPace, crossingSide, passes, searcher } from '../../../../content/missions/01-quiet-hours/riders.ts';
-import { flatPhone, officeAmmo, yardBrick, BOX, BUZZER, court, CROSS, DOORSTEP, front4, LAMP, LANE, MOUTH, MECHANIC, truckAt, on as road, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { batteryCharge, flatPhone, officeAmmo, yardBrick, BOX, BUZZER, court, CROSS, DOORSTEP, front4, LAMP, LANE, MOUTH, MECHANIC, truckAt, on as road, along, out, START, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
 import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
@@ -92,6 +92,24 @@ function soot(f: Parameters<Score>[0]) {
     }
   });
 }
+// Reflectors continue round the bends even without a vehicle or a
+// working headlamp. At junctions the close spacing shows the turn
+// before the pickup gets to it. The open lane passes left of the bus.
+const studs = (() => {
+  const line = [], end = along(out[out.length - 1]).s;
+  for (let s = START + 6; s < end; ) {
+    const bend = s < 220 || s > end - 220 || Math.abs(s - 985) < 52;
+    const offset = -2.8 * Math.max(0, 1 - Math.abs(s - 985) / 56);
+    const at = road(s, offset).at, yaw = face(road(s - 3, offset).at, road(s + 3, offset).at);
+    // The ramp climbs earlier than the surveyed road centreline.
+    // Start the downward ground query above the lip.
+    if (s >= 1235 && s < 1266) at[1] += 1.65;
+    line.push({ at, yaw, bend, s });
+    s += bend ? 4 : 16;
+  }
+  return line;
+})();
+
 export const quietHours: Score = (f) => {
   soot(f);
   if (Math.sin(f.t * Math.PI * 2) > 0.45) {
@@ -265,6 +283,15 @@ export const quietHours: Score = (f) => {
     const boarding = act === 4 && truck.health > 0 && Math.hypot(truck.position[0] - truckAt[0], truck.position[2] - truckAt[2]) < 12 &&
       f.s.players.some(p => p.health > 0 && p.vehicle === null);
     if (returning || act >= 3) f.put('beacon', 'roofBeacon', on(0, 1.815, 0.2), { yaw, far: 130 });
+    if (returning || act >= 3) {
+      f.put('charge/case', 'chargePanel', on(0, 1.815, 0.41), { yaw, far: 85 });
+      const work = f.active('cables') ? (f.s.objective?.progress ?? 0) : 1;
+      const charging = act === 3 && truck.health > 0;
+      const bars = charging ? Math.min(5, 1 + Math.floor(batteryCharge(f.elapsed, work) * 5)) : boarding ? 6 : 0;
+      for (let i = 0; i < bars; i++)
+        f.put('charge/lit' + i, charging ? 'chargeSegment' : 'chargeReady',
+          on((i - 2.5) * 0.128, 1.91, 0.41), { yaw, far: 85 });
+    }
     if (truck.health > 0 && (returning || act === 3 || boarding)) {
       const turn = f.t * 4.2;
       if (boarding) {
@@ -305,6 +332,25 @@ export const quietHours: Score = (f) => {
           f.light('gate/beam' + side, on(side * 1.38, 0.94, -10), 10400, 14, 0xffe8b8, 70);
         }
       }
+    }
+  }
+
+  if (act === 3 || act === 4) {
+    for (const [i, { at, yaw, bend, s }] of studs.entries()) {
+      if (!f.s.players.some(p => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 125)) continue;
+      // Three separately grounded studs form a shallow V. A single
+      // flat decal would hang over the crown of the road.
+      const put = (side: number) => f.put('evac/' + i + '/' + side, 'roadStud',
+        f.at(at, side * 0.52, 0, side ? 0.58 : 0, yaw), { yaw, ground: true, far: 110 });
+      // The amber reflection runs out of the gate and round the bend.
+      // Light the road where a driver can see it past the bonnet.
+      const phase = 0.5 + 0.5 * Math.cos(4.2 * f.t - s * 0.28);
+      if (bend || i % 2 === 0) {
+        const y = s > 1234 && s < 1266 ? 0 : 0.55;
+        f.light('road/reflection/' + i, f.at(at, 0, y, 0), 240 + 2300 * phase ** 3, 5, 0xff9d20, 65);
+      }
+      put(0);
+      if (bend || i % 2 === 0) { put(-1); put(1); }
     }
   }
 
