@@ -28,14 +28,14 @@
 Done and merged: [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md).
 
 ## Established
-- Rapier moves every body in the simulation. Severe contacts in whole games fell from about 1,100 to 73 ([counts](evidence/contact-2026-12-30.md), 30 December, not counted since).
+- Rapier moves every body in the simulation. Severe contacts in one whole game each of 15 missions fell from 1,144 to 51 ([counts](evidence/contact-2026-12-31.md)).
 - **In the picture little of that arrived:** in the same 47 recordings visible clips went from 1,300 to 1,228. Most are poses, clothes and weapons.
 - Every car rolls on tyres and stands on slopes; people walk to a door, climb over the side of a boat and get out beside it; a crash is paid once. Trunks are drawn where the simulation has them, up to head height. Developer tested.
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
 2. The camera in hulls, reeds, trunks, furniture and parked cars; off the player in a crowd; two jumps of a metre at the bedroom door of mission 1.
-3. Contacts left in the count: 7 (18), 16 (12, eight of them false), 2, 9. Horses hang under the stands of mission 4 after their riders are sent home.
+3. Contacts left in the count: 2 (10), 9 (10), 7 (9); 16 not counted. Horses hang under the stands of mission 4 after their riders are sent home.
 4. Shoes that slide at a sprint and when he reverses (1 m/s); boots that slide into the standing pose (13).
 5. On a line of 150 ms the walk to a car door begins with a correction of up to 0.35 m.
 6. Replays that end differently in browser and Node (7, 8, 16): repaired in `01c174b0d`, not proved with new recordings.
