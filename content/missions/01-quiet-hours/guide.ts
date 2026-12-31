@@ -291,53 +291,10 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     n[k + 'wait'] = 0;
     // On the way down the jacket keeps up with a jog. Ease
     // back to a walk if the listener falls behind before a turn.
-    const morning = n['lead/down'] ? Math.max(1.7, PACE.jog - 0.6 * Math.max(0, d - 3)) : 1.7;
-    e.pace = quiet ? morning : ahead ? Math.max(1.6, 5.9 - 0.8 * (d - 2)) : 6;
+    const morning = n['lead/down'] ? Math.max(1.6, PACE.jog - 0.6 * Math.max(0, d - 3)) : 1.6;
+    e.pace = quiet ? morning : ahead ? Math.max(1.6, 5.5 - 0.8 * Math.max(0, d - 2)) : 5.5;
   }
   if (visible && ahead && !fighting && d > 1.6 && d <= 7) directions(c, leg, i, p, q, path[i]);
-}
-// A running errand keeps its momentum even after its pace is set to zero.
-// Cancel it before he can cross a raised rifle. Check every player, even
-// when the leader has picked a different listener or is coming back.
-// Keep both the eye-to-shoulder line and the line of fire clear. Choose
-// a real place beside the player with walkable floor all the way to it.
-export function makeRoom(c: C) {
-  const id = leader(c), h = c.person(id);
-  if (!h || h.mode === 'carry') return false;
-  const g = host(c), w = g.world;
-  for (const p of c.players) {
-    if (p.health <= 0 || p.vehicle !== null || Math.abs(h.position[1] - p.position[1]) > 1.5) continue;
-    const [x, y, z] = h.position, dx = x - p.position[0], dz = z - p.position[2];
-    const sx = Math.sin(p.yaw), sz = Math.cos(p.yaw);
-    const along = -dx * sx - dz * sz, side = dx * sz - dz * sx;
-    const raised = p.aiming || c.posture(p.id) === 'fire';
-    if (!raised || along <= -3 || along >= 9 || Math.abs(side) >= 1.2) continue;
-    const sign = side < 0 ? -1 : 1;
-    for (const [right, forward] of [[sign * 1.85, Math.max(0.5, along)], [side, Math.max(2.1, along + 1.7)], [-sign * 1.85, Math.max(0.5, along)]]) {
-      if (raised && Math.abs(right) < 1.18) continue;
-      const X = p.position[0] + sz * right - sx * forward, Z = p.position[2] - sx * right - sz * forward;
-      const ground = w.groundHeight(X, Z, y + 0.45);
-      if (Math.abs(ground - y) > 0.42 || c.players.some(q => Math.hypot(q.position[0] - X, q.position[2] - Z) < 1.25)) continue;
-      let clear = true;
-      for (let j = 1; j <= 8; j++) {
-        const a = x + (X - x) * j / 8, b = z + (Z - z) * j / 8;
-        if (w.blocked(a, y + 0.12, b, 0.33, 1.68)) { clear = false; break; }
-      }
-      if (!clear) continue;
-      // Whoever is in the way steps aside at once, as fast as a man does. He stood two metres further from one picture to the next.
-      const far = Math.hypot(X - x, Z - z);
-      if (Math.hypot(dx, dz) < 1.2 && far > 0.1) {
-        h.position[0] = x + (X - x) * 0.1 / far;
-        h.position[2] = z + (Z - z) * 0.1 / far;
-      }
-      if (c.tick >= (c.counters['lead/passing'] ?? 0) || !g.s.errands[id]) {
-        c.act({ person: id, to: [X, ground, Z], pace: 'run' });
-        c.counters['lead/passing'] = c.tick + 12;
-      }
-      return true;
-    }
-  }
-  return c.tick < (c.counters['lead/passing'] ?? 0) && !!g.s.errands[id];
 }
 function holdFireLane(c: C) {
   const who = leader(c), h = c.person(who);
@@ -381,7 +338,7 @@ export function guide(c: C) {
   }
   // The first gun and the charge belong together. When the party commits
   // to the deck instead, the same person joins them by that entrance.
-  if (makeRoom(c) || holdFireLane(c) || c.elapsed < 3) return;
+  if (holdFireLane(c) || c.elapsed < 3) return;
   if (c.counters['flow/club'] !== undefined && !atClub(c) &&
     c.players.some(p => p.health > 0 && flat(p.position, ENTRY[2]) < 19 && clear(c, p.position, ENTRY[2]))) {
     for (const a of direction(c, lines.glass)) c.act(a);
@@ -390,7 +347,7 @@ export function guide(c: C) {
   escort(c, outside ? POOL : CROSSING, outside ? 'deck' : 'there');
 }
 export function back(c: C) {
-  if (makeRoom(c) || holdFireLane(c)) return;
+  if (holdFireLane(c)) return;
   escort(c, ROUND, 'back');
 }
 /** The mechanic calls once if everybody leaves. After that, the starter carries from the bonnet. */

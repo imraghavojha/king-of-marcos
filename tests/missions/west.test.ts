@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
+import { levelFor } from '../../tools/lab/level.ts';
 import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { busWay, groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
-import { along, coach, downstairs, everybody, progress, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
+import { along, coach, downstairs, everybody, held, progress, upstairs } from '../../content/missions/13-bus-loop/crowd.ts';
 import { lines } from '../../content/missions/13-bus-loop/lines.ts';
 import { aboard, course, down, edge, HURT, ROLL, rolled, SAFE, WALL, WATCH } from '../../content/missions/13-bus-loop/bridge.ts';
 import { poses } from '../../src/sim/roles.ts';
@@ -51,11 +52,22 @@ test('whoever walks south along the street misses neither the queue nor the towe
     assert.equal(act(g), from, `${from} at ${at}`);
   }
 });
-test('people can be fetched in any order, and before anybody has seen the bus', () => {
+// Physical errands need actual floors. On the empty map the leader
+// fell from the landing to y=0 before the adjacent guard could see him.
+async function withStairs() {
+  const level = await levelFor(loop.id);
+  const g = new Game({ seed: 5, mission: loop.id, players: [{ id: 0, name: '', character: 'raghav' }] }, level());
+  g.runtime.act({ director: false });
+  return g;
+}
+test('people can be fetched in any order, and before anybody has seen the bus', async () => {
   for (const order of [['deck', 'ballroom', 'jackson'], ['jackson', 'deck', 'ballroom']] as GroupId[][]) {
-    const g = start();
+    const g = await withStairs();
     for (const id of order) assert.equal(said(run(g, 0.2, groups[id].way[0]), 'found/' + id), 1, id);
-    run(g, 75, LOOP);
+    // Allow the separate stop-sign encounter to finish if it began
+    // while a slower group was still descending.
+    for (let t = 0; t < 75 && !everybody(g.runtime); t++) run(g, 1, LOOP);
+    for (let t = 0; t < 150 && held(g.runtime); t++) run(g, 1, LOOP);
     assert.ok(everybody(g.runtime), order.join());
   }
 });
@@ -66,8 +78,8 @@ test('if nobody fetches them they come by themselves', () => {
   run(g, 70, LOOP);
   assert.ok(everybody(g.runtime));
 });
-test('a man in their way holds them up, but not for ever', () => {
-  const g = start(), id = 'jackson';
+test('a man in their way holds them up, but not for ever', async () => {
+  const g = await withStairs(), id = 'jackson';
   run(g, 0.1, groups[id].way[0]);
   g.runtime.act({ spawn: { unit: 'manAtArms', at: groups[id].way[1], fixed: true, group: 'guard' } });
   g.s.players[0].health = 0;
@@ -170,7 +182,8 @@ test('two hold the wall with him, and go back from it before the bridge comes do
   const g = ready(), at = (i: number) => g.runtime.person('wall' + i)!;
   watch(g, 3);
   for (const [i, spots] of WATCH.entries()) {
-    assert.deepEqual(at(i).position, spots[0]);
+    // Rapier writes the horizontal coordinates back in single precision.
+    assert.ok(Math.hypot(...at(i).position.map((v, k) => v - spots[0][k])) < 0.001);
     // In the picture beside him, and out of the lens: it is three metres and a half behind whoever stands at the wall.
     for (const s of [WALL, edge(5.6, -1.5), edge(2.4, -1.5), edge(7.2, -1.5)]) assert.ok(Math.hypot(spots[0][0] - s[0], spots[0][2] - s[2]) > 1.5, `${spots[0]} ${s}`);
   }

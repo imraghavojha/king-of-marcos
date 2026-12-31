@@ -338,13 +338,6 @@ const sifts = [[3.2, -3.4], [3.5, -7.2], [6.7, -2.6], [7.0, -5.6], [9.9, -4.2], 
 });
 /** Lamps on their cables over the slope. They show where down is, all the time. In tower metres. */
 export const LAMPS: [x: number, y: number][] = [[-3.4, 3.4], [-6.6, 5], [-4.6, 8.2], [-10.4, 3.2]];
-/** Where somebody ends who is pulled up the slope and over the gap, on a line that belongs to the half and in the slant at which it hangs. */
-const over = (x: number, up: number): [number, number] => { const a = 0.485, u = x - HALF.x, v = levels[7] - levels[6] + up; return [u * Math.cos(a) + v * Math.sin(a), v * Math.cos(a) - u * Math.sin(a)]; };
-/** Whoever is still on it is drawn up to the edge and across, on his back, by the others. One line for each storey one can lie on. */
-const rescue = (id: string, storey: number, y: number) => {
-  const h = levels[storey - 1] - levels[6] + 0.05, z = HALF.y - y, end = over(1.7, 0.05), top = over(-1.6, storey === 8 ? 2.4 : 0.6);
-  return { id, kind: 'sweep' as const, on: 'half', speed: 5.4, width: 3, points: [[-6.6, h, z], [7.5, h, z], [top[0], top[1], z], [end[0], end[1], z]] as Vec3[] };
-};
 /** How far the lift goes, and when, in seconds of the piece: a storey is 3.66. `STOP` is where its floor is level with four. */
 export const FAR = levels[4] - levels[2], STOP = levels[4] - SHAFT.tall - levels[3];
 /** Halfway down the basket comes up past it and catches on the mesh. It would tear loose by itself after CLINGS seconds. */
@@ -456,7 +449,7 @@ export const course: CourseDef = {
     // in towards its foot as it comes up, and takes it away again.
     { id: 'mastHold', kind: 'climb' as const, on: 'mastBar', speed: 0, holds: true as const, shut: true as const, out: [0, -1] as [number, number],
       points: [[0, 0, -1.3], [0, 0, -0.62]] as Vec3[], rail: [[-0.17, 1.3, -0.92], [0.17, 1.14, -0.82]] as [Vec3, Vec3], raise: [0, 0.06, 0.66] as Vec3 },
-    rescue('across', 8, 4.3), rescue('acrossBelow', 7, 4.3), { id: 'landing', kind: 'sweep' as const, speed: 4, points: [spot(8, -7.1, -5, 0.05), spot(8, -7.1, -1, 0.05), spot(8, -6.4, 2.4, 0.05)] }, ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],
+    ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],
 };
 
 /** Windows somebody can hang a cloth from: on six, five and four, on the two sides their engines can see. */

@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { outline } from '../../../src/shared/vehicle.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { kickAway } from '../../../src/sim/kick.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -19,7 +20,7 @@ export const WRECK: Vec3 = edge(27, 12, 13);
 export const jolt: Piece = { id: 'jolt', at: [WRECK[0], WRECK[1] + 0.8, WRECK[2]], blocks: [], keys: [{ t: 0.1 }], cues: [{ t: 0.03, what: 'break', energy: 0.7, dust: 0.5 }] };
 /** Those who came to look at what is left of their tower. They stand in the road. */
 export const GAWKERS: [at: Vec3, yaw: number][] = [[[-617.6, 12.2, -75.6], -2.5], [[-620.4, 11.7, -79.4], -2.4], [[-622.8, 11.3, -80.4], -2.7], [[-626.2, 10.9, -86.8], -2.4], [[-629.8, 10.5, -88.6], -2.3], [[-634.4, 10.3, -94.2], -2]];
-const LONG = 5.8, WIDE = 1.3;
+const { front: LONG, wide: WIDE } = outline.bus;
 
 /** The bus while somebody of the crew sits at its wheel. */
 const driven = (c: C) => { const bus = coach(c); return bus?.occupants.length ? bus : undefined; };
@@ -72,20 +73,16 @@ function door(c: C, bus: NonNullable<ReturnType<typeof coach>>) {
   const g = host(c), { army } = g.s, v = army.view;
   if (c.counters['door/on'] === undefined) {
     if (bus.speed < 4 || since(c, 'bus/wreck') < 0.6) return;
-    let best = -1, near = 6;
+    let best = -1, near = 3.4;
     for (let i = 0; i < v.count; i++) {
       if (!(army.hp[i] > 0) || v.engine[i] || army.boss[i] || army.vy[i] || v.unit[i] === U.cavalry || v.unit[i] === U.dog || Math.abs(v.y[i] - bus.position[1]) > 1.6) continue;
       const [ahead, side] = seen(bus, v.x[i], v.z[i]);
-      if (ahead < -1 || ahead > LONG + 1 || side < WIDE - 0.4 || side > near) continue;
+      if (Math.abs(ahead + HOLD[2]) > 2 || side < WIDE || side > near) continue;
       best = i;
       near = side;
     }
-    // Everybody has run the other way. Then somebody has waited by the road for exactly this.
-    if (best < 0) {
-      if (since(c, 'bus/wreck') < 3.2) return;
-      c.act({ spawn: { unit: 'levy', at: [bus.position[0] + 3 * Math.cos(bus.yaw), bus.position[1] + 0.2, bus.position[2] - 3 * Math.sin(bus.yaw)], count: 1, fixed: true, group: 'gawkers', contingent: 'guild' } });
-      best = v.count - 1;
-    }
+    // Only a real runner alongside the door can reach it.
+    if (best < 0) return;
     c.counters['door/id'] = v.id[best];
     mark(c, 'door/on');
     c.act({ signal: 'door/on' });

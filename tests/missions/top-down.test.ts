@@ -212,7 +212,7 @@ async function leaned(t: Tower) {
   assert.ok(t.g.s.counters['lean/rest'] !== undefined, 'it is over');
 }
 
-test('the half that leans takes everybody along, and nobody down with it, and nobody is cut away from it while it moves', built, async () => {
+test('the tilt lets the player run and leap without a scripted tow or a cut', built, async () => {
   const t = await tower(4), { g } = t, [runs, stands, late, short] = g.s.players;
   crownless(t);
   // One will run for it, one does nothing at all, one has put the thing down on nine, and one jumps too short.
@@ -235,6 +235,8 @@ test('the half that leans takes everybody along, and nobody down with it, and no
       if (p === runs && age > last && !over) return { ...dash, buttons: Button.sprint | (age > last + 1.7 && inTower(p.position[0], p.position[2])[0] > -4 && k % 8 < 2 ? Button.jump : 0) };
       // Walks off the edge without a jump.
       if (p === short && age > 9 && age < 18 && !hung) return dash;
+      if (p === stands && age > 12 && inTower(p.position[0], p.position[2])[0] < 1)
+        return { ...dash, buttons: Button.sprint | (k % 8 === 0 ? Button.jump : 0) };
       return {};
     });
     const course = g.world.course!, { gaze } = course.state;
@@ -263,7 +265,7 @@ test('the half that leans takes everybody along, and nobody down with it, and no
   assert.ok(over > last - 0.3 && over < 19.2, 'he got across on his own legs, at ' + over.toFixed(1));
   assert.ok(fetched.has(late.id), 'who was not there is fetched before it begins');
   assert.deepEqual([...hauled], [], 'and from then on nobody is where he was not a tick before');
-  assert.ok(drawn.has(stands.id) && !drawn.has(runs.id), 'whoever stays on it is drawn up and across');
+  assert.deepEqual([...drawn], [], 'no player is dragged across the slope');
   assert.equal(cuts, 0, 'and not one black picture');
   assert.ok(slid.has(stands.id), 'who does nothing slides');
   assert.ok(hung || floorOf(short) >= 7, 'whoever walks off without a jump hangs from the lip or lands one floor down, he is on ' + floorOf(short));

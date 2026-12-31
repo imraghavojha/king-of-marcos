@@ -3,7 +3,7 @@ import { bridgeFire } from '../../render/grade.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Pose } from '../people.ts';
-import { crouches, BEHIND, clear, filePastClub, GUIDE, IN, OUT, roomAt, ROOTED, runner, RUNNERS } from '../../../../content/missions/01-quiet-hours/crowd.ts';
+import { crouches, BEHIND, filePastClub, GUIDE, IN, OUT, ROOTED, runner, RUNNERS } from '../../../../content/missions/01-quiet-hours/crowd.ts';
 import { BANG, CARS, CONE, FIRES, GROUND, onCar, PIPE, SOOT, STARTER } from '../../../../content/missions/01-quiet-hours/dropped.ts';
 import { LEAD, STAIR_DOOR } from '../../../../content/missions/01-quiet-hours/guide.ts';
 import { face, type Score } from '../score.ts';
@@ -57,60 +57,6 @@ function trail(f: Parameters<Score>[0], id: string, p: Vec3): [boolean, number] 
   return [f.t - now.t > 0.5, now.yaw];
 }
 const still0 = (f: Parameters<Score>[0], id: string, p: Vec3) => trail(f, id, p)[0];
-/** How far each of them stands beside the place where the simulation has him. */
-const asides = new Map<string, { t: number; x: number; z: number }>();
-/** Metres a second at which somebody steps aside, out of a picture that has turned to him, and back again. All at once it was a jump of up to three metres. */
-const STEPS = 2.4, HURRIES = 4;
-/** Higher than any yard or ground floor of the estate: somebody is on the stairs or above them. */
-const UPSTAIRS = -30.9;
-/** The place of the mechanic at the bonnet. Whoever stands on his mark has it: he works from beside them then, and not out of their chest. */
-export function beside(on: (side: number, up: number, ahead: number) => Vec3, players: readonly { position: readonly number[]; health: number; vehicle: unknown }[]): Vec3 {
-  const marks = [[0, 0], [-0.7, 0], [0.1, 0.7], [-0.7, 0.7]].map(([side, ahead]) => on(MECHANIC.side + side, 0, -MECHANIC.ahead - ahead));
-  return marks.find((p) => players.every((q) => q.health <= 0 || q.vehicle !== null || Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) >= 0.62)) ?? marks[0];
-}
-/** Whoever nobody has set aside for half a second stands in his own place. */
-export function arrives(id: string, t: number) {
-  const was = asides.get(id);
-  if (!was || t < was.t || t - was.t >= 0.5) asides.set(id, { t, x: 0, z: 0 });
-}
-/** Where somebody who makes way may stand, beside `is` and beside those who are drawn already. */
-export function yields(is: readonly number[], place: Vec3, placed: readonly Vec3[]): Vec3 {
-  const wants: Vec3 = [...place], wide = Math.hypot(wants[0] - is[0], wants[2] - is[2]);
-  // On the stairs and in the halls above the yard nobody makes way by more than a shoulder: two metres beside a flight is the
-  // flight above or below it, and he was drawn a floor away and back again beside whoever came down with him.
-  if (is[1] > UPSTAIRS && wide > 0.3) {
-    wants[0] = is[0] + ((wants[0] - is[0]) * 0.3) / wide;
-    wants[2] = is[2] + ((wants[2] - is[2]) * 0.3) / wide;
-  }
-  // Two who make way for the same player do not make way to the same spot.
-  for (const o of placed) {
-    const dx = wants[0] - o[0], dz = wants[2] - o[2], d = Math.hypot(dx, dz);
-    if (d >= 0.62 || Math.abs(wants[1] - o[1]) > 1.5) continue;
-    wants[0] = o[0] + 0.62 * (d > 0.05 ? dx / d : 1);
-    wants[2] = o[2] + 0.62 * (d > 0.05 ? dz / d : 0);
-  }
-  return wants;
-}
-/** The place to draw him at: beside `is` where `wants` is, but no sooner than he can walk there. Whoever has just come into the picture is there already. */
-export function aside(f: { t: number }, id: string, is: readonly number[], wants: Vec3): Vec3 {
-  const was = asides.get(id), dt = was ? f.t - was.t : -1;
-  let x = wants[0] - is[0], z = wants[2] - is[2];
-  if (was && dt >= 0 && dt < 0.5) {
-    const dx = x - was.x, dz = z - was.z, d = Math.hypot(dx, dz), k = d > STEPS * dt ? (STEPS * dt) / d : 1;
-    [x, z] = [was.x + dx * k, was.z + dz * k];
-  }
-  // Where the way is narrow he runs in the middle of it. It narrows bit by bit, so that this is no jump either.
-  const d = Math.hypot(x, z),
-    room = d > 0.05 ? roomAt(is[0], is[2]) : d;
-  if (d > room) {
-    [x, z] = [(x * room) / d, (z * room) / d];
-    // Unless it narrows at once, where he sets off three metres beside his place: then he runs there.
-    const dx = was ? x - was.x : 0, dz = was ? z - was.z : 0, far = Math.hypot(dx, dz), most = HURRIES * dt;
-    if (was && dt >= 0 && dt < 0.5 && far > most) [x, z] = [was.x + (dx * most) / far, was.z + (dz * most) / far];
-  }
-  asides.set(id, { t: f.t, x, z });
-  return [is[0] + x, wants[1], is[2] + z];
-}
 /** Somebody who is awake stands within sixteen metres. */
 function fights(f: Parameters<Score>[0], at: Vec3) {
   const v = f.s.soldiers;
@@ -292,20 +238,17 @@ export const quietHours: Score = (f) => {
   if (truck) {
     const yaw = 2 * Math.atan2(truck.rotation[1], truck.rotation[3]),
       on = (x: number, y: number, z: number) => f.at(truck.position, x, y, z, yaw);
-    // The engine runs. From the bonnet back to where the simulation has him he walks: he was drawn two metres away from one picture to the next.
-    const him = act === 4 && mechanic ? f.notes.find((n) => n.key === 'person:mechanic') : undefined;
-    if (him && mechanic) him.position = aside(f, 'mechanic', mechanic.position, [...mechanic.position]);
     if (mechanic && act < 4) {
       f.notes = f.notes.filter((n) => n.key !== 'person:mechanic');
-      const at = beside(on, f.s.players),
+      const at = on(MECHANIC.side, 0, -MECHANIC.ahead),
         here = mechanic.position;
       // Behind the shutter while they are at it. He says where the cables are, and shows them.
       // After the shutter he runs ahead to the bonnet.
       const [still, course] = trail(f, 'mechanic', here),
         runs = act >= 2 && !still;
       if (act > 0 && Math.hypot(here[0] - at[0], here[2] - at[2]) > 3)
-        f.actor('person:mechanic', 'mechanic', aside(f, 'mechanic', here, clear(here, f.s.players, 1)), runs ? 'flee' : act === 2 && Math.hypot(here[0] - BEHIND[0], here[2] - BEHIND[2]) < 2 ? 'point' : 'wait', runs ? course : face(here, LEAD[1]), { ground: true });
-      else f.actor('person:mechanic', 'mechanic', aside(f, 'mechanic', here, at), 'work', face(at, truck.position), { ground: true });
+        f.actor('person:mechanic', 'mechanic', here, runs ? 'flee' : act === 2 && Math.hypot(here[0] - BEHIND[0], here[2] - BEHIND[2]) < 2 ? 'point' : 'wait', runs ? course : face(here, LEAD[1]), { ground: true });
+      else f.actor('person:mechanic', 'mechanic', here, 'work', face(at, truck.position), { ground: true });
       f.put('battery', act === 3 ? 'jumpLeads' : 'battery', on(1.15, 0, -3.1), { yaw, ground: true });
       if (act === 3) {
         const clip = on(0.59, 1.08, -2.49), connected = f.age('truck/charged');
@@ -527,11 +470,10 @@ export const quietHours: Score = (f) => {
       if (drags && act < 3 && drags.mode !== 'hide') {
         const was = f.notes.find((q) => q.key === 'person:drags'),
           // When the line comes he lets go of it and runs like the others.
-          gone = Math.hypot(drags.position[0] - 3590.8, drags.position[2] + 355.4),
-          far = 0.275 * Math.min(12, Math.max(0, f.age('big/lot'))) * clamp(1 - gone / 3);
+          gone = Math.hypot(drags.position[0] - 3590.8, drags.position[2] + 355.4);
         f.notes = f.notes.filter((q) => q.key !== 'person:drags');
-        if (gone < 0.3) f.actor('person:drags', 'resident', aside(f, 'drags', drags.position, clear(f.at(drags.position, -far, 0, -1.1 * far), f.s.players, 1.4)), 'case', 0.7, { ground: true, far: 120 });
-        else f.actor('person:drags', 'resident', aside(f, 'drags', drags.position, clear(f.at(drags.position, -far, 0, -1.1 * far), f.s.players, 1)), 'flee', was?.yaw ?? 0.7, { ground: true, far: 120 });
+        if (gone < 0.3) f.actor('person:drags', 'resident', drags.position, 'case', 0.7, { ground: true, far: 120 });
+        else f.actor('person:drags', 'resident', drags.position, 'flee', was?.yaw ?? 0.7, { ground: true, far: 120 });
       }
       // The child from the pushchair, carried ahead of everybody to the shutter.
       const parent = people.find((p) => p.id === 'parent'),
@@ -540,16 +482,12 @@ export const quietHours: Score = (f) => {
         f.notes = f.notes.filter((q) => q.key !== 'person:parent');
         f.actor('person:parent', 'resident', parent.position, 'child', before?.yaw ?? 0, { ground: true, far: 120 });
       }
-      // Somebody tries to start the pickup, and has been trying for a while.
+      // The starter works beside the door, at the simulated position.
       const starter = people.find((p) => p.id === 'starter');
       if (starter) {
-        const sits = Math.hypot(starter.position[0] - STARTER[0], starter.position[2] - STARTER[2]) < 1.2,
+        const besideDoor = Math.hypot(starter.position[0] - STARTER[0], starter.position[2] - STARTER[2]) < 1.2,
           out = f.notes.find((q) => q.key === 'person:starter');
-        // Into the seat and out of it on foot.
-        if (sits) {
-          f.notes = f.notes.filter((q) => q !== out);
-          if (act < 3) f.actor('person:starter', 'resident', aside(f, 'starter', starter.position, onCar('hazard', -0.43, 0.15, 0.4)), 'start', CARS.hazard.yaw, { far: 90 });
-        } else if (out) out.position = aside(f, 'starter', starter.position, starter.position);
+        if (out && besideDoor) out.pose = 'work';
       }
       // Nobody out here stands with their arms hanging: these two cross the whole car park while the wing falls.
       // The way out of the passage looks straight at their starting places.
@@ -623,25 +561,9 @@ export const quietHours: Score = (f) => {
       quiet = f.has('big/quiet') || act > 1,
       crack = f.age('big/corner') - 1.3,
       danger = f.has('big/wing') ? court(-1, -16, 6) : court(9, 3, 6),
-      placed: Vec3[] = [],
       actor = (id: string, place: Vec3, pose: Pose, yaw: number, rest = {}) => {
         f.notes = f.notes.filter((q) => q.key !== 'person:' + id);
-        // Keep the running errand intact when the player catches up. At the
-        // last metre, the displayed shoulder yields instead of reversing him. Shoulder to shoulder is enough, and only as far as there
-        // is room: at 1.2 m he was drawn inside the wall beside them, and two metres off when somebody brushed past his other side.
-        const wants: Vec3 = [...place];
-        if (id === guide && act >= 2) for (const p of lens) {
-          const dx = wants[0] - p.position[0], dz = wants[2] - p.position[2], d = Math.hypot(dx, dz);
-          if (d >= 0.66 || Math.abs(wants[1] - p.position[1]) > 1.5) continue;
-          wants[0] = p.position[0] + 0.66 * (d > 0.05 ? dx / d : Math.cos(p.yaw));
-          wants[2] = p.position[2] + 0.66 * (d > 0.05 ? dz / d : -Math.sin(p.yaw));
-        }
-        const is = people.find((q) => q.id === id)?.position ?? place;
-        // Until now he was drawn where he is. From there he makes way step by step, not at once when the running begins.
-        arrives(id, f.t);
-        const at = aside(f, id, is, yields(is, wants, placed));
-        placed.push(at);
-        f.actor('person:' + id, id === guide ? 'courier' : 'resident', at, pose, yaw, { ground: true, far: 130, ...rest });
+        f.actor('person:' + id, id === guide ? 'courier' : 'resident', place, pose, yaw, { ground: true, far: 130, ...rest });
       };
     for (const p of people) {
       const n = p.id === 'mate' ? 0 : p.id.startsWith('runner') ? Number(p.id.slice(6)) + 1 : -1,
@@ -656,9 +578,9 @@ export const quietHours: Score = (f) => {
         else {
           // She drops the reaching arm as she turns back to the shutter.
           const [stopped, heading] = trail(f, p.id, p.position);
-          actor(p.id, clear(p.position, lens, 0.66), stopped ? 'wait' : 'flee', stopped ? way : heading);
+          actor(p.id, p.position, stopped ? 'wait' : 'flee', stopped ? way : heading);
         }
-      } else if (p.id.startsWith('pulls')) actor(p.id, clear(p.position, lens, 0.66), 'urge', way);
+      } else if (p.id.startsWith('pulls')) actor(p.id, p.position, 'urge', way);
       // The one who runs ahead of them to the clubhouse, looks round and waves.
       if (p.id === 'ahead') actor(p.id, p.position, still0(f, p.id, p.position) ? 'beckon' : f.t % 3.4 < 1.7 ? 'urge' : 'flee', way);
       if (n < 0) continue;
@@ -674,7 +596,7 @@ export const quietHours: Score = (f) => {
       // Before the wall goes and whenever they have fallen behind: he stands still, looks back and shows the way he was going.
       if (p.id === guide && still && (act > 1 || !f.has('big/corner'))) {
         const { pose, yaw, rightHand } = direct(p.position,course);
-        actor(p.id, clear(p.position, lens, 1.4), pose, yaw, { rightHand });
+        actor(p.id, p.position, pose, yaw, { rightHand });
         continue;
       }
       if (p.id === guide && f.has('big/front')) {
@@ -682,9 +604,9 @@ export const quietHours: Score = (f) => {
         const at = Math.hypot(p.position[0] - GUIDE[0], p.position[2] - GUIDE[2]) < 2.2,
           near = lens.some((q) => Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 9);
         // Between the narrow walls behind the shutter there is no room for more.
-        if (act > 1) actor(p.id, clear(p.position, lens, 0.45), f.t % 4 < 1.6 ? 'urge' : 'flee', way);
+        if (act > 1) actor(p.id, p.position, f.t % 4 < 1.6 ? 'urge' : 'flee', way);
         else if (still && !f.has('big/slab') && !at) actor(p.id, p.position, 'beckon', face(p.position, court(-2.4, 6.8)));
-        else if (!at) actor(p.id, clear(p.position, lens, 1.4), f.t % 3.4 < 1.5 ? 'urge' : 'flee', way);
+        else if (!at) actor(p.id, p.position, f.t % 3.4 < 1.5 ? 'urge' : 'flee', way);
         else if (quiet) actor(p.id, p.position, near ? 'point' : 'beckon', face(p.position, front4(6, -2.1)), near ? { rightHand: front4(-6, -2.4, 1.4) } : {});
         else if (f.has('big/wing')) actor(p.id, p.position, 'against', face(p.position, danger));
         else actor(p.id, p.position, f.age('run/locked') > 1.6 && f.t % 5 < 2.2 ? 'beckon' : 'bang', f.age('run/locked') > 1.6 && f.t % 5 < 2.2 ? face(p.position, front4(6, -2.1)) : face(p.position, front4(-6, -2.1)));
@@ -693,14 +615,13 @@ export const quietHours: Score = (f) => {
       const there = Math.hypot(p.position[0] - DOORSTEP[n][0], p.position[2] - DOORSTEP[n][2]) < 1.4;
       if (quiet && there) {
         const pose = DOOR_POSES[n],
-          low = pose === 'tend' || pose === 'lie',
-          place = low ? p.position : clear(pose === 'pace' ? f.at(p.position, 1.9 * Math.sin(f.t * 0.27), 0, 0, toDanger) : p.position, lens);
+          place = p.position;
         actor(p.id, place, pose, pose === 'pace' ? toDanger + (Math.cos(f.t * 0.27) > 0 ? -Math.PI / 2 : Math.PI / 2) : toDanger + [0.5, -0.4, 0.6, 0.35, -0.7, 0.9, 0.2, -0.5, 0.7][n]);
-      } else if (crack < 0) actor(p.id, clear(p.position, lens), 'wait', way);
-      else if (n === 3 && people.some((q) => q.id === 'runner3') && f.has('big/front')) actor(p.id, clear(p.position, lens, 1.4), 'lead', way);
+      } else if (crack < 0) actor(p.id, p.position, 'wait', way);
+      else if (n === 3 && people.some((q) => q.id === 'runner3') && f.has('big/front')) actor(p.id, p.position, 'lead', way);
       // The leader can already be round the partition. Keep the follower on the route he actually walked.
       else if (n === 4 && f.has('big/front')) actor(p.id, p.position, 'led', turned.get('runner2') ?? way);
-      else actor(p.id, clear(p.position, lens, 1.4), n - 1 === ROOTED && !f.has('big/front') ? 'frozen' : 'startle', crack < 1.6 || (f.has('big/wing') && !quiet && f.age('big/wing') < 2.4) ? toDanger : way);
+      else actor(p.id, p.position, n - 1 === ROOTED && !f.has('big/front') ? 'frozen' : 'startle', crack < 1.6 || (f.has('big/wing') && !quiet && f.age('big/wing') < 2.4) ? toDanger : way);
     }
     // Round the corner they stay low until it is over: back to the wall, arms over the head, hands on somebody's shoulder.
     for (const [n, id] of [...Object.keys(IN), ...Object.keys(OUT)].entries()) {
@@ -717,7 +638,7 @@ export const quietHours: Score = (f) => {
       // Before their turn some of them are there already, low, and get up when it comes.
       const low = crouches(n), begins = Math.max(r.from, 0);
       if (low && t < begins) {
-        if (!low.since || f.age(low.since) >= 0) f.actor('flee/' + n, r.old ? 'elder' : 'sprinter', aside(f, 'flee/' + n, low.at, clear(low.at, lens, 0.45)), LOW[n % 3 === 1 ? 3 : 0], low.yaw + 0.5 * Math.sin(n * 2.4), { ground: true, far: 130 });
+        if (!low.since || f.age(low.since) >= 0) f.actor('flee/' + n, r.old ? 'elder' : 'sprinter', low.at, LOW[n % 3 === 1 ? 3 : 0], low.yaw + 0.5 * Math.sin(n * 2.4), { ground: true, far: 130 });
         continue;
       }
       if (t < 0 && (later || f.age('big/slab') < 0)) continue;
@@ -734,7 +655,7 @@ export const quietHours: Score = (f) => {
           || (r.way === 'across' && Math.abs(q.at[0] - 3587) < 4)
           || (mount && Math.abs(mount[1] - q.at[1]) < 2 && Math.hypot(mount[0] - q.at[0], mount[2] - q.at[2]) < 4)),
         pose: Pose = cover ? 'startle' : q.doing === 'falls' ? 'trip' : q.doing === 'down' ? 'trip' : q.doing === 'up' ? 'hauled' : q.doing === 'pulls' ? (other?.doing === 'up' ? 'haul' : 'help') : (n + Math.floor(f.t / 1.7)) % 5 === 0 ? 'urge' : 'flee';
-      f.actor('flee/' + n, r.old ? 'elder' : 'sprinter', aside(f, 'flee/' + n, q.at, q.doing === 'flee' ? clear(q.at, lens, 1.4) : q.at), pose, q.doing === 'pulls' && other ? face(q.at, other.at) : q.yaw, { ground: true, far: 130 });
+      f.actor('flee/' + n, r.old ? 'elder' : 'sprinter', q.at, pose, q.doing === 'pulls' && other ? face(q.at, other.at) : q.yaw, { ground: true, far: 130 });
     }
   }
   if (returning || act === 3) {
@@ -801,23 +722,23 @@ export const quietHours: Score = (f) => {
   if (act >= 4) {
     const flame = (n: number) => 0.84 + 0.1 * Math.sin(f.t * 11 + n) + 0.07 * Math.sin(f.t * 18 + n * 2),
       above = (s: number, side: number, up: number) => f.at(road(s, side).at, 0, up, 0);
-    // The bar on the roof of the patrol car, on its side in the wet grass. Red, blue, and nobody there.
+    // The bar on the roof of the patrol car, abandoned in the wet grass. Red, blue, and nobody there.
     if (f.has('road/patrol')) {
       const turn = f.t * 7;
       f.light('bar1', f.at(above(232, 4, 1), Math.sin(turn) * 1.6, 0, Math.cos(turn) * 1.6), 2600, 30, 0xff2418, 220);
       f.light('bar2', f.at(above(232, 4, 1), -Math.sin(turn) * 1.6, 0, -Math.cos(turn) * 1.6), 2600, 30, 0x2a55ff, 220);
     }
     // What the stone has left: a car across the lane, and it burns.
-    const hit = f.age('road/stone1') - 3.2;
+    const hit = f.age('road/stone1') - 1.9;
     if (hit > 0) {
-      f.put('hitFire', 'blaze', road(462, 2.8).at, { size: Math.min(3.6, 1 + 2 * hit), far: 240 });
-      f.light('hitGlow', above(461, 0.5, 2.6), 11000 * flame(1), 38, 0xffaa4b, 220);
+      f.put('hitFire', 'blaze', road(457, 1.4).at, { size: Math.min(3.6, 1 + 2 * hit), far: 240 });
+      f.light('hitGlow', above(457, 1.4, 2.6), 11000 * flame(1), 38, 0xffaa4b, 220);
     }
-    // A city bus across both lanes. It burns from the engine at the back, so the light shows which end is shorter.
+    // A city bus across the right lane. It burns from the engine at the back, so the light shows which end is shorter.
     if (f.has('road/bus')) {
-      f.put('busFireA', 'blaze', above(985, 4.6, 1.2), { size: 5, far: 300 });
-      f.put('busFireB', 'blaze', above(985, 1.6, 2.4), { size: 3.2, far: 300 });
-      f.light('busGlow', above(980, 3, 4), 15000 * flame(3), 46, 0xffaa4b, 240);
+      f.put('busFireA', 'blaze', above(981, 7.6, 1.2), { size: 5, far: 300 });
+      f.put('busFireB', 'blaze', above(984, 6.4, 2.4), { size: 3.2, far: 300 });
+      f.light('busGlow', above(980, 6.4, 4), 15000 * flame(3), 46, 0xffaa4b, 240);
     }
     // The pumps: one burns, then all of them go, and the roof over them is a torch.
     if (f.has('road/shop')) {
