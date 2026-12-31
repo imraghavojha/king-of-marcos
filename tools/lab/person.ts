@@ -112,6 +112,8 @@ export function person(g: Game, seed: number, i = 0, skill?: Skill) {
       const f: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: slot };
       if (p.stance !== 'air' || p.vehicle !== null || Math.abs(at[1] - hung[0]) > 0.03) hung = [at[1], t];
       camera.guide = guideOf(g);
+      // As in core/game.ts: some scenes have a view of their own.
+      camera.finds.mission = g.mission.id;
       drawn = false;
       camera.army = v;
       camera.others = s;

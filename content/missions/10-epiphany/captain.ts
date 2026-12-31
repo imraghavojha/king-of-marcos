@@ -175,21 +175,10 @@ function belt(c: C, i: number) {
   const can = c.id === 'court' && down(c) && !c.used('belt') && counters.opened === undefined;
   if (prop.active !== can) prop.active = can;
 }
-/** Men who only stand there step aside for him. */
-function way(c: C, i: number) {
-  const { s: { army: a }, world } = host(c), v = a.view;
-  for (let j = c.tick % 2; j < v.count; j += 2) {
-    const x = v.x[j] - v.x[i], z = v.z[j] - v.z[i], d = Math.hypot(x, z);
-    if (d > 0.95 || j === i || a.hp[j] <= 0 || v.pose[j] !== 8 || Math.abs(v.y[j] - v.y[i]) > 1) continue;
-    const k = 0.09 / Math.max(d, 0.01), X = v.x[j] + (d > 0.01 ? x * k : 0.09), Z = v.z[j] + z * k;
-    if (!world.blocked(X, v.y[j], Z, 0.25, 1.6)) [v.x[j], v.z[j]] = [X, Z];
-  }
-}
 export function captain(c: C) {
   const g = host(c), a = g.s.army, v = a.view, i = who(c), { counters } = c;
   if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) { c.act({ signal: 'captain/falls' }); c.act({ signal: 'pilgrims/dead' }); } return; }
   if (counters['captain/hp'] === undefined) { a.hp[i] = a.max[i] = 1300 + 550 * (c.players.length - 1); counters['captain/hp'] = 1; }
-  way(c, i);
   // He is posed for the engine, so that nothing but this file has a say.
   const now = mode(c), t = since(c, 'captain/at');
   if (now === SEATED && (!stopped(c) || since(c, 'stopped') < (close(c) ? 6 : 1.4))) return;
