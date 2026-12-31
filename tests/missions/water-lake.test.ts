@@ -201,7 +201,7 @@ test('the bus is tied to whoever comes alongside, and goes on without them', () 
   run(g, 0.1, { look: 'save/bus' });
   const e = run(g, 14, { look: 'save/bus', buttons: Button.use, until: (x) => said(x, 'lake/aboard/bus') });
   assert.ok(said(e, 'lake/aboard/bus'));
-  assert.ok(bus(g).position[2] > z + 1.2, `${bus(g).position[2] - z} m`);
+  assert.ok(bus(g).position[2] > z + 2.6, `${bus(g).position[2] - z} m`);
   assert.ok(Math.abs(Math.hypot(b.position[0] - bus(g).position[0], b.position[2] - bus(g).position[2]) - gap) < 2, 'the boat stays beside it');
   const rest = run(g, 60, { until: (x) => said(x, 'lake/jam') });
   assert.ok(said(rest, 'lake/jam'));
