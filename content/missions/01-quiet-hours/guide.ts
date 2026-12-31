@@ -372,12 +372,9 @@ export function leave(c: C, quiet = false) {
 }
 export function guide(c: C) {
   if (c.used('leads')) return back(c);
-  // Once the charge has reached the rifle, stay low until the whole
-  // firing lane clears. Starting a new errand here stands him up again.
-  if (c.elapsed < 22 && c.players.some(p => c.posture(p.id) === 'fire' || p.aiming))
-    c.counters['lead/charging'] = c.tick;
-  if (c.elapsed < 22 && c.tick - (c.counters['lead/charging'] ?? -1000) < 90 &&
-      c.players.some(p => p.health > 0 && busy(c, p.position, 30))) {
+  // A shot from the far side of the lot crosses the doorway before
+  // anybody raises a rifle. Keep low during the charge, including reloads.
+  if (c.elapsed < 22 && c.players.some(p => p.health > 0 && busy(c, p.position, 32))) {
     const h = c.person(leader(c));
     if (h && h.mode !== 'hide' && h.mode !== 'carry') c.act({ person: h.id, mode: 'hide' });
     return;
@@ -390,13 +387,6 @@ export function guide(c: C) {
     for (const a of direction(c, lines.glass)) c.act(a);
   }
   const outside = c.counters['flow/pool'] !== undefined || c.counters['flow/yard'] !== undefined;
-  if (c.elapsed < 22 && c.players.some((p) => busy(c, p.position, 12))) {
-    // Keep down in the recess while shots cross the corridor. Going
-    // into the pool sight line does not mean the firing has stopped.
-    const h = c.person(leader(c));
-    if (h && h.mode !== 'hide' && !host(c).s.errands[h.id]) c.act({ person: h.id, mode: 'hide' });
-    return;
-  }
   escort(c, outside ? POOL : CROSSING, outside ? 'deck' : 'there');
 }
 export function back(c: C) {

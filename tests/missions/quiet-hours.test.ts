@@ -268,6 +268,7 @@ for (const crew of [1, 2])
     const s = new Session({ mission: M.id, seed: 1, act: 'run', players: ['raghav', 'aadin'].slice(0, crew).map((character, id) => ({ id, character, name: '' })) } as never, (await levelFor(M.id))()), g = s.game.s, who = Array.from({ length: crew }, (_, i) => person(s.game, 1 + i * 31, i)), v = g.army.view;
     let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<(typeof who)[0]['play']>[0], armed = 0, line = 0, looked = 0, shot = false, before = 0;
     const names = new Set<string>();
+    let blocked = '';
     for (let t = 0; t < 30 * 160 && armed < 30 * 20; t++) {
       const out = s.step(who.map((w) => w.play(snap)), ...who.map((w) => w.look));
       snap = out.snapshot;
@@ -284,6 +285,7 @@ for (const crew of [1, 2])
             if (!shot) before++;
             else if (h.mode !== 'hide') line++;
             else continue;
+            if (!blocked) blocked = JSON.stringify({ armed, player: p.position, actor: h.id, at: h.position, mode: h.mode, enemy: [v.x[i], v.y[i], v.z[i]] });
             names.add(h.id); break;
           }
         }
@@ -291,7 +293,7 @@ for (const crew of [1, 2])
     }
     assert.ok(looked > 20, 'no man was in sight: ' + looked);
     assert.equal(before, 0, 'before the first shot: ' + [...names]);
-    assert.ok(line / looked < 0.02, `${line} of ${looked}: ${[...names]}`);
+    assert.ok(line / looked < 0.02, `${line} of ${looked}: ${[...names]} ${blocked}`);
   });
 
 // He once spent half a minute within eight metres of the locked door, and then half a minute alone.
