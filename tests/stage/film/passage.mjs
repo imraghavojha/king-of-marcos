@@ -11,6 +11,7 @@ import { CAMPAIGN } from '../../../content/missions/index.ts';
 import { open } from '../../../tools/bench/page.mjs';
 import { mux } from '../../../tools/rig/mux.mjs';
 import { headless } from './headless.mjs';
+import { checkLight, recordProbe } from './additive.mjs';
 import { screen } from './screen.mjs';
 
 const [number, out = 'reports/cutscenes/passages'] = process.argv.slice(2);
@@ -42,6 +43,7 @@ function arrival(g, startAt, place) {
   }
   if (id === '06') position('star');
   if (id === '07') counters['wave/over'] = counters['dam/breaks'] = 0;
+  if (id === '09') position('clear');
   if (id === '10') counters.asks = 0;
   if (id === '11') position('porch');
 }
@@ -165,4 +167,7 @@ try {
   }
   if (error) throw error;
   assert.equal(clocks.size,2,'missing game audio');
+  // Test the actual Low shader with this location’s weather and lighting after the recording.
+  await recordProbe(page,file+'.probe');
+  await checkLight(page);
 } finally { await session.close(); }
