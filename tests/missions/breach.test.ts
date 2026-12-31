@@ -82,20 +82,23 @@ test('the wall is the real one, and it breaks before his eyes: nobody is set dow
 });
 test('the blast is local and never fetches a player who left the wall', built, () => {
   for (const [x, z, thrown] of [[-346, 45, false], [-322, 43, true], [-309, 43, true], [-301, 41, false]] as const) {
-    let before: Vec3 | undefined, rise = 0;
+    let before: Vec3 | undefined, rise = 0, fell = -1;
     const { g, events } = breach(60, 'meet', (q) => {
       if (big.steps[q.s.acts.big?.step ?? -1]?.id !== 'light' || q.s.counters['breach/set']) return;
       q.s.counters['breach/set'] = 1;
       const p = q.s.players[0];
       p.position = [x, q.world.groundHeight(x, z, -5), z];
       p.velocity = [0, 0, 0];
-    }, (q) => {
+    }, (q, out) => {
       const p = q.s.players[0];
+      if (fell < 0 && q.s.counters['breach/set'] && out.events.some((e) => e.type === 'body' && e.player && e.what === 'fall')) fell = q.s.time;
       if (q.s.counters['breach/blown'] === q.s.time) before = [...p.position];
       if (before && q.s.time - q.s.counters['breach/blown'] < 60) rise = Math.max(rise, p.position[1] - before[1]);
     });
     assert.ok(before && rise < 2.8, 'the wall fell without launching the player in the air');
-    assert.equal(g.s.counters['breach/hurled0'] !== undefined, thrown, 'charge at ' + x);
+    // His body, not a counter: a blast that throws nobody passed here.
+    const blown = g.s.counters['breach/blown'];
+    assert.equal(fell >= 0 && Math.abs(fell - blown) < 6, thrown, `at ${x} he falls at ${fell}, the powder goes at ${blown}`);
     assert.ok(!events.some((e) => e.type === 'brought' || e.type === 'moved' || (e.type === 'stunt' && e.kind === 'swept')));
     assert.ok(Math.hypot(g.s.players[0].position[0] - x, g.s.players[0].position[2] - z) < 8);
     if (x === -346) {
@@ -416,8 +419,8 @@ test('the burning tower: all of it is in the picture for more than two and a hal
   assert.ok(best > 75, `all of it for ${(best / 30).toFixed(1)} s`);
   assert.ok(over && least > 1.5 && least < 9, `it comes down ${least.toFixed(1)} m from him`);
 });
-// The edge of the ridge is outside the knockdown radius. A player
-// testing the blow must step forward. Nobody pushes him off the edge.
+// Whoever stands aside is not struck, and that is allowed: the tower comes down 1.5 to 9 m beside him (the test before this one). It is told
+// two seconds ahead so that he can. The edge of the ridge is outside the reach of the blow, so whoever wants to test the blow walks under it.
 function approachTower(g: Game) {
   const from = g.s.counters['breach/falls'];
   if (from !== undefined && g.s.time - from < 14)
