@@ -524,16 +524,9 @@ function clicker(c: C) {
     n['count/' + p.key] = now;
   }
   if (since(c, 'count/shy') >= 0 && since(c, 'count/shy') < 6) { h.mode = 'hide'; return; }
-  // A lamp that is held up at a door is something everybody understands. They come one after the other, unless they already run with somebody.
-  if (late) mark(c, 'count/out');
-  if (late && n['count/lamp'] !== undefined) host(c).s.people.filter((q) => q.kind === 'prisoner').forEach((q, k) => {
-    const key = 'call/' + q.id, leg = n[key] ?? 0;
-    if (q.mode !== 'wait' || leg === 4 || since(c, 'count/out') < 6 + 1.5 * k) return;
-    if (mark(c, 'call')) c.act({ signal: 'count/come' });
-    const door = local(q.position)[2] > 24 ? 32 : 15, way: P[] = [[59, door], [53.6, door - 2], [53.6, -5.8], off(OUTSIDE, (k % 3) * 1.4, (k % 4) * 1.3)];
-    // The door is remembered by the way: once he is out of the cell it no longer matters which it was.
-    if (stroll(c, q, leg === 1 ? bowl(53.6, local(q.position)[2]) : at(way[leg]), 3.4)) n[key] = leg + 1;
-  });
+  // A lamp that is held up at a door is something everybody understands: they do not wait to be told (evening.ts). They used to be led by two
+  // hands at once, by this lamp and by their own way to the yard, and nobody came out at all.
+  if (late && n['count/lamp'] !== undefined && host(c).s.people.some((q) => n['yard/' + q.id] !== undefined) && mark(c, 'call')) c.act({ signal: 'count/come' });
   if (late && host(c).s.people.filter((q) => q.kind === 'prisoner' && local(q.position)[0] > 82).length >= 7) tell(c, 'count/fits');
   const [t] = round(c, 'clicker', 26);
   if (t < 0.03) c.act({ signal: 'count/again' });
