@@ -169,7 +169,9 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 - Films of a player who goes down alone and gets up, and of one who cannot.
 - In a car the mark still stands at the place, also behind walls.
 - At the wheel the first thing offered is getting out again. A bare fist gives no sign whether it hit.
-- "Get on" at a bike. No mark while he lies.
+- **"Get in" at a dirt bike** (lead's film, mission 11 `chase`, `--beside dirtBike`). `word()` in `src/client/ui/prompts.ts` knows only the horse as something one sits on. To be: "Get on" and "Get off" at the bike.
+- **The mark for the bike while he lies thrown off beside it** (same film). `bound()` and `around()` in `src/sim/offers.ts` ask for health, stunt, boarding and hook, and not whether he is lying from a fall. To be: nothing offered and no small marks until he stands, with a test that is red before.
+- **Marks at a broken bike:** they stand at `hull()` in `src/shared/vehicle.ts`, which takes the standing outline. After `4e411654f` it has to take `shapeOf(v)`. That nothing is offered at a wreck is to be tested for the bike.
 - The door of the locked house and the door with the crash bar in mission 1, seen in the picture; the marker and the cables there; mission 7 by hand; the horses of mission 15; a second full session in 13.
 - The rule about a friend on the ground, with two real people.
 - The words and "Locked", in the picture.
