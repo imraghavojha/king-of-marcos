@@ -27,7 +27,7 @@ Seats, moves and weapons it is asked on: driver of pickup, sedan, suburban, golf
 
 ## 2. Results
 
-On a full Mac (load 16 to 23), so times are rough; distances and angles do not depend on that. "Ours" is the integrated branch at `9d430aeb2`, not the newer branch of the owner of movement, unless it says so. Everything below ran in Node on the real rig and the real clips.
+On a full Mac (load 16 to 23), so times are rough; distances and angles do not depend on that. "Ours" is the integrated branch at `9d430aeb2`, not the newer branch of the owner of movement, unless it says so. The numbers come from Node, on the real rig and the real clips; what was seen in the running game says so. Films and sheets: `reports/reuse-animation/` in the worktree of this branch, not in git.
 
 **A correction first.** On foot it is `mover/` that draws the player (motion matching, its own `poses.bin`), not `motion/walk.ts`. `motion/` and `Animator.legacy()` draw him seated, in stunts and on decks, and are the fallback.
 
@@ -43,6 +43,7 @@ On a full Mac (load 16 to 23), so times are rough; distances and angles do not d
 | closed-chain-ik, back and both arms at once | 0.1 | 36 to 51 | 0.6 | 0.15 |
 
 The same at 60, 30, 20, 15 and uneven pictures a second. The room in the car (`room.ts`): leaning costs the sedan 0.6 cm of head in the roof, and elbows go up to 2.5 cm into the thighs (Suburban), 1.3 in the pickup. The trunk does not come nearer to the wheel. Passengers were not measured.
+**In the game** (mission 2, pickup, standing, left and right, all four ways in one page with `?limbs=turns` and the arrow up; `wheel.mp4`, `wheel-ours-lean-chain-ccd.png`): ours hold their hands in the air above the wheel, the other three have them on the rim. He sits visibly further forward with them. No difference between the three to be seen at that size. Only the pickup was filmed, and not while driving.
 
 From shoulder to rim it is up to 23 cm further than a straight arm. No solver for an arm can close that. The trunk has to come, by up to 28 degrees, or the seats have to move. Five of eight vehicles miss N1 today.
 THREE.IK 0.1.0 does not load with three 0.188 (it imports `ConeBufferGeometry`) and has no hinge: could not be tried.
@@ -54,6 +55,7 @@ THREE.IK 0.1.0 does not load with three 0.188 (it imports `ConeBufferGeometry`) 
 `changes.ts`, nine courses. AnimationMixer with cross fades of 0.1, 0.2 and 0.3 s in place of our inertialisation (`?fade=0.2`).
 - Trunk and head, worst jolt a picture: jog and back at once ours 3.2 cm, mixer 5.8 to 6.3. Left and right 2.9 against 6.0 to 6.4. Down, sneak, up: 3.0 against 1.1 to 2.4, there the mixer is better.
 - First answer 0.05 to 0.10 s ours; 0.117 with 0.2 s and 0.133 with 0.3 s, which misses N4.
+- **In the game** (`foot-ours.mp4`, `foot-mixer.mp4`, 0.2 s, the same keys): turning back at once the mixer lets him sink into a deep crouch with twisted legs for about 0.2 s, ours turns upright. Left and right its legs stand wider. Stopping and ducking look alike. The two runs did not start at the same spot: ours began beside the pickup, so steps and side of the turn differ.
 - With both a foot jumps 24 cm when he stops, and a planted toe slides 5.3 cm when he turns back at once: not a matter of the fade. The owner's newer branch (`f19b6176c`) has 16.5 and 2.9 cm.
 
 ### Motion matching: our port chooses as the original does
@@ -106,7 +108,7 @@ Median of nine rounds, four players, whole animator, 60 pictures a second: on fo
 **What would disappear:** little. The driver's reach replaces one line and nothing else goes. The plain doll could take over the dead from `body.ts`; how many of its 1,204 lines that frees was not worked out. No library removes a whole module.
 
 **Order, no broken week** (each step alone, behind its switch, on the owner's branch):
-1. `lean` as the default for drivers, after films of all eight vehicles; two lines in `mover/index.ts`, one in `animator.ts`.
+1. `lean` as the default for drivers, after films of the other seven vehicles, driving; two lines in `mover/index.ts`, one in `animator.ts`.
 2. Seats and wheels of pickup, sedan and bus nearer to each other; `lean` then does less by itself.
 3. The step planner's handover when he stops (24 cm a picture here, 16.5 on the owner's branch) and the bent ankles in `physical/`. Repairs of ours, no library.
 4. The plain doll for the dead only, behind a switch, clip meter before and after.
@@ -114,6 +116,6 @@ Median of nine rounds, four players, whole animator, 60 pictures a second: on fo
 
 ## 4. Not known
 - Feet on stairs, getting in, vaults and passengers were not compared with a candidate.
-- `tools/clip` was not run. Room in the car is reckoned from joints and sizes, not from the skin.
+- Vaults are not on film with the mixer. `tools/clip` was not run. Room in the car is reckoned from joints and sizes, not from the skin.
 - Why ozz and ours differ by 11.9 cm in one limb.
 - `tests/characters/careless` "circles" is red, with the same numbers as on the base: a fault of the lens, not of this trial. The tests of mover, seats and getting in pass (138).
