@@ -1616,6 +1616,37 @@ test('at a calm walk too his hips carry their weight round a turn and his shoes 
   }
 });
 
+// Friends run shoulder to shoulder in every mission. The bodies hold each other back, but the speed each of them reports stays that
+// of his keys: 3 m/s said, 2.3 made. The jog was played for the 3, and mission 12 counted 59 dragged shoes in half a minute.
+test('held back by a friend at his shoulder, his legs run the way he really makes', { skip }, () => {
+  const world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+  for (const part of [1,.76,.6]) {
+    const { a,s }=fixture(); let tick=0, last=s.state, feet:number[][] | undefined, slid=0, way=0; const down:number[][]=[[],[]], stood=[false,false];
+    for (let i=0;i<60*6;i++) {
+      const t=i/2;
+      while (tick<=Math.floor(t)) {
+        last=s.state;
+        s.state=stepMovement(last,{seq:tick++,buttons:0,moveX:0,moveY:.95,yaw:0,pitch:0,weaponSlot:0},world as never);
+        if (tick>30) for (const k of [0,2]) s.state.position[k]=last.position[k]+(s.state.position[k]-last.position[k])*part;
+      }
+      for (const k of [0,2]) s.position[k]=last.position[k]+(s.state.position[k]-last.position[k])*(t%1);
+      s.yaw=s.state.yaw; const at=[...s.position];
+      a.update(1/60,s,world as never,null);
+      const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
+      const now=[69,81].map(j=>[at[0]+c*p[j]+n*p[j+2],p[j+1]-.012,at[2]+c*p[j+2]-n*p[j]]);
+      if (feet && i>100) now.forEach((v,k)=>{
+        const slip=Math.hypot(v[0]-feet![k][0],v[2]-feet![k][2]); if (v[1]<.015) slid+=slip;
+        const stands=v[1]<.03 && slip*60<.5; if (stands && !stood[k]) down[k].push(i/60); stood[k]=stands;
+      });
+      if (i>100) way+=Math.hypot(s.state.velocity[0],s.state.velocity[2])*part/60;
+      feet=now;
+    }
+    const least=Math.min(...down.flatMap(l=>l.slice(1).map((t,i)=>t-l[i])));
+    assert.ok(slid/way<.02,`with ${part} of his speed his shoes slid ${(slid*100).toFixed(0)} cm over ${way.toFixed(1)} m`);
+    assert.ok(least>.45,`with ${part} of his speed the same shoe came down again after ${least.toFixed(2)} s`);
+  }
+});
+
 test('out of a run into an aimed walk one shoe carries him all the way down', { skip }, () => {
   const world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
   let slid=0;

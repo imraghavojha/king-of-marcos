@@ -8,6 +8,7 @@ import type { Person, Shared } from '../../../src/client/characters/players/data
 import { SOCKETS } from '../../../src/client/combat/sockets.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import type { PlayerState, SimEvent, Snapshot, WeaponId } from '../../../src/shared/types.ts';
+import { recorded } from '../locomotion/recorded.ts';
 import { loadRig } from '../players/whole.ts';
 
 import { broken } from '../../../src/client/characters/broken.ts';
@@ -22,6 +23,8 @@ const FOLDER = fileURLToPath(new URL('../../../assets/built/characters/players/'
 export const rig = loadRig(FOLDER, []);
 // loadRig leaves out the recorded walk. Without it everybody here went on the old clips, and nothing said about the players was about the game.
 { const bin = readFileSync(FOLDER + 'moves.bin'); rig.motion.moves = { info: JSON.parse(readFileSync(FOLDER + 'moves.json', 'utf8')), bin: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)) }; }
+// Nor did it have the recordings the game moves him with since the Mover: until 31 December 2026 every count of the players was about a body nobody has seen.
+rig.motion.clean = recorded();
 const blank = () => { const t = new THREE.Texture(); t.needsUpdate = false; return t; }, stack = () => new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1);
 export class Crew {
   private readonly before = new Map<number, number[]>(); private owed = 0;

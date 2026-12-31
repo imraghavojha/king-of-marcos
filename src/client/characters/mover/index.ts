@@ -75,6 +75,7 @@ export class Mover {
   recovering = false;
   /** How far his hand is at his side, 0 to 1. */ private nurses = 0; private readonly side = new Float32Array(3);
   private stride = 1;
+  /** What a friend at his shoulder takes from his speed or adds to it, metres a second, x and z in the world, and for how long already. */ private readonly kept = new Float32Array(2); private short = 0;
   private pivot = 0;
   active = false;
   locomotionFrame = 0; private seam = false;
@@ -101,7 +102,7 @@ export class Mover {
     this.stepping.reset(); this.elevation = NaN; this.fresh = true; this.handoff = this.kneel = 0; this.active = false; this.debt = 0; this.cadence = 1/60;
     this.impact = -1; this.masked = false; this.upperWeight = this.upperPart = this.backPart = 0; this.kick.reset(); this.sprint.reset();
     this.wasReeling = false;
-    this.hurt = this.land = this.air = this.falling = 0;
+    this.hurt = this.land = this.air = this.falling = this.short = 0; this.kept.fill(0);
     this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
   }
 
@@ -121,6 +122,20 @@ export class Mover {
     this.hitFrom = from;
     this.hurt = HIT;
     this.hard = amount >= 25;
+  }
+
+  /**
+   * His legs run the way he really makes. Shoulder to shoulder with a friend his speed says 3 m/s ahead and the bodies let him have 2.3, or
+   * round the friend. The jog was played for the 3: every step was a quarter too long, and each shoe was dragged back or set down twice.
+   */
+  private getsOn(dt: number, s: Shown) {
+    const p = s.state, vx = p.velocity[0]+this.gives[0], vz = p.velocity[2]+this.gives[1], v = Math.hypot(vx,vz);
+    const x = (s.position[0]-this.last[0])/dt-vx, z = (s.position[2]-this.last[2])/dt-vz, off = Math.hypot(x,z);
+    const on = !this.fresh && !p.floored && (p.stance === 'stand' || p.stance === 'crouch') && v > .5;
+    // A picture or two behind is the line, or a start. Only what lasts counts, and nothing that no body does to another.
+    this.short = on && off > .07*v && off < v*1.2 ? this.short+dt : 0;
+    const now = this.short > .1;
+    this.kept[0] = on ? ease(this.kept[0],now ? x : 0,12,dt) : 0; this.kept[1] = on ? ease(this.kept[1],now ? z : 0,12,dt) : 0;
   }
 
   private goesWith(x: number, y: number, z: number, at: Went) {
@@ -202,6 +217,7 @@ export class Mover {
     // Struck, he gives ground: in the picture alone, with steps of his own.
     if (use && !this.masked) a.feels(dt,s,world);
     this.gives[0] = dt > 0 ? a.yielded.dx/dt : 0; this.gives[1] = dt > 0 ? a.yielded.dz/dt : 0;
+    if (dt > 0) this.getsOn(dt,s);
     if (use) {
       const [x,,z] = s.position;
       if (this.fresh || changed || Math.hypot(x-this.x,z-this.z) > 1.3 || Math.abs(s.position[1]-this.shownY)>1.3) {
@@ -445,7 +461,7 @@ export class Mover {
 
   private animate(dt: number, s: Shown, world: World | null, gun: GunMotion | null, a: Animator, oldYaw: number) {
     const { db, rig, wish, sample, next } = this;
-    const p = s.state, [x,,z] = s.position, vx = p.velocity[0]+this.gives[0], vz = p.velocity[2]+this.gives[1];
+    const p = s.state, [x,,z] = s.position, vx = p.velocity[0]+this.gives[0]+this.kept[0], vz = p.velocity[2]+this.gives[1]+this.kept[1];
     const pushed = !!reeling(p.motion?.thrown);
     const speed = Math.hypot(vx,vz), aiming = p.aiming || a.firing;
     wished(p.motion?.wish, wish);
@@ -889,8 +905,8 @@ export class Mover {
       const driving = action === 'Sprint_Loop' && speed > 4.6 && wants > 4 && Math.abs(by) < .4;
       // Out of a roll his shoes are led from where they were drawn. Lengthened again in every picture they ran away before him.
       const long = this.rises ? 1 : this.stride, way = this.rises ? 0 : this.way;
-      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.right.firm, low, way, driving);
-      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.left.firm, !low, way, driving);
+      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.right.firm, low, way, driving, this.jogging);
+      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.left.firm, !low, way, driving, this.jogging);
       this.lower = ease(this.lower, Math.min(.13, Math.max(l,r)), 32, dt);
       let target = s.position[1]+root[1]-this.dip-(joining ? 0 : this.lower);
       // At takeoff the displayed position can already be rising while

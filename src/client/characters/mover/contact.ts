@@ -60,7 +60,7 @@ export class Contact {
     this.previousX += d[0]; this.previousZ += d[2]; this.atX += d[0]; this.atZ += d[2];
   }
 
-  update(dt: number, rig: Rig, pose: Pose, at: Vec3, c: number, s: number, world: World | null, down: boolean, airborne = false, stride = 1, lift = 0, folded = 0, alone = false, lower = false, course = 0, sprint = false) {
+  update(dt: number, rig: Rig, pose: Pose, at: Vec3, c: number, s: number, world: World | null, down: boolean, airborne = false, stride = 1, lift = 0, folded = 0, alone = false, lower = false, course = 0, sprint = false, jog = false) {
     this.dt = dt; this.c = c; this.s = s; this.air = airborne;
     this.body = Number.isFinite(this.atX) ? Math.min(6,Math.hypot(at[0]-this.atX,at[2]-this.atZ)/dt) : 0;
     this.moveX = this.body ? at[0]-this.atX : 0; this.moveZ = this.body ? at[2]-this.atZ : 0;
@@ -112,11 +112,13 @@ export class Contact {
       }
     }
     // Release the trailing toe before the thigh has to drag the lock.
+    // The recorded jog sets its shoe down while it still glides. The real one stands from the first touch, so the two are up to
+    // 30 cm apart in the middle of the support and together again at its end. Let go in between, he was dragged on and set down a second time.
     const behindHip = s*(this.x-at[0])+c*(this.z-at[2]);
     // Through the end of the push the heel can still roll over the toe.
     // Release as soon as the leg strains or the recorded heel lifts away.
     const push = sprint && behindHip > .24 && p[a+1] < .26 && this.strain < .018;
-    if (this.locked && (alone ? Math.hypot(this.x-x,this.z-z) > .33 || this.strain > .02 : !want && !push && this.held <= 0 || (stride <= 1 && behindHip > (push ? .49 : .4)) || Math.hypot(this.x-x, Math.max(0, y-this.y), this.z-z) > (down && want && this.strain < .018 && Math.abs(behindHip) < .3 ? .36 : .223))) {
+    if (this.locked && (alone ? Math.hypot(this.x-x,this.z-z) > .33 || this.strain > .02 : !want && !push && this.held <= 0 || (stride <= 1 && behindHip > (push ? .49 : .4)) || Math.hypot(this.x-x, Math.max(0, y-this.y), this.z-z) > (want && this.strain < .018 && (jog || down && Math.abs(behindHip) < .3) ? .36 : .223))) {
       this.age = 0;
       this.swing = Math.max(clamp(footSpeed/3), clamp(Math.hypot(this.x-x,this.z-z)/.19));
       this.locked = false;
@@ -130,6 +132,8 @@ export class Contact {
       this.last.set(offset);
     } else {
       decay(offset, velocity, dt, .039);
+      // Off the ground at once: held down by the floor it has left, the toe was dragged for three pictures.
+      if (jog) offset[1] *= Math.exp(-60*dt);
       if (this.age >= .16) this.swing = 0;
     }
 
