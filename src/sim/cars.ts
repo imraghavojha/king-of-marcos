@@ -248,7 +248,7 @@ export function meetFolk(g: Game) {
       // As far as it comes in the next tick: by then he has to be on his way.
       if (front < -Math.max(AHEAD, speed / 30) || flank <= 0 || along < -reach(v.kind, -back) - BODY) continue;
       // Deep inside it already: he rides in it, and it did not run into him.
-      if (Math.min(front, flank) > Math.max(0.35, speed / 30) + 0.15) continue;
+      if (Math.min(front, flank) > Math.max(0.35, speed / 30) + 0.15 || (Math.min(front, flank) > 0.3 && pos[1] > v.position[1] + 0.3)) continue;
       const right = side === 0 ? (h.id.length & 1 ? 1 : -1) : Math.sign(side), sx = -fz * right, sz = fx * right;
       if (h.down) { n[`${key}/vx`] += sx * 0.8; n[`${key}/vz`] += sz * 0.8; continue; }
       if (speed < DOWN || front > flank + 0.5) { if (front < flank + 0.5) { const x = pos[0] + sx * ASIDE, z = pos[2] + sz * ASIDE; if (!w.blocked(x, pos[1], z, BODY - 0.03, 1.5, true)) { pos[0] = x; pos[2] = z; } } continue; }

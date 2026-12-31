@@ -40,5 +40,9 @@ test('who sits in a car that drives, or is led by hand, is left alone; whom his 
   const { g, v, h, go } = road('bus', 50); h.position = [0.7, v.position[1] + 0.4, -3];
   let down = 0; for (let t = 0; t < 90; t++) { go(1); if (h.down) down++; h.position = [v.position[0] + 0.7, v.position[1] + 0.4, v.position[2] - 3]; }
   assert.equal(down, 0);
+  // On the bed of a pickup that backs up, right at its tail and at the side.
+  const c = road('pickup', 30); let fast = 0; c.v.speed = c.v.driveSpeed = -6; c.v.velocity = [0, 0, 6];
+  for (let t = 0; t < 60; t++) { c.h.position = [c.v.position[0] + 0.7, c.v.position[1] + 0.7, c.v.position[2] + 2.2]; c.g.input(0, keys({ seq: t + 1, moveY: -1 })); c.g.input(1, keys({ seq: t + 1 })); c.g.tick(); fast = Math.max(fast, -c.v.speed); assert.ok(!c.h.down, `tick ${t}`); }
+  assert.ok(fast > 4.5, `${fast}`);
   const b = road('pickup', 40); b.go(200, () => { if (b.h.down === 60) b.h.position = [30, 0, 30]; }); assert.ok(!b.h.down); assert.ok(Math.hypot(b.h.position[0] - 30, b.h.position[2] - 30) < 0.1, `${b.h.position}`); void g;
 });
