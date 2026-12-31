@@ -33,6 +33,7 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 - `tools/play` sessions open with `person`, so pause and end screen are there as people have them (`src/client/core/game.ts`).
 - Menus: up and down by line, left and right along it, one light for mouse, keys and pad, Escape goes back, "Continue" first, "Last checkpoint" in the pause (alone only), readable ground.
 - After two blind players (build 213364adc): with bare hands a bottle can be thrown (`players.ts` never reached the throw without a gun, so in mission 1 it stayed in his hand); W in a vehicle that does not run says "Won't start"; B without a bag says "No bag"; Tab in the first act says "Leave the apartment" and not "Look around"; the key at a shut door that belongs to no house (a piece of the course with `hinge` still closed, or marked `shut`) says "Locked" on both halves. Mission 1 has to mark its fire doors `shut` for that; until then they are silent.
+- The word of a refusal is as bright as any other and stands clear below the cross. In the first film "Locked" was there, grey on wet asphalt and on the lower tick of the cross: nobody would have read it.
 - Wire format 15.
 
 ## Tests that stay
