@@ -80,6 +80,18 @@ function ammoSlot(p: PlayerState, k: Inventory, plan?: Supplies) {
   }
   return slot;
 }
+/** What a box gives him, for the gun in this slot. Or why it gives him nothing: he had his share of it, or carries all he can. */
+export function boxGives(g: Game, p: PlayerState, k: Inventory, i: number): { slot: number; amount: number } | 'empty' | 'full' {
+  const { loose, had } = g.s.pickups[i], plan = g.mission.supplies;
+  // Where little lies about there is a share for each of them in it. Before, the first one there took it all.
+  if (!loose && plan && plan !== 'full' && had?.includes(p.id)) return 'empty';
+  const slot = ammoSlot(p, k, plan);
+  if (slot < 0) return 'full';
+  const weapon = k.guns[slot], available = (slot === k.slot ? p.reserve : k.spare[slot]) + packed(p.pack, weapon);
+  // Leave a fallen man's last rounds for someone running low.
+  if (loose && available + (slot === k.slot ? p.ammo : k.clips[slot]) > Math.max(3, WEAPON_STATS[weapon].magazine)) return 'full';
+  return { slot, amount: Math.min(carries(weapon, plan) - available, loose ?? inBox(weapon, plan, !rounds(g, g.playerIndex(p.id)).left)) };
+}
 function collect(g: Game, p: PlayerState, k: Inventory) {
   const items = g.s.pickups;
   for (let i = 0; i < items.length; i++) {
@@ -87,16 +99,9 @@ function collect(g: Game, p: PlayerState, k: Inventory) {
     if (reward !== 'heal' && reward !== 'ammo' && reward !== 'repair') continue;
     if (!reachable(g, p, position)) continue;
     if (reward === 'ammo') {
-      const plan = g.mission.supplies, loose = items[i].loose, shared = !loose && plan && plan !== 'full';
-      // Where little lies about there is a share for each of them in it. Before, the first one there took it all.
-      if (shared && items[i].had?.includes(p.id)) continue;
-      const slot = ammoSlot(p, k, plan);
-      if (slot < 0) continue;
-      const weapon = k.guns[slot],
-        available = (slot === k.slot ? p.reserve : k.spare[slot]) + packed(p.pack, weapon);
-      // Leave a fallen man's last rounds for someone running low.
-      if (loose && available + (slot === k.slot ? p.ammo : k.clips[slot]) > Math.max(3, WEAPON_STATS[weapon].magazine)) continue;
-      const amount = Math.min(carries(weapon, plan) - available, loose ?? inBox(weapon, plan, !rounds(g, g.playerIndex(p.id)).left));
+      const gives = boxGives(g, p, k, i);
+      if (typeof gives === 'string') continue;
+      const { slot, amount } = gives, weapon = k.guns[slot], plan = g.mission.supplies, shared = !items[i].loose && plan && plan !== 'full';
       if (slot === k.slot) p.reserve += amount;
       else k.spare[slot] += amount;
       g.events.push({ type: 'supply', player: p.id, reward, amount, weapon });
@@ -246,8 +251,8 @@ function revive(g: Game, i: number) {
       g.events.push({ type: 'playerRevived', player: p.id, by });
     }
   } else k.rescue = 0;
-  // Nobody dies in the arms of the friend who is helping.
-  if (by === null && p.draggedBy === undefined && !--k.bleed && p.health === 0) p.stance = 'dead';
+  // Nobody dies in the arms of the friend who is helping, and nobody while he is getting himself up: whoever begins in time and goes on gets there.
+  if (by === null && !k.rescue && p.draggedBy === undefined && !--k.bleed && p.health === 0) p.stance = 'dead';
 }
 function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
   const w = WEAPON_STATS[id],

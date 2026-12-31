@@ -218,6 +218,36 @@ test('a bike that is broken for good is offered from no side, has no mark, and s
   }
 });
 
+test('alone on the ground he sees how long he has, and whoever begins in time and goes on gets up', () => {
+  const g = world({}), p = g.s.players[0], k = g.s.kit[0];
+  const fall = () => { p.health = 0; p.stance = 'downed'; k.bleed = k.self ? 240 : 60; };
+  fall(); turn(g, 0); turn(g, 0);
+  const seen = [p.bleeds!]; assert.ok(seen[0] > 0.95 && p.use === 'help');
+  while (k.bleed > 12) { turn(g, 0); assert.ok(p.bleeds! < seen.at(-1)!); seen.push(p.bleeds!); }
+  assert.ok(seen.at(-1)! < 0.12 && seen.length > 90);
+  // Four tenths of a second before it is over.
+  for (let t = 0; t < 70 && !p.health; t++) turn(g, 0, B.use);
+  assert.equal(p.health, 57); assert.equal(p.bleeds, undefined);
+  // The second time nobody comes, and no ring pretends that there is something to do.
+  fall(); turn(g, 0); assert.deepEqual([p.use, p.bleeds], [null, undefined]);
+});
+test('letting go of it, the time runs on', () => {
+  const g = world({}), p = g.s.players[0], k = g.s.kit[0];
+  p.health = 0; p.stance = 'downed'; k.bleed = 240; turn(g, 0);
+  for (let t = 0; t < 30; t++) turn(g, 0, B.use);
+  const left = k.bleed; assert.ok(left > 110);
+  for (let t = 0; t < 30; t++) turn(g, 0); assert.equal(k.bleed, left - 30);
+});
+test('a box that gives nothing says why to whoever tries the key at it, and to nobody else', () => {
+  const g = world({ supplies: 'army' }, 2), p = g.s.players[0], k = g.s.kit[0];
+  g.s.players[1].position = [20, 0, 20];
+  const box = (reward: 'ammo' | 'heal', at: Vec3 = [0, 0, -1]) => { g.s.pickups = [{ reward, position: at }]; }, tries = () => { turn(g, 0); assert.equal(p.no, undefined, 'said unasked'); turn(g, 0, B.use); const no = p.no; for (let t = 0; t < 50; t++) turn(g, 0); assert.equal(p.no, undefined); return no; };
+  box('heal'); assert.equal(tries(), 'well');
+  p.reserve = 0; box('ammo'); turn(g, 0);
+  assert.ok(p.reserve > 0 && g.s.pickups[0].had?.includes(0)); assert.equal(tries(), 'empty');
+  p.reserve = 200; k.spare = k.spare.map(() => 200); box('ammo'); assert.equal(tries(), 'full');
+  box('ammo', [0, 0, -6]); assert.equal(tries(), undefined);
+});
 test('half a step too soon is soon enough: a press on the run counts a quarter of a second, and not a whole one', () => {
   for (const [ahead, gets] of [[0.25, true], [2.5, false]] as const) {
     const g = world({ props: [{ id: 'bell', via: 'use', at: [0, 1, -8], repeat: true, actions: [] }] }), p = g.s.players[0];

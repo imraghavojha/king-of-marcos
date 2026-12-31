@@ -47,7 +47,7 @@ export interface PlayerState {
   holds?: boolean;
   done?: number;
   /** He has just tried the key at something nobody can use, and why. */
-  no?: 'locked' | 'wreck' | 'full' | 'dead';
+  no?: 'locked' | 'wreck' | 'full' | 'dead' | 'empty' | 'well';
   /** What he could use a few steps on. */
   around?: Thing[];
   /** The next door, corner or stair on his way to the target, and how many metres are left. Metres alone: he can go straight at the target. */

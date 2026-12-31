@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+const USE = 1 << 7;
 const vite = await createServer({ cacheDir: 'node_modules/.vite-screen', logLevel: 'error', server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false } });
 let browser;
 try {
@@ -118,6 +119,19 @@ try {
   assert.deepEqual(left, [0, 0, 0]);
   await set({ use: 'work', on: ['prop', 0], holds: true, done: 0.4 }); await page.waitForTimeout(300);
 
+  // Tapped, and nothing has come of it: it says that it wants to be held, and only to him. Whoever holds it and lets go knows.
+  const use = (down) => page.evaluate((down) => { window.__ctx.local.state.motion = { buttons: down }; }, down ? USE : 0);
+  await set({ done: undefined }); await use(true); await page.waitForTimeout(120); assert.equal((await text('.use span')).trim(), 'Light lamp');
+  await use(false); await page.waitForTimeout(400); assert.equal((await text('.use span')).trim(), 'Hold'); await shot('hold');
+  await page.waitForTimeout(1900); assert.equal((await text('.use span')).trim(), 'Light lamp');
+  await use(true); await page.waitForTimeout(900); await use(false); await page.waitForTimeout(400); assert.equal((await text('.use span')).trim(), 'Light lamp', 'he knows it already');
+
+  // What a box gave him, and for which gun if it is another than the one in his hand.
+  const gave = (weapon) => page.evaluate((weapon) => window.__hud.events([{ type: 'supply', player: 0, reward: 'ammo', amount: 12, weapon }], window.__ctx), weapon);
+  await gave('pistol'); await page.waitForTimeout(100); assert.ok(await has('.ammo em', 'on')); assert.equal(await text('.ammo em'), '+12'); await shot('gain');
+  await gave('huntingRifle'); await page.waitForTimeout(100); assert.equal(await text('.ammo em'), '+12 rifle');
+  await page.waitForTimeout(1900); assert.ok(!(await has('.ammo em', 'on')));
+
   // At the wheel no cross and no count, beside the driver both, and the same on a horse.
   await set({ use: null, on: undefined, holds: undefined, done: undefined });
   for (const [kind, seat, shoots] of [['sedan', 0, false], ['sedan', 1, true], ['horse', 0, true]]) {
@@ -133,6 +147,11 @@ try {
   assert.equal((await text('.use span')).trim(), 'Getting up'); assert.ok(await has('.use', 'on') && await has('.use', 'raised'));
   await shot('raised');
   await set({ done: undefined }); await page.waitForTimeout(300); assert.ok(!(await has('.use', 'on')), 'nobody helps him any more');
+  // Alone: the ring is the time he has left, and the bar with it, until he holds the key. Then it fills.
+  const ring = () => page.evaluate(() => { const n = document.querySelector('.use'), f = n.querySelector('.fill'); return [n.classList.contains('runs'), Math.round(100 - (100 * Number(f.getAttribute('stroke-dashoffset'))) / Number(f.getAttribute('stroke-dasharray'))), document.querySelector('.hud > .health i').style.width]; });
+  await set({ use: 'help', holds: true, bleeds: 0.7 }); await page.waitForTimeout(300); assert.deepEqual(await ring(), [true, 70, '70%']); assert.equal((await text('.use span')).trim(), 'Get up'); await shot('runs');
+  await set({ done: 0.25 }); await page.waitForTimeout(100); assert.deepEqual(await ring(), [false, 25, '25%']);
+  await set({ use: null, holds: undefined, bleeds: undefined, done: undefined });
   // Something in his hand while everybody keeps his hands down: the throw is not offered before it works.
   await set({ use: null, on: undefined, stance: 'stand', health: 100, holding: 'brick' });
   await page.evaluate(() => { window.__ctx.snapshot.weaponsLowered = true; }); await page.waitForTimeout(250); assert.ok(!(await has('.toss', 'on')), 'Throw is offered during a truce');
