@@ -1,7 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import { ClimbPlane } from '../characters/players/climb-plane.ts';
 import { rotate } from '../characters/players/maths.ts';
-import { STEP } from '../../physics/space.ts';
+import { SHIN } from '../../physics/space.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import { depthAt, LENS_GAP, lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
@@ -935,7 +935,7 @@ export class ChaseCamera {
     // feet and omits the step at the bottom. Centre the short cylinder at the eye.
     const reach = world.walk?.(player).reaches;
     const radius = Math.min(0.2, Math.max(0.1, NEAR * half * Math.hypot(aspect, 1) + 0.025));
-    const base = STEP + 0.01, offset = base + radius;
+    const base = SHIN, offset = base + radius;
     const clear = (end: Vec3) => !reach || reach(anchor[0], anchor[1] - offset, anchor[2],
       end[0], end[1] - offset, end[2], radius, base + 2 * radius);
     // SpringArm3D's safe fraction, with an additional ray for scenery that

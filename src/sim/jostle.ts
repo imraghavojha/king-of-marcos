@@ -50,7 +50,7 @@ function room(g: Game, p: PlayerState, x: number, z: number, far: number) {
   let free = far;
   if (solid)
     for (let r = 0.2; r < far + 0.5; r += 0.2) {
-      const X = q[0] + x * r, Z = q[2] + z * r, floor = w.groundHeight(X, Z, q[1] + 0.4);
+      const X = q[0] + x * r, Z = q[2] + z * r, floor = w.groundHeight(X, Z, q[1] + 0.41);
       // He himself is 0.3 m wide, and at an edge his heels need ground.
       if (floor < q[1] - 0.5 || w.blocked(X, Math.max(floor, q[1]), Z, 0.1, 1.5, true)) { free = Math.max(0, r - 0.55); break; }
     }

@@ -46,7 +46,7 @@ export class Detour {
         for (let s = 1; s <= 3; s++) {
           const px = X + ((u - X) * s) / 3,
             pz = Z + ((v - Z) * s) / 3;
-          const floor = w.groundHeight(px, pz, h + 0.4);
+          const floor = w.groundHeight(px, pz, h + 0.41);
           if (floor > h + 0.4 || floor < h - 0.55 || w.blocked(px, floor, pz, 0.29, 1.66)) {
             ok = false;
             break;

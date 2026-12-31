@@ -357,7 +357,7 @@ function haul(g: Game, scene: Scene, [dx, dz]: [number, number]) {
   for (const [i] of [a, b]) {
     const x = v.x[i] + dx,
       z = v.z[i] + dz,
-      y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+      y = g.world.groundHeight(x, z, v.y[i] + 0.41);
     if (Math.abs(y - v.y[i]) > 0.3 || (i === a[0] && g.world.blocked(x, y, z, 0.3, 1.6))) return false;
     [v.x[i], v.y[i], v.z[i]] = [x, y, z];
   }

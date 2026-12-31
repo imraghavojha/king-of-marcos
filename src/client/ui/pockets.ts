@@ -1,5 +1,6 @@
 import type { PlayerState, Snapshot } from '../../shared/types.ts';
 import { bundle, fits, OPEN, TEND, type Find } from '../../shared/pockets.ts';
+import { canUseWeaponInSeat } from '../../shared/boards.ts';
 import { isJunk } from '../../shared/toss.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { Vector3, type PerspectiveCamera } from 'three/webgpu';
@@ -46,7 +47,7 @@ export function pockets() {
     const b = p.pack;
     const open = b?.opened !== undefined;
     root.classList.toggle('open',open);
-    const quiet = open || p.unarmed || p.health <= 0 || p.vehicle !== null || s.weaponsLowered;
+    const quiet = open || p.unarmed || p.health <= 0 || (p.vehicle !== null && !canUseWeaponInSeat(p.id, s.vehicles.find((v) => v.id === p.vehicle))) || s.weaponsLowered;
     if (p.weapon !== weapon) {
       until = weapon ? s.tick + 36 : 0;
       weapon = p.weapon;

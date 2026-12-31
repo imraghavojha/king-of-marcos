@@ -295,7 +295,7 @@ export class Game implements Sim {
     s.players.push({
       id: member.id,
       character: member.character,
-      position: [X, Math.max(y, this.world.groundHeight(X, z, y + 0.4)), z],
+      position: [X, Math.max(y, this.world.groundHeight(X, z, y + 0.41)), z],
       velocity: [0, 0, 0],
       yaw,
       pitch: 0,

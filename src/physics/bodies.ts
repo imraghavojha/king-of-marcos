@@ -1,5 +1,6 @@
 import RAPIER, { type Collider, type RigidBody } from './rapier.ts';
-import { BODIES, groups, Kind, STEP, WALLS, type Space } from './space.ts';
+import { BODIES, groups, Kind, SHIN, WALLS, type Space } from './space.ts';
+import { STEP } from '../shared/over.ts';
 import { turned } from './shapes.ts';
 
 // Everybody who moves. Whatever wants somebody somewhere, a plan, a scene, a push or his own legs, says so with want(). solve() then lets the engine
@@ -50,14 +51,14 @@ function shapes(kind: number, b: Build, slim = 1) {
   const out: [InstanceType<typeof RAPIER.ColliderDesc>, number][] = [];
   if (kind === Kind.horse) {
     // From nose to croup, and the man on top of it with his helmet: 2.6 m, as he is drawn. No door lets him in.
-    out.push([RAPIER.ColliderDesc.roundCuboid(b.r - 0.1, 0.36, 1.08, 0.1).setTranslation(0, STEP + 0.47, -0.02), WALLS | BODIES]);
+    out.push([RAPIER.ColliderDesc.roundCuboid(b.r - 0.1, 0.36, 1.08, 0.1).setTranslation(0, SHIN + 0.46, -0.02), WALLS | BODIES]);
     // Its neck and head: the nose is 1.6 m before him.
     out.push([RAPIER.ColliderDesc.capsule(0.2, 0.16).setTranslation(0, 1.5, -1.42), WALLS | BODIES]);
     // Flat on top: under something round he would be pushed down and through.
     out.push([RAPIER.ColliderDesc.roundCylinder(0.52, 0.21, 0.04).setTranslation(0, 2.04, 0.08), WALLS | BODIES]);
     return out;
   }
-  const low = STEP + 0.01, tall = Math.max(0.3, b.h - low), k = Math.min(b.r - 0.03, tall / 2 - 0.01);
+  const low = SHIN, tall = Math.max(0.3, b.h - low), k = Math.min(b.r - 0.03, tall / 2 - 0.01);
   // Walls meet him over his whole height. With others he shares his room as round things do.
   // Below his knees he is only as wide as his legs, so that a stair does not catch him.
   const legs = Math.min(0.2, tall / 2);

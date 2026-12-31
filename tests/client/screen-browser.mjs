@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-const vite = await createServer({ cacheDir: '.vite-menu', logLevel: 'error', server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false } });
+const vite = await createServer({ cacheDir: 'node_modules/.vite-screen', logLevel: 'error', server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false } });
 let browser;
 try {
   await vite.listen();
@@ -54,6 +54,15 @@ try {
   await set({ use: 'work', on: ['prop', 0], holds: true, done: 0.4 }); await page.waitForTimeout(300);
   assert.equal((await text('.use span')).trim(), 'Light lamp'); assert.ok(await has('.use', 'on') && await has('.use', 'holds') && await has('.use', 'there'));
   await shot('held');
+
+  // At the wheel no cross and no count, beside the driver both, and the same on a horse.
+  await set({ use: null, on: undefined, holds: undefined, done: undefined });
+  for (const [kind, seat, shoots] of [['sedan', 0, false], ['sedan', 1, true], ['horse', 0, true]]) {
+    await page.evaluate(([kind, seat]) => { const { snapshot } = window.__ctx, me = snapshot.players[0]; me.vehicle = 7; me.ammo--; snapshot.vehicles = [{ id: 7, kind, occupants: seat ? [1, 0] : [0], position: [0, 0, 0], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], health: 100 }]; }, [kind, seat]);
+    await page.waitForTimeout(600);
+    assert.deepEqual(await page.evaluate(() => ['.cross', '.ammo'].map((q) => document.querySelector(q).style.opacity === '1')), [shoots, shoots], `${kind}, seat ${seat}`);
+  }
+  await page.evaluate(() => { const { snapshot } = window.__ctx; snapshot.players[0].vehicle = null; snapshot.vehicles = []; });
 
   // On the ground, and a friend at work on him: no key, and how far it is. Let go of: gone.
   await set({ use: null, on: undefined, holds: undefined, stance: 'downed', health: 0, done: 0.5 }); await page.waitForTimeout(300);

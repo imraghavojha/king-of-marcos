@@ -218,6 +218,13 @@ function gripOn(W: VehicleWorld, p: ArrayLike<number>) {
   const on = (W.course ? GROUND[W.course.surface] : W.ground && GROUND[W.ground.surfaceAt(p[0], p[2], p[1] + 0.1)]) ?? ROAD;
   return on[0] * (1 - on[1] * (W.rain ?? 0));
 }
+/** What two wheels and four legs can do, metres per second in a second: how hard it pulls away, how hard it stops, what it loses when nobody asks for anything, how hard
+ * it leans into a bend; and how fast it goes backwards. Until 31 December a dirt bike stopped from 50 km/h within 2.6 m, went backwards at 51 and turned at three times its
+ * weight, and a horse stood within four metres of a gallop. */
+const LIMITS: Partial<Record<VehicleId, { pull: number; stops: number; rolls: number; leans: number; back: number }>> = {
+  dirtBike: { pull: 8.5, stops: 8.8, rolls: 1.7, leans: 9.8, back: 1.5 },
+  horse: { pull: 5.2, stops: 7, rolls: 2.4, leans: 10.5, back: 1.4 },
+};
 const FROM = 35 / 3.6, SLIDES = 26, RUBS = 0.37, CAUGHT = 0.6;
 
 /** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
@@ -244,11 +251,19 @@ export function integrateVehicle<T extends DrivingState>(
     oldYaw = v.yaw;
   const brake = !!(f && f.buttons & B.crouch), hand = locks.on && brake && !boat && v.kind !== 'horse', turned = Math.abs(f?.moveX ?? 0) > 0.15, sharp = v.kind === 'golfCart' || v.kind === 'dirtBike', fast = (hand && !sharp ? Math.hypot(v.speed, v.slip ?? 0) : Math.abs(v.speed)) > 5;
   const gas = f && !v.throttleLocked && v.health > 0 && !(hand && f.moveY * v.speed >= 0 && !(turned && fast)) ? f.moveY : 0;
-  v.speed += (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
+  const legs = LIMITS[v.kind];
+  if (!legs) v.speed += (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
   const drift = brake && !boat && v.kind !== 'horse' && (hand ? fast : Math.abs(v.speed) > 5) && turned;
   if (!f && v.parks) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), SCRAPES);
   // Those two turn on the spot: their slide costs what it always did, or it would be over sooner.
-  if (!hand || (sharp && drift) || v.speed * gas < 0) v.speed *= drift ? 0.976 : brake && !hand ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
+  if (legs) {
+    const holds = v.kind === 'horse' ? 1 : gripOn(W, p), fast = Math.abs(v.speed);
+    if (brake || v.speed * gas < 0) v.speed -= Math.sign(v.speed) * Math.min(fast, ((drift ? 0.35 : brake ? 1 : Math.abs(gas)) * legs.stops * holds) / 30);
+    else if (gas) v.speed += (gas * legs.pull * Math.max(0, 1 - (fast / (h.max * 1.06)) ** 2) * (gas < 0 ? 0.4 : 1)) / 30;
+    else v.speed -= Math.sign(v.speed) * Math.min(fast, (legs.rolls * (0.6 + fast / h.max)) / 30);
+    // Whoever drags it back by hand holds it back when he pushes it off as well.
+    if (v.speed < -legs.back) v.speed = Math.min(-legs.back, v.speed + 0.2);
+  } else if (!hand || (sharp && drift) || v.speed * gas < 0) v.speed *= drift ? 0.976 : brake && !hand ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
   else {
     const takes = gripOn(W, p) * (drift ? SCRUBS * Math.abs(v.slip ?? 0) : LOCKED / 30);
     v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), takes);
@@ -263,12 +278,12 @@ export function integrateVehicle<T extends DrivingState>(
   if (road && person && slides.on && drift && v.speed > FROM) left = SLIDES;
   else if (left) left--;
   const against = (f?.moveX ?? 0) * (v.slip ?? 0) > 0;
-  const reverse = road ? Math.min(4.25, h.max * 0.17) : h.max * 0.36;
+  const reverse = road ? Math.min(4.25, h.max * 0.17) : legs ? 99 : h.max * 0.36;
   v.speed = Math.max(-reverse, Math.min(v.speed, h.max));
   v.steer += ((f?.moveX ?? 0) - v.steer) * 0.29;
-  v.yaw -=
-    (v.steer * h.turn * (drift ? 1.62 : left && !against ? 0.5 : 1) * Math.min(1, Math.abs(v.speed) / 3) * Math.sign(v.speed)) /
-    (30 + Math.abs(v.speed) * 0.86);
+  const comes = (v.steer * h.turn * (drift ? 1.62 : left && !against ? 0.5 : 1) * Math.min(1, Math.abs(v.speed) / 3)) / (30 + Math.abs(v.speed) * 0.86),
+    most = legs ? (legs.leans * (v.kind === 'horse' ? 1 : gripOn(W, p)) * (drift ? 1.5 : 1)) / (30 * Math.max(0.5, Math.abs(v.speed))) : Infinity;
+  v.yaw -= Math.max(-most, Math.min(most, comes)) * Math.sign(v.speed);
   // Rear steering corrections oversteer at the top of reverse gear.
   if (road && v.speed < -2) {
     const load = (-v.speed - 2) / Math.max(0.5, reverse - 2);

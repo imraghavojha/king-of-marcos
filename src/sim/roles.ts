@@ -160,7 +160,7 @@ export function peopleTick(g: Game) {
         sin = i < 0 ? 0 : tangent[i][1],
         x = pos[0] + (dx * c - dz * sin) * step,
         z = pos[2] + (dx * sin + dz * c) * step,
-        y = w.groundHeight(x, z, pos[1] + 0.4);
+        y = w.groundHeight(x, z, pos[1] + 0.41);
       if (Math.abs(y - pos[1]) >= 0.6) continue;
       [pos[0], pos[1], pos[2]] = [x, y, z];
       break;

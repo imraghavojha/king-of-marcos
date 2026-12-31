@@ -267,7 +267,7 @@ export function shelter(g: Game, i: number, ticks: number, open = true) {
         r = (u - x) ** 2 + (v - z) ** 2;
       if (r >= best) continue;
       tries++;
-      if (w.blocked(u, y, v, 0.3, 1.7) || Math.abs(w.groundHeight(u, v, y + 0.4) - y) > 0.5) continue;
+      if (w.blocked(u, y, v, 0.3, 1.7) || Math.abs(w.groundHeight(u, v, y + 0.41) - y) > 0.5) continue;
       if (!w.covered(u, y + 1, v, sx, y + 1.5, sz) || w.covered(x, y + 0.6, z, u, y + 0.6, v)) continue;
       best = r;
       X = u;
@@ -284,7 +284,7 @@ export function shelter(g: Game, i: number, ticks: number, open = true) {
       const side = (h >> 4) % 2 === k ? 1 : -1,
         u = x - nz * side * far + nx * 0.8,
         v = z + nx * side * far + nz * 0.8;
-      if (w.blocked(u, y, v, 0.3, 1.7) || Math.abs(w.groundHeight(u, v, y + 0.4) - y) > 0.5) continue;
+      if (w.blocked(u, y, v, 0.3, 1.7) || Math.abs(w.groundHeight(u, v, y + 0.41) - y) > 0.5) continue;
       if (w.covered(x, y + 0.6, z, u, y + 0.6, v)) continue;
       X = u;
       Z = v;

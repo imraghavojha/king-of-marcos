@@ -9,6 +9,7 @@ import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, Snapshot } from '../../shared/types.ts';
 import { prompts } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { canUseWeaponInSeat } from '../../shared/boards.ts';
 import { saysNothing } from '../../shared/goals.ts';
 import { onStageCut } from '../stage/lines.ts';
 import { lineLost, LOST } from '../core/absent.ts';
@@ -111,7 +112,9 @@ export function create(): ClientModule {
       gap += (want - gap) * (1 - Math.exp(-14 * dt));
       // Hands are down during a truce. Nothing on screen should suggest otherwise.
       const calm = (!!snapshot.weaponsLowered && !me.aiming) || !!snapshot.players.find((p) => p.id === me.id)?.unarmed;
-      cross.style.opacity = alive && me.vehicle === null && !me.reloading && !calm ? '1' : '0';
+      // In a seat from which nobody shoots there is nothing to aim with and nothing to count. The same answer as in the simulation.
+      const shoots = me.vehicle === null || canUseWeaponInSeat(me.id, snapshot.vehicles.find((v) => v.id === me.vehicle));
+      cross.style.opacity = alive && shoots && !me.reloading && !calm ? '1' : '0';
       const sight = climbAim.get(ctx.camera);
       if (sight) {
         at.fromArray(sight).project(ctx.camera);
@@ -137,7 +140,7 @@ export function create(): ClientModule {
         const s = snapshot.soldiers;
         for (let i = 0; i < s.count; i++) if (s.anim[i] !== DEATH && !s.pose?.[i] && (s.x[i] - me.position[0]) ** 2 + (s.z[i] - me.position[2]) ** 2 < 2500) { armedUntil = Math.max(armedUntil, now + 1500); break; }
       }
-      ammo.style.opacity = now < armedUntil && !calm ? '1' : '0';
+      ammo.style.opacity = now < armedUntil && !calm && shoots ? '1' : '0';
       damage = Math.max(0, damage - dt * 1.4);
       // The blow itself is strong and over in a second. What stays while he is badly hurt lies at the rim only, and leaves within three seconds of his recovery.
       // Close to falling it beats with his heart, so that it can be read without colouring the whole picture for minutes.

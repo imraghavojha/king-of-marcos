@@ -106,7 +106,7 @@ function rideOn(g: Game, i: number) {
   const k = Math.min(1, (Math.hypot(went.x, went.z) * dt) / d),
     X = b.x[i] + dx * k,
     Z = b.z[i] + dz * k,
-    Y = g.world.groundHeight(X, Z, b.y[i] + 0.4);
+    Y = g.world.groundHeight(X, Z, b.y[i] + 0.41);
   if (Math.abs(Y - b.y[i]) > 0.42 || g.world.blocked(X, Y, Z, 0.42, 2.3)) return;
   keep(g, i, (X - b.x[i]) / dt, (Z - b.z[i]) / dt);
   b.x[i] = X;
@@ -146,19 +146,19 @@ function soles(g: Game, spec: Spawn, i: number, x: number, y: number, z: number)
     w = g.world,
     X = v.x[i],
     Z = v.z[i],
-    floor = w.groundHeight(X, Z, y + 0.4);
+    floor = w.groundHeight(X, Z, y + 0.41);
   // The deck of a boat and the depth of a diver are given, and deep water carries.
   if (spec.held || spec.deck || spec.diver || spec.submerged || floor >= y || w.waterHeight(X, Z) > floor + w.swimDepth(X, Z)) return Math.max(y, floor);
   // From the sky: on the topmost floor there is.
   if (y > 1e5) return floor;
-  const middle = w.groundHeight(x, z, y + 0.4);
+  const middle = w.groundHeight(x, z, y + 0.41);
   if (y - middle > LEVEL) return y;
   if (floor > middle - LEVEL) return floor;
   const far = Math.hypot(X - x, Z - z);
   for (let d = far - 0.49; d > 0; d -= 0.49) {
     const px = x + ((X - x) * d) / far,
       pz = z + ((Z - z) * d) / far,
-      h = w.groundHeight(px, pz, y + 0.4);
+      h = w.groundHeight(px, pz, y + 0.41);
     if (h <= middle - LEVEL || w.blocked(px, h, pz, 0.28, 1.66)) continue;
     v.x[i] = px;
     v.z[i] = pz;
@@ -215,7 +215,7 @@ export function spawn(g: Game, spec: Spawn) {
     v.z[i] = z + row * Math.cos(yaw) - side * Math.sin(yaw);
     v.y[i] = soles(g, spec, i, x, y, z);
     // On a cart, a bench or a plank that the world does not know: his scene holds him up there as long as he keeps his pose (authority.ts).
-    if (spec.pose && !spec.deck && v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4) > 0.45) g.s.counters[`props/${v.id[i]}`] = 1;
+    if (spec.pose && !spec.deck && v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.41) > 0.45) g.s.counters[`props/${v.id[i]}`] = 1;
     if (!engine && !spec.deck && !spec.diver && !spec.boss) {
       // Rows can straddle a wall even when their authored centre is clear, and two groups can
       // be given the same place. Resolve only on admission, before an actor has been seen.
@@ -239,7 +239,7 @@ export function spawn(g: Game, spec: Spawn) {
             angle = ((n % 8) * Math.PI) / 4;
           const nx = ox + radius * Math.sin(angle),
             nz = oz + radius * Math.cos(angle),
-            ny = g.world.groundHeight(nx, nz, oy + 0.4);
+            ny = g.world.groundHeight(nx, nz, oy + 0.41);
           if (Math.abs(ny - oy) > 0.65 || g.world.blocked(nx, ny, nz, 0.28, 1.66) || !free(nx, ny, nz)) continue;
           v.x[i] = nx;
           v.z[i] = nz;
@@ -316,7 +316,7 @@ function thinTop(w: Game['world'], x: number, from: number, z: number, low: numb
 }
 /** No floor under him. Whoever stands at the very edge has one: his way there was added up in four parts, and may end a hair beyond it. */
 function hangs(g: Game, x: number, y: number, z: number) {
-  for (const [dx, dz] of [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]) if (g.world.groundHeight(x + dx, z + dz, y + 0.4) >= y - DROP) return false;
+  for (const [dx, dz] of [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]) if (g.world.groundHeight(x + dx, z + dz, y + 0.41) >= y - DROP) return false;
   return true;
 }
 /** Somebody stands there already. Only who gets further away from him by it may still go: else two who are in each other stay so. */
@@ -355,7 +355,7 @@ function runFrom(g: Game, i: number) {
   // Nobody runs over an edge. Only a man whose own floor is gone comes down wherever there is one.
   const lowest = hangs(g, x, v.y[i], z) ? -Infinity : v.y[i] - DROP;
   // On the very rim he could not turn round any more.
-  const toes = (angle: number, X: number, Z: number) => lowest === -Infinity || g.world.groundHeight(X + Math.sin(angle) * 0.25, Z + Math.cos(angle) * 0.25, v.y[i] + 0.4) >= lowest;
+  const toes = (angle: number, X: number, Z: number) => lowest === -Infinity || g.world.groundHeight(X + Math.sin(angle) * 0.25, Z + Math.cos(angle) * 0.25, v.y[i] + 0.41) >= lowest;
   besides(g, i, x, v.y[i], z);
   const down = a.attempt[i] >= TRIES;
   if (down && lowest > -Infinity && !full(x, z, x, z) && !g.world.blocked(x, v.y[i], z, 0.06, 1.6)) {
@@ -363,7 +363,7 @@ function runFrom(g: Game, i: number) {
     if (a.attempt[i] < TRIES + DOWN) return void a.attempt[i]++;
     // He gets up again only for a way that leads somewhere: three steps of it, away from the player or past him. Whoever was only in the way of others for a moment does not stay down for good.
     if (!ASIDE.slice(0, 5).some((turn) => [1, 2, 3].every((n) => {
-      const X = x + Math.sin(away + turn * side) * STRIDE * n, Z = z + Math.cos(away + turn * side) * STRIDE * n, y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
+      const X = x + Math.sin(away + turn * side) * STRIDE * n, Z = z + Math.cos(away + turn * side) * STRIDE * n, y = g.world.groundHeight(X, Z, v.y[i] + 0.41);
       return y >= lowest && toes(away + turn * side, X, Z) && !full(x, z, X, Z) && !g.world.blocked(X, y, Z, 0.25, 1.6);
     }))) return;
     // The next time it goes no further he is down at once.
@@ -378,7 +378,7 @@ function runFrom(g: Game, i: number) {
         far = step || STRIDE,
         X = x + Math.sin(angle) * far,
         Z = z + Math.cos(angle) * far,
-        y = g.world.groundHeight(X, Z, v.y[i] + 0.4);
+        y = g.world.groundHeight(X, Z, v.y[i] + 0.41);
       if (y < lowest || (step && !toes(angle, X, Z)) || (step && (full(x, z, X, Z) || g.world.blocked(X, y, Z, 0.25, 1.6)))) continue;
       if (step && bearing(angle, ran) > Math.PI / 2) {
         // Back again. Once or twice he tries that, then he sees that he is caught.
@@ -606,7 +606,7 @@ function brim(g: Game, i: number, X: number, Z: number, y: number, deep: number,
     x = b.x[i],
     z = b.z[i];
   // Water catches him, and whoever has no floor under him now is no longer at an edge.
-  if (w.waterHeight(X, Z) > y - deep + 0.5 || w.groundHeight(x, z, y + 0.4) < y - 0.42) return 0;
+  if (w.waterHeight(X, Z) > y - deep + 0.5 || w.groundHeight(x, z, y + 0.41) < y - 0.42) return 0;
   const l = Math.max(0.001, Math.hypot(X - x, Z - z)),
     dx = (X - x) / l,
     dz = (Z - z) / l;
@@ -739,7 +739,7 @@ export function armyTick(g: Game) {
         // A stationary actor still needs a floor. A scripted crossing
         // supplies its own walking pose and foot position.
         if (a.boss[i] && !a.deck[i] && b.anim[i] !== A.walk) {
-          const floor = flat ? 0 : w.groundHeight(x, z, y + 0.39);
+          const floor = flat ? 0 : w.groundHeight(x, z, y + 0.41);
           if (floor < y - 0.39) {
             a.vy[i] -= 0.6;
             b.y[i] = Math.max(floor, y + a.vy[i] * dt);
@@ -774,7 +774,7 @@ export function armyTick(g: Game) {
       for (let attempt = 0; attempt < 2; attempt++) {
         const X = x + (attempt ? fz * side : fx),
           Z = z + (attempt ? -fx * side : fz);
-        const Y = flat ? 0 : w.groundHeight(X, Z, y + 0.4);
+        const Y = flat ? 0 : w.groundHeight(X, Z, y + 0.41);
         if (
           !flat &&
           (Y > y + 0.4 ||
@@ -814,7 +814,7 @@ export function armyTick(g: Game) {
       a.vx[i] *= 0.79;
       a.vz[i] *= 0.79;
       a.vy[i] -= 0.6;
-      const under = w.groundHeight(b.x[i], b.z[i], y + 0.4);
+      const under = w.groundHeight(b.x[i], b.z[i], y + 0.41);
       const to = y + a.vy[i] * dt;
       b.y[i] = Math.max(under, to);
       // On the ground he does not go on falling, or getting up after a second would kill him.
@@ -851,7 +851,7 @@ export function armyTick(g: Game) {
         const nx = x + (a.aimX[i] - x) / ticks,
           nz = z + (a.aimZ[i] - z) / ticks;
         // Something is in the way up there: he comes down again. Letting go only, he stood at that height with nothing under him and fought on.
-        if (w.blocked(nx, y, nz, 0.28, 1.66)) { a.climb[i] = 0; if (w.groundHeight(x, z, y + 0.4) < y - 0.42) a.vy[i] = FALLS; }
+        if (w.blocked(nx, y, nz, 0.28, 1.66)) { a.climb[i] = 0; if (w.groundHeight(x, z, y + 0.41) < y - 0.42) a.vy[i] = FALLS; }
         else {
           b.x[i] = nx;
           b.z[i] = nz;
