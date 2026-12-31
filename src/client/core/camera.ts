@@ -960,7 +960,9 @@ export class ChaseCamera {
       }
       // Begin closing as the player passes a jamb. The physical stop above
       // is immediate even if it takes longer to clear the frame edges.
-      safe = Math.min(safe, Math.max(lo, cut ? 0 : this.lastDistance - 10 * dt));
+      // Trim can project past the physical panel. Keep the entire lens
+      // and one near-plane depth on the clear side of the sampled edge.
+      safe = Math.min(safe, Math.max(min, lo - radius - NEAR, cut ? 0 : this.lastDistance - 10 * dt));
     }
     // Follow ordinary zoom and the drive orbit freely. Only the release
     // of an actual obstruction has a speed limit.
