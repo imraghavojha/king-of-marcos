@@ -680,8 +680,7 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   const { g: w } = washing();
   assert.ok(count(w, /^life\/shirts/) === 1);
   // Out of the car first, and the same press does nothing else.
-  stay(w, 0.2, [laundry.line], Button.use); stay(w, 0.1, [laundry.line]);
-  const e = stay(w, 6, [laundry.line], Button.use);
+  const e = [...stay(w, 0.2, [laundry.line], Button.use), ...stay(w, 0.1, [laundry.line]), ...stay(w, 6, [laundry.line], Button.use)];
   assert.ok(said(e, 'life/shirts/held') && line(e, lines.warm) && part(w, 'shirts') === 'thanks');
   stay(w, BELT.out + 1, [laundry.line]);
   assert.ok(w.s.counters['life/shirts/off'] !== undefined || ctx(w).id === 'hide', 'when the riders come he is gone');
