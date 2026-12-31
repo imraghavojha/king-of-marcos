@@ -6,8 +6,12 @@ import type { Game } from './index.ts';
 // edge of a roof. So the marker stands at the next door, corner or stair of the way there, on the same map the soldiers walk by, and at the place itself as
 // soon as he can simply go up to it. The mission never notices: its own target stays what it is.
 
-/** Every so many ticks, for all players at once. */
+/** Every so many ticks for each player, and never two of them in one tick. */
 const EVERY = 10;
+/** So many squares of the map a tick. All of a large town is a hundred thousand: ten milliseconds in one piece, more on a slow machine. */
+const PORTION = 5000;
+/** Metres. A target that goes less far in one step is somebody walking: the way to where he just was serves until the new one is known. */
+const MOVED = 6;
 /** Metres round a place in which it may have its ground. A sign hangs high, a bar lies across a door. */
 const GROUND = 5;
 /** Metres. So near he has reached a corner. So many squares of the way are looked at for the next one. Beyond NEAR, in the open, only a real way round counts. */
@@ -16,9 +20,14 @@ const REACHED = 2.5, FAR = 45, NEAR = 25, WALL = 9;
 const DETOUR = 1.2, STEP = 2, SHOULDER = 0.28, KNEE = 0.6;
 /** Radians between the place and the next corner of the way. Below that the place itself is shown, and a corner once shown stays until it is half of it. */
 const AWAY = 0.7;
+/** The map is for soldiers' feet. It ends where the water comes over the knee, at the edge of a bank and at a low wall. He swims, drops and climbs: a metre in the water
+ *  is worth so many on foot, a climb as well, and only a way round that is a good deal longer than that sends him across. */
+const WET = 0.7, SWIM = 2.5, DROP = 3, CLIMB = 1.15, CLIMBS = 8, LONGER = 1.3, ACROSS = 90;
 
-/** The way to the target from everywhere, for as long as the target and the town stay the same. Only a store: it holds nothing that could not be worked out again. */
-interface Ways { land: Land; aim: number; revision: number; cuts: number; field: Field; done: boolean; /** Metres from a square, once asked. */ rest: Map<number, number> }
+/** The way to one square from everywhere, as far as it has been worked out. */
+interface Reach { aim: number; revision: number; cuts: number; field: Field; done: boolean; /** Metres from a square, once asked. */ rest: Map<number, number> }
+/** Only a store: it can be worked out again. `old` serves whoever `now` has not reached yet. `waits`: those players. */
+interface Ways { land: Land; now: Reach; old: Reach | null; waits: Set<number> }
 const known = new WeakMap<Game, Ways>();
 
 const turned = (a: number) => Math.abs(a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI);
@@ -46,24 +55,28 @@ function open(land: Land, a: number, b: number) {
 /** A wall stands in this direction, a few steps on. */
 const walled = (g: Game, { position: [x, y, z] }: PlayerState, u: number, v: number) => g.world.covered(x, y + 1, z, x + u * WALL, y + 1, z + v * WALL);
 
-function ways(g: Game, aim: number, here: number): Ways {
-  const { land } = g;
+const apart = (land: Land, a: number, b: number) => Math.max(Math.abs(land.x[a] - land.x[b]), Math.abs(land.y[a] - land.y[b]), Math.abs(land.z[a] - land.z[b]));
+/** What is known of the way from here to there. Null: not yet. */
+function reach(g: Game, aim: number, here: number, id: number): Reach | null {
+  const { land } = g, from = (field: Field): Reach => {
+    field.fill(land, aim, land.x[aim], land.z[aim], 0, 0, 0, 5000, 0);
+    return { aim, revision: land.revision, cuts: land.cuts, field, done: false, rest: new Map() };
+  };
   let w = known.get(g);
-  if (!w || w.land !== land || w.aim !== aim || w.revision !== land.revision || w.cuts !== land.cuts) {
-    w = { land, aim, revision: land.revision, cuts: land.cuts, field: w?.field ?? new Field(), done: false, rest: new Map() };
-    known.set(g, w);
-    w.field.fill(land, aim, land.x[aim], land.z[aim], 0, 0, 0, 5000, 0);
+  if (!w || w.land !== land) known.set(g, (w = { land, now: from(new Field()), old: null, waits: new Set() }));
+  else {
+    const { now, old } = w, gone = apart(land, now.aim, aim) > MOVED;
+    // A new one while the last is still on its way to somebody would never arrive with a target that keeps walking.
+    if (gone || ((now.aim !== aim || now.revision !== land.revision || now.cuts !== land.cuts) && (now.done || !w.waits.size))) {
+      w.now = from(old?.field ?? new Field()); w.old = now; w.waits.clear();
+    }
   }
-  // Only as far as it takes to get to him. Stopped here or later, the ways it has found are the same.
-  while (!w.done && !(w.field.cost[here] >= 0)) {
-    const had = w.field.count;
-    w.field.go(land, 2000);
-    w.done = w.field.count === had;
-  }
-  return w;
+  const to = [w.now, w.old].find((f) => f && f.field.cost[here] >= 0 && apart(land, f.aim, aim) <= MOVED) ?? null;
+  if (to === w.now || w.now.done) w.waits.delete(id); else w.waits.add(id);
+  return to;
 }
 /** Metres to walk from this square, corners cut as people cut them. */
-function rest({ land, field, rest: known }: Ways, from: number) {
+function rest(land: Land, { field, rest: known }: Reach, from: number) {
   let sum = known.get(from);
   if (sum === undefined) {
     const c = land.corners(field.way(from, 1 << 14));
@@ -74,6 +87,20 @@ function rest({ land, field, rest: known }: Ways, from: number) {
   return sum;
 }
 
+/** Metres straight at the target, with what they cost him, or Infinity: a wall, a climb too high or a fall too deep. */
+function across({ world: w }: Game, [x, y, z]: Vec3, [X, Y, Z]: Vec3, flat: number) {
+  if (flat > ACROSS) return Infinity;
+  const n = Math.ceil(flat), a = (X - x) / n, c = (Z - z) / n;
+  let cost = flat, floor = y, head = y + 1.3;
+  for (let k = 1; k <= n; k++) {
+    const u = x + a * k, v = z + c * k, ground = w.groundHeight(u, v, floor + CLIMB), water = w.waterHeight(u, v), wet = water - ground > WET, next = Math.max(ground, wet ? water - 0.5 : -Infinity);
+    if (next < floor - DROP) return Infinity;
+    if (wet) cost += SWIM - 1; else if (next > floor + 0.5) cost += CLIMBS;
+    if (w.covered(u - a, Math.max(head, next + 1.3), v - c, u, next + 1.3, v)) return Infinity;
+    floor = next; head = next + 1.3;
+  }
+  return Math.abs(floor - Y) < 3 ? cost : Infinity;
+}
 /** The next place on his way to the target and how many metres are left. Without a place he can go straight at the target. Null: there is no way that is known. */
 export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far: number } | null {
   const { land } = g, [x, y, z] = p.position;
@@ -86,8 +113,10 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   if (aim < 0) return null;
   const straight = { far: Math.hypot(dx, target[1] - y, dz) };
   if (aim === here) return straight;
-  const all = ways(g, aim, here), { field } = all, steps = field.way(here, 1 << 14);
-  if (!steps.length) return null;
+  const all = reach(g, aim, here, p.id);
+  if (!all) return null;
+  aim = all.aim;
+  const { field } = all, steps = field.way(here, 1 << 14);
   const least = flat < NEAR || walled(g, p, dx / flat, dz / flat) ? 0 : AWAY * (p.way ? 0.5 : 1);
   /** He sees it, at the height of a chest, and gets there by running at it, with his shoulders and over nothing. It takes all of it: there are windows and railings, and stairs seen from below or from their side. */
   const plain = (to: Vec3, at: number) => {
@@ -95,11 +124,13 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
     return field.cost[here] - field.cost[at] <= DETOUR * (Math.abs(X) + Math.abs(Z)) + STEP && open(land, here, at) && !g.world.covered(x, y + 1.5, z, to[0], to[1] + 1.2, to[2])
       && [1, -1].every((side) => !g.world.covered(x + side * u, y + KNEE, z + side * v, to[0] + side * u, to[1] + KNEE, to[2] + side * v));
   };
-  const ahead = (at: Vec3, square: number) => ({ at, far: Math.hypot(at[0] - x, at[1] - y, at[2] - z) + rest(all, square) });
+  const ahead = (at: Vec3, square: number) => ({ at, far: Math.hypot(at[0] - x, at[1] - y, at[2] - z) + rest(land, all, square) });
   const shows = (to: Vec3) => turned(Math.atan2(to[0] - x, to[2] - z) - Math.atan2(dx, dz)) >= least;
   /** What he has been shown stays while the walk to it is as good as straight: a trunk that passes before it for a moment takes nothing away. */
-  const still = (to: Vec3, at: number) => { const d = Math.hypot(to[0] - x, to[2] - z), walk = rest(all, here) - rest(all, at); return walk < d * 1.08 + 0.5 && walk > d * 0.9 - 1; };
+  const still = (to: Vec3, at: number) => { const d = Math.hypot(to[0] - x, to[2] - z), walk = rest(land, all, here) - rest(land, all, at); return walk < d * 1.08 + 0.5 && walk > d * 0.9 - 1; };
   if (steps.length <= FAR && (plain(target, aim) || (!p.way && p.far !== undefined && still(target, aim)))) return straight;
+  const round = rest(land, all, here), longer = !p.way && p.far !== undefined ? 1 : LONGER;
+  if (round > flat * longer + 5 && round > across(g, p.position, target, flat) * longer + 5) return straight;
   // The one he is going to stays until he is there, or has lost sight of it.
   if (p.way && (p.way[0] - x) ** 2 + (p.way[2] - z) ** 2 > REACHED * REACHED) {
     const at = land.near(p.way, 1, part);
@@ -107,16 +138,24 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   }
   let k = Math.min(FAR, steps.length - 1);
   while (k > 1 && !plain(land.point(steps[k]), steps[k])) k--;
+  // Broken away a moment ago, and the new way is not there yet.
+  if (land.gone(steps[k])) return null;
   const at = land.point(steps[k]);
   return shows(at) ? ahead(at, steps[k]) : straight;
 }
 
 export function tellWay(g: Game) {
-  const { s } = g, target = s.objective?.target;
-  if (target && s.time % EVERY) return;
-  for (const p of s.players) {
-    const way = target ? wayFrom(g, p, target) : null;
-    if (way?.at) p.way = [...way.at]; else delete p.way;
-    if (way) p.far = Math.min(4000, Math.round(way.far)); else delete p.far;
+  const { s } = g, { players } = s, target = s.objective?.target, w = known.get(g);
+  if (!target) { for (const p of players) { delete p.way; delete p.far; } return; }
+  if (w?.waits.size && !w.now.done) {
+    const { field } = w.now, had = field.count;
+    field.go(w.land, PORTION);
+    w.now.done = field.count === had;
   }
+  // Whoever waits for his way is asked between the others.
+  const turn = s.time % EVERY, waits = w?.waits.size ? [...w.waits] : [], p = players[turn] ?? players.find((q) => q.id === waits[turn % waits.length]);
+  if (!p) return;
+  const way = wayFrom(g, p, target);
+  if (way?.at) p.way = [...way.at]; else delete p.way;
+  if (way) p.far = Math.min(4000, Math.round(way.far)); else delete p.far;
 }

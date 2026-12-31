@@ -85,3 +85,13 @@ test('a trunk that passes between him and what he is shown takes nothing away', 
   assert.ok(hid > 8 && p.position[0] > 3, `the post was in the way for ${hid} ticks, and he got to ${p.position[0].toFixed(1)}`);
   assert.deepEqual([...seen], ['the place']);
 });
+test('a low wall is climbed where the way round it is long, a high one and a short one he is led round', () => {
+  // Twenty metres to each side and one high: 45 metres round it, and one climb.
+  const at: Vec3 = [0, 0, -8], start: Vec3 = [0, 0, 8];
+  for (const [half, long, goes] of [[0.5, 20, 'at it'], [1.5, 20, 'round'], [0.5, 3, 'round']] as const) {
+    const g = world(at, [wall([0, half, 0], [long, half, 0.15], { health: 1e9 })], start);
+    for (let t = 0; t < 40; t++) g.tick();
+    const p = g.s.players[0]; assert.ok(p.far, 'the way is known');
+    assert.equal(p.way ? 'round' : 'at it', goes, `${half * 2} m high, ${long * 2} m long: ${p.way} ${p.far}`);
+  }
+});

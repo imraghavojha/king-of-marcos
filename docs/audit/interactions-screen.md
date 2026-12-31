@@ -133,6 +133,8 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 - **Mission 4, `Below`.** "Cut bonds": his hands hang free at his sides, no cord and no sharp edge is drawn, and he does nothing while the ring fills. The key stands on his back, because its place is the wall in front of him. Either the bonds are shown and he works at them, or the control goes.
 - **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
 
+- **The walking map leads through thin walls that stand at an angle to its grid** (`Land.grow()`, `src/sim/land.ts`; soldiers walk by it too). A real step (`passes()`) is only tried where a neighbour is already missing or a railing of the terrain is near, so a thin panel at 45 degrees with free squares on both sides is never felt. Mission 1 `armed`: from (3541.5, -31.7, -329.5) to (3542.5, -31.7, -330.5) through a fence. Mission 13 `rain`: beside the stair at (-547.9, 9.6, 6.0) through its railing. Whoever runs that way runs against it for good. Whoever owns the ways of soldiers should treat a panel at an angle as `walled`.
+
 ## A friend on the ground, tried by hand
 
 Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play start x --mission 16-first-day --act wall --query "friends=1&down=1"`). He wins against everything up to 109 degrees beside the look, also when the look goes straight at the case; and beyond that he loses against everything, although he still lies in the picture, lower right, with the camera over the shoulder: the key said "Take rifle" with the friend in plain sight. Changed since (see above); the new rule has not been played with two people yet.
@@ -141,7 +143,19 @@ Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play
 
 **Seen:** mission 2, the sign: the mark stays at 4 to 7 m however one walks, because the place lies behind a bare wall and the door is round the corner (blind players, repeated by hand). Mission 13 `tower`, mission 14 `forge`: through walls and over the edge of a roof. Mission 4: on a solid wall. One cause: the mark stood at the place the mission names, as the crow flies.
 
-**Now** (`src/sim/way.ts`): the mark stands at the next door, corner or stair of the way there, on the map the soldiers walk by, and at the place itself as soon as one can simply go up to it. The metres are those he has to walk. Each player has his own. Missions change nothing and notice nothing. In a car, in the water, on a deck and on the ground it is the place as before.
+**Now** (`src/sim/way.ts`): the mark stands at the next door, corner or stair of the way there, on the map the soldiers walk by, and at the place itself as soon as one can simply go up to it. The metres are those he has to walk. Each player has his own. Missions change nothing and notice nothing. Where he could drop down a bank, climb something low or swim, and the way round is a good deal longer, it is the place itself. A tap on Tab shows it for four seconds. At the edge of the picture it is an arrow that points out of it.
+
+**What it costs** (four players far apart, the target jumps; the least of three measurements of each tick, on the busy Mac; milliseconds): 
+
+| Mission | Squares | Target jumps: worst tick | Usual: middle | Usual: worst | All four know after, at most |
+|---|---|---|---|---|---|
+| 02-toll-road | 65436 | 1.20 | 0.00 | 1.27 | 20 ticks |
+| 05-still-water | 66346 | 0.83 | 0.00 | 0.23 | 14 ticks |
+| 07-high-water | 27433 | 1.27 | 0.00 | 0.36 | 13 ticks |
+| 11-last-mile | 12037 | 1.31 | 0.00 | 1.63 | 9 ticks |
+| 15-open-gym | 66372 | 3.39 | 0.00 | 1.70 | one never ticks |
+
+Before it was spread: up to 63 ms in one tick. In a car, in the water, on a deck and on the ground it is the place as before.
 
 **Permanent tests:** `tests/sim/way.test.ts` (a house whose door is at the back: whoever runs at the place never arrives, whoever runs at the mark does; open field; two players; the wire), `tests/client/screen-browser.mjs` (mark and metres on the screen, red on the old screen).
 
