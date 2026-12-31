@@ -101,6 +101,12 @@ test('numbers, wheel and pack navigation do not leak actions into play', () => {
   assert.equal(keys.slot, 0);
   assert.equal(keys.take(), Button.sprint);
   keys.clear();
+  keys.handsBusy = true;
+  press('Digit3'); wheel(100); press('KeyR'); press('KeyE');
+  assert.equal(keys.slot, 0);
+  assert.equal(keys.take(), Button.use);
+  keys.handsBusy = false;
+  keys.clear();
   keys.packing = true;
   keys.pack = { slot: 2, loops: ['brick', null, 'dressing'] };
   press('Digit2');
@@ -127,5 +133,21 @@ test('a downed player beside a doorway still has a clear line through the frame'
   assert.ok(blocked <= 10, blocked + '/50 columns obscured');
   const chest = new Vector3(0,0.4,-0.2).project(lens);
   assert.ok(Math.abs(chest.x) <= 1 && Math.abs(chest.y) <= 1 && chest.z < 1, chest.toArray().join(','));
+  w.rest();
+});
+
+test('one person stepping into a short orbit cannot occupy the lens, even without a crowd', async () => {
+  const { emptySoldiers } = await import('../../src/sim/index.ts');
+  const w = room([[[0,1.5,1.5],[4,1.5,0.1]], [[0,2.4,0],[4,0.1,4]]]);
+  const p = player(), c = new ChaseCamera(), lens = new PerspectiveCamera(56,16/9,0.08,100);
+  const step = () => c.update(1/60,p,p.position,w,lens);
+  for (let i=0;i<120;i++) step();
+  const man = emptySoldiers(1);
+  man.count = 1;
+  man.x[0] = lens.position.x;
+  man.z[0] = lens.position.z - 0.1;
+  c.army = man;
+  step();
+  assert.ok(Math.hypot(lens.position.x - man.x[0],lens.position.z - man.z[0]) >= 0.3, 'eye in head at ' + [man.x[0],man.z[0]] + ', lens ' + lens.position.toArray());
   w.rest();
 });
