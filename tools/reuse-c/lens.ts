@@ -100,7 +100,7 @@ export function alternative(mode: string, view: ChaseCamera, dt: number, world: 
     }
   } else {
     q.meshes.fill(world,from,len+1,view,p);
-    if (mode === 'controls') {
+    if (mode === 'controls' || mode === 'hybrid') {
       q.lens.fov = fov; q.lens.aspect = aspect;
       q.controls.camera = q.lens; // refresh all four near corners after zoom/FOV changes
       void q.controls.setLookAt(...eye,...from,false);
@@ -112,6 +112,7 @@ export function alternative(mode: string, view: ChaseCamera, dt: number, world: 
       safe = q.lens.position.distanceTo(a);
     }
   }
+  if (mode === 'hybrid') return Math.max(0.12, safe);
   // Hard inward stop, damp extension only. Preserve heading and the existing sight calculation.
   const limit = Math.max(0.12,Math.min(len,safe,cut ? Infinity : q.last+dt*(p.vehicle === null ? 1.8 : 11)));
   q.last = limit < len-0.005 ? limit : Infinity;
@@ -139,6 +140,8 @@ export function record(Camera: typeof ChaseCamera, mode: string) {
     const size = 1/(Math.max(0.1,depth)*Math.tan(lens.fov*Math.PI/360));
     const delta = centre.sub(origin), distance = delta.length();
     const hidden = solidRay(w,eye,delta.normalize().toArray(),distance,true) < distance-0.05;
-    scope.__reuseLens = { mode, cost, eye, blocked, hidden, size, zoom:this.zoom, forward:lens.getWorldDirection(v).toArray(), aim:p.aiming, shoulder:this.shoulder };
+    const forward = lens.getWorldDirection(v).toArray();
+    const target = origin.clone().addScaledVector(v, solidRay(w,eye,forward,100)).toArray();
+    scope.__reuseLens = { mode, cost, eye, blocked, hidden, size, zoom:this.zoom, forward, target, aim:p.aiming, shoulder:this.shoulder };
   };
 }

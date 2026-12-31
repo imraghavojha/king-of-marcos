@@ -981,7 +981,7 @@ export class ChaseCamera {
       const centre: Vec3 = prone
         ? [shown[0] + mix(prone.hips[0],prone.head[0],0.4), shown[1] + Math.max(0.3,mix(prone.hips[1],prone.head[1],0.4)), shown[2] + mix(prone.hips[2],prone.head[2],0.4)]
         : [shown[0], shown[1] + (driving ? seat[1] : (seatEye(ride) ?? eyeHeight(player)) - 0.09), shown[2]];
-      distance = lensExperiment.solve && lensExperiment.mode && lensExperiment.mode !== 'ours'
+      distance = lensExperiment.solve && lensExperiment.mode && lensExperiment.mode !== 'ours' && lensExperiment.mode !== 'hybrid'
         ? lensExperiment.solve(lensExperiment.mode, this, dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped)
         : this.protect(dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped, walking && !strict && !down && !blow);
       camera.position.fromArray(this.position);
@@ -1062,7 +1062,10 @@ export class ChaseCamera {
     // has no physical body (an open door, for example).
     const wall = solidRay(world, anchor, arm, length + radius, true);
     let safe = Math.max(0.12, Math.min(length, wall - radius));
-    if (!clear(point(safe))) {
+    if (lensExperiment.mode === 'hybrid' && lensExperiment.solve) {
+      // Change only the physical query. Keep the same scenery ray and picture tests.
+      safe = Math.min(safe, lensExperiment.solve('hybrid', this, dt, world, player, anchor, eye, yaw, pitch, fov, aspect, cut));
+    } else if (!clear(point(safe))) {
       let lo = 0, hi = safe;
       for (let i = 0; i < 7; i++) {
         const mid = (lo + hi) / 2;

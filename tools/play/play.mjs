@@ -71,7 +71,10 @@ async function serve() {
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) { e.stopImmediatePropagation(); e.preventDefault(); document.exitPointerLock(); } }, true);
   });
   const beside = option('beside'), query = menu ? '' : `${option('act') || beside ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
-  const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
+  // One short scripted film, one GPU turn including load and close. Interactive sessions
+  // keep yielding the GPU between orders while their player decides what to try.
+  const one = option('film-order'), release = one && await takeTurn('picture');
+  const turn = async (work) => { if (one) return work(); const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
   const session = await turn(async () => {
     const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before });
     if (menu) return opened;
@@ -162,6 +165,15 @@ async function serve() {
       const now = await facts(); appendFileSync(log, `${JSON.stringify({ order: n, at: +at.toFixed(2), say: text, ...now })}\n`);
       return { played: `${total.toFixed(1)} s, ${at.toFixed(1)} s in all`, picture, ...(sheet && { sheet }), ...reel, reads: await reads(), ...(now?.act === undefined || first?.film === now?.film ? {} : { film: now.film }), errors: session.errors().slice(-3) };
     });
+  }
+  if (one) {
+    try {
+      await play('wait 0.1');
+      const result = await play(one, 0.5, true);
+      console.log(JSON.stringify(result));
+      if (result.errors.length) process.exitCode = 1;
+    } finally { await session.close(); await release(); }
+    return;
   }
   const over = async () => { rmSync(socket, { force: true }); await session.close().catch(() => {}); process.exit(0); };
   let busy = Promise.resolve();

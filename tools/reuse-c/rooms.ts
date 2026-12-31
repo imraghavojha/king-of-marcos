@@ -6,7 +6,7 @@ import { arena, building, config, wall } from '../../tests/sim/arenas.ts';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { aimPoint, direction } from '../../src/client/core/aim.ts';
 lensExperiment.solve = alternative;
-for (const mode of ['ours','controls','player','arm','phantom']) {
+for (const mode of ['ours','controls','player','arm','phantom','hybrid']) {
   lensExperiment.mode = mode;
   const game = new Game(config(),{mission:arena(),buildings:[building(wall([0,1.5,-2.1],[5,1.5,0.1]))]});
   const p = game.s.players[0], c = new ChaseCamera(), lens = new PerspectiveCamera(56,16/9,0.08,100);
@@ -25,7 +25,17 @@ for (const mode of ['ours','controls','player','arm','phantom']) {
   game.world.rest();
   console.log(JSON.stringify({mode,zoom,error}));
   for (const room of process.argv.slice(2)) {
-    const { list,...result } = await calm(room,ChaseCamera);
-    console.log(JSON.stringify({mode,room,...result}));
+    const times: number[] = [];
+    class Timed extends ChaseCamera {
+      override update(...args: Parameters<ChaseCamera['update']>) {
+        const start = performance.now();
+        super.update(...args);
+        if (!args[6]) times.push(performance.now()-start);
+      }
+    }
+    const { list,...result } = await calm(room,Timed);
+    times.sort((a,b)=>a-b);
+    const median = times[Math.floor(times.length/2)], p95 = times[Math.floor(times.length*0.95)];
+    console.log(JSON.stringify({mode,room,median,p95,...result}));
   }
 }
