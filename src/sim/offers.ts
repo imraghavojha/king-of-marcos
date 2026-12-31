@@ -2,6 +2,7 @@ import { Button as B, type PlayerState, type Thing, type UseAction, type Vec3 } 
 import { eyeHeight } from '../shared/movement.ts';
 import { handling, hull } from '../shared/vehicle.ts';
 import { isJunk } from '../shared/toss.ts';
+import { throughHull } from '../shared/under.ts';
 import { fainted } from './burden.ts';
 import { canReach } from './drag.ts';
 import { ownGun, usefulGun } from './guns.ts';
@@ -95,7 +96,7 @@ export function propInReach(g: Game, p: PlayerState, i: number, more = 0) {
   if (!prop?.active || def.via !== 'use') return false;
   const [x, y, z] = p.position, at = prop.position, r = (def.radius ?? 2) + more;
   // What is dragged or held open has its mark at its foot.
-  return dist(at, p.position) < r * r && !g.world.covered(x, y + 1, z, at[0], at[1] + (def.heavy || def.hold ? 0.5 : 0), at[2]);
+  return dist(at, p.position) < r * r && !(p.swimming && throughHull(g.world, x, y + 1, z, at)) && !g.world.covered(x, y + 1, z, at[0], at[1] + (def.heavy || def.hold ? 0.5 : 0), at[2]);
 }
 const wounded = (h: Game['s']['people'][number]) => h.kind === 'wounded' && h.health !== 0 && h.mode !== 'carry' && h.mode !== 'drag';
 

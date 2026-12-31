@@ -1,6 +1,6 @@
 # Physics, driving, getting in and out
 
-By the lead, who also wrote it: **developer tested. The first [independent review](../evidence/review-driving-1.md) of 37c4b1f2c refused it on 31 December;** what was repaired since stands under "Refused" and waits for the second. Last change 31 December, 10:05. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
+By the lead until 31 December, 11:45, since then by the one helper for physics and driving: **developer tested. The first [independent review](../evidence/review-driving-1.md) of 37c4b1f2c refused it on 31 December;** what was repaired since stands under "Refused" and waits for the second. Last change 31 December, 13:15. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
 
 ## What was wrong and what was changed
 
@@ -41,6 +41,19 @@ By the lead, who also wrote it: **developer tested. The first [independent revie
 
 With the camera's team: the lens under the roof of the boat, the picture that whips round when he backs, a cut-open car when he gets out, the roof of the bus before the road.
 
+## Since 11:45, not reviewed by anybody else
+
+| What one saw | Cause | Now | Check that was red before | Film |
+|---|---|---|---|---|
+| Two ways to walk along a wall in the code | Rapier's own controller was on trial | Ours stays, with the reason and the comparison in [REUSE](../REUSE.md); the switch is gone (`c14b6dad4`) | – | – |
+| Under a glass boat, under its bow or beside one that glides past, the key put him at the helm within one tick | Without a way over the side he was simply seated | "Get in" is offered only where he can climb over the side, or stands as high as the deck (`board()` in `src/sim/vehicles.ts`, `27ddd69b1`) | `tests/sim/driving/boat-side.test.ts`, four cases | 5 `lake`, second boat: seen, from the water to the helm |
+| In the water he floated up into the hull with head and chest, stayed there, and was offered the bell on the deck through the bottom | Under water he counted as 0.89 m tall and is drawn 1.75 m; a swimmer had no ceiling at all, he was pushed down and lifted again in every tick | The hull is a roof as high as he is drawn. He glides out to the nearest side with room for him, down there and at the surface, and comes up. Nothing is offered through the bottom (`hull()`, `outOfHull()`, `throughHull()` in `src/shared/under.ts`) | `tests/sim/driving/boat-over.test.ts`, eleven of thirteen | 5 `lake`, second boat: seen |
+| At rest under water his head was in whatever was above him, a buoy too | The same 0.89 m | Who only lets himself rise stops with his head below it. Stretched out he still gets on where there is less room | the same, the case with the buoy | not looked at under a buoy |
+| His horse rode through the horses of the enemy (`b93e9cb0e`, the lead) | Nothing told it that they are there | They meet. **On a real line, too:** without the repair on his own machine he was pulled back by 2.1 to 2.8 m, now by 0.20 to 0.40 m at most | `tests/net/horses.test.ts`, 80 and 150 ms | 15 `field`: a clear gap between the horses; he is thrown by a lance, not by the contact |
+| "Wreck 2, 3.14" of mission 2 | The test measured from where the truck began, not from the wreck | Measured from the wreck, in half the time. Nothing in the game changed. **Somebody else should check the new ruler** | all 32 pass: clear of it after 4.5 s, 12 m away after 7.4 s at most | – |
+
+Enemy riders among each other, a standing player, 8 s for each act, with and without `flanks()`: 4 "The tower" 123 ticks with two horses more than 5 cm in each other, now 29, the deepest 41 cm, now 29; 1 `drive`, 8 (all acts) and 15 up to the officers unchanged; 12 never had two riders. Not measured: 1 from `overpass` on, 15 from `ridge` on.
+
 ## Looked at in films by me
 
 | Vehicle | Where | In | Drive | Out | Seen and still open |
@@ -71,3 +84,6 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 7. Two of 36 crashes against a wall still leave a pickup 6 to 19 cm in the other car for four ticks.
 8. Never tried: driving with a full car of friends over a real connection.
 9. The repairs after the first independent review have not been reviewed.
+10. Mission 4 "Out": two riders stand 1.5 m in each other for 26 ticks, with and without `flanks()`. Found 31 December, cause not known.
+11. Between the second boat of mission 5 and its buoy there is half a metre. Who rises exactly there does not get his head out, and has to swim on himself.
+12. The rope that pulls (`hooked`) keeps its full pull along a wall since `26cc21499`; the same for somebody who is dragged (`draggedBy`) is in the code, without a test of its own.
