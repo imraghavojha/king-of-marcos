@@ -25,6 +25,9 @@ const c = {} as Chassis;
 
 /** Radians the picture looks down when nobody has touched the mouse, as in GTA V: the road in the upper half, the car in the lower. */
 const DOWN = -0.1;
+/** Automatic orbit speed, in radians per second. Never limit manual look. */
+export const FOLLOW_TURN = 2.8;
+const followTurn = (angle: number, dt: number) => Math.max(-FOLLOW_TURN * dt, Math.min(FOLLOW_TURN * dt, angle));
 /** Metres farther back than the seat in core/camera.ts: standing still the whole car has to be in the picture, down to its wheels. */
 const ROOM = 1.1;
 export class DriveEye {
@@ -41,7 +44,7 @@ export class DriveEye {
       const heads = 2 * Math.atan2(v.rotation[1], v.rotation[3]), goes = v.driveSpeed ?? Math.hypot(v.velocity[0], v.velocity[2]);
       this.rest = looked || aims ? 0 : this.rest + dt; this.y = NaN;
       out.tip = out.back = out.lower = out.wider = out.roll = out.look = out.tremble = out.hit = 0;
-      out.turn = goes > 1.5 ? wrap(heads - yaw) * (1 - Math.exp(-1.2 * Math.min(1, Math.max(0, this.rest - 0.8) / 0.5) * Math.min(1, goes / 5) * dt)) : 0;
+      out.turn = goes > 1.5 ? followTurn(wrap(heads - yaw) * (1 - Math.exp(-1.2 * Math.min(1, Math.max(0, this.rest - 0.8) / 0.5) * Math.min(1, goes / 5) * dt)), dt) : 0;
       return out;
     }
     if (dt <= 0) { out.turn = out.tip = out.back = out.lower = out.wider = out.roll = out.look = out.tremble = out.hit = 0; this.y = NaN; return out; }
@@ -60,7 +63,9 @@ export class DriveEye {
     // and V show that a car turns. Further round than that it hurries, or he would not see the street he turns into.
     // At walking pace too, or a look aside at a crossing would leave him driving with a shop front in the picture.
     const free = this.rest > 0.6 && fast > 1 ? Math.min(1, (this.rest - 0.6) / 0.4) * Math.min(1, 0.3 + fast / 9) : 0, rate = free * Math.min(5.5, 1.9 + 4 * Math.max(0, Math.abs(off) - 0.55));
-    out.turn = off * (1 - Math.exp(-rate * dt));
+    // A switch between forward and reverse can put the target a full
+    // half-turn away. Damping alone makes that first step the fastest.
+    out.turn = followTurn(off * (1 - Math.exp(-rate * dt)), dt);
     // Up and down with the street, and level again after a look at the sky.
     this.climb = ease(this.climb, fast > 3 ? Math.max(-0.25, Math.min(0.25, (v.position[1] - this.y) / dt / fast)) : 0, 1.6, dt); this.y = v.position[1];
     out.tip = (DOWN + this.climb * 0.8 * Math.sign(u) - pitch) * (1 - Math.exp(-1.3 * free * dt));

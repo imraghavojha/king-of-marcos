@@ -56,3 +56,25 @@ test('a picture without time in between changes nothing about where the lens sta
   const { back, lower, wider } = o; assert.ok(back > 1); o = eye.update(0, v, 0.3, false, false);
   assert.deepEqual([o.back, o.lower, o.wider, o.turn, o.tip, o.hit], [back, lower, wider, 0, 0, 0]);
 });
+
+test('braking into reverse and driving away again cannot whip the view past the cab', () => {
+  // The old follow rate multiplied the full half-turn by 5.5. The pickup
+  // turned the picture 60 degrees in five ticks at the start of the swing.
+  for (const hz of [30, 60]) {
+    const eye = new DriveEye();
+    let yaw = 0, peak = 0, reverse = 0;
+    for (let frame = 0; frame < 10 * hz; frame++) {
+      const t = frame / hz, speed = t < 2 ? 6 : t < 6 ? -4.25 : 6;
+      const angle = t < 2 ? 0 : t < 6 ? 0.4 * Math.sin((t-2)*1.5) : 0;
+      const v = { id: 0, kind: 'pickup', position: [0,0,0], velocity: [0,0,-speed],
+        rotation: [0,Math.sin(angle/2),0,Math.cos(angle/2)], driveSpeed: speed, slip: 0,
+        steer: 0, wheelSpin: 0, health: 100, occupants: [0] } as VehicleState;
+      const delta = eye.update(1/hz,v,yaw,false,false).turn;
+      peak = Math.max(peak,Math.abs(delta)*hz);
+      yaw += delta;
+      if (frame === 6*hz-1) reverse = Math.cos(yaw-angle);
+    }
+    assert.ok(peak <= 2.81, hz+' Hz, fastest follow '+peak+' rad/s');
+    assert.ok(reverse < -0.9 && Math.cos(yaw)>0.95, 'must finish both turns');
+  }
+});
