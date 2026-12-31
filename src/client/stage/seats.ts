@@ -10,7 +10,7 @@ import { models } from './props.ts';
  * has got up, until nobody sees it any more. It is narrower than he is, so the engine, which knows nothing of it, lets nobody walk through more
  * of it than of him.
  */
-const SITS = 1, EATS = 2, MOST = 220, NEAR = 70, FORGETS = 90, /** Shares of the crate of the stage: 0.52 by 0.38 by 0.37 m. */ SIZE = [0.6, 0.8, 0.62] as const;
+const SITS = 1, EATS = 2, /** The pose of the stands, and it sits as well. Under a roof there are seats the world does not know of. In the open there is nothing: 111 men along the road of mission 3 sat on air. */ WATCHES = 6, MOST = 220, NEAR = 70, FORGETS = 90, /** Shares of the crate of the stage: 0.52 by 0.38 by 0.37 m. */ SIZE = [0.6, 0.8, 0.62] as const;
 export interface Seat { x: number; y: number; z: number; yaw: number; /** There is a bench here, or he sits on something else. */ none: boolean; /** Somebody sits on it. */ taken?: boolean; /** 0 under him, 1 pushed back behind him: nobody gets up through his box. */ back: number }
 /** Metres it goes back, and seconds that takes. */
 const BACK = 0.52, PUSHES = 0.3;
@@ -33,10 +33,11 @@ export function place(v: SoldierView, world: Pick<World, 'groundHeight' | 'block
   for (const s of seats.values()) s.taken = false;
   for (let i = 0; i < v.count; i++) {
     const pose = v.pose?.[i];
-    if ((pose !== SITS && pose !== EATS) || v.flags[i] & 8 || v.engine?.[i]) continue;
+    if ((pose !== SITS && pose !== EATS && pose !== WATCHES) || v.flags[i] & 8 || v.engine?.[i]) continue;
     const x = v.x[i], y = v.y[i], z = v.z[i], was = seats.get(v.id[i]);
     if (was && Math.hypot(was.x - x, was.z - z) < 0.25) { was.taken = true; continue; }
     if (Math.hypot(x - eye[0], z - eye[2]) > NEAR || seats.size >= MOST) continue;
+    if (pose === WATCHES && world.groundHeight(x, z) > y + 1.8) continue;
     seats.set(v.id[i], { x, y, z, yaw: v.yaw[i], taken: true, back: 0, none: !bare(world, x, y, z) || taken(x, z) });
   }
   return seats;
