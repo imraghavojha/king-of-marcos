@@ -275,7 +275,14 @@ test('a dog under the grass never gets further than its chain', { skip: !install
   c.r3 = g.s.time;
   c['over/3'] = g.s.time;
   c['tower/down'] = g.s.time;
-  run(70, grass, () => said.some((s) => s.startsWith('dog/')));
+  run(70, grass, () => {
+    const a = g.s.army, v = a.view;
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]]?.startsWith('chain/')) {
+      const floor = g.world.groundHeight(v.x[i], v.z[i], grass[1] + 0.5);
+      assert.ok(v.y[i] >= floor - 0.1, 'the dog came up through solid turf');
+    }
+    return said.some((s) => s.startsWith('dog/'));
+  });
   const k = Number(said.find((s) => s.startsWith('dog/'))!.slice(4)), a = g.s.army, group = a.groups.indexOf('chain/' + k), i = a.group.indexOf(group);
   for (let n = 0; n < 200; n++) { run(1 / 30, grass); assert.ok(Math.hypot(a.view.x[i] - bowl(...COVERS[k])[0], a.view.z[i] - bowl(...COVERS[k])[2]) < 6.2); }
 });

@@ -26,8 +26,7 @@ import { lines } from './lines.ts';
 // a round is over when nobody in it is left, the evening is over when something has broken it.
 
 const CAVALRY = UNITS.indexOf('cavalry'),
-  FLEES = poses.indexOf('flee'),
-  GUARD = poses.indexOf('guard');
+  FLEES = poses.indexOf('flee');
 const say = (ctx: MissionContext, line: Action) => ctx.act(line);
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 /** True once, when a mark is this many seconds old. */
@@ -318,27 +317,14 @@ function trapdoors(ctx: MissionContext) {
   });
   const fighting = c.round === 4 && c.broken === undefined && c.yield === undefined && c['champion/dead'] === undefined;
   if (c.cover !== undefined) {
-    // The lid takes 21 ticks. As it clears, the dog springs up through the
-    // opening. Keep the original release time and the rule about feeding it.
-    const left = c.coverAt - ctx.tick, rise = 12, group = 'chain/' + c.cover;
-    if (left > rise) return;
-    const [x, z] = COVERS[c.cover], at = bowl(x, z);
-    if (left === rise && fighting) {
-      ctx.act({ spawn: { unit: 'dog', at, group, contingent: 'guild', fixed: true, pose: 'guard' } });
-    }
-    const code = a.groups.indexOf(group);
-    if (code < 0) { delete c.cover; return; }
-    for (let i = 0; i < v.count; i++) {
-      if (a.group[i] !== code || a.hp[i] <= 0 || a.thrown[i]) continue;
-      const t = 1 - Math.max(0, left) / rise;
-      v.x[i] = at[0];
-      v.z[i] = at[2];
-      v.y[i] = host(ctx).world.groundHeight(at[0], at[2], at[1] + 0.4) - 0.88 * (1 - t) ** 2 + 0.12 * Math.sin(Math.PI * t);
-      a.vy[i] = 0;
-      // Somebody stands right beside the hole: he still comes out of it first.
-      if (left > 0 && !v.pose[i]) v.pose[i] = GUARD;
+    // The visible lid clears in 21 ticks. The painted drain has no shaft
+    // beneath the turf, so start on its lip and keep the original release cue.
+    const left = c.coverAt - ctx.tick, group = 'chain/' + c.cover;
+    if (left === 11 && fighting) {
+      ctx.act({ spawn: { unit: 'dog', at: bowl(...COVERS[c.cover]), group, contingent: 'guild', fixed: true, pose: 'guard' } });
     }
     if (left > 0) return;
+    if (!ctx.alive(group)) { delete c.cover; return; }
     if (!c['tame/' + c.cover]) ctx.act({ group, pose: fighting ? 'join' : 'flee' });
     cue(ctx, 'dog/' + c.cover);
     delete c.cover;
