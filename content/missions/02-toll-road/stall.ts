@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
+import { outline } from '../../../src/shared/vehicle.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { UNDERPASS } from './places.ts';
@@ -63,13 +64,13 @@ export function stall(c: C) {
   for (const t of g.s.tanks) if (t.on === v.id || (two && t.on === two.id)) t.shut = true;
   let theirs = c.work('stall/push') > (n['stall/was'] ?? 0);
   n['stall/was'] = c.work('stall/push');
-  // With a bumper. It keeps its distance, and whoever drives feels that there is something in front of him.
+  // With a bumper. It touches, and whoever drives feels that there is something in front of him.
   for (const t of g.s.vehicles) {
-    const gap = v.position[0] - t.position[0], driver = t.occupants[0];
-    if (t === v || !t.health || driver === undefined || Math.abs(t.position[2] - v.position[2]) > 2 || gap < 3 || gap > 6.4) continue;
+    const gap = v.position[0] - t.position[0], close = outline[v.kind].back + outline[t.kind].front + 0.15, driver = t.occupants[0];
+    if (t === v || !t.health || driver === undefined || Math.abs(t.position[2] - v.position[2]) > 2 || gap < 3 || gap > close + 0.35) continue;
     const { frame } = g.s.kit[g.playerIndex(driver)];
     if (frame.moveY < 0.2) continue;
-    n['stall/more'] = (n['stall/more'] ?? 0) + Math.min(3.2 / 30, 6.4 - gap);
+    n['stall/more'] = (n['stall/more'] ?? 0) + Math.min(3.2 / 30, Math.max(0, close + 0.1 - gap));
     theirs = true;
     t.speed = Math.min(t.speed, 3.2);
     if (mark(c, 'said/bumper')) c.act(lines.stallBumper);

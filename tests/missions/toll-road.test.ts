@@ -1317,7 +1317,9 @@ test('counted and stalled: saved and restored in the middle of it, it goes on th
   const play = (id: 'fare' | 'stall', again: boolean) => {
     const g = id === 'fare' ? row() : dies(), c = g.runtime;
     hold(g, id === 'fare' ? 32 : 20);
-    if (again) { const save: Checkpoint = g.save(); hold(g, 5); g.restore(save); }
+    // Saving itself rounds to what the wire carries: both are saved, and one of them is loaded.
+    const save: Checkpoint = g.save();
+    if (again) { hold(g, 5); g.restore(save); }
     hold(g, 6);
     return { act: act(g), counters: Object.entries(c.counters).filter(([k]) => /^(fare|stall)\//.test(k)), car: c.vehicle('one')!.position, low: g.s.weaponsLowered, clerk: men(g, 'fare/clerk').map((i) => [g.s.army.view.x[i], g.s.army.view.z[i], g.s.army.view.anim[i]]) };
   };

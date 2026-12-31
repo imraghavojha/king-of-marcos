@@ -127,6 +127,12 @@ export const barrier: CompiledBuilding = {
   ],
 };
 
+/** The felled oaks and lengths of guard rail in front of the row (`brush` in 02.ts). They were only drawn, and one walked through sharpened branches. */
+export const brush: CompiledBuilding = {
+  id: 20011, name: 'Felled trees', hero: false, enterable: false, min: [2547, -33, -431], max: [2550.2, -29, -383],
+  panels: rows.map((z, i) => (i + LEAVES.length) % 2 ? panel(2549.25, -31.2, z + 0.3, [2.2, 0.55, 0.75], 'wood', 'woodPost', 9000) : panel(2549.35, -31.2, z - 0.4, [2, 0.5, 0.2], 'metal', 'metalSheet', 9000)),
+};
+
 /** The interstate is closed to the south as well: a row of cars from the hotel bank to the frontage road. Feet get over it, wheels do not. */
 const heights = [-29.4, -29.2, -29.3, -29.4, -28.9, -27.7, -27.1, -27, -26.8, -26.7, -26.6, -26.7, -26.6, -26.7, -26.6, -26.8, -26.9, -27.5, -29.1, -30.1, -30.3, -30.3, -30.4, -30.5, -30.4, -30.4, -30.4, -30.4, -30.5, -30.5, -30.3, -30.5, -30.6];
 export const jam: Vec3[] = heights.map((y, i) => [2408 + i * 3.568, y, -312 + i * 2.784]);
