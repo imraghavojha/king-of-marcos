@@ -7,6 +7,7 @@ import { Frame } from '../../src/client/stage/score.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { mapTick } from '../../src/sim/acts.ts';
+import { authority, forgetEngine } from '../../src/sim/authority.ts';
 import { errandTick } from '../../src/sim/errands.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 
@@ -24,14 +25,18 @@ test('the lookout and the four readers keep their stride and a clear lane down t
     const h = c.person(id)!;
     h.position = [...starts[i]];
     h.mode = 'wait';
+    delete g.s.errands[id];
     return h;
   });
+  // The fixture moves the group to the lobby. Rebuild the solver at those positions.
+  forgetEngine(g);
   let least = Infinity;
   for (let i = 0; i < 840; i++) {
     g.s.time++;
     mapTick(g);
     errandTick(g);
     door(c);
+    authority(g);
     for (const [j, p] of group.entries()) for (const q of group.slice(j + 1)) {
       least = Math.min(least, Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]));
     }

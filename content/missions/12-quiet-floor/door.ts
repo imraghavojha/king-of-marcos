@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { inside } from '../../../src/sim/region.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, DOOR, DOWN, READERS, TURNS, UP } from './places.ts';
+import { areas, BESIDE_BENCH, DOOR, DOWN, READERS, TURNS, UP } from './places.ts';
 import { ring } from './ears.ts';
 import { barProps, hold } from './hold.ts';
 import { lines } from './lines.ts';
@@ -58,7 +58,7 @@ export function wayDown(c: C): Vec3 {
   if (z > 58) return areas.breakIn.center;
   if (x < -391) return [-389, 3.18, 46];
   if (x < -360) return areas.steps.center;
-  return areas.bench.center;
+  return BESIDE_BENCH;
 }
 
 /** Seconds until the door is down. */
@@ -73,7 +73,7 @@ function leave(c: C) {
   const group = ['reader/0', 'reader/1', 'reader/2', 'reader/3', 'tally'];
   const waiting = group.filter((id) => c.counters['leaves/' + id] === undefined);
   const k = group.length - waiting.length;
-  if (!waiting.length || t < LIES + k * 0.4) return;
+  if (!waiting.length || t < LIES + k * 0.7) return;
   const [u, , v] = areas.exit.center;
   let first = '', nearest = Infinity;
   for (const id of waiting) {

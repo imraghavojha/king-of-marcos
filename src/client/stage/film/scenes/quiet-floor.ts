@@ -34,7 +34,7 @@ export const pen = opening('Quiet Floor', [
 /** A bench, a lamp, a list. Then the way it looks from there: one lit floor, and somebody puts it out. */
 export const names = ending([
   // The page, close. A finger's width of light, and names from top to bottom.
-  take(5, { from: [-344.6, -2.35, 36.6], to: [-344.8, -2.45, 36.4], look: [-345.5, -3.2, 35.6], lens: 26, lensTo: 22, sharp: [-345.5, -3.2, 35.6], range: 0.5, hand: 0.5 }),
+  take(5, { from: [-345.31, -2.47, 36.02], to: [-345.36, -2.53, 35.94], look: [-345.5, -3.2, 35.54], lens: 38, lensTo: 34, sharp: [-345.5, -3.2, 35.6], range: 0.5, hand: 0.5 }),
   // From behind them: the bench is small, and up there somebody is still awake.
   take(8, { from: [-341.6, -2.2, 38.4], to: [-338.4, -2.1, 42.6], look: [-352, -0.5, 39], lookTo: [-384, 10.5, 38], lens: 44, lensTo: 56, hand: 0.6 }),
 ], { grade: { saturation: 0.9, contrast: 1.18, vignette: 0.36 } });

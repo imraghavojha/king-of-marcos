@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
+import { areas, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { barProps } from './hold.ts';
@@ -184,9 +184,9 @@ export default {
       done: (c) => c.id === 'door' && out(c),
     },
     {
-      id: 'names',
+      id: 'names', resumeAt: BESIDE_BENCH,
       region: ['quad'],
-      beacon: 'bench',
+      beacon: BESIDE_BENCH,
       enter: 'done',
       quiet: true,
       pace: 'walk',
