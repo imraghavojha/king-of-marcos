@@ -66,12 +66,12 @@ const seated = (c: C) => c.players.every((p) => p.health <= 0 || sits(p));
 /** He sits, and you do not: the free bench. Then his face. */
 const place = (c: C) => (c.big === 'seat' && !seated(c) ? 'seat' : c.big === '' || c.big === 'seat' ? 'booth' : over(c) ? 'counter' : 'bowls');
 
-/** The violet sign, then the door, which stands open, and in at it. */
+/** The violet sign, then the door, which stands open, and in at it. Whoever goes straight to the door is not sent back to the sign. */
 function arriving(c: C) {
   // Whoever is there first. Friends who are still at a fire do not hold him up.
   const team = c.players.filter((q) => q.health > 0), { counters: n } = c, by = ([x, , z]: Vec3, far: number) => team.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < far);
   if (!team.length || n.rude !== undefined) return 'porch';
-  if (n['door/told'] === undefined) { const warm = first(c); if (warm) return warm; if (by(areas.neon.center, 16)) mark(c, 'neon/seen'); return n['neon/seen'] === undefined ? 'neon' : 'porch'; }
+  if (n['door/told'] === undefined) { const warm = first(c); if (warm) return warm; if (by(areas.neon.center, 16) || by(areas.porch.center, 16)) mark(c, 'neon/seen'); return n['neon/seen'] === undefined ? 'neon' : 'porch'; }
   return 'hall';
 }
 function surround(c: C) {
@@ -177,14 +177,14 @@ export default {
   ],
   props: [
     ...bowlProps, ...warmProps, ...choreProps,
-    { id: 'sole', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
+    { id: 'sole', says: 'Lend a hand', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
     // Everybody who has eaten here is in it.
-    { id: 'book', via: 'use', at: 'book', radius: 1.7, work: 3.5, actions: [] },
+    { id: 'book', says: 'Take his book', via: 'use', at: 'book', radius: 1.7, work: 3.5, actions: [] },
     { id: 'breakerPin', via: 'use', at: 'ice', radius: 2.4, work: 3.5, says: 'Pull the bolt', actions: [cue('cooler/unpin')] },
     // The same bolt, for whoever would rather shoot at it.
     { id: 'boltShot', via: 'shot', at: room(-5.53, 6.62, 0.8), radius: 0.4, actions: [cue('cooler/unpin')] },
     { id: 'cutBand', at: 'stack', via: 'shot', radius: 0.65, actions: [] },
-    { id: 'pullChain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
+    { id: 'pullChain', says: 'Pull the chain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
     ...handles, plugProp, pushProp, keysProp, lampProp,
   ],

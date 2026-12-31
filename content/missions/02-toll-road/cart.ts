@@ -18,7 +18,7 @@ export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.4, -28.1, -388.4
 type Hood = keyof typeof HOODS;
 const FIT = 4, WALT = 11;
 export const props = [
-  { id: 'cart/pull', at: CART, via: 'use' as const, radius: 2.3, heavy: { to: CARS_AT, within: 3 }, actions: [] as Action[] },
+  { id: 'cart/pull', says: 'Pull the cart', at: CART, via: 'use' as const, radius: 2.3, heavy: { to: CARS_AT, within: 3 }, actions: [] as Action[] },
   ...(Object.keys(HOODS) as Hood[]).map((id) => ({ id: 'fit/' + id, at: HOODS[id] as Vec3, via: 'use' as const, radius: 2.2, says: 'Hold: connect the battery', work: FIT, actions: [] as Action[] })),
 ];
 export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));

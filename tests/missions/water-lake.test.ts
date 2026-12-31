@@ -152,11 +152,22 @@ test('on the second round a tent gets into the propeller, and only a hand gets i
   assert.ok(said(e, 'lake/tent') && said(e, 'lake/free') && !b.throttleLocked && !tent().active);
 });
 
+/** Where the mare waits. */
+const MARE = spots.find((s) => s.id === 'horse')!.at;
+test('the mare waits beside the ways of the boat and not on one', () => {
+  // Half the boat and half the horse are three metres. She lay 1.5 m off the straight way from the mooring to the table, where the arrow leads first, and the hull went through her.
+  const places = [MOORED, SLIP, ...spots.filter((s) => !['horse', 'bus', 'chair'].includes(s.id)).map((s) => [s.at[0], s.at[2]] as const)];
+  for (const [a, c] of places) for (const [d, e] of places) {
+    const u = d - a, v = e - c, t = Math.max(0, Math.min(1, ((MARE[0] - a) * u + (MARE[2] - c) * v) / (u * u + v * v || 1))), off = Math.hypot(MARE[0] - a - u * t, MARE[2] - c - v * t);
+    assert.ok(off > 6, `${off.toFixed(1)} m from the way ${a}, ${c} to ${d}, ${e}`);
+  }
+});
+
 test('use beside the stranded mare never pulls a swimmer into the saddle', () => {
   const g = start('horse'), p = g.s.players[0];
   run(g, 1);
   p.vehicle = null; delete p.deck; p.stance = 'stand'; p.velocity = [0, 0, 0];
-  p.position = [458.9, LAKE - 1.24, 142];
+  p.position = [MARE[0] + 1.1, LAKE - 1.24, MARE[2] + 3.2];
   for (let k = 0; k < 30; k++) {
     const [x, , z] = p.position;
     run(g, 1 / 30, { buttons: k % 10 === 0 ? Button.use : 0 });
@@ -201,7 +212,7 @@ test('the bus is tied to whoever comes alongside, and goes on without them', () 
   run(g, 0.1, { look: 'save/bus' });
   const e = run(g, 14, { look: 'save/bus', buttons: Button.use, until: (x) => said(x, 'lake/aboard/bus') });
   assert.ok(said(e, 'lake/aboard/bus'));
-  assert.ok(bus(g).position[2] > z + 1.2, `${bus(g).position[2] - z} m`);
+  assert.ok(bus(g).position[2] > z + 2.6, `${bus(g).position[2] - z} m`);
   assert.ok(Math.abs(Math.hypot(b.position[0] - bus(g).position[0], b.position[2] - bus(g).position[2]) - gap) < 2, 'the boat stays beside it');
   const rest = run(g, 60, { until: (x) => said(x, 'lake/jam') });
   assert.ok(said(rest, 'lake/jam'));
@@ -464,7 +475,7 @@ test('whoever has got out of the boat can help as well: from below the eaves of 
   const g = start('lake');
   run(g, 1);
   // Close to the wall, at its corner, and beside the boat. The boat lies where one gets out.
-  for (const [id, by, feet] of [['roof', [472.4, 158.7], [[473, 154.2], [472.9, 155.4], [470.5, 152]]], ['horse', [460, 145], [[458.9, 142], [455.7, 139.4]]]] as const)
+  for (const [id, by, feet] of [['roof', [472.4, 158.7], [[473, 154.2], [472.9, 155.4], [470.5, 152]]], ['horse', [MARE[0] + 2.2, MARE[2] + 6.2], [[MARE[0] + 1.1, MARE[2] + 3.2], [MARE[0] - 2.1, MARE[2] + 0.6]]]] as const)
     for (const at of feet) {
       moor(g, by[0], by[1]);
       const p = g.s.players[0], y = Math.max(g.world.groundHeight(at[0], at[1], -39.5), g.world.waterHeight(at[0], at[1]) - 1.5), seen = new Set<unknown>();

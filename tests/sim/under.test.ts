@@ -86,7 +86,7 @@ test('never through the ground, a wall, a ceiling or a block, from any side', ()
 test('a jetty is climbed from the water', () => {
   const w = world({}, wall([0, LEVEL - 0.2, -4], [3, 0.5, 2], { kind: 'slab' as never }));
   let p = swim(under([0, LEVEL - 1.24, -1.4]), w, 5), press = 0;
-  for (let t = 0; t < 44 && p.position[2] > -2.6; t++) p = stepMovement(p, keys({ moveY: 1, buttons: press++ % 10 === 0 ? B.jump : 0 }), w);
+  for (let t = 0; t < 40 && p.position[2] > -2.6; t++) p = stepMovement(p, keys({ moveY: 1, buttons: press++ % 10 === 0 ? B.jump : 0 }), w);
   assert.ok(!p.swimming && p.position[1] > LEVEL + 0.25, JSON.stringify(p.position));
 });
 

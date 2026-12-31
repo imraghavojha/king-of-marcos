@@ -2,14 +2,17 @@ import { fetchFile } from '../../core/fetch-file.ts';
 // Pose database and trajectory features after Holden's database.h and Ponton's
 // LinearMotionMatchingSearch. See CREDITS.md and tools/characters/mover/bake.py.
 import { drive } from '../../../shared/gait.ts';
-import { clamp, mix, qblend, type Flat } from '../players/maths.ts';
+import { clamp, mix, qaxis, qblend, qinvmul, qmul, type Flat } from '../players/maths.ts';
 import type { Pose } from '../players/skeleton.ts';
 
 export const bones = [0,1,2,3,4,5,6,7,8,9,13,14,15,16,20,21,22,23,24,25,26,27];
 const WIDTH = 122, DIM = 27, WRONG = .06;
 export interface Take { name: string; first: number; last: number }
 // Where the left shoe comes down in the cycles.
-const LEFT: Record<string, number> = { Jog_Loop: 3089, Sprint_Loop: 11987 };
+const LEFT: Record<string, number> = { Jog_Loop: 3089, Sprint_Loop: 11987, Walk_Loop: 12695 };
+/** Degrees by which the crouch of the recording is raised, joint by joint, as seen from beside him: loins, ribs, neck, head, upper arms. The recorded man folds double, with his ribs 67 degrees forward and
+ * his face to the floor, his crown a metre up. Somebody who sneaks round a corner looks where he is going. So he still has a hand's width under the 1.29 metres that he needs. */
+const RAISED: readonly (readonly [joint: number, parent: number, by: number])[] = [[2,1,12],[3,2,31],[4,3,36],[5,4,35],[7,6,10],[14,13,10]];
 const weights = [1.55, 1.55, .78, .78, .9, 1.7, .45, 1.45, .5, 1.23, .45];
 const sizes = [3,3,3,3,3,2,2,2,2,2,2];
 
@@ -35,6 +38,7 @@ export class Database {
     // stay where they are, inside FR.
     this.clips.Jog_Loop = { name: 'Jog_Loop', first: 3075, last: 3094 };
     this.data = Float32Array.from(src, (v, i) => v / (i % WIDTH >= 7 && i % WIDTH < 95 ? 32767 : 1000));
+    for (const name of ['Crouch_Idle_Loop','Crouch_Fwd_Loop']) this.raise(this.clips[name]);
     const features = this.features = new Float32Array((this.end + 1) * DIM);
     for (let i = 0; i <= this.end; i++) {
       for (let j = 0; j < DIM; j++) features[i * DIM + j] = this.data[i * WIDTH + 95 + j];
@@ -53,6 +57,21 @@ export class Database {
       this.scale.fill(weights[k] * sizes[k] / sigma, start, start + sizes[k]);
     }
     for (let i = 0; i < features.length; i++) features[i] *= this.scale[i % DIM];
+  }
+
+  private raise(take: Take) {
+    const q = new Float32Array(15*4), turn = new Float32Array(4), back = new Float32Array(4), by = new Float32Array(15);
+    for (const [j,,d] of RAISED) by[j] = d*Math.PI/180;
+    by[6] = by[13] = by[3];
+    for (let f = take.first; f <= take.last; f++) {
+      const at = (j: number) => f*WIDTH+7+4*bones.indexOf(j);
+      q.set(this.data.subarray(at(0),at(0)+4));
+      for (const [j,p] of [[1,0],[2,1],[3,2],[4,3],[5,4],[6,3],[7,6],[13,3],[14,13]]) qmul(q,j*4,q,p*4,this.data,at(j));
+      for (const [j,p] of RAISED) {
+        qaxis(turn,0,1,0,0,by[j]-by[p]);
+        qinvmul(back,0,q,p*4,turn,0); qmul(this.data,at(j),back,0,q,j*4);
+      }
+    }
   }
 
   sample(frame: number, pose: Pose, velocity: Flat) {

@@ -30,7 +30,7 @@ test('both soldiers stay clear of the door as they swing it shut', async () => {
     }
   }
   assert.ok(samples > 80 && g.s.counters['door/shut'] !== undefined, 'the door was never wedged');
-  // Shoulder to shoulder, and never inside each other: that is the engine's (src/sim/authority.ts).
-  assert.ok(room > 0.45, 'only ' + room + ' m between soldiers');
+  // Shoulder to shoulder, and never inside each other: each is a body of 27 cm for the engine (src/sim/authority.ts).
+  assert.ok(room > 0.54, 'only ' + room + ' m between soldiers');
   assert.ok(close > 0.28, 'centre of a soldier came within ' + close + ' m of the leaf');
 });

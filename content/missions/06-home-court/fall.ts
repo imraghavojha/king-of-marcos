@@ -6,7 +6,7 @@ import { topple } from '../../../src/sim/kick.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import { CABLES, F, T } from './board.ts';
 import { building, court, inHall, LINE, mess, row, WALK } from './places.ts';
-import { crushes, eachSoldier, host, mark, since } from './host.ts';
+import { eachSoldier, host, mark, since } from './host.ts';
 import { on } from './small.ts';
 import { lines } from './lines.ts';
 

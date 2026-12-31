@@ -38,6 +38,8 @@ export interface CarSpec {
   cargo: readonly [ahead: number, up: number];
   /** How much a blow of its size hurts it: health lost per (m/s)². */
   tender: number;
+  /** Share of the grip a foot on the brake uses, where that is less than in a car. */
+  foot?: number;
 }
 
 export const CARS: Partial<Record<VehicleId, CarSpec>> = {
@@ -79,7 +81,7 @@ export const CARS: Partial<Record<VehicleId, CarSpec>> = {
     hz: 1, damping: 0.3, lean: 6, travel: 0.09, front: 0.84, rear: 0.88, slide: 0.82, sensitive: 0.08, lock: 0.75,
     torque: 1500, best: 1500, red: 2500, gears: [18.5, 10.5, 6.8, 4.7], reverse: 16, awd: 0, drag: 3, most: 25, back: 5,
     wide: 1.27, long: 6.1, tall: 3.08, belly: 0.3,
-    seats: [[4.4, -0.72, 1.3], [3, 0, 1.6], [0.2, 0, 1.6], [-1.6, 0, 1.6]], cargo: [0, 1], tender: 0.2,
+    seats: [[4.4, -0.72, 1.3], [3, 0, 1.6], [0.2, 0, 1.6], [-1.6, 0, 1.6]], cargo: [0, 1], tender: 0.2, foot: 0.72,
   },
 };
 

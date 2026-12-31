@@ -1,7 +1,7 @@
 import RAPIER, { type Collider, type RigidBody } from './rapier.ts';
 import { fromMatrix, panelShapes, turned, upright } from './shapes.ts';
 import { manned } from '../shared/solid.ts';
-import { heading, outline } from '../shared/vehicle.ts';
+import { heading, shapeOf } from '../shared/vehicle.ts';
 import type { Vec3, VehicleState } from '../shared/types.ts';
 import type { Hull } from '../sim/parking.ts';
 import type { World } from '../sim/world.ts';
@@ -95,7 +95,7 @@ export class Space {
   private trunks = new Map<number, { c: Collider | null; held: number }>();
   private parked = new Map<number, { body: RigidBody; colliders: Collider[]; x: number; y: number; z: number; yaw: number; used: number }>();
   private pieces = new Map<number, { body: RigidBody; tick: number }>();
-  private cars = new Map<number, { body: RigidBody; colliders: Collider[] }>();
+  private cars = new Map<number, { body: RigidBody; colliders: Collider[]; /** What it looked like when it was put there. */ as?: object }>();
   private seen = -1;
   private taken = 0;
   /** Something has been added or moved, and questions would not find it yet. */
@@ -260,6 +260,7 @@ export class Space {
     }
     if (boats) for (const v of boats) {
       // One that a piece of the course carries along is that piece. A number that no such piece belongs to only locks its doors.
+      const as = shapeOf(v); if (this.cars.get(v.id)?.as !== as && this.cars.has(v.id)) this.forget(v.id);
       const known = this.cars.get(v.id), there = (v.held === undefined || (v.held >= 0 && course?.def.pieces?.[v.held]?.vehicle === undefined)) && (v.kind !== 'glassBoat' || v.health > 0) && v !== own;
       if (!there) { if (known) this.forget(v.id); continue; }
       const [x, y, z] = v.position, [a, b, c, d] = heading(v);
@@ -273,10 +274,10 @@ export class Space {
         this.stale = true;
         continue;
       }
-      const { wide, front, back, low, top } = outline[v.kind],
+      const { wide, front, back, low, top } = as,
         body = this.engine.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z).setRotation({ x: a, y: b, z: c, w: d }));
-      if (v.kind === 'glassBoat') { this.cars.set(v.id, { body, colliders: ship(wide, front, low, top).map((c) => this.own(this.engine.createCollider(c.setDensity(0).setFriction(0), body), kind, v.id)) }); continue; }
-      this.cars.set(v.id, { body, colliders: [this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(wide, (top - low) / 2, (front + back) / 2).setTranslation(0, (top + low) / 2, (back - front) / 2).setDensity(0).setFriction(0), body), kind, v.id)] });
+      if (v.kind === 'glassBoat') { this.cars.set(v.id, { as, body, colliders: ship(wide, front, low, top).map((c) => this.own(this.engine.createCollider(c.setDensity(0).setFriction(0), body), kind, v.id)) }); continue; }
+      this.cars.set(v.id, { as, body, colliders: [this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(wide, (top - low) / 2, (front + back) / 2).setTranslation(0, (top + low) / 2, (back - front) / 2).setDensity(0).setFriction(0), body), kind, v.id)] });
     }
     if (boats) for (const id of this.cars.keys()) if (!boats.some((v) => v.id === id)) this.forget(id);
   }

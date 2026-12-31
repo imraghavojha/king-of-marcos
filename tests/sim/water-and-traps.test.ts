@@ -6,7 +6,7 @@ import { arena, config, building, wall } from './arenas.ts';
 import { GROUND_PATH, loadHeight } from '../../src/shared/height.ts';
 import { INDEX_PATH, tilePath, heroId, cutGround, loadCityTile } from '../../src/shared/city-load.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
-import type { Vec3 } from '../../src/shared/types.ts';
+import { Button, type Vec3 } from '../../src/shared/types.ts';
 const frame = { moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, seq: 1 };
 const installed = existsSync('assets/built/' + INDEX_PATH) && existsSync('assets/built/' + GROUND_PATH);
 function load(slug: string) {
@@ -40,6 +40,44 @@ test('real clubhouse pool supports swimming and the beach leads out', { skip: in
   p.position = [3530.13, -31.86, -354.58];
   g.tick();
   assert.equal(p.swimming, false);
+});
+// A blind player spent a minute in it: against the edge, with the jump key, between the rails. Only the shallow corner let him out.
+test('out of the clubhouse pool he pulls himself up at the rim, whichever way he swims, with and without the jump key', { skip: installed ? false : 'the city is not built here: tools/cloud/setup.sh' }, () => {
+  const g = new Game(config(), { mission: arena({ start: [3541.43, -32, -344.29] }), ...load('arba-club') }), p = g.s.players[0];
+  const stuck: string[] = [];
+  let seq = 0, climbs = 0;
+  const go = (input: Partial<typeof frame>) => {
+    const next = { ...frame, ...input, seq: ++seq };
+    g.input(0, next);
+    const told = stepMovement(p, next, g.world);
+    g.tick();
+    assert.equal(p.swimming, told.swimming);
+    assert.equal(p.motion!.action, told.motion!.action);
+    assert.ok(Math.hypot(...p.position.map((v, i) => v - told.position[i])) < 0.02, 'the player sees what the host has');
+  };
+  for (const jumps of [false, true]) for (let k = 0; k < 16; k++) {
+    const yaw = (k * Math.PI) / 8;
+    p.position = [3541.43, -32, -344.29];
+    p.velocity = [0, 0, 0];
+    p.health = 100;
+    for (let i = 0; i < 20; i++) go({ yaw });
+    assert.ok(p.swimming, 'he begins in the water');
+    let out = false, climbed = false;
+    for (let i = 0; i < 360 && !out; i++) {
+      go({ yaw, moveY: 1, buttons: jumps && i % 20 === 0 ? Button.jump : 0 });
+      climbed ||= p.motion!.action === 'climb';
+      out = !p.swimming && p.stance === 'stand' && p.position[1] > -32.15;
+    }
+    // On the beach he has ground under his feet again, up to his thighs in the water. Its rim is higher than a step: there he jumps, like at every other edge.
+    if (!out && !p.swimming) for (let i = 0; i < 90 && !out; i++) {
+      go({ yaw, moveY: 1, buttons: i % 30 === 0 ? Button.jump : 0 });
+      out = p.stance === 'stand' && p.position[1] > -32.15;
+    }
+    if (climbed) climbs++;
+    if (!out) stuck.push(`${jumps ? 'jumping' : 'swimming'} ${k * 22.5}: ${p.position.map((v) => v.toFixed(2))}`);
+  }
+  assert.deepEqual(stuck, []);
+  assert.ok(climbs >= 24, `${climbs} of 32 over the rim`);
 });
 test('after a small deck gives way, a follower climbs onto the intact lip', () => {
   const g = new Game(config(), {

@@ -22,3 +22,18 @@ for (const crew of [1, 4]) test(`the closing shot starts before boarding (crew o
   assert.ok(game.s.players.every((p) => p.vehicle === bus.id));
   assert.ok(bus.route?.length && (bus.cruise ?? 0) > 0);
 });
+
+test('the four who run for the bus keep a step between them, on the bridge and in front of its door', () => {
+  const s = new Session({ mission, act: 'bridge', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, level()), { game } = s, bus = game.s.vehicles.find((v) => v.tag === 'bus')!;
+  const four = [0, 1, 2, 3], outside = (i: number) => game.s.counters['aboard/' + i] === undefined;
+  let close = 0, last = Infinity;
+  for (let t = 0; t < 60 * 30 && four.some(outside); t++) {
+    game.s.players[0].health = 100;
+    if (t % 30 === 0 && t > 60) s.do({ do: 'teleport', player: 0, to: [bus.position[0] + 12, bus.position[1], bus.position[2] - 4] });
+    s.step([{ seq: t, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }]);
+    const at = four.filter(outside).map((i) => game.s.people.find((p) => p.id === 'cast' + i)!).filter((p) => p.mode !== 'hide').map((p) => p.position);
+    at.forEach((a, i) => at.slice(i + 1).forEach((b) => { if (Math.abs(a[1] - b[1]) > 1) return; const d = Math.hypot(a[0] - b[0], a[2] - b[2]); last = Math.min(last, d); if (d < 0.5) close++; }));
+  }
+  assert.ok(!four.some(outside), 'all four are called in');
+  assert.ok(close <= 6, `${close} ticks in each other, ${last.toFixed(2)} m at the least`);
+});

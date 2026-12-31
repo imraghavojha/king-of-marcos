@@ -29,7 +29,7 @@ const MATES = 4, best = [-1, -1, -1, -1], score = [0, 0, 0, 0], higher = [0, 0, 
 
 /** What one man knows of the room about him. */
 class Room {
-  /** For every feeler the wall as a plane of the world: its direction from him, how far along that, and whether there is one. */ readonly walls = new Float32Array(FEELERS.length * 4); turn = 0; /** Where he last felt straight ahead, and which way that was. */ x = 0; z = 0; yaw = 0; felt = false;
+  /** For every feeler the wall as a plane of the world: its direction from him, how far along that, and whether there is one. */ readonly walls = new Float32Array(FEELERS.length * 4); turn = 0; /** The picture in which he was last asked. */ asked = -9; /** Where he last felt straight ahead, and which way that was. */ x = 0; z = 0; yaw = 0; felt = false;
   /** The wall that counts, as he is drawn: direction in his own frame and metres. */ angle = 0; far = FAR;
   /** The men next to his weapon, two, or four when he holds a pole: their number, and how much they count by now. */ readonly mates = [-1, -1, -1, -1]; readonly wants = [-1, -1, -1, -1]; readonly much = [0, 0, 0, 0];
 }
@@ -39,15 +39,16 @@ export class Clearing {
   begin() { this.men.length = 0; this.by.clear(); this.frame++; }
   /** Everybody on his feet near the lens, before anybody is drawn. */
   add(m: Man) { this.men.push(m); this.by.set(m.id, m); }
-  /** For those behind the first dozen, who ask for no wall and no neighbour: only how long it is, so that it does not stand in the ground. */
+  /** For those further off, who ask for no wall and no neighbour: only how long it is, so that it does not stand in the ground. */
   floor(a: Uint32Array, wall: number, w: number, m: Man) {
     a[wall] = 0; for (let k = 0; k < 7; k++) a[w + k] = 0; const reach = m.aside ? undefined : REACH[m.outfit.look.held]; if (reach) a[w] = half2(reach[0], reach[1]);
   }
-  /** Fills the words from `w` on: the wall, the reach of the weapon, two men. */
+  /** Fills the words from `w` on: the wall, the reach of the weapon, the men next to it. Everybody near does it. Only the nearest dozen did, and in a crowd of fifty every other spear went through a chest;
+   *  for 220 men it costs a tenth of a millisecond (tools/characters/contact/cost.ts). */
   write(a: Uint32Array, wall: number, w: number, m: Man, ctx: ClientContext, dt: number, fresh: boolean, near: boolean) {
     a[wall] = 0; for (let k = 0; k < 7; k++) a[w + k] = 0; const l = m.outfit.look, reach = REACH[l.held], shield = l.shield !== 'none';
     if (!near || !m.alive || ctx.params?.get('clear') === '0' || m.distance > NEAR || (!reach && !shield) || m.aside) return;
-    let r = this.rooms.get(m); if (!r) this.rooms.set(m, (r = new Room())); if (fresh) { r.far = FAR; r.walls.fill(0); r.mates.fill(-1); r.wants.fill(-1); }
+    let r = this.rooms.get(m); if (!r) this.rooms.set(m, (r = new Room())); if (r.asked < this.frame - 2) fresh = true; r.asked = this.frame; if (fresh) { r.far = FAR; r.walls.fill(0); r.mates.fill(-1); r.wants.fill(-1); }
     const yaw = floats(a[wall - 32]), c = Math.cos(yaw), s = Math.sin(yaw), p = m.position, x = p[0] + m.seatX, z = p[2] + m.seatZ, tip = reach ? reach[0] : 0.4, butt = reach ? Math.abs(reach[1]) : 0, world = ctx.level?.world ?? null, long = Math.min(tip, 1.9) + 0.6 + 0.12 * m.speed;
     if (fresh || ((this.frame + m.id) & (m.speed > 2 ? (m.distance < 9 ? 1 : 3) : m.distance < 9 ? 3 : 7)) === 0) {
       r.turn = (r.turn + 1) % TURNS.length; this.feel((butt > LONG ? POLE : TURNS)[r.turn], r, world, ctx.snapshot?.vehicles, x, p[1] + m.seatY, l.height, z, c, s, long, butt); this.look(r, m, x, z, c, s, tip);

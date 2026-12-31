@@ -234,7 +234,6 @@ export class Reaction {
       lower = Math.max(bend, this.brace);
     }
     const blend = 1 - Math.exp(-dt * (kick ? 32 : best ? 21 : 10));
-    tip += kick * 0.23;
     this.drop = mix(this.drop, drop, blend);
     this.tip = mix(this.tip, tip, blend);
     this.turn = mix(this.turn, turn, blend);

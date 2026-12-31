@@ -55,7 +55,8 @@ export class Trail {
       const dark = car.health < 0.4 || car.wrecked; p.x += jitter(0.7); p.z += jitter(0.7);
       puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.93).add(way.set(jitter(0.5), dark ? 2.3 : 1.2, jitter(0.5))).clone(), size: dark ? 0.3 : 0.45, grow: dark ? 3.6 : 1.5, life: dark ? 3.2 : 1.1, color: dark ? 0x2b2724 : 0xd9dadb, alpha: dark ? 0.3 : 0.34, lift: dark ? 2.4 : 0.9 });
     }
-    if (car.health < 0.15 && !car.wrecked && car.point('engine', p)) {
+    // Of a bike and a golf cart only the smoke: their engine is under whoever rides them, and he sat in the fire without a scratch.
+    if (car.health < 0.15 && !car.wrecked && car.kind !== 'dirtBike' && car.kind !== 'golfCart' && car.point('engine', p)) {
       // Combat's flames burn where they were lit. Fine for a car that stands; a moving one takes its own along.
       if (speed > 3 || !this.blaze(p, 0.75, 60000 + car.id)) for (due[3] += Math.min(dt, 0.1) * 34; due[3] >= 1; due[3]--) { car.point('engine', p); p.x += jitter(0.8); p.z += jitter(0.8); puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.95).add(way.set(0, 1.7, 0)).clone(), size: 0.5, grow: 0.4, life: 0.42, color: 0xffa040, alpha: 0.85, lift: 1.5, fire: true }); }
     }

@@ -95,7 +95,7 @@ const plate = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none' });
 // openings, one to the office, one from the computers into the lounge.
 const clubYaw = 0.78987514;
 const door = (id: string, x: number, z: number, yaw: number, width: number, height = 2.35): Piece => ({
-  id, at: [x, -31.94, z], yaw, keys: [], cues: [],
+  id, at: [x, -31.94, z], yaw, keys: [], cues: [], shut: true,
   blocks: [
     { at: [0, height / 2, 0], half: [width / 2, height / 2, 0.06], look: 'wood' },
     { at: [width * 0.32, 1, 0.07], half: [0.11, 0.025, 0.05], look: 'steel' },
@@ -123,7 +123,7 @@ const streetLeaf = (side: 1 | -1): Piece => {
 // Fence orientation at each existing opening. Steel bars let the pool read
 // as one courtyard while keeping the walk on the street side of the rail.
 const gate = (id: string, at: Vec3, yaw: number): Piece => ({
-  id, at, yaw, keys: [], cues: [],
+  id, at, yaw, keys: [], cues: [], shut: true,
   blocks: [
     ...[0.18, 1.98].map((y): Block => ({ at: [0, y, 0], half: [1.04, 0.04, 0.04], look: 'steel', surface: 'metal' })),
     ...Array.from({ length: 12 }, (_, i): Block => ({ at: [i * 0.18 - 0.99, 1, 0], half: [0.025, 1, 0.025], look: 'steel', surface: 'metal' })),
@@ -186,7 +186,7 @@ const club: Piece[] = [
 const flatLeaf = (id: string, u: number, v: number, floor: number, width = 1.16): Piece =>
   ({ ...door(id, 0, 0, YAW2, width, 2.16), at: two(u, v, floor) });
 const fireDoors = (id: string, u: number, v: number, floor: number, yaw = YAW2 + Math.PI / 2, width = 2.42): Piece => ({
-  id, at: two(u, v, floor), yaw, keys: [], cues: [],
+  id, at: two(u, v, floor), yaw, keys: [], cues: [], shut: true,
   blocks: [
     { at: [0, 2.44, 0], half: [width / 2, 0.29, 0.07], look: 'steel' },
     ...[-1, 1].flatMap((side): Piece['blocks'] => [
@@ -225,7 +225,7 @@ const home: Piece[] = [
   // already swung back against the long wall of the passage to the lot.
   fireDoors('groundEast', -1.4, 9.68, 0),
   fireDoors('groundCross', -10.74, 4.5, 0, YAW2, 2.34),
-  flatLeaf('groundOpen', -13.1, 8.63, 0),
+  { ...flatLeaf('groundOpen', -13.1, 8.63, 0), shut: undefined },
 ];
 
 export const course: CourseDef = {

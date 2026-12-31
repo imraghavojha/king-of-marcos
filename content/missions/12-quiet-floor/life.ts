@@ -613,16 +613,16 @@ export function life(c: C) {
 }
 /** What of it can be used. When, is decided above. */
 export const things = [
-  { id: 'exam', at: by(EXAM.page, 0, 0, 0.1), via: 'use' as const, radius: 1.7, actions: [{ signal: 'life/exam/taken' }] },
-  { id: 'strap', at: by(CARRY[0], 0, 0, 0.3), via: 'use' as const, radius: 1.9, work: 1.5, actions: [{ signal: 'life/chest/cut' }] },
-  { id: 'blanket', at: by(SLEEPER, 0, 0, 0.4), via: 'use' as const, radius: 1.8, actions: [] },
-  { id: 'volume', at: VOLUME, via: 'use' as const, radius: 1.8, actions: [{ signal: 'life/priest/volume' }] },
-  { id: 'gap', at: GAP, via: 'use' as const, radius: 1.7, actions: [{ signal: 'life/priest/back' }] },
-  { id: 'slot', at: by(SLOT, 0, 0.6), via: 'use' as const, radius: 1.6, repeat: true, actions: [] },
-  { id: 'shoes', at: by(SHOES, 0, 0, 0.3), via: 'use' as const, radius: 1.7, repeat: true, actions: [] },
-  { id: 'mic', at: MIC, via: 'use' as const, radius: 1.9, repeat: true, actions: [] },
+  { id: 'exam', says: 'Take the page', at: by(EXAM.page, 0, 0, 0.1), via: 'use' as const, radius: 1.7, actions: [{ signal: 'life/exam/taken' }] },
+  { id: 'strap', says: 'Cut the strap', at: by(CARRY[0], 0, 0, 0.3), via: 'use' as const, radius: 1.9, work: 1.5, actions: [{ signal: 'life/chest/cut' }] },
+  { id: 'blanket', says: 'Cover him', at: by(SLEEPER, 0, 0, 0.4), via: 'use' as const, radius: 1.8, actions: [] },
+  { id: 'volume', says: 'Take the book', at: VOLUME, via: 'use' as const, radius: 1.8, actions: [{ signal: 'life/priest/volume' }] },
+  { id: 'gap', says: 'Put the book back', at: GAP, via: 'use' as const, radius: 1.7, actions: [{ signal: 'life/priest/back' }] },
+  { id: 'slot', says: 'Push a book through', at: by(SLOT, 0, 0.6), via: 'use' as const, radius: 1.6, repeat: true, actions: [] },
+  { id: 'shoes', says: 'Your shoes', at: by(SHOES, 0, 0, 0.3), via: 'use' as const, radius: 1.7, repeat: true, actions: [] },
+  { id: 'mic', says: 'Make an announcement', at: MIC, via: 'use' as const, radius: 1.9, repeat: true, actions: [] },
   { id: 'micShot', at: MIC, via: 'shot' as const, radius: 0.3, actions: [] },
-  { id: 'board', at: by(CHESS.board, 0, 0, 0.1), via: 'use' as const, radius: 1.7, actions: [{ signal: 'life/chess/moved' }] },
-  { id: 'lookout', at: by(TALLY, 0, 0, 1.1), via: 'use' as const, radius: 1.9, actions: [{ signal: 'life/tally/takes' }] },
-  { id: 'plug', at: PHONES.plug, via: 'use' as const, radius: 1.8, actions: [] },
+  { id: 'board', says: 'Move a piece', at: by(CHESS.board, 0, 0, 0.1), via: 'use' as const, radius: 1.7, actions: [{ signal: 'life/chess/moved' }] },
+  { id: 'lookout', says: 'Take his bottle', at: by(TALLY, 0, 0, 1.1), via: 'use' as const, radius: 1.9, actions: [{ signal: 'life/tally/takes' }] },
+  { id: 'plug', says: 'Pull the plug', at: PHONES.plug, via: 'use' as const, radius: 1.8, actions: [] },
 ];

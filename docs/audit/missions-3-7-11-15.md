@@ -16,7 +16,7 @@ The player in every film and count is the lab's bot. Nobody has played these mis
 | 7 `horse` | Film from the start of `horse`, 0:02 to 0:04, player in the water beside the boat | The lens is under her deck, between green walls | The hull stops the lens, as above |
 | 7 `horse` | Same film, 0:09 to 0:11, player stands on her deck, the lens above and behind | The canvas roof fades out and back in twice within two seconds. In between the player's head and shoulders stick out of a blue sheet | Once it has faded it stays so until the lens is under it again |
 | 7 `water` | Film of `water`, 1:22 to 1:24 | The lens is behind the skin of the wave. Whole picture brown | The lens stays before the wave |
-| 3 `lane` | Film from the start of `lane`, 0:12 to 0:17 | When a scene pulled the view, the lens went through the kitchen's drinks machine, the menu strips and the curtain. The mission now pulls less. The cause is still there | Furniture stops the lens as walls do |
+| 3 `lane` | Film from the start of `lane`, 0:12 to 0:17 | When a scene pulled the view, the lens went through the kitchen's drinks machine, the menu strips and the curtain. The mission now pulls less. The cause is still there. (The clip, `20261231-031102`, was deleted by mistake on 31 December to free the disk. Its stills and `FILM.md` are left and do not show this moment: whoever wants to see it has to film it again) | Furniture stops the lens as walls do |
 | 3 `hide` | Film from `ride`, 2:00 and 2:16 | The lens is in a bush, then in the head of a horse | As above |
 
 ### Interaction and prompts
@@ -97,9 +97,14 @@ What was found on the merged state, by tests and traces of one tick each. **Deve
 | 7 `bed`, `water`, `drum` | Whoever of the column stood in the war wagon went on straight through it, and the files led up a bank as steep as a wall | He steps out by the shortest way, 0.12 m a tick; ground that rises more than 0.42 m within 0.6 m counts as a wall, `tread()` and `solid()` in `lanes.ts` | `water-bed` 3 of 3, `water-contact`, "nobody stands in it" | Developer tested |
 | 11 `chase` | With somebody on the bed the thief hung on a car and was put past it, 10 m in one tick | He steers round it on the side that is free, and is only put past it after 8 s, `crew.ts` | `last-mile`, `wagons-11`, `jam-11`, 76 of 76 | Developer tested. Never seen in play |
 | 7 `lake`, `horse`, `drift` | Boughs went through the roof of the boat, and a juniper stood right where she lands. The lake lies among grown trees, and nobody had measured their branches | Eight trees are left out of this mission, drawn and solid, `CLEARED` in `lakeside.ts`. The tall elm at `[456.1, 188.9]` stays, two men hold on to it: its boughs still reach over the place where the bus drifts by | `water-boughs`: every branch as the shader puts it, along the round of the lake and beside the bus | Developer tested, **not filmed**. Whoever leaves the straight way between two places can still steer under a crown |
+| 7 `lake` | Getting out of the glass boat, a resident was a third of a metre further in one tick: people from two places came down on one spot, and room between them was made all at once | Everybody has a landing place of their own beside the others, and holds on to the boat until there is room, a second and a half at most | `water-aboard`, all four ways in and out, limit of 0.2 m as before | Developer tested. Not seen in a film |
+| 7 `bed` | The company with the cloth never reached somebody down in the bed. The cloth hung on the wall of the small house at (478, 153), and the only way down that the map knows is 292 m long | It walks by the map to the edge above him; three at a time step down over the edge, 1.2 m, and stay down there; whoever falls behind comes the way the cloth went | `water-cloth`, both cases. In a trace (seed 5) two are at 4 and 13 m from him 48 s after the start of the act | Developer tested. Not seen in a film |
+| 15 `field`, gym | The captain turned round in the gym and rode out by the door he had come in: a corner counted as taken a metre early, and then the map for people on foot led him to a door too low for his horse | He rides to the corner itself, and on horseback the straight way comes first wherever the horse fits (`src/sim/bosses`) | `boss-yards`, unchanged | Developer tested. Not seen in a film |
 | 7 `lake` | Whoever was taken into the glass boat, or let out, climbed over her side through the glass, the posts and the benches | In and out by the open stern: beside her to the rail, up, across, down, past the engine to one of four places; out the same way back, or behind the stern if the shore is there, `climbs()` in `lake.ts` | `water-aboard`, four cases (boat from beside, ahead, astern, askew): nobody in anything she is made of, no step over 0.2 m in one tick | Developer tested, **not filmed** |
 | 7 `drift` | The mark for tying up the bus was in its middle, 5 m off, and the wheel of the boat right under his feet: who looked at the bus and pressed got the wheel | It is on the side of the bus he lies at, `hands()` in `lake.ts` | `water-lake`, `water-drift` | Developer tested |
 | 3 `ride` | The riders ahead of the light kept 7 m/s whatever the car did | Their pace follows the car, `comes()` in `ride.ts` | `dine-in`, "two ride beside the light", limits unchanged | Developer tested |
+| 7 `lake` | The straight way from the mooring to the table, where the arrow leads first, went 1.5 m past the middle of the waiting mare: the hull went through her | She waits at (466, 127), 7.3 m from the nearest straight way between any two places. `spots` in `lakeside.ts` | `water-lake`, "the mare waits beside the ways of the boat" (new), three cases with her, `water-boughs`. **Not seen in a picture yet** | Developer tested |
+| 15 `duel`, the captain in the gym | Since `b93e9cb0e` horses push each other aside. His companion rode at his shoulder or before him, also through doorways, and he was held against the wall beside the corner at (-1110.2, 42.7), gave up and rode out where he had come in | In a house they ride one behind the other, `behind()` in `src/sim/bosses/works.ts`. Indoors nobody stands between him and a gun any more | `boss-yards`, three riding cases; `boss-rider`. Traced: out at 88.5 s, companion 3.3 to 4.1 m behind. **Not seen in a picture** | Developer tested |
 
 ### Repaired at the source, for the owner to look at
 
@@ -142,6 +147,8 @@ Six severe cases in sight, fifteen in all. No severe jump in sight. The sergeant
 | Driving | **Open, with the lead.** A vehicle at rest leaves its step with up to 1,828 m/s. The bus of mission 7 lies up to 0.55 m deep in the hulls of the ground, the contacts point almost straight up, and `stand()` lets it move only sideways: the solver pushes with the tiny sideways part. `bound()` does not limit it, as everybody was slow before. Not from the last merge: 38 such steps in 108 ticks before it, 19 after | `docs/audit/cases/vehicle-at-rest-speed.ts`; `water-drift`, "20 s", stays red until then, and its expectation stays as it is |
 | Bodies | The floor of her deck counts as flat over the glass well too: a player on the glass boat can stand 0.8 m over the glass | Mission 7, `lake`, middle of the boat |
 | Bodies | `blanco-15`, "way 1, the front stair": still red, the closed stair further up in this list | `src/sim/entrance.ts` |
+| Driving | **Open.** The glass boat goes through a horse, and through anything else that is not a boat: the pair is left out in `src/physics/driver.ts`, `(car.kind === 'glassBoat') !== (own.kind === 'glassBoat')` | Film `lake7`, orders 9 and 10: the boat from (468, 158) to (448, 123), the mare then at (457.8, 138.8) |
+| Boarding | **Open.** Whoever climbs onto the glass boat at the stern vanishes there and is at the wheel 5.5 m further on in the same instant. `boarding()` in `src/sim/vehicles.ts` asks only `isAboard` for the boat, where every other vehicle asks for the distance to the door | Film `lake7`, order 8, tick 581 to 586: (472.71, 161.79) to (468.41, 158.38) |
 
 ### Tests changed, and why
 
@@ -166,6 +173,12 @@ Every one of these needs somebody else to say whether the replacement is right.
 | `tests/missions/lobby-15.test.ts`, the tack patrol | Was asked three ticks after the shot and held for one draw of the lot only: both had noticed the player before. Now: both sides answer the shot within eight seconds, for three seeds |
 | `tests/missions/stairs-15.test.ts`, the cupboard, east | The clock starts when the map of the ground reaches the house, and the test waits 50 s for the two instead of 45. They need 45.4 s, before 44.1: the furniture on their way is solid now. West stays at 45 |
 | `water-drift`, "run the boat into them" | The throttle is held. She used to coast 9 m into them, and now a man wades across her bow and takes 1.3 m/s off her, so she came at 3.3 m/s, and a blow counts from 4. **Not the fault of the engine as I had told the lead** |
+| `water-lake`, "use beside the stranded mare" and "whoever has got out of the boat can help" | The boat and the swimmer are placed from where she waits, at the same distances as before, instead of at fixed numbers | She has moved |
+| `water`, "whoever lets them hammer", again | Beside the cause, a number: at most one | After [the independent reading](tests-changed.md). It is one engineer, who runs after the bus over the edge of the crown |
+| `water`, "the front stays behind", again | The last 3 m before the wagon are asked too, over 4 m instead of 6. Everywhere else 6 m, now also past the wagon | He pushes along the wagon for a second and a half there. 4.7 m measured |
+| `water-drift`, "throws his hook", again | The crossbowmen shoot. What their bolts take is counted apart, and rope and water may cost nothing | One bolt, 34 |
+| `wagons-11`, the wall, again | 1.5 m at the end, as at first, and never deeper than 2 m on the way | 1.53 m at the deepest, 1.1 at the end |
+| `water-drift`, ramming | **Still held throttle, for Physics.** Coasting at 9 m/s the boat has 6.9 a tenth of a second later with one wading man under her bow, 8.4 without him, and without him the old demand is green | Merged state `f833d097c` |
 
 ### Places inside something solid (`occupied.md`), each judged
 
@@ -175,7 +188,7 @@ Every one of these needs somebody else to say whether the replacement is right.
 | 11 `garage`, "late" and "stand" of all steps | Right as they are, by the code: they are four places on the truck's bed (`on: 'bed'`) and move with it. The list measured them against the parked truck. Not looked at in a film. The centre of the area is only the middle of a circle of 45 m |
 | 7 the marker for the horse | **Moved** to the man on the ridge of the roof. It hung in the shed under him. Not looked at in play |
 | 11 `load`, start of the fourth player | **Moved** one metre, out of something thin |
-| 15 `ridge`, centre of the area | **Moved** 1.6 m, out of a parked car. Same size |
+| 15 `ridge`, centre of the area | **Moved** 1.6 m, out of a parked car. Same size. The first new place put the straight way from the bend against a post, and `ground-15` went red: I had not run it. Now (-1472, -186.5), 1.6 m from the old one: 1.4 m of room there, and 0.75 m on each side along the way |
 | 15 the student at the wall in Blanco | **Moved** 0.6 m, out of the partition. The way to the other one led through walls at three places and now goes round them. The knocking still sounds from the old place, 0.6 m off |
 
 `tests/missions/clear-places.test.ts` holds the places of 11 and 15, and the whole way from one student to the other.
@@ -190,6 +203,7 @@ With `tools/play`, keys only, one player. A film certifies nothing.
 | 11 `ride`, 0:14 | **Fault, open:** "Horses. Both sides." is said while only her own mare without a rider is in sight. The riders start behind and out of sight, and come into the picture about 7 s later. `pack()` in `riders.ts` says it when they start. The list of words in `tests/needs/words/lines/11.patch` takes the sentence out | |
 | 11 `chase`, start | **Fault, open:** beside the truck the screen offers "Get in" while the crew is about to steal it. Pressing leads to nothing | |
 | 11 `chase` | **Not seen yet.** In 13 pieces of film I drove after the thief and never had them in the picture: it shows my own car, not how they drive | How the thief drives. Only numbers speak for that: twelve starts without a collision |
+| 7 `lake`, the boat, the state of `2b2728dfd` | Getting to the wheel and out again. Off the stern into the water, where the hull stops him. With the use key he wades round the stern by himself and climbs over the side. Then the jump to the wheel, and the mare in the hull, both in the tables above. While driving, roof and well fill most of the picture | **The rope, picking people up and letting them out: not seen.** My helper for steering missed the table, and the boat then crept along z = 34 to 36 at 1 m/s from x = 448 to 478: not looked into |
 ### Results on this branch
 
 | Mission | Files | Passed | Failed |
@@ -210,6 +224,7 @@ Whoever reviews this has to decide whether the replacement is right.
 | Test | Asked before | Asks now |
 |---|---|---|
 | `contact-15`, "the line clears the timber" | A horse comes nearer than 1 m to the player, which is inside him, and 1 mm of tolerance on her step | Nearer than 1.3 m, a hit is counted, and 5 mm of tolerance. Measured: 1.07 m, 20 health lost, 1.6 mm |
+| `supper-entry-03` | After the guard has spoken the lamps lead round the house to the kitchen, and the front step goes dim | The front door stands open since `b28e87718` and the arrow leads in at it. The step is the brightest thing on its side before and after, seen from 7 m to either side, and with keys the step and then the arrow lead into the house from three places. The commit did not name the change, and the old test was left red |
 | `water` | The player is `swept` along a rail. No gap in the wave along its whole way | The player is `borne` by the current. No gap up to the war wagon, where the wave parts |
 
 ## The ten fundamentals

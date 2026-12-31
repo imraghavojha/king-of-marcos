@@ -190,6 +190,18 @@ test('his friends ride: he is back in the saddle of a horse of his own beside th
   assert.ok(e.time.now - t < 5000 && ids(e).length === 3, `${ids(e).length} in the game after ${e.time.now - t} ms`);
   assert.equal(of(e, f).vehicle, null); assert.ok(of(e, f).health > 0);
 }));
+// In mission 3 a friend sat at supper, and whoever came back looked out of a camera in the grass, without a body, for as long as he sat there.
+test('his friend squeezes through somewhere, or sits in a booth, and stays there: he stands beside him within four seconds all the same', () => room(2, async (e) => {
+  const [o, f] = e.friends, back = unplug(f);
+  o.hand = () => (of(e, o).stunt ? {} : { moveY: 1 });
+  await e.run(5);
+  assert.equal(of(e, o).stunt?.kind, 'squeeze'); assert.equal(ids(e).length, 1);
+  back(); const t = e.time.now; await e.run(10, () => ids(e).length === 2);
+  assert.ok(e.time.now - t < 4500, `${ids(e).length} in the game after ${e.time.now - t} ms`);
+  const [me, him] = [of(e, f), of(e, o)];
+  assert.equal(him.stunt?.kind, 'squeeze', 'he has not moved for it');
+  assert.ok(!me.stunt && me.stance === 'stand' && flat(me.position, him.position) < 3 && flat(me.position, him.position) > 0.6, `${me.position} ${him.position}`);
+}, { course: { lines: [{ id: 'gap', kind: 'squeeze', points: [[0, 0, -2], [0, 0, -5]] }] } as CourseDef }));
 test('nobody is here: the room waits, nothing moves, and whoever is back first goes on where he was', () => room(2, async (e) => {
   const [a, b] = e.friends; e.stall(a, 9000); e.stall(b, 12000);
   const at = new Map([a, b].map((f) => [id(f), [...of(e, f).position] as Vec3]));

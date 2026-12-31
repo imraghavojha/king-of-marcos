@@ -19,15 +19,17 @@ function field({ second = { from: 2 } as Second | null, players = 2, seed = 1, m
   return g;
 }
 /** What the first of them does about a warning. */
-type Does = 'stands' | 'runs' | 'turns' | 'aside' | 'shoots';
-function play(does: Does, seed: number, seconds = 40) {
+type Does = 'stands' | 'runs' | 'turns' | 'aside' | 'shoots' | 'starts' | 'hurries';
+/** `blind`: the man with the bow aims once, when he calls, and does not follow him any more. */
+function play(does: Does, seed: number, seconds = 40, blind = false) {
   const g = field({ seed }), a = g.s.army, v = a.view, p = g.s.players[0], shots: { t: number; ticks: number; off: number; id: number }[] = [], thrown = new Set<string>();
   let hurt = 0, step = [0, 0], until = -99;
+  const across = does === 'starts' || does === 'hurries';
   for (let t = 0; t < seconds * 30; t++) {
     p.health = 100;
     // What is counted here is the shot from the side, not what ease.ts makes of it. Over 60 seeds it hits as often with it as without: 11 of 187 who step aside, and 9 of 202.
     g.s.ease = {};
-    if (does !== 'runs' && Math.hypot(p.position[0], p.position[2]) > 6) p.position = [0, 0, 0];
+    if (does !== 'runs' && !across && Math.hypot(p.position[0], p.position[2]) > 6) p.position = [0, 0, 0];
     const f = g.s.kit[0].frame;
     f.yaw = 0;
     // A quarter of a second after the call he begins to step aside, for half a second. Whoever only runs on has not listened.
@@ -39,6 +41,12 @@ function play(does: Does, seed: number, seconds = 40) {
       if (p.position[0] >= 6) f.moveX = -1;
       else if (p.position[0] <= -6 || !f.moveX) f.moveX = 1;
     }
+    // Before the call he stands, or strolls across the way of the shot; with the call he runs that way, not because of it. Afterwards he goes home on his own feet.
+    if (across) {
+      const [x, , z] = p.position, d = Math.hypot(x, z);
+      [f.moveX, f.moveY] = t < until ? step : d > 0.5 ? [-x / d, z / d] : [0, 0];
+      if (does === 'hurries' && t >= until && d <= 5) [f.moveX, f.moveY] = [0, (t / 150 & 1 ? 1 : -1) * 0.35];
+    }
     const front = frontOf(g, 0), aimed = [...Array(v.count).keys()].filter((i) => a.second[i] && a.wind[i] === 1).map((i) => v.id[i]), { events } = g.tick(), after = frontOf(g, 0);
     for (const e of events) if (e.type === 'projectile') thrown[aimed.includes(g.s.missiles.find((m) => m.id === e.id)?.owner ?? -1) ? 'add' : 'delete'](e.origin.join());
     for (const e of events) {
@@ -48,7 +56,9 @@ function play(does: Does, seed: number, seconds = 40) {
         // Across the way the shot will come, not towards it.
         const x = e.position[0] - p.position[0], z = e.position[2] - p.position[2], d = Math.hypot(x, z) * (shots.length & 1 ? 1 : -1);
         step = [-z / d, -x / d];
-        until = t + (does === 'runs' ? e.ticks + 60 : 8);
+        until = t + (across ? e.ticks + 20 : does === 'runs' ? e.ticks + 60 : 8);
+        if (does === 'hurries') step = [0, Math.sign(f.moveY) || 1];
+        if (blind) a.second[e.soldier - 1] = 2;
         if (does === 'shoots') wound(g, e.soldier - 1, 500, [0, 0, 0], 'shot' as never);
       }
       if (e.type === 'playerHurt' && e.player === 0 && thrown.has(e.from.join())) hurt++;
@@ -83,6 +93,16 @@ test('whoever does not heed the call is hit more often than not, and whoever ste
   assert.ok(runs > r * 0.4, `runs on: ${runs} of ${r}`);
   assert.ok(m > 5 && aside <= m * 0.06, `aside: ${aside} of ${m}`);
   assert.equal(first, 0);
+});
+// Turns red when he does not follow: `follow(g, i, locked)` taken out of src/sim/army.ts. Whoever runs evenly from before the call to the hit ('runs') is hit without it too, 11 times of 16 against 12.
+test('the bow follows whoever starts to run or runs faster: aimed once, at the call, it misses him', (t) => {
+  for (const does of ['starts', 'hurries'] as const) {
+    const [[n, hit], [m, once]] = [false, true].map((blind) => [1, 2, 3, 4, 5, 6].map((seed) => play(does, seed, 40, blind)).reduce((r, { shots, hurt }) => [r[0] + shots.length, r[1] + hurt], [0, 0]));
+    t.diagnostic(`${does}: ${hit} of ${n}, aimed once ${once} of ${m}`);
+    assert.ok(n >= 12 && m >= 12, `${does}: ${n} and ${m} shots`);
+    assert.ok(hit > n * 0.6, `${does}: he follows, and hits ${hit} of ${n}`);
+    assert.ok(once < m * 0.3, `${does}: he does not follow, and hits ${once} of ${m}`);
+  }
 });
 test('without a word from the act nothing of it happens, and with one or two only if the act says so', () => {
   const count = (second: Second | null, players: number) => {
@@ -142,7 +162,7 @@ test('the same fight twice, also through a checkpoint', () => {
     const g = field({ players: 4, men: crowd, places: [[0, 0, 0], [25, 0, 0], [28, 0, 0], [25, 0, 3]] });
     for (let t = 0; t < 600; t++) {
       for (const p of g.s.players) p.health = 100;
-      if (t === 300) { const s = g.save(); if (save) g.restore(s); }
+      if (save && t === 300) g.restore(g.save());
       g.tick();
     }
     return [...g.s.army.view.x.slice(0, 14), ...g.s.army.view.z.slice(0, 14), g.s.counters['second/thrown'] ?? 0];

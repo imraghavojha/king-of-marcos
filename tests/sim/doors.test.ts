@@ -40,10 +40,11 @@ test('a wall along one side: all four on the other one, and nobody behind the wa
   assert.ok(nearest(g) >= 0.6, nearest(g).toFixed(2));
 });
 
+// Up to 20 km/h. Whoever gets out of a faster one falls, rolls and is hurt: driving/hurts.test.ts.
 test('using the door at speed carries him along the road and he brakes on his feet', () => {
   const was = cars.on;
   try {
-    for (const tyres of [false, true]) for (const speed of [-6, 0, 4, 15]) {
+    for (const tyres of [false, true]) for (const speed of [-5.5, 0, 4, 5.5]) {
       cars.on = tyres;
       const { g, v } = car('sedan', 0);
       let p = g.s.players[0];

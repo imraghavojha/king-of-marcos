@@ -11,8 +11,8 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 export const choreProps: Prop[] = [
-  { id: 'stir', via: 'use', at: off(stew.pot, 0, 0, 0.9), radius: 2, hold: { open: [], shut: [], lasts: 1, wedge: 999 }, actions: [] },
-  ...(['catch', 'catch2'] as const).map((id, w): Prop => ({ id, via: 'use', at: leaks[w * 2], radius: 1.4, hold: { open: [], shut: [], lasts: 0.5, wedge: 999 }, actions: [] })),
+  { id: 'stir', says: 'Stir the pot', via: 'use', at: off(stew.pot, 0, 0, 0.9), radius: 2, hold: { open: [], shut: [], lasts: 1, wedge: 999 }, actions: [] },
+  ...(['catch', 'catch2'] as const).map((id, w): Prop => ({ id, says: 'Catch the drips', via: 'use', at: leaks[w * 2], radius: 1.4, hold: { open: [], shut: [], lasts: 0.5, wedge: 999 }, actions: [] })),
 ];
 export const idle: Action[] = choreProps.map(({ id }) => ({ setProp: id, active: false }));
 /** Seconds until it boils over with nobody at it, until it is calm again, and until a leak is caught. */
