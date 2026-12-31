@@ -12,6 +12,7 @@ import { Button, type PlayerState, type SoldierView, type Vec3, type VehicleId, 
 import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
 import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
 import { Steady } from './steady.ts';
+import { Arm, SIDE } from './arm.ts';
 import { DriveEye, FOLLOW_TURN } from '../vehicles/view.ts';
 import type { World } from '../../sim/world.ts';
 import { atTrim, trimRay } from './trims.ts';
@@ -56,6 +57,8 @@ const SEAT: Record<VehicleId, [back: number, height: number]> = {
 };
 /** The glass boat has an awning over a hull as wide as a room. Under it roof and boards were most of the picture, over it he was hidden. So the lens hangs outside her rail, on his side: metres from her middle to there, so far that the line to his head passes between two posts of the roof, her bow from her origin, and metres a second it changes sides at most, through the open boat, when he looks across. */
 const RAIL = 2.9, BOW = 4.85, CROSSES = 5;
+/** On foot: `arm` is the lens of arm.ts, `ours` the one before it. A trial, see docs/audit/reuse-camera.md: `?lens=arm`, or KOM_LENS for the tools. */
+export const LENS = { way: ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.KOM_LENS ?? (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lens')) ?? 'ours') as 'arm' | 'ours' };
 /** Asked for less motion: nothing but the mouse moves the view. */
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
 /** Half width, height and half length of the engines, in the order of their kind. */
@@ -647,6 +650,7 @@ export class ChaseCamera {
     if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.steep = 0; this.going = null; }
     // The picture looks past the hand and he begins to aim: the hand takes over what the picture shows, so that the crosshair stays on what it was on.
     if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.manned ? Math.min(BOWED, this.bows - this.nod) : this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
+    if (!again && LENS.way === 'arm' && this.walks(player, down)) { this.walk(dt, player, shown, world, camera, punch, jolt, t); return; } this.onArm = false;
     this.moves(dt, player);
     const yaw = this.round + this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
     let pitch = -this.raise + this.pitch - this.lifted + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
@@ -1135,6 +1139,26 @@ export class ChaseCamera {
     this.high = fov;
     if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
+  }
+
+  private readonly arm = new Arm(); private onArm = false;
+  /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
+  /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. */
+  private walks(p: PlayerState, down: boolean) { return p.vehicle === null && !(this.waits > 0) && !down && !p.stunt && !p.swimming && !p.under && !p.floored && !this.down?.falls && !this.apart && !this.star && !this.steady.holding; }
+  private walk(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, punch: number, jolt: number, t: number) {
+    const z = this.zoom, [shove, climb, cant] = this.blow, fresh = !this.onArm || !this.known_ || Math.hypot(shown[0] - this.stood[0], shown[1] - this.stood[1], shown[2] - this.stood[2]) > 2.5; this.onArm = true;
+    this.round = this.raise = this.glance = this.bows = this.tip = this.lifted = this.lift = this.over = this.crush = this.nod = 0; this.cramped = false; this.going = null; this.cut = '';
+    const yaw = this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5, pitch = this.pitch + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
+    const open = this.open * this.open * (3 - 2 * this.open), far = mix(ROOM, 3.08, open), head: Vec3 = [shown[0], this.floor! + this.height - this.sunk - 0.06, shown[2]];
+    const back = far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z), free = (o: Vec3, d: Vec3, l: number) => this.hard(world, o, d, l, true);
+    this.arm.stand({ dt, free, head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.12 * z, shoulder: this.shoulder, aims: z, fresh });
+    for (let i = 0; i < 3; i++) { this.position[i] = this.arm.eye[i]; this.stood[i] = shown[i]; }
+    if (shove * punch > 0.001) { const d = direction(yaw, pitch), l = Math.min(shove * punch, Math.max(0, free(this.position, [-d[0], -d[1], -d[2]], shove * punch + 0.06) - 0.06)); for (let i = 0; i < 3; i++) this.position[i] -= d[i] * l; }
+    if (world && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
+    const aspect = camera.aspect || 16 / 9, fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z), this.arm.field(aspect));
+    // What the other ways of the lens go on from.
+    this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.remember(this.position);
+    camera.position.fromArray(this.position); camera.rotation.set(pitch, yaw, cant * punch, 'YXZ'); if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== NEAR) { camera.fov = fov; camera.near = NEAR; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
   }
 
   /** Metres the lens is moved across the boat to hang outside her rail, and at which side: -1 is his. */
