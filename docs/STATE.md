@@ -39,7 +39,7 @@ Done and merged: [cutscenes and progression](audit/cutscenes-progression.md), [d
 4. Shoes that slide at a sprint and when he reverses (1 m/s); boots that slide into the standing pose (13).
 5. On a line of 150 ms a car that pushes somebody corrects him by up to 0.54 m.
 6. Replays that end differently in browser and Node (7, 8, 16): repaired in `01c174b0d`, not proved with new recordings.
-7. A held key goes on to the neighbour when its object vanishes.
+7. The wreck of a dirt bike stands upright.
 
 ## Never tested
 Whole games by anybody who does not know the way. Real-time feel. Two or more real clients. Everything marked `·` in the matrix.
