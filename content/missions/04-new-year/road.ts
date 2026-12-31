@@ -361,6 +361,8 @@ function keepLanding(c: C, id: string) {
     if (points.length) way.splice(i, 0, ...points);
   }
 }
+/** The row keeps 1.3 m behind its leader. Closer than this to somebody's place he has come back to them, and they stand so far aside, in metres from the middle. */
+const OPENS = 1.15, ASIDE = 0.95;
 function people(c: C) {
   const n = c.counters, g = host(c);
   comeOut(c);
@@ -386,7 +388,7 @@ function people(c: C) {
   const alone = us.length > 0 && f !== undefined && (n['rd/waited'] ?? 0) >= PATIENCE && (flat(f, p.position) > (n['rd/alone'] === undefined ? FAR : NEAR) || (n['rd/alone'] !== undefined && above(f)));
   if (alone !== (n['rd/alone'] !== undefined)) { n['rd/n'] = Math.min(n['rd/n'], Math.ceil(n['rd/at'])); if (alone) mark(c, 'rd/alone'); else delete n['rd/alone']; }
   if (alone) {
-    const end = crumb(c, n['rd/n']), z = local(end)[2], to = z > -80 ? FOOT : z > -94 && end[1] < -33 ? KERB : TOWN;
+    const end = crumb(c, n['rd/n']), to = bank(end);
     if (n['rd/n'] - n['rd/at'] < 6 && flat(end, at(TOWN)) > 1.5) for (const q of (to === FOOT ? route(c, end, on(c, to)) : line(end, on(c, to, -26))).slice(0, 40)) drop(c, q);
     // Up there they are heard before they are seen.
     if (above(f!) && mark(c, 'rd/say/late')) { cue(c, 'road/late'); c.act(LINES.late); }
@@ -417,7 +419,11 @@ function people(c: C) {
     const h = c.person(id)!;
     if (climbsOut(c, id)) return;
     const back = Math.floor(k / 2) * 1.15 + 0.2, base = along(c, n['rd/at'] - back / STEP), next = along(c, n['rd/at'] - back / STEP + 1.5);
-    const d = Math.max(0.01, flat(base, next)), side = (k % 2 ? 0.45 : -0.45) * (walkers.length > 1 ? 1 : 0), car = towardsCar(c, id), to: Vec3 = car ?? (d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * side, base[1], base[2] - ((next[0] - base[0]) / d) * side]);
+    const d = Math.max(0.01, flat(base, next)), hand = k % 2 ? 1 : -1, car = towardsCar(c, id);
+    const beside = (off: number): Vec3 => (d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * off, base[1], base[2] - ((next[0] - base[0]) / d) * off]);
+    // Whoever turns round and walks into the row walks between them. They stood shoulder to shoulder, and nobody ever got past his own people.
+    const opens = us.length > 1 && living(c).some((q) => q.vehicle === null && flat(q.position, base) < OPENS) && !g.world.blocked(...beside(hand * ASIDE), 0.3, 1.5);
+    const to: Vec3 = car ?? beside(hand * (opens ? ASIDE : walkers.length > 1 ? 0.45 : 0));
     const far = flat(h.position, to), errand = g.s.errands[id];
     if (why === 'down' || why === 'fear') { h.mode = 'hide'; h.hideAt = [...h.position]; delete g.s.errands[id]; return; }
     if (h.mode !== 'wait') h.mode = 'wait';
@@ -836,6 +842,14 @@ export function road(c: C) {
   if (since(c, 'rd/say/begin') > 1.9 && mark(c, 'rd/say/answer')) c.act(LINES.answer);
   if (since(c, 'rd/end') > 4 && c.counters['rd/brought'] && mark(c, 'rd/say/town')) c.act(LINES.town);
 }
+/** First to the foot of the ramp, from there up to the kerb, and to the town only from the road itself. Halfway up the marker used to jump
+ * to the town, and whoever followed it went over the side of the ramp and began again. The same for them when they come by themselves:
+ * they cut the corner at its foot, and the outer row walked beside the ramp and had to go back round it. */
+function bank(from: Vec3): P {
+  const [x, , z] = local(from);
+  if (z < -94 && x > 120 && from[1] > -34.6) return TOWN;
+  return z < FOOT[1] + 1.5 && Math.abs(x - FOOT[0]) < 1.8 ? KERB : FOOT;
+}
 /** Back to them, if they have stopped somewhere. Otherwise over to the bank, and up. */
 export function roadGoal(c: C): Vec3 {
   if (passing(c) || (hunting(c) && c.counters['rd/h/passed'] === undefined)) return on(c, FOOT);
@@ -847,14 +861,8 @@ export function roadGoal(c: C): Vec3 {
   const near = p ?? living(c)[0];
   // From the door the straight line goes through a parked car. On foot nobody notices, with the cart one hangs on it.
   if (near && near.vehicle !== null) { const [x, , z] = local(near.position); if (x < 103 && z > 9 && z < 45) return on(c, [98.5, 6]); }
-  // First to the foot of the ramp, from there up to the kerb, and to the town only from the road itself. Halfway up the marker
-  // used to jump to the town, and whoever followed it went over the side of the ramp and began again.
-  if (near) {
-    const [x, , z] = local(near.position);
-    if (z < -94 && x > 120 && near.position[1] > -34.6) return on(c, TOWN, -26);
-    if (z < FOOT[1] + 1.5 && Math.abs(x - FOOT[0]) < 1.8) return on(c, KERB, -28);
-  }
-  return on(c, FOOT);
+  const next = near ? bank(near.position) : FOOT;
+  return on(c, next, next === TOWN ? -26 : next === KERB ? -28 : undefined);
 }
 /** Nine seconds in which nothing happens. */
 export const roadOver = (c: C) => since(c, 'rd/end') > 9;
