@@ -24,3 +24,56 @@ Written before anything was measured. **[O]** the owner said so, **[A]** from [A
 | N14 | Licence MIT, Apache, BSD, ISC, zlib, CC0; the file itself read | yes or no |
 
 Seats, moves and weapons it is asked on: driver of pickup, sedan, suburban, golf cart, dirt bike, bus, boat and horse; walk, run, sprint, stop, turn round, step aside, crouch, vault; carbine, pistol and shotgun, at rest and aimed.
+
+## 2. Results
+
+On a full Mac (load 16 to 23), so times are rough; distances and angles do not depend on that. "Ours" is the integrated branch at `9d430aeb2`, not the newer branch of the owner of movement, unless it says so. Everything below ran in Node on the real rig and the real clips.
+
+**A correction first.** On foot it is `mover/` that draws the player (motion matching, its own `poses.bin`), not `motion/walk.ts`. `motion/` and `Animator.legacy()` draw him seated, in stunts and on decks, and are the fallback.
+
+### Hands on wheel, bars and reins: the weak place is the shoulder, not the solver
+`tools/reuse/animation/seats.ts`, 6 s in each driver's seat, steering and looking about.
+
+| | palm off the rim, most, cm | elbow, degrees | furthest a joint moves in a picture, cm | ms |
+|---|---|---|---|---|
+| ours | pickup 14.5 · sedan 11.1 · bus 10.8 · dirt bike 7.1 · suburban 4.9 · golf cart 3.0 · boat 0 · horse 0 | down to 7, nearly straight | | |
+| the back comes along, then our two bones (`lean`) | 0.0 everywhere | 33 to 103 | 0.9 | 0.01 to 0.06 |
+| CCDIKSolver for back and arms | 3.6 to 8.3 | down to 0 | 7.7 | |
+| CCDIKSolver for the back, our two bones for the arms | 0.0 | 42 to 101 | 0.8 | 0.05 to 0.13 |
+| closed-chain-ik, back and both arms at once | 0.1 | 36 to 51 | 0.6 | 0.15 |
+
+From shoulder to rim it is up to 23 cm further than a straight arm. No solver for an arm can close that. The trunk has to come, by up to 28 degrees, or the seats have to move. Five of eight vehicles miss N1 today.
+THREE.IK 0.1.0 does not load with three 0.188 (it imports `ConeBufferGeometry`) and has no hinge: could not be tried.
+
+### Changes of move on foot
+`changes.ts`, nine courses. AnimationMixer with cross fades of 0.1, 0.2 and 0.3 s in place of our inertialisation (`?fade=0.2`).
+- Trunk and head, worst jolt a picture: jog and back at once ours 3.2 cm, mixer 5.8 to 6.3. Left and right 2.9 against 6.0 to 6.4. Down, sneak, up: 3.0 against 1.1 to 2.4, there the mixer is better.
+- First answer 0.05 to 0.10 s ours; 0.117 with 0.2 s and 0.133 with 0.3 s, which misses N4.
+- With both a foot jumps 24 cm when he stops, and a planted toe slides 5.3 cm when he turns back at once: not a matter of the fade. The owner's newer branch (`f19b6176c`) has 16.5 and 2.9 cm.
+
+### Motion matching: our port chooses as the original does
+899 searches in 10 minutes of keys. With the original's weights and every second frame, as ours does it: the same frame in 100.0 %. Every frame looked at: the same take in 96.1 %. The original's bounding boxes make a search 4 times cheaper (26 to 29 µs in C++ against our 108 in Node), but there are only 1.5 searches a second.
+
+### Ragdoll: `physical/` already is Rapier's joints, limits and motors. The question is the layer above them
+`reuse/doll.ts` (7 kB, 3.2 packed) is a doll as the documentation makes one, with the weights, limits and strengths of `physical/parts.ts`; `physical/body.ts` alone is 103 kB, 39 packed. Eleven falls, `dolls.ts --film`, looked at side by side. He stays down in all of them.
+
+| | ours | plain doll |
+|---|---|---|
+| shot dead, four ways: hips down after | 0.38 to 0.70 s | 0.35 to 0.62 s |
+| the same: deepest joint under the ground | 1.1 cm | 16.3 cm (an arm under him) |
+| the same: at rest after | 1.3 to 3.3 s | 1.2 to 2.6 s |
+| furthest past the limit of a joint, all eleven | 85 degrees (foot, stairs) | 15 |
+| thrown, away from where the game has him | 0.04 m | 0.5 to 2.7 m; 0.17 with a soft pull |
+| down the stairs | stays on hands and knees half way | falls and rolls |
+| against a low wall | clings to it on one knee | folds over it, legs stiff |
+
+- The plain doll looks right in falls that nobody plays: the dead, stairs, walls, cars. It reaches no hand to the ground, and with the soft pull it goes through the edge of a ledge.
+- Ours keeps to the simulation, uses hands, fights for balance and gets up. The doll has none of that.
+- Lying for good on stairs and at a wall is not what `physical/` was made for, a player gets up there. The bent ankles are a fault of ours in any case.
+
+### Who has the hand: fewer fights than the complaint says
+`owners.mjs` puts probes into `Animator.arms()` while the tests of seats, stunts, hangs, ladders and decks run: 124,108 hands in pictures. 14 wishes can write the target. **In 97.8 % one alone has it, in 2.2 % two mix**, nearly all of them ordinary fades between the gun or free arm and one other; in 1.6 % one that had the hand wholly is painted over by the next. The tests are not play, and `mover/arms.ts` is not in it.
+`states.ts`: xstate 5 gives the same state in 200,000 of 200,000 pictures as our row of conditions, at 1.9 µs a person instead of 0.01 and 12 kB packed. Its own strength, remembering, is what N13 forbids: the state must follow from the snapshot. Godot's `Transition` (one owner, one fade) also agrees, at no cost, but fades twice at once when a change interrupts a change (228 times there), which inertialisation does not.
+
+### ozz-animation as WebAssembly: works, 51 kB packed
+Built with zig, without SIMD. Same pose as ours to 0.04 cm. Two recordings, blend, 28 joints: ours 4.3 µs, ozz 2.2, AnimationMixer 9.1. Four limbs: ours 4.8, ozz 1.5, CCDIKSolver 28.7. For four players and thirty people that saves about 0.2 ms a picture. In the worst limb the middle joints differ by 11.9 cm, cause not found.
