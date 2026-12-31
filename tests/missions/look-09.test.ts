@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AWAY, clearance } from '../../content/missions/09-top-down/places.ts';
+import { AWAY, clearance, levels, structures } from '../../content/missions/09-top-down/places.ts';
 import { goOn, startAt } from '../../src/sim/start-at.ts';
 import { built, tower } from './tower.ts';
 
@@ -27,4 +27,11 @@ for (const crew of [1, 4]) test('the tower finale begins outside and finishes wi
     for (const e of g.tick().events) if (e.type === 'mission') events.add(e.phase);
   assert.ok(events.has('kellam/fall/6') && events.has('complete'), [...events].join(', '));
   assert.ok(g.s.players.every(p => p.health > 0));
+  const course = g.world.course!;
+  const stranded = ['stub', 'things', 'car', 'gate', 'landing0', 'landing1', 'stones'].filter(id => course.here(course.piece(id)));
+  for (const q of structures) {
+    const base = g.world.panelBase(q.id)!;
+    if (q.panels.some((panel, i) => panel.center[1] > levels[0] + 1 && g.world.hp[base + i] > 0)) stranded.push(q.name ?? String(q.id));
+  }
+  assert.deepEqual(stranded, [], 'nothing left on the missing floors');
 });
