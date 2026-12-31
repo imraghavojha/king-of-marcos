@@ -128,6 +128,10 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 - **Mission 16.** "wounded, horse, king" (`tests/missions/first-day.test.ts:193`) fails on the base copy too, before any of this work. Cause not looked for.
 - **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
 
+## A friend on the ground, tried by hand
+
+Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play start x --mission 16-first-day --act wall --query "friends=1&down=1"`). He wins against everything up to 109 degrees beside the look, also when the look goes straight at the case; and beyond that he loses against everything, although he still lies in the picture, lower right, with the camera over the shoulder: the key said "Take rifle" with the friend in plain sight. Not changed yet.
+
 ## The marker shows where, and not the way
 
 Missions 13 (`tower`) and 14 (`forge`): the marker stands at the target, through walls and over the edge of a roof. The owner wants it obvious where to go when it is not. One rule for all missions and not a repair in each: the marker stands at the next door, stair or corner of the way there and moves on when he is past it. Whether the paths of the soldiers can give that way has not been looked at yet.
