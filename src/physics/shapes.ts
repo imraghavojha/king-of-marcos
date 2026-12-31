@@ -83,3 +83,9 @@ export function panelShapes(p: Panel, rail: boolean): Desc[] {
   }
   return out;
 }
+
+/** Somebody upright: as wide as he is from his knees to his shoulders, and round below and above that, so that the next but one step of a stair does not catch him. */
+export function upright(r: number, half: number) {
+  const edge = Math.max(0.004, Math.min(0.2, r * 0.6, half - 0.004));
+  return new RAPIER.RoundCylinder(Math.max(0.002, half - edge), Math.max(0.002, r - edge), edge);
+}

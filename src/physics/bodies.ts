@@ -17,15 +17,20 @@ export interface Body {
   seen: number;
   /** Ticks for which he has not come where he is wanted. */ late: number;
   /** This tick he was put somewhere and did not go there. */ placed: boolean;
+  /** He is in the air, and whoever wants him says how fast he falls. */ drops: boolean;
+  /** The others have pushed him over an edge. */ over: boolean;
+  /** Metres per second at which he comes down from an edge. */ falls: number;
   /** Ticks in which something above his head or at his feet has left him no room, and the place he goes to instead. */ tight: number; out: { x: number; z: number } | null;
 }
-export interface Want { firm?: boolean; led?: boolean; loose?: boolean; /** He was not there before: he begins in a free place. Whoever was is pushed out of what he is in, and does not jump. */ fresh?: boolean; build: Build }
+export interface Want { firm?: boolean; led?: boolean; loose?: boolean; drops?: boolean; /** He was not there before: he begins in a free place. Whoever was is pushed out of what he is in, and does not jump. */ fresh?: boolean; build: Build }
 
 /** Metres in one tick that are no step any more: whoever wants that has put him somewhere else. */
 const JUMP = 1.3;
 /** Metres per second that somebody on foot, and a horse, can do at most, also to catch up. */
 const FAST = { foot: 8.4, horse: 16 };
 const LINK = 1 / 30;
+/** Ticks of pushing against something before he looks for a way round it. */
+const AROUND = 7;
 
 function shapes(kind: number, b: Build) {
   const out: [InstanceType<typeof RAPIER.ColliderDesc>, number][] = [];
@@ -35,9 +40,12 @@ function shapes(kind: number, b: Build) {
     out.push([RAPIER.ColliderDesc.capsule(0.34, 0.25).setTranslation(0, 1.95, 0.08), WALLS | BODIES]);
     return out;
   }
-  const low = STEP + 0.01, tall = Math.max(0.3, b.h - low), k = Math.min(b.r, tall / 2 - 0.01);
+  const low = STEP + 0.01, tall = Math.max(0.3, b.h - low), k = Math.min(b.r - 0.03, tall / 2 - 0.01);
   // Walls meet him over his whole height. With others he shares his room as round things do.
-  out.push([RAPIER.ColliderDesc.roundCylinder(tall / 2 - 0.05, b.r - 0.05, 0.05).setTranslation(0, low + tall / 2, 0), WALLS]);
+  // Below his knees he is only as wide as his legs, so that a stair does not catch him.
+  const legs = Math.min(0.2, tall / 2);
+  out.push([RAPIER.ColliderDesc.roundCylinder((tall - legs) / 2 - 0.05, b.r - 0.05, 0.05).setTranslation(0, low + legs + (tall - legs) / 2, 0), WALLS]);
+  out.push([RAPIER.ColliderDesc.roundCylinder(legs / 2 + 0.02, b.r * 0.75 - 0.02, 0.02).setTranslation(0, low + legs / 2 + 0.04, 0), WALLS]);
   out.push([RAPIER.ColliderDesc.capsule(tall / 2 - k, k).setTranslation(0, low + tall / 2, 0), BODIES]);
   return out;
 }
@@ -63,7 +71,7 @@ export class Bodies {
         c.setCollisionGroups(groups(kind, meets));
         return c;
       });
-      b = { key, kind, body, colliders, build: how.build, x, y, z, lastX: x, lastZ: z, X: x, Y: y, Z: z, yaw, firm: false, led: false, loose: false, seen: -1, late: 0, placed: !!how.fresh, tight: 0, out: null };
+      b = { key, kind, body, colliders, build: how.build, x, y, z, lastX: x, lastZ: z, X: x, Y: y, Z: z, yaw, firm: false, led: false, loose: false, drops: false, over: false, seen: -1, late: 0, placed: !!how.fresh, falls: 0, tight: 0, out: null };
       this.all.set(key, b);
     } else {
       b.placed = Math.hypot(x - b.lastX, z - b.lastZ) > JUMP && Math.hypot(x - b.x, z - b.z) > JUMP;
@@ -74,8 +82,8 @@ export class Bodies {
     const firm = !!how.firm, led = !!how.led, loose = !!how.loose;
     if (led !== b.led) b.body.setBodyType(led ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Dynamic, true);
     if (firm !== b.firm) b.body.setAdditionalMass(firm ? 1e5 : how.build.mass, true);
-    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS : c === b.colliders[0] && kind !== Kind.horse ? WALLS : kind === Kind.horse ? WALLS | BODIES : BODIES));
-    b.led = led; b.firm = firm; b.loose = loose;
+    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
+    b.drops = !!how.drops; b.led = led; b.firm = firm; b.loose = loose;
     if (yaw !== b.yaw) { b.body.setRotation(turned(yaw), true); b.yaw = yaw; }
     return b;
   }
@@ -110,8 +118,20 @@ export class Bodies {
       // Where he cannot stand upright nobody lets him stay: he goes to the next place where he can, on his own feet.
       if (b.tight > 4 && !b.out) { const at = this.room(b); b.out = at.x === b.X && at.z === b.Z ? null : at; b.tight = 0; }
       if (b.out && Math.hypot(b.out.x - b.x, b.out.z - b.z) < 0.08) b.out = null;
+      // Off an edge he falls like everything, and only once he is past it: until then its rim carries him.
+      if (!b.loose && !b.drops && b.Y < b.y - STEP - 0.02) {
+        b.falls += 9.81 * LINK;
+        const y = Math.max(b.Y, b.y - b.falls * LINK);
+        const wide = (b.kind === Kind.horse ? 0.36 : b.build.r) - 0.03;
+        if (space.inside(b.x, y, b.z, wide, b.build.h) && !space.inside(b.x, b.y, b.z, wide, b.build.h)) { b.Y = b.y; b.falls = 0; } else b.Y = y;
+      } else b.falls = 0;
       let vx = ((b.out ?? { x: b.X }).x - b.x) / LINK, vz = ((b.out ?? { z: b.Z }).z - b.z) / LINK;
       if (b.out) { const v = Math.hypot(vx, vz), k = Math.min(1, 2.6 / v); vx *= k; vz *= k; }
+      // Straight before a post, a trunk or somebody's back he would push for ever. He goes round it, and if that is no good, round the other side.
+      else if (b.late > AROUND && !b.firm && Math.hypot(vx, vz) > 0.4) {
+        const side = ((b.late >> 6) + b.key) & 1 ? 0.8 : -0.8;
+        [vx, vz] = [vx * 0.6 - vz * side, vz * 0.6 + vx * side];
+      }
       const v = Math.hypot(vx, vz), most = b.kind === Kind.horse ? FAST.horse : FAST.foot;
       if (v > most && !b.loose) { vx *= most / v; vz *= most / v; }
       // His feet say how high he is, every tick anew. Within the step he may give way upwards and downwards: held at his height, the edge of a
@@ -140,13 +160,17 @@ export class Bodies {
   private room(b: Body) {
     const { space } = this, at = { x: b.X, y: b.Y, z: b.Z }, { r, h } = b.build, wide = b.kind === Kind.horse ? 0.6 : r, { town } = space;
     space.fresh();
-    const fits = (x: number, y: number, z: number) => !space.inside(x, y, z, wide, h);
-    if (b.firm || fits(at.x, at.y, at.z)) return at;
-    for (let ring = 0.12; ring < 3; ring *= 1.35)
-      for (let k = 0; k < 12; k++) {
-        const a = (k * Math.PI) / 6 + ring, x = at.x + ring * Math.sin(a), z = at.z + ring * Math.cos(a), y = town.groundHeight(x, z, at.y + STEP);
-        if (Math.abs(y - at.y) < 0.6 && fits(x, y, z)) return { x, y, z };
-      }
+    // Between two rows of seats nobody has room to stand square. There he stands sideways.
+    for (const k of [1, 0.72]) {
+      const fits = (x: number, y: number, z: number) => !space.inside(x, y, z, wide * k, h);
+      if (fits(at.x, at.y, at.z)) return at;
+      // Somebody whom a scene has set down is only moved clear of what he was set into.
+      for (let ring = b.firm ? 0.05 : 0.12; ring < (b.firm ? 0.4 : k === 1 ? 1.6 : 3); ring *= 1.35)
+        for (let i = 0; i < 12; i++) {
+          const a = (i * Math.PI) / 6 + ring, x = at.x + ring * Math.sin(a), z = at.z + ring * Math.cos(a), y = town.groundHeight(x, z, at.y + STEP);
+          if (Math.abs(y - at.y) < 0.6 && fits(x, y, z)) return { x, y, z };
+        }
+    }
     return at;
   }
 }

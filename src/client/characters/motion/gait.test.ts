@@ -4,6 +4,8 @@ import test from 'node:test';
 import { gait, PACE, packWish, wished } from '../../../shared/gait.ts';
 import { Button, type PlayerState } from '../../../shared/types.ts';
 import { newMotion, stepMovement, strike, type MovementWorld } from '../../../shared/movement.ts';
+import { World } from '../../../sim/world.ts';
+import { building, wall as panel } from '../../../../tests/sim/arenas.ts';
 
 const man = (): PlayerState => ({ id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 1, reserve: 1, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() });
 const flat: MovementWorld = { groundHeight: () => 0 }, speed = (p: PlayerState) => Math.hypot(p.velocity[0], p.velocity[2]);
@@ -33,7 +35,7 @@ withGait('a blow makes him stagger and not skate', () => {
 withGait('he goes along a wall that is turned a little against his way', () => {
   for (const degrees of [2, 8, 20, 45, 70]) {
     const a = (degrees * Math.PI) / 180, nx = -Math.cos(a), nz = Math.sin(a), p = man(); p.position = [nx * 0.5, 0, nz * 0.5];
-    const world: MovementWorld = { groundHeight: () => 0, blocked: (x, _y, z, r) => { const d = x * nx + z * nz; return d < r && d > -0.3 - r; } }, end = go(p, 90, 1, 0, world);
+    const world = new World([building(panel([-nx * 0.15, 1.5, -nz * 0.15], [12, 1.5, 0.15], { yaw: Math.atan2(nx, nz) }))]), end = go(p, 90, 1, 0, world);
     assert.ok(Math.hypot(end.position[0] - nx * 0.5, end.position[2] - nz * 0.5) > 90 / 30 * PACE.jog * Math.cos(a) * 0.8, `${degrees} degrees`);
   }
 });
@@ -50,7 +52,7 @@ withGait('he gets up a floor that tips, and slides on it when he does nothing', 
   assert.ok(up(28, 0, 1) < 0, 'a jog is not enough there'); assert.ok(up(28, 0, 0) < -3, 'who stands still slides');
 });
 withGait('straight at a wall he stays where he is, and who looks well to one side goes to that side', () => {
-  const wall = (from: number, to: number): MovementWorld => ({ groundHeight: () => 0, blocked: (x, _y, z, r) => z - r < -2 && z + r > -3 && x + r > from && x - r < to });
+  const wall = (from: number, to: number) => new World([building(panel([(from + to) / 2, 1.5, -2.5], [(to - from) / 2, 1.5, 0.5]))]);
   const at = (yaw: number, x: number, world: MovementWorld) => { let p = man(); p.position = [x, 0, 0]; for (let i = 0; i < 150; i++) p = stepMovement(p, { seq: i, moveX: 0, moveY: 1, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }, world); return p.position; };
   for (const x of [0, 0.013, -0.4]) assert.ok(Math.abs(at(0, x, wall(-3, 3))[0] - x) < 0.02, `drifts ${at(0, x, wall(-3, 3))[0] - x} m`);
   const close = (yaw: number) => { let p = man(); p.position = [0, 0, -1.68]; for (let i = 0; i < 150; i++) p = stepMovement(p, { seq: i, moveX: 0, moveY: 1, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }, wall(-3, 3)); return p.position; };
@@ -60,7 +62,7 @@ withGait('straight at a wall he stays where he is, and who looks well to one sid
 });
 withGait('who comes gliding and then leans straight on a wall stays there', () => {
   for (const turned of [0, 0.35]) { // square to the axes, and not
-    const nx = Math.sin(turned), nz = Math.cos(turned), world: MovementWorld = { groundHeight: () => 0, blocked: (x, _y, z, r) => { const d = x * nx + (z + 2) * nz; return d < r && d > -0.4 - r; } };
+    const nx = Math.sin(turned), nz = Math.cos(turned), world = new World([building(panel([-nx * 0.2, 1.5, -2 - nz * 0.2], [12, 1.5, 0.2], { yaw: Math.atan2(nx, nz) }))]);
     let p = man(); const press = (steps: number, yaw: number) => { for (let i = 0; i < steps; i++) p = stepMovement(p, { seq: i, moveX: 0, moveY: 1, yaw, pitch: 0, buttons: 0, weaponSlot: 0 }, world); };
     press(60, turned + 0.7); const from = [...p.position]; press(15, turned); const then = [...p.position]; press(75, turned);
     assert.ok(Math.hypot(then[0] - from[0], then[2] - from[2]) < 0.3, `glides on for ${Math.hypot(then[0] - from[0], then[2] - from[2])} m`); assert.ok(Math.hypot(p.position[0] - then[0], p.position[2] - then[2]) < 0.05, 'and then stands');

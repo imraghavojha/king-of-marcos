@@ -58,7 +58,7 @@ function railEdge(g: Rails, w: Ways, x: number, y: number, z: number,
   }
   if (!end) return;
   if (top > y+REACH || end > far+.72 || w.blocked(x,top,z)) return -1;
-  const past = end + .4;
+  const past = end + .45;
   for (let d = .08; d < past; d += .08)
     if (w.blocked(x-sin*d,top,z-cos*d)) return -1;
   // Check the run-out as well as the first clear place behind the bar.

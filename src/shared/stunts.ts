@@ -84,6 +84,17 @@ function to(p: PlayerState, at: Vec3, k = 1) {
     p.velocity[i] = d / dt;
   }
 }
+/** Pulls him there, as far as what stands in between lets him: metres that are missing. */
+export type Pulls = (at: Vec3, height: number) => number;
+/** Ticks for which something may hold on to him that is dragged, before he is through it. Then the line runs through something solid, and that is counted: no line may. */
+const HELD = 45;
+export const forced = { ticks: 0 };
+/** The line draws him on. Caught on something he hangs there, and the line waits for him: `went` are the metres it has gone on in this tick. */
+function hauled(p: PlayerState, s: Stunt, at: Vec3, k: number, went: number, height: number, pulls?: Pulls) {
+  if (!pulls || s.n >= HELD) { to(p, at, k); if (s.n && ++s.n > HELD * 1.5) s.n = 0; forced.ticks++; return; }
+  const short = pulls([0, 1, 2].map((i) => p.position[i] + (at[i] - p.position[i]) * k) as Vec3, height);
+  if (short > 0.04) { s.u = Math.max(0, s.u - Math.min(went, short)); s.n++; } else s.n = 0;
+}
 /** Lets go of whatever it is. He keeps his place and falls, unless there is ground. */
 export function drop(p: PlayerState) {
   delete p.stunt;
@@ -272,7 +283,7 @@ const ABREAST: readonly (readonly [lane: number, lag: number])[] = [[0, 0], [0.9
  * One tick of whatever holds him. False: nothing does any more, and he moves on his own feet.
  * `pressed` are the buttons that went down with this frame.
  */
-export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wish: Wish, course: Course, clear: (at: Vec3, height: number) => boolean, crew?: Crew, floor?: (x: number, z: number, max: number) => number): boolean {
+export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wish: Wish, course: Course, clear: (at: Vec3, height: number) => boolean, crew?: Crew, floor?: (x: number, z: number, max: number) => number, pulls?: Pulls): boolean {
   const s = (p.stunt = { ...p.stunt! }), { kind } = s;
   s.t++;
   p.swimming = false;
@@ -298,7 +309,7 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       if (def.apart) {
         // Each of the four is drawn to his own place across it, and the stream waits for whoever is still some way off.
         off = Math.abs(off) > width ? off * 0.92 : Math.max(-width, Math.min(width, off + (lane(p, Math.min(0.66, width / 2)) * (def.apart === -1 ? -1 : 1) - off) * Math.min(1, 6 * dt)));
-        const behind = Math.hypot(from.at[0] + side[0] * off - p.position[0], from.at[2] + side[2] * off - p.position[2]);
+        const was = s.u, behind = Math.hypot(from.at[0] + side[0] * off - p.position[0], from.at[2] + side[2] * off - p.position[2]);
         s.u = Math.min(l.length, s.u + (def.speed ?? 7) * Math.min(1, 0.35 + s.t / 18) * (behind > 0.8 ? 0.25 : 1) * dt);
         // The next segment may be steeper. Measure the same lateral metres
         // against its horizontal normal as we used to find the current lane.
@@ -306,7 +317,7 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
         const X = at.at[0] - at.dir[2] * span - p.position[0], Z = at.at[2] + at.dir[0] * span - p.position[2];
         const k = Math.min(1, 0.36 / Math.max(0.36, Math.hypot(X, Z)));
         s.face = Math.atan2(-at.dir[0], -at.dir[2]);
-        to(p, [p.position[0] + X * k, p.position[1] + (at.at[1] - p.position[1]) * 0.3 * k, p.position[2] + Z * k]);
+        hauled(p, s, [p.position[0] + X * k, p.position[1] + (at.at[1] - p.position[1]) * 0.3 * k, p.position[2] + Z * k], 1, s.u - was, def.foot ? 1.29 : 0.89, pulls);
       } else {
         // On the hands of a crowd nobody lies on top of a friend: each has his own lane, and drops back a little in the first two seconds.
         const [own, lag] = aloft ? ABREAST[p.id & 3] : def.as === 'rungs' ? [0, (p.id & 3) * 1.9] : ABREAST[0];
@@ -321,7 +332,7 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
         const goal: Vec3 = [at.at[0] - at.dir[2] * off, p.position[1] + (at.at[1] - p.position[1]) * 0.3, at.at[2] + at.dir[0] * off], gap = Math.hypot(goal[0] - p.position[0], goal[1] - p.position[1], goal[2] - p.position[2]);
         // Whoever is still short of where the stream begins is drawn to it first, and it waits for him. He used to be there at once, nine metres on.
         if (gap > DRAWN + (def.speed ?? 7) * dt) s.u = was;
-        to(p, goal, gap > DRAWN + (def.speed ?? 7) * dt ? DRAWN / gap : 1);
+        hauled(p, s, goal, gap > DRAWN + (def.speed ?? 7) * dt ? DRAWN / gap : 1, Math.max(0, s.u - was), def.foot ? 1.29 : 0.89, pulls);
       }
       p.stance = def.foot ? 'crouch' : 'dive';
       if (s.u < l.length || (def.next && over(p, course, def.next))) return true;

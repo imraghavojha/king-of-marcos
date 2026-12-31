@@ -86,7 +86,8 @@ test('prediction and rules agree on every step along the bark', () => {
     assert.deepEqual(g.s.players[0].position, expected.position, `tick ${t}`);
     const under = deep(WOOD, g.s.players[0].position[0], g.s.players[0].position[2]);
     // Whoever sprints has shoulders of 40 cm now and no longer a body of 31 (movement.ts): so far from the middle of him is the bark he touches.
-    if (under > -0.41) touched++;
+    // The engine leaves a centimetre between him and it.
+    if (under > -0.422) touched++;
     most = Math.max(most, under);
   }
   assert.ok(touched > 5, 'he never touched one');

@@ -1,5 +1,6 @@
 import RAPIER, { type Collider, type RigidBody } from './rapier.ts';
-import { fromMatrix, panelShapes, turned } from './shapes.ts';
+import { fromMatrix, panelShapes, turned, upright } from './shapes.ts';
+import { manned } from '../shared/solid.ts';
 import { handling, vehicleHeight } from '../shared/vehicle.ts';
 import type { Vec3, VehicleState } from '../shared/types.ts';
 import type { World } from '../sim/world.ts';
@@ -15,8 +16,9 @@ export const Kind = {
   tree: 16, parked: 32, piece: 64, car: 128,
   person: 256, horse: 512, player: 1024, engine: 2048,
   /** Kerbs, decks, walks and steps of the ground. */ ground: 4096,
+  /** A vehicle on its way with somebody in it. */ driven: 8192,
 } as const;
-export const TOWN = Kind.solid | Kind.floor | Kind.tree | Kind.parked | Kind.piece | Kind.ground, BODIES = Kind.person | Kind.horse | Kind.player | Kind.car | Kind.engine;
+export const TOWN = Kind.solid | Kind.floor | Kind.tree | Kind.parked | Kind.piece | Kind.ground, BODIES = Kind.person | Kind.horse | Kind.player | Kind.car | Kind.driven | Kind.engine;
 /** Everything that stops a body. */
 export const WALLS = TOWN | Kind.holds;
 export const groups = (is: number, meets: number) => ((is << 16) | meets) >>> 0;
@@ -78,6 +80,7 @@ export class Space {
   private pieces = new Map<number, { body: RigidBody; tick: number }>();
   private cars = new Map<number, { body: RigidBody; colliders: Collider[] }>();
   private seen = -1;
+  private taken = 0;
   /** Something has been added or moved, and questions would not find it yet. */
   private stale = false;
   readonly town: World;
@@ -86,6 +89,10 @@ export class Space {
     this.map = mapOf(town);
     this.engine.integrationParameters.numSolverIterations = 6;
     this.engine.integrationParameters.lengthUnit = 1;
+    // After each step the wrapper looks through everything that is loaded for soft bodies that have been torn, one call into the engine for each. There are none here, and that took
+    // longer than the step. What is added or removed is written down at once either way.
+    const quiet = this.engine as unknown as { mapNewSoftBodies(): void; colliders: { unmapRemovedColliders(): void } };
+    quiet.mapNewSoftBodies = quiet.colliders.unmapRemovedColliders = () => {};
   }
   /** Gives the memory back. The engine does not do that by itself. */
   free() { this.engine.free(); }
@@ -172,9 +179,12 @@ export class Space {
 
   /** What has broken, fallen, been pushed or come back since the last time. */
   sync(pushing = false) {
-    const w = this.town;
-    if (this.seen !== w.revision) {
-      this.seen = w.revision;
+    const w = this.town, { course } = w;
+    // Panels that a piece takes along are gone with its first tick, and nobody says so.
+    let taken = 0;
+    if (course?.def.pieces) for (let i = 0; i < course.def.pieces.length; i++) if (course.def.pieces[i].from && course.begun(i)) taken += i + 1;
+    if (this.seen !== w.revision || this.taken !== taken) {
+      this.seen = w.revision; this.taken = taken;
       for (const [i, p] of this.panels) {
         const on = w.active(i);
         if (on === p.list.length > 0) continue;
@@ -223,7 +233,9 @@ export class Space {
       const known = this.cars.get(v.id), there = v.held === undefined && v.kind !== 'glassBoat' && v !== own;
       if (!there) { if (known) this.forget(v.id); continue; }
       const [x, y, z] = v.position, [a, b, c, d] = v.rotation;
+      const kind = manned(v) ? Kind.driven : Kind.car;
       if (known) {
+        for (const o of known.colliders) if (this.owners.get(o.handle)!.kind !== kind) this.own(o, kind, v.id);
         const t = known.body.translation(), q = known.body.rotation();
         if (Math.abs(t.x - x) + Math.abs(t.y - y) + Math.abs(t.z - z) + Math.abs(q.x - a) + Math.abs(q.y - b) + Math.abs(q.z - c) + Math.abs(q.w - d) < 1e-5) continue;
         if (pushing && Math.abs(t.x - x) + Math.abs(t.y - y) + Math.abs(t.z - z) < 2) { known.body.setNextKinematicTranslation({ x, y, z }); known.body.setNextKinematicRotation({ x: a, y: b, z: c, w: d }); }
@@ -233,7 +245,7 @@ export class Space {
       }
       const { width, length } = handling[v.kind], tall = vehicleHeight[v.kind], low = v.kind === 'horse' ? 0.55 : 0.2,
         body = this.engine.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z).setRotation({ x: a, y: b, z: c, w: d }));
-      this.cars.set(v.id, { body, colliders: [this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(width, (tall - low) / 2, length).setTranslation(0, (tall + low) / 2, 0).setFriction(0), body), Kind.car, v.id)] });
+      this.cars.set(v.id, { body, colliders: [this.own(this.engine.createCollider(RAPIER.ColliderDesc.cuboid(width, (tall - low) / 2, length).setTranslation(0, (tall + low) / 2, 0).setFriction(0), body), kind, v.id)] });
     }
     if (boats) for (const id of this.cars.keys()) if (!boats.some((v) => v.id === id)) this.forget(id);
   }
@@ -254,12 +266,12 @@ export class Space {
   }
 
   private readonly still = { x: 0, y: 0, z: 0, w: 1 };
-  private uprights = new Map<number, InstanceType<typeof RAPIER.Cylinder>>();
+  private uprights = new Map<number, ReturnType<typeof upright>>();
   /** An upright round body from just above a step to the crown of his head. Two millimetres thinner than he is, so that whoever only touches something is not in it. */
   private body(r: number, h: number) {
-    const half = Math.max(0.01, (h - STEP - 0.01) / 2 - 0.002), k = Math.max(0.005, r - 0.002), id = Math.round(k * 1000) * 10000 + Math.round(half * 1000);
+    const half = Math.max(0.01, (h - STEP - 0.01) / 2 - 0.004), k = Math.max(0.005, r - 0.002), id = Math.round(k * 1000) * 10000 + Math.round(half * 1000);
     let c = this.uprights.get(id);
-    if (!c) this.uprights.set(id, (c = new RAPIER.Cylinder(half, k)));
+    if (!c) this.uprights.set(id, (c = upright(k, half)));
     return c;
   }
   /** What a standing body of this size would be stuck in, or null. */

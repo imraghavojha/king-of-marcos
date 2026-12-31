@@ -6,13 +6,14 @@ import { Trees, roundThings } from '../shared/trunks.ts';
 import type { VehicleState } from '../shared/types.ts';
 import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
+import { Walker } from '../physics/walker.ts';
 import { Columns, STRIDE } from './floors.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { faceCovers, panelCovers } from '../shared/city-load.ts';
 import { isFlat } from '../shared/city.ts';
 import type { HeightField } from '../shared/height.ts';
 import type { MovementWorld } from '../shared/movement.ts';
-import type { SimEvent, Vec3 } from '../shared/types.ts';
+import type { PlayerState, SimEvent, Vec3 } from '../shared/types.ts';
 import type { Mission } from './mission.ts';
 
 export interface Effects {
@@ -338,6 +339,11 @@ export class World implements MovementWorld {
   parkedAt(x: number, y: number, z: number, r: number) {
     return this.lot?.overlap(x, y, z, r, 1.5)?.home.id ?? -1;
   }
+  private walker?: Walker;
+  /** What a player walks on: the engine's town around him, as it is at this tick. */
+  walk(p: PlayerState) { return (this.walker ??= new Walker(this)).at(p); }
+  /** After a restart it is loaded anew, so that the same save always goes on in the same way. */
+  rest() { this.walker?.free(); this.walker = undefined; }
   boats?: readonly VehicleState[];
   steerCrew?: boolean;
   crew?: MovementWorld['crew'];

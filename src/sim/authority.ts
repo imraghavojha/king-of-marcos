@@ -11,7 +11,7 @@ import { unit as U } from './state.ts';
 
 /** Metres from a player within which somebody is a body, and from which he is none any more. Out there nobody sees him, and his plans move him alone. */
 const NEAR = 85, FAR = 95;
-const MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, HEAVY: Build = { r: 0.3, h: 1.8, mass: 125 }, RIDER: Build = { r: 0.4, h: 2.45, mass: 560 }, DOG: Build = { r: 0.24, h: 0.8, mass: 35 },
+const MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, HEAVY: Build = { r: 0.3, h: 1.8, mass: 125 }, RIDER: Build = { r: 0.35, h: 2.45, mass: 560 }, DOG: Build = { r: 0.24, h: 0.8, mass: 35 },
   PLAYER: Build = { r: 0.3, h: 1.75, mass: 100 }, LOW: Build = { r: 0.3, h: 1.29, mass: 100 }, PERSON: Build = { r: 0.27, h: 1.66, mass: 75 };
 /** Whoever sits, eats, works or lies has a chair, a bench or a bed round him, and is where his author put him. */
 const SETTLED = new Set([1, 2, 4]);
@@ -30,6 +30,7 @@ export function engineOf(g: Game): Kept {
 }
 /** With the next tick it starts from what the state says, as whoever loads this state will. */
 export function forgetEngine(g: Game) {
+  g.world.rest();
   kept.get(g)?.space.free();
   kept.delete(g);
 }
@@ -53,25 +54,26 @@ export function authority(g: Game) {
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < reach * reach)) continue;
     if (SETTLED.has(b.pose[i]) && !(b.flags[i] & 8)) continue;
     const mounted = !!(b.flags[i] & 8), build = mounted ? RIDER : b.unit[i] === U.dog ? DOG : heavy.has(b.unit[i]) ? HEAVY : MAN;
-    moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], fresh: !was || i >= was.count || was.id[i] !== key })]);
+    moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !was || i >= was.count || was.id[i] !== key })]);
   }
   for (const h of s.people) {
     if (h.mode === 'carry' || h.mode === 'drag' || h.kind === 'wounded' || h.hang || h.grip !== undefined || h.health === 0 || s.climbs.has(h.id) || h.position[1] < -800) continue;
     let key = people.get(h.id);
     const known = key !== undefined;
     if (key === undefined) people.set(h.id, (key = 1e6 + k.next++));
-    const [x, y, z] = h.position;
+    const [x, top, z] = h.position, was = bodies.all.get(key), y = was?.over ? g.world.groundHeight(x, z, top + STEP) : top;
+    if (was?.over && top - y < 0.05) was.over = false;
     if (!eyes.some((e) => (e[0] - x) ** 2 + (e[2] - z) ** 2 < NEAR * NEAR) || seated(g, x, y, z)) continue;
     folk.push([h, bodies.want(key, Kind.person, x, y, z, 0, { build: PERSON, fresh: !known })]);
   }
   for (const p of s.players) if (!carried(p)) bodies.want(2e6 + p.id, Kind.player, ...p.position, 0, { build: p.stance === 'stand' || p.stance === 'air' ? PLAYER : LOW, led: true });
   bodies.solve();
   for (const [i, o] of moved) {
-    if (o.x === b.x[i] && o.z === b.z[i]) continue;
+    if (o.x === b.x[i] && o.z === b.z[i] && o.Y === b.y[i]) continue;
     const at = feet(g, o);
     b.x[i] = at[0]; b.y[i] = at[1]; b.z[i] = at[2];
   }
-  for (const [h, o] of folk) if (o.x !== h.position[0] || o.z !== h.position[2]) { const at = feet(g, o); h.position[0] = at[0]; h.position[1] = at[1]; h.position[2] = at[2]; }
+  for (const [h, o] of folk) if (o.x !== h.position[0] || o.z !== h.position[2] || o.Y !== h.position[1]) { const at = feet(g, o); h.position[0] = at[0]; h.position[1] = at[1]; h.position[2] = at[2]; }
 }
 /** In a car's seat the car carries him. */
 function seated(g: Game, x: number, y: number, z: number) {
@@ -90,6 +92,6 @@ function feet(g: Game, o: Body) {
   // In the air he falls on.
   if (o.Y - under > 0.3) return spot;
   const y = w.groundHeight(o.x, o.z, o.Y + STEP);
-  if (o.Y - y < 0.75) spot[1] = y;
+  if (o.Y - y < 0.75) spot[1] = y; else o.over = true;
   return spot;
 }

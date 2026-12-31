@@ -3,7 +3,7 @@ import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
 import { climbOut } from './wedged.ts';
 import { stepWithReaction } from '../shared/backstep.ts';
-import { inOtherHands, eyeHeight, flatWorld, newMotion } from '../shared/movement.ts';
+import { inOtherHands, eyeHeight, newMotion } from '../shared/movement.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
 import { rounds } from './ease.ts';
 import { carries, comesWith, grenades, inBox, type Supplies } from '../shared/supplies.ts';
@@ -451,14 +451,13 @@ export function playerTick(g: Game, i: number) {
   world.crew = g.s.players;
   world.people = g.s.people;
   world.soldiers = g.s.army.view;
-  const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.under;
   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move) => {
     if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
     const drop = falling(p, k.drop), down = -p.velocity[1];
-    stepWithReaction(p, move, bare ? { ...flatWorld, steerCrew: world.steerCrew, crew: world.crew, people: world.people, soldiers: world.soldiers } : world, p);
-    if (!bare) climbOut(g, p, move);
+    stepWithReaction(p, move, world, p);
+    climbOut(g, p, move);
     const on = drop && lands(g, p, drop, down);
     if (on) k.drop = on;
     else if (k.drop) delete k.drop;

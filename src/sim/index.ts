@@ -383,6 +383,7 @@ export class Game implements Sim {
     }
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
     this.world.revision++;
+    forgetEngine(this);
     // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
     this.crowd = new Crowd();
     remap(this);
