@@ -5,7 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { handling, integrateVehicle, rainOf, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { handling, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -85,11 +85,11 @@ function outOfReach(g: Game, p: PlayerState, v: Car) {
   const [x, y, z] = [p.position[0], p.position[1] + 1, p.position[2]],
     [vx, vy, vz] = [v.position[0], v.position[1] + 1, v.position[2]];
   if (!g.world.covered(x, y, z, vx, vy, vz)) return false;
-  const h = handling[v.kind],
+  const o = outline[v.kind],
     s = Math.sin(v.yaw),
     c = Math.cos(v.yaw),
-    side = Math.max(-h.width, Math.min(h.width, (x - vx) * c - (z - vz) * s)),
-    end = Math.max(-h.length, Math.min(h.length, (x - vx) * s + (z - vz) * c));
+    side = Math.max(-o.wide, Math.min(o.wide, (x - vx) * c - (z - vz) * s)),
+    end = Math.max(-o.front, Math.min(o.back, (x - vx) * s + (z - vz) * c));
   return g.world.covered(x, y, z, vx + side * c + end * s, vy, vz - side * s + end * c);
 }
 export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
@@ -106,7 +106,7 @@ export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
       !(g.s.counters['shut/' + v.id] >= g.s.time) &&
       v.health > 0 &&
       v.occupants.length < h.seats &&
-      (d < (h.width + 2.1) ** 2 ||
+      (d < (outline[v.kind].wide + 2.1) ** 2 ||
         (Math.abs(p.position[1] - v.position[1]) < 1.55 && withinVehicle(v, p.position[0], p.position[2], 1.6))) &&
       d < best &&
       !outOfReach(g, p, v)
@@ -158,7 +158,7 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   const own = v.kind !== 'bus' && seat % 2 ? 1 : -1, rows = v.kind === 'bus' ? [0, -0.8, -1.6, -2.4] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7];
   const first = rows[(v.kind === 'bus' ? seat : seat >> 1) % rows.length], fores = [first, ...rows.filter((r) => r !== first)];
   const at = (side: number, fore: number): Vec3 => {
-    const x = vx + side * (h.width + 0.58) * cos - fore * sin, z = vz - side * (h.width + 0.58) * sin - fore * cos;
+    const x = vx + side * (outline[v.kind].wide + 0.58) * cos - fore * sin, z = vz - side * (outline[v.kind].wide + 0.58) * sin - fore * cos;
     return [x, W.groundHeight(x, z, vy + 0.4), z];
   };
   const { view: b, hp } = g.s.army;
@@ -277,17 +277,17 @@ function apart(g: Game, p: PlayerState) {
 }
 /** Where he touches the car that came from `was`, or null. Whoever it has jumped over in one tick, on a bad line, counts as met with its front. */
 function touch(v: Car, x: number, z: number, was: Vec3) {
-  const h = handling[v.kind], fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), ox = x - v.position[0], oz = z - v.position[2], along = ox * fx + oz * fz, side = oz * fx - ox * fz;
-  const went = (v.position[0] - was[0]) * fx + (v.position[2] - was[2]) * fz, way = went < 0 ? -1 : 1, front = h.length + BODY - along * way, flank = h.width + BODY - Math.abs(side);
-  if (flank <= 0 || front <= 0 || along * way + Math.abs(went) < -h.length - BODY) return null;
+  const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), ox = x - v.position[0], oz = z - v.position[2], along = ox * fx + oz * fz, side = oz * fx - ox * fz;
+  const went = (v.position[0] - was[0]) * fx + (v.position[2] - was[2]) * fz, way = went < 0 ? -1 : 1, front = reach(v.kind, way) + BODY - along * way, flank = outline[v.kind].wide + BODY - Math.abs(side), tail = -reach(v.kind, -way) - BODY;
+  if (flank <= 0 || front <= 0 || along * way + Math.abs(went) < tail) return null;
   const before = front - Math.abs(went), head = before < 0.12 || front < flank;
   // Behind its tail only if it has just come over him.
-  if (along * way < -h.length - BODY && before >= 0.12) return null;
+  if (along * way < tail && before >= 0.12) return null;
   return { along, side, head, way, front, first: before < -1e-4 || (!head && flank < 0.2) };
 }
 /** Tells it, takes off what he costs, and sets the car back to where it only touches whoever is not thrown. */
 function meetPeople(g: Game, v: Car, was: Vec3) {
-  const s = g.s, p = v.position, list = told.get(g)!, [vx, , vz] = v.velocity, fast = Math.hypot(vx, vz), h = handling[v.kind];
+  const s = g.s, p = v.position, list = told.get(g)!, [vx, , vz] = v.velocity, fast = Math.hypot(vx, vz);
   if (fast < MEETS || v.kind === 'glassBoat' || hasTyres(v.kind)) return;
   const dir: [number, number] = [vx / fast, vz / fast];
   let back = 0, keeps = 1, holds = false;
@@ -316,7 +316,7 @@ function meetPeople(g: Game, v: Car, was: Vec3) {
   if (!s.softCars) for (const q of s.players) if (!apart(g, q)) meet({ player: q.id }, q.position[0], q.position[1], q.position[2], q.velocity[0] * dir[0] + q.velocity[2] * dir[1], !!q.floored || q.stance === 'downed' || q.stance === 'air', true);
   // Soldiers only for a car that a player drives. Those of the missions go on through their own men as before.
   if (v.occupants.length) {
-    const a = s.army, b = a.view, far = (h.length + 3) ** 2;
+    const a = s.army, b = a.view, far = (reach(v.kind, -1) + 3) ** 2;
     for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 && !a.drag[i] && !a.deck[i] && !a.thrown[i] && (b.x[i] - p[0]) ** 2 + (b.z[i] - p[2]) ** 2 < far) meet({ soldier: i }, b.x[i], b.y[i], b.z[i], a.vx[i] * dir[0] + a.vz[i] * dir[1], a.stun[i] > 0, false);
   }
   if (back > 0) {
@@ -339,11 +339,11 @@ function theirs(g: Game, v: Car) {
 /** A player on foot ahead, so near that whoever sits at the wheel has to brake now to stand in front of him. The other side does not brake for you. */
 function inTheWay(g: Game, v: Car, more: number) {
   if (g.s.softCars) return false;
-  const h = handling[v.kind], sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), fast = Math.max(0, v.speed), room = h.length + 2 + fast * 0.4 + (fast * fast) / 11 + more;
+  const sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), fast = Math.max(0, v.speed), room = reach(v.kind, 1) + 2 + fast * 0.4 + (fast * fast) / 11 + more;
   for (const p of g.s.players) {
     if (p.vehicle !== null || p.stance === 'dead' || p.deck !== undefined) continue;
     const x = p.position[0] - v.position[0], z = p.position[2] - v.position[2], ahead = -x * sin - z * cos;
-    if (ahead > 0 && ahead < room && Math.abs(x * cos - z * sin) < h.width + 0.45 && Math.abs(p.position[1] - v.position[1]) < 2) return !theirs(g, v);
+    if (ahead > 0 && ahead < room && Math.abs(x * cos - z * sin) < outline[v.kind].wide + 0.45 && Math.abs(p.position[1] - v.position[1]) < 2) return !theirs(g, v);
   }
   return false;
 }
@@ -357,6 +357,7 @@ export function drive(g: Game) {
   W.rain = rainOf(s.weather);
   for (const v of s.vehicles) {
     if (v.held !== undefined) continue;
+    if (v.occupants.length || v.route?.length) delete v.parks;
     if (W.course) {
       // Into the depths with it.
       if (W.course.def.pit !== undefined && v.position[1] < W.course.def.pit) v.health = 0;
@@ -386,7 +387,7 @@ export function drive(g: Game) {
       v,
       step,
       W,
-      (body, dx, dz, vx, vz) => ram(W, body, dx, dz, (j, force) => breaks(g, j, force, [vx, 2, vz], hasTyres(v.kind))),
+      (body, _dx, _dz, vx, vz, panels) => ram(W, body, panels, (j, force) => breaks(g, j, force, [vx, 2, vz], hasTyres(v.kind))),
       (id, vx, vz, speed) => {
         // A glancing hit pushes the wreck off the road instead of dragging it
         // indefinitely straight ahead of the bumper.
@@ -408,7 +409,7 @@ export function drive(g: Game) {
     for (let i = 0; i < b.count; i++)
       if (a.drag[i] === v.id + 1) {
         const side = a.dragSide[i],
-          fore = (h.length + 0.15) * Math.sign(v.speed) - 0.25 * load;
+          fore = (reach(v.kind, v.speed) + 0.15) * Math.sign(v.speed) - 0.25 * load;
         const tx = p[0] + dx * fore - dz * side,
           tz = p[2] + dz * fore + dx * side;
         if (!a.dragTime[i]-- || Math.abs(v.speed) < 2 || W.blocked(tx, p[1], tz, 0.24, 0.6, true)) {
@@ -436,7 +437,7 @@ export function drive(g: Game) {
         if (a.drag[i] || a.deck[i] || a.stun[i] || (!a.hp[i] && !a.pile[i]) || Math.abs(b.y[i] - p[1]) > 1.8) continue;
         const u = b.x[i] - p[0],
           t = b.z[i] - p[2];
-        if (Math.abs(u * dz - t * dx) > h.width + 0.32 || Math.abs(u * dx + t * dz) > h.length + 0.35) continue;
+        if (Math.abs(u * dz - t * dx) > outline[v.kind].wide + 0.32 || Math.abs(u * dx + t * dz) > reach(v.kind, u * dx + t * dz) + 0.35) continue;
         if (b.unit[i] === unit.spearman && Math.cos(b.yaw[i] - v.yaw) * Math.sign(pace) < -0.3) {
           // It nearly stops the car, and that is the end of the spear and of whoever leaned on it. Otherwise the same man
           // would stop it again with every start, until it is a wreck.
@@ -514,6 +515,7 @@ function burden(g: Game, v: Car, chassis: number[]) {
 /** Another car has run into this one. Along and across are its own. */
 function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: number) {
   const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+  if (!v.occupants.length && !v.route?.length && Math.hypot(v.velocity[0], v.velocity[2]) < 1) v.parks = true;
   // Its driver's own machine knows nothing of the other one, so it comes in over a few steps.
   if (hasTyres(v.kind)) shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
   else {

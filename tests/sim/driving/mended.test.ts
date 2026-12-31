@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { cars } from '../../../src/shared/solid.ts';
 import { Button as B, type VehicleId, type VehicleState } from '../../../src/shared/types.ts';
-import { stepVehicle } from '../../../src/shared/vehicle.ts';
+import { stepVehicle, type VehicleWorld } from '../../../src/shared/vehicle.ts';
+import { World } from '../../../src/sim/world.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
 import * as THREE from 'three/webgpu';
@@ -49,11 +50,13 @@ test('a car that a mission sends gets past an empty one in its way: that one giv
   assert.ok(a.position[2] < -60, `it came to ${a.position[2].toFixed(1)}`); assert.ok(Math.hypot(b.position[0] - 40, b.position[2] + 45) < 6, `the empty one went to ${b.position.map((n) => n.toFixed(1))}`);
   assert.ok(Math.abs(a.position[0] - b.position[0]) > 1.7 || Math.abs(a.position[2] - b.position[2]) > 4.3, 'they stand in each other');
 });
+const own = new World([]);
+const town = (boats: VehicleState[]) => { own.boats = boats; return own as unknown as VehicleWorld; };
 test('the driver\'s own machine sees the same blow as the host, to the last digit', () => {
   const { go, g, v, o } = lot('pickup', [saloon([0.4, 0, -22])]); v.speed = v.driveSpeed = 14;
   let same = 0, blows = 0;
   for (let i = 0; i < 40; i++) {
-    const before = structuredClone(g.s.vehicles), f = keys({ moveY: 0.3 }), mine = stepVehicle(before[0], f, { groundHeight: () => 0, boats: before });
+    const before = structuredClone(g.s.vehicles), f = keys({ moveY: 0.3 }), mine = stepVehicle(before[0], f, town(before));
     const fast = v.speed; go(1, { moveY: 0.3 }); if (fast - v.speed > 1) blows++;
     assert.deepEqual([mine.position[0], mine.position[2], mine.speed, mine.slip], [v.position[0], v.position[2], v.speed, v.slip]); same++;
   }

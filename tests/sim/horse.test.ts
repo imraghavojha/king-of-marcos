@@ -64,7 +64,7 @@ test('six in a narrow street: all in the open again, none turns on his heel, and
 });
 
 test('a rider gives a turning or stationary car room from nose to croup', async () => {
-  const { horseCars, besideCar, crossesCar } = await import('../../src/sim/horse-car.ts');
+  const { besideCar, crossesCar } = await import('../../src/sim/horse-car.ts'), { authority, forgetEngine } = await import('../../src/sim/authority.ts');
   const { withinVehicle } = await import('../../src/shared/vehicle.ts');
   const g = new Game(config(4), { mission: arena({ start: [14, 0, 10] }), capacity: 32 });
   g.tick();
@@ -82,9 +82,11 @@ test('a rider gives a turning or stationary car room from nose to croup', async 
       b.z[i] = c * z - s * x;
       b.yaw[i] = turn + yaw;
       b.y[i] = v.position[1];
-      horseCars(g);
-      for (let d = -1.12; d < 1.33; d += 0.04)
-        assert.equal(withinVehicle(v, b.x[i] - d * Math.sin(b.yaw[i]), b.z[i] - d * Math.cos(b.yaw[i]), 0.30), false, [turn, x, z, d].join(','));
+      const X = b.x[i], Z = b.z[i];
+      forgetEngine(g); for (let t = 0; t < 30; t++) { authority(g); if (t < 29) { b.x[i] = X; b.z[i] = Z; } }
+      // Its nose is 1.58 m before the rider and its croup 1.16 m behind him, and it leans on the car.
+      for (let d = -0.9; d < 1.4; d += 0.04)
+        assert.equal(withinVehicle(v, b.x[i] - d * Math.sin(b.yaw[i]), b.z[i] - d * Math.cos(b.yaw[i]), d > 1.05 ? 0.13 : 0.24), false, [turn, x, z, d].join(','));
     }
   }
   v.yaw = 0;

@@ -36,7 +36,7 @@ export class Mirror {
     this.level = level;
     this.predictor = new Predictor(level.world);
     const { world } = level;
-    this.drive = new DrivePredictor(world, (car, dx, dz) => ram(world, car, dx, dz, (hit, force) => {
+    this.drive = new DrivePredictor(world, (car, _dx, _dz, _vx, _vz, panels) => ram(world, car, panels, (hit, force) => {
       // Furniture falls as a whole.
       const panel = world.boxes[world.boxes[hit].owner].panel.furnishing ? world.boxes[hit].owner : hit;
       if (!(world.hp[panel] > 0) || world.hp[panel] > force) return false;
