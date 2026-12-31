@@ -53,8 +53,8 @@ export function dropping(g: Game, i: number, k: number) {
   const under = g.world.groundHeight(b.x[i], b.z[i], y + 0.41);
   // For a man who walks that is a step, for one who falls the last bit of his way.
   if (under > y - 0.42 && a.vy[i] > FALLS) return false;
-  // The first tick of it does not take the bow out of his hands: whoever is held goes on drawing.
-  if (a.wind[i] && a.vy[i] > -0.5) {
+  // The first tick of it does not take the bow out of his hands: whoever is held goes on drawing. That tick may have come from authority.ts already.
+  if (a.wind[i] && a.vy[i] > STARTS) {
     a.vy[i] = -0.6;
     return false;
   }
