@@ -400,7 +400,7 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
       const length = Math.max(2, Math.min(18, panel.half[0] - Math.abs(offset) + 1.3));
       const X = x + turn * box.c * 0.55,
         Z = z - turn * box.s * 0.55,
-        H = w.groundHeight(X, Z, y + 0.39);
+        H = w.groundHeight(X, Z, y + 0.41);
       if (Math.abs(H - y) <= 0.5 && !w.blocked(X, H, Z, 0.28, 1.66) && !w.blocked(x + turn * box.c * 0.1, y, z - turn * box.s * 0.1, 0.28, 1.66)) {
         a.wayX[i] = x + turn * box.c * length + w.normal[0] * 0.2;
         a.wayZ[i] = z - turn * box.s * length + w.normal[2] * 0.2;
@@ -419,11 +419,11 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
       v = directions[j][1];
     let h = y;
     // An edge right in front of him counts too, not only one a step away.
-    if (w.blocked(x + u * 0.1, Math.max(y, w.groundHeight(x + u * 0.1, z + v * 0.1, y + 0.39)), z + v * 0.1, 0.28, 1.66)) continue;
+    if (w.blocked(x + u * 0.1, Math.max(y, w.groundHeight(x + u * 0.1, z + v * 0.1, y + 0.41)), z + v * 0.1, 0.28, 1.66)) continue;
     for (let n = 1; n <= 10; n++) {
       const X = x + u * n * 0.32,
         Z = z + v * n * 0.32,
-        H = w.groundHeight(X, Z, h + 0.39);
+        H = w.groundHeight(X, Z, h + 0.41);
       if (H > h + 0.39 || H < h - 0.55 || w.blocked(X, H, Z, 0.28, 1.66)) break;
       h = H;
       if (n < 4) continue;
@@ -496,7 +496,7 @@ function around(g: Game, q: Vec3, yaw: number, waiting: boolean) {
     for (let k = 0; k < (waiting ? SIDES.length : 1); k++) {
       const angle = SIDES[k], cos = Math.cos(angle), sin = Math.sin(angle);
       const x = b.x[i] + (ux * cos + uz * sin) * step, z = b.z[i] + (uz * cos - ux * sin) * step;
-      const y = w.groundHeight(x, z, b.y[i] + 0.39);
+      const y = w.groundHeight(x, z, b.y[i] + 0.41);
       if (Math.abs(y - b.y[i]) >= 0.4 || w.blocked(x, y, z, 0.28, 1.66)) continue;
       b.x[i] = x;
       b.z[i] = z;

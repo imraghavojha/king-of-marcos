@@ -247,7 +247,7 @@ export function scatter(ctx: MissionContext | Game, name: string, { men, danger,
           const way = d < 0.05 ? i * 2.4 : Math.atan2(dx, dz),
             x = v.x[i] + Math.sin(way) * 0.022,
             z = v.z[i] + Math.cos(way) * 0.022,
-            y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+            y = g.world.groundHeight(x, z, v.y[i] + 0.41);
           if (Math.abs(y - v.y[i]) > 0.5 || g.world.blocked(x, y, z, 0.24, 1.6)) continue;
           v.x[i] = x;
           v.y[i] = y;

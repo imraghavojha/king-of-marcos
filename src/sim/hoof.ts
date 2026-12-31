@@ -117,7 +117,7 @@ function parts(g: Game, i: number, vx: number, vz: number, speed: number) {
     const on = Math.max(-CROUP, Math.min(HEAD, ox * hx + oz * hz)), nx = ox - hx * on, nz = oz - hz * on, d = Math.hypot(nx, nz);
     if (d >= ROOM) continue;
     // To the side he is on, not along before it.
-    const side = ox * vz - oz * vx, right = side === 0 ? (b.look[j] & 1 ? 1 : -1) : Math.sign(side), far = Math.min(SHIES, ROOM - d), x = b.x[j] + (vz / speed) * right * far, z = b.z[j] - (vx / speed) * right * far, y = w.groundHeight(x, z, b.y[j] + 0.4);
+    const side = ox * vz - oz * vx, right = side === 0 ? (b.look[j] & 1 ? 1 : -1) : Math.sign(side), far = Math.min(SHIES, ROOM - d), x = b.x[j] + (vz / speed) * right * far, z = b.z[j] - (vx / speed) * right * far, y = w.groundHeight(x, z, b.y[j] + 0.41);
     if (Math.abs(y - b.y[j]) > 0.4 || w.blocked(x, Math.max(y, b.y[j]), z, 0.28, 1.6)) continue;
     b.x[j] = x; b.y[j] = y; b.z[j] = z; a.coast[j] = 0;
     const key = `hoof/${b.id[j]}`;

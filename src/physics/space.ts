@@ -26,8 +26,8 @@ export const WALLS = TOWN | Kind.holds;
 export const groups = (is: number, meets: number) => ((is << 16) | meets) >>> 0;
 const ALL = 0xffff;
 
-/** So high does a foot step without being lifted by a hand. */
-export const STEP = 0.39;
+/** So high above his soles his body begins, for the engine. Lower things are steps (shared/over.ts, STEP), and what is no step has to reach up to here. */
+export const SHIN = 0.4;
 /** Seconds of a step in which nothing moves. */
 const INSTANT = 1e-7;
 /** Side of the cubes in which the town is loaded. A step costs a little for everything that is loaded, also for what stands still: so it is only what is near. */
@@ -287,7 +287,7 @@ export class Space {
   private uprights = new Map<number, ReturnType<typeof upright>>();
   /** An upright round body from just above a step to the crown of his head. Two millimetres thinner than he is, so that whoever only touches something is not in it. */
   private body(r: number, h: number) {
-    const half = Math.max(0.01, (h - STEP - 0.01) / 2 - 0.004), k = Math.max(0.005, r - 0.002), id = Math.round(k * 1000) * 10000 + Math.round(half * 1000);
+    const half = Math.max(0.01, (h - SHIN) / 2 - 0.004), k = Math.max(0.005, r - 0.002), id = Math.round(k * 1000) * 10000 + Math.round(half * 1000);
     let c = this.uprights.get(id);
     if (!c) this.uprights.set(id, (c = upright(k, half)));
     return c;
@@ -295,11 +295,11 @@ export class Space {
   /** What a standing body of this size would be stuck in, or null. */
   inside(x: number, y: number, z: number, r: number, h: number, kinds: number = WALLS, but?: RigidBody): Collider | null {
     const c = this.body(r, h);
-    return this.engine.intersectionWithShape({ x, y: y + STEP + 0.01 + (h - STEP - 0.01) / 2, z }, this.still, c, undefined, groups(ALL, kinds), undefined, but);
+    return this.engine.intersectionWithShape({ x, y: y + SHIN + (h - SHIN) / 2, z }, this.still, c, undefined, groups(ALL, kinds), undefined, but);
   }
   /** How far a body gets on its straight way from one place to another: 1 is all of it. */
   sweep(from: Readonly<Vec3>, to: Readonly<Vec3>, r: number, h: number, kinds: number = WALLS, but?: RigidBody) {
-    const c = this.body(r, h), up = STEP + 0.01 + (h - STEP - 0.01) / 2;
+    const c = this.body(r, h), up = SHIN + (h - SHIN) / 2;
     return this.engine.castShape({ x: from[0], y: from[1] + up, z: from[2] }, this.still, { x: to[0] - from[0], y: to[1] - from[1], z: to[2] - from[2] }, c, 0, 1, true, undefined, groups(ALL, kinds), undefined, but);
   }
   ownerOf(c: Collider) { return this.owners.get(c.handle); }

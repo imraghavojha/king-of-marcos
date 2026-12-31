@@ -1,5 +1,6 @@
 import RAPIER, { type Collider } from './rapier.ts';
-import { Kind, Space, STEP, TOWN } from './space.ts';
+import { Kind, SHIN, Space, TOWN } from './space.ts';
+import { STEP } from '../shared/over.ts';
 import { turned, upright as standing } from './shapes.ts';
 import { ANIMS, UNITS } from '../shared/constants.ts';
 import type { MovementWorld, Slid } from '../shared/movement.ts';
@@ -51,7 +52,7 @@ export class Walker {
   }
   /** Between his shins and his crown. */
   private body(r: number, h: number, less = SKIN + 0.002) {
-    const half = Math.max(0.01, (h - STEP - 0.01) / 2 - less), id = Math.round(r * 1000) * 10000 + Math.round(half * 1000);
+    const half = Math.max(0.01, (h - SHIN) / 2 - less), id = Math.round(r * 1000) * 10000 + Math.round(half * 1000);
     let c = this.bodies.get(id);
     if (!c) this.bodies.set(id, (c = standing(r, half)));
     return c;
@@ -98,7 +99,7 @@ export class Walker {
   private readonly slid: Slid = { x: 0, z: 0, walls: [], holds: false, people: false };
   /** One step over the ground, along whatever stops it. Everything in here is convex: whoever goes along its face, or away from it, cannot get into it any more. */
   slide(p: PlayerState, dx: number, dz: number, r: number, h: number): Slid {
-    const { space, slid, left, met } = this, [x0, y, z0] = p.position, c = this.body(r, h), up = y + STEP + 0.01 + (h - STEP - 0.01) / 2;
+    const { space, slid, left, met } = this, [x0, y, z0] = p.position, c = this.body(r, h), up = y + SHIN + (h - SHIN) / 2;
     let x = x0, z = z0, go = Math.hypot(dx, dz);
     slid.walls.length = 0;
     slid.holds = slid.people = false;
@@ -170,7 +171,7 @@ export class Walker {
   }
   /** The shortest way out of what a body here would be in, metres, or null where there is none near. Downwards only from a ceiling. */
   push(x: number, y: number, z: number, r: number, h: number, from = SOLID): readonly [number, number, number] | null {
-    const { space, out } = this, c = this.body(r, h, 0), up = y + STEP + 0.01 + (h - STEP - 0.01) / 2, half = (h - STEP) / 2;
+    const { space, out } = this, c = this.body(r, h, 0), up = y + SHIN + (h - SHIN) / 2, half = (h - SHIN) / 2;
     out[0] = out[1] = out[2] = 0;
     space.near(x, y, z, r + 0.5, h);
     space.fresh();
@@ -208,7 +209,7 @@ export class Walker {
   }
   /** Can a body get straight from one place to the other? What it is in at the beginning lets it out, but not through. */
   reaches(x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, h: number) {
-    const mid = STEP + 0.01 + (h - STEP - 0.01) / 2;
+    const mid = SHIN + (h - SHIN) / 2;
     this.space.near((x + X) / 2, Math.min(y, Y), (z + Z) / 2, Math.hypot(X - x, Z - z) / 2 + r, h + Math.abs(Y - y));
     this.space.fresh();
     return !this.space.engine.castShape({ x, y: y + mid, z }, upright, { x: X - x, y: Y - y, z: Z - z }, this.body(r, h), 0, 1, false, undefined, 0xffff0000 | SOLID);

@@ -214,7 +214,7 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   if (v.kind === 'bus') for (const fore of [4.4, 0]) ways.push([-1, fore]);
   const at = (side: number, fore: number): Vec3 => {
     const x = vx + side * (outline[v.kind].wide + BESIDE) * cos - fore * sin, z = vz - side * (outline[v.kind].wide + BESIDE) * sin - fore * cos;
-    return [x, W.groundHeight(x, z, vy + 0.4), z];
+    return [x, W.groundHeight(x, z, vy + 0.41), z];
   };
   const { view: b, hp } = g.s.army;
   const taken = ([x, y, z]: Vec3) => {

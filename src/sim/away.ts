@@ -18,7 +18,7 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 /** Can one stand here now and in the next two seconds? Not in the air, in deep water, in a wall or on what moves. The height of the ground, or null. */
 function ground(g: Game, at: Vec3, moving = false, tall = 1.75): number | null {
-  const w = g.world, [x, y, z] = at, h = w.groundHeight(x, z, y + 0.4), now = g.s.time;
+  const w = g.world, [x, y, z] = at, h = w.groundHeight(x, z, y + 0.41), now = g.s.time;
   if (!Number.isFinite(h) || Math.abs(h - y) > 0.4 || w.blocked(x, h + 0.02, z, 0.31, tall)) return null;
   const water = w.waterHeight(x, z);
   if (Number.isFinite(water) && water - h > 0.9) return null;
@@ -41,7 +41,7 @@ function afloat(g: Game, friend: PlayerState): Vec3 {
   const w = g.world, [x, y, z] = friend.position;
   for (const far of [1.4, 0.9]) for (let k = 0; k < 8; k++) {
     const turn = friend.yaw + (k * Math.PI) / 4, X = x + Math.sin(turn) * far, Z = z + Math.cos(turn) * far, wet = w.waterHeight(X, Z);
-    if (Number.isFinite(wet) && wet - w.groundHeight(X, Z, y + 0.4) > 1.5 && wet > y + 1 && !w.blocked(X, y, Z, 0.31, LOW) && !w.covered(x, y + 0.8, z, X, y + 0.8, Z)
+    if (Number.isFinite(wet) && wet - w.groundHeight(X, Z, y + 0.41) > 1.5 && wet > y + 1 && !w.blocked(X, y, Z, 0.31, LOW) && !w.covered(x, y + 0.8, z, X, y + 0.8, Z)
       && g.s.players.every((q) => q === friend || flat(q.position, [X, y, Z]) > 0.6)) return [X, y, Z];
   }
   return [x, y, z];
@@ -97,7 +97,7 @@ export function comeBack(g: Game, id: number): boolean {
   if (!was) return true;
   const { player: p, kit: k } = was, { s } = g, near = s.players.toSorted((a, b) => flat(a.position, p.position) - flat(b.position, p.position)), n = was.asked++;
   const friend = near.find((q) => firm(g, q)) ?? (n >= LYING ? near.find((q) => firm(g, q, true)) : undefined) ?? (n >= MOVING ? near.find((q) => firm(g, q, true, true)) : undefined);
-  const low = friend || n < LYING ? undefined : near.find((q) => crouches(g, q)) ?? (n >= MOVING ? near.find((q) => stands(q) && q.stance === 'crouch' && q.health > 0 && Math.abs(g.world.groundHeight(q.position[0], q.position[2], q.position[1] + 0.4) - q.position[1]) < 0.4) : undefined), swimmer = friend || low || n < LYING ? undefined : near.find(swims);
+  const low = friend || n < LYING ? undefined : near.find((q) => crouches(g, q)) ?? (n >= MOVING ? near.find((q) => stands(q) && q.stance === 'crouch' && q.health > 0 && Math.abs(g.world.groundHeight(q.position[0], q.position[2], q.position[1] + 0.41) - q.position[1]) < 0.4) : undefined), swimmer = friend || low || n < LYING ? undefined : near.find(swims);
   // On the road he would only see them drive on.
   const drives = friend ? undefined : near.find((q) => q.vehicle !== null && q.health > 0);
   // Nobody is here at all: the world has stood still since the last one went.

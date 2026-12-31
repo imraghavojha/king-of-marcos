@@ -64,7 +64,7 @@ function footingBack(g: Game) {
   for (let i = 0; i < b.count; i++) {
     if (!a.slid[i] || (a.hp[i] > 0 && a.stun[i])) continue;
     // Nobody gets up in the air.
-    if (a.hp[i] > 0 && g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4) < b.y[i] - 0.6) continue;
+    if (a.hp[i] > 0 && g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.41) < b.y[i] - 0.6) continue;
     a.slid[i] = 0;
     // Thrown by then, the end of his flight says it.
     if (a.hp[i] > 0 && !a.thrown[i]) contact(g, i, { what: 'up', push: [0, 0, 0], ticks: 14 });
@@ -289,7 +289,7 @@ export function sway(g: Game, i: number) {
       const X = x + dx * r,
         Z = z + dz * r;
       if (w.blocked(X, y, Z, 0.2, 1.4)) break;
-      if (w.groundHeight(X, Z, y + 0.4) > y - 0.18 - r * 0.24) continue;
+      if (w.groundHeight(X, Z, y + 0.41) > y - 0.18 - r * 0.24) continue;
       const push = Math.max(3.4, speed);
       if (!topple(g, i, dx, dz, push)) return false;
       contact(g, i, { what: 'fall', cause: 'kerb', push: [a.vx[i], a.vy[i], a.vz[i]], ticks: 36, metres: push * 0.159 });
