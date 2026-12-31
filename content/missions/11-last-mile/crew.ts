@@ -174,6 +174,21 @@ function ducks(c: C, car: Car, wheel: number) {
   // Not oftener than he shoots anyway.
   if (by > 0 && c.tick - (counters['wheel/answer'] ?? -999) >= BEAT) [counters['wheel/answer'], counters['wheel/by']] = [c.tick, by];
 }
+/** Ticks without getting any further, with somebody on the bed: after the first he steers round it, after the second there is no other way than to help him. */
+const STANDS = 20, TRIES = 240;
+/** Metres beside his line at which he passes something that stands in it, and for how many points of the road he stays out there. */
+const BY = 3.3, LONG = 9;
+/** On which side of the road there is room for the whole truck, from this point on: 1 right, -1 left, 0 neither. */
+function sideFree(c: C, at: number, from: number) {
+  const w = host(c).world, t = track(IN), free = (side: number) => {
+    for (let k = at; k < Math.min(t.x.length - 1, at + 6); k++) {
+      const dx = t.x[k + 1] - t.x[k], dz = t.z[k + 1] - t.z[k], d = Math.hypot(dx, dz) || 1, x = t.x[k] - (dz / d) * side * BY, z = t.z[k] + (dx / d) * side * BY;
+      if (w.blocked(x, w.groundHeight(x, z, from + 1.5) + 0.4, z, 1.15, 1.2)) return false;
+    }
+    return true;
+  };
+  return free(1) ? 1 : free(-1) ? -1 : 0;
+}
 /** They drive as people drive who learned it by watching. Fast while nobody is near, badly when somebody is. */
 export function flight(c: C) {
   const { counters } = c, g = host(c), car = truck(c);
@@ -208,17 +223,27 @@ export function flight(c: C) {
   const cruise = Math.min(waits, stalled ? 0 : on.length ? 25 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);
   // With somebody on their bumper they get away faster.
   if (far < 34 && calm < 0.5 && car.speed > 6 && car.speed < cruise) car.speed += 0.12;
-  const lane = (at: number) => around('river', at) ?? between(at) ?? Math.sin(c.tick / 34) * (at > OFF ? 0.3 : far < 22 ? 1.9 : 0.8);
+  const past = counters['truck/round'] !== undefined && counters['truck/at'] < counters['truck/best'] + LONG ? counters['truck/round'] : 0;
+  const lane = (at: number) => (past ? past * BY : undefined) ?? around('river', at) ?? between(at) ?? Math.sin(c.tick / 34) * (at > OFF ? 0.3 : far < 22 ? 1.9 : 0.8);
   const n = track(road).x.length;
   counters['truck/at'] = steer(car, road, counters['truck/at'], counters['truck/at'] > n - 14 ? Math.max(0, (n - 4 - counters['truck/at']) * 2) : cruise, lane);
   knocks(c, car);
-  // Whoever rides along cannot get him off a tree. After two seconds against something he is back in the middle of his way.
-  counters['truck/hangs'] = on.length && t > LOCKED && counters['truck/at'] < n - 14 && Math.abs(car.speed) < 1 ? (counters['truck/hangs'] ?? 0) + 1 : 0;
-  if (counters['truck/hangs'] > 60) {
-    const way = track(road), k = counters['truck/at'] + 2, x = way.x[k], z = way.z[k];
+  // Whoever rides along cannot get him off a tree. He backs away from it by himself (`backs` in src/sim/vehicles.ts), and then steers round it.
+  const here = counters['truck/at'], rides = on.length > 0 && t > LOCKED && here < n - 14, best = counters['truck/best'] ?? -1;
+  if (!rides) { delete counters['truck/round']; counters['truck/best'] = here; counters['truck/hangs'] = 0; }
+  else if (here > best) { if (!past) { delete counters['truck/round']; counters['truck/best'] = here; } counters['truck/hangs'] = 0; }
+  else counters['truck/hangs'] = (counters['truck/hangs'] ?? 0) + 1;
+  if (counters['truck/hangs'] === STANDS && !past) counters['truck/round'] = sideFree(c, here, car.position[1]);
+  if (counters['truck/hangs'] > TRIES) {
+    // Beyond it, or he stands against it again.
+    const way = track(road), k = Math.min(n - 2, best + 5), x = way.x[k], z = way.z[k];
     car.position = [x, g.world.groundHeight(x, z, car.position[1] + 1.5), z];
     car.yaw = Math.atan2(x - way.x[k + 1], z - way.z[k + 1]);
-    counters['truck/hangs'] = 0;
+    // What tyres and springs remember belongs to the old place (CAR.md).
+    car.velocity = [0, 0, 0]; car.speed = car.driveSpeed = car.slip = 0;
+    delete car.chassis;
+    delete counters['truck/round'];
+    counters['truck/best'] = k; counters['truck/hangs'] = 0;
   }
   // Their car is worth more to them than to you. It smokes, it does not end.
   car.health = Math.max(car.health, 150);
