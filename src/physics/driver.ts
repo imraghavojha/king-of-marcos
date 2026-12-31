@@ -50,10 +50,14 @@ export class Driver {
   private readonly touched = new Set<number>();
   /** What it rolls over in this tick. */
   private readonly under = new Set<number>();
+  /** m/s of the fastest moving piece that has pushed in this tick, and of its own nose or tail as it swung round. */
+  private pushed = 0;
   private readonly hooks: PhysicsHooks = {
     filterContactPair: (a, b) => (this.under.has(a) || this.under.has(b) ? null : RAPIER.SolverFlags.COMPUTE_IMPULSE),
     filterIntersectionPair: () => false,
   };
+  /** Rapier 0.21 asks its hooks only in a step that has a queue for events (pipeline/physics_pipeline.ts). Without it every kerb under the wheels was a wall as soon as anything else was near. */
+  private readonly events = new RAPIER.EventQueue(true);
   constructor(space: Space) { this.space = space; }
 
   private hull(kind: string, w: number, h: number, l: number) {
@@ -91,7 +95,7 @@ export class Driver {
       space.mend(); space.fresh();
     }
 
-    if (own.kind !== 'glassBoat') { const { p, q } = placed(at.x, at.z, at.yaw); this.rolls(p, q, shape, climbs); }
+    if (own.kind !== 'glassBoat') { const { p, q } = placed(at.x, at.z, at.yaw); this.rolls(p, q, shape, climbs); this.within(p, q, shape); }
     if (own.kind !== 'glassBoat') this.part(own, at, placed, shape);
     met.wall = met.car = 0; met.cars.length = met.parked.length = 0;
     const body = this.stand(at.x, at.y, at.z, spun(at.yaw, at.pitch, at.roll), at.vx, at.vz, mass, inertia, 0.6, -ahead), firm = own.kind === 'glassBoat' ? FAST & ~Kind.floor : FAST,
@@ -101,15 +105,18 @@ export class Driver {
     const steps = Math.max(1, Math.ceil(far / FINE)), was = engine.timestep, { vx, vz } = at;
     engine.timestep = TICK / steps;
     let walls = 0, cars = 0;
-    this.touched.clear();
+    this.touched.clear(); this.pushed = Math.abs(at.turn) * Math.max(front, back);
     for (let k = 0; k < steps; k++) {
-      engine.step(undefined, this.hooks);
+      engine.step(this.events, this.hooks);
       engine.contactPairsWith(collider, (o) => {
         let push = 0;
         engine.contactPair(collider, o, (m) => { for (let i = 0; i < m.numContacts(); i++) push += Math.abs(m.contactImpulse(i)); });
         if (push <= 0) return;
         // Only those that stand in for a vehicle belong to nobody.
-        if (!space.ownerOf(o)) { cars += push; this.touched.add(o.parent()!.handle); } else walls += push;
+        if (!space.ownerOf(o)) { cars += push; this.touched.add(o.parent()!.handle); return; }
+        walls += push;
+        const piece = o.parent();
+        if (piece) { const t = body.translation(), c = piece.translation(), v = piece.linvel(), w = piece.angvel(), x = t.x - c.x, y = t.y - c.y, z = t.z - c.z; this.pushed = Math.max(this.pushed, Math.hypot(v.x + w.y * z - w.z * y, v.z + w.x * y - w.y * x)); }
       });
     }
     engine.timestep = was;
@@ -146,7 +153,7 @@ export class Driver {
       .setDensity(0).setFriction(SCRAPES).setCollisionGroups(groups(Kind.stand, MEETS)).setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS), body);
     const was = engine.timestep;
     engine.timestep = TICK;
-    engine.step(undefined, this.hooks);
+    engine.step(this.events, this.hooks);
     engine.timestep = was;
     const t = body.translation(), go = body.linvel(), f = turnBy(body.rotation(), 0, 0, -1), at = { x: t.x, z: t.z, yaw: Math.atan2(-f.x, -f.z) };
     v[0] = go.x; v[1] = body.angvel().y; v[2] = go.z;
@@ -170,6 +177,18 @@ export class Driver {
       if (top <= high && Math.max(town.groundHeight(x, z, high, true), town.course?.top(x, z, high) ?? -Infinity) >= top - 0.08) under.add(o.handle);
       return true;
     }, undefined, groups(0xffff, Kind.solid | Kind.floor | Kind.piece));
+  }
+  /**
+   * What it stands deep in, or has overhead: the way out of that is up or down, and up or down the engine may not move it. It answered with the six thousandth part of that
+   * push that points sideways, and a bus that stood 55 cm in the river bed left its step at 1,800 m/s. As in `apart` it is no wall, so for this tick it is none.
+   */
+  private within(p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
+    const { space: { engine }, under } = this;
+    engine.intersectionsWithShape(p, q, shape, (o) => {
+      const t = under.has(o.handle) ? null : o.contactShape(shape, p, q, 0);
+      if (t && t.distance < 0 && Math.hypot(t.normal1.x, t.normal1.z) < 0.3) under.add(o.handle);
+      return true;
+    }, undefined, groups(0xffff, FAST));
   }
   /** Moves it out of what it is in, by the shortest way over the ground. False: there is none within half a metre. */
   private apart(at: Motion, placed: (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } }, shape: Hulk, firm: number) {
@@ -262,6 +281,15 @@ export class Driver {
   private bound(v: { x: number; z: number }, vx: number, vz: number, ox: number, oz: number) {
     const had = Math.hypot(vx, vz), left = Math.hypot(v.x, v.z), l = had > 0.5 ? had : left;
     if (l < 1e-6) return 1;
+    // In whatever direction: far faster than the fastest that had to do with it is no blow, it is the engine at a loss.
+    let top = Math.max(had, Math.hypot(ox, oz), this.pushed);
+    for (const o of this.others) if (this.touched.has(o.body.handle)) top = Math.max(top, Math.hypot(o.vx, o.vz));
+    top = top * 1.5 + 1;
+    if (left > top) { v.x *= top / left; v.z *= top / left; return top / left * this.along(v, vx, vz, ox, oz); }
+    return this.along(v, vx, vz, ox, oz);
+  }
+  private along(v: { x: number; z: number }, vx: number, vz: number, ox: number, oz: number) {
+    const had = Math.hypot(vx, vz), left = Math.hypot(v.x, v.z), l = had > 0.5 ? had : left;
     const ux = (had > 0.5 ? vx : v.x) / l, uz = (had > 0.5 ? vz : v.z) / l, own = vx * ux + vz * uz, goes = v.x * ux + v.z * uz;
     let most = Math.max(own, ox * ux + oz * uz), least = Math.min(0, ox * ux + oz * uz);
     for (const o of this.others) if (this.touched.has(o.body.handle)) { const a = o.vx * ux + o.vz * uz; most = Math.max(most, a); least = Math.min(least, a); }

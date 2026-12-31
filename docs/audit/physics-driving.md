@@ -40,8 +40,13 @@ By the lead, who also wrote it: **developer tested, nothing here is independentl
 | sedan | 2 `strip` | locked there on purpose, says so | – | – | driving it not looked at |
 | horse | 15 `ready` | locked there on purpose, says so | – | – | – |
 
+## The engine was never asked (found 31 December, 08:00)
+What lies under the wheels is left out of the engine's step by a filter. Rapier 0.21 calls its filters only in a step that is given a queue of events, and ours got none: **with anything else in touch every kerb and ramp was a wall.** A saloon
+that scraped along a wall stopped dead at a kerb of 25 cm and came back at 0.9 m/s. And what stood in a vehicle from below, or hung into it from above, pushed it up or down, where the engine may not move it; it answered with the sideways rest of
+that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by the team of missions 3 7 11 15). Both repaired in `src/physics/driver.ts`, each with a test that fails on the old code: `tests/sim/driving/in-ground.test.ts`. Developer tested.
+
 ## Open
-1. On a line of 150 ms: a correction of up to 0.35 m when the walk to a door begins, one of 0.54 m when a car pushes somebody along slowly. With the owner of playing together.
+1. On a line of 150 ms a car that pushes somebody along slowly corrects him by up to 0.54 m. The one at the start of the walk to a door is gone (seven kinds of vehicle, 80 and 150 ms).
 2. A wrecked dirt bike stands. It needs a body that lies, in the simulation first (`outline` in `src/shared/vehicle.ts`), then in the picture.
 3. Replays: the repair of `copy()` is not yet proved with new recordings of 7, 8 and 16.
 4. In every mission every vehicle was entered from eight sides and left again, in the simulation (`c63511da6`): all that are not locked by the mission work. A count of seats taken without a walk is running.
