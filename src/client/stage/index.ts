@@ -26,6 +26,7 @@ import { arena } from './arena.ts';
 import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
+import { pens } from './pens.ts';
 import * as small from './small.ts';
 import { dayShaft, foamFront, foamRing, poolWake, roofMap, sprite, wetWalls } from './sprites.ts';
 import { bore, crest, gush, gushes, sparse } from './flood.ts';
@@ -454,6 +455,7 @@ export function create(): ClientModule & { film(id: string): void } {
       f.low = ctx.tier === 'low';
       f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
       part('stage of the mission', () => score?.(f));
+      if (f.m.id === '15-open-gym') part('timber on the field', () => pens(f, ctx.level!.world, f.m.structures));
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();
       else part('shock', () => shock.apply(f, ctx.level!.world));

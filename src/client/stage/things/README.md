@@ -357,6 +357,8 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `boardWall` | One length of the timber walls round the lances: rough boards on two rails and three posts | 2.6 × 2.698 × 0.227 | 1540 | standing |  | ground, 0.3 m deep in it; boards towards -z |
+| `lanceRack` | Six lances upright between two bars, points above the wall | 1.94 × 3.51 × 0.16 | 1496 | standing |  | ground |
 | `hallBroom` | The groom's broom, handle dark where his hands are | 0.635 × 1.432 × 0.468 | 2742 | standing | pushed, dropped | as the kit's `broom`: its head; it leans towards +z |
 | `leadRope` | A piece of halter rope, red and undyed | 0.016 × 0.016 × 0.16 | 98 | the hand | as many as the way needs | its middle, along z; `size` = length / 0.155 |
 | `leadEnd` | What hangs from the hand: a loop, a knot, a frayed end | 0.102 × 0.624 × 0.08 | 780 | the hand |  | the hand |
