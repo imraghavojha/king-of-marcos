@@ -168,10 +168,10 @@ export class Film implements FilmControl {
     if (danger(ctx, scene)) return false;
     this.stop(ctx); this.settle(); this.gaze?.reset(); this.walks?.reset();
     this.heading = [...scene.facing];
-    if (ctx.world && ctx.local && scene.black === undefined) {
+    if (ctx.world && ctx.local && ctx.local.state.vehicle == null && scene.black === undefined) {
       const yaw = scene.facing[0], goal = facing(ctx.local.position, ctx.snapshot?.objective?.target, ctx.world, yaw) ?? yaw;
       // Respect an authored turn to a guide, door or set piece off the direct route.
-      this.heading[0] = clearHeading(ctx.world, ctx.local.position, Math.cos(goal - yaw) > 0.94 ? goal : yaw);
+      this.heading[0] = clearHeading(ctx.world, ctx.local.position, Math.cos(goal - yaw) > 0.94 ? goal : yaw, ctx.local.shoulder);
     }
     this.cut = true;
     this.cueWait = this.stalled = 0;

@@ -269,3 +269,14 @@ test('a doorway clear at the spine alone is not a clear handoff', async () => {
   const jamb = { raycast: (o: number[], d: number[]) => o[0] > 0.5 && d[2] > 0 && d[0] > -0.2 ? { distance: 0.8 } : null };
   assert.ok(clearHeading(jamb as never, [0,0,0], 0) < -0.2);
 });
+
+test('the truck opening explicitly accepts a driver', async () => {
+  const { SCENES } = await import('../../../src/client/stage/film/index.ts');
+  const { ctx, film, me, run } = stage();
+  Object.assign(me, { vehicle: 0, stance: 'driving' });
+  assert.ok(film.play(SCENES.hazard, ctx));
+  run(1);
+  assert.ok(film.holds);
+  key('keydown','Space'); run(0.5); key('keyup','Space');
+  assert.ok(!film.active);
+});

@@ -472,3 +472,28 @@ test('a pending checkpoint cannot record a failed attempt or unsupported feet', 
   g.s.players[0].position[1] += 5;
   assert.equal(sound(g),false);
 });
+
+test('a quiet act describes the prop as soon as the beacon reaches it and respects authored directions', () => {
+  const where: Act = { ...home, goal: undefined, beacon: c => c.counters.called ? 'stairs' : null, done: () => false };
+  const g = game(mission([where], { props: [{ id: 'bell', at: 'stairs', via: 'use', says: 'Ring the bell', actions: [] }] }));
+  g.tick();
+  assert.equal(g.s.objective!.goal, 'Look around');
+  g.s.counters.called = 1;
+  g.tick();
+  assert.equal(g.s.objective!.goal, 'Ring the bell');
+  g.s.objective!.goal = 'Wait for them';
+  g.tick();
+  assert.equal(g.s.objective!.goal, 'Wait for them');
+});
+
+test('a checkpoint at a heavy prop puts the crew beside the load, not in it', async () => {
+  const { startAt } = await import('../../src/sim/start-at.ts');
+  const g = game(mission([home, { ...yard, population: [], resumeAt: [4,0,-40] }], {
+    props: [{ id: 'cart', at: [4,0,-40], via: 'use', heavy: { to: 'gate' }, actions: [] }],
+  }), 4);
+  startAt(g,'yard');
+  for (const p of g.s.players) {
+    assert.ok(Math.hypot(p.position[0]-4,p.position[2]+40) >= 1.59);
+    for (const q of g.s.players) if (p !== q) assert.ok(Math.hypot(p.position[0]-q.position[0],p.position[2]-q.position[2]) > 0.89);
+  }
+});
