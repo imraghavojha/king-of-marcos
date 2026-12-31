@@ -50,7 +50,7 @@ export const pickers: Action[] = [
 ];
 export const patrolWay: Vec3[] = [south(-13.5, -112), south(-13.5, -140), south(-13.5, -164), south(6.4, -165), south(6.4, -128), south(6.4, -106)];
 export const props = [
-  { id: 'ines/window', at: [SEDAN[0], SEDAN[1] + 1.7, SEDAN[2]] as Vec3, via: 'use' as const, radius: 3.7, says: 'Knock on her window', work: 0.8, actions: [] as Action[] },
+  { id: 'ines/window', at: [SEDAN[0], SEDAN[1] + 1.7, SEDAN[2]] as Vec3, via: 'use' as const, radius: 3.7, says: 'Knock on window', work: 0.8, actions: [] as Action[] },
   { id: 'horn/stuck', at: [stoppedAt[HORN][0], stoppedAt[HORN][1] + 1.7, stoppedAt[HORN][2]] as Vec3, via: 'use' as const, radius: 3.2, says: 'Lean on the horn', work: 0.5, actions: [] as Action[] },
 ];
 export const closed: Action[] = [{ vehicle: 'sedan', at: SEDAN, yaw: NORTH, tag: 'ines' }, ...props.map(({ id }): Action => ({ setProp: id, active: false }))];

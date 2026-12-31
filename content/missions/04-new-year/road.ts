@@ -64,9 +64,9 @@ export const roadAreas = {
 function ground([x, z]: P): readonly [number, number] { const p = bowl(x, z); return [p[0], p[2]]; }
 export const roadProps: Prop[] = [
   // The other end of what they are lifting.
-  { id: 'road/lift', at: bowl(132.4, -20.4, -0.2), via: 'use', radius: 2.4, work: 0.8, actions: [] },
+  { id: 'road/lift', says: 'Help them lift', at: bowl(132.4, -20.4, -0.2), via: 'use', radius: 2.4, work: 0.8, actions: [] },
   // The fire on the roadside. A runner can finish now or wait for the rest of the group.
-  { id: 'road/home', at: bowl(...TOWN, 8), via: 'use', radius: 6, work: 0.6, says: 'Leave without stragglers', actions: [] },
+  { id: 'road/home', at: bowl(...TOWN, 8), via: 'use', radius: 6, work: 0.6, says: 'Leave without them', actions: [] },
   // Not a thing: who is lame, who sleeps, and who has him on his back. -1 is nobody.
   { id: 'road/who', at: [-1, -1, -1], via: 'shot', radius: 0.01, actions: [] },
   // Not a thing either: the numbers of the three with torches who come after them.

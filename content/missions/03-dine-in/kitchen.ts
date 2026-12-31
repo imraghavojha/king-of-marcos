@@ -38,8 +38,8 @@ export const holds = (c: C, i: number) => BOWLS.find((id) => bowl(c, id) === CAR
 
 /** First in the list of the mission: what lies under the same hand comes after a bowl. */
 export const bowlProps: Prop[] = [
-  ...BOWLS.map((id, k): Prop => ({ id: 'take/' + id, via: 'use', at: off(trays[k], 0, 0, 0.1), radius: 1.9, actions: [] })),
-  ...BOWLS.map((id): Prop => ({ id: 'give/' + id, via: 'use', at: off(goes[id].at, 0, 0, 1), radius: 2.7, actions: [] })),
+  ...BOWLS.map((id, k): Prop => ({ id: 'take/' + id, says: 'Take the bowl', via: 'use', at: off(trays[k], 0, 0, 0.1), radius: 1.9, actions: [] })),
+  ...BOWLS.map((id): Prop => ({ id: 'give/' + id, says: 'Serve the bowl', via: 'use', at: off(goes[id].at, 0, 0, 1), radius: 2.7, actions: [] })),
 ];
 export const cleared: Action[] = bowlProps.map(({ id }) => ({ setProp: id, active: false }));
 const offer = (c: C, id: Bowl) => { c.counters['tray/' + id] = ON_COUNTER; c.act(cue('tray/up/' + id)); };

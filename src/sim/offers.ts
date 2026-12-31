@@ -226,7 +226,9 @@ function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   if (parked >= 0) return (g.s.parked.find((b) => b.id === parked)?.health ?? 1) > 0 ? 'locked' : 'wreck';
   const dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw), c = g.world.course, panel = g.world.ray(x, y + 1, z, dx, 0, dz, BEFORE), far = panel < 0 ? BEFORE : g.world.distance;
   // Many doors stand in the way of a mission and belong to no house.
-  const leaf = c ? c.ray(x, y + 1, z, dx, 0, dz, far) : -1;
+  let leaf = -1;
+  // A gate is bars with gaps between them: a hand's width, and one of these meets a bar.
+  for (const o of [0.025, -0.025, 0.07, -0.07]) if (c && leaf < 0) leaf = c.ray(x - dz * o, y + 1, z + dx * o, dx, 0, dz, far);
   return (leaf >= 0 ? c!.shuts(leaf) : panel >= 0 && g.world.boxes[panel].panel.kind === 'door') ? 'locked' : undefined;
 }
 /** Is it still there, and still in reach? Half a step more than where it was offered, so that nobody loses it by leaning back. */

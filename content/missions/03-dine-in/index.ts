@@ -177,14 +177,14 @@ export default {
   ],
   props: [
     ...bowlProps, ...warmProps, ...choreProps,
-    { id: 'sole', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
+    { id: 'sole', says: 'Lend a hand', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
     // Everybody who has eaten here is in it.
-    { id: 'book', via: 'use', at: 'book', radius: 1.7, work: 3.5, actions: [] },
+    { id: 'book', says: 'Take his book', via: 'use', at: 'book', radius: 1.7, work: 3.5, actions: [] },
     { id: 'breakerPin', via: 'use', at: 'ice', radius: 2.4, work: 3.5, says: 'Pull the bolt', actions: [cue('cooler/unpin')] },
     // The same bolt, for whoever would rather shoot at it.
     { id: 'boltShot', via: 'shot', at: room(-5.53, 6.62, 0.8), radius: 0.4, actions: [cue('cooler/unpin')] },
     { id: 'cutBand', at: 'stack', via: 'shot', radius: 0.65, actions: [] },
-    { id: 'pullChain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
+    { id: 'pullChain', says: 'Pull the chain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
     ...handles, plugProp, pushProp, keysProp, lampProp,
   ],

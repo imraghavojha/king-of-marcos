@@ -96,7 +96,7 @@ export default {
     { id: 'exit', says: 'Push door', at: 'exit', via: 'use', radius: 2.4, actions: [] },
     { id: 'breakIn', says: 'Push door', at: 'breakIn', via: 'use', radius: 2.2, actions: [] },
     { id: 'switch', at: 'switch', via: 'use', radius: 2.6, work: 0.5, says: 'Release door', actions: [cue('door/off')] },
-    ...WICKS.map(({ id, of }) => ({ id, at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
+    ...WICKS.map(({ id, of }) => ({ id, says: 'Put the light out', at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
     ...barProps,
     { id: 'list', at: 'list', via: 'use', radius: 2.6, work: 0.5, says: 'Take names', actions: [] },
     { id: 'names', says: 'Read names', at: 'bench', via: 'use', radius: 3.4, actions: [cue('names/read')] },
