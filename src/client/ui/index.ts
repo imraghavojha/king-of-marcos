@@ -44,7 +44,7 @@ export function create(): ClientModule {
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
   let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1;
-  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0;
+  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, said: DOMRect | null = null, page = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -58,6 +58,14 @@ export function create(): ClientModule {
     at.applyMatrix4(ctx.camera.projectionMatrix);
     const px = behind ? (side < 0 ? 0 : innerWidth) : (at.x * 0.5 + 0.5) * innerWidth, py = behind ? innerHeight * 0.6 : (0.5 - at.y * 0.5) * innerHeight;
     return [Math.max(36, Math.min(innerWidth - 36, px)), Math.max(36, Math.min(innerHeight - 36, py))];
+  };
+  /** What is being said stays readable: a mark or a name that would lie on it goes above it. `half`: how wide it is to each side, `below`: how far it reaches down. */
+  const clear = (p: [number, number] | null, half: number, below: number, now: number) => {
+    if (!p || now > lineUntil) return p;
+    if (page !== innerWidth + innerHeight) { page = innerWidth + innerHeight; said = null; }
+    said ??= line.getBoundingClientRect();
+    if (p[0] + half > said.left && p[0] - half < said.right && p[1] + below > said.top && p[1] - 12 < said.bottom) p[1] = said.top - below;
+    return p;
   };
   const place = (node: HTMLElement, p: [number, number] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0]}px`; node.style.top = `${p[1]}px`; } };
 
@@ -89,7 +97,7 @@ export function create(): ClientModule {
           damage = worn = 0; lineUntil = 0;
           for (const blow of blows) blow.left = 0;
         }
-        else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
+        else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); said = null; lineUntil = performance.now() + 1500 + e.id.length * 55; }
         else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {
           damage = Math.min(1, damage + e.amount / 45);
           // An arc points at whoever did it. A fall or a blow of the scenery comes from the very place where he is himself (hurt() in combat.ts): it reddens the picture and points
@@ -191,7 +199,7 @@ export function create(): ClientModule {
       else if (!guided && words && away > 12 && now - stood > 20000 * (1 + reminded)) { reminded++; goalUntil = now + 4000; }
       if (target && Math.round(away) !== shownAway) metres.textContent = `${shownAway = Math.round(away)} m`;
       // The mark stays three seconds longer than the words: by then he has turned round to it.
-      place(mark, target && away > 5 && (asking || pad.asks || (guided ? lost : now < goalUntil + 3000)) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null);
+      place(mark, clear(target && away > 5 && (asking || pad.asks || (guided ? lost : now < goalUntil + 3000)) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null, 28, 42, now));
       mark.dataset.way = flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
       if (now > lineUntil) line.classList.remove('on');
 
@@ -233,7 +241,7 @@ export function create(): ClientModule {
         tag.classList.toggle('down', lost); tag.classList.toggle('taken', taken);
         const spot = p.stance === 'dead' ? null : (lost ? edge : project)(ctx, p.position[0], p.position[1] + (p.stance === 'downed' ? 0.9 : 2.05), p.position[2]);
         // Two behind each other: one name above the other, or neither can be read.
-        if (spot) { for (const [x, y] of taller) if (Math.abs(x - spot[0]) < 70 && Math.abs(y - spot[1]) < 20) spot[1] = y - 20; taller.push(spot); }
+        if (spot) { clear(spot, 40, 14, now); for (const [x, y] of taller) if (Math.abs(x - spot[0]) < 70 && Math.abs(y - spot[1]) < 20) spot[1] = y - 20; taller.push(spot); }
         place(tag, spot);
       }
       const { roster } = ctx.transport as Partial<NetTransport>;
