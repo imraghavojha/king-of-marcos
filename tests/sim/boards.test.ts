@@ -18,8 +18,10 @@ test('from every side of every vehicle he goes to a door on his own feet, throug
   for (const kind of KINDS) for (const [side, along] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) {
     const o = outline[kind], at: Vec3 = [side * (o.wide + 1.1), 0, along > 0 ? o.back + 1.1 : along < 0 ? -o.front - 1.1 : 0], { p, v, tick } = place(kind, at);
     let most = 0, last: Vec3 = [...p.position], inside = 0, ticks = 0;
+    // He looks at it: with his back to a car nobody is offered one (src/sim/offers.ts).
+    const yaw = Math.atan2(at[0], at[2]); tick({ yaw });
     assert.equal(p.use, 'drive', `${kind} from ${at}: nothing is offered`);
-    tick({ buttons: B.use });
+    tick({ yaw, buttons: B.use });
     while (p.vehicle === null && ticks++ < 170) {
       tick(); if (p.vehicle !== null) break;
       most = Math.max(most, Math.hypot(p.position[0] - last[0], p.position[2] - last[2])); last = [...p.position];

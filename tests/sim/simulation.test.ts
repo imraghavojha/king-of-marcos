@@ -210,10 +210,18 @@ test('revives require uninterrupted use and solo rescue is spent until checkpoin
 test('all vehicle kinds drive, allow exit and passenger shoots from pickup', () => {
   for (const kind of VEHICLES) {
     const g = new Game(config(1, 2), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }] }) });
-    g.input(1, frame(B.use | B.fire));
-    advance(g, 1, frame(B.use, 1));
-    if (kind === 'pickup') assert.ok(g.events.some((e) => e.type === 'shot' && e.shooter === 1));
-    advance(g, 30, frame(0, 1));
+    // Both walk to their doors and sit down first.
+    advance(g, 1, frame(B.use));
+    g.input(1, frame(B.use));
+    for (let t = 0; t < 90 && (g.s.players[0].vehicle === null || g.s.vehicles[0].settles); t++) advance(g, 1, frame());
+    assert.equal(g.s.players[0].vehicle, 0, `${kind}: he sits in it`);
+    if (kind === 'pickup') {
+      for (let t = 0; t < 90 && g.s.players[1].vehicle === null; t++) advance(g, 1, frame());
+      g.input(1, frame(B.fire));
+      advance(g, 1, frame());
+      assert.ok(g.events.some((e) => e.type === 'shot' && e.shooter === 1));
+    }
+    advance(g, 45, frame(0, 1));
     assert.ok(g.s.vehicles[0].position[2] < -1, kind);
     advance(g, 1, frame(B.use));
     assert.equal(g.s.players[0].vehicle, null);
