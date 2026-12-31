@@ -38,7 +38,7 @@ Seen in the pictures, not mine: harsh white bands behind swimmers in mission 5 (
 ## Open
 
 - **Mission 10, market.** Men step aside for him in the room, and his own machine lets them walk straight on; he brushes against somebody who has gone. The rules agree in every step (0 of 1776 differ). Ruled out: the crowd's lean in `sim/pressure.ts` never happens there.
-- A jump on the moving boat leaves him behind, in the room as well: whoever is in the air is not carried (**driving**).
+- A jump on the moving boat leaves him behind, alone as well as together: at 14 m/s he comes down 9 m behind it, in the arena (**driving**). `carryDeck()` in `src/sim/water.ts` takes only who stands, and he jumps off without the speed of the boat.
 - Four pages were tried in mission 2 only. Not tested with four since.
 - Getting into the boat was measured in the room (to its side, over the rail, then the seat) and not filmed.
 - The test "three thousand in a press cost little" is red on this Mac while it is busy. Old and new code in turns, three times each: 9.5 to 10.5 ms against 10.0 to 11.9. It is the Mac.
