@@ -72,7 +72,7 @@ the rules have nothing; **drawn only** = the body of the rules is right or there
 | 2 | fallen soldiers sunk in the floor, half of a thigh or chest (middle 17 cm) | 71 | 128 | 14.9 | 30.0 | 0 | 0 | 100 | `Rests.step` in src/client/characters/physical/rests.ts for the near ones, `Fall.advance` and `Falls.rest` in src/client/characters/army/falls.ts for the others. falls.ts was changed after this run (22d7bf5b2) | [2](drawn-clips/02-fallen-floor.jpg) | 4 of 11 near ones clear, the others look like lying |
 | 3 | weapon or shield of a living soldier in a neighbour | 162 | 81 | 9.4 | 39.4 | 1 | 0 | 88 | `giveWay` in src/client/characters/army/compute.ts, fed by src/client/characters/army/clear.ts: only near the lens and only for two men (four with a pole); the ranks stand closer than their spears need (src/sim/army.ts) | [3](drawn-clips/03-weapon-neighbour.jpg) | near ones clear, in the ranks nobody sees it |
 | 4 | people of the stage during play in seats, benches, ramps, pieces | 94 | 76 | 8.9 | 48.3 | 18 | 38 | 44 | the seats and benches of the hall are drawn (`Rooms` of house c38384) and have no solid; ways in content/missions/06-home-court/people.ts and walkers.ts; drawn by `Actor.settle` in src/client/stage/people.ts | [4](drawn-clips/04-stage-person-ramp.jpg) | clear, among the worst of all |
-| 5 | people of the stage in films, placed by hand | 23 | 59 | 6.8 | 55.1 | 0 | 3 | 93 | each in its scene: `bootman` in src/client/stage/film/scenes/high-water.ts, `safe*` in src/client/stage/missions/13.ts, `ladle` and `cart` in 03, `cast1` at the bus in 08 | [5](drawn-clips/05-film-feet.jpg) | `bootman`, `safe*` clear. 18 s are no clips: his own gun at the chest (`arm/...`), the list in Okafor's hand |
+| 5 | people of the stage in films, placed by hand | 23 | 59 | 6.8 | 55.1 | 0 | 3 | 93 | each in its scene: `bootman` in src/client/stage/film/scenes/high-water.ts, `safe*` in src/client/stage/missions/13.ts, `ladle` and `cart` in 03, `cast1` at the bus in 08 | [5](drawn-clips/05-film-feet.jpg) | `bootman`, `safe*` clear. 18 s I had called no clips: his own gun at the chest (`arm/...`) and the list in Okafor's hand. For the gun that was wrong, see "The other way round" |
 | 6 | living soldiers with body or legs in benches, tables, booths | 107 | 57 | 6.6 | 61.7 | 4 | 37 | 50 | as 4: furniture without a solid; `soldier 88` is put into a booth by content/missions/13-bus-loop | [6](drawn-clips/06-soldier-booth.jpg) | clear |
 | 7 | fallen soldiers in benches, rubble, shields and each other | 58 | 46 | 5.4 | 67.1 | 0 | 0 | 100 | as 2; `Falls.heap` knows the dead only as a height for each third of a metre | [7](drawn-clips/07-fallen-others.jpg) | hard to tell in a heap |
 | 8 | weapon of a living soldier in the ground | 58 | 44 | 5.1 | 72.2 | 0 | 0 | 96 | kneeling (33 s, `10-names`) and running (8 s) poses; `giveWay` knows walls and men and no ground | [8](drawn-clips/08-spear-ground.jpg) | 4 to 10 cm of a spear in snow: nobody minds |
@@ -143,3 +143,31 @@ nobody would notice; two I could not find at the marked spot at all (36, 7).
 | 38 | 01-play-home/02.jpg | player raghav: right foot slides over | arba arba/home bed 1/0/ | 0.50 m | 0.13 s | motion | needs the moving picture |
 | 39 | 13-counted/05.jpg | safe5: left shin | wall of house c24985 | 19 cm | 3.8 s | cannot tell | dark spot under the bench |
 | 40 | 06-play-pens/04.jpg | soldier 216: chest | floor or top of nameless plane 18.94 x 33.98 x 0 | 48 cm | 2 s | yes | chest cut off by the court |
+
+## The other way round: ten stretches without the meter first
+
+Build 223dcda05. Ten stretches of six seconds of real play, one from each of ten missions. I looked at five pictures of every second, and enlarged what was doubtful, wrote down what I saw, and only then started the meter. It is not the same as watching the film run; what lasts under
+a fifth of a second I can have missed. Where the meter and I did not agree, a separate check decided: does an edge of the one drawn mesh go through a face of the other (it shares no code with the meter), or a drawing of the body from four sides out of the recording.
+
+39 lines were written. 8 of them say "nothing wrong seen". The other 31:
+
+| what I saw | number | which (mission) |
+|---|---|---|
+| there, and the meter had it from the beginning | 10 | backs of seats and turned up seats through the legs (6, two), the player in the man in orange (6), a pistol beside the hand (6), arm in the lectern (8), shin in the green box (8), rifle in the barrels (11), the groundsman's rifle in his chest and back (16), the cook's leg at the table (16), hip and shin in the writing desk (12) |
+| there, and the meter **missed** it; repaired, found now | 4 | car door in neck and shoulder of its bearer (3), STOP sign in the bearer's own arm (10), stock in upper arm and shoulder (11, 16). All of one kind: a body was never asked about itself |
+| there, and the meter misses it still | 3 | the picture jumps while the player boards the car (3; it takes that for a cut), he walks on in the air while he falls (6; a wrong pose, nothing touches), he runs through a bare bush (13; bushes are not recorded) |
+| there, but only 2 to 4 cm for five pictures: it counts that as touching | 1 | shoulder of the woman in green (6); the deep one, 41 cm, is a third of a second earlier and was found |
+| I was wrong | 11 | no edge goes through a face: chair in the kneeling man, foot in a knee, shoulder in the pack, pole in the table (10), the woman through his leg (6), the kneeling pair (8), somebody behind the player (12). The muzzle is 27 cm and more from the bearded man (12); the two at the bar are through each other before the time I wrote down, not then (10; that was found); one foot off the crate: he steps down (12); legs through the habit: it has a slit (5) |
+| cannot be decided | 2 | hem in a small plant, plants are not recorded (5); an axe in an arm in the very last picture (10) |
+
+So of 17 real things the meter missed 7 as it was, and misses 3 after the repair. Those three are of kinds it does not measure. With seventeen that is a rough number. And of 28 things I took for faults 11 were none, although I had looked twice: one eye on single pictures is no judge either.
+
+What the meter found there and I had not written down:
+
+| | |
+|---|---|
+| hidden from the lens or in the dark, but there | stock through the player's own shoulder in six of ten stretches (10, 11, 12, 13, 15, 16), 9 to 25 cm; I saw it in two of them, he is mostly seen from behind. The same with two guards on the palisade (16). 54 of the 77 in the theatre (8) are the audience in its seats |
+| seen when one knows where to look | feet slide 0.7 to 2.7 m over the floor under people who walk (3, 6, 8, 10, 12, 15): at five pictures a second I could not see it |
+| a false one | the lamp that is clamped under the barrel, as "weapon in stage/lamp0, 20 cm" (12). Left out now |
+
+**Corrected by this:** in "Forty by lot" and cause 5 I called findings of a stage person's own gun false. They were not: the gun of the groundsman in Mission 16 really lies in his back. It is told as `own body` now.
