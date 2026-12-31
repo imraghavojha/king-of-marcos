@@ -5,7 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, ROLLS, sits, TIGHT, walkToDoor, wayRound } from '../shared/boards.ts';
+import { AFT, BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, ROLLS, sits, THERE, TIGHT, toSeat, walkToDoor, wayRound } from '../shared/boards.ts';
 import { AFLOAT, floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -129,6 +129,8 @@ function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
   }
   return selected;
 }
+/** Somebody stands before his place on a boat: from so far he takes it all the same, metres. */
+const BESIDE_IT = 1;
 /** Steps after which he gives it up. */
 const GIVES_UP = 180;
 /**
@@ -159,14 +161,17 @@ function getIn(g: Game, p: PlayerState, v: Car) {
 /** After his step. Whoever turns away, wants his hands or is hit lets it be. */
 export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number) {
   const b = p.boards!, v = g.s.vehicles[b.car], since = g.s.time - (g.s.counters[`boards/${p.id}`] ?? 0), key = `boards/${p.id}/far`, came = `boards/${p.id}/way`;
-  const stops = () => { delete p.boards; for (const k of [`boards/${p.id}`, key, came]) delete g.s.counters[k]; };
+  const stops = () => { delete p.boards; for (const k of [`boards/${p.id}`, key, came, deck]) delete g.s.counters[k]; };
+  const aboard = v?.kind === 'glassBoat' && isAboard(p, v), deck = `boards/${p.id}/deck`;
   if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || (p.swimming && v.kind !== 'glassBoat') || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
-    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > CATCH + 1 || since > GIVES_UP ||
+    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || (!aboard && Math.hypot(v.velocity[0], v.velocity[2]) > CATCH + 1) || since > GIVES_UP ||
     // Another press of the same key comes from impatience and is no change of mind: that he walks away is one.
     pressed & (B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
-  const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore, b.tight);
+  const { x, z, far } = aboard ? toSeat(p, v) : wayRound(v, p.position[0], p.position[2], b.side, b.fore, b.tight);
+  // Over the side: from here the way is another one, and it begins when he has come down from the rail.
+  if (aboard && !g.s.counters[deck]) { delete g.s.counters[key]; if (p.deck === v.id) g.s.counters[deck] = since; }
   if (v.kind === 'glassBoat' && p.motion?.ticks && p.motion.action === 'climb') return;
-  if (v.kind === 'glassBoat' ? isAboard(p, v) : far < holds(v.kind) + Math.hypot(v.velocity[0], v.velocity[2]) * 0.1) { stops(); getIn(g, p, v); return; }
+  if (v.kind === 'glassBoat' ? aboard && far < THERE : far < holds(v.kind) + Math.hypot(v.velocity[0], v.velocity[2]) * 0.1) { stops(); getIn(g, p, v); return; }
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
   // The key he came with is still down for a while, and it points at the car. Any other that leads away from the door is a change of mind.
   const asks = Math.hypot(wx, wz) > 0.5;
@@ -176,7 +181,7 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
     if (first > 8 || Math.cos(off) < 0.6 || wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
   }
   // Something stands in the way round it. From here he gets in as well as he can.
-  if (since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if ((v.kind !== 'glassBoat' || onTop(v, p)) && inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
+  if (aboard ? g.s.counters[deck] && (since - g.s.counters[deck]) % 10 === 9 : since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if ((v.kind !== 'glassBoat' || (aboard && far < BESIDE_IT)) && inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
 }
 export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   const v = inReach(g, p, only), selected = v ? v.id : -1;
@@ -203,11 +208,8 @@ export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   }
   return true;
 }
-// Foot positions under the glass boat seats, in deck metres. The last
-// passenger stands just inside the stern edge of the walkable deck.
-const boatSeats = [[-0.55, -2.55], [-1.05, -0.8], [1.05, -0.8], [0, 3]] as const;
 function onBoat(v: Car, p: PlayerState, seat: number) {
-  const [x, z] = boatSeats[seat] ?? boatSeats[0], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+  const [x, z] = AFT[seat] ?? AFT[0], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
   p.position[0] = v.position[0] + x * c + z * s;
   p.position[1] = v.position[1] + 0.45;
   p.position[2] = v.position[2] + z * c - x * s;

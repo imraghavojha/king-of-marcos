@@ -75,7 +75,7 @@ export const ROLLS = 1.5;
 export const CATCH = 4;
 /** The door with the shortest way to it. Behind the one there may be a wall or a drop. */
 export function walkToDoor(world: MovementWorld, p: PlayerState, v: VehicleState): Boards | undefined {
-  if (v.kind === 'glassBoat') return toSide(world, p, v);
+  if (v.kind === 'glassBoat') return isAboard(p, v) ? (toSeat(p, v).far > THERE ? { car: v.id, side: 1, fore: 0 } : undefined) : toSide(world, p, v);
   if (Math.hypot(v.velocity[0], v.velocity[2]) > CATCH || p.swimming || p.position[1] > floorOf(v, p.position[0], p.position[2]) + 0.6 || withinVehicle(v, p.position[0], p.position[2], 0)) return;
   let best: Boards & { far: number } | null = null;
   for (const beside of [BESIDE, TIGHT]) {
@@ -131,17 +131,26 @@ export function overSide(p: PlayerState, v: VehicleState | undefined, dt: number
   p.stance = m.ticks ? 'mantle' : 'stand';
   return true;
 }
+/** Foot positions under the seats of a boat, metres to the right of its middle and behind it. The last passenger stands just inside the stern edge of the walkable deck. */
+export const AFT = [[-0.55, -2.55], [-1.05, -0.8], [1.05, -0.8], [0, 3]] as const;
+/** So near his place on the deck he is there, metres. */
+export const THERE = 0.3;
+/** On a boat: where the place is that is free for him, and how far he still has to go along the deck. He vanished at the stern and was at the wheel 5.5 m away in the same instant. */
+export function toSeat(p: PlayerState, v: VehicleState) {
+  const [right, back] = AFT[v.occupants.length] ?? AFT[0], [x, z] = place(v, right, -back);
+  return { x, z, far: Math.sqrt((x - p.position[0]) ** 2 + (z - p.position[2]) ** 2) };
+}
 /** Is he over it and aboard? */
 export const isAboard = (p: PlayerState, v: Seen) => p.motion?.action !== 'climb' && p.position[1] > v.position[1] + 0.2 && off(v, p.position[0], p.position[2]) < 0;
 /** What his legs do instead of what his hand says, as long as he is on his way there. */
 export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleState[]): InputFrame {
   const v = boats?.[p.boards!.car];
   if (!v) return f;
-  const to = wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore, p.boards!.tight), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
+  const aboard = v.kind === 'glassBoat' && isAboard(p, v), to = aboard ? toSeat(p, v) : wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore, p.boards!.tight), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
   if (d < 0.02) return { ...f, moveX: 0, moveY: 0, buttons: f.buttons & ~LEGS };
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), [cx, , cz] = v.velocity;
-  // It rolls: its way on top of his own, or he would never reach the door.
-  if (cx * cx + cz * cz > 0.09) {
+  // It rolls: its way on top of his own, or he would never reach the door. The deck of a boat takes him along by itself.
+  if (!aboard && cx * cx + cz * cz > 0.09) {
     const own = (Math.min(1, 0.4 + to.far * 0.5) * PACE.jog) / d, wx = dx * own + cx, wz = dz * own + cz, w = Math.sqrt(wx * wx + wz * wz), runs = w > PACE.jog, k = Math.min(1, w / (runs ? PACE.sprint : PACE.jog)) / (w || 1);
     return { ...f, moveX: (wx * c - wz * s) * k, moveY: -(wx * s + wz * c) * k, buttons: (f.buttons & ~LEGS) | (runs ? B.sprint : 0) };
   }
