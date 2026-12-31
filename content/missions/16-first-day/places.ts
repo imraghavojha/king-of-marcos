@@ -68,7 +68,7 @@ export const areas = {
   lampasas: spot([-73, -13.4, 49], 5),
   stockade: spot([-148, -9.3, 8], 6),
   bar: spot([-146.6, -7.8, 6.8], 2),
-  behind: spot([-134, -8, 6], 6),
+  behind: spot([-138, -8.1, 4.8], 6),
 
   // The hill
   flights: spot([-104, -3.8, 4], 7),

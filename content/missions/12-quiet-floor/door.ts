@@ -37,7 +37,7 @@ export function approach(c: C): Vec3 {
   if (x > -361) return [-366, -3, 42];
   if (x > -385 && y < 2.8) return [-388, 3.18, 41];
   if (x > -397 && z > 37) return [-400.5, 3.18, 37.5];
-  return z > 36 ? areas.north.center : [-406, 3.18, 28];
+  return z > 36 ? areas.north.center : [-406.6, 3.18, 28];
 }
 export function wayUp(c: C) {
   const p = c.players.find((q) => q.health > 0);

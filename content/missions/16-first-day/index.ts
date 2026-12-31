@@ -150,7 +150,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
           { id: 'cooks', kind: 'camp', pastime: true, at: 'fire1', count: [5, 6, 8, 9], contingent: 'pilgrims' },
           { id: 'smiths', kind: 'camp', pastime: true, at: 'fire2', count: [5, 6, 8, 9], contingent: 'redBoar', units: ['crossbowman', 'levy', 'manAtArms'] },
           { id: 'gunners', kind: 'guard', at: 'engine', count: [3, 4, 5, 6], contingent: 'guild', units: ['engineer', 'engineer', 'manAtArms'], pose: 'work' },
-          { id: 'bows', kind: 'guard', at: [-150.5, -9.6, 3], count: [3, 4, 5, 6], contingent: 'household', units: ['longbowman', 'crossbowman'] },
+          { id: 'bows', kind: 'guard', at: [-147.6, -9.3, 3], count: [3, 4, 5, 6], contingent: 'household', units: ['longbowman', 'crossbowman'] },
           { id: 'lanemen', kind: 'patrol', pastime: true, at: 'lane', count: [3, 4, 5, 6], contingent: 'redBoar' },
           { id: 'riders', kind: 'horses', at: 'trail', count: [2, 3, 4, 5], contingent: 'orsola' },
           { id: 'letters', kind: 'camp', pastime: true, at: 'letters', count: [4, 5, 6, 7], contingent: 'pilgrims' },
