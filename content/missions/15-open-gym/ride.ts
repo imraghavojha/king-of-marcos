@@ -161,6 +161,8 @@ export function ride(c: C) {
       if (!ready) c.counters['shut/' + v.id] = c.tick + 2;
       else delete c.counters['shut/' + v.id];
       if (c.big !== 'over') v.health = 150;
+      // The way is hers until they are on the grass. With the reins in his hands she stood on the rail of her pen before they went, and at the steps of the pool the handrail took her off it.
+      if (s.counters['ride/over'] === undefined) v.throttleLocked = true;
     }
     // The two that the grooms have tied up do not run with the herd: whoever got on one stood between the door and the cabinets.
     for (const { tag } of TIES) { const v = c.vehicle(tag); if (v) c.counters['shut/' + v.id] = c.tick + 2; }
@@ -186,11 +188,10 @@ export function ride(c: C) {
       if (back) h.position = [h.position[0] - rx * back, h.position[1], h.position[2] - rz * back];
       continue;
     }
-    // It gets there at a gallop and not in one picture: four metres at once went through the eyes of whoever sat on it.
-    const dx = r.at[0] - h.position[0], dz = r.at[2] - h.position[2], dy = r.at[1] + 0.05 - h.position[1], k0 = Math.min(1, 0.45 / (Math.hypot(dx, dy, dz) || 1));
-    // placed: forty-five centimetres a tick at most, a gallop.
-    h.position = [h.position[0] + dx * k0, h.position[1] + dy * k0, h.position[2] + dz * k0];
-    if (k0 < 1) { h.yaw += Math.atan2(Math.sin(r.yaw - h.yaw), Math.cos(r.yaw - h.yaw)) * 0.2; continue; }
+    // placed: something has thrown her off her pen, and the others are gone before she is back by herself. She is there again at once, and for whoever sits on her that is a blink.
+    h.position = [r.at[0], r.at[1] + 0.05, r.at[2]];
+    h.velocity = [0, 0, 0];
+    for (const id of h.occupants) if (s.players[id]) g.events.push({ type: 'brought', player: id, yaw: r.yaw });
     h.yaw = r.yaw;
     h.speed = 0;
     c.counters['ride/caught'] = (c.counters['ride/caught'] ?? 0) + 1;
@@ -215,7 +216,7 @@ export function ride(c: C) {
     }
   }
   // On the grass they fall into a walk, and then the horses are theirs.
-  if (t >= RIDE && mark(c, 'ride/over')) for (let k = 0; k < HORSES; k++) c.act({ piece: 'pen' + k, do: 'remove' });
+  if (t >= RIDE && mark(c, 'ride/over')) for (let k = 0; k < HORSES; k++) { c.act({ piece: 'pen' + k, do: 'remove' }); const h = horseOf(c, k); if (h) h.throttleLocked = false; }
 }
 const seat = (k: number): Spot => ({ on: 'pen' + k, at: [0, 0.05, 0] });
 const seats = Array.from({ length: HORSES }, (_, k) => seat(k)), beside: Spot[] = stands.map(({ at, yaw }) => [at[0] - Math.cos(yaw) * 1.7, at[1], at[2] + Math.sin(yaw) * 1.7]);
