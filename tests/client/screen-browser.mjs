@@ -50,7 +50,9 @@ try {
   const aside = () => page.evaluate(() => { const m = document.querySelector('.mark'), a = getComputedStyle(m, '::before'); return [m.classList.contains('aside'), a.clipPath !== 'none', m.style.getPropertyValue('--out')]; });
   await page.keyboard.down('Tab'); await page.waitForTimeout(200); assert.deepEqual((await aside()).slice(0, 2), [false, false]);
   for (const [to, out] of [[[-30, 0, 20], '180deg'], [[30, 0, 20], '0deg']]) {
-    await page.evaluate((to) => { window.__ctx.snapshot.objective.target = to; }, to); await page.waitForTimeout(100); assert.deepEqual(await aside(), [true, true, out]);
+    // A new place: until the way there is known nothing is shown, or the mark would stand behind a wall and jump. The metres say that it is known.
+    await page.evaluate((to) => { const { snapshot } = window.__ctx; delete snapshot.players[0].far; snapshot.objective.target = to; }, to); await page.waitForTimeout(100); assert.ok(!(await shown()), 'a mark before the way is known');
+    await page.evaluate(() => { window.__ctx.snapshot.players[0].far = 36; }); await page.waitForTimeout(100); assert.ok(await shown()); assert.deepEqual(await aside(), [true, true, out]);
   }
   await shot('aside'); await page.evaluate(() => { window.__ctx.snapshot.objective.target = [0, 0, -60]; });
   await page.waitForTimeout(4000); assert.ok(await shown(), 'held it stays'); await page.keyboard.up('Tab'); await page.waitForTimeout(400); assert.ok(!(await shown()), 'and goes with the key');
@@ -87,6 +89,7 @@ try {
     const middle = (r.top + r.bottom) / 2;
     window.__was = snapshot.players.map((p) => [...p.position]);
     snapshot.objective = { id: 'c', goal: 'Load the truck', target: behind(r.left + 80, middle - 10, 1.6) };
+    snapshot.players[0].far = 12;
     for (const p of snapshot.players.slice(1)) p.position = behind(r.right - 200, middle, 2.05);
   });
   await page.waitForTimeout(400); await shot('spoken');
