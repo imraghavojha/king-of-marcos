@@ -1,7 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
-import { building, inTower, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
+import { building, inTower, levels, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
 import { drop, hurl, living, lowest } from './tower.ts';
 import { lines } from './lines.ts';
 
@@ -184,17 +184,34 @@ export function helper(c: C) {
 }
 /** Where nobody has asked for stones yet, not even with the one that hangs there now. Then the front, where the next row stands. */
 const open = (c: C) => FIRST.find((s) => !taken(c, s) && !(hanging(c) && WINDOWS[c.counters['cloth/window']].side === s)) ?? 'front';
+/** The lift is still shut. Desks block the pond flight on eight and the
+ * hill flight on six. Change sides on the open landing, never mid-flight. */
+function descent(p: PlayerState): Vec3 | undefined {
+  const [x, h, z] = p.position, [across, depth] = inTower(x, z);
+  for (const floor of [7, 6, 5]) {
+    const bottom = levels[floor - 1], rise = (levels[floor] - bottom) / 2;
+    if (h <= bottom + 0.35) continue;
+    const stairs = floor === 7 ? 1.1 : floor === 5 || across < -3 ? -7.1 : 1.1;
+    if (h <= bottom + rise + 0.35) return spot(floor, stairs - 0.95, 1.5);
+    if (Math.abs(across - stairs) > 2.4 || depth > 3) return spot(floor + 1, stairs + 0.95, 0.6);
+    return spot(floor, stairs + 0.95, -7.4, rise);
+  }
+}
 /** Where one goes: to a roll, and with it on the shoulder to the nearest window that has something under it. */
 export function clothGoal(c: C) {
   const p = living(c).find((p) => carrying(c, p));
   const times = c.counters['cloth/times'] ?? 0;
   const goal = host(c).s.objective;
-  const onFloor = living(c).find(q => floorOf(q) === 5);
+  const onFloor = living(c).find(q => Math.abs(q.position[1] - levels[4]) < 0.35);
   if (goal?.id === 'cloth') goal.goal = hanging(c) ? 'Stand clear' : p ? 'Hang at the window' :
     times >= LAST - 1 ? 'Clear the stairs' : onFloor ? 'Take red cloth' : 'Reach the red floor';
   if (times >= LAST || hanging(c)) return 'loom';
   if (!p) {
-    if (!onFloor || times >= LAST - 1) return 'loom';
+    if (!onFloor) {
+      const lead = living(c).filter(q => q.health > 0).sort((a, b) => a.position[1] - b.position[1])[0];
+      return lead ? descent(lead) ?? 'loom' : 'loom';
+    }
+    if (times >= LAST - 1) return 'loom';
     const dist = (v: Vec3) => Math.hypot(onFloor.position[0] - v[0], onFloor.position[2] - v[2]);
     return ROLLS.filter(id => c.prop(id)?.active).map(id => c.prop(id)!.position).sort((a, b) => dist(a) - dist(b))[0] ?? 'loom';
   }

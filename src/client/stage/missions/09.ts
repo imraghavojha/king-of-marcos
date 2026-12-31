@@ -203,6 +203,15 @@ function cloths(f: Frame) {
   // A warm pool over the rolls gives way to daylight through a usable
   // window. It goes dark as soon as the cloth goes out and the horn sounds.
   const goal = f.is('cloth') && f.s.objective;
+  if (goal && goal.target && goal.goal === 'Reach the red floor') {
+    // Spill onto the wall over the entrance too. The lower landing is
+    // hidden until the player is already on the first flight.
+    const [x] = inTower(goal.target[0], goal.target[2]);
+    const stair = x < -3 ? -7.1 : 1.1;
+    const level = Math.min(8, Math.max(6, Math.min(...f.s.players.filter(p => p.health > 0).map(p => 1 + levels.filter(y => y < p.position[1] - 0.35).length))));
+    f.light('cloth/stair', spot(level, stair + 0.95, 0.45, 1.9), 1050, 7, 0xff9040);
+    f.light('cloth/bend', f.at(goal.target, 0, 1.35), 710, 6, 0xffbb7a);
+  }
   if (goal && goal.target && goal.goal === 'Hang at the window')
     f.light('cloth/daylight', f.at(goal.target, 0, 1.8), 1350, 8, 0xcfe7ff);
 

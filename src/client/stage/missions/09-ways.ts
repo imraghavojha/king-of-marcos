@@ -80,7 +80,12 @@ function aerial(f: Frame) {
   const carried = carries ? smooth(shoulder / 0.8) : lets >= 0 ? 1 - clamp(lets / 0.8) ** 2 : 0;
   let pushed = 0; for (let n = 1; n < 10; n++) pushed += clamp(Math.max(0, age('mast/push/' + n)) / 0.5) / 9;
   const fallen = DOWN * clamp(down / 0.5) ** 2, on = SHOULDER + (PUSHED - SHOULDER) * pushed;
-  const up = f.has('mast/up') ? PUSHED * (1 - clamp(f.age('mast/up') / 0.5)) : fallen + (Math.min(fallen, on) - fallen) * carried;
+  // When the last push is short, the player may still be lifting it back
+  // onto his shoulder. Finish from that angle instead of snapping upright.
+  const caught = age('mast/up');
+  const grip = caught >= 0 && shoulder >= caught ? smooth((shoulder - caught) / 0.8) : carried;
+  const up = caught >= 0 ? (fallen + (PUSHED - fallen) * grip) * (1 - clamp(caught / 0.5)) :
+    fallen + (Math.min(fallen, on) - fallen) * carried;
   const slips = f.has('mast/slips') ? 0.72 * clamp(f.age('mast/slips') / 1.1) ** 2 + 0.05 * Math.sin(f.t * 3) : 0, held = f.has('mast/held') ? 1 - clamp(f.age('mast/held') / 0.4) : 1;
   const lean = Math.max(0, up) + slips * held * (1 - 0.82 * carried) + 0.012 * Math.sin(f.t * 4.3);
   f.put('mast', 'latticeMast', foot, { yaw: TO.ponds, pitch: -lean, far: 120 });
