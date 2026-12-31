@@ -5,7 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { BESIDE, doorAt, doorsOf, HOLDS, wayRound } from '../shared/boards.ts';
+import { BESIDE, doorAt, doorsOf, HOLDS, sits, wayRound } from '../shared/boards.ts';
 import { handling, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -118,8 +118,7 @@ function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
   }
   return selected;
 }
-/** Steps until he sits, from the door on: as long as the picture of it takes (client/characters/players/boarding.ts). */
-const SITS = 13, MOUNTS = 22, /** Faster than this nobody walks round it to its door. */ ROLLS = 1.5, /** Steps after which he gives it up. */ GIVES_UP = 180;
+const /** Faster than this nobody walks round it to its door. */ ROLLS = 1.5, /** Steps after which he gives it up. */ GIVES_UP = 180;
 /**
  * The use key beside a vehicle. He walks round it to the door of his seat, or to the one on the other side if that is nearer or his own is blocked, and
  * gets in there. True if there is something to get into.
@@ -137,7 +136,7 @@ export function board(g: Game, p: PlayerState, apply = true, only?: Car) {
 function getIn(g: Game, p: PlayerState, v: Car) {
   const first = !v.occupants.length;
   if (!enter(g, p, true, v)) return;
-  if (first && Math.hypot(v.velocity[0], v.velocity[2]) <= ROLLS && v.kind !== 'glassBoat') v.settles = v.kind === 'horse' ? MOUNTS : SITS;
+  if (first && Math.hypot(v.velocity[0], v.velocity[2]) <= ROLLS && v.kind !== 'glassBoat') v.settles = sits(v.kind);
 }
 /** The door with the shortest way to it. Behind the one there may be a wall or a drop. */
 function nearestDoor(g: Game, p: PlayerState, v: Car) {

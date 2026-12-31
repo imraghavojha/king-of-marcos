@@ -7,7 +7,7 @@ import { resting } from './control.ts';
 import { topple } from './kick.ts';
 import { HOLD, hold, run } from './nerve.ts';
 import { mayHurl } from './slabs.ts';
-import { teamOf } from './manner.ts';
+import { mannered, TEAM, teamOf } from './manner.ts';
 
 // What a hit, a push and a lost balance do to a body, and what of it lasts. The contract with whoever draws bodies
 // is in BODY.md: here is the truth, on the screen is how it looks. Nobody gets more health from any of this.
@@ -163,10 +163,14 @@ export function maim(g: Game, i: number, where: Limb, damage: number, push: Vec3
     if (!letGo(g, i, where === 'armL' && b.shield[i] > 0, push, at)) return;
     if (!(a.maimed[i] & HAND)) return;
     const team = teamOf(g, i);
-    if (team === 5 || b.unit[i] === U.penitent || a.rage[i]) return;
+    if (team === TEAM.lantern || b.unit[i] === U.penitent || a.rage[i]) return;
     a.morale[i] -= 18;
-    // Two in three go on with their fists.
-    if (chance(g, i, 3) < 33) run(g, i, 170 + (b.look[i] % 90));
+    // Two in three go on with their fists. A pilgrim who loses his
+    // nerve kneels, as he does when his morale breaks in army.ts.
+    if (chance(g, i, 3) < 33) {
+      if (team === TEAM.pilgrims && mannered(g, i)) hold(g, i, HOLD.pray, 90 + (b.look[i] % 70));
+      else run(g, i, 170 + (b.look[i] % 90));
+    }
   } else if (where === 'legL' || where === 'legR') {
     const again = (a.maimed[i] & LEGS) > 0;
     a.maimed[i] |= where === 'legL' ? LEG_L : LEG_R;

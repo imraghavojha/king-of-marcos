@@ -306,3 +306,46 @@ test('a late final act that still needs play cannot trap the player in the dark'
   const dark = (film as unknown as { dom:{dark:{style:{opacity:string}}} }).dom.dark;
   assert.equal(dark.style.opacity,'0');
 });
+
+test('every registered scene accepts a held skip from the first shot and later, with one or four players in the snapshot', async () => {
+  const {SCENES,ENDS} = await import('../../../src/client/stage/film/index.ts');
+  const {ctx,film,run,me,ui} = stage();
+  // The local scene controller only. No claim about network latency or
+  // whether a second client that does not press Space has finished watching.
+  for (const count of [1,4]) {
+    const players = Array.from({length:count},(_,id)=>({...me,id,position:[10+id,2,5]}));
+    Object.assign(ctx.snapshot!, {players,vehicles:[],objective:{id:'live'},told:[]});
+    for (const [id,take] of [...Object.entries(SCENES),...Object.entries(ENDS)]) {
+      for (const delay of [0,1.2]) {
+        film.reset(ctx);
+        // Keep the timing and signals. Sets that paint canvas textures
+        // (the phone, for instance) require the separate browser runs.
+        assert.ok(film.play({...take,dress:undefined},ctx),id);
+        run(delay);
+        assert.ok(film.holds,id+' before skip');
+        key('keydown','Space');
+        run(0.5);
+        key('keyup','Space');
+        assert.ok(!film.holds && !film.active,id+' after skip');
+        run(0.5);
+        assert.ok(!ui.names.has('over'),id+' left active play in darkness');
+      }
+    }
+  }
+});
+
+test('return the lens within half a second even when release falls between frames', () => {
+  for (const ms of [16,17,21,33,67,99]) {
+    const {ctx,film} = stage();
+    assert.ok(film.play(scene,ctx));
+    let free = -1, home = -1;
+    for (let now=0;now<4200;now+=ms) {
+      ctx.snapshot!.tick++;
+      film.camera(ms/1000,ctx);
+      if (free<0 && !film.holds) free = now;
+      if (!film.active) { home = now; break; }
+    }
+    assert.ok(free>=0 && home>=free);
+    assert.ok(home-free<=500,`at ${ms} ms per picture, took ${home-free} ms`);
+  }
+});

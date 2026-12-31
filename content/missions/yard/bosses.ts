@@ -9,6 +9,7 @@ import { planks, type Pen } from '../../../src/sim/bosses/works.ts';
 import { seats } from '../08-command-performance/places.ts';
 import { stagePoint } from '../08-command-performance/machines.ts';
 import { areas as floors, BLIND_WAY } from '../12-quiet-floor/places.ts';
+import { THROUGH } from '../15-open-gym/herd.ts';
 import { areas as grounds } from '../15-open-gym/places.ts';
 
 // The people at the head of the army, one at a time and with nobody else about, each in the place that belongs to them.
@@ -41,11 +42,7 @@ export const archivistYard: Mission = {
 };
 
 // ---- The field behind the gym, and the gym
-/** Up the steps, through the front doors, across the courts and out at the back. Measured for a horse, 2.4 m high, with every door as it stands. */
-export const THROUGH: Vec3[] = [
-  [-1105.5, 20.5, 35], [-1110.8, 21.1, 44], [-1114.5, 21.1, 51.2], [-1097.3, 21.1, 85.7], [-1073.5, 21.1, 112.5], [-1067.5, 21.1, 111.5],
-  [-1057.8, 21.1, 101], [-1054, 21, 99], [-1051, 20.7, 101.7], [-1040.5, 20.4, 109.5],
-];
+export { THROUGH };
 /** What the siege has left on the field: four pens of timber round the racks for the lances, closed towards the side people come from. Whoever chases the captain off one finds the next one across the field. */
 const PENS = ([[-1262, 26], [-1250, -28], [-1284, 2], [-1222, 34]] as const).map(([x, z], n): Pen => ({ id: 150001 + n, at: [x, 21.7, z], yaw: Math.atan2(x + 1212, z) }));
 export const COUNTRY: Country = {

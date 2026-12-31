@@ -4,6 +4,7 @@ import { Bodies, type Build } from '../../../physics/bodies.ts';
 import { Kind, Space } from '../../../physics/space.ts';
 import { STEP } from '../../../shared/over.ts';
 import { ANIMS } from '../../../shared/constants.ts';
+import { withinVehicle } from '../../../shared/vehicle.ts';
 import { World } from '../../../sim/world.ts';
 import type { Frame, Note } from '../score.ts';
 
@@ -117,6 +118,8 @@ function wayOf(n: Note, f: Frame): 'free' | 'sits' | 'held' | 'sim' | null {
   if (LIES.has(pose) || n.role === 'sleeper' || n.carrier !== undefined || n.dismount !== undefined || n.pulled || n.fall || Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) > 0.35) return null;
   if (n.leftHand || n.rightHand) return 'sits';
   if (SITS.has(pose)) return 'sits';
+  // Whoever stands in a vehicle has been taken along by it: its hull is round him and does not push him out. The driver of the bus hung in the air beside his door.
+  if (f.s.vehicles?.some((v) => n.position[1] > v.position[1] + 0.3 && n.position[1] < v.position[1] + 2 && withinVehicle(v, n.position[0], n.position[2], -0.05))) return 'sits';
   // The host's own engine has already said where these are.
   if (n.key.startsWith('person:') && f.s.people?.some((p) => p.id === n.key.slice(7))) return 'sim';
   return HELD.has(pose) ? 'held' : 'free';
