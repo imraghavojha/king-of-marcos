@@ -177,6 +177,7 @@ const SHADERS = join(homedir(), '.cache/kingofmarcos/shaders'), KEPT = 'Default/
  * Chrome with an empty profile, except for the shaders that earlier runs have compiled. Without them every page compiles all of them
  * again: a minute more until the game is ready, and the first picture stands still for twelve seconds instead of five.
  * Each run takes a copy and leaves its own as the newest, so runs next to each other never share a file. Has newPage() and close().
+ * Its disk cache is small: the files come from this Mac anyway, and each page used to write 1.1 GB of them a second time.
  * `cold` starts without them, like somebody who opens the game for the first time. Timings do, or they would hide the hitches.
  */
 export async function chrome(flags = [], cold = false) {
@@ -186,7 +187,7 @@ export async function chrome(flags = [], cold = false) {
   if (newest) await cp(join(SHADERS, newest), join(profile, KEPT), { recursive: true }).catch(() => rm(join(profile, KEPT), { recursive: true, force: true }));
   // A browser that is still closing may write into it meanwhile. That must not end a film that only gave way to a player.
   process.once('exit', () => { try { rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 120 }); } catch { /* the system clears its own temporary folder */ } });
-  const context = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: true, viewport: { width: 1280, height: 720 }, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', ...flags] });
+  const context = await chromium.launchPersistentContext(profile, { channel: 'chrome', headless: true, viewport: { width: 1280, height: 720 }, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--disk-cache-size=50000000', ...flags] });
   let first = context.pages()[0], open = true;
   return {
     context,
