@@ -4,6 +4,7 @@ import { withinVehicle } from '../shared/vehicle.ts';
 import { outside } from './continuity.ts';
 import { poses } from './roles.ts';
 import { anim } from './state.ts';
+import { LIGHT } from './ram.ts';
 import type { World } from './world.ts';
 
 // A horse is two and a half metres long, and whoever moves a rider asks only for the place where the rider sits.
@@ -74,7 +75,7 @@ export const fits = (w: World, x: number, y: number, z: number, yaw: number, fir
 const between = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 /** Ticks a light fence holds half a ton, and what counts as one: what a lance or two would break as well. */
-const LEANS_ON = 6, LIGHT = 60;
+const LEANS_ON = 6;
 /** A hurdle in its way goes down. It stood in the fence with its breast for as long as he wanted to get through. */
 function breaks(g: Game, x: number, y: number, z: number, yaw: number) {
   const w = g.world, sin = Math.sin(yaw), cos = Math.cos(yaw);

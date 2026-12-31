@@ -349,7 +349,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       const push = thrust * driven, most4 = most3 * (1.02 - 0.4 * clamp((Math.abs(tread[i]) - Math.abs(along) * 1.12 - 1) / 4, 0, 1));
       let turn = (tread[i] + step * (push + (clamp(push, -most4, most4) - push) * tame + kx * along)) / (1 + step * kx);
       // A foot that knows how hard it may press, and a handbrake that does not.
-      const halt = (i === inside ? Math.max(c.brake, help * HELP_BRAKE) : c.brake) * most3 * FOOT + (hand && !front ? most3 * 2.5 : 0) + (driven && c.gas <= 0.05 ? engineBrake * driven : 0) + still[i] * N, take = (step * halt) / (1 + step * kx);
+      const halt = (i === inside ? Math.max(c.brake, help * HELP_BRAKE) : c.brake) * most3 * (s.foot ?? FOOT) + (hand && !front ? most3 * 2.5 : 0) + (driven && c.gas <= 0.05 ? engineBrake * driven : 0) + still[i] * N, take = (step * halt) / (1 + step * kx);
       turn = Math.abs(turn) <= take ? 0 : turn - (turn > 0 ? take : -take);
       tread[i] = turn;
       const Fa = kx * (turn - along), Fc = -ky * across, Ff = front ? Fa * cd - Fc * sd : Fa, Fr = front ? Fa * sd + Fc * cd : Fc;

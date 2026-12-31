@@ -44,6 +44,13 @@ function besideHim(g: Game, p: PlayerState): Vec3 {
   }
   return [x, y, z];
 }
+/** It costs him so much, and he and everybody else are told. Nothing else: no car takes it for him, and nobody goes down. */
+export function bruise(g: Game, p: PlayerState, amount: number, from: Vec3) {
+  amount = Math.min(p.health, Math.ceil(amount));
+  p.health -= amount;
+  g.events.push({ type: 'playerHurt', player: p.id, from, amount });
+  jolt(g, p, amount, from);
+}
 /** `soft`: blows, arrows and fire, which together can take only so much per second. Falls, blasts and vehicles are not. */
 export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
   // A mission may hold a copy of him, from a list of its own. The blow is for the man himself.
@@ -63,10 +70,7 @@ export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pie
   if (soft && p.stunt && p.stunt.kind !== 'skid') amount *= 0.35;
   if (soft) amount = spare(g, p, Math.ceil(amount));
   if (amount <= 0) return;
-  amount = Math.min(p.health, Math.ceil(amount));
-  p.health -= amount;
-  g.events.push({ type: 'playerHurt', player: p.id, from, amount });
-  jolt(g, p, amount, from);
+  bruise(g, p, amount, from);
   if (!p.health) {
     const k = g.s.kit[g.s.players.indexOf(p)];
     k.fell = k.slot;

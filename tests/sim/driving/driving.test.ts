@@ -16,7 +16,7 @@ const within = (v: number, a: number, b: number, what: string) => assert.ok(v >=
 test('cars pull, brake, turn and lean as the table in CAR.md says', () => {
   const p = measure('pickup'), s = measure('sedan'), b = measure('bus');
   within(p.to60, 3.6, 4.8, 'pickup to 60'); within(s.to60, 3.6, 4.8, 'sedan to 60'); within(b.to60, 8, 12, 'bus to 60');
-  within(p.stop60, 13, 18, 'pickup from 60'); within(s.stop60, 12, 17, 'sedan from 60'); within(b.stop60, 16, 23, 'bus from 60');
+  within(p.stop60, 13, 18, 'pickup from 60'); within(s.stop60, 12, 17, 'sedan from 60'); within(b.stop60, 21, 27, 'bus from 60'); // 18 m until 31 December, three more than a pickup: refused by the independent review.
   within(p.circle, 10, 13, 'circle of the pickup'); within(b.circle, 16, 23, 'circle of the bus');
   within(p.lean, 4, 8, 'lean of the pickup'); within(s.lean, 3, 6.5, 'lean of the sedan'); within(p.dive, -4, -1.2, 'dive of the pickup');
   assert.ok(s.grip > p.grip && p.grip > b.grip, 'a sedan holds better than a pickup and that better than a bus');
