@@ -92,15 +92,15 @@ export function jostle(g: Game, p: PlayerState, push: Push) {
 export const spareHim = (g: Game, p: PlayerState) => resting(g, p) || g.s.time < (g.s.counters[`jostle/grace/${p.id}`] ?? 0);
 
 /** Where everybody was when this tick began. Taken from the state itself, so a replay from a checkpoint knows the same speeds from its first tick on. */
-export interface Were { time: number; id: Int32Array; x: Float32Array; z: Float32Array; yaw: Float32Array; count: number }
+export interface Were { time: number; id: Int32Array; x: Float32Array; y: Float32Array; z: Float32Array; yaw: Float32Array; count: number }
 const were = new WeakMap<Game, Were>();
 /** Before anybody moves. */
 export function stoodAt(g: Game) {
   const b = g.s.army.view;
   let was = were.get(g);
-  if (!was || was.id.length !== b.id.length) were.set(g, (was = { time: -9, id: new Int32Array(b.id.length), x: new Float32Array(b.id.length), z: new Float32Array(b.id.length), yaw: new Float32Array(b.id.length), count: 0 }));
+  if (!was || was.id.length !== b.id.length) were.set(g, (was = { time: -9, id: new Int32Array(b.id.length), x: new Float32Array(b.id.length), y: new Float32Array(b.id.length), z: new Float32Array(b.id.length), yaw: new Float32Array(b.id.length), count: 0 }));
   was.time = g.s.time; was.count = b.count;
-  was.id.set(b.id); was.x.set(b.x); was.z.set(b.z); was.yaw.set(b.yaw);
+  was.id.set(b.id); was.x.set(b.x); was.y.set(b.y); was.z.set(b.z); was.yaw.set(b.yaw);
 }
 /** In this tick, or nothing. */
 export const before = (g: Game) => { const was = were.get(g); return was?.time === g.s.time ? was : undefined; };
