@@ -67,8 +67,10 @@ test('whoever sits in it, has just got out, is dead, carried or in a soft missio
   r.go(6); assert.equal(r.all.length, 0, 'just out'); assert.ok(r.v.speed > speed * 0.9);
 });
 test('whoever gets in beside a car that rolls is in it and never under it', () => {
-  const r = road(5, { x: 1.9 }); r.v.position[2] = -20; let in_ = false; r.go(1, undefined, { moveY: 0.2 }); r.g.input(r.friend.id, keys({ seq: 900, buttons: B.use })); r.g.tick(); in_ = r.friend.vehicle === 0;
-  assert.ok(in_); r.all.length = 0; r.go(20); assert.equal(r.all.length, 0); assert.equal(r.inside(), 0);
+  const r = road(5, { x: 1.9 }); r.v.position[2] = -20; let in_ = false; r.go(1, undefined, { moveY: 0.2 }); r.g.input(r.friend.id, keys({ seq: 900, buttons: B.use })); r.g.tick();
+  // He walks to its door beside it, and it goes on rolling meanwhile.
+  for (let t = 0; t < 60 && !in_; t++) { r.go(1, undefined, { moveY: 0.2 }); in_ = r.friend.vehicle === 0; assert.equal(r.inside(), 0, `under it after ${t} ticks`); }
+  assert.ok(in_, `not in: ${r.friend.position}`); assert.equal(r.all.length, 0, 'run into on the way'); r.go(20); assert.equal(r.all.length, 0); assert.equal(r.inside(), 0);
 });
 test('a car that stands meets nobody, and one that backs up meets with its tail', () => {
   const still = road(0); still.v.position[2] = -20 + 2.2; still.go(10, undefined, {}); assert.equal(still.all.length, 0);
