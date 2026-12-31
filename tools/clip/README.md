@@ -1,0 +1,54 @@
+# The clip meter
+
+It measures what is DRAWN. The real page runs without a window and without sound, one picture at a time; a recorder writes down where every bone, wall, car and thing was drawn; then a judge without the
+graphics chip says what is inside what. The game does not know about it and has no code for it. (`npm run lab -- contact` looks at the middle points of the bodies of the rules. A man whose arm is in a door is right there and wrong here.)
+
+    node --experimental-strip-types --no-warnings tools/clip/plan.ts one wake            play a mission in Node until the scene comes, keep the recording (`scenes`: all of them)
+    node --experimental-strip-types --no-warnings tools/clip/plan.ts play 06 --act keys --seconds 40      a stretch of play, as `npm run lab -- film` has it
+    node tools/clip/capture.mjs 01-wake                                                  film it: waits in the line for the graphics chip, about 80 s for 15 s of film
+    tools/clip/batch.sh 01-wake 02-tray ...                                              many, five in a turn, finished ones are left alone
+    node tools/clip/judge.mjs 01-wake                                                    table, numbers, pictures with the spot marked: reports/clip/out/01-wake/
+    node tools/clip/rank.mjs                                                             everything judged so far together: by recording, by cause, the worst cases
+    node tools/clip/rank.mjs --compare before/result.json after/result.json              what is gone, new, better, worse. Keep a copy of `out/` before a change
+    node --experimental-strip-types --no-warnings tools/clip/solid.ts 01-play-run        the second mode: drawn but not solid, solid but not drawn
+    node tools/clip/overlay.mjs 03-caught 20 out.jpg                                     the measured points over the picture, to see that the recording is right
+
+After a change of the GAME plan, film and judge again. After a change of a RULE of the meter judging again is enough. Scenes are played at their own moment of the mission: filmed anywhere else, the
+world would stand differently and half of the clips would be made by the tool. After a change of the simulation the old recordings go another way: `apart` in job.json says from which tick, plan again then.
+
+A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start with less than 33 GB free. Delete raw folders after judging: `rm -r reports/clip/raw/<name>`; the results stay in out/.
+
+## What counts
+
+| kind | when |
+|---|---|
+| body in world | a point of the skin is behind a drawn surface which the middle of its limb is in front of, or the line through a limb goes through one: deeper than 3 cm, in at least 3 pictures in a row. Also a hip, chest or head with the backs of triangles on all sides |
+| body in body | the same against the posed skin of another person, soldier or horse |
+| weapon | the weapon of a player, in the world or in somebody. Those of soldiers are parts of their bodies: `held ...`, `shield ...` |
+| feet | both soles more than 4 cm above the drawn floor while he stands (`hovers over`). Soles in the floor are `body in world` |
+| slide | the stillest point of a sole on the ground still moves over it, more than 10 cm in one go. The deck he stands on is subtracted |
+| jump | hips faster than his kind can move (9 to 20 m/s), or a limb faster than 17 m/s against the hips and twice as fast as before |
+| pop | somebody appears or vanishes in the middle of the view with nothing before him and no cut |
+| camera | the near plane cuts a surface, or the lens is inside something closed or in a body |
+| car, parked car, set piece | deeper than 8 cm (cars) or 5 cm in the world or in each other |
+
+`seen`: the seconds in which the spot is in the picture with nothing drawn before it, and the picture is not black. The order is by depth and by how long it is seen. Contact that is meant is counted apart, by its reason, in the
+last line of each table and under `meant` in result.json: sitting (up to 9 cm), lying (6), something soft, a hand that touches (4.5), loose clothes and gear (12), rider and horse (14 to 20), carried (10).
+
+`far soldiers not measured`: at most 90 soldiers of an army are written down for a picture. Bodies further away than 18 m are looked at in every third picture.
+
+## Proof
+
+    node tools/clip/capture.mjs 02-tray --place /tools/clip/proof.js --as proof-02-tray --seconds 15; node tools/clip/judge.mjs proof-02-tray; node tools/clip/proof.mjs proof-02-tray
+
+stops the mission, looks at two people of the stage and does known things to them, one after the other: a wall 10, 5 and 2 cm into the back, a table through the hand, a floor 6 cm over the soles, one in the other, a jump, a slide,
+floating, a box over the lens, a cart into a wall, vanishing. They are really drawn. The last command says what was found and how deep.
+
+## What it cannot see
+
+- A body in itself (hand in the own hip), hair, beards, crests, skirts that go through legs.
+- Hands that should hold something and do not: see `holds` in the bodies of the recording; nothing is judged from it yet.
+- Leaves, boughs, grass, crape myrtles and junipers, wires, banners and curtains that the shader moves. Trunks are round pillars up to 3 m. Bullet holes, rubble thrown by the shader and the soldiers beyond the army's own (`Distant ranks`) are not there.
+- Cloth that the shader bends is measured where it hangs at rest.
+- What the script means. A man who lies in a car window on purpose is a clip.
+- Which code did it: rank.mjs guesses from what is in what. It names the file where to start, not the line.
