@@ -584,13 +584,16 @@ function theatre(f: Frame) {
   // Behind the frame it was hanging down like a curtain, all of it, in folds.
   const turn = clamp(wakes / 5);
   for (let i = 0; i < 6; i++) f.put('fold' + i, 'deepBack', house(-6 + i * 2.4 + (wakes > 0 ? turn * turn * 9 : 0), -2.6 + 0.1 * Math.sin(f.t * 0.5 + i) + turn * Math.sin(f.t * 1.4 - i), 14.6 + turn * 1.5 * Math.sin(f.t - i)), { yaw: STAGE + 1.57 * turn, pitch: 1.5 * (1 - turn), roll: 0.1 * Math.sin(f.t * 0.4 + i), size: 0.52, far: 90 });
-  // Their boat, glass first, and it takes its time.
-  const sinks = f.age('house/sinks');
-  if (sinks >= 0) {
-    const d = clamp(sinks / 6), y = -0.1 - 3.05 * d * d * (3 - 2 * d), rock = (1 - d) * 0.35 * Math.sin(sinks * 1.7);
-    f.put('ourBoat', 'glassWreck', house(1.6 - 1.2 * d, y, 11.2), { yaw: STAGE + 0.9 + 0.3 * d, roll: 0.25 + rock, pitch: 0.18 * (1 - d) - 0.03 });
-    f.light('ourLamp', house(1.6 - 1.2 * d, y + 0.8, 11.2), 480 * (sinks < 14 ? 1 : 0.4 + 0.3 * Math.sin(f.t * 11)), 5, FLAME, 90);
-    if (sinks < 9) for (let i = 0; i < 5; i++) f.put('ourAir' + i, 'bubbles', house(1.6 - 1.2 * d + Math.sin(i * 2) * 1.4, y + ((sinks * 1.3 + i * 0.6) % 3) * 0.9, 11.2 + Math.cos(i * 3)), { size: 0.7 });
+  // Keep the lamp and escaping air on the actual hull. A second wreck
+  // on a fixed descent used to appear even with a player still aboard.
+  const sinks = f.age('house/sinks'), hull = f.s.vehicles.find(v => v.id === 0 && v.kind === 'glassBoat');
+  if (sinks >= 0 && hull && hull.health <= 0) {
+    const yaw = yawOf(hull.rotation);
+    f.light('ourLamp', f.at(hull.position, 0, 0.8, 0, yaw), 480 * (sinks < 14 ? 1 : 0.4 + 0.3 * Math.sin(f.t * 11)), 5, FLAME, 90);
+    if (sinks < 9) for (let i = 0; i < 5; i++) {
+      const at = f.at(hull.position, Math.sin(i * 2) * 1.4, ((sinks * 1.3 + i * 0.6) % 3) * 0.9, Math.cos(i * 3), yaw);
+      if (at[1] < LAKE) f.put('ourAir' + i, 'bubbles', at, { size: 0.7 });
+    }
   }
 }
 /** Those the lake has taken in front of somebody who dives. They sink the last metre to the ground and stay there. */

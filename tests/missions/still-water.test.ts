@@ -1250,7 +1250,8 @@ test('the stage in the new places: the theatre with their boat in it, strings wi
   a.play(12, { at: box(2) });
   a.play(20, { ...HOLD, at: box(2) });
   a.play(6);
-  a.saw('ourBoat', 'ourLamp', 'ourAir2');
+  a.saw('ourLamp', 'ourAir2');
+  assert.ok(boat(down).position[1] < LAKE - 3 && boat(down).position[1] > LAKE - 5);
   const over = from('reeds'), b = film(over);
   b.play(1);
   over.s.players[0].position = [...walk(STRINGS[0] + 2).at];
