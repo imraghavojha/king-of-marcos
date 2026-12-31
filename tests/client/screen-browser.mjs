@@ -78,6 +78,15 @@ try {
   await set({ use: 'work', on: ['prop', 0], holds: true, done: 0.4 }); await page.waitForTimeout(300);
   assert.equal((await text('.use span')).trim(), 'Light lamp'); assert.ok(await has('.use', 'on') && await has('.use', 'holds') && await has('.use', 'there'));
   await shot('held');
+  // The thing is gone: the key is gone in the very next picture, and does not fade over an empty place.
+  const left = await page.evaluate(() => new Promise((done) => {
+    const me = window.__ctx.snapshot.players[0], node = document.querySelector('.use'), seen = [];
+    Object.assign(me, { use: null, on: undefined, holds: undefined, done: undefined });
+    const look = () => { if (!node.classList.contains('on')) seen.push(Number(getComputedStyle(node).opacity)); if (seen.length === 3) done(seen); else requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+  }));
+  assert.deepEqual(left, [0, 0, 0]);
+  await set({ use: 'work', on: ['prop', 0], holds: true, done: 0.4 }); await page.waitForTimeout(300);
 
   // At the wheel no cross and no count, beside the driver both, and the same on a horse.
   await set({ use: null, on: undefined, holds: undefined, done: undefined });
