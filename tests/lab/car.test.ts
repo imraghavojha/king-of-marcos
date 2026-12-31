@@ -13,7 +13,8 @@ function ride(seconds: number, then: (car: Vec3, since: number) => Vec3) {
   const session = new Session({ mission, seed: 1, players: [{ id: 0, character: 'aadin', name: '' }] } as Recipe, level()), { game } = session, who = person(game, 1), me = game.s.players[0];
   const car = game.s.vehicles.find((v) => /sedan|suburban|pickup/.test(v.kind) && v.health > 0 && v.held === undefined && !v.occupants.length && Math.abs(v.rotation[0]) + Math.abs(v.rotation[2]) < 0.05)!;
   const yaw = Math.atan2(2 * (car.rotation[3] * car.rotation[1] + car.rotation[0] * car.rotation[2]), 1 - 2 * (car.rotation[1] ** 2 + car.rotation[0] ** 2)), at = [...car.position] as Vec3;
-  // He sits in the truck when the mission begins.
+  // With its first step the mission puts whoever stands at the truck into it. That would be no getting in of his own.
+  session.step([]);
   if (me.vehicle !== null) { game.s.vehicles[me.vehicle].occupants = []; me.vehicle = null; me.stance = 'stand'; }
   me.position = [at[0] - Math.cos(yaw) * 2.2, at[1], at[2] + Math.sin(yaw) * 2.2]; me.velocity = [0, 0, 0];
   let s = { tick: 0, players: game.s.players, soldiers: game.s.army.view, vehicles: game.s.vehicles, objective: game.s.objective, props: game.s.props, people: game.s.people, pickups: [] } as unknown as Snapshot, sat = -1, out = -1;
