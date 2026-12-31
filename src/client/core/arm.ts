@@ -29,6 +29,8 @@ const BROAD = 0.8;
 const NEARBY = 0.75;
 /** Metres behind a shoulder that are enough: with them nobody asks for the other one. */
 const SEEN = 0.95;
+/** Seconds the usual shoulder has to be good before it goes back there, and how much better, in metres behind him, the other one must be to go there. A wall right beside the lens is no reason to stay. */
+const HOLDS = 0.6, STAYS = 0.35;
 /** Out again: seconds of pause, metres a second. */
 const PAUSE = 0.35, OUT = 1.6, /** Nearer than CLOSE he hardly fits into the picture: from there it goes out at once, FIRST metres a second. */ CLOSE = 0.5, FIRST = 3;
 /** Metres a second to the side: over to the other shoulder, or as a door frame comes past. */
@@ -44,7 +46,7 @@ export interface Ask {
 export class Arm {
   /** Metres behind him and to the side, above him to come past his head, as it stands. */
   back = 1.7; side = SIDE; up = 0;
-  private wait = 0;
+  private wait = 0; private held = 0;
   readonly eye: Vec3 = [0, 0, 0];
 
   private ray(q: Ask, from: Vec3, x: number, y: number, z: number, far: number) { const l = Math.hypot(x, y, z); return l < 1e-4 || far <= 0 ? far : Math.min(far, q.free(from, [x / l, y / l, z / l], far)); }
@@ -91,12 +93,14 @@ export class Arm {
   }
   /** Where beside him: the usual shoulder as long as there is something behind it. Otherwise that place, at either side and as far out as may be, from which he is seen best: the most room behind it, he no further out than the edge of the picture and the lens not in his head. */
   private place(q: Ask): number {
-    const rooms = [this.beside(q, q.shoulder, q.side), 0], usual = q.shoulder * rooms[0]; if (rooms[0] > q.side - 0.05 && this.length(q, usual, 0, SEEN) >= SEEN - 0.01) return usual;
+    const rooms = [this.beside(q, q.shoulder, q.side), 0], usual = q.shoulder * rooms[0]; const good = rooms[0] > q.side - 0.05 && this.length(q, usual, 0, SEEN) >= SEEN - 0.01, there = Math.sign(this.side) === q.shoulder;
+    // Back to the usual shoulder only when that has been good for a moment, or it goes to and fro over his head as he walks along a wall.
+    this.held = good ? this.held + q.dt : 0; if (good && (q.fresh || there || this.held > HOLDS)) return usual;
     rooms[1] = this.beside(q, -q.shoulder, q.side); let best = -9, take = usual;
     for (const [k, way] of [q.shoulder, -q.shoulder].entries()) for (const part of PARTS) {
       const most = q.side * part, side = Math.min(most, rooms[k]);
       const far = this.length(q, side * way, 0, SEEN), deep = far + LEANS, out = Math.max(0, side - deep * EDGES), near = Math.max(0, KEEP - Math.hypot(side, deep));
-      const worth = Math.min(far, SEEN) + BROAD * Math.min(1, side / q.side) + (k ? 0 : 0.12) + (Math.abs(side * way - this.side) < 0.08 ? 0.05 : 0) + (Math.sign(this.side) === way ? 0.08 : 0) - 4 * out - 5 * near; if (worth > best) { best = worth; take = side * way; }
+      const worth = Math.min(far, SEEN) + BROAD * Math.min(1, side / q.side) + (k ? 0 : 0.12) + (Math.abs(side * way - this.side) < 0.08 ? 0.05 : 0) + (Math.sign(this.side) === way && !q.fresh ? STAYS * (rooms[k] > q.side - 0.05 ? 1 : 0.25) : 0) - 4 * out - 5 * near; if (worth > best) { best = worth; take = side * way; }
     } return take;
   }
   /** Where the lens stands now. */
