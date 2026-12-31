@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Flood } from '../../../src/shared/height.ts';
+import type { PlayerState } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -125,10 +126,10 @@ export function dam(c: C) {
 /** Metres of bed that the front stays behind the last one who runs, and the speed it always has at least. */
 const BEHIND = 13, LEAST = 5.4, FULL_SPEED = 11.5;
 /**
- * It closes up to this in its first seconds: at thirteen metres it is a noise, at nine it is a wall. And once it has everybody it rolls
+ * It closes up to this in its first seconds: at thirteen metres it is a noise, at ten it is a wall. And once it has everybody it rolls
  * over them within a second and stays so far ahead of the first of them that he sees it from outside, with all it carries, until the bridge.
  */
-const CLOSE = 8, AHEAD = 14, RUSH = 19;
+const CLOSE = 10, AHEAD = 18, RUSH = 26;
 /** Seconds in which the hole becomes a front. Whoever has just let go of the pin has these to understand it and get going. */
 const POURS = 4;
 /** Metres down the bed at which the race is over, whoever leads it. */
@@ -137,16 +138,18 @@ export const FAIR = 74;
 const skin = (b: number) => -43.8 + (b < 1.6 ? 3 * Math.max(0, b) / 1.6 : 3 - 1.56 * Math.min(1, (b - 1.6) / 9));
 /** Where the front is, in metres down the bed. */
 export const front = (c: C) => c.counters['wave/s'] ?? -8;
+/** The river has him. */
+const has = (p: PlayerState) => p.stunt?.kind === 'borne' || p.stunt?.kind === 'swept';
 /**
  * It is as fast as the last one who runs from it, for as long as that is a good race, and then it is faster. Once it has
  * somebody it does not wait for anybody else. It strikes every man in the bed once, and takes some of them with it for a while.
  */
 function release(c: C) {
   const g = host(c), a = g.s.army, v = a.view, { ground } = g.world, m = c.counters, was = front(c), z0 = m['wave/z'] ?? 40;
-  const free = g.s.players.filter((p) => p.health > 0 && p.stunt?.kind !== 'swept').map((p) => along(p.position[0], p.position[2]).s), taken = g.s.players.some((p) => p.stunt?.kind === 'swept') || m['wave/took'] !== undefined;
+  const free = g.s.players.filter((p) => p.health > 0 && !has(p)).map((p) => along(p.position[0], p.position[2]).s), taken = g.s.players.some((p) => has(p)) || m['wave/took'] !== undefined;
   const last = free.length ? Math.min(...free) : Infinity;
   const age = since(c, 'dam/breaks'), least = LEAST * Math.min(1, 0.15 + age / POURS);
-  const swept = g.s.players.filter((p) => p.health > 0 && p.stunt?.kind === 'swept').map((p) => along(p.position[0], p.position[2]).s), behind = BEHIND - (BEHIND - CLOSE) * Math.max(0, Math.min(1, (age - 1.5) / 3.5));
+  const swept = g.s.players.filter((p) => p.health > 0 && has(p)).map((p) => along(p.position[0], p.position[2]).s), behind = BEHIND - (BEHIND - CLOSE) * Math.max(0, Math.min(1, (age - 1.5) / 3.5));
   // Whoever still runs from it is not overtaken by what it does with the others.
   const speed = swept.length && !free.length ? Math.max(RIDE, Math.min(RUSH, RIDE + (Math.max(...swept) + AHEAD - was) * 1.6)) : taken || was > FAIR || age > stretch(16) ? FULL_SPEED : Math.max(fit(least), Math.min(FULL_SPEED, fit(7) + (last - behind - was) * 0.8));
   const s = (m['wave/s'] = was + speed / 30);

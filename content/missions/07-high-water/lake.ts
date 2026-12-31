@@ -16,7 +16,7 @@ import { aside, carries, drift, end, hullContact, pulled, ready, riders, ropes, 
 import { busWay, LONG } from './pontoon.ts';
 import { believes, tide } from './tide.ts';
 import { risen, shoots as archer } from './bolts.ts';
-import { CHAIR, crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, holding, HOLDS, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
+import { CHAIR, crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, holding, HOLDS, MOORED, PERCHES, sail, SHORE, SLIP, spots, STALL, SWIMMERS, turns, UP, type Spot } from './lakeside.ts';
 
 /**
  * The same park, and two metres of water on it. What the army put into its river has stopped at the next bridge, and the
@@ -137,6 +137,20 @@ const onDeck = (c: C, n: number): Vec3 => {
 };
 /** Further than this in one tick nobody goes who can be seen. */
 const HOP = 0.6;
+/** Half her width and length, and how high her side is over the water. */
+const HULL = [1.5, 4.7, 1.2] as const;
+/** Metres from her side, less than nothing inside. */
+function beside(c: C, x: number, z: number) {
+  const v = boat(c);
+  if (!v) return Infinity;
+  const dx = x - v.position[0], dz = z - v.position[2], s = Math.sin(v.yaw), k = Math.cos(v.yaw);
+  return Math.max(Math.abs(dx * k - dz * s) - HULL[0], Math.abs(dx * s + dz * k) - HULL[1]);
+}
+/** Whoever gets into her or out of her goes over her side: so high at least are his feet there. */
+function overSide(c: C, x: number, z: number) {
+  const d = beside(c, x, z), y = (boat(c)?.position[1] ?? 0) + HULL[2];
+  return d > 0.2 ? y - (d - 0.2) * 1.5 : d < -0.3 ? y + (d + 0.3) * 2.2 : y;
+}
 /**
  * From where somebody is towards `to`, which may be moving: whoever gets into the boat, off a roof or ashore climbs over in about a second, and
  * is not there all at once. Far from every player, or at the start of an act, he simply is.
@@ -148,11 +162,23 @@ export function over(c: C, key: string, now: ArrayLike<number>, to: Vec3, carrie
   let at = to;
   // Over, or what he was climbing into is somewhere else by now.
   if (m[id] !== undefined && (m[id] <= c.tick || d >= 14)) delete m[id];
-  if (m[id] === undefined && d > HOP + carried && d < 14 && !host(c).s.players.every((p) => flat(p.position, was) > 60 && flat(p.position, to) > 60)) m[id] = c.tick + Math.round(30 * Math.max(0.5, Math.min(2.4, d / 3.6)));
+  if (m[id] === undefined && d > HOP + carried && d < 14 && !host(c).s.players.every((p) => flat(p.position, was) > 60 && flat(p.position, to) > 60)) {
+    const side = beside(c, was[0], was[2]) > 0 !== beside(c, to[0], to[2]) > 0 && Math.abs(to[1] - (boat(c)?.position[1] ?? Infinity)) < 2.5;
+    if (side) m[id + '/side'] = 1; else delete m[id + '/side'];
+    m[id] = c.tick + Math.round(30 * (side ? Math.max(1.3, Math.min(3, d / 2)) : Math.max(0.5, Math.min(2.4, d / 3.6))));
+  }
   if (m[id] !== undefined) {
     // Up first and across after that: it is a rail, a roof or a wet hull.
     const k = 1 / (m[id] - c.tick + 1), rise = to[1] > was[1] ? Math.min(1, k * 1.8) : k;
     at = [was[0] + (to[0] - was[0]) * k, was[1] + (to[1] - was[1]) * rise, was[2] + (to[2] - was[2]) * k];
+    // Onto the door or a roof as well: first he pulls himself up beside the edge, and does not come through it.
+    if (!m[id + '/side'] && to[1] - was[1] > 0.15) { m[id]++; at = [was[0], Math.min(was[1] + 0.13, to[1]), was[2]]; }
+    const need = m[id + '/side'] ? overSide(c, at[0], at[2]) : -Infinity;
+    if (need > at[1]) {
+      // Hand over hand up her side. Until he is high enough he goes no further across.
+      const y = Math.min(was[1] + 0.09, need);
+      if (y < need - 0.1) { m[id]++; at = [was[0], y, was[2]]; } else at[1] = y;
+    }
   }
   m[id + '/t'] = c.tick; m[id + '/x'] = at[0]; m[id + '/y'] = at[1]; m[id + '/z'] = at[2];
   return at;
@@ -178,6 +204,9 @@ function ashore(c: C, s: Spot, n: number, now: ArrayLike<number>): { at: Vec3; y
 }
 function people(c: C) {
   const g = host(c), a = g.s.army, v = a.view, m = c.counters, b = boat(c), me = up(c)[0];
+  // What they stand on up there comes with the water and goes with it.
+  if (height(c) > 0.3 && since(c, 'lake/over') < 0) { if (mark(c, 'lake/perches')) for (const { id } of PERCHES) c.act({ piece: id, do: 'start' }); }
+  else if (m['lake/perches'] !== undefined && mark(c, 'lake/bare')) for (const { id } of PERCHES) c.act({ piece: id, do: 'remove' });
   let seat = 0;
   for (const s of spots) {
     const at = where(c, s), is = state(c, s), n0 = first(s);

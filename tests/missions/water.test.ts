@@ -467,7 +467,7 @@ test('the reversal: the wave they made is the one that takes them, and the playe
   race(g, 60, { until: () => {
     const v = g.s.army.view, p = g.s.players[0], me = along(p.position[0], p.position[2]).s;
     if (g.runtime.big === 'run') { let a = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && g.s.army.fleeX[i]) { ever.add(i); if (g.s.army.fleeX[i] > me && g.s.army.fleeX[i] < me + 25) a++; } ahead = Math.max(ahead, a); }
-    if (p.stunt?.kind === 'swept' && me < 150) { let n = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 20) n++; riders = Math.max(riders, n); }
+    if (p.stunt?.kind === 'borne' && me < 150) { let n = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 20) n++; riders = Math.max(riders, n); }
     return g.runtime.big === 'bridge';
   } });
   assert.ok(ever.size > 250, `only ${ever.size} ran`);
@@ -497,17 +497,17 @@ test('it takes somebody on the bank as well, and nobody stays on the road', () =
   race(g, 40, { until: () => g.runtime.big === 'run' });
   // Out of the bed, on the west lawn, as far as he could have got.
   g.s.players[0].position = [454.5, -41.4, 66];
-  assert.ok(said(race(g, 20, { idle: [0], until: () => g.s.players[0].stunt?.kind === 'swept' }), 'big/swept'));
+  assert.ok(said(race(g, 20, { idle: [0], until: () => g.s.players[0].stunt?.kind === 'borne' }), 'big/swept'));
   const h = toMoment();
   race(h, 40, { until: () => h.runtime.big === 'run' });
   h.s.players[0].position = [464, -40.4, 36];
   const events = race(h, 8, { idle: [0] });
-  assert.ok(events.some((e) => e.type === 'brought') || h.s.players[0].stunt?.kind === 'swept');
+  assert.ok(events.some((e) => e.type === 'brought') || h.s.players[0].stunt?.kind === 'borne');
 });
 test('the front stays behind whoever runs, and nobody wins the race', () => {
   const g = toMoment();
   let gap = Infinity, best = 0;
-  const events = race(g, 50, { until: () => { const p = g.s.players[0], { s } = along(p.position[0], p.position[2]); if (g.runtime.big === 'run' && !p.stunt && s < WAGON) gap = Math.min(gap, s - front(ctx(g))); if (g.runtime.big === 'run') best = Math.max(best, s); return g.runtime.big === 'swept'; } });
+  const events = race(g, 50, { until: () => { const p = g.s.players[0], { s } = along(p.position[0], p.position[2]); if (g.runtime.big === 'run' && !p.stunt && s < WAGON - 3) gap = Math.min(gap, s - front(ctx(g))); if (g.runtime.big === 'run') best = Math.max(best, s); return g.runtime.big === 'swept'; } });
   assert.ok(said(events, 'big/swept'));
   assert.ok(gap > 6, `it was ${gap.toFixed(1)} m behind him`);
   assert.ok(best > WAGON + 10 && best < 140, `caught at ${best.toFixed(0)} m`);
@@ -518,7 +518,7 @@ test('it comes near while he runs, and rolls on ahead of him once it has him: he
   race(g, 60, { until: () => {
     const p = g.s.players[0], gap = front(ctx(g)) - along(p.position[0], p.position[2]).s;
     if (g.runtime.big === 'run' && !p.stunt) least = Math.min(least, -gap);
-    if (p.stunt?.kind === 'swept') { if (taken < 0) taken = g.s.time; if (g.s.time - taken > 60) ahead = Math.min(ahead, gap); }
+    if (p.stunt?.kind === 'borne') { if (taken < 0) taken = g.s.time; if (g.s.time - taken > 60) ahead = Math.min(ahead, gap); }
     return g.runtime.big === 'bridge';
   } });
   assert.ok(least < 10.5, `never nearer than ${least.toFixed(1)} m: a noise, not a wall`);

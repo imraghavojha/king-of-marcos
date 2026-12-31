@@ -1,8 +1,9 @@
-import type { Block, CourseDef, Piece } from '../../../src/shared/course.ts';
+import type { Block, CourseDef, Edge, Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { SCREENS, SCREEN_YAW } from './hands.ts';
-import { raft } from './lakeside.ts';
-import { across, BANK, crosswise, DECK, down, inBed, LIP, WAGON } from './places.ts';
+import { HOLDS_IN, PERCHES, raft } from './lakeside.ts';
+import { RIVER } from './basin.ts';
+import { across, along, BANK, CROSSING, crosswise, DECK, down, onPool, WAGON } from './places.ts';
 
 // What moves in the big moment, and nothing else: the standard on their war wagon, and the bridge that breaks. All of it
 // has stood there since the first minute, and everybody has walked past it. moment.ts says when.
@@ -12,13 +13,13 @@ const wood = (at: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at, 
 // ---- The wagon
 const w = down(WAGON);
 /** Its long side lies across the bed's middle line, its pole points at the dam. */
-const along = Math.atan2(w.dx, w.dz);
+const lies = Math.atan2(w.dx, w.dz);
 const floor = -44.05;
 /** Metres of the standard above the wagon's floor. It looks over both banks. */
 export const MAST = 9.2;
 export const WAGON_HALF = 1.15;
 const wagon: Piece = {
-  id: 'wagon', at: [w.x, floor, w.z], yaw: along, keys: [],
+  id: 'wagon', at: [w.x, floor, w.z], yaw: lies, keys: [],
   blocks: [
     wood([0, 0.95, 0], [WAGON_HALF, 0.09, 1.9]),
     ...[-1, 1].map((x) => wood([x * (WAGON_HALF - 0.05), 1.25, 0], [0.05, 0.24, 1.9])),
@@ -31,7 +32,7 @@ const wagon: Piece = {
 /** Seconds after its start in which it comes down. */
 export const FALLS = 2.3;
 const mast: Piece = {
-  id: 'mast', at: [w.x, floor + 1.04, w.z], yaw: along,
+  id: 'mast', at: [w.x, floor + 1.04, w.z], yaw: lies,
   blocks: [
     wood([0, MAST / 2, 0], [0.1, MAST / 2, 0.1]),
     wood([0, MAST - 0.5, 0], [1.5, 0.06, 0.06]),
@@ -113,6 +114,12 @@ const bridge: Piece[] = [
   ], [{ t: 0.35, what: 'crack', energy: 0.8 }, { t: 0.9, what: 'hit', at: [-2.3, 0, 0], energy: 0.7 }, { t: 11.4, what: 'crack', energy: 1 }]),
 ];
 
+/** Up from the grass onto the bridge, over the wall of the bank: it is a metre high, and the ranger comes this way to whoever hangs from the end of it. */
+const stairs: Piece = {
+  id: 'stairs', at: across(BANK + 0.5, 0), yaw: crosswise, keys: [],
+  blocks: [0, 1].map((k) => wood([0.27 + 0.44 * k, DECK - 0.33 * (k + 1) - 0.45, 0], [0.22, 0.45, 1.3])),
+};
+
 // ---- The way out of the mud. Everybody who built the dam has carried something up here
 const ways: Piece = {
   id: 'ways', at: [472, -43.2, 48.1], yaw: 0, keys: [],
@@ -121,10 +128,30 @@ const ways: Piece = {
 
 /** Height of somebody's feet in the river: his shoulders are out of it. */
 const AFLOAT = -43.25;
-/** The way the water goes, from the dam to the bridge, and up onto it. */
-const way: Vec3[] = [inBed(1, 0, -43.7), ...Array.from({ length: 44 }, (_, i) => inBed(5 + i * 4, 0, AFLOAT)), across(LANDS, -43, -4), across(LANDS, -42, -1.6), across(LANDS, DECK, 0)];
+/**
+ * The river on its way from the dam to the bridge. It is no rail: it carries him, he swims across it as well as he can, and at the bridge he holds on. Fastest in the
+ * middle, and in the bends the banks throw it back, so nobody is left lying at a wall. At the bridge it runs towards its western half.
+ */
+const flowing = (x: number, _y: number, z: number, _t: number, v: Vec3): boolean => {
+  const { s, off } = along(x, z);
+  if (s < 0.5 || s > CROSSING + 6) return false;
+  const d = down(s), side = (x - d.x) * -d.dz + (z - d.z) * d.dx, far = Math.min(1.3, off / d.half);
+  if (off > d.half + 2.5) return false;
+  const go = RIDE * (1 - 0.4 * Math.min(1, far * far)) * (s > CROSSING - 1 ? Math.max(0.15, 1 - (s - CROSSING + 1) / 5) : 1);
+  let in_ = far > 0.4 ? -Math.sign(side) * go * 0.7 * (far - 0.4) : 0;
+  if (s > CROSSING - 26 && s < CROSSING) { const { u } = onPool([x, 0, z]); in_ += Math.max(-2.5, Math.min(2.5, (u - LANDS) * 0.6)); }
+  // It parts before the war wagon, and what floats goes past it on one side or the other.
+  const to = WAGON - s;
+  if (to > -3 && to < 14 && off < 3.8) in_ = (side < 0 ? -1 : 1) * Math.min(6, 14 / Math.max(1.5, to)) * (1 - off / 4.4);
+  v[0] = d.dx * go - d.dz * in_; v[1] = 0; v[2] = d.dz * go + d.dx * in_;
+  return true;
+};
+/** Against the bridge it piles up: as high as somebody needs to get his hands onto the planks. */
+const PILES = 0.5;
+/** The side of the planks that the river comes to: whoever is carried against it has it in his hands and is up in a moment. */
+const lip = (id: string, half: number): Edge => ({ id: 'lip/' + id, on: id, a: [-half, 0.2, -WIDTH], b: [half, 0.2, -WIDTH], out: [0, -1], reach: 1.5, climbs: 0.4 });
 /** Whoever falls off the bridge goes against the east bank, and somebody has him by the collar. */
-const ashore: Vec3[] = [across(-9, AFLOAT, 3), across(2, AFLOAT, 5), across(BANK - 1.4, AFLOAT, 6), across(BANK - 0.2, LIP + 0.1, 6), across(BANK + 2.6, LIP - 0.4, 5.5)];
+const ashore: Vec3[] = [across(-9, AFLOAT, 3), across(2, AFLOAT, 5), across(8.6, AFLOAT, 6), across(9.7, -42.7, 6), across(9.95, -41.46, 6), across(12.4, -41.46, 6), across(13.4, -42.1, 5.8)];   // Up before the wall and then over it: straight on he went through its corner.
 
 // At the west bank the bed rises under the road and footbridge. Match the two leaves of the road,
 // their five girders and the footbridge. Ground still supplies all floors, sight lines and shot hits.
@@ -152,11 +179,14 @@ const path: Piece = {
 export const RIDE = 9.5;
 export const course: CourseDef = {
   // They have put two shields up on the roof of the river centre, tide.ts. Those never move.
-  pieces: [wagon, mast, ...bridge, ways, raft, ...SCREENS.map((at, k): Piece => ({ id: 'screen' + k, at, yaw: SCREEN_YAW, keys: [], blocks: [wood([0, 0.8, 0], [0.56, 0.8, 0.05]), wood([0, 0.45, 0.16], [0.5, 0.05, 0.1])] })), road, path],
+  pieces: [wagon, mast, ...bridge, stairs, ways, raft, ...HOLDS_IN, ...PERCHES, ...SCREENS.map((at, k): Piece => ({ id: 'screen' + k, at, yaw: SCREEN_YAW, keys: [], blocks: [wood([0, 0.8, 0], [0.56, 0.8, 0.05]), wood([0, 0.45, 0.16], [0.5, 0.05, 0.1])] })), road, path],
   lines: [
-    { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6, afloat: true },
     { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8, afloat: true },
   ],
+  streams: [
+    { id: 'river', kind: 'water', speed: RIDE, field: flowing, force: 1.6 },
+    { id: 'piles', kind: 'water', speed: RIDE + 2, box: { at: across(0, RIVER, -WIDTH - 1.5), half: [9, 2.5, 1.6], yaw: crosswise }, way: flow([0, 0, 1]), level: PILES, force: 1.6, rough: 0.1 },
+  ],
   // The torn end of the ramp. Whoever jumps short has it in his hands, and the ranger lies on the planks above him.
-  edges: [{ id: 'ramp', on: 'ramp', a: [-2.6, 0, -1.6], b: [-2.6, 0, 1.6], out: [-1, 0], hand: 'ranger', reach: 2.2 }],
+  edges: [{ id: 'ramp', on: 'ramp', a: [-2.6, 0, -1.6], b: [-2.6, 0, 1.6], out: [-1, 0], hand: 'ranger', reach: 2.2 }, lip('landing', 2.25), lip('middle', 2.2), lip('adrift', 2.05)],
 };

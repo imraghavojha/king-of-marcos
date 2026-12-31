@@ -25,7 +25,8 @@ const holds = (g: ReturnType<typeof host>, i: number) => onWall(g, i) || strands
 const cue = (signal: string): Action => ({ signal });
 const RUNS = poses.indexOf('flee'), LOOKS = poses.indexOf('spectate');
 const alive = (p: PlayerState) => p.health > 0;
-const rides = (p: PlayerState) => p.stunt?.kind === 'swept';
+/** The river has him: `borne` on its way down, `swept` in the last metres to the bank. */
+export const rides = (p: PlayerState) => p.stunt?.kind === 'borne' || p.stunt?.kind === 'swept';
 
 /** Seconds after the dam breaks at which it strikes behind the wave: when it stands up in the gap, when it is over the heads, and when it is right behind him. */
 export const STRIKES = [1.1, 5.4, 9.6], LAST_STRIKE = 2.2;
@@ -59,7 +60,7 @@ export const pulled = (c: C) => c.used('pin') && !c.prop('pin')?.active;
 
 /** The first one has landed, and the others with him, or two and a half seconds later. */
 function landed(c: C) {
-  const up = host(c).s.players.filter(alive), there = up.filter(onBridge);
+  const up = host(c).s.players.filter(alive), there = up.filter((p) => onBridge(p) || onPool(p.position).v > WIDTH + 0.6);   // or it has carried him through below
   if (there.length) mark(c, 'bridge/first');
   return (there.length > 0 && there.length === up.length) || since(c, 'bridge/first') > 2.5;
 }
@@ -106,7 +107,7 @@ function letRampGo(c: C) {
   const begun = course.state.starts[course.piece('ramp')], age = (s.time - begun) / 30;
   if (!begun || age < GONE.ramp - 2.9 || age > GONE.ramp) return;
   // Straight back over the planks. The engine's way for him would be round, through the water.
-  const ranger = c.person('ranger'), safe = across(BANK + 2.4, -42, 3);
+  const ranger = c.person('ranger'), safe = across(BANK + 2.4, -42, 0.9);
   if (ranger && onPool(ranger.position).u < BANK + 1.5 && onPool(ranger.position).u > 0) {
     const [x, y, z] = ranger.position, d = Math.hypot(safe[0] - x, safe[2] - z), k = Math.min(1, 0.21 / d), X = x + (safe[0] - x) * k, Z = z + (safe[2] - z) * k;
     delete s.errands.ranger;
@@ -147,6 +148,10 @@ export function moment(c: C) {
     for (const i of up.slice((c.id === 'water' ? 2 : 1) + s.players.length)) if (!stays(a.groups[a.group[i]])) pose(g, i, 'flee');
   }
   letRampGo(c);
+  // Nor does anybody hold on to a length that goes under. The river has him again, and takes him to the bank.
+  for (const id of ['landing', 'middle', 'adrift'] as const) if (c.piece(id) > GONE[id] - 1.5 && m['lip/' + id] === undefined) { m['lip/' + id] = c.tick; c.act({ course: 'lip/' + id, open: false }); }
+  // The pin is out: from here on nobody is told to pull it. While he ran from the wave it stood there again, with a mark towards the bridge.
+  if (step && step !== 'pin' && s.objective?.id === 'water' && s.objective.goal) s.objective.goal = undefined;
   if (!step || step === 'over') return;
   if (c.tick % 30 === 7) unstack(c);
   // It hurts, and it does not kill. Nobody lies on the ground during the one thing everybody has to see.
@@ -164,7 +169,7 @@ export function moment(c: C) {
     mark(c, 'gives');
     if (mark(c, 'dam/goes')) for (const a of [cue('dam/burst'), cue('wave/birds'), { director: false }] as Action[]) c.act(a);
     if (t > 1.9 && mark(c, 'bed/rout')) c.act(cue('bed/turns'));
-    if (t > 4.1 && mark(c, 'dam/breaks')) c.act(cue('dam/breaks'));
+    if (t > 4.1 && mark(c, 'dam/breaks')) { c.act(cue('dam/breaks')); for (const stream of ['river', 'piles']) c.act({ stream, do: 'start' }); }
     if (t > 1.9) before(c, leads(c), 0);
     return;
   }
@@ -180,13 +185,14 @@ export function moment(c: C) {
   // ---- It takes whoever it reaches, on the bank as well as in the bed
   const at = front(c), lead = 5.5;
   if (step === 'run' || step === 'swept') s.players.forEach((p) => {
+    if (p.stunt?.kind === 'borne') mark(c, 'wave/took');
     if (!alive(p) || p.stunt || m['took/' + p.id] !== undefined && since(c, 'took/' + p.id) < 1.2) return;
-    const here = along(p.position[0], p.position[2]).s;
-    if (here > at + lead || onBridge(p)) return;
+    const { s: here, off } = along(p.position[0], p.position[2]), d = down(here);
+    if (here > at + lead || onBridge(p) || off < d.half) return;
+    // In the bed the river takes him by itself. Whoever stands on the bank is struck by it and thrown in.
     m['took/' + p.id] = c.tick;
-    mark(c, 'wave/took');
-    // It is told now and happens twelve ticks later. He does not stand still for that.
-    c.act({ sweep: 'wave', near: p.position.map((v, n) => v + (n === 1 ? 0 : p.velocity[n] * 0.4)) as Vec3, radius: 3.4 });
+    const X = d.x + d.dx * 6 - p.position[0], Z = d.z + d.dz * 6 - p.position[2], far = Math.hypot(X, Z) || 1, hard = Math.min(11, 4 + far * 0.6);
+    c.act({ throw: [(X / far) * hard, 3, (Z / far) * hard], player: p.id });
   });
   // The standard comes down in front of the first of them.
   const first = Math.max(...s.players.filter(alive).map((p) => along(p.position[0], p.position[2]).s), 0);
@@ -199,7 +205,7 @@ export function moment(c: C) {
   if (step === 'lookback' && since(c, 'lookback') > LAST_STRIKE && mark(c, 'strike/last')) c.act(cue('storm/last'));
   if (at > CROSSING - 5 && mark(c, 'bridge/west')) { c.act({ piece: 'west', do: 'start' }); c.act(cue('bridge/struck')); }
   if (step === 'run' || step === 'swept') look(c, first, at);
-  if (step === 'lookback') { calm(c); wells(c); }
+  if (step === 'lookback') { if (mark(c, 'river/still')) for (const stream of ['river', 'piles']) c.act({ stream, do: 'stop' }); calm(c); wells(c); }
   // Whoever is off it and at the wall is seen from the bank: at his shoulder the lens would be between him and the wall. It stays there until the look back.
   if (step === 'bridge') {
     const up = s.players.filter(alive), hangs = up.find((p) => p.stunt && !rides(p) && onPool(p.position).u > 4), wet = up.find((p) => rides(p) && since(c, 'big/ashore') >= 0);
@@ -209,10 +215,12 @@ export function moment(c: C) {
     const seen = hangs ?? wet ?? up[0], how = m['big/aloft'];
     c.act({ gaze: !how || !seen ? { step, at: across(BANK - 3, DECK + 0.2), half: [4.5, 1.3, 2], pull: 0.7, wider: 8, back: 0.6, low: -0.45 } : { step, at: [seen.position[0], Math.max(-42.2, seen.position[1] + 0.9), seen.position[2]], half: [1.2, 1, 1.2], pull: 1, wider: 4, back: 0, stands: aloft(seen.position, how === 1) } });
   }
+  // Its first rush is past the bridge once everybody is there. Whoever falls off now is not torn away from the end of the ramp and the hand above it.
+  if (step === 'bridge' && !s.players.some((p) => alive(p) && p.stunt?.kind === 'borne' && onPool(p.position).v < -6) && mark(c, 'river/slow')) { c.act({ stream: 'river', do: 'start', speed: 0.25 }); c.act({ stream: 'piles', do: 'stop' }); }
   if (step === 'bridge') s.players.forEach((p) => {
     // Off it, and in the river: against the bank with him.
     const key = 'wet/' + p.id, { u } = onPool(p.position);
-    if (!alive(p) || p.stunt || u > BANK || p.position[1] > -42.9) { delete m[key]; return; }
+    if (!alive(p) || (p.stunt && p.stunt.kind !== 'borne') || u > BANK || p.position[1] > -42.9 || onPool(p.position).v < -6) { delete m[key]; return; }
     m[key] ??= c.tick;
     if (since(c, key) > 0.7) { delete m[key]; mark(c, 'big/ashore'); c.act({ sweep: 'ashore', near: [...p.position], radius: 1.2 }); }
   });

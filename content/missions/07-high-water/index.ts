@@ -247,7 +247,7 @@ export default {
       region: ['damhead', 'lawn', 'park'],
       beacon: (c) => (c.big === '' || c.big === 'pin' ? back(c) : null) ?? pointer(c),
       quiet: true,
-      arrive: [{ person: 'ranger', to: across(BANK + 2.4, -42, 3), pace: 'run' }],
+      arrive: [{ person: 'ranger', to: across(BANK + 2.4, -42, 0.9), pace: 'run' }],
       big,
       beats: [
         always,
