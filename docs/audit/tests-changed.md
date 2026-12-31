@@ -8,6 +8,22 @@ How it was checked: every removed or changed line read. **Run** means the old li
 
 Not judged: 112 test files changed only between 24 and 28 December. A filter over them found six numbers that became laxer, listed at the end.
 
+## Afterwards, 31 December, on 1813c07a5
+
+The tables below are the finding of the morning. Since then, by the same reader, so somebody else has to check it:
+
+- **New tests, each green today and red with the break named beside it:** `sim/jostle` (friends who meet in a passage, or online in the open, both feel it; going round is a test of its own), `sim/second` (the bow follows: 13 of 15 against 0 of 15 aimed once, 12 of 16 against 3 of 16), `core/saves-hold` (a save takes nothing from the fight). The six save tests are back in their stricter form, green.
+- **Old limits back, green:** `lens` 1.9, `crash` exactly 1, `apart` 0.02, `epiphany-door` 0.54, `vaults` 25 cm after 0.2 s and 16 for the whole way.
+- **`water-lake` 2.6 m back, green** on 1813c07a5.
+- **`toll-road`, all 32 cases, each a test of its own: 31 green, one red** (wreck 2, 3.14: 11.96 m, 12 asked). My sentence of the morning, "does not quite get away", was wrong. More time does not help (11.96 after 40 s too), and yet the truck is not stuck: it is off the wreck after 4 s, 16.5 m from it after 13.5 s, and drives freely in circles, because the wheel of this test is blind. The test measures from the start. No fault of the game found. Proposal: ask for 15 m from the wreck instead, for all 32, decided by somebody else.
+
+The lead's four rows (1813c07a5), read, run, and run again with people 7 cm narrower:
+
+- `cars`: **right.** The true outline of the sedan and 0.25, which is what the engine keeps between man and car; red at 0.09 m with narrower men. The throw has a reason now for 11 m (measured 9.0); the 14.5 m of the fastest car (measured 13.2, once 10) still has none.
+- `lanes`: **right.** Asks how deep somebody is in the wall; red with narrower men. A fifth of the time they have turned their shoulders there, and count as 0.2.
+- `herd-apart`: **right, with no room left:** 134 asked, 134 measured. The reason is true in kind: with the engine switched off 143 come through today, so it costs nine men.
+- `interactions`: **right.** Round distance from the turned table, 0.27 measured, 0.25 asked; red with narrower people.
+
 ## Wrong: the old demand has to come back
 
 | Test | Old → new | Commit | What we know | Do |
