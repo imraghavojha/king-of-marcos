@@ -106,7 +106,8 @@ const SOLID: Record<Exclude<Kind, 'tent' | 'lean'>, Solid[]> = {
   crowdFence: [{ half: [1.3, 0.54, 0.05], health: 22, surface: 'metal' }],
   bench: [{ half: [1.7, 0.46, 0.3], health: 60, surface: 'metal' }],
   brazier: [{ half: [0.3, 0.5, 0.3], health: 40, surface: 'metal' }],
-  campfire: [],
+  // The ash, embers and logs lie below a step. The stand and iron pot do not.
+  campfire: [wood(0.025, 0.575, 0.025, 32, { dx: -0.925 })],
   banner: [wood(0.06, 2.4, 0.06, 30)],
   rack: [wood(1.4, 0.62, 0.22, 40)],
   pen: [wood(2.6, 1.25, 0.06, 90, { dz: -2.2 }), wood(2.6, 1.25, 0.06, 90, { dz: 2.2 })],
@@ -147,6 +148,21 @@ things.forEach((t, thing) => {
       kind: half[1] < 0.2 ? 'floor' : 'rail', surface, build: 'woodPost', storey: 0,
       center: [x, y + half[1], z], half, yaw: yaw + t.turn, pitch: 0, health, mass: 60, supports: [], need: 0, outline: null, opening: null,
     } as Panel);
+  }
+  // Like the mesh, the pots, drums and end posts go with their support.
+  const fixture = (dx: number, h: number, dz: number, half: Vec3, surface: SurfaceId, turn = 0) => {
+    const owner = panels[own[0]];
+    (owner.furniture ??= []).push({ center: bowl(t.x + dx*c + dz*s, t.z - dx*s + dz*c, 0.13 + h), half, yaw: yaw + t.turn + turn, surface });
+  };
+  if(t.kind==='campfire'){
+    fixture(.925,.575,0,[.025,.575,.025],'wood');
+    fixture(0,1.13,0,[1,.018,.018],'metal');
+    fixture(.1,.8,0,[.19,.18,.19],'metal');
+  }
+  if(t.kind==='drums')for(const x of [-.85,.75])fixture(x,1.01,0,[.47,.45,.47],'wood');
+  if(t.kind==='pen')for(const x of [-2.65,2.65]){
+    for(const z of [-1.6,1.6])fixture(x,1.2,z,[.63,1.2,.05],'wood',Math.PI/2);
+    fixture(x,2.2,0,[2.2,.04,.04],'wood',Math.PI/2);
   }
   pieces.push({ thing, panels: own });
 });
