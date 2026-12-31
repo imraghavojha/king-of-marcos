@@ -7,6 +7,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { enter } from '../../src/sim/vehicles.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
+import { looks } from '../fixtures/looks.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { lake as flood, LAKE, meadows, RIVER, spread, squares } from '../../content/missions/07-high-water/basin.ts';
 import { crew, DECK, DOOR, DOWN, FLOTSAM, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, UP } from '../../content/missions/07-high-water/lakeside.ts';
@@ -31,7 +32,7 @@ interface How { buttons?: number; each?(g: Game, t: number): void; until?(e: Sim
 function run(g: Game, seconds: number, { buttons = 0, each, until }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
-    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons }); }
+    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons }); }
     events.push(...g.tick().events);
     each?.(g, i / 30);
     if (until?.(events)) break;
@@ -47,6 +48,8 @@ function moor(g: Game, x: number, z: number) {
 const beside = (g: Game, id: string): [number, number] => { const [x, , z] = where(ctx(g), spot(id)); const yaw = bus(g).yaw; return id === 'bus' ? [x + 3.4 * Math.cos(yaw), z - 3.4 * Math.sin(yaw)] : [x + 2.6, z + 1.4]; };
 function save(g: Game, id: string, seconds = 14) {
   moor(g, ...beside(g, id));
+  // He has come alongside, and the hand that is held out to him turns to him. Only then does he press.
+  run(g, 0.1);
   // The door does not wait: whoever is at the wheel stays beside it.
   return run(g, seconds, { buttons: Button.use, each: (_, t) => { if (id === 'chair' && Math.round(t * 30) % 15 === 0) moor(g, ...beside(g, id)); }, until: (e) => said(e, 'lake/aboard/' + id) });
 }

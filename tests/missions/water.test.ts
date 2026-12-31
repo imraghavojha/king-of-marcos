@@ -18,6 +18,7 @@ import { CLOSES } from '../../content/missions/07-high-water/course.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { toWorld } from '../../src/shared/course.ts';
 import { launch } from '../../src/sim/combat.ts';
+import { looks } from '../fixtures/looks.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Mission 7 on the real ground, because its river is the mission. One test for each way it can be played, the wrong ones included.
@@ -35,7 +36,7 @@ function run(g: Game, seconds: number, { at, buttons = 0, until, mortal }: How =
       const spot = places[k];
       if (spot) { p.position = [spot[0], g.world.groundHeight(spot[0], spot[2], spot[1] + 0.6), spot[2]]; p.velocity = [0, 0, 0]; }
       if (!mortal) p.health = 100;
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons });
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons });
     });
     events.push(...g.tick().events);
     if (until?.(events)) break;
@@ -50,7 +51,7 @@ function race(g: Game, seconds: number, { idle = [], jump, until }: { idle?: num
     g.s.players.forEach((p) => {
       const base = { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 };
       if (idle.includes(p.id)) g.input(p.id, base);
-      else if (p.use === 'work') g.input(p.id, { ...base, buttons: Button.use });
+      else if (p.use === 'work') g.input(p.id, { ...base, ...looks(g, p), buttons: Button.use });
       else if (to && Math.hypot(to[0] - p.position[0], to[2] - p.position[2]) > 0.6 && big !== 'gives') g.input(p.id, { ...base, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), moveY: 1, buttons: Button.sprint | (jump && big === 'bridge' && i % 9 === 0 ? Button.jump : 0) });
       else g.input(p.id, base);
     });
@@ -74,7 +75,8 @@ const lift = (g: Game, at: Vec3 = [PILE[0], PILE[1], PILE[2]]) => { run(g, 0.3, 
 function tow(g: Game, seconds = 9, pace = Infinity, id = 0) {
   const v = g.s.vehicles.find((o) => o.tag === 'gate')!, p = g.s.players[id], events: SimEvent[] = [];
   p.position = [v.position[0], v.position[1], v.position[2] + 1.9]; p.velocity = [0, 0, 0];
-  for (let i = 0; i < 20 && p.vehicle === null; i++) { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: i % 6 < 2 ? Button.use : 0 }); g.tick(); }
+  // One press with his eyes on it, and then he walks round to its door by himself (src/shared/boards.ts).
+  for (let i = 0; i < 180 && p.vehicle === null; i++) { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p.position[0] - v.position[0], p.position[2] - v.position[2]), pitch: 0, weaponSlot: 0, buttons: !p.boards && i % 6 < 2 ? Button.use : 0 }); g.tick(); }
   assert.equal(p.vehicle, v.id, 'not at the wheel');
   for (let i = 0; i < seconds * 30 && !said(events, 'tow/out'); i++) {
     g.s.players.forEach((q) => { if (q.id !== id) { q.position = [...LAWN]; q.velocity = [0, 0, 0]; } q.health = 100; });

@@ -5,6 +5,7 @@ import { Session } from '../../src/lab/session.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
+import { looks } from '../fixtures/looks.ts';
 import { Button, type SimEvent } from '../../src/shared/types.ts';
 import { LAKE } from '../../content/missions/07-high-water/basin.ts';
 import { slot } from '../../content/missions/07-high-water/lake.ts';
@@ -26,7 +27,7 @@ function run(g: Game, seconds: number, { buttons = 0, stand, high, until, each }
   for (let i = 0; i < seconds * 30; i++) {
     if (stand) { p.vehicle = null; p.deck = undefined; p.velocity = [0, 0, 0]; p.position = [stand[0], high ?? g.world.groundHeight(stand[0], stand[1], -37.4), stand[1]]; }
     p.health = 100;
-    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons });
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons });
     events.push(...g.tick().events);
     each?.(g);
     if (until?.(events)) break;
