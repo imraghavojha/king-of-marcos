@@ -56,7 +56,8 @@ export const areas = {
   /** Everything round the stage that is lower than the boards: ramps, docks, pit. Closed while something big goes on up there. */
   below: mark([146.4, -35.9, 257.9], 17, 1.6),
   /** Where the other costumes hang. */
-  rackKing: mark([140.9, -35.29, 273.6], 2), rackSergeant: mark([134.4, -35.29, 268.9], 2), rackTree: mark([143.2, -35.29, 246.2], 2),
+  // On the approach side of the brick partition, clear of the rolling rail.
+  rackKing: mark([140.9, -35.29, 272.65], 2), rackSergeant: mark([134.4, -35.29, 268.9], 2), rackTree: mark([143.2, -35.29, 246.2], 2),
   studio: mark([156.154, -35.29, 272.649]),
   /** Where the four actors are kept, at the east end of the studio. */
   actors: mark([159.6, -35.29, 272.4], 2),
