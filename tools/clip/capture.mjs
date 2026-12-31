@@ -1,4 +1,4 @@
-// node tools/clip/capture.mjs 01-wake [02-tray ...] [--every 1] [--seconds 20] [--skip 0] [--place "js"]     Films recordings made by plan.ts in the real page, one drawn picture at a time, and
+// node tools/clip/capture.mjs 01-wake [02-tray ...] [--every 1] [--seconds 20] [--skip 0] [--place /tools/clip/proof.js --as other-name]     Films recordings made by plan.ts in the real page, one drawn picture at a time, and
 // writes down what was drawn: reports/clip/raw/<name>/raw.bin and a picture for each. Waits in the same line for the graphics chip as every other film. All names share one turn.
 import { createServer } from 'node:http';
 import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ finally { await server.close(); sink.close(); await end(); }
 process.exit(code);
 
 async function film(job) {
-  const dir = join(home, 'raw', job.name), half = `${dir}.half`; rmSync(half, { recursive: true, force: true }); mkdirSync(half, { recursive: true });
+  const dir = join(home, 'raw', option('as', job.name)), half = `${dir}.half`; rmSync(half, { recursive: true, force: true }); mkdirSync(half, { recursive: true });
   const browser = await chrome(), page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), wrong = new Map(), note = (t) => wrong.set(t, (wrong.get(t) ?? 0) + 1);
   try {
     page.on('console', (m) => { if (m.type() === 'error') note(m.text().slice(0, 300)); }); page.on('pageerror', (e) => note(String(e).slice(0, 300)));
@@ -43,11 +43,11 @@ async function film(job) {
     await page.waitForFunction(() => window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 60_000 }).catch(() => console.log(`${job.name}: buildings still loading`));
     await page.waitForTimeout(1500);
     await page.evaluate(async ({ port, place }) => {
-      const probe = (window.__probe = await import('/tools/clip/probe.js')); probe.open(port); window.__place = place ? new Function('ctx', 'n', place) : null; window.__clock.start(); window.__lab.until = Infinity; window.__lab.speed = 1;
+      const probe = (window.__probe = await import('/tools/clip/probe.js')); probe.open(port); window.__place = place ? (await import(place)).place : null; window.__clock.start(); window.__lab.until = Infinity; window.__lab.speed = 1;
     }, { port: sink.address().port, place: option('place', '') });
     out = createWriteStream(join(half, 'raw.bin')); bytes = 0; const begun = Date.now();
     const step = (n, look) => page.evaluate(async ({ n, look }) => {
-      const g = window.__game, was = g.ctx.snapshot; window.__place?.(g.ctx, n); window.__clock.step(1000 / 30); const until = Date.now() + 300;
+      const g = window.__game, was = g.ctx.snapshot; if (look) window.__place?.(g.ctx, n); window.__clock.step(1000 / 30); const until = Date.now() + 300;
       const film = g.ctx.film?.active ? g.ctx.film.time : null, seen = look ? await window.__probe.picture(n, { lab: window.__lab.tick }) : null; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 1));
       return { tick: window.__lab.tick, film, seen, apart: window.__lab.apart, act: g.ctx.snapshot.objective?.id };
     }, { n, look });
@@ -56,11 +56,11 @@ async function film(job) {
     const most = Math.min(Number(option('seconds', 999)) * FPS, job.to - job.from); let n = 0, over = 0, was = false; const skip = Number(option('skip', 0)) * FPS;
     for (let i = 0; i < most; i++) {
       const look = i >= skip && i % EVERY === 0; info = await step(i, look); if (look) { await page.screenshot({ path: join(half, `${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 80, timeout: 120_000 }); n++; }
-      if (job.film) { if (info.film !== null) { was = true; over = 0; } else if (was && ++over > 45) break; if (!was && i > 300) { note('the scene never began'); break; } }
+      if (job.film) { if (info.film !== null) { was = true; over = 0; } else if (was && ++over > 45) break; if (!was && i > 300 && !option('place', '')) { note('the scene never began'); break; } }
       if (i % 150 === 149) console.log(`  ${job.name} ${i + 1}: ${JSON.stringify(info.seen)} ${(bytes / 1e6).toFixed(0)} MB ${((i + 1) / ((Date.now() - begun) / 1000)).toFixed(1)} a second`);
     }
     await new Promise((r) => out.end(r)); out = null;
-    writeFileSync(join(half, 'job.json'), JSON.stringify({ ...job, pictures: n, fps: FPS / EVERY, every: EVERY, apart: info.apart, errors: [...wrong].map(([t, k]) => `${t}${k > 1 ? ` (${k} times)` : ''}`) }, null, 1));
+    writeFileSync(join(half, 'job.json'), JSON.stringify({ ...job, pictures: n, fps: FPS / EVERY, every: EVERY, apart: info.apart, proof: await page.evaluate(() => window.__proof), errors: [...wrong].map(([t, k]) => `${t}${k > 1 ? ` (${k} times)` : ''}`) }, null, 1));
     if (existsSync(dir)) rmSync(dir, { recursive: true, force: true }); renameSync(half, dir); for (const [t, k] of wrong) console.log(`  page: ${t} ${k}`);
   } finally { out = null; await browser.close(); }
 }

@@ -7,7 +7,7 @@ import { Arena } from '/src/client/world/arena.ts';
 import { bodies as players } from '/src/client/characters/players/api.ts';
 
 const g = window.__game, { ctx, modules, THREE } = g;
-const REACH = 45, BONES = 76, MEN = 40, MOST = 72;
+const REACH = 45, BONES = 76, MEN = 40, MOST = 90;
 const module = (name) => modules.find((m) => m.name === name);
 
 // ---- To the disk: a line of JSON, then the numbers it names ----
@@ -91,7 +91,7 @@ function levels(n) {
 // ---- Things: everything with a mesh of its own ----
 const SKIP = /^(Springs|Distribution wires|Ground scars|vegetation|Smoke|Far fires|Flames|Fire in dust|Distant ranks|Army|People|breath|Shade under|Bullet holes|Vehicle smoke|Tyre marks|Skyline|Far windows|Walls|Windows|Rooms|haze|burst|pall|Lanterns|Far ground|Phone screens|player |glow|Street names|spray|cord|Snow|Rain)/;
 const names = new WeakMap(), ids = new Map(); let things = 0;
-function called(o) { let s = names.get(o); if (s) return s; const path = []; for (let p = o; p && p !== ctx.scene; p = p.parent) if (p.name) path.unshift(p.name); s = path.join(' > ') || `nameless ${o.geometry?.type ?? ''} with ${o.geometry?.attributes.position?.count ?? 0} corners`; names.set(o, s); return s; }
+function called(o) { let s = names.get(o); if (s) return s; const path = []; for (let p = o; p && p !== ctx.scene; p = p.parent) if (p.name) path.unshift(p.name); s = path.join(' > '); if (!o.name) { const geo = o.geometry; if (!geo.boundingBox) geo.computeBoundingBox(); const d = geo.boundingBox.getSize(new THREE.Vector3()).toArray().map((v) => v.toFixed(2)).join(' x '); s = `${s ? `${s} > ` : ''}nameless ${(geo.type ?? 'shape').replace('BufferGeometry', 'shape').replace('Geometry', '').toLowerCase()} ${d} m`; } names.set(o, s); return s; }
 function solid(o) {
   const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!m || !o.geometry?.attributes.position) return false;
   if (m.isMeshBasicNodeMaterial && (m.transparent || m.positionNode) || m.isSpriteNodeMaterial) return false;
@@ -141,7 +141,7 @@ const odd = new Map();
 const partShapes = new Map(), pools = new Set();
 { const Pool = (await import('/src/client/vehicles/pool.ts')).Pool, cull = Pool.prototype.cull; Pool.prototype.cull = function (c) { pools.add(this); return cull.call(this, c); }; }
 function split(model) {
-  let s = partShapes.get(model); if (s) return s; const { position, info } = model.attributes, index = model.index32.array, lists = model.parts.map(() => []), scale = 16, lod = model.lods[1];
+  let s = partShapes.get(model); if (s) return s; const { position, info } = model.attributes, index = model.index32.array, lists = model.parts.map(() => []), scale = 16, lod = model.lods[0];
   for (const [start, count] of lod) for (let i = start; i < start + count; i += 3) lists[info.array[index[i] * 4 + 3]]?.push(index[i], index[i + 1], index[i + 2]);
   s = lists.map((list, i) => (list.length ? compact(list, 0, list.length, (used, out) => { const at = new Float32Array(used.length * 3); used.forEach((v, k) => { for (let j = 0; j < 3; j++) at[k * 3 + j] = (position.array[v * 4 + j] / 32767) * scale; }); return shape(`${model.name} ${model.parts[i].name}`, at, out, { glass: model.parts[i].kind === 'glass' }); }) : 0));
   partShapes.set(model, s); return s;
@@ -164,6 +164,13 @@ function garage() {
   }
 }
 
+// ---- Trees are drawn in one go for all: their trunks as round pillars, as thick as the drawn one at the height of a man. Boughs and leaves are left out. ----
+const batches = new Set(), pillar = new THREE.CylinderGeometry(1, 1, 1, 10, 1); let pillarId = 0;
+{ const { PlantBatch } = await import('/src/client/world/vegetation/batch.ts'), from = PlantBatch.prototype.trunksNear; PlantBatch.prototype.trunksNear = function (...a) { batches.add(this); return from.apply(this, a); }; }
+function trees() {
+  for (const b of batches) b.trunksNear(eye.x, eye.z, 40, (row) => { if ((b.gone.get(row) ?? 0) > 0.3) return; const d = b.instances.data, r = row * 8, v = b.plants.variants[d[r + 7]], size = d[r + 4], thick = v.trunk * size, high = Math.min(3, v.height * size * 0.4); if (!(thick > 0.03) || /crepe|juniper/.test(v.name)) return; pillarId ||= shape('tree', pillar.attributes.position.array, new Uint32Array(pillar.index.array)); thing(`tree${row}`, `tree ${v.name} ${row}`, pillarId, m4.makeScale(thick * 0.9, high, thick * 0.9).setPosition(d[r], d[r + 1] + high / 2, d[r + 2])); });
+}
+
 // ---- Everybody ----
 /** Shape on the resting body with four bones for each corner. `list`: [{ name, position(v,k), bone(v,k), weight(v,k), index, from, count }]. */
 function rig(key, name, rest, parents, list) {
@@ -180,12 +187,12 @@ const inPicture = (x, y, z, r = 1.3) => { sphere.center.set(x, y + 0.9, z); sphe
 function gang() {
   for (const p of ctx.snapshot?.players ?? []) {
     const b = players.get(p.id); if (!b?.meshes?.length || !b.group.visible) continue; const { x, y, z } = b.group.position; if (!near(x, y, z)) continue;
-    const fade = b.materials?.state?.fade?.value ?? 1; if (fade < 0.5) continue; b.group.updateMatrixWorld();
+    const fade = b.materials?.state?.fade?.value ?? 1; b.group.updateMatrixWorld();
     const meshes = b.meshes.map((m, i) => [m, b.shapes[i][2]]).filter(([m, s]) => m.visible && s?.index?.count && !/glass|brow/.test(m.name)), worn = b.worn?.mesh?.visible && b.worn.mesh.geometry.index?.count ? b.worn.mesh : null;
     const id = rig(`player ${p.id} ${b.character} ${b.look} ${meshes.map(([m, s]) => s.id).join()} ${worn?.geometry.id ?? ''}`, `player ${b.character}`, b.rig.rest, b.rig.parent, [...meshes.map(([m, s]) => ofGeometry(m.name.slice(7), s)), ...(worn ? [ofGeometry('worn', worn.geometry)] : [])]);
     const m = b.skeleton.boneMatrices, w = b.group.matrixWorld, rows = new Float32Array(BONES * 12);
     for (let i = 0; i < BONES; i++) { back.fromArray(m, i * 16).premultiply(w); const e = back.elements; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) rows[i * 12 + r * 4 + c] = e[c * 4 + r]; }
-    everybody.push({ who: `player ${b.character}`, sort: 'player', id: p.id, rig: id, in: inPicture(x, y, z), at: [x, y, z], state: { stance: p.stance, vehicle: p.vehicle, stunt: p.stunt?.kind, floored: !!p.floored, falls: !!b.flesh?.falls, swims: !!p.swimming, health: p.health, weapon: p.weapon, unarmed: !!p.unarmed, filmed: !!b.filmed, holds: p.holding, carries: p.carrying, dragged: p.draggedBy ?? undefined, seat: b.shown?.seat?.pose, away: !b.mount.visible || !!b.mount.userData.empty || !!b.mount.userData.hidden } }); poses.push(rows);
+    everybody.push({ who: `player ${b.character}`, sort: 'player', id: p.id, rig: id, in: inPicture(x, y, z), thin: fade < 0.6 || undefined, at: [x, y, z], state: { stance: p.stance, vehicle: p.vehicle, stunt: p.stunt?.kind, floored: !!p.floored, falls: !!b.flesh?.falls, swims: !!p.swimming, health: p.health, weapon: p.weapon, unarmed: !!p.unarmed, filmed: !!b.filmed, holds: p.holding, carries: p.carrying, dragged: p.draggedBy ?? undefined, seat: b.shown?.seat?.pose, away: !b.mount.visible || !!b.mount.userData.empty || !!b.mount.userData.hidden } }); poses.push(rows);
   }
 }
 function folk() {
@@ -194,7 +201,7 @@ function folk() {
     if (actor && !visible(actor)) continue;
     for (const [key, s] of all) {
       if (s !== seen && !s.folk) continue; const f = s.folk, id = rig(`folk ${f.who.id}`, `${f.who.id}`, s.body.motion.rest, s.body.motion.parent, [ofGeometry('body', f.body[1])]), rows = new Float32Array(BONES * 12), w = s.world.elements; s.body.put(rows, 0, s.world, [0, 0, 0]);
-      everybody.push({ who: key, sort: 'person', id: key, rig: id, in: inPicture(w[12], w[13], w[14]), at: [w[12], w[13], w[14]], state: { pose: s === seen ? actor?.pose : 'child', clip: s.body.clip?.name, role: f.who.id, carried: !!actor?.carried, fall: actor?.fall, holds: s.body.holds, tipped: Math.abs(actor?.rotation.x ?? 0) + Math.abs(actor?.rotation.z ?? 0) > 0.35 } }); poses.push(rows);
+      everybody.push({ who: key, sort: 'person', id: key, rig: id, in: inPicture(w[12], w[13], w[14]), at: [w[12], w[13], w[14]], floor: s.floor ?? undefined, state: { pose: s === seen ? actor?.pose : 'child', clip: s.body.clip?.name, role: f.who.id, carried: !!actor?.carried, fall: actor?.fall, holds: s.body.holds, tipped: Math.abs(actor?.rotation.x ?? 0) + Math.abs(actor?.rotation.z ?? 0) > 0.35 } }); poses.push(rows);
     }
   }
 }
@@ -211,11 +218,11 @@ function dressed(crowd, slot) {
 let skipped = 0;
 async function host() {
   for (const army of armies) {
-    const c = army.crowd; if (!c || !c.group.visible) continue; const drawn = new Set(); for (const list of [c.solid, c.rear]) for (let i = 0; i < list.count; i++) drawn.add(list.entries[i * 2] & 8191);
+    const c = army.crowd; if (!c || !c.group.visible) continue; const drawn = new Set(); for (const list of [c.solid, c.rear, c.cards]) for (let i = 0; i < list.count; i++) drawn.add(list.entries[i * 2] & 4095);
     const owner = new Map(), v = ctx.snapshot?.soldiers, view = new Map(); for (let i = 0; i < (v?.count ?? 0); i++) view.set(v.id[i], i);
     for (const m of army.men) if (m && m.slot >= 0) owner.set(m.slot, m);
     const asks = [], who = [], buffer = stored(c.buffers.bones), half = c.parity * c.budget.slots; if (!buffer) continue;
-    const list = [...drawn].map((slot) => ({ slot, man: owner.get(slot) })).filter(({ man }) => !man || (near(...man.position) && (man.veil ?? 0) < 0.5)).sort((a, b) => (a.man?.distance ?? 0) - (b.man?.distance ?? 0));
+    const list = [...drawn].map((slot) => ({ slot, man: owner.get(slot) })).filter(({ man }) => !man || near(...man.position)).sort((a, b) => (a.man?.distance ?? 0) - (b.man?.distance ?? 0));
     skipped += Math.max(0, list.length - 160); list.splice(160);
     for (const s of list) { who.push(s); asks.push({ buffer, at: (half + s.slot) * MEN * 48, size: MEN * 48 }); }
     const got = await read(asks), main = army === module('characters')?.army; let count = 0;
@@ -223,8 +230,8 @@ async function host() {
       const rows = new Float32Array(got[i]), id = dressed(c, slot); if (!id || count >= MOST) { if (id) skipped++; return; } const x = rows[3], y = rows[7], z = rows[11]; const o = c.outfits[slot], horse = o.parts.some((p) => /^horse_/.test(p.name)), dog = o.parts.some((p) => /^dog_/.test(p.name));
       // The place of the hips: matrix of bone 0 times its rest.
       const sk = c.data.skeletons[horse ? 1 : dog ? 2 : 0].rest, px = rows[0] * sk[0] + rows[1] * sk[1] + rows[2] * sk[2] + x, py = rows[4] * sk[0] + rows[5] * sk[1] + rows[6] * sk[2] + y, pz = rows[8] * sk[0] + rows[9] * sk[1] + rows[10] * sk[2] + z; if (!near(px, py, pz)) return;
-      if (!inPicture(px, py - 0.9, pz, 1.8)) return; count++; const k = man && main ? view.get(man.id) : undefined, tag = main ? '' : 'staged ';
-      everybody.push({ who: `${tag}${horse ? 'horse' : dog ? 'dog' : 'soldier'} ${man ? man.id : `slot ${slot}`}${man && o !== man.outfit ? ' (mount)' : ''}`, sort: horse ? 'horse' : dog ? 'dog' : man ? 'soldier' : 'loose', id: slot, rig: id, in: true, at: [px, py, pz], state: { unit: man?.unit, alive: man?.alive, anim: k !== undefined ? v.anim[k] : man?.anim, pose: k !== undefined ? v.pose?.[k] : undefined, clip: man?.clip?.name, physics: !!man?.physics, dying: !!man?.dying, speed: man?.speed, flags: man?.flags, distance: man?.distance } }); poses.push(rows);
+      const seen = inPicture(px, py - 0.9, pz, 1.8); if (!seen && !inPicture(px, py - 0.9, pz, 5)) return; count++; const k = man && main ? view.get(man.id) : undefined, tag = main ? '' : 'staged ';
+      everybody.push({ who: `${tag}${horse ? 'horse' : dog ? 'dog' : 'soldier'} ${man ? man.id : `slot ${slot}`}${man && o !== man.outfit ? ' (mount)' : ''}`, sort: horse ? 'horse' : dog ? 'dog' : man ? 'soldier' : 'loose', id: slot, rig: id, in: seen, thin: (man?.veil ?? 0) > 0.4 || undefined, at: [px, py, pz], state: { unit: man?.unit, alive: man?.alive, anim: k !== undefined ? v.anim[k] : man?.anim, pose: k !== undefined ? v.pose?.[k] : undefined, clip: man?.clip?.name, physics: !!man?.physics, dying: !!man?.dying, speed: man?.speed, flags: man?.flags, distance: man?.distance } }); poses.push(rows);
     });
   }
 }
@@ -234,7 +241,7 @@ let first = true;
 export async function picture(n, info) {
   const cam = ctx.camera; cam.updateMatrixWorld(); eye.setFromMatrixPosition(cam.matrixWorld); projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(projection, cam.coordinateSystem, cam.reversedDepth);
   moves = []; places = []; everybody = []; poses = []; shown = new Set(); odd.clear(); skipped = 0;
-  await town(n); levels(n); walk(ctx.scene, undefined); if (await fetchShapes()) walk(ctx.scene, undefined); garage(); gang(); folk(); await host();
+  await town(n); levels(n); walk(ctx.scene, undefined); if (await fetchShapes()) walk(ctx.scene, undefined); garage(); trees(); gang(); folk(); await host();
   const gone = []; for (const key of last.keys()) if (!shown.has(key)) { gone.push(key); last.delete(key); }
   const rows = new Float32Array(poses.reduce((s, p) => s + p.length, 0)); let at = 0; for (const p of poses) { rows.set(p, at); at += p.length; }
   everybody.forEach((b, i) => { b.bones = poses[i].length / 12; });

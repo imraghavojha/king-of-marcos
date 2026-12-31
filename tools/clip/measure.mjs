@@ -37,23 +37,48 @@ export function skin(rig, rows, o, v) { const out = [0, 0, 0], p = [rig.position
 export const jointAt = (rig, rows, o, b) => move(rows, o, b, [rig.rest[b * 3], rig.rest[b * 3 + 1], rig.rest[b * 3 + 2]]);
 
 /** A body as it stands in this picture. */
-export function pose(rig, rows, o, sort) {
-  const p = plan(rig, sort), pts = p.samples.map((s) => ({ s, p: skin(rig, rows, o, s.v), a: move(rows, o, s.hang ?? s.b, s.anchor) })), min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9]; const byS = new Map(); for (const q of pts) { byS.set(q.s, q); for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], q.p[k]); max[k] = Math.max(max[k], q.p[k]); } }
+/** `least`: nothing of the body is drawn below this height, the shader of the stage's people presses their shoes flat there. */
+export function pose(rig, rows, o, sort, least = -1e9) {
+  const p = plan(rig, sort), pts = p.samples.map((s) => ({ s, p: skin(rig, rows, o, s.v), a: move(rows, o, s.hang ?? s.b, s.anchor) })), min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9]; const byS = new Map(); for (const q of pts) { q.p[1] = Math.max(q.p[1], least); byS.set(q.s, q); for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], q.p[k]); max[k] = Math.max(max[k], q.p[k]); } }
   return { p, pts, min, max, lines: p.lines.map((l) => ({ l, a: move(rows, o, l.b, l.a), b: move(rows, o, l.b, l.t), after: l.after.map((s) => byS.get(s)), before: null })) };
 }
+/** Every corner of a body where it is drawn. Kept as long as the picture's numbers are. */
+const drawn = new WeakMap();
+export function skinned(rig, rows, o, least = -1e9) {
+  let all = drawn.get(rows); if (!all) drawn.set(rows, (all = new Map())); let P = all.get(o); if (P) return P; const { position: at, bone, weight } = rig, n = at.length / 3; P = new Float64Array(n * 3); all.set(o, P);
+  for (let v = 0; v < n; v++) { const x = at[v * 3], y = at[v * 3 + 1], z = at[v * 3 + 2]; let X = 0, Y = 0, Z = 0, sum = 0; for (let k = 0; k < 4; k++) { const w = weight[v * 4 + k]; if (!w) continue; sum += w; const i = o + bone[v * 4 + k] * 12; X += w * (rows[i] * x + rows[i + 1] * y + rows[i + 2] * z + rows[i + 3]); Y += w * (rows[i + 4] * x + rows[i + 5] * y + rows[i + 6] * z + rows[i + 7]); Z += w * (rows[i + 8] * x + rows[i + 9] * y + rows[i + 10] * z + rows[i + 11]); } if (sum > 0.01) { P[v * 3] = X / sum; P[v * 3 + 1] = Math.max(Y / sum, least); P[v * 3 + 2] = Z / sum; } } return P;
+}
 /** The posed skin as triangles near a box, in the form of World.near. Weapons and packs are left out. */
-export function flesh(rig, rows, o, sort, min, max, who) {
-  const p = plan(rig, sort), at = [], of = [], done = new Map(), get = (v) => { let q = done.get(v); if (!q) done.set(v, (q = skin(rig, rows, o, v))); return q; }, it = { key: `body ${who}`, name: who, body: true };
-  for (let i = 0; i < rig.index.length; i += 3) { const a = rig.index[i]; if (p.skip[p.groupOf[a]] || p.main[a] >= 32 && p.main[a] <= 35 && p.human) continue; const t = [...get(a), ...get(rig.index[i + 1]), ...get(rig.index[i + 2])]; let out = false; for (let k = 0; k < 3 && !out; k++) out = Math.min(t[k], t[k + 3], t[k + 6]) > max[k] || Math.max(t[k], t[k + 3], t[k + 6]) < min[k]; if (out) continue; at.push(...t); of.push({ it, tri: i }); }
+export function flesh(rig, rows, o, sort, min, max, who, least = -1e9) {
+  const p = plan(rig, sort), at = [], of = [], P = skinned(rig, rows, o, least), it = { key: `body ${who}`, name: who, body: true };
+  const ix = rig.index; for (let i = 0; i < ix.length; i += 3) {
+    const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3; let out = false; for (let k = 0; k < 3 && !out; k++) { const x = P[a + k], y = P[b + k], z = P[c + k]; out = (x > max[k] && y > max[k] && z > max[k]) || (x < min[k] && y < min[k] && z < min[k]); } if (out) continue;
+    if (p.skip[p.groupOf[ix[i]]] || p.human && p.main[ix[i]] >= 32 && p.main[ix[i]] <= 35) continue; at.push(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], P[c], P[c + 1], P[c + 2]); of.push({ it, tri: i }); }
   return { count: of.length, at: Float64Array.from(at), of };
 }
 
+function planes(tris) { const T = tris.at, N = new Float64Array(tris.count * 4); for (let i = 0; i < tris.count; i++) { const o = i * 9, ux = T[o + 3] - T[o], uy = T[o + 4] - T[o + 1], uz = T[o + 5] - T[o + 2], vx = T[o + 6] - T[o], vy = T[o + 7] - T[o + 1], vz = T[o + 8] - T[o + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = Math.sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l; N.set([x, y, z, x * T[o] + y * T[o + 1] + z * T[o + 2]], i * 4); } return N; }
+/** Is a point of the triangle's plane between its edges? */
+function within(T, o, nx, ny, nz, x, y, z) { for (let k = 0; k < 9; k += 3) { const a = o + k, b = o + (k + 3) % 9, ex = T[b] - T[a], ey = T[b + 1] - T[a + 1], ez = T[b + 2] - T[a + 2], px = x - T[a], py = y - T[a + 1], pz = z - T[a + 2]; if ((ey * pz - ez * py) * nx + (ez * px - ex * pz) * ny + (ex * py - ey * px) * nz < -1e-9) return false; } return true; }
+const NONE = []; let heads = new Int32Array(0), chain = new Int32Array(1 << 16), marks = new Uint32Array(0), stamp = 0;
 /** What of a body is behind a surface it hangs in front of. One entry for each limb and thing: { part, it, depth, at, n }. */
 export function inside(body, tris) {
-  const found = new Map(); if (!tris.count) return found; const cell = 0.25, grid = new Map(), T = tris.at;
-  for (let i = 0; i < tris.count; i++) { const o = i * 9, lo = [], hi = []; for (let k = 0; k < 3; k++) { lo.push(Math.floor(Math.max(Math.min(T[o + k], T[o + k + 3], T[o + k + 6]), body.min[k] - 0.1) / cell)); hi.push(Math.floor(Math.min(Math.max(T[o + k], T[o + k + 3], T[o + k + 6]), body.max[k] + 0.1) / cell)); } for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const key = x * 73856093 ^ y * 19349663 ^ z * 83492791; const l = grid.get(key); if (l) l.push(i); else grid.set(key, [i]); } }
-  let stamp = 0; const seen = new Uint32Array(tris.count);
-  const through = (a, b) => { const hits = [], d = sub(b, a); stamp++; const lo = [0, 1, 2].map((k) => Math.floor(Math.min(a[k], b[k]) / cell)), hi = [0, 1, 2].map((k) => Math.floor(Math.max(a[k], b[k]) / cell)); for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const l = grid.get(x * 73856093 ^ y * 19349663 ^ z * 83492791); if (!l) continue; for (const i of l) { if (seen[i] === stamp) continue; seen[i] = stamp; const h = cross(a, d, T, i * 9); if (h) hits.push({ ...h, it: tris.of[i].it, tri: tris.of[i].tri }); } } return hits.sort((p, q) => p.t - q.t); };
+  const found = new Map(); if (!tris.count) return found; const T = tris.at, N = (tris.planes ??= planes(tris)), cell = 0.12, half = cell * 0.9, lo = body.min.map((v) => v - 0.12), size = body.max.map((v, k) => Math.max(1, Math.min(60, Math.ceil((v + 0.12 - lo[k]) / cell)))), [sx, sy, sz] = size, total = sx * sy * sz;
+  // Boxes of 12 cm, each with a chain of the triangles whose plane really passes through it.
+  if (heads.length < total) heads = new Int32Array(total); heads.fill(-1, 0, total); let links = 0; const min0 = lo[0], min1 = lo[1], min2 = lo[2], clip = (v, n) => (v < 0 ? 0 : v >= n ? n - 1 : v);
+  for (let i = 0; i < tris.count; i++) { const o = i * 9, q = i * 4, nx = N[q], ny = N[q + 1], nz = N[q + 2], w = N[q + 3];
+    const ax = Math.floor((Math.min(T[o], T[o + 3], T[o + 6]) - min0) / cell), bx = Math.floor((Math.max(T[o], T[o + 3], T[o + 6]) - min0) / cell), ay = Math.floor((Math.min(T[o + 1], T[o + 4], T[o + 7]) - min1) / cell), by = Math.floor((Math.max(T[o + 1], T[o + 4], T[o + 7]) - min1) / cell), az = Math.floor((Math.min(T[o + 2], T[o + 5], T[o + 8]) - min2) / cell), bz = Math.floor((Math.max(T[o + 2], T[o + 5], T[o + 8]) - min2) / cell);
+    if (bx < 0 || by < 0 || bz < 0 || ax >= sx || ay >= sy || az >= sz) continue;
+    for (let z = clip(az, sz), Z = clip(bz, sz); z <= Z; z++) for (let y = clip(ay, sy), Y = clip(by, sy); y <= Y; y++) { const part = ny * (min1 + (y + 0.5) * cell) + nz * (min2 + (z + 0.5) * cell) - w; for (let x = clip(ax, sx), X = clip(bx, sx); x <= X; x++) { const d = part + nx * (min0 + (x + 0.5) * cell); if (d > half || d < -half) continue; const c = x + sx * (y + sy * z); if (links >= chain.length) { const more = new Int32Array(chain.length * 2); more.set(chain); chain = more; } chain[links] = i; chain[links + 1] = heads[c]; heads[c] = links; links += 2; } } }
+  if (!links) return found; if (marks.length < tris.count) { marks = new Uint32Array(tris.count * 2); stamp = 0; }
+  const through = (a, b) => {
+    let hits = NONE; stamp++; const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], x0 = clip(Math.floor((Math.min(a[0], b[0]) - min0) / cell), sx), x1 = clip(Math.floor((Math.max(a[0], b[0]) - min0) / cell), sx), y0 = clip(Math.floor((Math.min(a[1], b[1]) - min1) / cell), sy), y1 = clip(Math.floor((Math.max(a[1], b[1]) - min1) / cell), sy), z0 = clip(Math.floor((Math.min(a[2], b[2]) - min2) / cell), sz), z1 = clip(Math.floor((Math.max(a[2], b[2]) - min2) / cell), sz);
+    for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) for (let l = heads[x + sx * (y + sy * z)]; l >= 0; l = chain[l + 1]) {
+      const i = chain[l]; if (marks[i] === stamp) continue; marks[i] = stamp; const o = i * 4, nx = N[o], ny = N[o + 1], nz = N[o + 2], da = nx * a[0] + ny * a[1] + nz * a[2] - N[o + 3], db = nx * b[0] + ny * b[1] + nz * b[2] - N[o + 3]; if (da > 0 === db > 0 || da === db) continue; const t = da / (da - db);
+      if (within(T, i * 9, nx, ny, nz, a[0] + dx * t, a[1] + dy * t, a[2] + dz * t)) { if (hits === NONE) hits = []; hits.push({ t, n: [nx, ny, nz], it: tris.of[i].it, tri: tris.of[i].tri }); }
+    }
+    return hits.length > 1 ? hits.sort((p, q) => p.t - q.t) : hits;
+  };
   const put = (part, it, depth, at, n, more) => { const key = `${part}|${it.key}`, had = found.get(key); if (!had) found.set(key, { part, it, depth, at, n, points: 1, ...more }); else { had.points++; if (depth > had.depth) Object.assign(had, { depth, at, n, ...more }); } };
   const side = (p, at, n) => (p[0] - at[0]) * n[0] + (p[1] - at[1]) * n[1] + (p[2] - at[2]) * n[2];
   for (const q of body.pts) {
@@ -65,7 +90,7 @@ export function inside(body, tris) {
     }
   }
   // A limb whose bone goes through: the shorter way out is what is left of it on either side.
-  for (const l of body.lines) for (const h of through(l.a, l.b)) { const at = l.a.map((v, k) => v + (l.b[k] - v) * h.t), dir = side(l.b, at, h.n) > 0 ? 1 : -1; let far = 0, back = 0; for (const q of l.after) if (dist(q.p, at) < 0.9) far = Math.max(far, side(q.p, at, h.n) * dir); for (const q of body.pts) if (dist(q.p, at) < 0.9) back = Math.max(back, -side(q.p, at, h.n) * dir); put(l.l.part, h.it, Math.min(far, back), at, h.n, { through: true, tri: h.tri }); }
+  const lined = new Set(); for (const l of body.lines) for (const h of through(l.a, l.b)) { const once = `${l.l.part}|${h.it.key}|${h.n.map((v) => Math.round(v * 8))}`; if (lined.has(once)) continue; lined.add(once); const at = l.a.map((v, k) => v + (l.b[k] - v) * h.t), dir = side(l.b, at, h.n) > 0 ? 1 : -1; let far = 0, back = 0; for (const q of l.after) if (dist(q.p, at) < 0.9) far = Math.max(far, side(q.p, at, h.n) * dir); for (const q of body.pts) if (dist(q.p, at) < 0.9) back = Math.max(back, -side(q.p, at, h.n) * dir); put(l.l.part, h.it, Math.min(far, back), at, h.n, { through: true, tri: h.tri }); }
   return found;
 }
 /** Is a point inside something closed? Looked at from the point into eight directions: from inside, one sees the backs of the triangles. */
@@ -73,7 +98,7 @@ const AROUND = [[1, 0.13, 0.07], [-1, 0.11, -0.05], [0.09, 0.07, 1], [-0.06, 0.1
 export function closed(world, p, reach, skip) { let backs = 0, near = 1e9, who = null; for (const d of AROUND) { const h = world.first(p, p.map((v, k) => v + d[k] * reach), skip); if (!h || h.face > 0) continue; backs++; if (h.t * reach < near) { near = h.t * reach; who = h; } } return backs >= 7 ? { depth: near, hit: who } : null; }
 
 /** Height of the drawn floor under a point: the highest not more than `up` above it. */
-export function floor(tris, p, up, down) { let best = null; const T = tris.at; for (let i = 0; i < tris.count; i++) { const o = i * 9; if (Math.min(T[o], T[o + 3], T[o + 6]) > p[0] || Math.max(T[o], T[o + 3], T[o + 6]) < p[0] || Math.min(T[o + 2], T[o + 5], T[o + 8]) > p[2] || Math.max(T[o + 2], T[o + 5], T[o + 8]) < p[2]) continue; const h = cross([p[0], p[1] + up, p[2]], [0, -(up + down), 0], T, o); if (h && Math.abs(h.n[1]) > 0.5) { const y = p[1] + up - h.t * (up + down); if (!best || y > best.y) best = { y, it: tris.of[i].it }; } } return best; }
+export function floor(tris, p, up, down) { let best = null; const T = tris.at, N = (tris.planes ??= planes(tris)); tris.level ??= Uint32Array.from({ length: tris.count }, (_, i) => i).filter((i) => Math.abs(N[i * 4 + 1]) > 0.5); for (const i of tris.level) { const o = i * 9; if (Math.min(T[o], T[o + 3], T[o + 6]) > p[0] || Math.max(T[o], T[o + 3], T[o + 6]) < p[0] || Math.min(T[o + 2], T[o + 5], T[o + 8]) > p[2] || Math.max(T[o + 2], T[o + 5], T[o + 8]) < p[2]) continue; const h = cross([p[0], p[1] + up, p[2]], [0, -(up + down), 0], T, o); if (h && Math.abs(h.n[1]) > 0.5) { const y = p[1] + up - h.t * (up + down); if (!best || y > best.y) best = { y, it: tris.of[i].it }; } } return best; }
 
 /** A rigid thing in the form of a posed body: its corners, each hanging from the thing's long middle. */
 const stiff = new WeakMap();
