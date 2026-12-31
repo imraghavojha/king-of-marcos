@@ -15,8 +15,8 @@ The order of the owner of 31 December ([his words](owner/2026-12-31.md)): readin
 | System | Ours | What it already takes from others | Tried in the game | Result |
 |---|---|---|---|---|
 | Rigid bodies, contact | `src/physics` on Rapier 0.21 | Rapier does the work | – | Rapier stays (owner) |
-| Character controller | `src/physics/walker.ts` (217 lines), `src/shared/movement.ts` | Rapier's shape casts; **not** its KinematicCharacterController | never | experiment A |
-| Vehicle physics | `src/shared/car.ts` (425), `vehicle.ts`, `src/physics/driver.ts` (292) | Rapier's shape casts; **not** its DynamicRayCastVehicleController | never | experiment A |
+| Character controller | `src/physics/walker.ts` (217 lines), `src/shared/movement.ts` | Rapier shape casts | Rapier KinematicCharacterController, 01 and lab | [Proposal to reuse the slide](audit/reuse-walking.md), decision pending |
+| Vehicle physics | `src/shared/car.ts` (425), `vehicle.ts`, `src/physics/driver.ts` (292) | Rapier shape casts | Rapier DynamicRayCastVehicleController in the shared integrator | [Proposal to keep tyres and springs](audit/reuse-driving.md), decision pending |
 | Animation | `src/client/characters/{motion,players,physical}` | Motion matching, springs and foot locks written after orangeduck/Motion-Matching and JLPM22/MotionMatching (MIT); the ragdoll method after ActiveRagdoll | never beside the originals or three.js' own mixer and solvers | experiment B |
 | Camera | `src/client/core/camera.ts` (1,907 lines), `near.ts` | one sweep after Godot's SpringArm3D (MIT) | never | experiment C |
 | Interactions | `src/sim/offers.ts`, `players.ts`, `src/client/ui/prompts.ts` | nothing | never | experiment C |

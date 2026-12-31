@@ -8,7 +8,7 @@ const [a,b,out] = process.argv.slice(2);
 function read(dir) {
   const log = readFileSync(join(dir,'log.jsonl'),'utf8').trim().split('\n').map(line=>JSON.parse(line));
   const last = log.at(-1), movie = join(dir,String(last.order).padStart(4,'0')+'.mp4');
-  const frames = Number(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=nb_frames','-of','csv=p=0',movie]));
+  const frames = Number(JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=nb_frames','-of','json',movie])).streams[0].nb_frames);
   return { movie, frames, say:last.say, start:log.find(row=>row.order===last.order),last };
 }
 const left=read(a), right=read(b);
