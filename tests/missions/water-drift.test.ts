@@ -115,7 +115,7 @@ test('left lying askew and six metres off, she is pulled in, to one rope and the
   beside(g, -6, 0);
   b.yaw += 1.2;
   // Whoever is on her presses the key only when he can reach something, or he would take the wheel.
-  const reach = () => g.s.props.some((o, i) => o.id.startsWith('drift/rope') && propInReach(g, g.s.players[0], i));
+  const reach = () => [0, 1].find((k) => propInReach(g, g.s.players[0], g.s.props.findIndex((o) => o.id === 'drift/rope' + k)));
   const events: SimEvent[] = [];
   for (let i = 0; i < 40 * 30 && ropes(ctx(g)); i++) {
     const k = reach();
