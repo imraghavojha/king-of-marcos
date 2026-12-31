@@ -2,7 +2,7 @@
 
 31 December 2026, by a reader who changed neither game nor tests. Compared: `213364adc` (the shipped, known-bad build) with `b212bd61f`, plus `8c5a1fb5b`. 166 older test files were changed, 5 deleted.
 
-**Answer: mostly no, in about thirty places yes.** Most changes follow a new rule of the game, and many ask more than before. Where a limit was raised, the old one is often still kept or missed by a hair. Two things a player would feel are asked by no test I ran: friends who bump into each other, and the shot from the side that follows him.
+**Answer: mostly no, in 37 places yes (13 wrong, 24 weaker).** Most changes follow a new rule of the game, and many ask more than before. Where a limit was raised, the old one is often still kept or missed by a hair. Two things a player would feel are asked by no test I ran: friends who bump into each other, and the shot from the side that follows him.
 
 How it was checked: every removed or changed line read. **Run** means the old limit against tonight's code, or the code broken on purpose to see whether the test turns red. Everything else is **read** only. Nothing here was played.
 
@@ -23,7 +23,7 @@ Not judged: 112 test files changed only between 24 and 28 December. A filter ove
 | `motion/leaps` free hand over the hips | 0.30 → 0.32 m | 66f8e0c10 | Run: 0.30 is red, but on a body nobody sees (below) | Ask the drawn body |
 | `core/lens` rider; `vehicles/crash`; `driving/apart` stands still | 1.9 → 1.95; exactly 1 → over 0.8; 0.02 → 0.03 m | 66f8e0c10, 11e744285, a3a9a0ccf | Run: **all three old ones are green** | Old ones back |
 | `missions/epiphany-door` two soldiers | 0.55 → 0.45 m | 34771ecc2 | Run: 0.549 | 0.54 |
-| `missions/water-lake` the bus is towed | 3 → 1.2 m | 9fd5dcf50 | Run on 7af4d3aff: 2.83. On the merged build it waits in the line | 2.6 |
+| `missions/water-lake` the bus is towed | 3 → 1.2 m | 9fd5dcf50 | Run on 7af4d3aff: 2.83. Not run on the merged build: more than a minute | 2.6 |
 | `missions/contact-12` the four who come along | follow a walking player, 0.5 m → stand and wait, 0.6 m | 6abce163c | Run: while they follow they come to 0.46 m, less than two bodies are wide | The walking case back beside the new one |
 
 No reason stood beside any of these, except in `interactions` and, for the standing case, `contact-12`.
@@ -33,8 +33,8 @@ No reason stood beside any of these, except in `interactions` and, for the stand
 | Test | Old → new | Commit | What slips through, and how to ask it |
 |---|---|---|---|
 | `sim/second` shot from the side | a bot that turned, reset at 6 m → runs straight on; the old kind only "hit less than always" | 6661aa7ba | Run: the archer no longer follows him and it stays green, `bolt-ahead` too. Compare hits with and without `follow()` |
-| `missions/quiet-hours` the truck | waits for all four, up to 60 s → must drive off with three friends 40 m away | 119115dac | A rule changed ("The player is free" allows it), I found no word of the owner. Friends beside it are asked in `boarding-01` (read, its run waits in the line). Those left behind are not fetched: the act ends when anyone is on the bridge, the mission at most 26 s later. Ask that they can get there with the spare car |
-| twelve save tests and `sim/second` | saved game against one never saved → both are saved, one is loaded | 7d340c200 | Reason written and true: saving makes the engine begin anew, which moves people by micrometres (in `ranks` by centimetres). Run: with a `save()` that stops every blow and every player, 598 of 599 tests in the files that save stay green; the last one, in `drag`, is being looked at. Six files still pass in the old form (`ease feed glance nerve pots second`): put it back there |
+| `missions/quiet-hours` the truck | waits for all four, up to 60 s → must drive off with three friends 40 m away | 119115dac | A rule changed ("The player is free" allows it), I found no word of the owner. Friends beside it are protected: run, `boarding-01` turns red when they are no longer seated. Those left behind are not fetched: the act ends when anyone is on the bridge, the mission at most 26 s later. Ask that they can get there with the spare car |
+| twelve save tests and `sim/second` | saved game against one never saved → both are saved, one is loaded | 7d340c200 | Reason written and true: saving makes the engine begin anew, which moves people by micrometres (in `ranks` by centimetres). Run: with a `save()` that stops every blow and every player, 598 of 599 tests in the files that save stay green. The one that turns red, in `drag`, uses `save()` for something else, to compare a player's own machine with the host. Six files still pass in the old form (`ease feed glance nerve pots second`): put it back there |
 | `motion/stance leaps loaded-walk upper under` | measure the older gait (`body.drawn = false`) | 5a91866e5 | See the next section |
 | `players/vaults` stock and face | whole vault → from 0.2 s on | 5a91866e5 | Run over the whole vault: 17.4 cm at a jog, 20.5 from standing, 26 and more at a run; 25 is asked. A gun in his face (10 cm, as it was at the wall) would pass in the first 0.2 s. Keep 25 afterwards and ask 16 for the whole way |
 | `motion/seen` sprint | back 16–18.4° → 11° ± 20 %; elbows against RDR2 → over 45, bare hands | 5a91866e5 | Right to measure the drawn body. But the same ruler used to read about 5° more than the film, and now the film's number is asked of the ruler directly. Lay it on a film of the new body once |
@@ -116,4 +116,4 @@ Run and red as they should be when the code is broken: a person 7 cm narrower (`
 
 1. Friends who bump into each other, and the shot from the side: tests that turn red when the code is taken out.
 2. `loaded-walk` on the drawn body.
-3. The old limits back. Six rows need no repair of the game at all.
+3. The old limits back. `lens`, `crash` and `apart` pass with them at once; `epiphany-door` and `water-lake` only need a number near the measured one. The others need a repair in the game first, or a written reason.
