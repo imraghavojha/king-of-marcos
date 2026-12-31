@@ -4,6 +4,7 @@ import { strike } from '../shared/movement.ts';
 import { Button as B, type Vec3 } from '../shared/types.ts';
 import { contactPlayer } from './body.ts';
 import { hurt } from './combat.ts';
+import { fell } from './felled.ts';
 import type { Game } from './index.ts';
 import { counter, type Car } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -26,6 +27,7 @@ const TELL = 26;
 
 /** After a car has moved. `was` is how fast it went before, `steps` how many steps of its driver this tick had. */
 export function riders(g: Game, v: Car, was: Vec3, steps: number) {
+  if (v.kind === 'dirtBike') { overTheBars(g, v, was); return; }
   const c = v.chassis;
   if (!c) return;
   // It comes down hard: the springs take four metres a second, the rest goes into the frame.
@@ -82,6 +84,24 @@ function thrown(g: Game, v: Car, k: number, way: Vec3) {
   hurt(g, p, Math.min(p.health - 1, 6 + speed * 0.9), [...v.position]);
   contactPlayer(g, p, { what: 'fall', cause: 'vehicle', push: [...p.velocity], ticks: 26, metres: fast * 0.2 });
   counter(g.s, 'bed/thrown');
+}
+
+/** Metres per second in one blow that nobody holds on to a handlebar against: 25 km/h. */
+const HOLDS_ON = 7;
+/** A bike that stops dead does not stop its rider. He goes on the way it went, and lies: by the one rule for falls (felled.ts), so not through what stopped it. It costs him, but never his life. */
+function overTheBars(g: Game, v: Car, was: Vec3) {
+  const x = was[0] - v.velocity[0], z = was[2] - v.velocity[2], lost = Math.hypot(x, z);
+  // Slower than before, and not only shoved from the side at a standstill.
+  if (lost < HOLDS_ON || Math.hypot(was[0], was[2]) < HOLDS_ON) return;
+  for (const id of [...v.occupants]) {
+    const p = g.s.players[g.playerIndex(id)];
+    if (!p) continue;
+    exit(g, p);
+    const away = { x: x * 0.8, z: z * 0.8, up: Math.min(4, 2.2 + lost * 0.08) };
+    if (!fell(g, p, { ...away, cause: 'vehicle', at: [...v.position] }, 'car')) strike(p, away.x * 0.4, away.z * 0.4);
+    hurt(g, p, Math.min(p.health - 1, 6 + lost * 0.9), [...v.position]);
+    counter(g.s, 'bike/thrown');
+  }
 }
 
 const SILENT = new Set(['knife', 'poleaxe', 'grenade', 'dynamite', 'propane', 'firework', 'grenadeLauncher']);
