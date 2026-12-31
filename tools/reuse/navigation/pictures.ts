@@ -1,0 +1,35 @@
+// Experiment D: pictures for docs/audit/reuse-navigation.md, drawn from the real level and the recorded runs. node … pictures.ts map <mission> | meet <mission> <scene> <nth> <who> <who>
+import { mkdirSync, readFileSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import type { World } from '../../../src/sim/world.ts';
+import { Cut, MAN, recast, type P3 } from './candidates.ts';
+import { bodyOf, dice, walks, metres } from './judge.ts';
+import { open, tiles } from './level.ts';
+const [mode, id, ...rest] = process.argv.slice(2), g = await open(id), w = g.world, l = g.land, OUT = 'reports/reuse-navigation', n1 = (v: number) => v.toFixed(2);
+mkdirSync(OUT, { recursive: true });
+/** What stands in a man's way at this height, from above. */
+const plan = (W: World, x0: number, z0: number, x1: number, z1: number, y: number) => { let s = ''; for (let i = 0; i < W.boxes.length; i++) { const { panel: p, c, s: q, minY, maxY } = W.boxes[i]; if (!W.active(i) || minY > y + 1.5 || maxY < y + 0.45 || p.kind === 'floor' || p.kind === 'stair' || Math.abs(p.center[0] - (x0 + x1) / 2) > x1 - x0 || Math.abs(p.center[2] - (z0 + z1) / 2) > z1 - z0) continue;
+  const spans = p.opening ? [[-p.half[0], p.opening[0]], [p.opening[2], p.half[0]]] : [[-p.half[0], p.half[0]]], d = Math.max(0.05, p.half[2]);
+  for (const [a, b] of spans) if (b > a) s += `<polygon fill="${p.furnishing ? '#c9b79c' : '#4a5568'}" points="${[[a, -d], [b, -d], [b, d], [a, d]].map(([u, v]) => `${n1(p.center[0] + c * u + q * v)},${n1(p.center[2] - q * u + c * v)}`).join(' ')}"/>`; } return s; };
+const tile = (title: string, sub: string, box: number[], inner: string) => `<figure><h2>${title}</h2><p>${sub}</p><svg viewBox="${box.map(n1).join(' ')}" width="780" height="${Math.round((780 * box[3]) / box[2])}">${inner}</svg></figure>`;
+async function shoot(name: string, head: string, figures: string[], foot: string) {
+  const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--mute-audio'] }), page = await b.newPage({ viewport: { width: 1640, height: 900 } });
+  await page.setContent(`<style>body{font:16px system-ui;margin:20px;background:#fff;color:#1a202c}h1{font-size:22px;margin:0 0 12px}h2{font-size:18px;margin:0}p{margin:4px 0 8px}div{display:flex;gap:20px;align-items:flex-start}figure{margin:0}svg{background:#f3f4f6;border:1px solid #cbd5e0}</style><h1>${head}</h1><div>${figures.join('')}</div><p>${foot}</p>`);
+  await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true }); await b.close(); console.log(`${OUT}/${name}.png`);
+}
+if (mode === 'map') {
+  const body = bodyOf(w), roll = dice(11), list: { a: P3; b: P3; o: P3[] }[] = [];
+  for (let t = 0; t < 4000 && list.length < 60; t++) { const a = Math.floor(roll() * l.count), n = l.spread(a, 26), b = l.reached[Math.floor(n * (0.7 + 0.3 * roll()))]; if (n < 200 || Math.abs(l.y[a] - l.y[b]) > 0.3) continue; l.spread(a, 60, b); const r = l.route(b); if (!r) continue; const o: P3[] = []; for (let i = 0; i < r.length; i += 3) o.push([r[i], r[i + 1], r[i + 2]]); if (o.every((p) => Math.abs(p[1] - l.y[a]) < 0.4) && walks(w, o, o.at(-1)!, body)?.why === 'solid') list.push({ a: l.point(a) as P3, b: l.point(b) as P3, o }); }
+  const hits = (p: P3[]) => { const out: P3[] = []; for (let i = 1; i < p.length; i++) { const d = metres([p[i - 1], p[i]]), k = Math.ceil(d / 0.1); for (let j = 0; j <= k; j++) { const x = p[i - 1][0] + ((p[i][0] - p[i - 1][0]) * j) / k, z = p[i - 1][2] + ((p[i][2] - p[i - 1][2]) * j) / k, y = w.groundHeight(x, z, p[i][1] + 0.41); if (body(x, y, z)) out.push([x, y, z]); } } return out; };
+  const e = list.map((q) => ({ ...q, h: hits(q.o) })).sort((x, y) => y.h.length - x.h.length)[Math.min(+(rest[0] ?? 4), list.length - 1)], o = { ...MAN, tile: 64 }, size = 6.4, c = await recast(tiles(g, size).filter(([x, z]) => Math.abs((x + 0.5) * size - e.a[0]) < 40 && Math.abs((z + 0.5) * size - e.a[2]) < 40), { ...o, radius: 0.41 }), cut = new Cut(w, size, 1);
+  for (const [x, z] of tiles(g, size)) if (Math.abs((x + 0.5) * size - e.a[0]) < 40 && Math.abs((z + 0.5) * size - e.a[2]) < 40) c.tile(x, z, cut.mesh(x, z));
+  const r = c.way(e.a, e.b), all = [...e.o, ...(r ?? [])], xs = all.map((p) => p[0]), zs = all.map((p) => p[2]), x0 = Math.min(...xs) - 2, z0 = Math.min(...zs) - 2, W = Math.max(...xs) + 2 - x0, H = Math.max(...zs) + 2 - z0, back = plan(w, x0, z0, x0 + W, z0 + H, e.a[1]);
+  const draw = (p: P3[], col: string) => `<polyline points="${p.map((q) => n1(q[0]) + ',' + n1(q[2])).join(' ')}" fill="none" stroke="${col}" stroke-opacity=".3" stroke-width=".58" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${p.map((q) => n1(q[0]) + ',' + n1(q[2])).join(' ')}" fill="none" stroke="${col}" stroke-width=".07"/>${hits(p).map((q) => `<circle cx="${n1(q[0])}" cy="${n1(q[2])}" r=".1" fill="#e53e3e"/>`).join('')}<circle cx="${n1(p[0][0])}" cy="${n1(p[0][2])}" r=".2"/><rect x="${n1(p.at(-1)![0] - 0.18)}" y="${n1(p.at(-1)![2] - 0.18)}" width=".36" height=".36"/>`, box = [x0, z0, W, H];
+  console.log(JSON.stringify({ a: e.a, b: e.b, ours: hits(e.o).length, recast: r ? hits(r).length : 'no way', metres: [metres(e.o), r ? metres(r) : 0] }));
+  await shoot(`map-${id}`, `The same two places in ${id}, seen from above`, [tile('Our map (Land.route)', `${metres(e.o).toFixed(1)} m, in something solid on ${(hits(e.o).length / 10).toFixed(1)} m of it`, box, back + draw(e.o, '#2b6cb0')), tile('Navmesh (recast, 0.41 m)', r ? `${metres(r).toFixed(1)} m, in something solid on ${(hits(r).length / 10).toFixed(1)} m of it` : 'no way', box, back + (r ? draw(r, '#2f855a') : ''))], 'Band: the width of the body, 0.58 m. Red: Rapier says that the body would be in something there. Grey: walls. Brown: furniture. Dot: start. Square: goal. One of the worse examples, not the average.');
+}
+if (mode === 'meet') {
+  const [scene, nth, ...who] = rest, read = (k: string) => JSON.parse(readFileSync(`/tmp/reuse-d/out/trail-${id}-${scene}-${k}-${nth}.json`, 'utf8')), T = who.map(read), R = +(process.env.R ?? 9), [x, y, z] = T[0].mid, back = plan(w, x - R, z - R, x + R, z + R, y), tick = +(process.env.AT ?? 10) * 30;
+  await shoot(`${scene}-${id}-${nth}`, `${scene} in ${id}, ${T[0].wide} m wide, after ${tick / 30} s`, T.map((t, k) => tile(who[k], `${t.men.filter((m: any) => m.done >= 0 && m.done <= tick).length} of ${t.men.length} are through`, [x - R, z - R, 2 * R, 2 * R], back + t.men.map((m: any, i: number) => { const c = i < t.men.length / 2 || scene === 'stream' ? '#2b6cb0' : '#c05621', p = m.trail.slice(0, tick), e = p.at(-1); return `<polyline fill="none" stroke="${c}" stroke-opacity=".45" stroke-width=".05" points="${p.filter((_: any, j: number) => j % 3 === 0).map((q: number[]) => q[0] + ',' + q[2]).join(' ')}"/>` + (m.done >= 0 && m.done <= tick ? '' : `<circle cx="${e[0]}" cy="${e[2]}" r=".27" fill="${c}"/>`); }).join(''))), 'Circles: men who are still on their way. Lines: where they walked. Rapier moves all of them; only the wanted step differs.');
+}
+process.exit(0);

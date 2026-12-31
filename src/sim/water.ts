@@ -10,7 +10,9 @@ export function onDeck(v: VehicleState, x: number, z: number) {
     t = z - v.position[2],
     c = Math.cos(yaw),
     s = Math.sin(yaw);
-  return Math.abs(u * c - t * s) <= 1.26 && Math.abs(u * s + t * c) <= 3.08;
+  // The boards run to the stern, which is open. They ended 1.6 m before it, and whoever walked on fell through the hull.
+  const back = u * s + t * c;
+  return Math.abs(u * c - t * s) <= 1.26 && back >= -3.08 && back <= 4.6;
 }
 export function carryDeck(g: Game, v: Car, x: number, z: number, yaw: number) {
   const a = g.s.army,

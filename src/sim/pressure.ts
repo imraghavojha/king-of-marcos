@@ -10,6 +10,7 @@ import { herdBodies } from './herd.ts';
 import { mayControl, reach, spared } from './control.ts';
 import { shove, spareHim } from './jostle.ts';
 import { gait } from '../shared/gait.ts';
+import { leans, LEVEL, PRESSES, tightness, weighs } from '../shared/press.ts';
 import { heed, LEAN, nudge } from '../shared/stride.ts';
 import { easeGap } from './ease.ts';
 
@@ -118,8 +119,7 @@ export function behind(p: PlayerState, x: number, z: number) {
 
 // How many bodies it takes until he hardly gets on. A gap is open for a moment. Somebody who needs half a second to get going would never be
 // through it, so now more of them are needed, and as many as before get out by running: 9 of 14 (tests/sim/fights.ts, breakout).
-const TIGHT = () => (gait.on ? 2.6 : 1.7),
-  DEEP = () => (gait.on ? 13 : 6);
+const DEEP = () => (gait.on ? 13 : 6);
 const SECTORS = 12,
   WEDGE = (Math.PI * 2) / SECTORS;
 const ring = new Uint8Array(4 * SECTORS),
@@ -166,11 +166,11 @@ export function crowdTick(g: Game) {
       p = s.players[k],
       dx = b.x[i] - p.position[0],
       dz = b.z[i] - p.position[2];
-    if (Math.abs(b.y[i] - p.position[1]) > 1.2) continue;
+    if (Math.abs(b.y[i] - p.position[1]) > LEVEL) continue;
     if (d < 4.5) ring[k * SECTORS + sectorOf(dx, dz)]++;
     const v = p.velocity,
       speed = Math.hypot(v[0], v[2]);
-    if (d > 1.15 || p.vehicle !== null) continue;
+    if (d > PRESSES || p.vehicle !== null) continue;
     const action = p.motion?.action;
     if ((action === 'dive' || action === 'slide') && speed > 5) {
       if (dx * v[0] + dz * v[2] < 0.25 * d * speed) continue;
@@ -184,20 +184,13 @@ export function crowdTick(g: Game) {
       counter(s, 'press/bowled');
     } else if (!a.stun[i] && b.unit[i] !== U.dog) {
       // His body closes the direction he stands in, and half of those beside it.
-      const heavy = b.unit[i] === U.porter || b.unit[i] === U.knight || b.shield[i] ? 1.4 : 1,
-        o = Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) & 7;
-      press[k * 8 + o] += heavy;
-      press[k * 8 + ((o + 1) & 7)] += heavy * 0.5;
-      press[k * 8 + ((o + 7) & 7)] += heavy * 0.5;
+      leans(press, k * 8, dx, dz, weighs(b.unit[i], b.shield[i]));
       pushX[k] -= dx / Math.max(0.3, d);
       pushZ[k] -= dz / Math.max(0.3, d);
     }
   }
   herdBodies(g, (k, dx, dz, d) => {
-    const o = Math.round(Math.atan2(dx, dz) / (Math.PI / 4)) & 7;
-    press[k * 8 + o] += 1;
-    press[k * 8 + ((o + 1) & 7)] += 0.5;
-    press[k * 8 + ((o + 7) & 7)] += 0.5;
+    leans(press, k * 8, dx, dz, 1);
     pushX[k] -= dx / Math.max(0.3, d);
     pushZ[k] -= dz / Math.max(0.3, d);
   });
@@ -210,9 +203,7 @@ export function crowdTick(g: Game) {
     for (let o = 0; o < 8; o++) {
       const n = press[k * 8 + o];
       if (n >= 0.9) bodies++;
-      // Bodies slow him down to a crawl, and never stop him. Only arms round his neck do that.
-      // Against people in flight nobody gets on at all.
-      crush |= (n < 0.9 ? 0 : p.swept ? (n < 1.9 ? 1 : n < 2.8 ? 2 : 3) : n < TIGHT() ? 1 : 2) << (o * 2);
+      crush |= tightness(n, !!p.swept) << (o * 2);
     }
     if ((m.mass ?? 0) > 3 && (goalX[k] || goalZ[k])) {
       const to = Math.round(Math.atan2(goalX[k], goalZ[k]) / (Math.PI / 4)) & 7,

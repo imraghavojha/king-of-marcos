@@ -2,6 +2,7 @@ import { startingReserve } from '../shared/weapons.ts';
 import type { CharacterId, InputFrame, SimEvent, Snapshot, UnitId, Vec3, WeaponId, WeatherId } from '../shared/types.ts';
 import type { Campaign } from '../../content/missions/campaign.ts';
 import { Game, type Mission, type SimOptions } from '../sim/index.ts';
+import type { Junk } from '../shared/toss.ts';
 import { hurt } from '../sim/combat.ts';
 import { inventory } from '../sim/players.ts';
 import { place, startAt } from './adapter.ts';
@@ -28,7 +29,9 @@ export type Command =
   | { do: 'spawn'; units: UnitId[]; at: Vec3 }
   | { do: 'teleport'; player: number; to: Vec3 }
   /** Knocked out at once, for finding out what somebody on the ground gets to see. */
-  | { do: 'down'; player: number };
+  | { do: 'down'; player: number }
+  /** Something off the street in his hand, for trying the throw where nobody disturbs it. */
+  | { do: 'holds'; player: number; what: Junk };
 
 export interface Recording {
   v: 1;
@@ -134,7 +137,8 @@ export class Session {
     } else if (command.do === 'down') {
       const i = game.playerIndex(command.player), p = s.players[i];
       if (p?.health > 0) hurt(game, p, 1e4, [p.position[0] + 1, p.position[1] + 1, p.position[2]]);
-    } else if ('to' in command) place(game, game.playerIndex(command.player), command.to);
+    } else if (command.do === 'holds') s.players[game.playerIndex(command.player)].holding = command.what;
+    else if ('to' in command) place(game, game.playerIndex(command.player), command.to);
     else for (const [i, unit] of command.units.entries()) {
       const across = (i % 4 - 1.5) * 1.6, back = Math.floor(i / 4) * 1.8;
       game.runtime.act({ spawn: { unit, at: [command.at[0] + across, command.at[1], command.at[2] + back], fixed: true, group: 'lab' } });

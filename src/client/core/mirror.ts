@@ -1,8 +1,9 @@
-import { Col, GONE, POS_SCALE, ROW, writeSoldier } from '../../shared/codec.ts';
+import { POS_SCALE, predictRow, ROW, writeSoldier, type Channel, type RowTable } from '../../shared/codec.ts';
 import { emptyView } from './net-playout.ts';
 import type { HeroSets } from '../../shared/city.ts';
 import { inOtherHands } from '../../shared/movement.ts';
 import type { InputFrame, PlayerState, Quat, SimEvent, Snapshot, Vec3, VehicleState } from '../../shared/types.ts';
+import { pressed, pressOf } from '../../shared/press.ts';
 import { rainOf } from '../../shared/vehicle.ts';
 import { applyHeroSets } from '../../sim/hero-sets.ts';
 import { ram } from '../../sim/ram.ts';
@@ -10,6 +11,10 @@ import { applyDamage, resetWorld, type Level } from './level.ts';
 import { DrivePredictor, Predictor } from './predict.ts';
 import { carried, carryRiders } from './riders.ts';
 import type { NetTransport } from './transport.ts';
+
+/** Metres around him in which a man counts, with what both of them walk until the next answer, and ticks after which nobody can say where a man walks. */
+const NEAR = 10, KNOWN = 15;
+const row = new Int32Array(ROW);
 
 type Ground = Pick<Partial<Snapshot>, 'parked' | 'course' | 'heroSets' | 'ladders' | 'flood' | 'felled' | 'people' | 'soldiers'>;
 
@@ -19,6 +24,12 @@ type Ground = Pick<Partial<Snapshot>, 'parked' | 'course' | 'heroSets' | 'ladder
  */
 export class Mirror {
   private nearby = emptyView(32);
+  /** Who of the men may come near him before the next answer, and the tick of the last one. */
+  private around: number[] = [];
+  /** How tightly bodies pressed on him then, as the room said it and as it follows from where they stood. */
+  private said = 0;
+  private then = 0;
+  private men: { table: RowTable; tick: number; channels: Channel[] } | null = null;
   readonly predictor: Predictor;
   readonly drive: DrivePredictor;
   private level: Pick<Level, 'world' | 'cityIndex'>;
@@ -35,7 +46,7 @@ export class Mirror {
   private at = 0;
   constructor(level: Pick<Level, 'world' | 'cityIndex'>) {
     this.level = level;
-    this.predictor = new Predictor(level.world);
+    this.predictor = new Predictor(level.world, (steps, who) => this.march(steps, who));
     const { world } = level;
     this.drive = new DrivePredictor(world, (car, _dx, _dz, _vx, _vz, panels) => ram(world, car, panels, (hit, force) => {
       // Furniture falls as a whole.
@@ -78,6 +89,7 @@ export class Mirror {
     this.predictor.forget();
     this.drive.forget();
     this.confirmed = this.last = null;
+    this.men = null;
     this.lead = NaN;
   }
   /** Online, at the top of each frame: takes the newest answer of the server. */
@@ -88,17 +100,15 @@ export class Mirror {
     this.ground(newest.world, newest.vehicles, newest.players, true);
     // Prediction replays against the last authoritative positions. The
     // interpolated display is several ticks behind and would stop him late.
-    const { rows, ids, channels } = newest;
-    if (this.nearby.id.length < ids.length) this.nearby = emptyView(ids.length);
-    const near = this.nearby;
-    near.count = 0;
-    for (let i = 0; i < ids.length; i++) {
-      const o = i * ROW;
-      if (rows[o + Col.tick] === GONE || Math.abs(rows[o] / POS_SCALE - self.position[0]) > 8 ||
-          Math.abs(rows[o + 2] / POS_SCALE - self.position[2]) > 8) continue;
-      writeSoldier(near, near.count++, ids[i], rows, o, channels);
+    const { men } = net, { around } = this, [x, , z] = self.position;
+    this.men = { table: men, tick: newest.tick, channels: newest.channels };
+    around.length = 0;
+    for (let id = 0; id < men.top; id++) {
+      if (!men.alive[id]) continue;
+      predictRow(men.rows, id * ROW, newest.tick, row, 0);
+      if (Math.abs(row[0] / POS_SCALE - x) < NEAR && Math.abs(row[2] / POS_SCALE - z) < NEAR) around.push(id);
     }
-    this.level.world.soldiers = near;
+    if (this.nearby.id.length < around.length) this.nearby = emptyView(around.length * 2);
     if (newest.world.weather) this.level.world.rain = rainOf(newest.world.weather);
     this.predictor.answer(self, inOtherHands(self));
     // The steps since that answer are driven again. What broke in them has to stand for them, or breaking it costs nothing this time.
@@ -109,6 +119,18 @@ export class Mirror {
     // Not met again: the server has driven through it already, or somewhere else. Believed as long as before, and not longer.
     if (waiting.length) { for (const [panel, e] of waiting) { world.hp[panel] = 0; this.expected.set(panel, e); } world.revision++; }
     return true;
+  }
+  /** The room takes his steps one tick after the other, and the men walk on between them. So they do here: where they are after so many ticks. */
+  private march(steps: number, who: PlayerState) {
+    const { men, around, nearby } = this;
+    if (!men) return;
+    nearby.count = 0;
+    for (const id of around) { predictRow(men.table.rows, id * ROW, men.tick + Math.min(steps, KNOWN), row, 0); writeSoldier(nearby, nearby.count++, id, row, 0, men.channels); }
+    this.level.world.soldiers = nearby;
+    // The first of his steps is taken with what the room has said of it.
+    if (!steps) { this.said = who.crush ?? 0; this.then = pressOf(who, nearby, this.level.world.crew as PlayerState[]); return; }
+    const crush = pressed(this.said, this.then, pressOf(who, nearby, this.level.world.crew as PlayerState[]));
+    if (crush) who.crush = crush; else delete who.crush;
   }
   step(frame: InputFrame) {
     const me = this.predictor.current;

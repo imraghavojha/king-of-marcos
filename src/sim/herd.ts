@@ -114,6 +114,8 @@ function crossesRail(w: Game['world'], x: number, y: number, z: number, X: numbe
   return false;
 }
 
+/** Somebody in the saddle, and the room round the place he makes for: as much as half his horse is long, less what it leans into the bend. */
+const RIDES = 8, ROOM = 0.9;
 export function herdTick(g: Game) {
   const s = g.s;
   if (!s.herds.length) return;
@@ -168,6 +170,12 @@ export function herdTick(g: Game) {
           lane = (((b.look[i] * 37) % 101) / 100 - 0.5) * h.width;
         dx = bx - ((bz - az) / l) * lane - x;
         dz = bz + ((bx - ax) / l) * lane - z;
+        // The lane of a rider may end in the wall beside the way. A man slips round its end, a horse cannot: it turned along the wall into the next corner.
+        for (let k = 0.5; solid && b.flags[i] & RIDES && k >= 0; k -= 0.5) {
+          if (!w.blocked(x + dx, w.groundHeight(x + dx, z + dz, b.y[i] + 0.8) + 0.4, z + dz, ROOM, 1.4)) break;
+          dx = bx - ((bz - az) / l) * lane * k - x;
+          dz = bz + ((bx - ax) / l) * lane * k - z;
+        }
         // Past the end of this stretch, or there.
         if (((bx - x) * (bx - ax) + (bz - z) * (bz - az)) / l > 0.6) break;
       }

@@ -217,16 +217,16 @@ test('between two cars he walks to the door of the one he looks at, and on the w
     assert.equal(p.vehicle, 0);
   }
 });
-test('the key on his way to a door lets it be, once and for good', () => {
+test('the key on his way to a door changes nothing, and whoever walks away has let it be for good', () => {
   const g = world({ setup: [{ vehicle: 'bus', at: [-3, 0, 0] }] }), p = g.s.players[0], yaw = to(p, [-3, 0, 0]);
   p.position = [-5.4, 0, 0]; const back = to(p, [-3, 0, 0]);
   turn(g, back); assert.equal(p.use, 'drive', String(yaw));
   turn(g, back, B.use); assert.ok(p.boards, 'round it to the other side');
-  // Twice in quick succession is impatience and no change of mind.
   for (let t = 0; t < 4; t++) turn(g, back);
   turn(g, back, B.use); assert.ok(p.boards, 'he goes on to the door');
   for (let t = 0; t < 14; t++) turn(g, back);
-  turn(g, back, B.use); assert.equal(p.boards, undefined);
+  turn(g, back, B.use); assert.ok(p.boards, 'and after the third press as well');
+  turn(g, back, B.aim); assert.equal(p.boards, undefined, 'he wants his hands');
   for (let t = 0; t < 30; t++) { turn(g, back); assert.equal(p.boards, undefined, `${t}: the same press starts it again`); }
   assert.equal(p.vehicle, null);
 });

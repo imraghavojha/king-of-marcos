@@ -100,7 +100,7 @@ export class Bodies {
     const firm = !!how.firm, led = !!how.led, loose = !!how.loose;
     if (led !== b.led) b.body.setBodyType(led ? RAPIER.RigidBodyType.KinematicPositionBased : RAPIER.RigidBodyType.Dynamic, true);
     if (firm !== b.firm) b.body.setAdditionalMass(firm ? 1e5 : how.build.mass, true);
-    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS | Kind.car | Kind.driven : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
+    if (loose !== b.loose) for (const c of b.colliders) c.setCollisionGroups(groups(kind, loose ? WALLS | Kind.car | Kind.driven | Kind.boat : kind === Kind.horse ? WALLS | BODIES : c === b.colliders[b.colliders.length - 1] ? BODIES : WALLS));
     b.drops = !!how.drops; b.there = !!how.there; b.led = led; b.firm = firm; b.loose = loose;
     if (yaw !== b.yaw) { b.body.setRotation(turned(yaw), true); b.yaw = yaw; }
     return b;
@@ -194,11 +194,17 @@ export class Bodies {
       if (off > 0.02 && !b.led) { this.tally.stopped++; b.late++; b.free = 0; } else { b.late = b.side = 0; if (b.tries && ++b.free > 30) b.tries = 0; }
       if (b.late === 30) this.tally.late++;
       // Wedged between two walls the engine holds him in both of them. That is no place either.
-      if (!b.led && !b.loose && !b.firm && !b.out && (this.tick + b.key) % 8 === 0 && space.inside(b.x, b.y, b.z, (b.kind === Kind.horse ? 0.36 : b.slim ? b.build.r * SLIM : b.build.r) - 0.05, b.build.h - 0.06)) b.tight = 9;
+      if (!b.led && !b.loose && !b.firm && !b.out && (this.tick + b.key) % 8 === 0 && this.wedged(b)) b.tight = 9;
     }
     this.tick++; this.tally.ticks++;
   }
 
+  /** A horse is broad below and its rider slim: asked at the breadth of the horse up to his helmet, he was wedged under every leaning slab that touched nobody, and driven out sideways, croup into the wall. */
+  private wedged(b: Body) {
+    const { space } = this, { r, h } = b.build;
+    if (b.kind === Kind.horse) return !!space.inside(b.x, b.y, b.z, 0.31, 1.5) || !!space.inside(b.x, b.y, b.z, 0.22, h - 0.06);
+    return !!space.inside(b.x, b.y, b.z, (b.slim ? r * SLIM : r) - 0.05, h - 0.06);
+  }
   /** Nothing is on the next quarter of a metre of his way, and nobody. */
   private clear(b: Body, vx: number, vz: number) {
     const k = 0.25 / Math.hypot(vx, vz);
@@ -207,7 +213,7 @@ export class Bodies {
   /** Round which end of what is before him the way is shorter. Between two like himself it is a matter of habit. */
   private shorter(b: Body, vx: number, vz: number) {
     const l = Math.hypot(vx, vz), tx = -vz / l, tz = vx / l,
-      hit = this.space.sweep([b.x, b.Y, b.z], [b.x + (vx / l) * 0.6, b.Y, b.z + (vz / l) * 0.6], (b.kind === Kind.horse ? 0.36 : b.build.r) - 0.03, b.build.h, WALLS | Kind.car | Kind.driven);
+      hit = this.space.sweep([b.x, b.Y, b.z], [b.x + (vx / l) * 0.6, b.Y, b.z + (vz / l) * 0.6], (b.kind === Kind.horse ? 0.36 : b.build.r) - 0.03, b.build.h, WALLS | Kind.car | Kind.driven | Kind.boat);
     if (!hit) return b.key & 1 ? 1 : -1;
     const c = hit.collider, o = c.translation(), along = (x: number, z: number) => (x - b.x) * tx + (z - b.z) * tz;
     let low = Infinity, high = -Infinity;

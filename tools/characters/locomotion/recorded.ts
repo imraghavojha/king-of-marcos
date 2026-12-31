@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Database } from '../../../src/client/characters/mover/database.ts';
 
 /** `drawn`: the body of the game. Set to false, a ruler measures the older gait underneath, which the game only shows while the recordings have not loaded.
- *  Only for tests that still describe that one: stance, leaps, loaded-walk, upper, under (31 December 2026). They are to be moved over one by one. */
+ *  Only for tests that still describe that one: loaded-walk, upper, under, and one test of leaps (31 December 2026). They are to be moved over one by one. */
 export const body = { drawn: true };
 let base: Database | undefined;
 export function recorded(): Database {

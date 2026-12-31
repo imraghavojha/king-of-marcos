@@ -30,6 +30,12 @@ const PARTS = 0.12;
 /** Metres above the road that its wheels still climb, as in shared/vehicle.ts. A ramp, a kerb and the edge of a deck are the road. It was counted from the lower edge of the
  * bodywork, and that of a horse is its belly: it went through every table and bench. */
 const CLIMBS = 0.64, /** With wheels as small as those of a golf cart a third of a metre is a wall. It flew over it, a metre and a half high. */ SMALL = 0.1;
+/** Half the length of the awning of a boat, as it is drawn (client/vehicles/specs.ts). */
+const AWNING = 4.15;
+/** Metres of its flank that something ahead may stand in and is still only grazed. */
+const GRAZE = 0.05;
+/** What holds it at its side pushes across its way, give or take twelve degrees. The round corner of its nose at the edge of the next piece already pushes it back. */
+const SQUARE = 0.2;
 const TICK = 1 / 30;
 
 /** What stands here for a vehicle or a parked car as long as the step lasts: as heavy as it is, and free to give way. The ones everybody else asks about stay as they are. */
@@ -50,15 +56,19 @@ export class Driver {
   private readonly touched = new Set<number>();
   /** What it rolls over in this tick. */
   private readonly under = new Set<number>();
+  /** What it only brushes past in this tick. */
+  private readonly grazed = new Set<number>();
   /** m/s of the fastest moving piece that has pushed in this tick, and of its own nose or tail as it swung round. */
   private pushed = 0;
   private readonly hooks: PhysicsHooks = {
-    filterContactPair: (a, b) => (this.under.has(a) || this.under.has(b) ? null : RAPIER.SolverFlags.COMPUTE_IMPULSE),
+    filterContactPair: (a, b) => (this.under.has(a) || this.under.has(b) || this.grazed.has(a) || this.grazed.has(b) ? null : RAPIER.SolverFlags.COMPUTE_IMPULSE),
     filterIntersectionPair: () => false,
   };
   /** Rapier 0.21 asks its hooks only in a step that has a queue for events (pipeline/physics_pipeline.ts). Without it every kerb under the wheels was a wall as soon as anything else was near. */
   private readonly events = new RAPIER.EventQueue(true);
   constructor(space: Space) { this.space = space; }
+  /** The awning of a boat: as wide as its deck, and square where its bow already runs to a point. Two that lay side by side had their roofs in each other. Only another boat meets it. */
+  private readonly awning = new RAPIER.RoundCuboid(outline.glassBoat.wide - ROUND, 0.75, AWNING - ROUND, ROUND);
 
   private hull(kind: string, w: number, h: number, l: number) {
     let c = this.hulls.get(kind);
@@ -99,18 +109,20 @@ export class Driver {
     if (own.kind !== 'glassBoat') this.part(own, at, placed, shape);
     met.wall = met.car = 0; met.cars.length = met.parked.length = 0;
     const body = this.stand(at.x, at.y, at.z, spun(at.yaw, at.pitch, at.roll), at.vx, at.vz, mass, inertia, 0.6, -ahead), firm = own.kind === 'glassBoat' ? FAST & ~Kind.floor : FAST,
-      collider = engine.createCollider(this.bulk(own.kind, firm).setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS), body);
+      collider = engine.createCollider(this.bulk(own.kind, firm).setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS), body),
+      hulls = own.kind === 'glassBoat' ? [collider, engine.createCollider(this.column(wide, AWNING, 0).setRestitution(BOUNCE), body)] : [collider];
     body.setAngvel({ x: 0, y: at.turn, z: 0 }, true);
     this.gather(own, at, near);
+    { const { p, q } = placed(at.x, at.z, at.yaw); this.brushes(at, p, q, shape); }
     const steps = Math.max(1, Math.ceil(far / FINE)), was = engine.timestep, { vx, vz } = at;
     engine.timestep = TICK / steps;
     let walls = 0, cars = 0;
     this.touched.clear(); this.pushed = Math.abs(at.turn) * Math.max(front, back);
     for (let k = 0; k < steps; k++) {
       engine.step(this.events, this.hooks);
-      engine.contactPairsWith(collider, (o) => {
+      for (const hull of hulls) engine.contactPairsWith(hull, (o) => {
         let push = 0;
-        engine.contactPair(collider, o, (m) => { for (let i = 0; i < m.numContacts(); i++) push += Math.abs(m.contactImpulse(i)); });
+        engine.contactPair(hull, o, (m) => { for (let i = 0; i < m.numContacts(); i++) push += Math.abs(m.contactImpulse(i)); });
         if (push <= 0) return;
         // Only those that stand in for a vehicle belong to nobody.
         if (!space.ownerOf(o)) { cars += push; this.touched.add(o.parent()!.handle); return; }
@@ -179,6 +191,31 @@ export class Driver {
     }, undefined, groups(0xffff, Kind.solid | Kind.floor | Kind.piece));
   }
   /**
+   * So that nothing fast goes through a thin wall the engine looks FINE metres ahead, and it looks as far to all sides: what stands a hand's breadth beside the way of a
+   * vehicle, or under it, was a wall that lies diagonally before it. A dirt bike lost 28 km/h at every other joint of a garden wall, until it burned, and a pickup stopped
+   * dead beside a house. Here the way ahead is asked: what its body does not meet there, or with no more than the outermost centimetres of its flank, does not stop it. What
+   * it lies against already holds it on that side as before, and out of what it has brushed it is set afterwards (`apart`).
+   */
+  private brushes(at: Motion, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
+    const { space: { engine }, grazed, under } = this, fx = -Math.sin(at.yaw), fz = -Math.cos(at.yaw), goes = (at.vx * fx + at.vz * fz) * TICK, over = (at.vz * fx - at.vx * fz) * TICK;
+    grazed.clear();
+    // Whoever slides across the road meets things with his flank.
+    if (Math.abs(goes) < 0.05 || Math.abs(over) > Math.abs(goes) * 0.4) return;
+    const more = goes + Math.sign(goes) * FINE, { x, y, z } = shape.halfExtents, long = z + Math.abs(more) / 2, o = turnBy(q, 0, 0, -more / 2), mid = { x: p.x + o.x, y: p.y + o.y, z: p.z + o.z }, what = groups(0xffff, Kind.solid | Kind.floor | Kind.holds | Kind.tree),
+      wide = new RAPIER.RoundCuboid(x + FINE, y + FINE, long, ROUND), slim = new RAPIER.RoundCuboid(x - GRAZE, y - 0.01, long, ROUND);
+    engine.intersectionsWithShape(mid, q, wide, (c) => { if (!under.has(c.handle)) grazed.add(c.handle); return true; }, undefined, what);
+    if (grazed.size) engine.intersectionsWithShape(mid, q, slim, (c) => { grazed.delete(c.handle); return true; }, undefined, what);
+    // Another one that stands or goes the same way. Whoever comes across it is met as before.
+    for (const other of this.others) {
+      if (Math.abs(other.vz * fx - other.vx * fz) > 1.5) continue;
+      for (let n = 0; n < other.body.numColliders(); n++) { const c = other.body.collider(n); if (c.intersectsShape(wide, mid, q) && !c.intersectsShape(slim, mid, q)) grazed.add(c.handle); }
+    }
+    for (const h of grazed) {
+      const t = engine.getCollider(h)?.contactShape(shape, p, q, FINE), l = t ? Math.hypot(t.normal1.x, t.normal1.z) : 0;
+      if (t && l > 0.3 && Math.abs(t.normal1.x * fx + t.normal1.z * fz) < SQUARE * l) grazed.delete(h);
+    }
+  }
+  /**
    * What it stands deep in, or has overhead: the way out of that is up or down, and up or down the engine may not move it. It answered with the six thousandth part of that
    * push that points sideways, and a bus that stood 55 cm in the river bed left its step at 1,800 m/s. As in `apart` it is no wall, so for this tick it is none.
    */
@@ -234,7 +271,8 @@ export class Driver {
   /** A boat is not in the space, or nobody could stand on its deck. */
   private beside(o: VehicleState, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
     const [a, b, c, d] = heading(o), turn = { x: a, y: b, z: c, w: d }, { front, back, low, top } = outline[o.kind], m = turnBy(turn, 0, (low + top) / 2, (back - front) / 2);
-    return shape.intersectsShape(p, q, shape, { x: o.position[0] + m.x, y: o.position[1] + m.y, z: o.position[2] + m.z }, turn);
+    const there = { x: o.position[0] + m.x, y: o.position[1] + m.y, z: o.position[2] + m.z };
+    return shape.intersectsShape(p, q, shape, there, turn) || this.awning.intersectsShape(p, q, this.awning, there, turn) || this.awning.intersectsShape(p, q, shape, there, turn) || shape.intersectsShape(p, q, this.awning, there, turn);
   }
   private stand(x: number, y: number, z: number, turn: { x: number; y: number; z: number; w: number }, vx: number, vz: number, mass: number, inertia: number, up = 0.6, mid = 0) {
     return this.space.engine.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x, y, z).setRotation(turn).setLinvel(vx, 0, vz)

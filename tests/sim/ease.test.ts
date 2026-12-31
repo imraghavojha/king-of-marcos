@@ -139,7 +139,7 @@ test('a save carries it, and the same game comes out', () => {
   const play = (saved: boolean) => {
     const g = make([spawn('levy', [0, 0, -9]), spawn('levy', [2, 0, -9])]);
     run(g, 300);
-    { const s = g.save(); if (saved) g.restore(s); }
+    if (saved) g.restore(g.save());
     run(g, 300);
     return JSON.stringify([g.s.ease, g.s.players[0].health, [...g.s.army.view.x.subarray(0, 2)]]);
   };

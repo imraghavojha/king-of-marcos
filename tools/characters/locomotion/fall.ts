@@ -41,8 +41,8 @@ export async function fall(cause: Cause, from: number, { seed = 1, place = 'open
   if (cause === 'horse') g.runtime.act({ spawn: { unit: 'cavalry', at: [dx * START, 0, dz * START], fixed: true, group: 'a' } });
   const world = g.world as World, h = new Hook(0, rig), an = new Animator(rig), mount = new Object3D(); let p: PlayerState = structuredClone(g.s.players[0]), before: Vec3 = [...p.position];
   const s: Shown = { state: p, position: [...p.position], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
-  const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: { groundHeight: (x: number, z: number) => world.groundHeight(x, z), floorBelow: (x: number, z: number, max: number) => world.groundHeight(x, z, max) }, environment: { wetness: 0, snow: 0 }, level: { world }, snapshot: null } as unknown as ClientContext;
-  for (let i = 0; i < 200 && !h.body; i++) { an.update(1 / 60, s, world as never, null); h.update(1 / 60, ctx, an, s, mount); await new Promise((r) => setTimeout(r, 5)); } if (!h.body) throw new Error('the engine never came');
+  const ctx = { params: new URLSearchParams(''), camera: new PerspectiveCamera(), world: { groundHeight: (x: number, z: number) => world.groundHeight(x, z), floorBelow: (x: number, z: number, max: number) => world.groundHeight(x, z, max) }, environment: { wetness: 0, snow: 0 }, level: { world }, snapshot: null } as unknown as ClientContext;
+  for (let i = 0; i < 200 && !h.body; i++) { h.before(ctx, an, s); an.update(1 / 60, s, world as never, null); h.draws(1 / 60, ctx, an, s, mount); await new Promise((r) => setTimeout(r, 5)); } if (!h.body) throw new Error('the engine never came');
   const cam = new ChaseCamera(), eye = new Glass(), out: Shot[] = [], down: Down = { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false }; cam.pitch = pitch; let went = START, hit = -1, drives = speed, was: { p: Vec3; r: number[]; hips: Vec3 } | null = null, free = false;
   const until = cause === 'horse' ? 10 : 7; let tick = 0, due = 0, t = 0; for (let n = 0; t < until; n++) {
     const dt = rhythm[n % rhythm.length] / 60; t += dt; for (due += dt; due > 1e-6; due -= 1 / 30) {
@@ -55,7 +55,7 @@ export async function fall(cause: Cause, from: number, { seed = 1, place = 'open
     const k = 1 + due * 30; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = before[i] + (p.position[i] - before[i]) * k;
     // As in the game: the lens first, with what was drawn in the picture before, and his body after it.
     cam.down = old ? null : down; cam.update(dt, old ? { ...p, floored: undefined } as never : p, s.position, world, eye as never);
-    an.update(dt, s, world as never, null); mount.position.fromArray(an.mountPosition); mount.quaternion.fromArray(an.mountQuaternion); h.update(dt, ctx, an, s, mount);
+    h.before(ctx, an, s); an.update(dt, s, world as never, null); mount.position.fromArray(an.mountPosition); mount.quaternion.fromArray(an.mountQuaternion); h.draws(dt, ctx, an, s, mount);
     const q = an.pose.p, c = Math.cos(an.yaw), z = Math.sin(an.yaw), at = (b: number): Vec3 => [s.position[0] + q[b * 3] * c + q[b * 3 + 2] * z, s.position[1] + q[b * 3 + 1], s.position[2] + q[b * 3 + 2] * c - q[b * 3] * z], hips = at(B.pelvis), head = at(B.head), chest = at(B.chest);
     down.falls = h.falls; for (let i = 0; i < 3; i++) { down.hips[i] = hips[i] - s.position[i]; down.head[i] = head[i] - s.position[i]; }
     const tan = Math.tan((eye.fov * Math.PI) / 360), cy = Math.cos(eye.r[1]), sy = Math.sin(eye.r[1]), cp = Math.cos(eye.r[0]), sp = Math.sin(eye.r[0]);

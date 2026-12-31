@@ -54,3 +54,6 @@ export function tread(world: World, x: number, z: number, max = Infinity): numbe
   }
   return h;
 }
+
+/** How far a moving floor took a place in this picture, metres. */
+export type Went = (x: number, y: number, z: number) => ArrayLike<number>;
