@@ -28,11 +28,11 @@ const bus = (g: Game) => g.s.vehicles.find((v) => v.kind === 'bus')!;
 const spot = (id: string) => spots.find((s) => s.id === id)!;
 const said = (e: SimEvent[], phase: string) => e.some((x) => x.type === 'mission' && x.phase === phase);
 const up = (g: Game) => RIVER - Math.min(0, g.s.flood?.drawdown ?? 0);
-interface How { buttons?: number; each?(g: Game, t: number): void; until?(e: SimEvent[]): boolean }
-function run(g: Game, seconds: number, { buttons = 0, each, until }: How = {}) {
+interface How { buttons?: number; /** Also without the key he looks at what he could reach. */ sees?: true; each?(g: Game, t: number): void; until?(e: SimEvent[]): boolean }
+function run(g: Game, seconds: number, { buttons = 0, sees, each, until }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
-    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons }); }
+    for (const p of g.s.players) { p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(sees || buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons }); }
     events.push(...g.tick().events);
     each?.(g, i / 30);
     if (until?.(events)) break;
@@ -178,7 +178,8 @@ test('the horse swims behind the boat, never faster than she can, and is somebod
   }
   assert.ok(fastest > 2 && fastest < 5.5, `${fastest}`);
   assert.ok(said(land(g, 'roof', 'drum', 'horse'), 'lake/ashore/horse'));
-  run(g, 25);
+  // Sixty metres at a walk: 25 s to the stall, and half a second until she stands (measured, 31 December).
+  run(g, 28);
   assert.ok(Math.hypot(h().position[0] - STALL[0], h().position[2] - STALL[1]) < 1 && !h().throttleLocked, `${h().position}`);
   const p = g.s.players[0];
   p.vehicle = null; delete p.deck; p.position = [h().position[0] + 1, h().position[1], h().position[2]];
@@ -462,7 +463,7 @@ test('whoever has got out of the boat can help as well: from below the eaves of 
     for (const at of feet) {
       moor(g, by[0], by[1]);
       const p = g.s.players[0], y = Math.max(g.world.groundHeight(at[0], at[1], -39.5), g.world.waterHeight(at[0], at[1]) - 1.5), seen = new Set<unknown>();
-      for (let i = 0; i < 10; i++) { p.deck = undefined; p.vehicle = null; p.position = [at[0], y, at[1]]; p.velocity = [0, 0, 0]; run(g, 1 / 30); seen.add(p.use); }
+      for (let i = 0; i < 10; i++) { p.deck = undefined; p.vehicle = null; p.position = [at[0], y, at[1]]; p.velocity = [0, 0, 0]; run(g, 1 / 30, { sees: true }); seen.add(p.use); }
       assert.ok(seen.has('work'), `${id} from ${at.join()}: ${[...seen].join()}`);
     }
 });
