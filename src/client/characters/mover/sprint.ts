@@ -10,7 +10,7 @@ const FOLDS = [0.8, 1.12], CALM = 0.52, MIDDLE = 0.6;
 /** The shoulder of the arm that is behind is the high one, in all of the films: radians it tips for each radian the chest turns. The recording holds them level. */
 const TIPS = 0.4, COUNTERS = 1.4;
 /** By how much more the shoulders turn at a jog than in the recording, whose runner holds them still: 11 degrees against the hips, 34 to 43 in the films. */
-const SWINGS = 1.6;
+const SWINGS = 0.5;
 /** Metres the ball of the foot may hang under the ankle: a level shoe has 0.063. */
 const TOE = 0.05;
 /** Radians both elbows bend further: free arms swing at a right angle, the runner of the recording holds his at 88 to 103 degrees. A gun in both hands decides for itself. */
