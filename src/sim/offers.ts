@@ -60,6 +60,8 @@ function bound(g: Game, p: PlayerState, k: Inventory): Offer | null | undefined 
   const own = (use: UseAction, held = false): Offer => ({ use, on: null, held });
   if (!p.health) return p.stance === 'downed' && g.s.players.length === 1 && k.self ? own('help', true) : null;
   if (p.dragging !== undefined) return own('drag', true);
+  // On his way to the door of a car he has what he asked for. The key only lets it be (boarding() in vehicles.ts), and nothing on the screen offers it a second time.
+  if (p.boards) return null;
   // With both hands on something that he is raising, the key is still what raises it.
   if (p.stunt?.kind === 'climb' && g.world.course?.def.lines?.[p.stunt.on]?.raise) {
     const i = nearestProp(g, p);
@@ -165,6 +167,7 @@ function mans(g: Game, p: PlayerState, i: number) {
  * half a step too soon, and means it.
  */
 export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): Offer | null {
+  if (p.boards) { delete k.early; k.grip = 'spent'; return null; }
   const down = !!(k.frame.buttons & B.use), early = !pressed && k.early !== undefined;
   if (early && g.s.time > k.early!) delete k.early;
   if (!down) delete k.grip;
@@ -228,7 +231,7 @@ function done(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
 
 /** What he could use a few steps on, the best first: small marks, so that a door that opens can be told from one that is painted on. */
 function around(g: Game, p: PlayerState, k: Inventory): Thing[] {
-  if (!p.health || p.vehicle !== null || p.carrying || p.dragging !== undefined || p.hooked !== undefined || p.stunt) return [];
+  if (!p.health || p.vehicle !== null || p.boards || p.carrying || p.dragging !== undefined || p.hooked !== undefined || p.stunt) return [];
   const found: [number, Thing][] = [], { s } = g, [x, y, z] = p.position;
   const see = (on: Thing, at: Vec3, far: number) => {
     const dx = at[0] - x, dz = at[2] - z, d = Math.sqrt(dx * dx + dz * dz);

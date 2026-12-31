@@ -272,3 +272,16 @@ test('a friend walking the last metres is not picked up in front of the others, 
   assert.equal(g.runtime.big, 'warning', 'but not for ever');
   assert.ok(g.s.time < 27 * 30);
 });
+
+test('a missing scenery cue releases the step, a travel gate still waits', () => {
+  for (const place of [undefined, 'beyond']) {
+    const b = { ...big, steps: [big.steps[0], { ...big.steps[1], place, when: () => false }] };
+    const g = new Game(config(),{mission: mission(b)});
+    put(g,0,[0,0,0]);
+    run(g,15);
+    assert.equal(g.runtime.big,'warning');
+    g.s.acts.big!.since -= 91*30;
+    run(g,1);
+    assert.equal(g.runtime.big,place ? 'warning' : 'hit');
+  }
+});

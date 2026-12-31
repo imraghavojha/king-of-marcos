@@ -18,7 +18,7 @@ import { tend } from './burden.ts';
 import { pocket, tossing } from './toss.ts';
 import { jamming } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
-import { enter, exit, handling } from './vehicles.ts';
+import { board, boarding, exit, handling } from './vehicles.ts';
 import { takeGun, backToGun, nextGun, slotOf, swapGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
@@ -162,7 +162,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
 }
 /** Does what offer() has said, and nothing else. What wants to be held goes on by itself as long as he has hold of it: work, heavy things, a friend on the ground. */
 function act(g: Game, p: PlayerState, k: Inventory, { use, on, held }: Offer) {
-  if (use === 'drive') return void (on ? enter(g, p, true, g.s.vehicles.find((v) => v.id === on[1])) : exit(g, p, true));
+  if (use === 'drive') return void (on ? board(g, p, true, g.s.vehicles.find((v) => v.id === on[1])) : exit(g, p, true));
   if (use === 'drop') return void (p.carrying && g.runtime.act({ person: p.carrying, mode: 'drop' }));
   if (held || !on) return;
   const [kind, id] = on;
@@ -382,8 +382,9 @@ export function playerTick(g: Game, i: number) {
     return;
   }
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
+  if (p.boards) boarding(g, p, f, pressed);
   // Not if the tick itself has just knocked him over or given him something else to hold.
-  if (!down && hand && p.dragging === undefined) act(g, p, k, hand);
+  else if (!down && hand && p.dragging === undefined) act(g, p, k, hand);
   // On his back, or with somebody across his shoulders, he has no hand free.
   if (p.floored || p.carrying || p.under || noHand(p)) {
     p.aiming = p.reloading = false;

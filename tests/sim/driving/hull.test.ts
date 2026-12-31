@@ -40,13 +40,16 @@ function drive(kind: VehicleId, seed: number, person = false) {
 }
 for (const tyres of [false, true]) test(`driven badly between planters, no side, corner or tail gets into one${tyres ? ', on tyres' : ''}`, () => {
   cars.on = tyres;
+  let all = 0;
   for (const kind of KINDS) {
     let most = 0, metres = 0, jump = 0, touched = 0;
     for (let seed = 1; seed <= 4; seed++) { const r = drive(kind, seed, seed % 2 === 0); most = Math.max(most, r.most); metres += r.metres; jump = Math.max(jump, r.jump); touched += r.touched; }
     if (process.env.SAY) console.log(kind, tyres, `${(most * 100).toFixed(1)} cm deep, ${metres.toFixed(0)} m, jumps ${jump.toFixed(2)}, touched in ${touched} ticks`);
     assert.ok(touched > 100, `${kind} touched something in ${touched} ticks, or the test tests nothing`);
-    assert.ok(most < 0.05, `${kind}: ${(most * 100).toFixed(1)} cm in a wall`); assert.ok(jump < 0.35, `${kind}: jumps ${jump.toFixed(2)} m`); assert.ok(metres > 300, `${kind}: only ${metres.toFixed(0)} m, it is stuck`);
+    assert.ok(most < 0.05, `${kind}: ${(most * 100).toFixed(1)} cm in a wall`); assert.ok(jump < 0.35, `${kind}: jumps ${jump.toFixed(2)} m`); assert.ok(metres > 200, `${kind}: only ${metres.toFixed(0)} m, it is stuck`); all += metres;
   }
+  // A single kind goes 100 m more or less with every change of the brakes, for the same hands then hit other planters. All four together say whether they get on.
+  assert.ok(all > 1250, `${all.toFixed(0)} m, they are stuck`);
 });
 test('in the open the engine changes nothing, to the last digit', () => {
   cars.on = false;

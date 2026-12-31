@@ -7,6 +7,8 @@ import type { Rig } from '../../characters/players/skeleton.ts';
 import { smooth } from '../../characters/players/maths.ts';
 import { bodies } from '../../characters/players/api.ts';
 import { render, type Grade } from '../../render/api.ts';
+import { facing } from '../../core/curtain.ts';
+import { clearHeading } from './heading.ts';
 import { sound } from '../lines.ts';
 import type { Frame } from '../score.ts';
 import type { Touch } from './touch.ts';
@@ -50,6 +52,8 @@ export interface Scene {
   leave?: number;
   /** The mission ends with this scene. The picture goes dark at `black`, in the middle of a movement, and stays dark. */
   black?: number;
+  /** The scene explicitly rides with the vehicle. */
+  aboard?: boolean;
   /** This ending starts while the mission is live. An early skip must still show the action until it finishes. */
   resumeOnSkip?: boolean;
   /** Cut on the same frame that the simulation changes the set, even if the picture clock ran ahead. */
@@ -84,7 +88,7 @@ export interface SetPiece {
 
 /** How much of a scene's look is left when the player has control, if it lingers. */
 const LEFT = 0.6;
-const HOLD = 0.55, SKIP = ['Space', 'KeyE', 'Enter'];
+const HOLD = 0.45, SKIP = ['Space', 'KeyE', 'Enter'];
 const tinted = (usual: Grade, tint: Partial<Grade>, much: number): Grade => {
   const mixed: Grade = { ...usual }; for (const [name, value] of Object.entries(tint) as [keyof Omit<Look, 'fill'>, number][]) mixed[name] = usual[name] + (value - usual[name]) * much;
   return mixed;
@@ -103,11 +107,19 @@ const STYLE = `
 .film .skip.on { opacity: .9; }
 .film .name { position: absolute; left: 44px; bottom: 40px; font-size: 19px; font-weight: 600; letter-spacing: .02em; opacity: 0; transition: opacity 1s; text-shadow: 0 1px 4px rgb(0 0 0 / .7); }
 .film .name.on { opacity: .92; }
+#ui:has(.goal.on) .film .name { opacity: 0; transition: none; }
 .film .title { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: clamp(34px, 6.4vw, 104px); font-weight: 300; letter-spacing: .34em; text-indent: .34em; color: #f4ede0; text-shadow: 0 0 34px rgb(20 8 2 / .55); opacity: 0; }
 .film .skip i { display: block; height: 2px; margin-top: 5px; background: currentColor; transform-origin: left; transform: scaleX(0); }`;
 
 /** Plays one scene at a time on this machine. The simulation runs on, and nothing here ever reaches it. */
 export class Film implements FilmControl {
+  private heading: [number, number] = [0, 0];
+  private stalled = 0;
+  private progressTick = -1;
+  private cueWait = 0;
+  private cut = false;
+  /** One discontinuity, consumed once by the stage after the camera moves. */
+  takeCut() { const changed = this.cut; this.cut = false; return changed; }
   private scene: Scene | null = null; private t = 0; private set: SetPiece | null = null; private stand: T.Group | null = null;
   private readonly sets = new Map<Scene, { root: T.Group; set: SetPiece }>();
   private readonly root = new T.Group(); private readonly actor = new Actor();
@@ -129,13 +141,19 @@ export class Film implements FilmControl {
     const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
     const root = make('div', 'film', ctx.ui), veil = make('div', 'veil', root), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root), hold = make('span', '', skip), bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
     this.dom = { root, dark, veil, say, skip, hold, bar, name, title };
-    window.addEventListener('keydown', (e) => { if (this.holds) { this.keys.add(e.code); if (!e.repeat) this.hint = 2.5; } });
+    // The held skip must not become a jump or a use on the first free step.
+    window.addEventListener('keydown', (e) => {
+      if (!this.holds) return;
+      this.keys.add(e.code);
+      if (!e.repeat) this.hint = 2.5;
+      if (SKIP.includes(e.code)) { e.preventDefault?.(); e.stopImmediatePropagation?.(); }
+    }, true);
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.keys.clear());
   }
   get holds() { return !!this.scene && this.t < this.scene.control; }
   get active() { return !!this.scene && !this.ended; }
   get names() { return this.named > 0; }
-  get facing() { return this.holds ? this.scene!.facing : null; }
+  get facing() { return this.holds ? this.heading : null; }
   /** Seconds into the scene, for tests. */
   get time() { return this.t; }
 
@@ -148,10 +166,19 @@ export class Film implements FilmControl {
   private carry() { if (this.stand) { const { origin, yaw } = this.place; this.stand.position.set(origin[0], origin[1], origin[2]); this.stand.rotation.set(0, yaw, 0); this.stand.updateMatrixWorld(true); } }
   /** False when the player is in danger: then there is no scene. */
   play(scene: Scene, ctx: ClientContext): boolean {
+    if (danger(ctx, scene)) return false;
     this.stop(ctx); this.settle(); this.gaze?.reset(); this.walks?.reset();
-    if (scene.black === undefined && danger(ctx)) return false;
+    this.heading = [...scene.facing];
+    if (ctx.world && ctx.local && ctx.local.state.vehicle == null && scene.black === undefined) {
+      const yaw = scene.facing[0], goal = facing(ctx.local.position, ctx.snapshot?.objective?.target, ctx.world, yaw) ?? yaw;
+      // Respect an authored turn to a guide, door or set piece off the direct route.
+      this.heading[0] = clearHeading(ctx.world, ctx.local.position, Math.cos(goal - yaw) > 0.94 ? goal : yaw, ctx.local.shoulder);
+    }
+    this.cut = true;
+    this.cueWait = this.stalled = 0;
+    this.progressTick = ctx.snapshot?.tick ?? -1;
     this.place = typeof scene.place === 'function' ? scene.place(ctx) : scene.place;
-    this.scene = scene; this.close = false; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
+    this.scene = scene; this.close = false; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = 0; this.hint = 2.5; this.skipping = false;
     this.startTick = ctx.snapshot?.tick ?? 0;
     if (ctx.local) { const [x, y, z] = ctx.local.position; if (Math.hypot(this.head[0] - x, this.head[1] - y - 1.6, this.head[2] - z) > 2) this.head = [x, y + 1.66, z]; } this.health = ctx.local?.state.health ?? 100;
     this.build(scene, ctx); const built = this.sets.get(scene); this.set = built?.set ?? null; this.stand = built?.root ?? null;
@@ -161,6 +188,7 @@ export class Film implements FilmControl {
   }
   stop(ctx: ClientContext) {
     if (!this.scene) return;
+    sound(null);
     this.set?.end?.(); if (this.stand) this.stand.visible = !!this.set?.stays; this.set = this.stand = null; this.scene = null; this.ended = true; render.lens = null; this.lens = null;
     if (this.usual) { render.grade = this.usual; this.usual = null; }
     render.fill = null;
@@ -175,14 +203,24 @@ export class Film implements FilmControl {
     render.grade = a.mine = tinted(a.usual, a.tint, LEFT * (1 - smooth(0, a.seconds, a.t)));
   }
   /** The mission starts again, or goes back to a checkpoint: out of the dark. */
-  reset(ctx: ClientContext) { this.stop(ctx); this.settle(); for (const { root } of this.sets.values()) root.visible = false; this.dark = false; this.black = 0; ctx.ui.classList.remove('over'); }
+  reset(ctx: ClientContext) { this.stop(ctx); this.settle(); for (const { root } of this.sets.values()) root.visible = false; this.dark = false; this.black = this.named = 0; this.cut = true; ctx.ui.classList.remove('over'); }
   events(events: SimEvent[], ctx: ClientContext) {
-    if (this.holds && this.scene?.black === undefined) for (const e of events) if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) this.yield();
+    if (this.holds && ctx.snapshot?.objective && events.some(e => e.type === 'playerHurt' || e.type === 'playerDowned')) this.yield();
   }
   /** The name comes when the player can already walk. */
   private call(scene: Scene) { if (scene.name && this.named === 0 && this.dom) { this.dom.name.textContent = scene.name; this.named = 3.6; } }
   /** Danger, or a held key: straight to the player. */
   private yield() { this.skipping = true; }
+  /** No safe place in this shot. Cover the bad frame before it is drawn. */
+  cutAway(ctx: ClientContext) {
+    if (!this.scene) return;
+    this.dark = this.scene.black !== undefined && !ctx.snapshot?.objective;
+    this.cut = true;
+    this.black = 1;
+    if (this.dom) this.dom.dark.style.opacity = '1';
+    render.cut();
+    this.stop(ctx);
+  }
 
   camera(dt: number, ctx: ClientContext) {
     this.now = ctx;
@@ -196,12 +234,23 @@ export class Film implements FilmControl {
     if (!scene) { this.fade(dt); if (this.dark) return; this.gaze?.apply(ctx); this.walks?.apply(ctx, this.head); return; }
     // Behind the loading card the clock stands still, so the first frame waits for its audience.
     const waiting = !!ctx.ui.querySelector('.card:not(.off)') || (this.t === 0 && (ctx.snapshot?.tick ?? 0) < this.startTick + 2);
-    if (!waiting) this.t += dt;
-    if (!waiting && scene.cutOn && ctx.snapshot?.told) {
+    const tick = ctx.snapshot?.tick;
+    // Rendering can continue during a paused simulation. Interpolate between
+    // snapshots for at most a tenth of a second. End menus own no live clock.
+    this.stalled = tick === this.progressTick ? this.stalled + dt : 0;
+    this.progressTick = tick ?? -1;
+    if (!waiting && (scene.black !== undefined || this.stalled <= 0.1)) this.t += dt;
+    if (!waiting && scene.cutOn && ctx.snapshot) {
       const { signal, at } = scene.cutOn;
       // Hold the last frame of the first shot if the simulation is behind. Never show a frame of the old set from the new camera.
-      const cue = ctx.snapshot.told.find((e) => e.id === signal);
-      if (!cue) this.t = Math.min(this.t, at - 0.001);
+      const cue = ctx.snapshot.told?.find((e) => e.id === signal);
+      if (!cue) {
+        if (this.t >= at - 0.001 && this.stalled <= 0.1) this.cueWait += dt;
+        this.t = Math.min(this.t, at - 0.001);
+        // A missed event must not hold the camera forever or reveal the
+        // replacement set early. Go back to play, never invent the signal.
+        if (this.cueWait >= 6) this.yield();
+      }
       // A moving subject on the stage uses snapshot time, even if the host stalls.
       else this.t = scene.cutOn.follow ? at + Math.max(0, ctx.snapshot.tick - cue.at) / 30 : Math.max(at, this.t);
     }
@@ -209,11 +258,11 @@ export class Film implements FilmControl {
       const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), pressed = SKIP.some((k) => this.keys.has(k)) || !!pad?.buttons[0]?.pressed;
       this.held = pressed ? this.held + dt : 0; if (pressed) this.hint = 1;
       this.hint = Math.max(0, this.hint - dt); d.hold.textContent = ctx.usingPad ? 'Hold A' : 'Hold Space'; d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
-      if (this.held > HOLD || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
-      if (this.skipping) { this.black = 1; this.dark = scene.black !== undefined && !(scene.resumeOnSkip && ctx.snapshot?.objective); this.call(scene); d.dark.style.opacity = '1'; render.cut(); sound(null); this.stop(ctx); return; }
+      if (this.held >= HOLD || danger(ctx, scene) || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
+      if (this.skipping) { this.call(scene); this.cutAway(ctx); return; }
     } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }
-    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(scene.home[1], scene.control);
-    if (scene.black !== undefined && t > scene.black) { this.dark = true; this.black = Math.min(1, (t - scene.black) / 0.7); d.dark.style.opacity = String(this.black); }
+    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(Math.min(scene.home[1], scene.control + 0.5), scene.control);
+    if (scene.black !== undefined && t > scene.black && !ctx.snapshot?.objective) { this.dark = true; this.black = Math.min(1, (t - scene.black) / 0.7); d.dark.style.opacity = String(this.black); }
     if (scene.title) { const { at, until, text } = scene.title; d.title.textContent = text; d.title.style.opacity = String(smooth(at, at + 1.6, t) * smooth(until, until - 0.9, t)); }
     this.speak(scene, t);
     if (t >= last) {
@@ -225,7 +274,7 @@ export class Film implements FilmControl {
 
     // ---- the take
     let n = scene.shots.length - 1; while (n > 0 && t < scene.shots[n].at) n--;
-    if (n !== this.shot) { this.shot = n; render.cut(); this.spot = scene.shots[n].place?.(ctx, [...this.head], this.riding) ?? null; }
+    if (n !== this.shot) { this.cut = true; this.shot = n; render.cut(); this.spot = scene.shots[n].place?.(ctx, [...this.head], this.riding) ?? null; }
     const s = scene.shots[n], { origin, yaw } = this.spot ?? this.place, c = Math.cos(yaw), q = Math.sin(yaw);
     const world = (p: Vec3, out: T.Vector3) => out.set(origin[0] + p[0] * c + p[2] * q, origin[1] + p[1], origin[2] - p[0] * q + p[2] * c);
     const fov = number(s.lens, t), hand = s.hand ?? 1, wide = fov / 30, from = point(s.eye, t), to = point(s.look, t);
@@ -236,7 +285,18 @@ export class Film implements FilmControl {
     homeTurn.setFromEuler(shake.set(drift(t * 1.6, 34) * 0.0042 * hand * wide, drift(t * 1.4, 35) * 0.0048 * hand * wide, drift(t * 0.9, 36) * 0.0045 * hand - (s.roll ? (number(s.roll, t) * Math.PI) / 180 : 0))); turn.multiply(homeTurn);
 
     // ---- and the way back to the player, without a cut
-    const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], scene.home[1], t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
+    const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], last, t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
+    // Never interpolate through a wall between two valid cameras. Cut to
+    // the already solved gameplay view under the same cover as a skip.
+    if (k > 0 && k < 1 && ctx.world && scene.black === undefined && t >= scene.home[0]) {
+      const dx = cam.position.x-eye.x, dy = cam.position.y-eye.y, dz = cam.position.z-eye.z;
+      const far = Math.hypot(dx,dy,dz);
+      if (far > 0.25 && ctx.world.raycast([eye.x,eye.y,eye.z], [dx/far,dy/far,dz/far], far-0.08)) {
+        this.call(scene);
+        this.cutAway(ctx);
+        return;
+      }
+    }
     cam.position.lerp(eye, 1 - k); homeTurn.copy(cam.quaternion); cam.quaternion.copy(turn).slerp(homeTurn, k); cam.fov = fov + (wanted - fov) * k;
     // The gameplay lens may clip almost a metre to see past door frames.
     // That would cut away a close subject such as the cup on the roof.
@@ -300,10 +360,19 @@ export class Film implements FilmControl {
 /** Dead, or on the way out. Somebody who is only knocked down gets up again while the scene still plays. */
 const HARMLESS = new Set([ANIMS.indexOf('idle'), ANIMS.indexOf('death'), ANIMS.indexOf('flee')]);
 /** A scene must never cost anyone their life. */
-function danger(ctx: ClientContext): boolean {
-  const me = ctx.local?.state ?? ctx.snapshot?.players.find((p) => p.id === ctx.transport.playerId), s = ctx.snapshot?.soldiers;
-  if (!me || !s) return false;
-  if (me.stance === 'downed' || me.stance === 'dead') return true;
-  for (let i = 0; i < s.count; i++) if (!s.pose?.[i] && !HARMLESS.has(s.anim[i]) && (s.x[i] - me.position[0]) ** 2 + (s.y[i] - me.position[1]) ** 2 * 4 + (s.z[i] - me.position[2]) ** 2 < 144) return true;
+function danger(ctx: ClientContext, scene: Scene): boolean {
+  const snapshot = ctx.snapshot;
+  // A finished mission has no remaining fight. A live ending can still
+  // endanger someone, just like an opening.
+  if (!snapshot || (scene.black !== undefined && !snapshot.objective)) return false;
+  const s = snapshot.soldiers;
+  for (const p of snapshot.players) {
+    if (p.health <= 0 || p.stance === 'downed' || p.stance === 'dead' || p.draggedBy !== undefined) return true;
+    if (p.vehicle != null && !scene.aboard) return true;
+    for (let i = 0; i < s.count; i++) {
+      if (s.pose?.[i] || HARMLESS.has(s.anim[i])) continue;
+      if ((s.x[i] - p.position[0]) ** 2 + (s.y[i] - p.position[1]) ** 2 * 4 + (s.z[i] - p.position[2]) ** 2 < 144) return true;
+    }
+  }
   return false;
 }

@@ -12,7 +12,8 @@ import { merge, record } from '../../../content/missions/campaign.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { waitingRoom } from '../ui/friends.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
-import { aimPoint, anglesTo, direction, steer } from './aim.ts';
+import { WEAPON_STATS } from '../../shared/weapons.ts';
+import { aimPoint, anglesTo, barrelBlock, blockedSight, direction, steer } from './aim.ts';
 import { moduleReady, retryModule } from './fetch-file.ts';
 import { InstallError, openAssets, TRIED } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
@@ -194,7 +195,9 @@ export async function run(params: URLSearchParams) {
     const mirror = level && (level.ground || level.tiles.length) ? new Mirror(level) : null;
     const predictor = mirror?.predictor ?? new Predictor(flatWorld);
     view.yaw = solo?.resumed?.yaw ?? level?.mission.yaw ?? 0;
-    const guns: string[] = solo?.resumed?.guns ?? [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
+    // An explicit empty campaign loadout starts at slot zero on the host.
+    const loadout = level?.mission.weapons;
+    const guns: string[] = solo?.resumed?.guns ?? [...(loadout && (loadout.length || level?.mission.acts) ? loadout : DEFAULT_GUNS)];
     input.slots = guns.length;
     if (solo?.resumed) input.select(solo.resumed.selected);
 
@@ -295,7 +298,11 @@ export async function run(params: URLSearchParams) {
     net?.onBuilding((mission) => { if (over && !going && mission !== missionId) comes(mission); });
     // A new mission means a different part of town, so the page begins anew. Before and after it stands the same card: the name and the date of the next mission.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else onward(() => { passOn(s.mission); location.reload(); }, s.mission); });
-    const leave = () => onward(() => { net?.close(); location.search = ''; });
+    const leave = () => {
+      if (going) return;
+      const saved = !over && solo?.flush?.();
+      onward(async () => { if (saved) await saved; net?.close(); location.search = ''; });
+    };
     const pause = machine ? null : pauseScreen(ui, {
       // The browser may keep the mouse. The menu closes all the same.
       resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
@@ -348,6 +355,11 @@ export async function run(params: URLSearchParams) {
         const eye: Vec3 = [me.position[0], me.position[1] + eyeHeight(me) - 0.09, me.position[2]];
         const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw + view.glance, view.pitch - view.tip), eye);
         ctx.local.aim = aim;
+        const spec = WEAPON_STATS[me.weapon];
+        const obstruction = me.vehicle === null && !me.unarmed && spec.penetration && spec.reload.length
+          ? barrelBlock(level?.world ?? null, eye, aim, spec.range) : undefined;
+        if (obstruction) blockedSight.set(ctx.camera, obstruction);
+        else blockedSight.delete(ctx.camera);
         if (me.vehicle === null) {
           [yaw, pitch] = anglesTo(eye, aim);
           if (!moveX && !moveY) view.letGo();
@@ -514,7 +526,8 @@ export async function run(params: URLSearchParams) {
       if (playing) {
         // Friends play on behind the pause, but not with the stick that moves through it.
         input.enabled = !pause?.open;
-        input.packing = predictor.current?.pack?.opened !== undefined;
+        input.pack = predictor.current?.pack;
+        input.packing = input.pack?.opened !== undefined;
         ctx.usingPad = input.usingPad;
         const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
         view.taped = !!facing;
@@ -571,7 +584,7 @@ export async function run(params: URLSearchParams) {
         const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle);
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.zoom)) });
-        local.state = me; local.phase = phase; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
+        local.state = me; local.phase = phase; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.visibleShoulder; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
         // A scene that cannot go on would hold him for good.
         try { ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx); } catch (error) { if (held.note('scene', error) > 10) ctx.film?.stop?.(ctx); }
         lab?.camera(ctx.camera, Math.min(real, 0.1));

@@ -142,3 +142,23 @@ test('at the hood of a truck the key means the hood, at its door the seat', () =
   for (const [x, z] of [[1.5, -14.2], [-1.5, -14.2], [1.4, -13.6], [0.5, -15.1]]) assert.deepEqual(stand(x, z, to({ position: [x, 0, z] } as PlayerState, [x * 0.35, 1, -14 + (z + 14) * 0.3])), ['prop', 0], `${x} ${z}`);
   for (const x of [1.6, -1.6]) assert.deepEqual(stand(x, -11.6, x > 0 ? Math.PI / 2 : -Math.PI / 2), ['car', 0], `door ${x}`);
 });
+test('between two cars he walks to the door of the one he looks at, and on the way the screen offers nothing', () => {
+  for (const side of [-1, 1]) {
+    // The other one is nearer.
+    const g = world({ setup: [{ vehicle: 'sedan', at: [side * 2.6, 0, 0] }, { vehicle: 'sedan', at: [side * -2.3, 0, 0] }] }), p = g.s.players[0], yaw = to(p, [side * 2.6, 0, 0]);
+    turn(g, yaw); assert.deepEqual([p.use, p.on], ['drive', ['car', 0]]);
+    turn(g, yaw, B.use); if (p.vehicle === null) assert.equal(p.boards?.car, 0);
+    for (let t = 0; t < 180 && p.vehicle === null; t++) { turn(g, yaw, t < 4 ? B.use : 0); if (p.boards) assert.deepEqual([p.use, p.around, p.no], [null, undefined, undefined]); }
+    assert.equal(p.vehicle, 0);
+  }
+});
+test('the key on his way to a door lets it be, once and for good', () => {
+  const g = world({ setup: [{ vehicle: 'bus', at: [-3, 0, 0] }] }), p = g.s.players[0], yaw = to(p, [-3, 0, 0]);
+  p.position = [-5.4, 0, 0]; const back = to(p, [-3, 0, 0]);
+  turn(g, back); assert.equal(p.use, 'drive', String(yaw));
+  turn(g, back, B.use); assert.ok(p.boards, 'round it to the other side');
+  for (let t = 0; t < 12; t++) turn(g, back);
+  turn(g, back, B.use); assert.equal(p.boards, undefined);
+  for (let t = 0; t < 30; t++) { turn(g, back); assert.equal(p.boards, undefined, `${t}: the same press starts it again`); }
+  assert.equal(p.vehicle, null);
+});

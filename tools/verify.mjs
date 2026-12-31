@@ -13,7 +13,7 @@ const SYSTEMS = {
   driving: ['src/shared/vehicle.ts', 'src/shared/car.ts', 'src/shared/car-specs.ts', 'src/shared/boards.ts', 'src/sim/vehicles.ts', 'src/sim/cars.ts', 'src/physics', 'src/client/vehicles'],
   animation: ['src/client/characters', 'src/client/core/carry.ts'], camera: ['src/client/core/camera.ts', 'src/client/vehicles/view.ts'], aiming: ['src/client/core/aim.ts', 'src/client/core/input.ts', 'src/shared/weapons.ts', 'src/sim/combat.ts'],
   selection: ['src/sim/guns.ts', 'src/shared/pockets.ts', 'src/client/core/input.ts', 'src/client/ui'], interactions: ['src/sim/offers.ts', 'src/sim/players.ts', 'src/sim/runtime.ts', 'src/client/ui'],
-  cutscenes: ['src/client/stage', 'src/sim/plays.ts'], progression: ['src/sim/acts.ts', 'src/sim/start-at.ts', 'src/sim/continuity.ts', 'src/client/core/save.ts'],
+  cutscenes: ['src/client/stage', 'src/sim/plays.ts'], progression: ['src/sim/acts.ts', 'src/sim/start-at.ts', 'src/sim/continuity.ts', 'src/sim/big.ts', 'src/sim/standing-room.ts', 'src/client/core/save.ts', ':(glob)src/client/core/solo*.ts', 'src/client/core/curtain.ts'],
 };
 const MARK = { failed: '**F**', developer: 'd', verified: '**V**', old: 'r', na: '–', none: '·' }, HAND = { developer: 1, verified: 1 };
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();

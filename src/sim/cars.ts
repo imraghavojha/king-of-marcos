@@ -195,6 +195,8 @@ function outOfCars(g: Game, p: PlayerState) {
   if (!far) return;
   // Whoever lies crawls out, as fast as the car comes after him and a little faster.
   const goes = Math.max(...near.map((v) => { const was = g.s.carsWere[v.id]; return was ? Math.min(1.5, Math.hypot(v.position[0] - was[0], v.position[2] - was[1])) : 0; })), k = p.floored ? Math.min(1, (CRAWLS + goes * 1.1) / far) : 1;
+  // Out of one that stands his own step eases him (movement.ts, SQUIRMS). In one go it was a jump of the whole picture by more than a metre.
+  if (goes < 0.004 && !p.floored) return;
   p.position[0] += out[0] * k; p.position[2] += out[2] * k;
   const floor = g.world.groundHeight(p.position[0], p.position[2], y + 0.42);
   if (floor > p.position[1]) p.position[1] = floor;
