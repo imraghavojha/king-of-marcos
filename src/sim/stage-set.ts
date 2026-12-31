@@ -29,6 +29,9 @@ function stateOf(g: Game): SetState {
 }
 /** Is a rectangle on the ground, `high` metres from `y` up, in one of its boxes? */
 const inside = (t: SetThing, x: number, y: number, z: number, wide: number, long: number, turn: number, high: number) => t.boxes.some(([X, Y, Z, u, h, w, yaw, pitch = 0]) => {
+  // Far off costs nothing: whole ranks are asked about here.
+  const reach = u + h + w + wide + long;
+  if (Math.abs(x - X) > reach || Math.abs(z - Z) > reach) return false;
   const v = Math.abs(Math.cos(pitch)) * h + Math.abs(Math.sin(pitch)) * w;
   if (y + high < Y - v || y > Y + v) return false;
   // Apart as soon as they are on one of the four axes.
@@ -38,8 +41,19 @@ const inside = (t: SetThing, x: number, y: number, z: number, wide: number, long
   }
   return true;
 });
-/** Is a player in it, or a car? It stands in the picture already, but it becomes solid only once he is out. */
+const FLEE = 7;
+/** Is this soldier on his way somewhere on foot? Who sits or stands guard is not: his chair is solid under him. */
+function goes({ s: { army: a, time } }: Game, i: number) {
+  if (!(a.hp[i] > 0) || a.aboard[i] || a.climb[i]) return false;
+  return a.view.pose[i] === FLEE || (time - a.goAt[i] <= 2 + a.goFor[i] && a.goX[i] ** 2 + a.goZ[i] ** 2 > 0.25) || (time - a.ledAt[i] <= 2 && a.ledV[i] > 0.5);
+}
+/**
+ * Is a player in it, or a car, or a soldier who walks or runs through? It stands in the picture already, but it becomes solid only once they are out.
+ * The rubble of the tower in mission 9 came down over ranks that were running away, and twelve of them stood in it for the rest of the game.
+ */
 function taken(g: Game, t: SetThing) {
+  const { view: b } = g.s.army;
+  for (let i = 0; i < b.count; i++) if (goes(g, i) && inside(t, b.x[i], b.y[i], b.z[i], 0.3, 0.3, 0, 1.7)) return true;
   return g.s.players.some((p) => p.vehicle === null && p.health > 0 && inside(t, ...p.position, 0.32, 0.32, 0, 1.75)) ||
     g.s.vehicles.some((v) => {
       if (!(v.health > 0)) return false;

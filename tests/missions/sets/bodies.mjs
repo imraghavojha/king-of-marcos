@@ -177,6 +177,25 @@ test('what comes while a player or a car is in it becomes solid only once they a
   assert.equal(appears(), false, 'solid with a car in it');
   at(car, 6);
   assert.equal(appears(), true, 'not solid though the car stands beside it');
+  // A soldier who runs through is let out first. One who only stands there does not hold it up: he may sit on it.
+  const { army: a } = g.s,
+    k = [...Array(a.view.count).keys()].find((n) => a.hp[n] > 0 && !a.aboard[n] && !a.climb[n]);
+  const soldier = (dx, pose) => {
+    a.view.x[k] = x + dx;
+    a.view.y[k] = y;
+    a.view.z[k] = z;
+    a.view.pose[k] = pose;
+    a.goX[k] = a.goZ[k] = a.ledV[k] = 0;
+  };
+  soldier(0, 7);
+  assert.equal(appears(), false, 'solid with a fleeing soldier in it');
+  soldier(5, 7);
+  assert.equal(appears(), true, 'not solid though he runs beside it');
+  soldier(0, 0);
+  assert.equal(appears(), true, 'a soldier who only stands there holds it up');
+  a.goX[k] = 1.4;
+  a.goAt[k] = g.s.time;
+  assert.equal(appears(), false, 'solid with a walking soldier in it');
 });
 
 test('who stands on it in a pose comes down when it is taken away', async () => {
