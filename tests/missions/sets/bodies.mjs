@@ -177,3 +177,35 @@ test('what comes while a player or a car is in it becomes solid only once they a
   at(car, 6);
   assert.equal(appears(), true, 'not solid though the car stands beside it');
 });
+
+test('who stands on it in a pose comes down when it is taken away', async () => {
+  const load = await levelFor(ID),
+    g = new Game({ mission: ID, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, load()),
+    { army: a, players } = g.s,
+    b = a.view;
+  g.tick();
+  // On the slope of the tent, half a metre up: less than the 0.6 m that a pose may hang over its floor.
+  const [x, z] = [2588.46, -444.82],
+    floor = g.world.groundHeight(x, z, -25.3),
+    i = [...Array(b.count).keys()].find((k) => a.hp[k] > 0 && !a.boss[k] && !a.aboard[k] && !a.deck[k] && !a.climb[k]);
+  assert.ok(i !== undefined);
+  // He begins in a car. Falls are worked out near a player only, so he gets out and stands beside the tent.
+  for (const v of g.s.vehicles) v.occupants = v.occupants.filter((o) => o !== players[0].id);
+  players[0].vehicle = null;
+  players[0].position = [x + 6, floor, z];
+  const stand = () => {
+    b.x[i] = x;
+    b.z[i] = z;
+    b.y[i] = floor + 0.52;
+    b.pose[i] = 1;
+    a.vy[i] = 0;
+  };
+  stand();
+  g.tick();
+  stand();
+  g.runtime.act({ signal: 'down/tentA' });
+  for (let k = 0; k < 30; k++) g.tick();
+  assert.ok(Math.hypot(players[0].position[0] - x, players[0].position[2] - z) < 9, 'the player is not beside him');
+  assert.ok(Math.hypot(b.x[i] - x, b.z[i] - z) < 1.5, 'he is somewhere else');
+  assert.ok(b.y[i] - floor < 0.06, `he hangs ${(b.y[i] - floor).toFixed(2)} m over the ground`);
+});

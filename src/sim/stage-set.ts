@@ -27,25 +27,35 @@ function stateOf(g: Game): SetState {
   if (course) for (const i of moving(g)) { const at = course.state.starts[i]; if (at > 0 && s.time >= at) told.set(PIECE + course.def.pieces![i].id, at); }
   return { act: Math.min(s.step, (g.mission.acts?.length ?? 1) - 1), tick: s.time, told, prop: (id) => s.props.find((p) => p.id === id) };
 }
+/** Is a rectangle on the ground, `high` metres from `y` up, in one of its boxes? */
+const inside = (t: SetThing, x: number, y: number, z: number, wide: number, long: number, turn: number, high: number) => t.boxes.some(([X, Y, Z, u, h, w, yaw, pitch = 0]) => {
+  const v = Math.abs(Math.cos(pitch)) * h + Math.abs(Math.sin(pitch)) * w;
+  if (y + high < Y - v || y > Y + v) return false;
+  // Apart as soon as they are on one of the four axes.
+  for (const a of [yaw, yaw + Math.PI / 2, turn, turn + Math.PI / 2]) {
+    const c = Math.cos(a), s = -Math.sin(a), of = (r: number, half: number, deep: number) => Math.abs(Math.cos(a - r)) * half + Math.abs(Math.sin(a - r)) * deep;
+    if (Math.abs((x - X) * c + (z - Z) * s) >= of(yaw, u, w) + of(turn, wide, long)) return false;
+  }
+  return true;
+});
 /** Is a player in it, or a car? It stands in the picture already, but it becomes solid only once he is out. */
 function taken(g: Game, t: SetThing) {
-  /** A rectangle on the ground, from `y` up. */
-  const inside = (x: number, y: number, z: number, wide: number, long: number, turn: number, high: number) => t.boxes.some(([X, Y, Z, u, h, w, yaw, pitch = 0]) => {
-    const v = Math.abs(Math.cos(pitch)) * h + Math.abs(Math.sin(pitch)) * w;
-    if (y + high < Y - v || y > Y + v) return false;
-    // Apart as soon as they are on one of the four axes.
-    for (const a of [yaw, yaw + Math.PI / 2, turn, turn + Math.PI / 2]) {
-      const c = Math.cos(a), s = -Math.sin(a), of = (r: number, half: number, deep: number) => Math.abs(Math.cos(a - r)) * half + Math.abs(Math.sin(a - r)) * deep;
-      if (Math.abs((x - X) * c + (z - Z) * s) >= of(yaw, u, w) + of(turn, wide, long)) return false;
-    }
-    return true;
-  });
-  return g.s.players.some((p) => p.vehicle === null && p.health > 0 && inside(...p.position, 0.32, 0.32, 0, 1.75)) ||
+  return g.s.players.some((p) => p.vehicle === null && p.health > 0 && inside(t, ...p.position, 0.32, 0.32, 0, 1.75)) ||
     g.s.vehicles.some((v) => {
       if (!(v.health > 0)) return false;
       const { wide, front, back } = outline[v.kind], off = (front - back) / 2, [x, y, z] = v.position;
-      return inside(x - Math.sin(v.yaw) * off, y, z - Math.cos(v.yaw) * off, wide, (front + back) / 2, v.yaw, 1.4);
+      return inside(t, x - Math.sin(v.yaw) * off, y, z - Math.cos(v.yaw) * off, wide, (front + back) / 2, v.yaw, 1.4);
     });
+}
+/**
+ * Whoever stood on it comes down, soldier or friend. In a pose he may hang up to 0.6 m over his floor (authority.ts), so on the slope of a tent that was taken away between two acts a man stayed in the air for the rest of
+ * mission 2. The beginning of a fall is all that is given here; the rest is the one rule for falls.
+ */
+function comeDown(g: Game, t: SetThing) {
+  const { army: a, people } = g.s, b = a.view;
+  const hangs = (x: number, y: number, z: number) => inside(t, x, y - 0.3, z, 0.34, 0.34, 0, 0.7) && y - g.world.groundHeight(x, z, y + 0.41) > 0.03;
+  for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 && !a.aboard[i] && !a.climb[i] && !a.deck[i] && !a.cling[i] && !a.thrown[i] && hangs(b.x[i], b.y[i], b.z[i])) a.vy[i] = Math.min(a.vy[i], -0.01);
+  for (const h of people) if ((h.health ?? 1) > 0 && hangs(...h.position)) h.falls ??= 0.01;
 }
 /** What stands when the mission begins: before the map of the soldiers is made, and in the same way on every machine that predicts. */
 export function beginSet(world: World, mission: Mission) {
@@ -69,6 +79,7 @@ export function setTick(g: Game) {
     (want ? back : gone).push(i);
   }
   if (!gone.length && !back.length) return;
+  for (const i of gone) comeDown(g, things[i]);
   g.events.push({ type: 'walls', building: SET_ID, gone, back });
 }
 /** After a checkpoint the map is the one from the beginning again. Whatever has come or gone since is looked at anew. */
