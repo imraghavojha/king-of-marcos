@@ -23,6 +23,11 @@ const deepest = (w: InstanceType<typeof World>) => { const body = pose(post(), s
 for (const deep of [0.02, 0.05, 0.1]) test(`a wall ${deep * 100} cm into a body is ${deep * 100} cm deep`, () => {
   const w = world({ name: 'wall', size: [0.2, 3, 3], at: [0.15 - deep + 0.1, 1.5, 0] }); assert.ok(Math.abs(deepest(w) - deep) < 0.012, `measured ${deepest(w)}`);
 });
+test('a triangle without an area in the same thing is no way out', () => {
+  // It lies as a line from one corner of the wall to the opposite one.
+  const w = world({ name: 'wall', size: [0.2, 3, 3], at: [0.15, 1.5, 0] }), { shape } = [...w.items.values()][0] as { shape: { index: Uint32Array; position: Float32Array } }, p = shape.position, far = [...Array(p.length / 3).keys()].find((v) => [0, 1, 2].every((k) => p[v * 3 + k] === -p[k]))!;
+  shape.index = Uint32Array.of(...shape.index, 0, far, far); const d = deepest(w); assert.ok(Math.abs(d - 0.1) < 0.012, `measured ${d}`);
+});
 test('the shortest way out counts: feet 6 cm in a step whose edge is 12 cm further', () => { const d = deepest(world({ name: 'step', size: [1, 0.3, 2], at: [0.53, -0.09, 0] })); assert.ok(Math.abs(d - 0.06) < 0.015, `measured ${d}`); });
 test('a chest does not get out of a shelf upwards', () => { const d = deepest(world({ name: 'shelf', size: [1, 0.06, 2], at: [0.53, 1.35, 0] })); assert.ok(Math.abs(d - 0.12) < 0.02, `measured ${d}`); });
 test('a floor beside a wall is no way out of the wall', () => { const w = world({ name: 'room', size: [0.2, 3, 3], at: [0.15 - 0.12 + 0.1, 1.5, 0] }); assert.ok(Math.abs(deepest(w) - 0.12) < 0.012, `measured ${deepest(w)}`); });
@@ -41,12 +46,15 @@ test('what gives way is told by whole words of its name', () => {
 });
 
 /** A man of boxes on the bones of a soldier: trunk, right arm hanging beside it with the elbow at 1.15 m, two thighs, a skull with a helmet over it, a coat round both legs, a staff in the hand. */
-function man({ arm = 0.32, skull = 0.2, coat = 0.24, staff = 0.45, bar = false } = {}) {
+function man({ arm = 0.32, skull = 0.2, coat = 0.24, staff = 0.45, bar = false, hem = false } = {}) {
   const at: number[] = [], bone: number[] = [], weight: number[] = [], index: number[] = [], groups: [string, number, number, number, number][] = [], joints = Array.from({ length: 34 }, () => [0, 1, 0]);
   joints[3] = [0, 1.3, 0]; joints[4] = [0, 1.5, 0]; joints[5] = [0, 1.6, 0]; joints[14] = [arm, 1.45, 0]; joints[15] = [arm, 1.15, 0]; joints[16] = [arm, 0.92, 0]; for (const f of [17, 18, 19]) joints[f] = [arm, 0.84, 0]; joints[20] = [0.1, 0.95, 0]; joints[21] = [0.1, 0.5, 0]; joints[22] = [0.1, 0.08, 0]; joints[23] = [0.1, 0.03, 0.1]; joints[24] = [-0.1, 0.95, 0]; joints[25] = [-0.1, 0.5, 0]; joints[26] = [-0.1, 0.08, 0]; joints[27] = [-0.1, 0.03, 0.1]; joints[30] = [staff, 1.2, 0];
+  if (hem) { joints[15][0] = 0.25; joints[16][0] = 0.18; for (const f of [17, 18, 19]) joints[f][0] = 0.18; }
   const add = (name: string, b: number, size: [number, number, number], [x, y, z]: number[]) => { const g = new BoxGeometry(...size, 6, 12, 6).translate(x, y, z), p = g.attributes.position.array, first = at.length / 3, i = index.length; at.push(...p); for (let v = 0; v < p.length / 3; v++) { bone.push(b, 0, 0, 0); weight.push(1, 0, 0, 0); } for (const v of g.index!.array) index.push(v + first); groups.push([name, first, p.length / 3, i, index.length - i]); };
   add('body_tunic', 3, [0.4, 0.55, 0.26], [0, 1.25, 0]); add('arms_cloth', 15, [0.09, 0.23, 0.09], [arm, 1.03, 0]); add('hands_bare', 16, [0.08, 0.1, 0.05], [arm, 0.87, 0]); add('legs_hose', 20, [0.16, 0.45, 0.16], [0.1, 0.72, 0]); add('legs_hose2', 24, [0.16, 0.45, 0.16], [-0.1, 0.72, 0]);
   add('head_01', 5, [skull, 0.26, skull], [0, 1.7, 0]); add('helmet_nasal', 5, [0.24, 0.2, 0.24], [0, 1.76, 0]); add('over_surcoat', 0, [0.42, 0.4, coat], [0, 0.7, 0]); add('held_staff', 30, [0.03, 1.4, 0.03], [staff, 1.2, 0]);
+  // The lower edge of a jacket: one surface that looks down, 2 cm under the wrist, with nothing beside it.
+  if (hem) { const from = at.length / 3, i = index.length; at.push(0.1, 0.9, -0.1, 0.26, 0.9, -0.1, 0.18, 0.9, 0.2); for (let v = 0; v < 3; v++) { bone.push(3, 0, 0, 0); weight.push(1, 0, 0, 0); } index.push(from, from + 1, from + 2); groups.push(['body_hem', from, 3, i, 3]); }
   // A bar beside the staff, from above his head to his knees, with corners at its ends only.
   if (bar) { const [, first, n, i, count] = groups.at(-1)!, g = new BoxGeometry(0.03, 2, 0.03).translate(0, 1.2, 0), p = g.attributes.position.array, from = at.length / 3; at.push(...p); for (let v = 0; v < p.length / 3; v++) { bone.push(30, 0, 0, 0); weight.push(1, 0, 0, 0); } for (const v of g.index!.array) index.push(v + from); groups[groups.length - 1] = ['held_staff', first, n + p.length / 3, i, count + g.index!.count]; }
   const rig = { position: Float32Array.from(at), index: Uint32Array.from(index), bone: Uint8Array.from(bone), weight: Float32Array.from(weight), rest: Float32Array.from(joints.flat()), parents: joints.map((_, i) => (i === 16 ? 15 : i === 15 ? 14 : i ? 0 : -1)), groups }, rows = Float32Array.from(joints.flatMap(() => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]));
@@ -59,3 +67,4 @@ test('the own weapon through the own chest is found', () => assert.ok(self(man({
 test('thighs outside of a coat that is too narrow are found', () => { const d = self(man({ coat: 0.08 }), 'own coat', /thigh/); assert.ok(d > 0.03 && d < 0.06, `measured ${d}`); });
 test('a skull 3 cm outside of its helmet is found', () => { const d = self(man({ skull: 0.3 }), 'own helmet'); assert.ok(d > 0.025 && d < 0.06, `measured ${d}`); });
 test('a bar that has no corner inside of the body is found as well', () => assert.ok(self(man({ bar: true }), 'own body', /held/) > 0.08));
+test('a hand that comes out from under the hem of a jacket is as deep as the wrist, not as long as the hand', () => { const all = man({ arm: 0.215, hem: true }), d = self(all, 'own body', /hand/); assert.ok(self(all, 'own body', /forearm/) > 0.02 && d > 0.01 && d < 0.04, `measured ${d}`); });

@@ -65,16 +65,17 @@ last line of each table and under `meant` in result.json: sitting (up to 9 cm), 
 stops the mission, looks at two people of the stage and does known things to them, one after the other: a wall 10, 5 and 2 cm into the back, a table through the hand, a floor 6 cm over the soles, one in the other, a jump, a slide,
 floating, a box over the lens, a cart into a wall, vanishing. They are really drawn. Take a recording that begins before its scene: once a scene holds the lens it looks where it likes, and what is out of the picture is not measured. The last command says what was found and how deep.
 
-    tools/clip/faults.sh 15-stampede 16-siege
+    tools/clip/faults.sh                 or with other recordings: faults.sh 08-play-call:21 10-play-list:23 12-play-fire:6 08-play-call:17 (people of the stage, soldiers, player with a long gun, shapes; a planned job and the second in it)
 
 is the harder proof, asked for by the owner's rules (docs/audit/drawn-clips.md has the table): in a throwaway copy of the source it builds in a hand in the own hip, the rifle through the chest, men half in a wall, feet 10 cm in the floor, two in one place, a horse in a horse, a head through its helmet, a coat through the legs, and
-between them the same figures left alone, touching or side by side, which nothing may be said about.
+between them the same figures left alone, touching or side by side, which nothing may be said about. The table goes to reports/clip/FAULTS.md. Look at the pictures of the recordings before believing it: a fault that is not in the picture proves nothing.
 
 ## What it cannot see
 
 - Of a body in itself: arm in arm, leg in leg, the pack, and the clothes of the stage's people, which are one skin with them. Whoever wears a shawl or has his hands in his sleeves is reported although it is meant. Hair, beards, crests.
 - Leaves, boughs, grass, crape myrtles and junipers, wires, banners and curtains that the shader moves. Trunks are round pillars up to 3 m. Bullet holes, rubble thrown by the shader and the soldiers beyond the army's own (`Distant ranks`) are not there.
 - Cloth that the shader bends is measured where it hangs at rest.
+- Bushes and small plants somebody walks through, and a walking pose in the air while he falls: nobody is told.
 - What stands behind leaves: they are not recorded, so `seen` is too high there.
 - Glass that is only a pane of light: the second mode calls such windows solid but not drawn.
 - Rooms of Mission 1 are drawn in one piece each: the table says `arba/home bed 1`, not whether it is the chair or the desk.
