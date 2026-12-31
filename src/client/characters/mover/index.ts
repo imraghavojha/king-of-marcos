@@ -247,9 +247,11 @@ export class Mover {
       this.wasReeling = false;
       if (kneeling) {
         const quick = this.kneel < .26 || this.kneel > .43 && this.kneel < .65;
-        const goes = this.kneel + h*(down && !tries ? 1 : -.9)*(quick ? 1.1 : .55);
+        // With the key held from the first moment he still goes down, as far as the knee.
+        const sinks = down && (!tries || this.kneel < KNEELS);
+        const goes = this.kneel + h*(sinks ? 1 : -.9)*(quick ? 1.1 : .55);
         // Not at once and then still: he gets there shortly before the key has done its work.
-        this.kneel = tries ? Math.max(goes,Math.min(this.kneel,.84-(.84-KNEELS)*Math.min(1,tries*1.2))) : clamp(goes,0,.84);
+        this.kneel = tries && sinks ? Math.min(goes,KNEELS) : tries ? Math.max(goes,Math.min(this.kneel,.84-(.84-KNEELS)*Math.min(1,tries*1.2))) : clamp(goes,0,.84);
         this.rig.sample(a.pose,this.rig.motion.clips.deathKnees,this.kneel,1,0);
         a.pose.root[2] *= 1-smooth(.6,.84,this.kneel);
       } else {

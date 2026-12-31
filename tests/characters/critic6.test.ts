@@ -25,6 +25,8 @@ test('and at every rhythm', { skip }, async () => { const { must, end } = list()
   end();
 });
 test('he helps himself up slowly, on one knee, a hand at his side', { skip }, async () => { const { must, end } = list();
+  // Seen in the game on 31 December: with the key pressed in the moment he was hit he stood there frozen, without health, until it had done its work.
+  { let last = 9; await helps('shot', { after: 0, each: (_since, an, _at, p) => { if (p.stance === 'downed' && p.use === 'help') last = an.pose.p[1]; } }); must(last > 0.4 && last < 0.7, `the key at once: his hips are ${last.toFixed(2)} m up when he has helped himself, and he was never on a knee`); }
   for (const [name, rhythm] of each) for (const how of ['shot', 'car'] as const) for (const crawls of [0, 1.5]) { const r = await helps(how, { rhythm, crawls }), what = `${how}, crawls ${crawls} s, ${name}: up in ${r.takes} s, on a knee ${r.kneels} s, hand at his side ${r.side} s, hips leap ${r.hips}`; if (process.env.SAY) console.log(what); must(r.takes >= 2 && r.takes <= 4.2, what); must(r.kneels >= 0.5, what); must(r.side >= 0.7, what); must(r.hips <= 0.04 * Math.max(...rhythm) * 60 / 1000 + 0.01, what); }
   end();
 });
