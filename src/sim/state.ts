@@ -198,6 +198,10 @@ export interface Inventory {
   since: number;
   bleed: number;
   rescue: number;
+  /** What the prompt shows, and what he has had hold of since he pressed the use key. See offers.ts. */
+  on?: import('../shared/types.ts').Thing;
+  grip?: import('../shared/types.ts').Thing | 'spent';
+  no?: { why: NonNullable<import('../shared/types.ts').PlayerState['no']>; until: number };
   /** Ticks he has stood still with a friend by the collar, and the tick he lifted somebody. */
   still: number;
   lifted: number;

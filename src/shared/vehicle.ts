@@ -63,6 +63,13 @@ export function heading(v: Pick<VehicleState, 'kind' | 'chassis' | 'rotation'>):
   return [0, Math.sin(half), 0, Math.cos(half)];
 }
 
+/** The place on its hull that is nearest to somebody, at the height of a handle. Its middle is three metres away from whoever stands at the rear light. */
+export function hull(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, [x, , z]: readonly [number, number, number]): [number, number, number] {
+  const o = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2],
+    side = Math.max(-o.wide, Math.min(o.wide, dx * c - dz * s)), end = Math.max(-o.front, Math.min(o.back, dx * s + dz * c));
+  return [v.position[0] + side * c + end * s, v.position[1] + Math.min(1.1, vehicleHeight[v.kind] * 0.6), v.position[2] - side * s + end * c];
+}
+
 export function withinVehicle(
   v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>,
   x: number,

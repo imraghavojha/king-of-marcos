@@ -66,7 +66,8 @@ import { foresee } from '../shared/blow.ts';
 import { hazards, hurt, wound } from './combat.ts';
 import type { Mission } from './mission.ts';
 import { Crowd } from './navigation.ts';
-import { interact, inventory, playerTick } from './players.ts';
+import { inventory, playerTick } from './players.ts';
+import { tellOffer } from './offers.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { letGo } from './drag.ts';
@@ -665,7 +666,7 @@ export class Game implements Sim {
     // Others have moved them since their step.
     for (const p of s.players) onGrid(p);
     this.safe('walls', () => this.walls.check(this.events, s.heroSets));
-    for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => { s.players[i].use = interact(g, s.players[i], s.kit[i]); });
+    for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => tellOffer(g, i));
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;

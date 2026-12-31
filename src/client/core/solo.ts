@@ -8,7 +8,7 @@ import type { ToSolo } from './solo-worker.ts';
 type Resumed = { choices: SoloChoice[]; guns: string[]; selected: number; yaw: number };
 type FromSolo = { type: 'listening' } | { type: 'ready'; resumed?: Resumed } | { type: 'save-error' } | { type: 'saved' } | { type: 'failed'; message: string } | /** A step without an answer. */ { type: 'skipped' } | { type: 'tick'; snapshot: Snapshot; events: SimEvent[]; broken?: Broken };
 export type Broken = Record<number, number[]>;
-export interface SoloTransport extends Transport { resumed?: Resumed; onReset(listener: (broken: Broken) => void): void; onSkipped?(listener: () => void): void; /** The simulation itself is gone. */ onLost?(listener: () => void): void }
+export interface SoloTransport extends Transport { resumed?: Resumed; /** Back to the last checkpoint with the next step. */ again(): void; onReset(listener: (broken: Broken) => void): void; onSkipped?(listener: () => void): void; /** The simulation itself is gone. */ onLost?(listener: () => void): void }
 
 export function warnUnsaved() {
   const warning = document.createElement('p');
@@ -58,6 +58,7 @@ export async function soloTransport(config: SessionConfig, level: { ground: Arra
   return {
     playerId, resumed, latencyMs: 0,
     send(frame) { worker.postMessage({ type: 'input', player: playerId, frame } satisfies ToSolo); },
+    again() { worker.postMessage({ type: 'again' } satisfies ToSolo); },
     onSnapshot(listener) { snapshotListener = listener; },
     onEvents(listener) { eventListener = listener; },
     onReset(listener) { resetListener = listener; },

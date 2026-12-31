@@ -1,6 +1,6 @@
-import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
+import { Button as B, type PlayerState, type UseAction, type Vec3, type WeaponId } from '../shared/types.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
-import { hanging, stuntChanged } from './heave.ts';
+import { stuntChanged } from './heave.ts';
 import { climbOut } from './wedged.ts';
 import { stepWithReaction } from '../shared/backstep.ts';
 import { inOtherHands, eyeHeight, newMotion } from '../shared/movement.ts';
@@ -11,16 +11,15 @@ import { receive } from './pack.ts';
 import { packed } from '../shared/pockets.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
-import { canReach, haul } from './drag.ts';
-import { heavyNear } from './blocks.ts';
+import { haul } from './drag.ts';
+import { canRevive, grasp, grips, offer, reachable, type Offer } from './offers.ts';
 import { guardOf } from './pressure.ts';
-import { fainted, tend } from './burden.ts';
+import { tend } from './burden.ts';
 import { pocket, tossing } from './toss.ts';
-import { alone, canFree } from './hook.ts';
-import { jamming, pedal } from './truck.ts';
+import { jamming } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
 import { enter, exit, handling } from './vehicles.ts';
-import { ownGun, takeGun, usefulGun, backToGun, nextGun, slotOf, swapGun } from './guns.ts';
+import { takeGun, backToGun, nextGun, slotOf, swapGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
 import { ownTick } from './own-tick.ts';
@@ -79,10 +78,6 @@ function ammoSlot(p: PlayerState, k: Inventory, plan?: Supplies) {
     }
   }
   return slot;
-}
-export function reachable(g: Game, p: PlayerState, pos: Vec3) {
-  const [x, y, z] = p.position;
-  return dist(p.position, pos) <= 4 && !g.world.covered(x, y + 1, z, pos[0], pos[1] + 0.16, pos[2]);
 }
 function collect(g: Game, p: PlayerState, k: Inventory) {
   const items = g.s.pickups;
@@ -159,147 +154,57 @@ export function equip(p: PlayerState, k: Inventory, slot: number) {
   k.streak = 0;
   p.reloading = false;
 }
-function canRevive(g: Game, p: PlayerState, other: PlayerState) {
-  return (
-    p.health > 0 &&
-    other.stance === 'downed' &&
-    dist(p.position, other.position) < 5 &&
-    !g.world.covered(
-      other.position[0],
-      other.position[1] + 0.6,
-      other.position[2],
-      p.position[0],
-      p.position[1] + 1,
-      p.position[2],
-    )
-  );
-}
-// One ordered query for both the post-tick prompt and the rising edge of use.
-// A hold-to-revive is advanced by the downed player, never by a preview.
+/** What the key does now, and with `apply` it does it. */
 export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): UseAction | null {
-  if (!p.health) return p.stance === 'downed' && g.s.players.length === 1 && k.self ? 'help' : null;
-  if (p.dragging !== undefined) return 'drag';
-  // With both hands on something that he is raising, the key is still what raises it.
-  if (p.stunt?.kind === 'climb' && g.world.course?.def.lines?.[p.stunt.on]?.raise) return g.runtime.interact(p.position, 'use', false) ? 'work' : null;
-  if (p.stunt && p.stunt.kind !== 'skid') return p.stunt.kind === 'grip' ? 'help' : null;
-  if (hanging(g, p)) return 'help';
-  // Use and melee both tear at the hook. With a friend about, only he can help.
-  if (p.hooked !== undefined) return alone(g, p) ? 'pull' : null;
-  if (canFree(g, p)) return 'free';
-  // The word says what the key does for somebody moving the way he moves now.
-  const back = k.frame.moveY < -0.3;
-  for (const other of g.s.players) if (canRevive(g, p, other)) return back && canReach(g, p, other.position) ? 'drag' : 'help';
-  if (p.vehicle !== null) {
-    if (apply) exit(g, p, true);
-    return 'drive';
-  }
-  for (const other of g.s.players)
-    if (
-      other !== p &&
-      other.netTicks &&
-      dist(other.position, p.position) < 5 &&
-      !g.world.covered(
-        p.position[0],
-        p.position[1] + 1,
-        p.position[2],
-        other.position[0],
-        other.position[1] + 1,
-        other.position[2],
-      )
-    ) {
-      if (!apply) return 'help';
-      other.netTicks = 0;
+  const o = offer(g, p, k);
+  if (o && apply) act(g, p, k, o);
+  return o?.use ?? null;
+}
+/** Does what offer() has said, and nothing else. What wants to be held goes on by itself as long as he has hold of it: work, heavy things, a friend on the ground. */
+function act(g: Game, p: PlayerState, k: Inventory, { use, on, held }: Offer) {
+  if (use === 'drive') return void (on ? enter(g, p, true, g.s.vehicles.find((v) => v.id === on[1])) : exit(g, p, true));
+  if (use === 'drop') return void (p.carrying && g.runtime.act({ person: p.carrying, mode: 'drop' }));
+  if (held || !on) return;
+  const [kind, id] = on;
+  if (kind === 'prop') g.runtime.activate(id);
+  else if (kind === 'person') {
+    g.runtime.act({ person: g.s.people[id].id, mode: 'carry', player: p.id });
+    k.lifted = g.s.time;
+  } else if (kind === 'player') {
+    const q = g.s.players[g.playerIndex(id)];
+    if (use === 'take') receive(g, p, true);
+    else if (q?.netTicks) {
+      q.netTicks = 0;
       counter(g.s, 'cutNet');
-      return 'help';
     }
-  if (p.carrying) {
-    if (apply) g.runtime.act({ person: p.carrying, mode: 'drop' });
-    return 'drop';
-  }
-  if (fainted(g, p)) return 'help';
-  for (const h of g.s.people)
-    if (
-      h.kind === 'wounded' &&
-      h.health !== 0 &&
-      h.mode !== 'carry' &&
-      h.mode !== 'drag' &&
-      dist(h.position, p.position) < 5 &&
-      g.runtime.canCarry(p, h.position)
-    ) {
-      if (apply) {
-        g.runtime.act({ person: h.id, mode: 'carry', player: p.id });
-        k.lifted = g.s.time;
-      }
-      return back ? 'drag' : 'carry';
-    }
-  if (receive(g, p, apply)) return 'take';
-  if (heavyNear(g, p) >= 0) return 'drag';
-  if (g.runtime.interact(p.position, 'use', apply)) return 'work';
-  // Of two rifles side by side he takes his own.
-  for (let n = -1, own = ownGun(g, p, k); n < g.s.pickups.length; n++) {
-    const i = n < 0 ? own : n;
-    if (i < 0) continue;
-    const pick = g.s.pickups[i],
-      r = pick.reward;
-    if (r === 'heal' || r === 'repair' || r === 'ammo' || r === p.holding || !reachable(g, p, pick.position)) continue;
-    if (!isJunk(r) && !usefulGun(g, p, k, r)) continue;
-    if (!apply) return 'take';
-    if (isJunk(r)) {
-      pocket(g, p, i);
-      return 'take';
-    }
+  } else if (kind === 'pickup') {
+    const r = g.s.pickups[id].reward;
+    if (isJunk(r)) return pocket(g, p, id);
     // Whoever has an empty gun in his hands takes the new one into them, not on his back.
     const empty = firearm(p.weapon) && !p.ammo && !p.reserve;
-    takeGun(g, p, k, i);
-    if (empty) swapGun(g, p, k, k.guns.indexOf(r));
-    return 'take';
-  }
-  // A captured trebuchet fires along the operator's current bearing.
+    takeGun(g, p, k, id);
+    if (empty) swapGun(g, p, k, k.guns.indexOf(r as WeaponId));
+  } else if (kind === 'engine') shootEngine(g, p, g.s.army.view.id.indexOf(id));
+}
+/** A captured trebuchet fires along the operator's current bearing. */
+function shootEngine(g: Game, p: PlayerState, i: number) {
   const a = g.s.army,
     b = a.view;
-  for (let i = 0; i < b.count; i++) {
-    if (
-      !a.hp[i] ||
-      b.engine[i] !== 1 ||
-      (b.x[i] - p.position[0]) ** 2 + (b.z[i] - p.position[2]) ** 2 > 9 ||
-      Math.abs(b.y[i] - p.position[1]) > 2
-    )
-      continue;
-    if (b.flags[i] & 16 && a.delay[i]) continue;
-    if (!apply) return 'work';
-    if (!(b.flags[i] & 16)) {
-      b.flags[i] |= 16;
-      a.wind[i] = 0;
-      a.delay[i] = 0;
-      g.events.push({ type: 'mission', id: g.mission.id, phase: 'captured' });
-    }
-    if (!a.delay[i]) {
-      const speed = 25,
-        angle = Math.max(0.2, Math.min(1.28, p.pitch + 0.59)),
-        v = speed * Math.cos(angle);
-      b.yaw[i] = p.yaw;
-      a.delay[i] = 110;
-      g.s.noise = 100;
-      launch(
-        g,
-        'boulder',
-        [b.x[i], b.y[i] + 2.9, b.z[i]],
-        [-Math.sin(p.yaw) * v, speed * Math.sin(angle), -Math.cos(p.yaw) * v],
-        false,
-        325,
-        9.81,
-        'boulder',
-        7.5,
-        210,
-        p.id,
-      );
-    }
-    return 'work';
+  if (i < 0) return;
+  if (!(b.flags[i] & 16)) {
+    b.flags[i] |= 16;
+    a.wind[i] = 0;
+    a.delay[i] = 0;
+    g.events.push({ type: 'mission', id: g.mission.id, phase: 'captured' });
   }
-  // Held, not pressed. See jamming().
-  if (pedal(g, p)) return 'jam';
-  if (enter(g, p, apply)) return 'drive';
-  return g.runtime.canWork(p) ? 'work' : null;
+  if (a.delay[i]) return;
+  const speed = 25,
+    angle = Math.max(0.2, Math.min(1.28, p.pitch + 0.59)),
+    v = speed * Math.cos(angle);
+  b.yaw[i] = p.yaw;
+  a.delay[i] = 110;
+  g.s.noise = 100;
+  launch(g, 'boulder', [b.x[i], b.y[i] + 2.9, b.z[i]], [-Math.sin(p.yaw) * v, speed * Math.sin(angle), -Math.cos(p.yaw) * v], false, 325, 9.81, 'boulder', 7.5, 210, p.id);
 }
 function revive(g: Game, i: number) {
   const { players, kit } = g.s,
@@ -308,7 +213,7 @@ function revive(g: Game, i: number) {
   let by: number | null = null;
   for (let j = 0; j < players.length; j++) {
     const q = players[j];
-    if (p.draggedBy === undefined && kit[j].frame.buttons & B.use && canRevive(g, q, p)) {
+    if (p.draggedBy === undefined && grips(g, q, 'player', p.id) && canRevive(g, q, p)) {
       by = q.id;
       break;
     }
@@ -465,6 +370,7 @@ export function playerTick(g: Game, i: number) {
   // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
   if (p.floored && !lay && p.vehicle === null) thrown(g, p);
   if (world.course) stuntChanged(g, p, before);
+  const pressing = !!(pressed & B.use), hand = grasp(g, p, k, pressing);
   haul(g, p, k);
   if (g.s.people.length) tend(g, p, k);
   if (g.s.vehicles.length) jamming(g, p, k);
@@ -476,7 +382,8 @@ export function playerTick(g: Game, i: number) {
     return;
   }
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
-  if (!down && pressed & B.use) interact(g, p, k, true);
+  // Not if the tick itself has just knocked him over or given him something else to hold.
+  if (!down && hand && p.dragging === undefined) act(g, p, k, hand);
   // On his back, or with somebody across his shoulders, he has no hand free.
   if (p.floored || p.carrying || p.under || noHand(p)) {
     p.aiming = p.reloading = false;

@@ -298,6 +298,7 @@ export async function run(params: URLSearchParams) {
       // The browser may keep the mouse. The menu closes all the same.
       resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
       code: () => net?.code ?? null, leave,
+      ...(solo && { again: () => { solo.again(); pause!.show(false); void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) paused = false; }); } }),
     });
     if (pause) document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === canvas;

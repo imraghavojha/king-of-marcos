@@ -4,7 +4,8 @@ import type { PlayerState, WeaponId } from '../shared/types.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
 import { carries, comesWith, type Supplies } from '../shared/supplies.ts';
 import type { Game } from './index.ts';
-import { equip, firearm, reachable } from './players.ts';
+import { equip, firearm } from './players.ts';
+import { reachable } from './offers.ts';
 import type { Inventory, State } from './state.ts';
 
 // Whose gun is whose. Who goes down drops the one in his hand (hurt() in combat.ts), and the pickup remembers him.
