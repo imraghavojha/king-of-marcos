@@ -42,13 +42,13 @@ Done and merged: [cutscenes and progression](audit/cutscenes-progression.md), [d
 7. The wreck of a dirt bike stands upright.
 
 ## Never tested
-Whole games by anybody who does not know the way. Real-time feel. Two or more real clients. Everything marked `·` in the matrix.
+Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers since 07:56, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. The processor is the limit. Only the lead changes the numbers. 32 GB of disk are free, 30 must stay.
+Tests: `tools/heavy.sh`, three jobs of two workers since 07:56, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. The processor is the limit. Only the lead changes the numbers. 30 GB of disk are free, and must stay.
 
 ## Next
-1. The merged build's tests green, each red one with its owner.
+1. The merged build's tests green.
 2. Second blind round: judge it, then players for the missions nobody has played.
 3. Count all 16 missions again, seed 2 and four players, bodies and picture.
 4. Independent reviews of movement and camera on the merged build.
