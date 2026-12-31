@@ -847,6 +847,8 @@ export class World implements MovementWorld {
     }
     const j = this.ray(x, y, z, dx / d, dy / d, dz / d, d, ignore);
     if (j < 0) return false;
+    // The same for a thing of the stage: the switch in its box, the basket one lights. See the course above.
+    if (this.boxes[j].b === SET_ID && d - this.distance <= 1 && this.within(this.boxes[j].owner, X, Y, Z)) return false;
     // An interaction mark can sit in the near skin of the very wall it
     // operates. A hand can reach that face, never the far face or beyond.
     if (d <= 3.5 && this.distance > 0.01) {
@@ -861,6 +863,23 @@ export class World implements MovementWorld {
     }
     return true;
   }
+  /** Does this place lie in one of the boxes of a panel and its furniture? */
+  private within(owner: number, x: number, y: number, z: number) {
+    // Not `around`: whoever asks for a line of sight may be going through its list just now.
+    if (!this.parts) {
+      this.parts = new Map();
+      this.boxes.forEach((o, i) => { if (o.b === SET_ID) this.parts!.get(o.owner)?.push(i) ?? this.parts!.set(o.owner, [i]); });
+    }
+    return !!this.parts.get(owner)?.some((i) => {
+      const { panel: p, c, s, cp, sp } = this.boxes[i],
+        dx = x - p.center[0],
+        dy = y - p.center[1],
+        dz = z - p.center[2],
+        v = dx * s + dz * c;
+      return Math.abs(dx * c - dz * s) <= p.half[0] && Math.abs(dy * cp + v * sp) <= p.half[1] && Math.abs(v * cp - dy * sp) <= p.half[2];
+    });
+  }
+  private parts?: Map<number, number[]>;
   /** First panel in this building, or undefined for absent or empty footprints. */
   panelBase(building: number) {
     const base = this.offsets.get(building);
