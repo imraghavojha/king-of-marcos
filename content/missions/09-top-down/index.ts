@@ -130,6 +130,9 @@ const tower: Beat[] = [
   alive('curious', curious),
   alive('climbers', climbers),
   alive('banner', banner),
+  // Open the physical door before the guard can acknowledge a rescue.
+  // On the frame the bar frees it, both conditions can become true.
+  alive('door', door),
   alive('guard', guard),
   alive('helper', helper),
   alive('hospital', hospital),
@@ -138,7 +141,7 @@ const tower: Beat[] = [
   alive('stitchers', sewers),
   alive('life', life),
   // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
-  alive('mast', mast), alive('siege', siege), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
+  alive('mast', mast), alive('siege', siege), alive('hush', hush), alive('sleepers', sleepers), alive('crate', crate), alive('above', aboveTalk),
   alive('lift', lift), alive('liftTalk', liftTalk),
   alive('light', light), alive('fetch', fetch), alive('archive', archive), alive('beam', beam), alive('bearers', bearers), alive('belowTalk', belowTalk),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
