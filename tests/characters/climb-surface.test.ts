@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { course as bridge, TIPS } from '../../content/missions/02-toll-road/flyover.ts';
-import { course as court, T } from '../../content/missions/06-home-court/board.ts';
+import { course as court, T } from '../fixtures/tipping-lid.ts';
 import { animator, clipsHere } from '../../src/client/characters/motion/bench/today.ts';
 import type { Shown } from '../../src/client/characters/players/animator.ts';
 import { B } from '../../src/client/characters/players/data.ts';
@@ -17,7 +17,7 @@ for (const [id, time, name] of [
   ['slab', TIPS + 5, 'M2 slab 49 degrees'],
   ['slab', TIPS + 12.2, 'M2 slab 57 degrees'],
   ['slab', TIPS + 11, 'M2 while the deck tips between ticks'],
-  ['rungs1', T.lies, 'M6 tilted scoreboard'],
+  ['rungs1', T.lies, 'a tilted scoreboard'],
   ['rungs1', 0, 'M6 vertical ladder'],
 ] as const) test(name, built, async t => {
   // The breathing clock starts at a random phase. Compare identical actors at identical times.

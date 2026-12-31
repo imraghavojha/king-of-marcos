@@ -53,11 +53,6 @@ export const areas = {
   scorer: at([605.9, -36.05, 83.2], 2),
   /** On the bridge, near enough to the board to read it. */
   bridge: box(-12, 12, LINE - 1.1, LINE + 1.1, -36.05 + WALK, 1.6),
-  /** What is left of the bridge on both sides, once its middle hangs alone. */
-  cutWest: box(-27, -8.4, 2.6, 5.2, -36.05 + 11.6, 2.6),
-  cutEast: box(8.4, 27, 2.6, 5.2, -36.05 + 11.6, 2.6),
-  /** The court itself, up to the first row. Once the board leaves it nobody has any business there until it is over. */
-  under: box(-22, 28, -34, 34, -36, 1.9),
   /** The upper rows of the west stand. */
   seats: at(court(-22.5, 5.9, 6), 8, 4),
   /** The two ends of the west stand, where they come up in the dark. */

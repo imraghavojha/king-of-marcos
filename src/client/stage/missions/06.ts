@@ -1,7 +1,7 @@
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toLocal, toWorld, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { SPAN, CLOCK, course, F, T } from '../../../../content/missions/06-home-court/board.ts';
+import { CABLES, CLOCK, course, F, T } from '../../../../content/missions/06-home-court/board.ts';
 import { areas, court, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/lead.ts';
@@ -12,12 +12,12 @@ import { BALLS, things } from '../../../../content/missions/06-home-court/ready.
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, approach, embrace, since } from '../meet.ts';
 import { AISLE, FLOOR, FRONT } from './06-camp.ts';
-import { bridge, dropped, roofLights, strikes, torches, turned, whip } from './06-fall.ts';
+import { dropped, roofLights, strikes, taut, torches, turned, whip } from './06-fall.ts';
 
 // Grey daylight in shafts, dust, straw on maple, and maroon seats. Then no light at all but a clock and what they carry.
 const DAY = 0xcfdcec, FLAME = 0xffa24e, CLOCKED = 0xff6a3c;
 const LEVY = UNITS.indexOf('levy'), SERGEANT = UNITS.indexOf('sergeant'), DEAD = ANIMS.indexOf('death');
-const steel = new Course(course), BOARD = steel.piece('board'), BRIDGE = steel.piece('span');
+const steel = new Course(course), BOARD = steel.piece('board');
 /** Where the daylight falls in, in hall metres on the floor. */
 const SHAFTS = [[-7, -6], [3, 5], [9, -9], [-3, 12]];
 /** Seven bars to a figure, in the usual order: top, two right, bottom, two left, middle. */
@@ -123,16 +123,26 @@ function scoreboard(f: Frame) {
   roofLights(f, age, dark(f));
   if (!start) { if (!dark(f)) f.light('boardGlow', court(0, 7.6, 0), 520, 9, CLOCKED, 90); return; }
   if (f.is('board', 'dark')) { dropped(f, age); strikes(f, age - T.hits, pose, at); }
-  // The bridge has come down in front of it.
-  if (f.is('board', 'dark')) { const began = steel.state.starts[BRIDGE], lands = began + Math.round(SPAN.lands * 30), poseOf = steel.poseAt(BRIDGE, lands); if (began) bridge(f, (f.s.tick - lands) / 30, poseOf, (p) => toWorld(poseOf, p)); }
   if (f.is('board')) torches(f, age);
   // One after another they come loose and hang from the roof.
   ([[-2.3, 2.3, T.snaps], [-2.3, -2.3, T.tears], [2.3, 2.3, T.drops], [2.3, -2.3, T.hits]] as const).forEach(([x, z, t], i) => {
-    if (age < t) { f.put('hoist' + i, 'chain', at([x, 3.9, z]), { size: 0.95, yaw: i }); return; }
+    if (age < t) {
+      // On the truss it slides along with the board once that runs.
+      const low = at([x, 1.95, z]), h = inHall(low), along = clamp((age - T.swings) / 0.4);
+      taut(f, i, court(x + (h[0] - x) * along, 13.4, z + (h[2] - z) * along), low);
+      return;
+    }
     const u = age - t;
     whip(f, i, x, z, u);
     if (u < 0.5) f.light('snap' + i, court(x, 12.6, z), 1600 * (1 - u * 2), 9, 0xffe2b0);
   });
+  // The one they can shoot now is worn through half way: it glows, and it spits.
+  for (const cable of CABLES) if (f.active(cable.id)) {
+    const p = court(...cable.at), beat = f.t % 0.9;
+    f.light('worn', p, 2200 + 1200 * Math.abs(Math.sin(f.t * 9)), 8, 0xffb457, 90);
+    if (beat < 0.45) f.put('wornSparks' + (Math.floor(f.t / 0.9) % 2), 'sparks', p, { size: 2.6, far: 90 });
+    f.put('wornGlow', 'flame', f.at(p, 0, -0.2), { size: 1.3 + 0.1 * Math.sin(f.t * 17), far: 90 });
+  }
   if (age < T.lies && !dark(f)) for (const i of [-1, 1]) f.light('faces' + i, at([i * 3.2, 0, 0]), 520 * (0.75 + 0.25 * Math.sin(f.t * 21) * clamp(age - T.snaps)), 7, CLOCKED, 90);
   if (age > T.snaps && age < T.snaps + 4) for (let i = 0; i < 4; i++) f.put('roofDust' + i, 'dust', court(-3 + i * 2, 12.6 - (age - T.snaps) * 1.6, 1 + Math.sin(i * 3)), { size: 1.2 });
   const hit = age - T.hits;
