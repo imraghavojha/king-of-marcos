@@ -9,6 +9,7 @@ import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { solid, standing } from './herd.ts';
 import { hall } from './places.ts';
+import { TIES } from './life.ts';
 import { out } from './works.ts';
 
 // Out of the king's stable on four of his own horses: through the lobby and the corridor, down the ramp into the pool, through the
@@ -161,6 +162,8 @@ export function ride(c: C) {
       else delete c.counters['shut/' + v.id];
       if (c.big !== 'over') v.health = 150;
     }
+    // The two that the grooms have tied up do not run with the herd: whoever got on one stood between the door and the cabinets.
+    for (const { tag } of TIES) { const v = c.vehicle(tag); if (v) c.counters['shut/' + v.id] = c.tick + 2; }
   }
   if (c.big === 'go' || riding(c)) c.players.forEach((_, i) => mount(c, i));
   if (!riding(c)) return;
