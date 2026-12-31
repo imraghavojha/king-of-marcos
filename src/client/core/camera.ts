@@ -151,8 +151,9 @@ export function shoulderField(eye: Vec3, feet: Vec3, head: Vec3, yaw: number, pi
   const y = feet[1] + head[1] - eye[1], c = Math.cos(yaw), s = Math.sin(yaw);
   const depth = y * Math.sin(pitch) - (x*s + z*c) * Math.cos(pitch);
   if (depth <= 0.2) return 0;
-  const side = Math.abs(x*c - z*s);
-  return Math.min(WIDEST, 360 / Math.PI * Math.atan(side / (depth * EDGE * aspect)));
+  const side = Math.abs(x*c - z*s) / aspect;
+  const up = Math.abs(y * Math.cos(pitch) + (x*s + z*c) * Math.sin(pitch));
+  return Math.min(WIDEST, 360 / Math.PI * Math.atan(Math.max(side, up) / (depth * EDGE)));
 }
 /** Seconds the lens looks ahead along his way. */
 export const AHEAD = [0, 0.2, 0.4] as const;
@@ -164,7 +165,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const HANGS = 0.85;
 /** Seconds that nothing but a place steeply over him may be free before the lens goes to his shoulder instead. */
 const STEEP = 0.12;
-const BENDS = 0.07, UPRIGHT = 0.3;
+const BENDS = 0.07, UPRIGHT = 0.16;
 /** Aiming: metres from the line behind his head to the lens, sideways and up taken together, that it keeps with room behind him (0) and with a wall at his back (1). Not reckoned from where the lens is just now, or the two would chase each other. Then neither head nor cap comes within 6 degrees of the crosshair, see tools/characters/locomotion/aims.ts. */
 export const beyond = (tight: number) => 0.48 - 0.19 * tight;
 /** Seconds the lens stays at the other shoulder at least once it has gone there for a wall. */
@@ -837,6 +838,20 @@ export class ChaseCamera {
     if (walking && !player.aiming && !this.apart && !blow && !this.guide && Math.abs(this.round) > 0.3) {
       elevation = Math.max(hand[1] - PAST, Math.min(hand[1] + PAST, elevation));
     }
+    // An impact can swing the view towards falling scenery while the
+    // player keeps walking. Keep his chest inside the same shot. Nothing
+    // here changes the input bearing or competes with an aimed shot.
+    if (walking && !lies && !player.aiming && (blow || ahead || this.apart || this.steady.holding)) {
+      const x = shown[0] - this.position[0], y = shown[1] + (low ? 0.94 : 1.36) - this.position[1], dz = shown[2] - this.position[2];
+      const width = Math.tan(Math.min(settings.fov, this.high) * Math.PI / 360);
+      const limit = Math.atan(width * (camera.aspect || 16 / 9) * 0.72);
+      if (Math.hypot(x, dz) > 0.35) {
+        const offset = wrap(Math.atan2(-x, -dz) - heading);
+        heading += offset - Math.max(-limit, Math.min(limit, offset));
+        const vertical = Math.atan2(y, -x * Math.sin(heading) - dz * Math.cos(heading)), margin = Math.atan(width * 0.68);
+        elevation = Math.max(vertical - margin, Math.min(vertical + margin, elevation));
+      }
+    }
     this.glance = wrap(heading-hand[0]); this.bows = hand[1]-elevation; this.tip = this.lifted+this.bows;
     camera.position.fromArray(this.position);
     camera.rotation.set(elevation - Math.atan2(this.cabLift, 7), heading + (road?.look ?? 0), cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
@@ -929,6 +944,12 @@ export class ChaseCamera {
       }
       // A pivot inside a mount or a low beam cannot be used for a sweep.
       if (lo > 0.08) safe = lo;
+    }
+    // When the camera crosses a rank faster than dodge can lift it, keep
+    // the lens in front of the nearest body until the high orbit is clear.
+    if (player.vehicle === null && safe > 1 && (this.crush > 0.05 || crowd)) {
+      const body = this.behindHim(player, anchor, point(safe));
+      if (body < safe + 0.08) safe = Math.min(safe, Math.max(0.9, body - 0.12));
     }
     // Check the *picture*, not just the near plane. Across a doorway a
     // clear line to his head can still leave half the view behind a jamb.
@@ -1566,7 +1587,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   private behindHim(me: PlayerState, a: Vec3, b: Vec3): number {
     const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], flat = Math.hypot(x, z), l = Math.hypot(x, y, z); if (flat < 0.5) return 9; let first = (flat + AT_LENS) / flat;
     const ask = (px: number, py: number, pz: number, r: number, h: number) => { const dx = px - a[0], dz = pz - a[2], along = (dx * x + dz * z) / (flat * flat), t = along - r / flat; if (along * flat < 0.55 || t >= first || Math.abs(dx * z - dz * x) / flat > r) return; const up = a[1] + y * Math.min(1, along) - py; if (up > 0 && up < h) first = Math.max(0.1, t); };
-    const v = this.army; if (v) for (let i = 0; i < v.count; i++) if (Math.abs(v.x[i] - a[0]) < 5 && Math.abs(v.z[i] - a[2]) < 5 && v.anim[i] !== DEATH && !v.engine?.[i] && v.unit?.[i] !== 10) { const rides = (v.flags?.[i] ?? 0) & 8; ask(v.x[i], v.y[i], v.z[i], rides ? 0.6 : 0.3, rides ? 2.7 : 1.9); }
+    for (const v of [this.army, crowd]) if (v) for (let i = 0; i < v.count; i++) if (Math.abs(v.x[i] - a[0]) < 5 && Math.abs(v.z[i] - a[2]) < 5 && v.anim[i] !== DEATH && !v.engine?.[i] && v.unit?.[i] !== 10) { const rides = (v.flags?.[i] ?? 0) & 8; ask(v.x[i], v.y[i], v.z[i], rides ? 0.6 : 0.3, rides ? 2.7 : 1.9); }
     for (const p of this.others?.players ?? []) if (p.id !== me.id && p.vehicle === null) ask(p.position[0], p.position[1], p.position[2], 0.3, p.stance === 'crouch' ? 1.25 : p.stance === 'downed' || p.stance === 'dead' ? 0.6 : 1.85);
     for (const q of folk) ask(q[0], q[1], q[2], 0.28, 1.8);
     return first * flat < flat + AT_LENS ? first * l : 9;
