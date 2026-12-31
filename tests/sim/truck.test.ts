@@ -25,6 +25,14 @@ function run(g: Game, ticks: number, f: Partial<InputFrame> = {}, log: SimEvent[
   return log;
 }
 
+/** One press, and then he goes to the door and gets in by himself: he sits when he is there, not in the step in which the key goes down. */
+function getsIn(g: Game) {
+  run(g, 1, { buttons: B.use });
+  let t = 0;
+  while (g.s.players[0].vehicle === null && t++ < 60) run(g, 1);
+  assert.equal(g.s.players[0].vehicle, 0, `not in after ${t} ticks`);
+}
+
 test('hold use at the door with a brick: a second of noise, then straight on at 14 for eight seconds', () => {
   const g = lot(),
     v = g.s.vehicles[0];
@@ -61,15 +69,13 @@ test('without a brick, or anywhere else, use still means drive', () => {
   h.s.players[0].position = [1.7, 0, 0];
   run(h, 1);
   assert.equal(h.s.players[0].use, 'drive');
-  run(h, 1, { buttons: B.use });
-  assert.equal(h.s.players[0].vehicle, 0);
+  getsIn(h);
 });
 test('the car that a mission locks and gives back is for getting in, brick or no brick', () => {
   const g = lot([{ throttle: 'truck', enabled: false }, { throttle: 'truck', enabled: true }]);
   run(g, 1);
   assert.equal(g.s.players[0].use, 'drive');
-  run(g, 1, { buttons: B.use });
-  assert.equal(g.s.players[0].vehicle, 0);
+  getsIn(g);
   assert.equal(g.s.vehicles[0].runaway, undefined);
 });
 test('whoever gets in pulls the brick out', () => {
@@ -78,8 +84,7 @@ test('whoever gets in pulls the brick out', () => {
   run(g, 25, { buttons: B.use });
   assert.ok(v.runaway);
   run(g, 2);
-  run(g, 1, { buttons: B.use });
-  assert.equal(g.s.players[0].vehicle, 0);
+  getsIn(g);
   assert.equal(v.runaway, undefined);
   assert.equal(g.s.players[0].holding, 'brick');
 });

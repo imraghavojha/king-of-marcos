@@ -168,7 +168,7 @@ function mans(g: Game, p: PlayerState, i: number) {
 /**
  * His hand, once per tick after his own step. What the prompt showed when he pressed is what he has hold of until he lets go, however the crowd pushes him about
  * and whatever comes nearer meanwhile. Whoever holds the key as he walks up to something that wants to be held has it too. A press that did something at once is
- * spent: the gun is on his back, and the same press does not go on to open the door behind it. A press that finds nothing counts for a moment longer: whoever runs up to a car presses
+ * spent: the gun is on his back, and the same press does not go on to open the door behind it. So is one whose object is gone. A press that finds nothing counts for a moment longer: whoever runs up to a car presses
  * half a step too soon, and means it.
  */
 export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): Offer | null {
@@ -177,7 +177,8 @@ export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): 
   if (early && g.s.time > k.early!) delete k.early;
   if (!down) delete k.grip;
   if (!down && k.early === undefined) return null;
-  if (k.grip && k.grip !== 'spent' && !still(g, p, k.grip)) delete k.grip;
+  // It is gone from under his hands: this press is over. Pushed out of reach he keeps hold of it, and goes on when he is back.
+  if (k.grip && k.grip !== 'spent' && !lasts(g, p, k.grip)) k.grip = 'spent';
   if (!pressed && k.grip) return null;
   const found = offer(g, p, k);
   if (pressed) {
@@ -215,6 +216,13 @@ function still(g: Game, p: PlayerState, [kind, id]: Thing) {
   if (kind === 'player') { const q = g.s.players[g.playerIndex(id)]; return !!q && (p.dragging === id || canRevive(g, p, q) || (g.s.hook?.player === id && canFree(g, p))); }
   if (kind === 'person') { const h = g.s.people[id]; return !!h && (p.dragging === h.id || fainted(g, p, h)); }
   return kind !== 'car' || pedal(g, p)?.id === id;
+}
+/** Is it still a thing to have hold of, however far he has been pushed from it? */
+function lasts(g: Game, p: PlayerState, [kind, id]: Thing) {
+  if (kind === 'prop') return typeof p.dragging === 'string' || !!g.s.props[id]?.active;
+  if (kind === 'player') { const q = g.s.players[g.playerIndex(id)]; return !!q && (q.stance === 'downed' || p.dragging === id || g.s.hook?.player === id); }
+  if (kind === 'person') { const h = g.s.people[id]; return !!h && (p.dragging === h.id || (h.health === 0 && h.mode === 'wait')); }
+  return kind === 'car' && pedal(g, p)?.id === id;
 }
 /** Has he hold of just this? For whatever counts how long he does. */
 export const grips = (g: Game, p: PlayerState, kind: Thing[0], id: number) => {

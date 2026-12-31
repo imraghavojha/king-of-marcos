@@ -73,6 +73,28 @@ test('held work: its ring fills, letting go breaks it off, and what he has hold 
   assert.equal(p.done === undefined || p.on![1] === 1, true);
   assert.deepEqual(g.s.used, []);
 });
+test('what he has hold of goes away in the middle: the same press takes nothing else, whoever took it from him', () => {
+  const props: Mission['props'] = [{ id: 'crate', via: 'use', at: [0, 1, -1.5], work: 2, actions: [] }, { id: 'door', via: 'use', at: [0.5, 1, -1.3], work: 0.5, actions: [] }];
+  for (const how of ['broken', 'finished by a friend'] as const) {
+    const g = world({ props }, 2), [p, q] = g.s.players; q.position = [0.4, 0, 0]; p.position = [-0.4, 0, 0];
+    const yaw = to(p, [0, 1, -1.5]);
+    const hold = (n: number) => { for (let t = 0; t < n; t++) { g.input(1, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: to(q, [0, 1, -1.5]), pitch: 0, buttons: how === 'broken' ? 0 : B.use, weaponSlot: 0 }); turn(g, yaw, B.use); } };
+    turn(g, yaw); assert.deepEqual(p.on, ['prop', 0]);
+    if (how === 'broken') { hold(2); g.s.props[0].active = false; hold(60); } else { hold(100); assert.ok(g.runtime.used('crate')); }
+    assert.equal(g.runtime.work('door'), 0, `${how}: the held key goes on to the door`); assert.ok(!g.runtime.used('door'), `${how}: the held key opened the door`);
+    // Let go and pressed anew he means it.
+    turn(g, yaw); for (let t = 0; t < 30; t++) turn(g, yaw, B.use);
+    assert.ok(g.runtime.used('door'), `${how}: a new press does nothing, ${p.use} ${p.on} ${g.runtime.work('door')}`);
+  }
+});
+test('pushed half a step away he keeps hold of the same thing: nothing else is taken meanwhile, and back again he goes on', () => {
+  const g = world({ props: [{ id: 'crank', via: 'use', at: [0, 1, -1.5], work: 1, actions: [] }, { id: 'other', via: 'use', at: [0, 1, 3], radius: 3, work: 0.3, actions: [] }] }), p = g.s.players[0];
+  turn(g, 0); for (let t = 0; t < 10; t++) turn(g, 0, B.use);
+  p.position = [0, 0, 1.6]; for (let t = 0; t < 20; t++) turn(g, Math.PI, B.use);
+  assert.equal(g.runtime.work('other'), 0); assert.ok(!g.runtime.used('other'));
+  p.position = [0, 0, 0]; for (let t = 0; t < 35; t++) turn(g, 0, B.use);
+  assert.ok(g.runtime.used('crank')); assert.ok(!g.runtime.used('other'));
+});
 test('what lies behind his back is not meant, and nothing is through a wall', () => {
   const g = world({ props: [{ id: 'behind', via: 'use', at: [0, 1, 1.6], actions: [] }] }), p = g.s.players[0];
   turn(g, 0); assert.equal(p.use, null);
