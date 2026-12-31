@@ -116,4 +116,4 @@ Median of nine rounds, four players, whole animator, 60 pictures a second: on fo
 - Feet on stairs, getting in, vaults and passengers were not compared with a candidate.
 - `tools/clip` was not run. Room in the car is reckoned from joints and sizes, not from the skin.
 - Why ozz and ours differ by 11.9 cm in one limb.
-- `tests/characters/careless` "circles" is red on this branch; not run on the base.
+- `tests/characters/careless` "circles" is red, with the same numbers as on the base: a fault of the lens, not of this trial. The tests of mover, seats and getting in pass (138).
