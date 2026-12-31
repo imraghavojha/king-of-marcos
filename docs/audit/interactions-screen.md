@@ -119,4 +119,8 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 - **Mission 16.** "wounded, horse, king" (`tests/missions/first-day.test.ts:193`) fails on the base copy too, before any of this work. Cause not looked for.
 - **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
 
+## Weak in our own system
+
+For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means is a sum of weights set by hand (`answers()` in `src/sim/offers.ts`), and unlike things in one place have already beaten each other wrongly twice (hood and door, deck and swimmer). Reach is measured from his feet, so high things need wide radii. Sight is one ray to one point. Until the experiment has reported, nothing new of this kind is built here, faults are repaired.
+
 @@OPEN@@
