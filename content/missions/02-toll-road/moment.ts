@@ -1,11 +1,11 @@
-import { toLocal } from '../../../src/shared/course.ts';
+import { along, toLocal } from '../../../src/shared/course.ts';
 import { HANG, OFF, start as onLine } from '../../../src/shared/stunts.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { crushes, host, mark, since } from '../06-home-court/host.ts';
 import { course, DROPS, LANDS, LIP, onSpan, PIER_AT, rampAt, REACH, SPAN, TOP, Z } from './flyover.ts';
 import { lines } from './lines.ts';
 
@@ -36,6 +36,8 @@ const depth = { at: [LIP - 9.5, TOP - 6.4, Z] as Vec3, half: [10.5, 7, 5] as Vec
  */
 const gap = { at: [LIP - 14.5, TOP - 3.5, Z] as Vec3, half: [6.5, 4.5, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
 const seats = rungs('cab', 0.1, 0.7);
+/** Ticks after the trestle has gone at which those on foot run for it. The slab drops after 132. */
+const RUN = 72;
 
 export const big: Big = {
   place: 'span',
@@ -191,6 +193,19 @@ function hold(c: C, p: PlayerState, id: 'cab' | 'slab', u: number) {
   p.yaw = g.s.kit[g.s.players.indexOf(p)].frame.yaw = -QUARTER;
   g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
 }
+/** The hold next to him, on the truck or on the slab. */
+function nearest(c: C, p: PlayerState, ids: readonly ('cab' | 'slab')[] = ['cab', 'slab']) {
+  const k = host(c).world.course!;
+  let best = { id: ids[0], u: 0.05, d: Infinity };
+  for (const id of ids) {
+    const l = k.line(line(id));
+    for (let u = 0.05; u < l.length; u += 0.1) {
+      const at = along(l.points, l.along, u).at, d = Math.hypot(at[0] - p.position[0], at[1] - p.position[1], at[2] - p.position[2]);
+      if (d < best.d) best = { id, u, d };
+    }
+  }
+  return best;
+}
 /** A hand has him, or he has the lip. Each has his own part of it. */
 function reach(c: C, p: PlayerState, x: number) {
   const taken = new Set(c.players.filter((q) => q !== p && hanging(q)).map((q) => q.stunt!.on)), free = course.edges!.map((e, i) => ({ i, x: e.a[0] + REACH / 2 })).filter((e) => !taken.has(e.i));
@@ -226,6 +241,8 @@ export function moment(c: C) {
   const g = host(c), { counters } = c, step = (id: string) => big.steps.findIndex((s) => s.id === id), order = step(now);
   const car = caught(c), crew = alive(c);
   groans(c);
+  // Seven tons of road come down on whoever fights under them.
+  if (order >= step('falls')) crushes(c, ['span'], [0, -3, 0]);
   // Four seconds after it has let go, and not before: until then it has the word.
   if (now === 'look' && g.s.time - g.s.acts.big!.since > 45 && mark(c, 'said/liked')) c.act(lines.liked);
   // They ran up behind the truck, and stay behind the edge.
@@ -251,10 +268,21 @@ export function moment(c: C) {
     p.yaw = g.s.kit[g.s.players.indexOf(p)].frame.yaw = QUARTER;
     g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
   }
+  // It leans, and the next thing it does is drop. Whoever is still in front of the truck then has nothing to hold on to: he runs, and is seen to run.
+  // He used to be at the tailgate in five ticks, from seven metres off.
+  if (now === 'trestle' && g.s.time - g.s.acts.big!.since >= RUN && mark(c, 'deck/run')) {
+    const side = car && local(c, car.position)[0] > 0 ? 'pastSouth' : 'pastNorth';
+    for (const p of crew) if (p.vehicle === null && !p.stunt && local(c, p.position)[2] < -5.6) c.act({ sweep: side, near: p.position.map((v, n) => v + p.velocity[n] * 0.2) as Vec3, radius: 1.6 });
+  }
   if (!car || car.held === undefined) return;
 
   // It has dropped, and everybody is on it: whoever sat in it by themselves, the others with both hands on the tailgate.
-  if (mark(c, 'deck/held')) crew.filter((p) => !p.stunt || p.vehicle !== null).forEach((p, i) => hold(c, p, 'cab', 2.9 - i * 0.65));
+  if (mark(c, 'deck/held')) crew.filter((p) => !p.stunt || p.vehicle !== null).forEach((p, i) => {
+    const near = p.vehicle === null ? nearest(c, p) : undefined;
+    // On foot he takes what is next to him, and nobody takes what somebody else has.
+    if (near && !crew.some((q) => q !== p && q.stunt?.kind === 'climb' && q.stunt.on === line(near.id) && Math.abs(q.stunt.u - near.u) < 0.65)) hold(c, p, near.id, near.u);
+    else hold(c, p, 'cab', 2.9 - i * 0.65);
+  });
   if (order >= step('truck')) mark(c, 'deck/away');
   const landed = since(c, 'deck/away') > DROPS + 1.1;
   for (const [i, p] of crew.entries()) {
@@ -279,7 +307,7 @@ export function moment(c: C) {
     if (counters['hung/' + p.id] !== undefined) reach(c, p, Z - p.position[2]);
     else if (order >= step('truck')) reach(c, p, i % 2 ? 1 : -1);
     // Where he was, and a hand's breadth higher: whoever hammers on the jump key gets up as well.
-    else hold(c, p, 'slab', Math.min(3.9, Math.max(0.4 + i * 0.7, (counters['up/' + p.id] ?? 0) + 0.15)));
+    else hold(c, p, 'slab', Math.min(3.9, Math.max(0.4 + i * 0.7, counters['up/' + p.id] !== undefined ? counters['up/' + p.id] + 0.15 : nearest(c, p, ['slab']).u)));
   }
   // Everybody is over it. The last bars spring up behind them, and nobody steps off backwards.
   if (order >= step('falls') && crew.every(lifted) && mark(c, 'deck/rods')) c.act({ piece: 'rods', do: 'start' });

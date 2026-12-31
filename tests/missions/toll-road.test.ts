@@ -321,6 +321,26 @@ test('the road gives way: in the truck, alone, and up the slab', () => {
   assert.equal(v.health, 0);
   assert.ok(g.world.groundHeight(LIP - SPAN / 2, Z, TOP + 1) < TOP - 6, 'there is no road there any more');
 });
+test('whoever stands on the slab on foot when it drops gets to the truck and up on their own feet, not in one leap', () => {
+  for (const [x, side] of [[LIP - 13.5, 1], [LIP - 8.2, 2.6], [LIP - 4, -2]] as const) {
+    const g = start(1, 'out'), c = g.runtime, p = g.s.players[0];
+    hold(g, 1);
+    stand(g, rampAt(16));
+    follow(g, 60, () => c.big === 'gives');
+    assert.equal(c.big, 'gives', 'it begins');
+    p.position = [x, g.world.groundHeight(x, Z + side, TOP + 1), Z + side];
+    let most = 0, where = '', was = [...p.position];
+    hold(g, 40, 0, () => {
+      const d = Math.hypot(...p.position.map((v, i) => v - was[i]));
+      if (d > most) [most, where] = [d, `${c.big} ${p.stunt?.kind} tick ${g.s.time} at ${p.position}`];
+      was = [...p.position];
+      return c.big === 'look' || ended(g);
+    });
+    // 24 metres a second. The slab itself comes down at up to half of that.
+    assert.ok(most < 0.8, `from ${x}, ${side}: ${most.toFixed(2)} m in one tick, ${where}`);
+    assert.ok(everybodyUp(g), JSON.stringify(p.position));
+  }
+});
 test('on foot, four of them: everybody climbs, nobody waits for a second pair of hands', () => {
   const g = start(4, 'out'), c = g.runtime;
   hold(g, 1);
