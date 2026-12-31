@@ -46,3 +46,12 @@ for (const side of [-6, 0, 6]) test(`once the guard has spoken, the lit step and
   walk(null);
   assert.notEqual(g.s.objective?.id, 'among', 'and the next act begins');
 });
+
+test('whoever goes straight to the door, past the violet sign, is not sent back to the sign', { skip }, async () => {
+  const g = new Game({ seed: 1, mission, players }, (await levelFor(mission))()), p = g.s.players[0], at = room(-6, -13), porch = areas.porch.center;
+  p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.6), at[2]];
+  assert.ok(Math.hypot(at[0] - areas.neon.center[0], at[2] - areas.neon.center[2]) > 16, 'he has not been at the sign');
+  for (let k = 0; k < 20; k++) { p.health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }); g.tick(); }
+  const to = g.s.objective!.target!;
+  assert.ok(Math.hypot(to[0] - porch[0], to[2] - porch[2]) < 1, `the arrow is at ${to}`);
+});
