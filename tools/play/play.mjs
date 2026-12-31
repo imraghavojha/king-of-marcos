@@ -58,7 +58,7 @@ async function serve() {
     // A browser takes Escape for itself while it holds the mouse: it gives the mouse back, and the page hears only of that. So the pause opens here as it does for people.
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) { e.stopImmediatePropagation(); e.preventDefault(); document.exitPointerLock(); } }, true);
   });
-  const query = menu ? '' : `${option('act') ? 'lab&go&' : ''}play&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
+  const query = menu ? '' : `${option('act') ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
   const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
   const session = await turn(async () => {
     const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before });

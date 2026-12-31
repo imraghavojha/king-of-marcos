@@ -71,6 +71,8 @@ declare const __SIM_BUILD__: string;
 export async function run(params: URLSearchParams) {
   const ui = document.querySelector<HTMLElement>('#ui')!, canvas = document.querySelector<HTMLCanvasElement>('#game')!;
   const testing = params.has('only') || params.has('play'), playing = !params.has('only') || params.has('play');
+  // tools/play plays as somebody at the keys does: with the menus and the last screen, but without the click before the first picture.
+  const machine = testing && !params.has('person');
   const online = params.has('host') || params.has('join');
   const lab = params.has('lab') && playing && !online ? await (await import('../lab/index.ts')).openLab(params, ui) : null;
   let missionId = params.get('mission') ?? params.get('host') ?? 'yard';
@@ -294,7 +296,7 @@ export async function run(params: URLSearchParams) {
     // A new mission means a different part of town, so the page begins anew. Before and after it stands the same card: the name and the date of the next mission.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else onward(() => { passOn(s.mission); location.reload(); }, s.mission); });
     const leave = () => onward(() => { net?.close(); location.search = ''; });
-    const pause = testing ? null : pauseScreen(ui, {
+    const pause = machine ? null : pauseScreen(ui, {
       // The browser may keep the mouse. The menu closes all the same.
       resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
       code: () => net?.code ?? null, leave,
@@ -472,7 +474,7 @@ export async function run(params: URLSearchParams) {
           const habits = testing || lab ? undefined : habitsTold(e.phase, net?.playerId ?? 0);
           if (habits) keep({ habits });
           choices.push({ signal: e.phase, tick: ctx.snapshot?.tick ?? 0 });
-          if (e.phase === 'complete' && !over && !testing) complete();
+          if (e.phase === 'complete' && !over && !machine) complete();
         }
       } catch (error) { held.note('event ' + e.type, error); }
     }
@@ -499,7 +501,7 @@ export async function run(params: URLSearchParams) {
       const shut = String(Math.round(Math.max(curtain.shut, returning) * 100) / 100);
       if (cloth.style.opacity !== shut) cloth.style.opacity = shut;
       tell(dt);
-      if (!testing && !net && (document.hidden || paused || (waiting && warm))) {
+      if (!machine && !net && ((!testing && document.hidden) || paused || (waiting && warm))) {
         // The sound has to be told that time stands still, or the fight goes on behind the menu. And what he sets there he hears at once.
         if (paused && !document.hidden) for (const module of modules) if (module.name === 'audio') try { module.update?.(dt, ctx); } catch (error) { held.note('audio in the menu', error); }
         // A window that has just got another size is empty, also behind the menu.
