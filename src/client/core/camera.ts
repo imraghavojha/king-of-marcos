@@ -1155,7 +1155,7 @@ export class ChaseCamera {
     for (let i = 0; i < 3; i++) { this.position[i] = this.arm.eye[i]; this.stood[i] = shown[i]; }
     if (shove * punch > 0.001) { const d = direction(yaw, pitch), l = Math.min(shove * punch, Math.max(0, free(this.position, [-d[0], -d[1], -d[2]], shove * punch + 0.06) - 0.06)); for (let i = 0; i < 3; i++) this.position[i] -= d[i] * l; }
     if (world && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
-    const aspect = camera.aspect || 16 / 9, fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z), this.arm.field(aspect));
+    const aspect = camera.aspect || 16 / 9, fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + clamp((1.15 - this.arm.back) / 0.75) * (17 - 6 * z), this.arm.field(aspect));
     // What the other ways of the lens go on from.
     this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.remember(this.position);
     camera.position.fromArray(this.position); camera.rotation.set(pitch, yaw, cant * punch, 'YXZ'); if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== NEAR) { camera.fov = fov; camera.near = NEAR; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();

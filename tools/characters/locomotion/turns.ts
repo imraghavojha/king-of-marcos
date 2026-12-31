@@ -17,7 +17,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), DEG = 180 / Ma
 /** What one picture has of him, and what the lens did for it. The same questions for a turn and for a fight. */
 export class Eye {
   /** Pictures, those without him, the longest stretch of them in seconds, jumps, degrees the view turned that the hand did not, pictures in which something within 0.8 m fills more than a fifth. */
-  pictures = 0; gone = 0; longest = 0; jumps = 0; turned = 0; walls = 0; /** The largest jump, metres. */ worst = 0; /** What was wrong with this picture, for the trace. */ say = '';
+  pictures = 0; gone = 0; longest = 0; jumps = 0; /** Pictures in which his head or his shoulders are outside, or he is gone: he stands at the edge. */ edge = 0; turned = 0; walls = 0; /** The largest jump, metres. */ worst = 0; /** What was wrong with this picture, for the trace. */ say = '';
   private readonly self = new Self(); private run = 0; private was: { off: Vec3; hand: number; pitch: number; yaw: number; tilt: number } | null = null; private readonly q = new Vector3(); private readonly d = new Vector3();
   /** Is that point in the picture? */
   spot(lens: PerspectiveCamera, x: number, y: number, z: number) { const { q, d } = this; q.set(x, y, z); d.copy(q).applyMatrix4(lens.matrixWorldInverse); q.project(lens); return d.z < -0.05 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1; }
@@ -28,17 +28,17 @@ export class Eye {
     const lean = 0.16 * (me.stance === 'stand' ? 0.5 : 1), sin = Math.sin(view.yaw), cos = Math.cos(view.yaw), hx = X - sin * lean, hz = Z - cos * lean, away = (h: number) => Math.hypot(eye[0] - hx, eye[1] - Y - h * tall, eye[2] - hz);
     const share = this.self.ask(away(1.25), away(1.62), 9, me.aiming, dt, view.atHim), head = this.spot(lens, hx, Y + 1.62 * tall, hz), neck = this.spot(lens, X, Y + 1.42 * tall, Z);
     const shut = (h: number) => { const p: Vec3 = [hx - eye[0], Y + h * tall - eye[1], hz - eye[2]], l = Math.hypot(...p); return l > 0.3 && solidRay(world, eye, p.map((c) => c / l) as Vec3, l - 0.25, true) < l - 0.26; }, hidden = shut(1.62) && shut(1.25);
-    this.say = share > 0.5 ? 'not drawn' : !head && !neck ? 'outside' : hidden ? 'behind a wall' : ''; const lost = !!this.say; let near = 0;
+    this.say = share > 0.5 ? 'not drawn' : !head && !neck ? 'outside' : hidden ? 'behind a wall' : ''; const lost = !!this.say, edge = lost || !head || !neck; let near = 0;
     const t = Math.tan(lens.fov * Math.PI / 360); for (let a = 0; a < 10; a++) for (let b = 0; b < 5; b++) { const u = ((a + 0.5) / 5 - 1) * t * lens.aspect, v = (1 - (b + 0.5) / 2.5) * t, r: Vec3 = [e[0] * u + e[4] * v - e[8], e[1] * u + e[5] * v - e[9], e[2] * u + e[6] * v - e[10]], m = Math.hypot(...r); if (solidRay(world, eye, r.map((c) => c / m) as Vec3, 0.8, true) < 0.8) near++; }
     let step = 0, spun = 0; const w = this.was; if (w) { const a = wrap(view.yaw - w.hand), c = Math.cos(a), s = Math.sin(a); step = Math.hypot(off[0] - w.off[0] * c - w.off[2] * s, off[1] - w.off[1], off[2] - w.off[2] * c + w.off[0] * s); spun = Math.hypot(wrap(yaw - w.yaw - a), tilt - w.tilt - (view.pitch - w.pitch)) * DEG; }
     this.was = { off, hand: view.yaw, pitch: view.pitch, yaw, tilt }; if (!counts) { this.run = 0; return; }
-    this.pictures++; if (lost) { this.gone++; this.run += dt; this.longest = Math.max(this.longest, this.run); } else this.run = 0;
+    this.pictures++; if (edge) this.edge++; if (lost) { this.gone++; this.run += dt; this.longest = Math.max(this.longest, this.run); } else this.run = 0;
     if (near > 10) { this.walls++; this.say += ` near ${near}/50`; } if (step > 0.2) { this.jumps++; this.worst = Math.max(this.worst, step); this.say += ` jump ${step.toFixed(2)}`; } if (spun > 0.02) this.turned += spun; if (spun > 1) this.say += ` turns ${spun.toFixed(1)}`;
     this.say = this.say.trim();
   }
   /** Both together. */
-  add(o: Eye) { for (const k of ['pictures', 'gone', 'jumps', 'turned', 'walls'] as const) this[k] += o[k]; this.longest = Math.max(this.longest, o.longest); this.worst = Math.max(this.worst, o.worst); return this; }
-  toString() { const pc = (n: number) => `${(100 * n / Math.max(1, this.pictures)).toFixed(1)} %`; return `without him ${pc(this.gone)}, longest ${this.longest.toFixed(2)} s · jumps ${this.jumps} (${this.worst.toFixed(2)} m) · turned without the hand ${this.turned.toFixed(0)}° · near wall ${pc(this.walls)}`; }
+  add(o: Eye) { for (const k of ['pictures', 'gone', 'edge', 'jumps', 'turned', 'walls'] as const) this[k] += o[k]; this.longest = Math.max(this.longest, o.longest); this.worst = Math.max(this.worst, o.worst); return this; }
+  toString() { const pc = (n: number) => `${(100 * n / Math.max(1, this.pictures)).toFixed(1)} %`; return `without him ${pc(this.gone)}, longest ${this.longest.toFixed(2)} s · at the edge ${pc(this.edge)} · jumps ${this.jumps} (${this.worst.toFixed(2)} m) · turned without the hand ${this.turned.toFixed(0)}° · near wall ${pc(this.walls)}`; }
 }
 /** Another camera beside the one of the tree: `ours`, `arm`, or a file that takes its place, such as the one of an older build (`git show 213364adc:src/client/core/camera.ts`). */
 export type Make = () => ChaseCamera;
@@ -73,6 +73,6 @@ if (process.argv[1]?.endsWith('turns.ts')) {
   for (const m of mission === 'all' ? Object.keys(places) : [mission]) {
     const level = await levelFor(m), all = ways.map(() => new Eye());
     for (const [i, p] of places[m].entries()) { if (only && !only.includes(i)) continue; const r = await turn(level, m, p.act, p.at, dirs, made, trace); console.log(`${m} ${i} ${p.act} ${p.at.join(',')}`); for (const [k, name] of names.entries()) { const sum = new Eye(); for (const o of r) sum.add(o[k]); all[k].add(sum); console.log(`  ${name.padEnd(12)} ${sum} [${r.map((o, d) => o[k].gone || o[k].jumps ? `${dirs[d] * 45}°: ${o[k].gone}/${o[k].jumps}` : '').filter(Boolean).join(' ')}]`); } }
-    for (const [k, name] of names.entries()) { const q = all[k], ms = spent[k].sort((a, b) => a - b); console.log(`ALL ${JSON.stringify({ mission: m, way: name, pictures: q.pictures, gone: q.gone, longest: +q.longest.toFixed(2), jumps: q.jumps, worst: +q.worst.toFixed(2), turned: Math.round(q.turned), walls: q.walls, ms: +ms[ms.length >> 1].toFixed(2), ms99: +ms[Math.floor(ms.length * 0.99)].toFixed(2) })}`); }
+    for (const [k, name] of names.entries()) { const q = all[k], ms = spent[k].sort((a, b) => a - b); console.log(`ALL ${JSON.stringify({ mission: m, way: name, pictures: q.pictures, gone: q.gone, edge: q.edge, longest: +q.longest.toFixed(2), jumps: q.jumps, worst: +q.worst.toFixed(2), turned: Math.round(q.turned), walls: q.walls, ms: +ms[ms.length >> 1].toFixed(2), ms99: +ms[Math.floor(ms.length * 0.99)].toFixed(2) })}`); }
   }
 }

@@ -16,9 +16,9 @@ const LEANS = 0.08, KEEP = 0.4, EDGES = 1.35, PARTS = [1, 0.78, 0.56, 0.34, 0.12
 /** Metres the lens keeps from what is behind it and from what is beside it: the picture begins 8 cm before it and is wider than high. */
 const BEHIND = 0.06, BESIDE = 0.15;
 /** Metres of length one radian of turning may cost at most, and one metre of walking. At 120 degrees a second that is 5 m/s, a sixth of a metre in a picture. */
-const TURN = 2.4, WALK = 1.2;
-/** Radians between two looks, seconds he is looked ahead. */
-const FINE = 0.1, SOON = [0.15, 0.35] as const;
+const TURN = 2.4, WALK = 1.3;
+/** Radians and metres between two looks, seconds he is looked ahead. */
+const FINE = 0.1, STEP = 0.2, SOON = 0.4;
 /** Metres behind a shoulder that are enough: with them nobody asks for the other one. */
 const SEEN = 0.95;
 /** Out again: seconds of pause, metres a second. */
@@ -26,7 +26,7 @@ const PAUSE = 0.35, OUT = 1.6;
 /** Metres a second to the side: over to the other shoulder, or as a door frame comes past. */
 const ACROSS = 2.6;
 /** The widest picture for that, degrees, and where his head may stand in it, as a share of its half width. */
-const WIDE = 86, EDGE = 0.84;
+const WIDE = 86, EDGE = 0.8;
 
 export interface Ask {
   dt: number; free: Free; /** The middle of his head, as he would hold it standing still. */ head: Vec3; velocity: Readonly<Vec3>; yaw: number; pitch: number;
@@ -54,9 +54,9 @@ export class Arm {
   private length(q: Ask, side: number, up: number, most: number) {
     let far = this.behind(q, q.head, q.yaw, side, up, most);
     for (let turn = FINE; turn * TURN < far; turn += FINE) for (const way of [1, -1]) { const spare = turn * TURN, need = far - spare; if (need <= 0) break; far = Math.min(far, this.behind(q, q.head, q.yaw + turn * way, side, up, need) + spare); }
-    const [vx, , vz] = q.velocity, speed = Math.hypot(vx, vz); if (speed > 0.4) for (const t of SOON) {
-      const step = Math.min(speed * t, Math.max(0, this.ray(q, q.head, vx, 0, vz, speed * t + 0.3) - 0.3)), at: Vec3 = [q.head[0] + (vx / speed) * step, q.head[1], q.head[2] + (vz / speed) * step], spare = step * WALK;
-      if (spare < 0.02) break; far = Math.min(far, this.behind(q, at, q.yaw, side, up, far - spare) + spare);
+    const [vx, , vz] = q.velocity, speed = Math.hypot(vx, vz); if (speed > 0.4) {
+      const goes = Math.min(speed * SOON, Math.max(0, this.ray(q, q.head, vx, 0, vz, speed * SOON + 0.3) - 0.3));
+      for (let step = STEP; step < goes && step * WALK < far; step += STEP) { const spare = step * WALK, at: Vec3 = [q.head[0] + (vx / speed) * step, q.head[1], q.head[2] + (vz / speed) * step]; far = Math.min(far, this.behind(q, at, q.yaw, side, up, far - spare) + spare); }
     } return far;
   }
   /** Room beside him, now and in a moment. */
@@ -88,5 +88,5 @@ export class Arm {
     const c = Math.cos(pitch); this.eye[0] = head[0] + Math.cos(yaw) * this.side + Math.sin(yaw) * c * this.back; this.eye[1] = head[1] + this.up - Math.sin(pitch) * this.back; this.eye[2] = head[2] - Math.sin(yaw) * this.side + Math.cos(yaw) * c * this.back; return this.eye;
   }
   /** Degrees the picture needs so that his head is in it. */
-  field(aspect: number) { return this.back < 0.05 ? WIDE : Math.min(WIDE, (Math.atan(Math.max(Math.abs(this.side) / aspect, this.up) / ((this.back + LEANS) * EDGE)) * 360) / Math.PI); }
+  field(aspect: number) { return this.back < 0.05 ? WIDE : Math.min(WIDE, (Math.atan(Math.max(Math.abs(this.side) / aspect, this.up) / (this.back * EDGE)) * 360) / Math.PI); }
 }
