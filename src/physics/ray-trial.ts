@@ -23,6 +23,19 @@ export function rayStep(s: CarSpec, mass: { mass: number; h: number; Iz: number;
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   try {
     const { mass: m, h, ahead, right } = mass;
+    // Publish the static road before creating the moving chassis. Never run
+    // a refresh step between setting velocities and their real integration.
+    world.timestep = dt;
+    for (let i = 0; i < 4; i++) {
+      const x = (i % 2 ? s.track : -s.track) - right, z = (i < 2 ? -s.base : s.base) + ahead;
+      const angle = tilt(Math.atan(slopeF), Math.atan(slopeR));
+      // Offset the centre of each thin patch along its normal, leaving its top at the sample.
+      const nx = 2 * (angle.x * angle.y - angle.z * angle.w), ny = 1 - 2 * (angle.x ** 2 + angle.z ** 2);
+      const nz = 2 * (angle.y * angle.z + angle.x * angle.w);
+      world.createCollider(RAPIER.ColliderDesc.cuboid(s.track * .98, .05, s.base * .98)
+        .setRotation(angle).setTranslation(x - nx * .05, heights[i] - y - h - ny * .05, z - nz * .05));
+    }
+    world.step();
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setCanSleep(false)
       .setAdditionalMassProperties(m, zero, { x: mass.Iy, y: mass.Iz, z: mass.Ix }, upright)
       .setRotation(tilt(c.pitch, c.roll)).setLinvel(w, c.rise, -u).setAngvel({ x: c.pitchRate, y: r, z: c.rollRate }));
@@ -40,12 +53,6 @@ export function rayStep(s: CarSpec, mass: { mass: number; h: number; Iz: number;
       const share = (1 - end * ahead / s.base) / 4;
       const rest = length + gravity * share / stiffness;
       const x = side * s.track - right, z = end * s.base + ahead;
-      const angle = tilt(Math.atan(slopeF), Math.atan(slopeR));
-      // Offset the centre of each thin patch along its normal, leaving its top at the sample.
-      const nx = 2 * (angle.x * angle.y - angle.z * angle.w), ny = 1 - 2 * (angle.x ** 2 + angle.z ** 2);
-      const nz = 2 * (angle.y * angle.z + angle.x * angle.w);
-      world.createCollider(RAPIER.ColliderDesc.cuboid(s.track * .98, .05, s.base * .98)
-        .setRotation(angle).setTranslation(x - nx * .05, heights[i] - y - h - ny * .05, z - nz * .05));
       car.addWheel({ x, y: length + s.radius - h, z }, down, axle, rest, s.radius);
       car.setWheelSuspensionStiffness(i, stiffness);
       car.setWheelSuspensionCompression(i, damping);
@@ -61,9 +68,7 @@ export function rayStep(s: CarSpec, mass: { mass: number; h: number; Iz: number;
       car.setWheelEngineForce(i, braking > .05 ? 0 : driving * force);
       car.setWheelBrake(i, dt * (m * gravity * share * (braking * grip[i] + drag[i]) + s.drag * u * u / 4));
     }
-    world.timestep = 1e-7;
-    world.step();
-    world.timestep = dt;
+    body.recomputeMassPropertiesFromColliders();
     for (let k = 0; k < parts; k++) {
       car.updateVehicle(dt, RAPIER.QueryFilterFlags.ONLY_FIXED);
       world.step();
