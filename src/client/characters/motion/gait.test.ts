@@ -72,7 +72,9 @@ withGait('who comes gliding and then leans straight on a wall stays there', () =
   }
 });
 withGait('in a crowd he pushes with all he has from the first step', () => {
-  const p = { ...man(), crush: 0 }, q = { ...man(), crush: 0x5555 }; assert.ok(speed(go(p, 2, 1, Button.sprint)) < 0.6); assert.ok(speed(go(q, 2, 1, Button.sprint)) > 0.75);
+  const p = { ...man(), crush: 0 }, q = { ...man(), crush: 0x5555 }; const alone = speed(go(p, 2, 1, Button.sprint)), pressed = speed(go(q, 2, 1, Button.sprint));
+  // Without the lean of a free start, but with two thirds of the grip: a crowd that flees has to carry off whoever runs against it (herd.test.ts).
+  assert.ok(alone < 0.6 && pressed > 0.52, `${alone} ${pressed}`);
 });
 
 withGait('one speed ladder, a jog under a low roof and a planted reversal', () => {
