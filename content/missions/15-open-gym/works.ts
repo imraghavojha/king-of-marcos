@@ -144,8 +144,8 @@ export function drawUp(c: C) {
 }
 /** They have ridden, and somebody stands where they stood, or has got off the grass on the far side. */
 const behind = (c: C) => since(c, 'line/go') > 10 && (!!c.near('far', 15) || !!c.near('touch', 9));
-/** Seconds until the last horse is across the field. */
-const PASSED = 33;
+/** Seconds until the last horse is at the far end of the field. */
+const PASSED = 35;
 export const broken = (c: C) => c.counters['line/up'] !== undefined && (over(c) ? since(c, 'herd/go') > PASSED + 2 : (c.alive('line') <= 3 && since(c, 'line/go') > 3) || behind(c));
 
 // ---- The banner
