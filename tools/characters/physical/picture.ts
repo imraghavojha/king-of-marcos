@@ -25,8 +25,8 @@ export class Picture {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const e = ((Q[0] - x) * (C[1] - y) - (Q[1] - y) * (C[0] - x)) / area, g = ((C[0] - x) * (A[1] - y) - (C[1] - y) * (A[0] - x)) / area, q = 1 - e - g; if (e < 0 || g < 0 || q < 0) continue; const z = 1 / (e / A[2] + g / Q[2] + q / C[2]), o = y * this.w + x; if (z >= this.depth[o]) continue; this.depth[o] = z; this.rgb[o * 3] = Math.min(255, R * lit); this.rgb[o * 3 + 1] = Math.min(255, G * lit); this.rgb[o * 3 + 2] = Math.min(255, B * lit); }
   }
   /** Squares of half a metre round a place, on whatever floor there is. */
-  floor(height: (x: number, z: number) => number, x: number, z: number, r: number, colour: V = [120, 124, 118]) {
-    const s = 0.5, i0 = Math.floor((x - r) / s), i1 = Math.ceil((x + r) / s), j0 = Math.floor((z - r) / s), j1 = Math.ceil((z + r) / s), v = new Float32Array(12);
+  floor(height: (x: number, z: number) => number, x: number, z: number, r: number, colour: V = [120, 124, 118], /** Metres of a square: small for treads and kerbs. */ s = 0.5) {
+    const i0 = Math.floor((x - r) / s), i1 = Math.ceil((x + r) / s), j0 = Math.floor((z - r) / s), j1 = Math.ceil((z + r) / s), v = new Float32Array(12);
     for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) { const n = (i + j) & 1 ? 1 : 0.86, e = 0.002, X = i * s, Z = j * s; [[X, Z], [X + s, Z], [X + s, Z + s], [X, Z + s]].forEach(([a, b], k) => { v[k * 3] = a; v[k * 3 + 1] = height(a + (k === 1 || k === 2 ? -e : e), b + (k > 1 ? -e : e)); v[k * 3 + 2] = b; }); this.triangle(v, 0, 3, 6, colour[0] * n, colour[1] * n, colour[2] * n); this.triangle(v, 0, 6, 9, colour[0] * n, colour[1] * n, colour[2] * n); }
   }
   box(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw: number, colour: V) {

@@ -173,7 +173,7 @@ export class Animator {
   /** His hips as the clip has them, before anything is laid over: this picture and the one before; and whether anything was. */
   private bareRoot = new Float32Array(3); private barerRoot = new Float32Array(3); private lies = false; private under = new Pose(); private oldRoot = new Float32Array(3); private wasRoot = new Float32Array(3);
   private earlier = new Float32Array(STORED * 4); private earlierRoot = new Float32Array(3); private lastDt = 1 / 60;
-  private act: { clip: Clip; t: number } | null = null;
+  private act: { clip: Clip; t: number; /** Seconds of the clip that were left out. */ from?: number } | null = null;
 
   /** Hanging, climbing, being swept away and held by a hand. */
   private readonly plane = new ClimbPlane();
@@ -284,7 +284,8 @@ export class Animator {
     at.forEach((f, i) => { const d = this.feet[i]; d.fx = f.x; d.fz = f.z; d.fyaw = f.yaw; d.planted = false; }); this.own?.adopt(at.map((f) => ({ ...f, shoe: { y: f.y } })), this.last); this.walk?.moved(at);
   }
   /** A one-off action over whatever else is going on: shove, kick, slash, throw. */
-  play(name: string) { const clip = this.rig.motion.clips[name]; if (clip) { this.act = { clip, t: 0 }; this.gesture = null; this.jolt(0.16); if (name === 'throw') this.cry = 0.8; } }
+  play(name: string) { const clip = this.rig.motion.clips[name]; if (clip) { /* The host has decided a blow when the key goes down. What is drawn of it begins just before it lands: with the whole swing his hand arrived a quarter of a second after the other man had staggered. */ const from = clip.hit ? Math.max(0, clip.hit * clip.seconds - LANDS) : 0; this.act = { clip, t: from, from }; this.gesture = null; this.jolt(from ? 0.09 : 0.16); if (name === 'throw') this.cry = 0.8; if (name === 'kick') this.mover?.kicks(this.pose); } }
+  /** He strikes, shoves, kicks or throws: his trunk goes with it. */ get strikes() { return !!this.act?.clip.hit; }
   /** His body gets up by itself: the recorded way does not begin a second time underneath, and what it comes up to is a man who stands and not one who still lies. For the next picture. */
   private risen = false;
   /** Which way he faces while he gets up, radians: the way he lay. When he stands he turns with steps, like anybody who looks round. */ holds: number | null = null; private held = 0; private fresh_ = 0;
@@ -309,6 +310,11 @@ export class Animator {
       // The vault already has an inertial handoff and a pair of planted feet.
       // Start it with the last frame the mover actually drew.
       const yaw = this.yaw;
+      // The gun too. This half had not held it since he last left the ground, or never: it began at his feet and flew up into his hand.
+      { const at = this.mountPosition, c = Math.cos(yaw), n = Math.sin(yaw), x = at[0]-this.last[0], z = at[2]-this.last[2];
+        this.slungAt[0] = x*c-z*n; this.slungAt[1] = at[1]-this.last[1]; this.slungAt[2] = x*n+z*c;
+        qaxis(q0,0,0,1,0,-yaw); qmul(this.slungTurn,0,q0,0,this.mountQuaternion,0);
+        for (const S of ['L','R'] as const) { const h = B[`hand${S}`], now = this.handWas[S]; for (let k = 0; k < 3; k++) now[k] = this.pose.p[h*3+k]; for (let k = 0; k < 4; k++) now[3+k] = this.pose.q[h*4+k]; } }
       this.begin(s);
       this.mode = 'ground'; this.shown = true; this.yaw = this.lastYaw = yaw;
       this.vx = this.going.vx; this.vz = this.going.vz;
@@ -320,7 +326,7 @@ export class Animator {
       this.scripted || this.deck.on || this.risen || this.holds !== null ||
       this.act?.clip.name === 'getUp' || this.act?.clip.name === 'roll', !!this.act);
     if (!m.active) {
-      if (m.recovering || s.state.stance === 'downed' || s.state.stance === 'slide') this.attach(s,gunMotion,true); else if (s.seat) this.attach(s,gunMotion,false);
+      if (m.recovering || s.state.stance === 'downed' || s.state.stance === 'slide') this.attach(s,gunMotion,true); else if (s.seat || this.vaults.on && this.overWas) this.attach(s,gunMotion,false);
       return;
     }
     if (this.vaults.on) this.vaults.end();
@@ -581,10 +587,10 @@ export class Animator {
     if (Math.abs(this.steep) > 0.01) { qeuler(q0, 0, 0, this.steep, 0); rotate(v0, 0, q0, 0, rig.rest[0] + base.root[0], rig.rest[1] + base.root[1], rig.rest[2] + base.root[2]); for (let c = 0; c < 3; c++) base.root[c] = v0[c] - rig.rest[c]; qmul(base.local, 0, q0, 0, base.local, 0); qeuler(q0, 0, 0, clamp(-this.steep * 0.42, -0.3, 0.3), 0); for (const b of [B.spine1, B.spine2, B.chest]) qmul(base.local, b * 4, base.local, b * 4, q0, 0); const shake = 0.05 * Math.min(1, Math.abs(this.steep) * 2); qeuler(q0, 0, 0, Math.sin(this.time * 17) * shake, Math.sin(this.time * 13) * shake); qmul(base.local, B.thighL * 4, base.local, B.thighL * 4, q0, 0); qeuler(q0, 0, 0, Math.sin(this.time * 15 + 1) * shake, Math.sin(this.time * 19) * shake); qmul(base.local, B.thighR * 4, base.local, B.thighR * 4, q0, 0); }
     let whole = false;
     if (this.act) {
-      const a = this.act; a.t += dt; const u = a.t / a.clip.seconds, body = WHOLE.has(a.clip.name) && !(a.clip.name === 'kick' && speed > 1); if (a.t <= dt * 1.01) this.jolt(body ? 0.1 : 0.12);
+      const a = this.act; a.t += dt; const u = a.t / a.clip.seconds, body = WHOLE.has(a.clip.name) && !(a.clip.name === 'kick' && speed > 1); const since = a.t - (a.from ?? 0); if (since <= dt * 1.01) this.jolt(a.from ? 0.09 : body ? 0.1 : 0.12);
       if (u >= (body ? 0.88 : 1)) { this.act = null; this.jolt(0.24); }
-      else if (body) { mixed = rig.sample(base, a.clip, u, 1, 0); whole = true; full = 1; arms = Math.max(arms, smooth(0, 0.12, u)); }
-      else { const k = smooth(0, 0.14, u) * smooth(1, 0.74, u); rig.sample(this.over, a.clip, u, 1, 0); for (let i = 4; i < 80; i += 4) qblend(base.local, i, base.local, i, this.over.local, i, k); qblend(base.local, 0, base.local, 0, this.over.local, 0, k * (1 - this.legs) * 0.6); arms = Math.max(arms, k); full = Math.max(full, k); }
+      else if (body) { mixed = rig.sample(base, a.clip, u, 1, 0); whole = true; full = 1; arms = Math.max(arms, a.from ? smooth(0, 0.07, since) : smooth(0, 0.12, u)); }
+      else { const k = (a.from ? smooth(0, 0.07, since) : smooth(0, 0.14, u)) * smooth(1, 0.74, u); rig.sample(this.over, a.clip, u, 1, 0); for (let i = 4; i < 80; i += 4) qblend(base.local, i, base.local, i, this.over.local, i, k); qblend(base.local, 0, base.local, 0, this.over.local, 0, k * (1 - this.legs) * 0.6); arms = Math.max(arms, k); full = Math.max(full, k); }
     }
 
     // ---- fade out whatever jump the change of clip caused
@@ -1370,6 +1376,7 @@ const ALONG = [0.2, 0.9] as const;
 const FLINGS = [0.17, 0.05, 0.24] as const;
 /** Metres a second the hand with the rifle rises over his hips while he sets off. */
 const SLINGS = 1.6;
+/** Seconds from the key to the blow. */ const LANDS = 0.1;
 const WHOLE = new Set(['roll', 'getUp', 'kick']);
 /** Lengths of his arm from which the hand under the barrel takes hold again, and lets go: the shoulder blade gives it some more. */ const LETS = [1.2, 1.26], STRETCH = 1.12;
 const SPINE: [number, number][] = [[1, 0.3], [2, 0.62], [3, 1]], SAVED = new Float32Array(BONES * 4), UP = Float32Array.of(0, 1, 0), PAIR0 = new Float32Array(3), PAIR1 = new Float32Array(3), N3 = new Float32Array(3), U3 = new Float32Array(3), P3 = new Float32Array(3), TARGETS = new Float32Array(10), ZERO = new Float32Array(3);

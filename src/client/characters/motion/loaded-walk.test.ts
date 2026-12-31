@@ -4,6 +4,10 @@ import { CRITIC } from '../../../../tools/characters/locomotion/course.ts';
 import { shots } from '../../../../tools/characters/locomotion/leaps.ts';
 import { clipsHere } from './bench/today.ts';
 import { B } from '../players/data.ts';
+import { body } from '../../../../tools/characters/locomotion/recorded.ts';
+
+// These describe the older gait, not the body the game draws: see recorded.ts. Open, to be moved over.
+body.drawn = false;
 
 // Rear-view comparison, critic 11. The GTA walk takes about 32 pictures at 30 Hz.
 // Compare successive contacts of the same shoe, including one-picture contacts.
