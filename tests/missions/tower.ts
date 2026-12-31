@@ -143,7 +143,11 @@ export const played = (crew: number, seed: number) =>
     assert.deepEqual([...odd], []);
     // Somebody walks on from where he was put. The place itself stays, or the next restart begins where he fell.
     assert.deepEqual(MOMENT.steps.map((x) => x.stand), places);
-    assert.equal(t.act(), 'end');
+    assert.equal(t.act(), 'end', JSON.stringify({
+      goal: g.s.objective,
+      players: g.s.players.map(p => ({ at: p.position, stance: p.stance, health: p.health, use: p.use })),
+      progress: Object.fromEntries(Object.entries(g.s.counters).filter(([key]) => /^(cloth|five|lift|stairs|ward|out)\//.test(key))),
+    }));
     assert.ok(falls >= 7, falls + ' falls');
   });
 

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import mission, { wayOutside } from '../../content/missions/09-top-down/index.ts';
-import { areas, spot, levels } from '../../content/missions/09-top-down/places.ts';
+import { areas, spot, levels, LIFTDOORS } from '../../content/missions/09-top-down/places.ts';
 import { clothGoal, rolls } from '../../content/missions/09-top-down/cloth.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
-import type { MissionContext } from '../../src/sim/mission.ts';
+import { stairs } from '../../content/missions/09-top-down/shaft.ts';
+import type { Action, MissionContext } from '../../src/sim/mission.ts';
 
 function at(...positions: Vec3[]) {
   const counters = {}, objective = { id: 'cloth', goal: '' };
@@ -34,5 +35,19 @@ test('the red floor route uses the unblocked flight on eight and six', () => {
     assert.deepEqual(clothGoal(at(spot(floor, -3, 4))), door);
     assert.deepEqual(clothGoal(at(door)), turn);
     assert.deepEqual(clothGoal(at(turn)), spot(floor - 1, stair - 0.95, 1.5));
+  }
+});
+
+test('the siege opens only the lift when a teammate stays on the stairs or loses the cloth', () => {
+  for (const times of [0, 2]) {
+    const c = at(spot(5, -3, 4), spot(5, 2, -3));
+    const actions: Action[] = [];
+    Object.assign(c, { id: 'cloth', tick: 1900, act: (a: Action) => actions.push(a) });
+    Object.assign(c.counters, { 'five/seen': 1, 'cloth/times': times });
+    stairs(c);
+    Object.assign(c, { tick: 1990 });
+    stairs(c);
+    stairs(c);
+    assert.deepEqual(actions, [{ signal: 'stone/loose' }, { signal: 'stone/hit' }, { collapse: LIFTDOORS[5] }]);
   }
 });
