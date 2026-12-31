@@ -164,6 +164,8 @@ export function looks(g: Game, walks: Uint8Array) {
 /** Where in the bed something stands that does not move, by square metre and asked once: walls, stairs, trunks. Everywhere else nobody has to ask. */
 const X0 = 340, Z0 = 40, WIDE = 160, DEEP = 190, maps = new WeakMap<object, Uint8Array>();
 const plot = (x: number, z: number) => Math.max(0, Math.min(DEEP - 1, Math.floor(z - Z0))) * WIDE + Math.max(0, Math.min(WIDE - 1, Math.floor(x - X0)));
+/** What a man on foot takes in one step, metres, and where he looks for ground that is steeper. */
+const RISE = 0.42, AROUND = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const;
 function solid(g: Game) {
   let map = maps.get(g.world);
   if (map) return map;
@@ -175,11 +177,14 @@ function solid(g: Game) {
       const x = p.x - p.dz * off, z = p.z + p.dx * off, k = plot(x, z);
       if (map[k]) continue;
       const y = w.groundHeight(x, z, -42.4, true);
-      if (w.blocked(x, y, z, 1.1, 1.6, true) || Math.abs(y - w.groundHeight(x, z, -43.4, true)) > 0.3) map[k] = 1;
+      // The bank is ground as well, and in places as steep as a wall.
+      if (w.blocked(x, y, z, 1.1, 1.6, true) || Math.abs(y - w.groundHeight(x, z, -43.4, true)) > 0.3 || AROUND.some(([a, b]) => Math.abs(w.groundHeight(x + a, z + b, -42.4, true) - y) > RISE)) map[k] = 1;
     }
   }
   return map;
 }
+/** Metres a tick with which somebody gets out of what he stands in. */
+const OUT = 0.12;
 type Motion = 'walk' | 'swim' | 'yield';
 /** False when he had to turn aside or stay put. */
 export function advance(g: Game, i: number, list: Thing[], x: number, z: number, motion: Motion = 'walk'): boolean {
@@ -199,12 +204,20 @@ function tread(g: Game, i: number, list: Thing[], x: number, z: number, motion: 
   }
   let ask = solid(g)[plot(x0, z0)] === 1;
   for (const t of list) ask ||= Math.hypot(x0 - t.x, z0 - t.z) < t.reach;
+  if (ask && motion === 'walk' && w.blocked(x0, y0 + 0.05, z0, 0.25, 1.5)) {
+    // He is in it already. Out by the shortest way, at a walk: he went on straight through the war wagon, and the engine put him two metres behind it.
+    for (const far of [0.15, 0.3, 0.5, 0.8, 1.2, 1.7]) for (let k = 0; k < 8; k++) {
+      const X = Math.sin((k * Math.PI) / 4), Z = Math.cos((k * Math.PI) / 4), y = w.groundHeight(x0 + X * far, z0 + Z * far, y0 + RISE);
+      if (Math.abs(y - y0) < RISE && !w.blocked(x0 + X * far, y + 0.05, z0 + Z * far, 0.25, 1.5)) return [x0 + X * Math.min(OUT, far), z0 + Z * Math.min(OUT, far), false];
+    }
+  }
   if (ask && !w.blocked(x0, y0 + 0.05, z0, 0.25, 1.5)) {
     const dx = x - x0, dz = z - z0;
     // Straight, or along it to one side, or the other.
     for (const turn of [0, 0.7, -0.7, 1.35, -1.35]) {
       const c = Math.cos(turn), q = Math.sin(turn), X = x0 + (dx * c - dz * q) * c, Z = z0 + (dx * q + dz * c) * c;
-      if (w.blocked(X, motion === 'swim' ? y0 : w.groundHeight(X, Z, y0 + 0.42), Z, 0.27, 1.6)) continue;
+      const y = motion === 'swim' ? y0 : w.groundHeight(X, Z, y0 + RISE);
+      if (y - y0 > RISE || w.blocked(X, y, Z, 0.27, 1.6)) continue;
       return [X, Z, !turn];
     }
     return [x0, z0, false];

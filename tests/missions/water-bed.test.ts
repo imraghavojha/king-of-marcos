@@ -28,7 +28,9 @@ function hold(g: Game, seconds: number, at: Vec3, until: () => boolean = () => f
 test('the company with the cloth is there within the first half minute, one player or four, and not behind the lake', () => {
   for (const players of [1, 4]) {
     const g = begin('bed', players), at: Vec3 = [480, -41.3, 118], cloth = () => g.s.bands.find((b) => b.plan === 'cloth' && b.formed);
-    hold(g, 40, at, () => !!cloth());
+    // They line up on their way and come on. Within half a minute they have to be near him, not at the moment they line up.
+    const near = () => { const v = g.s.army.view; return !!cloth()?.slots.some((i) => g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 40); };
+    hold(g, 30, at, near);
     const b = cloth(), v = g.s.army.view;
     assert.ok(b, `${players}: nobody came`);
     assert.ok(b.slots.some((i) => g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 40), `${players}: they are far away`);
