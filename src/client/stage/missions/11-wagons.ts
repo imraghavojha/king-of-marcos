@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { AWAY, BEAM, BOLT, FIRE, GATE, LINES, PIN, ROUND, seatOn, spot, STAKES, TENTS, TENT_YAW, YOKE } from '../../../../content/missions/11-last-mile/wagons.ts';
+import { AWAY, BEAM, BOLT, FIRE, GATE, LINES, PIN, ROUND, seatOn, SLIP, spot, STAKES, TENTS, TENT_YAW, YOKE } from '../../../../content/missions/11-last-mile/wagons.ts';
 import { WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { nearest, track } from '../../../../content/missions/11-last-mile/wheel.ts';
 import { clamp, mix, type Frame } from '../score.ts';
@@ -21,9 +21,17 @@ export function camp(f: Frame) {
     earthworks(f);
     fire(f);
     beam(f);
+    shows(f);
   }
   oxen(f);
   mare(f);
+}
+/** From the truck one sees a wall of wagons and no way past it. Somebody whose garden this was stands there and shows it. */
+function shows(f: Frame) {
+  if (!f.is('wagons') || f.has('wagons/loose') || f.has('oxen/bolt') || f.s.players.every((p) => Math.hypot(p.position[0] - SLIP[0], p.position[2] - SLIP[2]) > 60)) return;
+  // Beside the truck, where whoever gets out has him before his eyes. He points along the gardens, to where they end at the stakes.
+  const at = spot(20.6, -19), loud = f.has('camp/alarm');
+  f.actor('gardener', 'neighbour', at, loud ? 'hide' : 'point', face(at, spot(17.2, -1)), { ground: true, far: 90 });
 }
 /** Iron from one place to another, and it hangs. */
 function hang(f: Frame, key: string, a: Vec3, b: Vec3, sag: number) {

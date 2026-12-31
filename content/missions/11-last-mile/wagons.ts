@@ -172,8 +172,12 @@ export function camp(c: C) {
     if (flat(p.position, car.position) < 3.4) takeSeat(c, car);
     else if (c.tick % 60 === 0) c.act({ person: 'ybarra', to: [...car.position] });
   }
-  if (seated(c) && c.elapsed > 1 && c.near(COVER, 30) && !ours(c, carOf(c)!)) say(c, 'mind');
+  if (seated(c) && c.elapsed > 1 && parked(c)) say(c, 'mind');
+  // Whoever has just got out is not asked to get in again at the same door. A while later he may: there is a way round as well.
+  if (since(c, 'says/mind') >= 0 && since(c, 'says/mind') < 25 && parked(c) && !ours(c, carOf(c)!)) c.counters['shut/' + carOf(c)!.id] = c.tick + 2;
 }
+/** She stands behind the wagon with it. From here on it is a way on foot, and nobody guesses that who is still sitting in it. */
+const parked = (c: C) => { const car = carOf(c); return !!car && flat(car.position, COVER) < 14 && Math.abs(car.speed) < 1.5; };
 /**
  * Whoever stops the truck in the open finds out why there is a wagon to stand behind, and whoever runs up the middle of the street
  * finds out why the others go through the gardens. First they shout, then they shoot, and between two volleys there are three seconds.
@@ -602,7 +606,7 @@ export const opened = (c: C) => since(c, 'camp/open') > 0.4 || round(c);
 const YARD = spot(14, -1);
 /** With the truck: behind the wagon that stands across the street. On foot: the pin, from whichever side. */
 export function inside(c: C): Vec3 {
-  const foot = up(c).some((p) => p.vehicle === null && flat(p.position, PIN) < 130), lost = !seated(c);
+  const foot = (c.counters['says/mind'] !== undefined && parked(c)) || up(c).some((p) => p.vehicle === null && flat(p.position, PIN) < 130), lost = !seated(c);
   // Whoever has her and is still about is worth a chase. Whoever has her at the other end of town will be sorry: `bitten`.
   if (lost && flat(her(c), PIN) < 160 && c.counters.her === HER.taken && !foot) return toward(c, 'before');
   // On foot first past the end of the ditch, and only then to the pin. Up the middle of the street they shoot.

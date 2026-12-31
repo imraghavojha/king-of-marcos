@@ -192,9 +192,6 @@ export const lastMile: Score = (f) => {
   });
 
   // Before the engine runs somebody has to look under the hood.
-  // The cooler and the truck are across the square from one another.
-  // Light the front corner facing the cooler. A player coming from
-  // the square needs the hood before the driver’s door.
   if (truck && f.is('load') && f.active('bonnet')) f.lamp('hood', on(truck, 0.84, 1.1, -2.4), true, 480);
   if (f.recent('engine/starts', 5) && truck) for (let i = 0; i < 3; i++) {
     const u = (f.t * 0.8 + i / 3) % 1;
