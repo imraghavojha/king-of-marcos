@@ -48,7 +48,7 @@ import { leaveRanks, takeRanks } from './ranks.ts';
 import { leaveGlances, takeGlances } from './glance.ts';
 import { leaveShock, takeShock } from './shock.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
-import { meetCars, meetMen } from './cars.ts';
+import { meetCars, meetFolk, meetMen } from './cars.ts';
 import { jostleTick, stoodAt } from './jostle.ts';
 import { hoofTick } from './hoof.ts';
 import './groups/index.ts';
@@ -629,6 +629,7 @@ export class Game implements Sim {
     if (s.vehicles.length) {
       this.safe('meetCars', meetCars);
       this.safe('meetMen', meetMen);
+      this.safe('meetFolk', meetFolk);
       this.safe('brushed', brushed);
     }
     this.safe('keepSafe', keepSafe);

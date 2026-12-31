@@ -74,7 +74,7 @@ export function authority(g: Game) {
     moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !here && !known(was, i, key) })]);
   }
   for (const h of s.people) {
-    if (h.mode === 'carry' || h.mode === 'drag' || h.kind === 'wounded' || h.hang || h.grip !== undefined || h.health === 0 || s.climbs.has(h.id) || h.position[1] < -800) continue;
+    if (h.mode === 'carry' || h.mode === 'drag' || h.kind === 'wounded' || h.hang || h.grip !== undefined || h.health === 0 || h.down || s.climbs.has(h.id) || h.position[1] < -800) continue;
     let key = people.get(h.id);
     const known = key !== undefined;
     if (key === undefined) people.set(h.id, (key = 1e6 + k.next++));

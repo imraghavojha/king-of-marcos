@@ -114,6 +114,8 @@ export function errandTick(g: Game) {
     const e = errands[id],
       n = people.findIndex((h) => h.id === id),
       h = people[n];
+    // A car has knocked him down (cars.ts). He goes on when he stands again.
+    if (h?.down) continue;
     // A new order from the mission or a player ends the errand.
     const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }, 0.2) : null;
     if (h && e.held && e.held % 30 === LOOKS) past(g, h, e);

@@ -49,12 +49,12 @@ function road(kmh: number, { kind = 'pickup' as VehicleId, x = 0.3, walls = fals
   }));
   return { g, v, p, inside, roof, down, most, hurt: full - p.health, far: flat(p.position, [x, 0, 0]), told: told.filter((e) => e.player && e.who === p.id && e.cause === 'vehicle'), within };
 }
-test('car: above 15 km/h he is thrown, below it he is pushed aside, and it takes no health', () => {
+test('car: above 15 km/h he is thrown and hurt by its speed, though never to death, below it he is pushed aside and loses nothing', () => {
   assert.equal(DOWN, THROWS, 'both sides go by the same speed');
   for (const kind of ['pickup', 'sedan', 'bus'] as const) for (const kmh of [6, 12, 18, 30, 50, 80]) for (const x of [0.05, 0.7]) {
     const r = road(kmh, { kind, x }), name = `${kind} ${kmh} km/h ${x}`;
     say(name.padEnd(22), 'far', r.far.toFixed(1), 'side', (r.p.position[0] - x).toFixed(1), 'lies', r.down, 'high', r.most.toFixed(2), 'inside', r.inside, 'roof', r.roof, 'car', (r.v.speed * 3.6).toFixed(0), r.told.map((e) => e.what).join());
-    assert.equal(r.hurt, 0, name); assert.equal(r.roof, 0, name); assert.ok(r.inside <= 2, `${name}: ${r.inside} ticks inside`);
+    /* The second review: a friend flew fourteen metres and had not a scratch. */ if (kmh > 25) assert.ok(r.hurt > (kmh - 25) * 0.4 && r.hurt < 45, `${name}: ${r.hurt}`); else if (kmh < 15) assert.equal(r.hurt, 0, name); assert.equal(r.roof, 0, name); assert.ok(r.inside <= 2, `${name}: ${r.inside} ticks inside`);
     if (kmh > 15.5) { assert.equal(r.told.filter((e) => e.what === 'fall').length, 1, name); assert.ok(r.down >= LIES && r.down <= 95, `${r.down}`); assert.ok(r.far > 1 && r.far < 15, `${name}: ${r.far}`); }
     else { assert.equal(r.down, 0, name); assert.ok(!r.told.some((e) => e.what === 'fall')); assert.ok(r.far > 0.5, `${name}: ${r.far}`); }
   }
@@ -80,7 +80,7 @@ test('thrown he keeps his speed until his trunk is down, that costs him a part o
 });
 test('car: backwards, at a wall, and somebody who walks into its way', () => {
   for (const kmh of [10, 25]) { const r = road(kmh, { back: true }); say('back', kmh, r.far, r.inside, r.down); assert.ok(r.inside <= 2 && r.roof === 0, `${r.inside}`); assert.equal(r.down > 0, kmh > 15); }
-  for (const kmh of [8, 25, 60]) for (const x of [0, 0.8]) { const r = road(kmh, { walls: true, x }); say('wall', kmh, x, r.p.position, r.v.position[2], r.inside); /* between a car at 60 km/h and a wall there is no room for a tenth of a second */ assert.ok(r.inside <= (kmh > 50 ? 3 : 2) && r.roof === 0 && r.hurt === 0, `${kmh}: ${r.inside}`); }
+  for (const kmh of [8, 25, 60]) for (const x of [0, 0.8]) { const r = road(kmh, { walls: true, x }); say('wall', kmh, x, r.p.position, r.v.position[2], r.inside); /* between a car at 60 km/h and a wall there is no room for a tenth of a second */ assert.ok(r.inside <= (kmh > 50 ? 3 : 2) && r.roof === 0 && (kmh > 15 ? r.hurt < 45 : r.hurt === 0), `${kmh}: ${r.inside}, ${r.hurt}`); }
   for (const x of [1.6, 2.4]) { const r = road(40, { x, walk: { moveX: -1 } }); say('walks', x, r.inside, r.down, r.told.map((e) => e.what).join()); assert.ok(r.inside <= 2 && r.roof === 0, `${r.inside}`); }
 });
 test('car: soldiers are thrown or pushed aside too, and lose what they always did', () => {
