@@ -10,6 +10,8 @@ import { tread } from './treads.ts';
 const q = new Float32Array(4), v = new Float32Array(3);
 /** From the ball of the foot to the tip of the shoe and to the back of the heel. */
 const TIP = .085, HEEL = .185, SOLE = .012;
+/** Seconds his hips are behind what the legs ask for (the two filters in index.ts). */
+export const LEAD = .05;
 
 class Shoe {
   /** The ball of the foot over the ground, and the yaw the shoe stands in. */
@@ -38,6 +40,9 @@ export class Stairs {
   private slows = 0; private wants = 0; private rest = Infinity;
   /** A shoe came down in this picture. */
   touched = false; settled = false; private enter = false; private falls = 0; private age = 0; private treads = false; private slip = new Float32Array(3);
+
+  /** How far this step goes. Of one taken over on its way, how far for what is left of it. */
+  private far = 0; private vx = 0; private vz = 0;
 
   /** How fast the shoe came along that he was drawn swinging, and since when: it does not stop in the air. */
   private fling = new Float32Array(3); private flung = 9; private aloft = false;
@@ -123,7 +128,9 @@ export class Stairs {
   private aim(world: World | null, f: Shoe, x: number, z: number, at: Vec3, yaw: number, keep: boolean) {
     const max = at[1]+.66, o = world ? this.hold(world,x,z,max,yaw,at[1]-.66) : 0;
     const by = Number.isFinite(o) ? o : 0, X = x+this.dx*by, Z = z+this.dz*by;
-    if (keep && Math.hypot(X-f.to[0],Z-f.to[2]) < .14) return;
+    const moved = Math.hypot(X-f.to[0],Z-f.to[2]);
+    if (keep && moved < .14) return;
+    if (keep) this.far += moved;
     this.keep = keep;
     const y = world ? tread(world,X,Z,max) : at[1];
     f.to[0] = X; f.to[1] = (Number.isFinite(y) && y > at[1]-.7 ? y : at[1])+SOLE; f.to[2] = Z; f.turned = yaw;
@@ -152,10 +159,11 @@ export class Stairs {
     this.rest = slows > 0 && !wants ? speed*speed/(2*slows) : Infinity;
     if (speed > .25) { this.dx = vx/speed; this.dz = vz/speed; }
     const { dx, dz } = this;
+    this.vx = vx; this.vz = vz;
     this.slope = slope; this.brakes = brakes; this.touched = false;
     // While his chest comes round, "beside" it is somewhere else by the time
     // the shoe lands: no long step out for a side that is not his side then.
-    const spins = dt > 0 && this.age > 0 ? Math.abs(wrap(yaw-this.chest))/dt : 0;
+    const spin = dt > 0 && this.age > 0 ? wrap(yaw-this.chest)/dt : 0, spins = Math.abs(spin);
     this.chest = yaw;
     const { shoes } = this;
     const hx = at[0]+Math.cos(yaw)*hips[0]+Math.sin(yaw)*hips[2], hz = at[2]+Math.cos(yaw)*hips[2]-Math.sin(yaw)*hips[0];
@@ -211,8 +219,15 @@ export class Stairs {
         // Caught in full flight: the shoe in front comes down where it is, not a
         // step from the one that has already left the ground behind him.
         if (this.enter && moves && this.aloft) this.long = clamp((f.at[0]-o.at[0])*dx+(f.at[2]-o.at[2])*dz,this.long,1.4);
+        // Nor does a shoe that swings forward turn round in the air for a shorter
+        // step: it comes down a little farther on than it is.
+        if (this.enter && moves && !this.flung) {
+          const on = (f.at[0]-hx)*dx+(f.at[2]-hz)*dz+clamp((this.fling[0]*dx+this.fling[2]*dz-speed)*.03,-.1,.15);
+          this.long = Math.max(this.long,Math.min(on,ends,.42+speed*.3)-S);
+        }
         const [X,Z] = place(this.leg,moves ? Math.min(ends,clamp(S+this.long,.05,.42+speed*.3)) : 0);
         this.aim(world,f,X,Z,at,yaw,false);
+        this.far = Math.hypot(f.to[0]-f.at[0],f.to[2]-f.at[2]);
         if (this.enter && moves) {
           // This shoe is already on its way. Go on from there, not from a stand.
           const a = (f.at[0]-o.at[0])*dx+(f.at[2]-o.at[2])*dz, t = clamp(.5+.5*a/this.long,.1,.62);
@@ -223,6 +238,7 @@ export class Stairs {
             this.phase = both+(1-both)*t;
             f.from[0] = (f.at[0]-f.to[0]*u)/(1-u); f.from[2] = (f.at[2]-f.to[2]*u)/(1-u); f.from[1] = o.at[1];
             f.down = false; this.kept = 1-t;
+            this.far = Math.hypot(f.to[0]-f.at[0],f.to[2]-f.at[2])/(1-t);
             this.slip[0] = this.slip[2] = 0;
             this.slip[1] = f.at[1]-this.height(f,t)-this.clear*Math.sin(Math.PI*t);
           }
@@ -250,12 +266,22 @@ export class Stairs {
     // Out of a run the other shoe may be far behind before this one is down.
     // It leaves the ground and comes along until it is its turn.
     const back = (hx-o.at[0])*dx+(hz-o.at[2])*dz;
-    if (this.stepping && moves && (back > .54 || (this.tight > .05 && speed > 1.6 && back > .3 && this.phase > .75) || !o.down)) {
+    // Sideways on a flight too: he turns round on the treads, and it stood half a metre out.
+    const out = this.treads ? (o.at[0]-hx)*Math.cos(yaw)-(o.at[2]-hz)*Math.sin(yaw) : 0, away = Math.abs(out);
+    // Nor does it stay up there while he goes two treads down.
+    const above = this.treads && back > .42 && o.at[1]-at[1] > .3;
+    if (this.stepping && moves && (back > .54 || away > .34 || above || (this.tight > .05 && speed > 1.6 && back > .3 && this.phase > .75) || !o.down)) {
       o.down = false;
-      const go = Math.max(0,speed*(back > .3 ? 1 : .5)*dt);
+      const go = Math.max(0,speed*(back > .3 || away > .34 ? 1 : .5)*dt);
       o.at[0] += dx*go; o.at[2] += dz*go;
-      const floor = !world ? at[1] : tread(world,o.at[0]+dx*.1,o.at[2]+dz*.1,at[1]+.5);
-      o.at[1] = Math.max(o.at[1]+Math.min((1.1+.35*speed)*dt,Math.max(0,at[1]+.2-o.at[1])),Number.isFinite(floor) ? Math.min(floor+SOLE,o.at[1]+6*dt) : -Infinity);
+      const comes = Math.sign(out)*Math.min(Math.max(0,away-.34),1.5*dt);
+      o.at[0] -= Math.cos(yaw)*comes; o.at[2] += Math.sin(yaw)*comes;
+      // Over the edge with all of the shoe before it goes down.
+      const edge = (by: number) => tread(world!,o.at[0]+dx*by,o.at[2]+dz*by,at[1]+.5);
+      const floor = !world ? at[1] : above ? Math.max(edge(.1),edge(0),edge(-.13)) : edge(.1);
+      // Going down it sinks with him.
+      const rise = at[1]+.2-o.at[1];
+      o.at[1] = Math.max(o.at[1]+(rise > 0 ? Math.min((1.1+.35*speed)*dt,rise) : this.treads ? Math.max(rise,-2.6*dt) : 0),Number.isFinite(floor) ? Math.min(floor+SOLE,o.at[1]+6*dt) : -Infinity);
       o.pitch = ease(o.pitch,-.6,14,dt);
     }
     // Taken over in the air, it comes to rest on the ground, not through it.
@@ -274,7 +300,9 @@ export class Stairs {
     for (const w of shoes) w.yaw = yaw+clamp(wrap(w.yaw-yaw),-.62,.62);
     if (this.stepping) {
       this.spent += dt;
-      const left = Math.max(dt,Math.min(moves ? this.left(f,o,hx,hz,speed) : .3*(1-this.phase),Math.max(.05,.42-this.spent)),(1-this.phase)*Math.max(.15,Math.hypot(f.to[0]-f.from[0],f.to[2]-f.from[2])/9));
+      // When his weight goes far from the shoe that stands, the other one hurries.
+      const hurry = this.treads && moves ? 1-.5*clamp((away-.26)/.14) : 1;
+      const left = Math.max(dt,hurry*Math.min(moves ? this.left(f,o,hx,hz,speed) : .3*(1-this.phase),Math.max(.05,.42-this.spent)),hurry*(1-this.phase)*Math.max(.15,this.far/9));
       // How much lower the ground under him will be then.
       this.falls = moves ? this.slope*left*speed : 0;
       this.phase = Math.min(1,this.phase+dt/left*(1-this.phase));
@@ -300,7 +328,8 @@ export class Stairs {
           this.flung += dt;
           const w = this.flung*Math.exp(-this.flung/.055)*(1-smooth(.7,.95,t));
           for (let j = 0; j < 3; j++) f.at[j] += fling[j]*w;
-          f.at[1] = Math.max(f.at[1],Math.min(f.from[1],f.to[1])+.02*(1-t));
+          // Still on its way it keeps off the ground, however fast it came down.
+          f.at[1] = Math.max(f.at[1],Math.min(f.from[1],f.to[1])+.045*(1-smooth(.8,1,t)));
         }
         // On a descent the old tread can already be several steps above
         // the hips' path by mid-swing. Once the ball clears its edge let
@@ -309,13 +338,15 @@ export class Stairs {
           const ground = tread(world,f.at[0],f.at[2],f.at[1]+.14);
           f.at[1] = Math.min(f.at[1],Math.max(ly-dt*2.6,at[1]+.22,ground+SOLE+.04));
         }
-        f.yaw = was+wrap(f.turned-was)*Math.min(1,dt*14);
+        // While he comes round it lands the way he will face then, not the way he faced when it was aimed.
+        const lands = spins > 1 ? yaw+clamp(spin*left,-.5,.5) : f.turned;
+        f.yaw = was+wrap(lands-was)*Math.min(1,dt*14);
         // The heel leaves first and the ball of the foot lands first.
         const falls = clamp((f.from[1]-f.to[1])/.2,0,1);
         f.pitch = f.tilted*(1-smooth(.1,.6,t))-.34*Math.sin(Math.PI*clamp(t*1.6))*(1-t)-(.12+.2*falls)*smooth(.55,.85,t)*(1-smooth(.94,1,t)*.4);
       }
       if (this.phase >= .985) {
-        f.at.set(f.to); f.down = true; f.yaw = f.turned; this.stepping = false; this.touched = true; this.leg ^= 1;
+        f.at.set(f.to); f.down = true; if (spins <= 1) f.yaw = f.turned; this.stepping = false; this.touched = true; this.leg ^= 1;
       }
     }
   }
@@ -370,6 +401,13 @@ export class Stairs {
         while (d > 0 && t > -.95) set(t -= .05);
         pitch = draw ? f.pitch = ease(f.pitch,t,30,dt) : t;
         set(pitch);
+        // His hips take a moment to come down, and he goes on meanwhile: the
+        // leg behind him is asked for where he will be then.
+        if (!draw && d > -.06) {
+          const lead = LEAD*Math.min(1,2.2/Math.max(.1,Math.hypot(this.vx,this.vz)));
+          const X = x-v[0]-p[h]-lead*(c*this.vx-s*this.vz), Z = z-v[2]-p[h+2]-lead*(s*this.vx+c*this.vz);
+          short = Math.max(short,Math.hypot(X,y-v[1]-p[h+1],Z)-reach);
+        }
         short = Math.max(short,d); if (draw) this.tight = Math.max(d,i ? this.tight : 0);
       } else if (!draw && this.phase > .3) {
         // The hips are low enough when the shoe comes down, not afterwards.

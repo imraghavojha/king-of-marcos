@@ -42,7 +42,7 @@ export class Mover {
   private localY = 0;
   private shownX = 0; private shownZ = 0;
   private stepping = new Turn();
-  private stairs = new Stairs(); private soles = new Float32Array(4); private settle = 0; private rested = 0; private toes = new Float32Array(7).fill(NaN); private toeV = new Float32Array(6); private lastY = 0; private strides = 0; private aslant = false;
+  private stairs = new Stairs(); private soles = new Float32Array(4); private heels = new Float32Array(4); private settle = 0; private rested = 0; private toes = new Float32Array(7).fill(NaN); private toeV = new Float32Array(6); private lastY = 0; private strides = 0; private aslant = false;
   private planar = new Float32Array(4);
   private trunk = new Float32Array(24);
   private tracked = false;
@@ -743,8 +743,9 @@ export class Mover {
           }
         } else {
           stairs.reset();
-          this.left.take(a0.at[0],a0.at[1],a0.at[2],s.position,a0.down);
-          this.right.take(b0.at[0],b0.at[1],b0.at[2],s.position,b0.down);
+          Stairs.drawn(rig,pose,stairs.flat,this.heels);
+          this.left.take(a0.at[0],a0.at[1],a0.at[2],s.position,a0.down,clamp(this.heels[0]-this.soles[0],-.9,.9),clamp(wrap(this.soles[1]-this.heels[1]),-.9,.9));
+          this.right.take(b0.at[0],b0.at[1],b0.at[2],s.position,b0.down,clamp(this.heels[2]-this.soles[2],-.9,.9),clamp(wrap(this.soles[3]-this.heels[3]),-.9,.9));
         }
       }
       stairs.low = p.stance === 'crouch';
@@ -761,12 +762,12 @@ export class Mover {
           if (this.locomotionFrame < t.first) this.locomotionFrame += long; else if (this.locomotionFrame >= t.last) this.locomotionFrame -= long;
         }
       }
-      const slow = !inAir && !this.jogging && speed < (action === 'Pivot' ? 9 : action === 'Sprint_Loop' ? 2.2 : 4) && this.handoff <= 0, low = pose.p[70] <= pose.p[82];
+      const slow = !inAir && !this.jogging && speed < (action === 'Pivot' ? 9 : action === 'Sprint_Loop' ? 2.2 : 4) && this.handoff <= 0, low = Math.min(pose.p[70]-.012,pose.p[67]-.075) <= Math.min(pose.p[82]-.012,pose.p[79]-.075);
       // Only in full flight. A cut or brake still needs a support below
       // him straight away, just like a shorter stride.
       const driving = action === 'Sprint_Loop' && speed > 4.6 && wants > 4 && Math.abs(by) < .4;
-      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, this.stride, this.space.lift, raised, slow && !this.right.locked, low, this.way, driving);
-      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, this.stride, this.space.lift, raised, slow && !this.left.locked, !low, this.way, driving);
+      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, this.stride, this.space.lift, raised, slow && !this.right.firm, low, this.way, driving);
+      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, this.stride, this.space.lift, raised, slow && !this.left.firm, !low, this.way, driving);
       this.lower = ease(this.lower, Math.min(.13, Math.max(l,r)), 32, dt);
       let target = s.position[1]+root[1]-this.dip-(joining ? 0 : this.lower);
       // At takeoff the displayed position can already be rising while
