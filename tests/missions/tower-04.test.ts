@@ -134,3 +134,18 @@ test('tower floor lost under the file keeps both falling men down through the ru
     }
   }
 });
+
+test('the wreck turns on the wheel before the tip reaches a player standing in its landing zone', () => {
+  const c = new Course(course), i = c.piece('guildWreck');
+  c.state.starts[i] = 30;
+  const tip: Vec3 = [0, 9.5, 0], start = toWorld(c.poseAt(i, 30), tip);
+  let before = start, distance = 0;
+  for (let t = 31; t <= 90; t++) {
+    const here = toWorld(c.poseAt(i, t), tip);
+    const step = Math.hypot(...here.map((x, n) => x - before[n]));
+    assert.ok(step < 0.85, 'teleported ' + step);
+    distance += step;
+    before = here;
+  }
+  assert.ok(distance > 12 && start[1] - before[1] > 8);
+});

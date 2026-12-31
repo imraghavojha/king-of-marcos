@@ -126,7 +126,8 @@ export function firstDay(state: Campaign = {}): FirstDay {
         done: (c) => c.big === 'over',
       },
       {
-        id: 'quad',
+        // A direct restart has already crossed the wall. Its rampart falls as the ruins load.
+        id: 'quad', resumeAt: areas.field1.center,
         goal: 'Break through the stockade',
         enter: 'done',
         // Not our own camp: nobody may be put there any more.

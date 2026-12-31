@@ -6,7 +6,7 @@ import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-pe
 import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { painted } from './08-boards.ts';
 import { curtains, stirred } from './08-velvet.ts';
-import { GATE, overTrap } from '../../../../content/missions/08-command-performance/sets.ts';
+import { GATE, overTrap, PROMPT } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
 import { kingHangs, MOUTH } from '../things/index.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
@@ -251,9 +251,7 @@ function dress(f: Frame, key: string, part: string, at: Vec3, yaw: number) {
 function thePrompter(f: Frame, yaw: number) {
   if (f.is('bridge', 'page', 'complete')) return;
   const speaks = ['storm', 'wood', 'battle'].some((s) => [0, 1, 2].some((i) => f.recent(`cue/${s}/${i}`, 3))) || ['death/swing', 'death/cut', 'fall/sparks', 'fall/castle'].some((s) => f.recent(s, 3));
-  f.actor('prompter', 'elder', stagePoint(0, 4.35, -1.13), speaks ? 'wave' : 'wait', yaw + Math.PI);
-  // The floor under the stage is half a metre too low for her, so she stands on a bench there.
-  f.put('promptBench', 'slatBench', stagePoint(0, 4.35, -1.6), { yaw: 0.145 });
+  f.actor('prompter', 'elder', stagePoint(0, PROMPT.v, PROMPT.foot), speaks ? 'wave' : 'wait', yaw + Math.PI);
   f.put('promptBox', 'prompterBox', stagePoint(0, 4.35), { yaw: 0.145 });
   f.put('promptBook', 'prompterBook', stagePoint(-0.05, 4.04, 0.112), { yaw: 0.145, pitch: 0.1 });
   const lamp = stagePoint(0.36, 4.06, 0.112);

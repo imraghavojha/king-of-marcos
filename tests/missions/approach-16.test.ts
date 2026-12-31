@@ -5,7 +5,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { startAt, guideOf } from '../../src/lab/adapter.ts';
 import { insight } from '../../tools/lab/contact.ts';
 import { Lens } from '../../tools/lab/view.ts';
-import type { Vec3 } from '../../src/shared/types.ts';
+import { Button, type Vec3 } from '../../src/shared/types.ts';
 
 test('four defenders see the last ranks climb into view, even if one returns to the front steps early', async () => {
   const players = (['raghav', 'aadin', 'dhruv', 'mohit'] as const).map((character, id) => ({ character, id, name: '' }));
@@ -39,4 +39,19 @@ test('four defenders see the last ranks climb into view, even if one returns to 
   }
   assert.equal(arrived.size, 45);
   assert.deepEqual(visible, []);
+});
+
+test('a direct Quad restart keeps the player on solid ground with control of the weapon', async () => {
+  const mission = '16-first-day';
+  const g = new Game({ mission, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(mission))());
+  startAt(g, 'quad');
+  const p = g.s.players[0], start = [...p.position];
+  let fired = false;
+  for (let t = 0; t < 75; t++) {
+    g.input(0, { seq: t + 1, yaw: -1.4, pitch: 0, moveX: 0, moveY: 0, buttons: Button.aim | (t === 61 ? Button.fire : 0), weaponSlot: 1 });
+    const { events } = g.tick();
+    fired ||= events.some((e) => e.type === 'shot' && e.shooter === 0 && e.weapon === 'pumpShotgun');
+    assert.ok(!p.floored && Math.abs(p.position[1] - start[1]) < 0.3, 'lost footing at ' + t);
+  }
+  assert.ok(fired && p.aiming);
 });

@@ -35,7 +35,7 @@ function onWalk(f: Frame, one: (typeof FRIENDS)[number], age = 0): Vec3 {
   const at = stands(one, 0);
   if (one.id !== 'player1' || !f.has('light/runs')) return at;
   const step = clamp((f.age('light/runs') - age - 0.25) / 1.65);
-  return mix(at, [-317.97, -4.3, 48.65], step * step * (3 - 2 * step));
+  return mix(at, [-318.9, -4.3, 48.65], step * step * (3 - 2 * step));
 }
 
 function friends(f: Frame, saved: FirstDay['homecoming']) {
@@ -46,6 +46,12 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
   const heap = !step && f.has('breach/hand'), thrown = !step && f.has('wall/blown') ? f.age('wall/blown') : -1, busy = helpers(saved.freed).filter((_, n) => f.s.people?.some((p) => p.id === 'breach/' + n)).map((one) => one.id), crowd = crowdOf(f);
   for (const [k, one] of FRIENDS.entries()) {
     if (!here(one, saved.freed)) continue;
+    // These two now cross from their original marks as simulation actors.
+    // Do not keep a second copy below while they are on the steps.
+    if (busy.includes(one.id) && (one.id === 'binder' || one.id === 'swimmer')) {
+      crowd.up.add(one.id);
+      continue;
+    }
     // Nobody goes from one place to the other before anybody's eyes: down here he stays until no player has him in his picture, and up there he comes over the far side.
     if (thrown >= 0 && !crowd.up.has(one.id)) { const at = below(f, k, one.role, 'friend/' + one.id, one, thrown, saved.freed?.court !== false); if (!(heap || busy.includes(one.id)) || (at && pictured(f, at))) continue; crowd.up.add(one.id); crowd.all.delete('friend/' + one.id); if (!busy.includes(one.id)) crowd.climbs.set(one.id, f.s.tick + 9 * k); continue; }
     if (busy.includes(one.id)) continue;
