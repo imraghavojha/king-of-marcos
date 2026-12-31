@@ -411,12 +411,15 @@ const knock = (k: number): Key[] => {
     { t: t + 20, who: { 1: [d, 'kneel', shop] }, cue: 'slip/' + k },
   ];
 };
+/** From the man with the shopping cart to its middle. */
+const AHEAD = 0.95;
 const doorScene: Scene = {
   id: 'doors', men: ['porter', 'levy'], first: { 0: off(doors[0], 1.4, 1.2), 1: doors[0] },
   parts: { first: { seconds: 80, keys: [...knock(0), ...knock(1), ...knock(2)] } },
   watch(c, s) {
     const i = s.at(0), cart = host(c).s.props.find((p) => p.id === 'cart');
-    if (i && cart) cart.position = [i[0], i[1] + 0.6, i[2]];
+    // Before him, on the side of the shops, and not round him.
+    if (i && cart) cart.position = [i[0], i[1] + 0.6, i[2] + AHEAD];
     if (once(c, 'said/home', s.t % 24 > 15 && s.t % 24 < 17 && near(c, s.at(1) ?? doors[0], 14))) c.act(lines.home);
     // He gives what is asked for. It is written down.
     if (i && once(c, 'cart/taken', c.used('cart'))) { s.say('receipt'); c.act({ reward: 'ammo', at: off(i, 0.8, -0.9) }); }
@@ -501,7 +504,7 @@ export const handles: Prop[] = [
   hand('holdLight', 'Hold the light', tooth.light, 4, 1.6),
   hand('taste', 'Taste the stew', stew.man, 1, 1.9),
   hand('turnTin', 'Turn the tin round', tins.shelf, 1.2, 1.8),
-  hand('cart', 'Take something', off(doors[0], 1.4, 1.2), 0.8, 2),
+  hand('cart', 'Take something', off(doors[0], 1.4, 1.2 + AHEAD), 0.8, 2),
   hand('otherEnd', 'Hold the line', laundry.line, 3, 2),
   { id: 'spill', via: 'shot', at: off(stew.pot, 0, 0, 0.9), radius: 0.5, actions: [] },
 ];

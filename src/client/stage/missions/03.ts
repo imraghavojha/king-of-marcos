@@ -499,7 +499,8 @@ export const dineIn: Score = (f) => {
     f.put('cart', 'cart', cart, { yaw: 1.2, ground: true });
     f.put('pot', 'soupPot', f.at(cart, 0, 1.46));
     f.put('potSteam', 'steam', f.at(cart, 0, 2.5), { size: 1.1 });
-    if (!ran) f.actor('ladle', 'cook', f.at(cart, 0, 0, 1.1), 'work', Math.PI, { ground: true });
+    // Beside it on the far side of the queue: the cart stands aslant, and one metre further north was still in it.
+    if (!ran) f.actor('ladle', 'cook', f.at(cart, 0, 0, 1.05, 1.2), 'work', 1.2, { ground: true });
     f.lamp('cartLamp', f.at(cart, 0.5, 1.4), true, 900);
     for (let i = 0; i < 3; i++) f.put('cups' + i, 'tinMug', f.at(cart, -0.5 + i * 0.2, 1.42, 0.35));
     if (!ran) f.actor('tailor', 'owner', f.at('cobbler', 0, 0, 1.44), f.has('camp/awl') ? 'wave' : 'work', 0, { ground: true });
