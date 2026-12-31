@@ -274,7 +274,15 @@ function goes(c: C, i: number, x: number, z: number, top: number, most: number, 
   a.passive[i] = 1; a.vy[i] = a.vx[i] = a.vz[i] = a.wind[i] = 0;
 }
 /** From here on the engine has him. */
-function frees(c: C, i: number) { const a = host(c).s.army; for (const k of ['x', 'y', 'z', 'yaw']) delete c.counters[`breach/at/${a.view.id[i]}/${k}`]; for (const k of ['x', 'z']) delete c.counters[`breach/goes/${a.view.id[i]}/${k}`]; a.passive[i] = 0; }
+function frees(c: C, i: number) {
+  const a = host(c).s.army, id = a.view.id[i];
+  for (const k of ['x', 'y', 'z', 'yaw']) delete c.counters[`breach/at/${id}/${k}`];
+  const step = 'breach/goes/' + id;
+  for (const suffix of ['/x', '/z']) delete c.counters[step + suffix];
+  const stuck = 'breach/stuck/' + id;
+  for (const suffix of ['', '/x', '/z']) delete c.counters[stuck + suffix];
+  a.passive[i] = 0;
+}
 /** So many of the host nearest to a place belong to the light from now on. Returns how many there were. */
 function enlists(c: C, x: number, z: number, most: number): number {
   const a = host(c).s.army, v = a.view, all = ['mass0', 'mass1', 'mass2', 'mass3'].flatMap((name) => group(c, name)).sort((i, j) => flat(v.x[i], v.z[i], x, z) - flat(v.x[j], v.z[j], x, z) || i - j).slice(0, most);
@@ -880,21 +888,30 @@ function rush(c: C, k: 1 | 2) {
 const WAVE: UnitId[] = ['manAtArms', 'levy', 'spearman', 'levy', 'knight', 'levy', 'penitent', 'spearman'];
 /** Out of the dark into the light of the fires, spread out as they come, shouting. On the slope of the heap the fight has them. */
 function runners(c: C) {
-  const g = host(c), a = g.s.army, v = a.view, still: number[] = [];
+  const g = host(c), a = g.s.army, v = a.view;
   for (const i of group(c, 'holders')) {
     const key = 'breach/runs/' + v.id[i], lane = c.counters[key]; if (lane === undefined) continue;
     // Knocked off his feet he is the engine's until he stands again: for whoever is passive that never ends.
     if (a.stun[i]) { frees(c, i); continue; }
     if (v.x[i] <= FOOT || crew(c).some((p) => flat(v.x[i], v.z[i], p.position[0], p.position[2]) < 2.6)) { delete c.counters[key]; frees(c, i); continue; }
-    // Round the bronze horses and not through them: far out he goes along his own line, and into his lane before the steps of the statue.
-    const near = Math.max(0, Math.min(1, (v.x[i] + 299) / 14)), z = lane + (v.z[i] - lane) * near * 0.6, dx = -4, dz = Math.max(-4, Math.min(4, z - v.z[i]));
-    const [x0, z0] = [v.x[i], v.z[i]], stuck = 'breach/stuck/' + v.id[i];
+    // Join the south approach before turning west past the statue.
+    // A diagonal straight at the heap runs into its northeast corner.
+    const around = v.x[i] > -296 && v.z[i] < 37;
+    const dx = around ? Math.max(-4, -291 - v.x[i]) : -4;
+    const dz = Math.max(-4, Math.min(4, lane - v.z[i]));
+    const stuck = 'breach/stuck/' + v.id[i], n = c.counters;
+    // Measure the last resolved step, not the one just requested. If a
+    // tree or a neighbour still blocks him, let the army find a path.
+    if (n[stuck + '/x'] !== undefined && flat(n[stuck + '/x'], n[stuck + '/z'], v.x[i], v.z[i]) < 0.06) {
+      if ((n[stuck] = (n[stuck] ?? 0) + 1) > 8) {
+        delete n[key];
+        frees(c, i);
+        continue;
+      }
+    } else delete n[stuck];
+    n[stuck + '/x'] = v.x[i]; n[stuck + '/z'] = v.z[i];
     goes(c, i, v.x[i] + dx, v.z[i] + dz, v.y[i] + 0.8, 5.6 + ((i * 7) % 10) * 0.11, anim.run, Math.atan2(-dx, -dz));
-    // A tree or a bench: the engine knows a way round it.
-    if (flat(x0, z0, v.x[i], v.z[i]) > 0.06) delete c.counters[stuck]; else if ((c.counters[stuck] = (c.counters[stuck] ?? 0) + 1) > 8) { delete c.counters[key]; delete c.counters[stuck]; frees(c, i); continue; }
-    still.push(i);
   }
-  // Running men need an arm's length, more than those who stand in the crush.
 }
 /** He has had enough and runs back to where he came from. Whoever is behind a player already has nowhere to run to. */
 function runsBack(c: C, i: number) {
