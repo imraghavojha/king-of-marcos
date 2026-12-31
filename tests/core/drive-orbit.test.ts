@@ -152,3 +152,23 @@ test('from the wrong side of a bus the view goes round with him to its door, wai
   assert.ok(Math.max(...seen) < 0.9, `the picture leaves him while he goes in: ${Math.max(...seen)}`);
   assert.ok(Math.abs(Math.atan2(Math.sin(chase.yaw), Math.cos(chase.yaw))) < 0.12 && camera.position.z > 9, `${chase.yaw} ${camera.position.toArray()}`);
 });
+
+test('who gets out has the lens at his shoulder again after a second, whatever he got out of', () => {
+  // Out of a bus it stood ten metres off for almost four seconds, and soldiers were there before it.
+  for (const [kind, door] of [['bus', [2.2, 0, -4.82]], ['pickup', [-1.7, 0, -0.3]], ['horse', [-1.1, 0, 0]]] as const) for (const hz of [30, 60, 120]) {
+    const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16/9, 0.08, 500), dt = 1/hz;
+    const v = { id: 0, kind, position: [0,0,0], velocity: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: [0] } as unknown as VehicleState;
+    const seat: [number, number, number] = kind === 'bus' ? [-0.6,0.7,-4.4] : [0,0,0];
+    const p = { id: 0, position: seat, velocity: [0,0,0], health: 100, stance: 'driving', vehicle: 0, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+    chase.others = { vehicles: [v], players: [p] };
+    const step = () => chase.update(dt, p, p.position, null, camera, p.vehicle === null ? null : kind, false, p.vehicle === null ? null : v);
+    const off = () => Math.hypot(camera.position.x - p.position[0], camera.position.z - p.position[2]);
+    for (let i = 0; i < 3*hz; i++) step();
+    const from = off();
+    p.vehicle = null; p.stance = 'stand'; p.position = [...door]; v.occupants = [];
+    let fastest = 0, t = 0;
+    for (; t < 4 && off() > 3.9; t += dt) { const was = camera.position.clone(); step(); fastest = Math.max(fastest, was.distanceTo(camera.position)/dt); }
+    assert.ok(t < 1.3, `${kind} at ${hz}: ${t} s from ${from} m, still ${off()} m`);
+    assert.ok(fastest < 24, `${kind} at ${hz}: ${fastest} m/s`);
+  }
+});

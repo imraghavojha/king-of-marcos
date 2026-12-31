@@ -350,8 +350,13 @@ export class Game implements Sim {
     f.weaponSlot = frame.weaponSlot | 0;
     Object.assign(f, clean(frame));
   }
+  /** The game's own checkpoint: whoever goes on and whoever loads it later go on from the very same place, the engine included. */
   save() {
     forgetEngine(this);
+    return this.copy();
+  }
+  /** For whoever only writes it down. The game does not notice: a save from outside made the engine begin anew in the browser, and a recording of that game went another way in the lab. */
+  copy() {
     return { mission: this.mission.id, state: structuredClone(this.s), departures: { ...this.departures } };
   }
   /** A saved campaign starts a fresh game. A later wipe must retry this checkpoint too. */

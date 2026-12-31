@@ -795,7 +795,7 @@ export class ChaseCamera {
       // Something stood in its way when it went out: it stays in front of that until he or the view has moved.
       if (this.stop < 9) { if (Math.hypot(shown[0] - this.stopAt[0], shown[2] - this.stopAt[1]) > 0.25 || Math.abs(Math.sin((this.yaw - this.stopAt[2]) / 2)) > 0.05 || Math.abs(this.pitch - this.stopAt[3]) > 0.1 || Math.abs(this.part - this.stopAt[4]) > 0.1) { this.stop = 9; this.aside = false; } else free = Math.min(free, this.stop); }
       // In at 3 m/s and out at 1, and near to him slower still: what counts is how much larger he becomes.
-      if (free < this.back) { this.wait = 0.4; this.back = Math.max(free, this.back - this.goes() * dt * Math.min(1, 0.2 + (this.back - free) * 6)); }
+      if (free < this.back) { this.wait = 0.4; this.back = Math.max(free, this.back - Math.max(this.goes() * Math.min(1, 0.2 + (this.back - free) * 6), /* Fourteen metres behind a bus are not walked back in four seconds. */ this.left ? Math.min(LEAVES, (this.back - free) * 5) : 0) * dt); }
       else if (this.back < this.least() - 0.05) this.back = Math.min(free, this.back * (1 + QUICK * dt));
       else if ((this.wait -= dt * (1 + 9 * this.haste)) <= 0) this.back = Math.min(free, this.back + Math.min(OUT + 1.6 * open * open + 5 * this.haste, 0.1 + 1.1 * this.back + 5 * this.haste) * dt * Math.min(1, (free - this.back) * 3 + 0.05));
       // On his way such a wall is left out of the picture, see `thin`. Where he and the view stand still the lens comes in and stays there.
