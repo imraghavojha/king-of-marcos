@@ -1,4 +1,4 @@
-// node --experimental-strip-types --no-warnings tests/stage/film/passage.mjs 01 [out directory]
+// node --experimental-strip-types --no-warnings tests/stage/film/passage.mjs 01 [out directory] [--light]
 // A transition test, never a playthrough. Seed the final act in a disposable
 // worker only. The mission must emit its own ending and complete event.
 // Keep the real compositor, sound, end menu, navigation, card and next mission.
@@ -14,7 +14,7 @@ import { headless } from './headless.mjs';
 import { checkLight, recordProbe } from './additive.mjs';
 import { screen } from './screen.mjs';
 
-const [number, out = 'reports/cutscenes/passages'] = process.argv.slice(2);
+const [number, out = 'reports/cutscenes/passages'] = process.argv.slice(2).filter(s=>s!=='--light');
 const mission = CAMPAIGN[Number(number)-1], next = CAMPAIGN[Number(number)];
 if (!mission || !next) throw Error('Choose a passage from 01 through 15');
 mkdirSync(out,{recursive:true});
@@ -72,7 +72,7 @@ const session = await open({query:'mission='+mission+'&audio=file&tier=low&drs=0
         const status = [s?.objective?.id,!!film?.active,!!film?.holds,!!document.querySelector('.card:not(.off)'),!!document.querySelector('.comes')];
         if (JSON.stringify(status) !== last) {
           last = JSON.stringify(status);
-          void window.passageMark({ id, at: performance.timeOrigin + performance.now(), tick:s?.tick, status });
+          void window.passageMark({ id, at: performance.timeOrigin + performance.now(), tick:s?.tick, status, time:film?.time, control:film?.scene?.control });
         }
         requestAnimationFrame(check);
       };
@@ -147,7 +147,11 @@ try {
     console.log('Playing',state);
     assert.equal(state[0],next);
     assert.ok(state[2].includes(mission));
-    assert.ok(marks.some(m => m.id === next && m.status[1]),'next opening did not play');
+    const opening = marks.find(m => m.id === next && m.status[1]);
+    assert.ok(opening,'next opening did not play');
+    const finish = marks.find(m => m.id === next && m.at > opening.at && !m.status[1]);
+    assert.ok(finish && finish.time >= opening.control,
+      'opening interrupted at '+finish?.time+' of '+opening.control+' seconds');
   } catch (e) { error = e; } finally { listening = false; await recording.stop(); }
   const report = {mission,next,final,marks,clocks:Object.fromEntries(clocks),errors:session.errors(),error:error?.message,pts};
   writeFileSync(file+'.json.gz',gzipSync(JSON.stringify(report)));
@@ -168,6 +172,8 @@ try {
   if (error) throw error;
   assert.equal(clocks.size,2,'missing game audio');
   // Test the actual Low shader with this location’s weather and lighting after the recording.
-  await recordProbe(page,file+'.probe');
-  await checkLight(page);
+  if (process.argv.includes('--light')) {
+    await recordProbe(page,file+'.probe');
+    await checkLight(page);
+  }
 } finally { await session.close(); }
