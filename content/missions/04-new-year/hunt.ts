@@ -107,7 +107,7 @@ function behind(c: C, g: Group) {
   if (hurt(c, BEHIND)) { rise(c, BEHIND); return; }
   // Heard long before they are near.
   if (since(c, 'rd/h/bark') < 0 || since(c, 'rd/h/bark') > 6.5) { n['rd/h/bark'] = c.tick; cue(c, 'road/bark'); }
-  if (n['rd/h/laid'] !== undefined || (n['rd/h/passed'] !== undefined && g.above(g.front))) {
+  if (n['rd/h/laid'] !== undefined || (n['rd/h/passed'] !== undefined && (g.above(g.front) || flat(g.front, g.foot) < 14))) {
     // The bank is steep and it is New Year. The men stop at the last fire, and call the dogs off.
     men.forEach((i, k) => doing(c, i, k % 2 ? 'stand' : 'point', g.front));
     return;
@@ -148,7 +148,7 @@ function above(c: C, g: Group) {
   const seen = t > 3.2 && riders.some((i) => c.players.some((p) => flat(p.position, at(c, i)) < 34 && shown(c, g, p)));
   const struck = hurt(c, ABOVE) || hurt(c, DOGS);
   if (seen && !struck && g.liked()) { if (mark(c, 'rd/h/liked')) cue(c, 'road/looks'); }
-  else if ((seen || struck) && mark(c, 'rd/h/seen')) {
+  else if (n['rd/h/passed'] === undefined && (seen || struck) && mark(c, 'rd/h/seen')) {
     cue(c, 'road/seen');
     // One of them turns, with the dogs. The others have an order.
     if (riders.length) rise(c, ABOVE, riders[riders.length - 1]);

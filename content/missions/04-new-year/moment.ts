@@ -152,6 +152,11 @@ export const course: CourseDef = {
         return { t: 0.3 + far / FLOOD_PACE, move: [p[0] - FLOOD[0][0], 0, p[2] - FLOOD[0][2]] as Vec3, ease: 'linear' as const };
       }),
     },
+    // The bank climbs almost two metres in one between the fires and the road.
+    // A timber loading ramp reaches the same lit kerb, from the foot of the bank.
+    { id: 'bankRamp', at: bowl(206, -90.25, 2.13), yaw, keys: [], blocks: [
+      { at: [0, 0, 0], half: [2.15, 0.13, 5.24], pitch: Math.atan2(5.7, 8.65), surface: 'wood', look: 'wood' },
+    ] },
     ...guild,
     { id: 'frame', on: 'tower', at: [0, 0, 0], late: true, blocks: frame, keys: [] },
   ],

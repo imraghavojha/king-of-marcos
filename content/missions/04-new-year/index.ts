@@ -7,7 +7,7 @@ import { first, whereabouts } from './champion.ts';
 import { PLACE } from './siege.ts';
 import { SHOULDERS } from './runners.ts';
 import { course, heed, LADDER, big } from './moment.ts';
-import { areas, bowl, doors, east, local, outside, south, start, tunnels, west, yaw } from './places.ts';
+import { areas, bowl, doors, east, local, outside, sinks, south, start, tunnels, west, yaw } from './places.ts';
 import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
@@ -109,6 +109,9 @@ function nearestExit(ctx: MissionContext) {
   if (them) return inward(ctx, them) ?? them;
   const p = ctx.players.find((q) => q.health > 0 && !outside(q.position)) ?? ctx.players[0];
   if (!p) return 'southOut';
+  if (ctx.counters['yard/ours/1'] !== undefined && !outside(p.position)) {
+    return inward(ctx, areas.tunnelStart.center) ?? through(p.position) ?? 'eastOut';
+  }
   const far = (name: (typeof exits)[number]) => {
     const [x, , z] = local(p.position),
       [a, , b] = local(areas[name].center);
@@ -230,7 +233,7 @@ export default {
   // Prisoners have no telephone, and nobody they could ring knows where they are.
   phone: false,
   areas: { ...areas, ...roadAreas },
-  structures: [...doors, tunnels, camp],
+  structures: [...doors, tunnels, sinks, camp],
   course,
   ladders,
   // The jousting set is a clean one. The camp in camp.ts takes its place.

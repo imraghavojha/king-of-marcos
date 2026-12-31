@@ -63,10 +63,10 @@ const burnsAt = (ctx: MissionContext) => (ctx.counters.early ? 105 : 5);
 // --- Below ---------------------------------------------------------------------------------------------------------
 
 export const PRISONERS: [string, number, number][] = [
-  ['ours/1', 67.9, 17.6], ['ours/2', 64.4, 12], ['ours/3', 62.2, 16.4], ['ours/4', 68.3, 12.4], ['ours/5', 66, 18.1], ['ours/6', 62, 11.7],
+  ['ours/1', 67.9, 16.25], ['ours/2', 64.4, 12], ['ours/3', 62.2, 16.4], ['ours/4', 68.3, 12.4], ['ours/5', 65.2, 16.5], ['ours/6', 62, 11.7],
 ];
 export const OTHERS: [string, number, number][] = [
-  ['far/1', 63.6, 31], ['far/2', 66.4, 34.6], ['far/3', 67.8, 30.4], ['far/4', 62.6, 34.8],
+  ['far/1', 63.6, 31], ['far/2', 66.4, 34.2], ['far/3', 67.8, 30.4], ['far/4', 62.6, 34.2],
 ];
 
 export function untie(ctx: MissionContext) {
@@ -149,11 +149,16 @@ function prisoners(ctx: MissionContext) {
   // never costs the evening. They are out of the cell when it breaks, and that is what it is worth.
   if (c.midnight === undefined || ctx.tick % 15) return;
   let near = false;
-  for (const [id] of [...PRISONERS, ...OTHERS]) {
+  for (const [k, [id]] of [...PRISONERS, ...OTHERS].entries()) {
     const h = ctx.person(id);
     if (!h) continue;
-    // They follow a face they know. Whoever takes another way can still join on the road.
-    if (h.mode === 'wait' && ctx.near(h.position, 15)) {
+    // With the gates open they can find their own way to the yard. Stagger the two
+    // files so an empty cell stops calling someone back into the burning stadium.
+    if (ctx.id === 'Out' && h.mode === 'wait' && since(ctx, 'leaving') > 8 + k * 0.65 && mark(ctx, 'yard/' + id)) {
+      ctx.act({ person: id, to: bowl(84 + k % 2 * 1.3, 39.5 - Math.floor(k / 2) * 1.25), pace: 'run' });
+      continue;
+    }
+    if (h.mode === 'wait' && c['yard/' + id] === undefined && ctx.near(h.position, 15)) {
       ctx.act({ person: id, mode: 'follow' });
       near = true;
     }
@@ -956,7 +961,7 @@ export function away(ctx: MissionContext): boolean {
 export function waiting(ctx: MissionContext): Vec3 | null {
   const people = [...PRISONERS, ...OTHERS].map(([id]) => ctx.person(id)).filter((h) => !!h);
   if (ctx.counters.outsideSince !== undefined || people.filter((h) => h.mode === 'follow').length >= 7) return null;
-  const h = people.find((q) => q.mode === 'wait');
+  const h = people.find((q) => q.mode === 'wait' && ctx.counters['yard/' + q.id] === undefined);
   return h ? h.position : null;
 }
 export { won };

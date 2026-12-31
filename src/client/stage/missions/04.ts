@@ -39,7 +39,7 @@ function under(f: Frame) {
   if (f.active('cut')) f.put('edge', 'tornEdge', 'cut', { yaw: south });
   // On the road "prisoner" is one of those who walk. Without this his words would come from an empty cell behind them.
   if (!f.is('The road')) f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
-  for (const [i, [x, z, a]] of ([[66.6, 15.6, 0.3], [67.6, 17.6, 1.5], [63.8, 16.6, 0.1], [62.4, 11.8, 2], [66, 31.4, 0.5], [63.4, 34.4, 1.2]] as const).entries())
+  for (const [i, [x, z, a]] of ([[66.6, 15.6, 0.3], [67.6, 16.25, 1.5], [63.8, 16.3, 0.1], [62.4, 11.8, 2], [66, 31.4, 0.5], [63.4, 34.4, 1.2]] as const).entries())
     f.put('straw' + i, 'straw', bowl(x, z, 0.28), { yaw: a });
   // The end of the tunnel. There is nothing else to look at.
   const shut = f.active('mouth');
