@@ -99,7 +99,7 @@ export class Driver {
     const { p, q } = placed(X, Z, yaw);
     this.under.clear();
     if (own.kind !== 'glassBoat') this.rolls(p, q, shape, climbs);
-    if (!engine.intersectionWithShape(p, q, shape, undefined, groups(0xffff, meets), undefined, undefined, mine) && !(own.kind === 'glassBoat' && town.boats?.some((o) => o.id !== own.id && o.kind === own.kind && o.held === undefined && near(o) && this.beside(o, p, q, shape))) && !this.riders(own, at, far).some((i) => { const o = this.mounted(i); return shape.intersectsShape(p, q, shape, o.p, o.q); })) return free();
+    if (!engine.intersectionWithShape(p, q, shape, undefined, groups(0xffff, meets), undefined, undefined, mine) && !town.boats?.some((o) => o.id !== own.id && o.kind === 'glassBoat' && o.held === undefined && near(o) && this.beside(own, o, p, q, shape)) && !this.riders(own, at, far).some((i) => { const o = this.mounted(i); return shape.intersectsShape(p, q, shape, o.p, o.q); })) return free();
     // What may break is told what comes at it before it has to hold.
     if (strikes) for (let n = 0; n < 4; n++) {
       const { p, q } = placed(at.x + at.vx * TICK, at.z + at.vz * TICK, yaw), panels: number[] = [], stems: number[] = [];
@@ -272,9 +272,10 @@ export class Driver {
     return true;
   }
   /** A boat is not in the space, or nobody could stand on its deck. */
-  private beside(o: VehicleState, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
+  private beside(own: VehicleState, o: VehicleState, p: { x: number; y: number; z: number }, q: { x: number; y: number; z: number; w: number }, shape: Hulk) {
     const [a, b, c, d] = heading(o), turn = { x: a, y: b, z: c, w: d }, { front, back, low, top } = shapeOf(o), m = turnBy(turn, 0, (low + top) / 2, (back - front) / 2);
     const there = { x: o.position[0] + m.x, y: o.position[1] + m.y, z: o.position[2] + m.z };
+    if (own.kind !== 'glassBoat') { const { wide } = outline.glassBoat; return shape.intersectsShape(p, q, this.hull('glassBoat', wide, (top - low) / 2, (front + back) / 2), there, turn); }
     return shape.intersectsShape(p, q, shape, there, turn) || this.awning.intersectsShape(p, q, this.awning, there, turn) || this.awning.intersectsShape(p, q, shape, there, turn) || shape.intersectsShape(p, q, this.awning, there, turn);
   }
   /**
@@ -311,7 +312,7 @@ export class Driver {
     const { space, others } = this, { engine } = space, fast = Math.hypot(at.vx, at.vz);
     others.length = 0;
     for (const car of space.town.boats ?? []) {
-      if (car.id === own.id || car.held !== undefined || (car.kind === 'glassBoat') !== (own.kind === 'glassBoat') || !near(car)) continue;
+      if (car.id === own.id || car.held !== undefined || !near(car)) continue;
       const [x, y, z] = car.position, [a, b, c, d] = heading(car), [fast0, fast2] = goes(car), vx = onWire(fast0), vz = onWire(fast2), mass = car.kind === 'glassBoat' ? AFLOAT : car.kind === 'horse' ? 500 : heft(car), half = handling[car.kind].length,
         body = this.stand(x, y, z, leans(car, { x: a, y: b, z: c, w: d }), vx, vz, mass, (mass * (half * half + 1)) / 3), shape = shapeOf(car), { wide, front, back } = shape;
       engine.createCollider(this.bulk(car.kind, FAST, shape).setCollisionGroups(groups(STUFF, FAST)), body);

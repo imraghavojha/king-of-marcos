@@ -56,6 +56,8 @@ With the camera's team: the lens under the roof of the boat, the picture that wh
 | 9: off a bike with walls on four sides he stands behind the wall | The last way out did not ask whether a wall is between | He stays on it, and gets off where there is room (`e9f89dc1a`) | `alone.test.ts` | not filmed |
 | 9: lamp posts stop everything | Nothing had asked the breaking rule since the cars moved into the engine | Half of it: stems up to 15 cm radius break again by weight and speed, on both machines alike (`a9e83606f`). **Lamps still stop a bus:** the picture cannot lay one down, and what is not drawn may not fall. Their energies are in `POSTS` (`src/shared/trunks.ts`), `snaps()` in `src/shared/vehicle.ts` can let them go. The post in the hedge of 11 `chase` is in no such list, it is part of the ground | `young-trees.test.ts` | not filmed |
 | Boat (lead, mission 7): one wading man takes 1.5 m/s from her | Everybody under the bow took an eighth of her speed, whatever he weighs | He costs what he weighs: 0.2 m/s at 7.4 (`98c66092a`). `water-drift.test.ts` lets go of the throttle again | `boat-weighs.test.ts` | not filmed |
+| Boat (lead): whoever climbs over the stern is at the wheel 5.5 m away in the same instant | "He is aboard" was taken for "he is at his place" | He walks along the side deck and round the glass well to his place, 1.5 s from the side amidships, two from the stern; both machines alike (`f4b44ad58` and the two after it) | `boat-helm.test.ts`, 9 cases | 7 `lake`: over the side, along the deck, sits down. Filmed before the way round the well was in |
+| Boat (lead): she drives through a mare in the water | A boat and everything that is not one were left out as a pair | Hull and horse stop and push each other by weight, at 1.5, 5 and 13 m/s, and a rider does not get through a boat that lies there | `boat-horse.test.ts`, 7 of 7 | not filmed |
 
 ## Since 11:45, not reviewed by anybody else
 
@@ -105,9 +107,10 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 12. The rope that pulls (`hooked`) keeps its full pull along a wall since `26cc21499`; the same for somebody who is dragged (`draggedBy`) is in the code, without a test of its own.
 13. Mission 7, "from the mud as well as from the crown" (`tests/missions/water.test.ts`): red, the third wedge does not come out from below within 20 s. It was red before 11:45 too, with the files of `4c5b5a004`. For the team of that mission.
 
-14. Boats, from the lead, open: the boat drives through a swimming mare; whoever jumps on a boat at 14 m/s comes down 9 m behind it; at x 448 to 478 in mission 7 it crept at 1 m/s.
+14. Boats, from the lead, open: whoever jumps on a boat at 14 m/s comes down 9 m behind it; at x 448 to 478 in mission 7 it crept at 1 m/s.
 15. While he flies off the bike "Get in" is still shown for half a second (11 `chase`, seen in the film).
-16. Red and not from here, the same with the files of `0351c46ff`: `tests/sim/trees.test.ts`, "soldiers and riders come to a player through the row", 3 of 5 riders come through. Red with and without today's afternoon: `tests/net/together.test.ts` 17, one correction of 0.51 m on foot where 0.50 is allowed, probably number 1 of this list.
+16. On the deck of the boat the glass well with its walls has no body: whoever walks about there by himself walks through it. Only the way to the wheel leads round it.
+17. Red and not from here, the same with the files of `0351c46ff`: `tests/sim/trees.test.ts`, "soldiers and riders come to a player through the row", 3 of 5 riders come through. Red with and without today's afternoon: `tests/net/together.test.ts` 17, one correction of 0.51 m on foot where 0.50 is allowed, probably number 1 of this list.
 
 **Looked for and no fault:** the exit of the yard in mission 1 (3545.19, -31.86, -283.81) is an ordinary corner, the door is 1.3 m wide and its edge 29 cm to the right of him; square on he goes through. People of the story under falling pieces: all 16 missions, nobody stands where one comes down in play.
 
