@@ -88,3 +88,15 @@ Two minutes of play in each at least. "not checked" stays until somebody has loo
 - **Measured:** hand to grip 0 cm, hand under the barrel at most 3.5 cm, all the way round with four weapons in four seats (`players/saddle.test.ts`: 17 of 18 fail on the old state, 18 pass). In the running game the barrel is 0.1 to 0.2 degrees off the cross at 1 m from a wall and at 49 m, 6.5 before the last change.
 - **Seen** (`tools/play`, mission 15, films of every step): standing to the wall, to the side, behind him, at a gallop, after a blow, loading; the horse keeps its way.
 - **Not seen yet:** golf cart and cars in the running game, a friend's rider over the net, all weapons.
+
+## 31 December: a blow, a kick and a throw that can be seen
+
+Reported by blind players: they see the enemy's fork far better than anything they do themselves.
+
+- **Broken, the player:** the host decides a blow in the tick of the key. The hand of a shove or a stab was there 0.27 s after it, that of a throw after 0.5 s: when it arrived the other man had staggered already or the bottle was in the air. For a kick no foot moved at all, because the gaits own both legs and only the upper body of the gesture was taken over.
+- **Changed:** `Animator.play()` begins such a clip 0.1 s before it lands. `mover/kick.ts` lays the leg of the kick over the gait: the one that is further forward, hip high, out and back in 0.47 s, and it stops at a wall. The trunk takes 80 instead of 32 per cent of the blow.
+- **Broken, the other man:** at a wall or a piece of furniture he did not move at all, because the step of a stagger was all or nothing; and a shove went along the player's view, past whoever stood beside the cross. On open ground he goes 0.8 m back within 0.2 s, and a kick lays him down: that was so before.
+- **Changed:** he slides along the wall like everybody who walks (`army.ts`), and a shove goes away from who shoves, half by the view (`combat.ts`).
+- **Measured:** 0.13 s after the key the hand is 40 cm or more, the foot 70 cm or more before the hips and 65 cm high, from six places of the stride; the standing foot moves less than 1 cm (`mover.test.ts`: 0 of 8 before, 9 of 9 now). Two new tests in `tests/sim/body.test.ts`, both red before.
+- **Seen** (mission 15, `ride`, film step by step): shove, kick between a wall and a vending machine, throw. **Not seen yet:** a man who takes the shove in the running game; the enemies came too late in all three films.
+- **Red before and after, not from here:** `tests/sim/specialists.test.ts` "hook locks aim before pulling riders" and "boss ignores gunfire until use", both since the merge of 732f30ed8.

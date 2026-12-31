@@ -9,6 +9,7 @@ import { clamp, ease, qaxis, qblend, qinvmul, qmul, rotate, smooth, wrap } from 
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { Arms } from './arms.ts';
 import { Contact } from './contact.ts';
+import { Kick } from './kick.ts';
 import { Database, Query } from './database.ts';
 import { Inertial } from './inertial.ts';
 import { Stairs } from './stairs.ts';
@@ -72,6 +73,7 @@ export class Mover {
   private pivot = 0;
   active = false;
   locomotionFrame = 0;
+  readonly kick = new Kick();
   private impact = -1;
   get frame() { return this.impact < 0 ? this.locomotionFrame : this.impact; }
   private upper = new Pose();
@@ -89,11 +91,22 @@ export class Mover {
     this.arms = new Arms();
     this.driftTime = 0;
     this.stepping.reset(); this.elevation = NaN; this.fresh = true; this.handoff = this.kneel = 0; this.active = false; this.debt = 0; this.cadence = 1/60;
-    this.impact = -1; this.masked = false; this.upperWeight = 0;
+    this.impact = -1; this.masked = false; this.upperWeight = 0; this.kick.reset();
     this.wasReeling = false;
     this.hurt = this.land = this.air = this.falling = 0;
     this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
   }
+
+  /** Metres before his hips to the next thing a shoe would go into: from the shin to the hip, for a table is not a wall. */
+  private before(world: World | null, s: Shown) {
+    let free = 9; if (!world?.ray) return free;
+    const n = Math.sin(this.yaw), c = Math.cos(this.yaw), [x,y,z] = s.position;
+    for (const h of [.5,.85]) if (world.ray(x,y+h,z,-n,0,-c,1.2) >= 0) free = Math.min(free,world.distance);
+    return free;
+  }
+
+  /** The leg that is further forward: the other one has half a metre to go before it is beside him, and the blow is there already. Standing, the right one. */
+  kicks(pose: Pose) { this.kick.begin(pose.p[80] - pose.p[68] > 0.05 ? 20 : 24); }
 
   hit(amount: number, from = 0) {
     this.arms.alert = 3;
@@ -191,8 +204,8 @@ export class Mover {
           if (i < steps) {
             this.limits.solve(this.rig,a.pose,a.yaw,dt/steps,!!p.aiming);
             if (!this.stepping.active && !this.stairs.on) {
-              this.left.plant(a.pose,s.position);
-              this.right.plant(a.pose,s.position);
+              if (this.kick.leg !== 20) this.left.plant(a.pose,s.position);
+              if (this.kick.leg !== 24) this.right.plant(a.pose,s.position);
             }
           }
         }
@@ -201,7 +214,7 @@ export class Mover {
       }
       this.last.set(s.position); this.last[3]=s.yaw; this.last[4]=s.pitch;
     } else {
-      this.impact = -1; this.upperWeight = 0; this.land = this.air = this.hurt = 0;
+      this.impact = -1; this.upperWeight = 0; this.kick.reset(); this.land = this.air = this.hurt = 0;
       this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
       this.wasReeling = false;
       if (kneeling) {
@@ -258,8 +271,8 @@ export class Mover {
     if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun)
       this.arms.seat(a.pose,a.mountQuaternion);
     if (use && !this.stepping.active && !this.stairs.on) {
-      this.left.plant(a.pose,s.position);
-      this.right.plant(a.pose,s.position);
+      if (this.kick.leg !== 20) this.left.plant(a.pose,s.position);
+      if (this.kick.leg !== 24) this.right.plant(a.pose,s.position);
     }
     this.handoff = Math.max(0, this.handoff-h);
     this.fresh = false;
@@ -691,7 +704,7 @@ export class Mover {
     if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.shotAge, this.line, a.mountPosition, a.mountQuaternion, gun, world);
     this.upperWeight = ease(this.upperWeight,this.masked ? 1 : 0,26,dt);
     if (this.upperWeight > .001) {
-      for (let i=4;i<80;i+=4) qblend(pose.local,i,pose.local,i,this.upper.local,i,this.upperWeight*(i<24 ? .32 : 1));
+      for (let i=4;i<80;i+=4) qblend(pose.local,i,pose.local,i,this.upper.local,i,this.upperWeight*(i<24 ? a.strikes ? .8 : .32 : 1));
       if (this.masked) pose.local.set(this.upper.local.subarray(28*4),28*4);
     }
     // During a handover the outgoing hips already include the reach of
@@ -846,5 +859,6 @@ export class Mover {
       this.stepping.solve(rig,pose,this.yaw,g.down,world,s.position);
       this.left.anchor(pose,s.position); this.right.anchor(pose,s.position);
     }
+    if (!this.falling && this.kick.on) { this.kick.step(dt,rig,pose,this.before(world,s)); if (this.kick.leg) g.down[this.kick.leg === 20 ? 0 : 1] = false; }
   }
 }

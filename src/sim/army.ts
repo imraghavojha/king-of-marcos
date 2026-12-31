@@ -810,6 +810,10 @@ export function armyTick(g: Game) {
       if (!w.blocked(X, y, Z, 0.28, 1.65)) {
         b.x[i] = X;
         b.z[i] = Z;
+      } else if (w.stopped >= 0 && glide(w, w.stopped, x, y, z, X, Z, 0.28, 1.65)) {
+        // Pushed slantwise into a wall he goes on along it. Until 31 December he stood there as if nobody had touched him.
+        b.x[i] = slid[0];
+        b.z[i] = slid[1];
       }
       a.vx[i] *= 0.79;
       a.vz[i] *= 0.79;
