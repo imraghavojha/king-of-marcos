@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Object3D, Vector3 } from 'three/webgpu';
-import { course } from '../../content/missions/06-home-court/board.ts';
+import { course } from '../fixtures/tipping-lid.ts';
 import { court } from '../../content/missions/06-home-court/places.ts';
 import { clipsHere } from '../../src/client/characters/motion/bench/today.ts';
 import { EdgeCatch } from '../../src/client/characters/physical/edge.ts';

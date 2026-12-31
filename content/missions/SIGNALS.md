@@ -957,8 +957,9 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | dock/ram | The planks across the loading door jump and dust comes from the lintel. |
 | dock/breaks | The planks fly into the tunnel, and grey light with men in it falls in behind them. |
 | board/brake | The brake of the hoist lets go of the scoreboard. It comes down by itself, and the bridge leans after it. |
+| cable/near, cable/far | A steel cable from the roof down to a corner of the board, worn through half way: it glows and spits. One shot, and it goes. |
 | board/cable | A cable goes at one corner and whips against the roof. The board hangs askew. |
-| board/tears | The next cable goes. The board tips over to one side and hangs like an open door, and whoever is on it slides over its rim. |
+| board/tears | The next cable goes. The board tips over to one side and hangs like an open door. |
 | board/falls | Down to the height of a man, over a full court, with one jerk at the end of it. Those underneath stop one after another and look up. |
 | board/swings | It has been caught with a jerk and swings on what still holds it. |
 | board/runs | Its last cable slides along the truss, and the board goes west, into them. |
@@ -994,6 +995,7 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | out/seen/n | A lantern swings round. A shout, and boots from the lane or the pool. Once for each lantern. |
 | bar | An iron bar across the last door of the passage. |
 | out/opens | The bar comes off, the door opens, and the car park behind it is full of torches, all of them coming this way. |
+| gateBar | A thing without a use: the beam across that door is solid for as long as this stands. |
 | out/shut | The door is thrown shut again. Seven people run back up the passage. |
 | one/gives | The last door gives. They walk in, two by two, and fill the corridor. |
 | one/seen/cross, one/seen/look0, one/seen/look1 | A lantern in the changing room or between the weights has found somebody. The first of them calls. |

@@ -160,6 +160,11 @@ function watchers(c: C) {
 export function crane(c: C) {
   const t = c.piece('load');
   if (RIDING.includes(c.big)) watchers(c);
+  if (c.big === 'hook') {
+    // Whoever is knocked down the stair again looks where he goes. Up there the view is led to the load once more.
+    const up = c.players.some((p) => p.health > 0 && p.position[1] > 24) ? 1 : 0;
+    if ((c.counters['crane/led'] ?? 1) !== up) { c.counters['crane/led'] = up; c.act({ gaze: up ? { step: 'hook', ...RIG, pull: 1, wider: 3 } : null }); }
+  }
   if (t > 14.8 && t < 17 && mark(c, 'crane/low')) c.act({ signal: 'crane/low' });
   // The stone porch in front of the door first: it goes through one corner of it.
   if (t > IMPACT - 0.17 && mark(c, 'crane/porch')) {

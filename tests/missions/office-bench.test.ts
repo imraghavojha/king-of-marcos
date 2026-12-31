@@ -135,3 +135,18 @@ test('the master is the same man in every game: an apron and a hammer, no ladder
     assert.deepEqual([l.over, l.pack, l.shield, l.sidearm], ['apron', 'none', 'none', 'none']);
   }
 });
+test('while they talk the others stay where they are: nobody walks up to the table, and nobody gets onto it', () => {
+  const g = start(), a = g.s.army, v = a.view; let near = 0, high = 0, stay = 0;
+  play(g, 40, { say: honest, until: (_, h) => {
+    if (ctx(h).big !== 'talk' || ended(ctx(h))) return false;
+    if (++stay < 60) return false;
+    for (let i = 0; i < v.count; i++) {
+      if (!(a.hp[i] > 0) || a.groups[a.group[i]] === 'master' || Math.hypot(v.x[i] - MASTER[0], v.z[i] - MASTER[2]) > 9 || Math.abs(v.y[i] - MASTER[1]) > 1.6) continue;
+      if (Math.hypot(v.x[i] - h.s.players[0].position[0], v.z[i] - h.s.players[0].position[2]) < 1.6) near++;
+      if (v.y[i] > MASTER[1] + 0.4) high++;
+    }
+    return false;
+  } });
+  assert.ok(stay > 200, `${stay} ticks of talk`);
+  assert.equal(near, 0); assert.equal(high, 0);
+});

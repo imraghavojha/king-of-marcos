@@ -62,9 +62,7 @@ export const lines = {
   now: say('aadin', 'Okay. So now we just… sit here?'),
   idleReady: say('neighbour', 'Weights go in front of the south gate. Come on, push.'),
   plan: say('raghav', 'One more hole. Drop the scoreboard on that tunnel.'),
-  up: say('mohit', 'Up the bleachers! They’re folding!'),
   brake: say('raghav', 'Easy. Let it down easy. That’s not me doing that.'),
-  jump: say('dhruv', 'Get on it! Get on the board!'),
   runs: say('aadin', 'Hold on to something!'),
   idleUp: say('raghav', 'There’s a walkway over the court. Stairs are behind the top row.'),
   // In the dark

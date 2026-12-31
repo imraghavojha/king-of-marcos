@@ -1,7 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { UnitId, Vec3, VehicleState } from '../../../src/shared/types.ts';
-import { handling, withinVehicle } from '../../../src/shared/vehicle.ts';
+import { outline, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { anim as A } from '../../../src/sim/state.ts';
 import { fit } from '../../../src/shared/stride.ts';
@@ -113,12 +113,13 @@ function stepsOut(c: C, at: Vec3) {
 }
 /** The next corner on the short way round a car to its door. The errands plan a street, and lose her against its side when the door is three metres off. */
 function round(ride: VehicleState & { yaw: number }, from: Vec3, to: Vec3): Vec3 {
-  const { width, length } = handling[ride.kind], w = width + 0.35, l = length + 0.4, [x, , z] = ride.position, co = Math.cos(ride.yaw), si = Math.sin(ride.yaw);
+  const { wide, front, back } = outline[ride.kind], w = wide + 0.35, [x, , z] = ride.position, co = Math.cos(ride.yaw), si = Math.sin(ride.yaw);
   const inner = (p: ArrayLike<number>): [number, number] => [(p[0] - x) * co - (p[2] - z) * si, -(p[0] - x) * si - (p[2] - z) * co];
-  const through = (a: number[], b: number[]) => { for (let k = 0; k <= 12; k++) if (Math.abs(a[0] + (b[0] - a[0]) * k / 12) < width + 0.2 && Math.abs(a[1] + (b[1] - a[1]) * k / 12) < length + 0.2) return true; return false; };
+  const at = (a: number[], b: number[], k: number) => a[1] + (b[1] - a[1]) * k / 12;
+  const through = (a: number[], b: number[]) => { for (let k = 0; k <= 12; k++) if (Math.abs(a[0] + (b[0] - a[0]) * k / 12) < wide + 0.2 && at(a, b, k) < front + 0.2 && at(a, b, k) > -back - 0.2) return true; return false; };
   const a = inner(from), b = inner(to);
   if (!through(a, b)) return to;
-  const side = Math.sign(a[0]) || 1, end = Math.abs(l - a[1]) + Math.abs(l - b[1]) <= Math.abs(l + a[1]) + Math.abs(l + b[1]) ? 1 : -1, far = [Math.sign(b[0]) * w, end * l], near = [side * w, end * l];
+  const side = Math.sign(a[0]) || 1, l = front + 0.4, m = -back - 0.4, end = Math.abs(l - a[1]) + Math.abs(l - b[1]) <= Math.abs(m - a[1]) + Math.abs(m - b[1]) ? l : m, far = [Math.sign(b[0]) * w, end], near = [side * w, end];
   const [across, fore] = through(a, far) ? near : far;
   return [x + co * across - si * fore, from[1], z - si * across - co * fore];
 }
@@ -127,7 +128,7 @@ function doorOf(c: C, ride: VehicleState & { yaw: number }, side: number): Vec3 
   const g = host(c), [x, y, z] = ride.position, co = Math.cos(ride.yaw), si = Math.sin(ride.yaw);
   for (const k of [side, -side]) {
     // She sits on the right. On the left she comes out close to the door: farther than 1.6 m in one step the picture does not walk her, and she jumps.
-    const across = k * (handling[ride.kind].width + (k > 0 ? 0.51 : 0.27));
+    const across = k * (outline[ride.kind].wide + (k > 0 ? 0.51 : 0.27));
     for (const fore of [0, -0.8, 0.8]) {
       const X = x + co * across - si * fore, Z = z - si * across - co * fore, Y = g.world.groundHeight(X, Z, y + 0.55);
       if (Math.abs(Y - y) > 1 || g.world.blocked(X, Y, Z, 0.24, 1.65, true) || g.world.covered(x, y + 1, z, X, Y + 1, Z)) continue;

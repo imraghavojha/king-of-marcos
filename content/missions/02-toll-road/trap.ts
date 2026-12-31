@@ -1,6 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { handling } from '../../../src/shared/vehicle.ts';
+import { outline } from '../../../src/shared/vehicle.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { registerPlan, formBand, dissolve, type Plan } from '../../../src/sim/bands.ts';
 import { hurt } from '../../../src/sim/combat.ts';
@@ -59,15 +59,15 @@ export const box: Plan<Box> = {
   place(c, i, s, out) {
     const v = c.g.s.vehicles[s.car], n = c.g.s.counters;
     if (!v || n['trap/over'] !== undefined) return false;
-    const [fx, fz] = ahead(v), { width, length } = handling[v.kind], b = c.g.s.army.view, tight = n['trap/shut'] !== undefined;
+    const [fx, fz] = ahead(v), { wide, back } = outline[v.kind], b = c.g.s.army.view, tight = n['trap/shut'] !== undefined;
     const put = (at: Vec3, along: number, side: number) => { out.x = at[0] + fx * along - fz * side; out.z = at[2] + fz * along + fx * side; };
     out.pace = 5.2;
     if (c.is(i, 'pole')) {
       // Each on the side he is on already: nobody walks through behind a truck that may back up.
       const of = (j: number) => (b.x[j] - v.position[0]) * -fz + (b.z[j] - v.position[2]) * fx, other = c.in('pole').find((j) => j !== i), side = other === undefined ? Math.sign(of(i)) || 1 : of(i) > of(other) || (of(i) === of(other) && i > other) ? 1 : -1;
       // Not before the way is shut: until then they walk along beside it, a pole's length off.
-      put(v.position, 0.5, side * (width + (tight ? 1.35 : 3.4)));
-    } else if (c.is(i, 'hook')) put(v.position, -length - (tight ? 3.1 : 5), 0.9);
+      put(v.position, 0.5, side * (wide + (tight ? 1.35 : 3.4)));
+    } else if (c.is(i, 'hook')) put(v.position, -back - (tight ? 3.1 : 5), 0.9);
     else {
       const row = c.in('cart'), k = row.indexOf(i), front = k % 2 === 0, m = k >> 1;
       // Behind it, unless something comes at it that will not stop in time.
@@ -134,13 +134,13 @@ function roll(c: C, id: 'trap/front' | 'trap/back', to: Vec3, pace: number, alon
 }
 /** Whoever thrusts beside the cab thrusts through its window. The very first only takes the glass: from then on one knows what the poles are for. */
 function windows(c: C, v: Car) {
-  const g = host(c), n = c.counters, a = g.s.army, [fx, fz] = ahead(v), { width, length } = handling[v.kind], had = n['trap/had'] ?? v.health;
+  const g = host(c), n = c.counters, a = g.s.army, [fx, fz] = ahead(v), { wide, front, back } = outline[v.kind], had = n['trap/had'] ?? v.health;
   // They want it whole.
   if (had - v.health > 3) v.health = had - 3;
   n['trap/had'] = v.health;
   for (const i of hands(c)) {
     const dx = a.view.x[i] - v.position[0], dz = a.view.z[i] - v.position[2], along = dx * fx + dz * fz, side = dx * -fz + dz * fx;
-    if (a.wind[i] !== 1 || Math.abs(along) > length || Math.abs(side) > width + 2.2) continue;
+    if (a.wind[i] !== 1 || along > front || along < -back || Math.abs(side) > wide + 2.2) continue;
     const where = side > 0 ? 'right' : 'left';
     if (mark(c, 'trap/glass/' + where)) c.act({ signal: 'trap/glass/' + where });
     if (mark(c, 'trap/thrust')) return;
@@ -177,8 +177,8 @@ function aside(c: C) {
     const at = c.prop(id)!.position;
     for (const v of g.s.vehicles) {
       if (!(v.health > 0) || Math.abs(v.speed) < 0.4 || flat(at, v.position) > 9) continue;
-      const [fx, fz] = ahead(v), { width, length } = handling[v.kind], dx = at[0] - v.position[0], dz = at[2] - v.position[2], along = dx * fx + dz * fz, side = dx * -fz + dz * fx, room = width + 1.9;
-      if (Math.abs(along) > length + DEEP + 0.3 || Math.abs(side) >= room) continue;
+      const [fx, fz] = ahead(v), { wide, front, back } = outline[v.kind], dx = at[0] - v.position[0], dz = at[2] - v.position[2], along = dx * fx + dz * fz, side = dx * -fz + dz * fx, room = wide + 1.9;
+      if (along > front + DEEP + 0.3 || along < -back - DEEP - 0.3 || Math.abs(side) >= room) continue;
       const step = Math.min(room - Math.abs(side), Math.max(2, Math.abs(v.speed) * 1.4) / 30) * (side < 0 ? -1 : 1), x = at[0] - fz * step + (fx * v.speed) / 45, z = at[2] + fx * step + (fz * v.speed) / 45;
       c.prop(id)!.position = [x, g.world.groundHeight(x, z, at[1] + 1), z];
       break;
@@ -205,7 +205,7 @@ export function trap(c: C) {
   }
   const v = car(c);
   if (!v?.health) return ends(c, 'men');
-  const [fx, fz] = ahead(v), { length } = handling[v.kind], reach = length + DEEP, crew = hands(c);
+  const [fx, fz] = ahead(v), reach = outline[v.kind].front + DEEP, rear = outline[v.kind].back + DEEP, crew = hands(c);
   if (since(c, 'trap/at') > 1 && !crew.length) return ends(c, 'men');
   const rel = (at: Vec3) => { const dx = at[0] - v.position[0], dz = at[2] - v.position[2]; return { along: dx * fx + dz * fz, side: dx * -fz + dz * fx }; };
   const spot = (along: number): Vec3 => [v.position[0] + fx * along, v.position[1], v.position[2] + fz * along];
@@ -214,7 +214,7 @@ export function trap(c: C) {
   const f = rel(front.position), b = rel(back.position), pace = shut(c) ? 2.2 : ROLL;
   const a = roll(c, 'trap/front', spot(f.along < reach + 0.4 ? Math.max(f.along, 0) : shut(c) ? reach + 0.3 : Math.max(reach + 0.3, Math.min(f.along, 18))), pace);
   // Not through him: first to the side, then behind.
-  const z = b.along > -reach && Math.abs(b.side) < 3.4 ? roll(c, 'trap/back', [v.position[0] + fx * (-reach - 1) - fz * 4 * Math.sign(b.side || 1), 0, v.position[2] + fz * (-reach - 1) + fx * 4 * Math.sign(b.side || 1)], ROLL) : roll(c, 'trap/back', spot(-reach - 0.4), ROLL);
+  const z = b.along > -rear && Math.abs(b.side) < 3.4 ? roll(c, 'trap/back', [v.position[0] + fx * (-rear - 1) - fz * 4 * Math.sign(b.side || 1), 0, v.position[2] + fz * (-rear - 1) + fx * 4 * Math.sign(b.side || 1)], ROLL) : roll(c, 'trap/back', spot(-rear - 0.4), ROLL);
   if (!shut(c)) {
     // He was quicker, and that is all there is to it.
     if (since(c, 'trap/at') > 2 && Math.min(flat(front.position, v.position), 99) > 26) return ends(c, 'lost');
@@ -246,8 +246,8 @@ export function trap(c: C) {
     v.position[2] -= fz * (deep - step);
     v.speed = Math.min(v.speed, SHOVE);
   }
-  if (shut(c) && Math.abs(then.side) < 1.9 && then.along < 0 && then.along > -reach) {
-    const deep = reach + then.along, step = gas < -0.2 ? Math.min(deep, SHOVE / 30) : 0;
+  if (shut(c) && Math.abs(then.side) < 1.9 && then.along < 0 && then.along > -rear) {
+    const deep = rear + then.along, step = gas < -0.2 ? Math.min(deep, SHOVE / 30) : 0;
     if (step) { roll(c, 'trap/back', spot(then.along - step), 30, true); n['trap/backed'] = (n['trap/backed'] ?? 0) + step; }
     v.position[0] += fx * (deep - step);
     v.position[2] += fz * (deep - step);

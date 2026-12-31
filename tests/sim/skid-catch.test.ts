@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { course } from '../../content/missions/06-home-court/board.ts';
+import { course } from '../fixtures/tipping-lid.ts';
 import { court } from '../../content/missions/06-home-court/places.ts';
 import { Course } from '../../src/shared/course.ts';
 import { newMotion, stepMovement, type MovementWorld } from '../../src/shared/movement.ts';

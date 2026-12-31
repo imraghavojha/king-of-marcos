@@ -1,15 +1,18 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from './host.ts';
-import { apart, calm, cue, flat, on, pressed, up, violence, type C } from './small.ts';
+import { calm, cue, flat, on, pressed, up, violence, type C } from './small.ts';
 import { scatter, scattered, unseen } from './army.ts';
 import { benches, court, held, sides } from './places.ts';
 import { lines } from './lines.ts';
+import { solid } from './solid.ts';
 
 // Out by the way of the pool. Whoever has gone ahead looks which way the lantern is walking, and waves: once across the lane, once through
 // the pool. It was four waves, four people at a time, and after the second one had to go back the way he had just come. And when all eight stand at the last door and the bar is off it, the army is coming home by that road.
 export const eight = sides.flatMap((s) => held[s]);
 /** Behind the south gate of the hall, in the passage of the pool, and at its end. */
 export const GATE: Vec3 = [600.5, -36.05, 101.6], PASSAGE: Vec3 = [598.3, -36.11, 118.6], DOOR: Vec3 = [598.4, -36.11, 146.8];
+/** The beam across that door, until somebody lifts it off. It was only drawn: one walked through it. The size of `longBar` as the stage puts it there. */
+export const gateBar = solid(30017, 'gateBar', 'wood', [{ at: [598.21, -35.24, 150.94], half: [2.26, 0.13, 0.11], yaw: 0 }]);
 const spot = (at: Vec3, i: number, z: number): Vec3 => [at[0] - 0.9 + (i % 2) * 1.5, at[1], at[2] + z + (i >> 1) * 1.25];
 /** Where they wait for each other in the hall: in the corner behind the last row, with the gate beside them. */
 export const waits = (i: number): Vec3 => court(-1.6 + (i % 4) * 1.1, 0, 16.6 + (i >> 2) * 1.2);
@@ -28,8 +31,27 @@ const WAVES = 2;
 const target = (n: number): Vec3 => (n < 1 ? PASSAGE : DOOR);
 /** Where he who leads them should stand. */
 export const ahead = (c: C): Vec3 => target(waved(c));
+/** Between the foot of the boarded ramp and the door. The map of the ground knows nothing of the rail on that ramp: whoever was sent past its foot
+ * was led over it, and stood at the rail for good. So everybody goes round it, and only then where he is going. */
+const ROUND = (i: number): Vec3 => [600.9 + (i % 3) * 0.6, -36.05, 94.6];
+const goes = (c: C, id: string, to: Vec3) => {
+  const h = c.person(id), i = eight.indexOf(id), round = !!h && h.position[2] < 94.4 && to[2] > 95;
+  if (round) c.counters['out/round/' + id] = c.tick; else delete c.counters['out/round/' + id];
+  c.act({ person: id, to: round ? ROUND(i) : to, pace: 'run' });
+};
+/** Whoever is round it goes on. In every act in which they are sent somewhere. */
+export function rounds(c: C) {
+  eight.forEach((id, i) => {
+    if (c.counters['out/round/' + id] === undefined) return;
+    const h = c.person(id);
+    if (!h) return void delete c.counters['out/round/' + id];
+    if (flat(h.position, ROUND(i)) > 1.7 && h.position[2] < 95) return;
+    delete c.counters['out/round/' + id];
+    c.act({ person: id, to: c.id === 'out' && waved(c) ? place(waved(c) - 1, i) : waits(i), pace: 'run' });
+  });
+}
 /** Out of the pen, and down to the others. */
-export const gather = (c: C, id: string) => c.act({ person: id, to: waits(eight.indexOf(id)), pace: 'run' });
+export const gather = (c: C, id: string) => goes(c, id, waits(eight.indexOf(id)));
 const place = (n: number, i: number) => spot(target(n), i, 1.4);
 const there = (c: C, n: number) => eight.every((id, i) => { const h = c.person(id); return !h || flat(h.position, place(n, i)) < 1.6; });
 
@@ -85,7 +107,7 @@ export function lead(c: C) {
   const walking = eight.flatMap((id) => { const h = c.person(id); return h ? [h.position] : []; });
   LANES.forEach((l, i) => watch(c, l.id, 'out/seen/' + i, walking, (p) => p[2] > l.z[0] && p[2] < l.z[1], i ? 'pool' : 'laneEnd'));
   // One after the other, and running.
-  if (n) eight.forEach((id, i) => { if (last > i * 0.25 && mark(c, `out/go/${n}/${id}`)) c.act({ person: id, to: place(n - 1, i), pace: 'run' }); });
+  if (n) eight.forEach((id, i) => { if (last > i * 0.25 && mark(c, `out/go/${n}/${id}`)) goes(c, id, place(n - 1, i)); });
   const ready = n === 0 ? c.elapsed > 2 : there(c, n - 1) || last > LATEST;
   // Whoever stands there and does not wave has them come by themselves, and so has whoever is further on already.
   const at = target(n), waits = n < WAVES && ready && up(c).some((p) => flat(p.position, at) < 5 || (p.position[2] > at[2] && p.position[2] < 152 && Math.abs(p.position[0] - at[0]) < 12));
@@ -98,6 +120,7 @@ export function lead(c: C) {
   if (since(c, 'out') > 0.5 || c.used('bar')) approach(c);
   if (c.used('bar') && mark(c, 'out/opens')) {
     cue(c, 'out/opens');
+    c.act({ setProp: 'gateBar', active: false });
     c.act({ herd: 'van', way: [[598, -36.1, 163]], pace: 1.6, width: 4 });
     c.act({ herd: 'host2', way: [[598, -36.1, 168]], pace: 1.6, width: 5 });
   }
@@ -110,14 +133,12 @@ export function back(c: C) {
     for (const herd of ['van', 'host2']) c.act({ herd, way: [[598.2, -36.1, 174]], pace: 4, width: 1.6 });
   }
   if (c.tick % 15 === 0 && c.id === 'ready') scattered(c);
-  if (since(c, 'back') < 12) apart(c, 'van', 'host2');
   if (since(c, 'back') > 12 && c.tick % 15 === 0) { const a = host(c).s.army, v = a.view, ids: number[] = []; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.groups[a.group[i]] === 'host2' || a.groups[a.group[i]] === 'van') && unseen(c, v.x[i], v.y[i], v.z[i])) ids.push(v.id[i]); for (const id of ids) c.retire(id); }
   for (const id of ['wave', 'bar']) on(c, id, false);
 }
 /** Whoever is hit steps out of the column, and the column walks on. Only its first row turns round. */
 export function column(c: C) {
   const a = host(c).s.army, v = a.view, n = a.groups.indexOf('host2');
-  apart(c, 'van', 'host2');
   if (n < 1 || c.tick % 5) return;
   for (let i = 0; i < v.count; i++) if (a.group[i] === n && a.hp[i] >= a.max[i] && !v.pose[i]) v.pose[i] = 3;
 }

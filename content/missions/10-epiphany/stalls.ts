@@ -57,7 +57,7 @@ function boots(c: C) {
 }
 
 // ---- 3. Knots. Somebody has to know how many of them there are.
-export const COUNTER: Vec3 = [-221.6, -26.4, 727.4], COURSE: Vec3[] = [COUNTER, [-232, -26.6, 731], [-256, -26.5, 728]];
+export const COUNTER: Vec3 = [-221.6, -26.4, 727.4], /** Round the end of the low wall, which nobody steps over. */ COURSE: Vec3[] = [COUNTER, [-222.5, -26.87, 733.5], [-222.5, -27.1, 736.5], [-223.5, -27.2, 737.5], [-230.5, -26.78, 732.5], [-232, -26.6, 731], [-256, -26.5, 728]];
 export const KNOTS = 24;
 /** Knots in her string: one every two seconds, and none while somebody looks at her hands. */
 export const knots = (c: C) => Math.min(KNOTS, Math.floor((c.counters['knot/n'] ?? 0) / 60));

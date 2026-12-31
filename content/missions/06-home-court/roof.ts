@@ -3,7 +3,7 @@ import { fit } from '../../../src/shared/stride.ts';
 import { poses } from '../../../src/sim/roles.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { unseen } from './army.ts';
-import { apart, cue, flat, on, pressed, rest, up, violence, type C } from './small.ts';
+import { cue, flat, on, pressed, rest, up, violence, type C } from './small.ts';
 import { EDGE, FOOT, HATCH, HORNS, roofAt } from './ladder.ts';
 import { areas, court, inHall, HALL, WALK } from './places.ts';
 import { ahead, wayUp } from './fall.ts';
@@ -47,7 +47,6 @@ export function among(c: C) {
     const i = FILES.findIndex((_, n) => a.group[j] === a.groups.indexOf('torch' + n));
     if (i >= 0 && k['torch/up/' + i] === undefined) a.calm[j] = k['wait/over'] === undefined ? 1 : 0;
   }
-  apart(c, ...FILES.map((_, i) => 'torch' + i));
   const g = (i: number) => a.groups.indexOf('torch' + i), nearest = (p: ArrayLike<number>, reach: number, all = false) => FILES.map((_, i) => ({ i, d: Math.min(99, ...Array.from({ length: v.count }, (_x, j) => (a.group[j] === g(i) && a.hp[j] > 0 ? Math.hypot(v.x[j] - p[0], v.z[j] - p[2]) : 99))) })).filter((x) => x.d < reach && k['torch/up/' + x.i] === undefined).sort((x, y) => x.d - y.d).slice(0, all ? 9 : 1);
   const wakes = (i: number) => { if (!mark(c, 'torch/up/' + i)) return; c.act({ herd: 'torch' + i, way: null }); c.act({ group: 'torch' + i, pose: 'join' }); };
   if (since(c, 'wait') < SILENCE) return;
