@@ -226,3 +226,13 @@ test('a shut door that belongs to no house says so on both its halves, one that 
   g.s.course!.opens = [[0, 1]];
   for (let k = -4; k <= 4; k++) { turn(g, k * 0.1); turn(g, k * 0.1, B.use); assert.equal(p.no, undefined, `open, ${k}`); }
 });
+test('a vehicle that a mission keeps shut says why: locked, or that it does not run', () => {
+  for (const [setup, says] of [[[], 'locked'], [[{ throttle: 'car', enabled: false }], 'dead']] as const) {
+    const g = world({ setup: [{ vehicle: 'pickup', at: [-1.9, 0, 0], tag: 'car' }, ...setup] }), p = g.s.players[0], yaw = to(p, [-1.9, 0, 0]);
+    const shut = () => { g.s.counters['shut/' + g.s.vehicles[0].id] = g.s.time + 2; };
+    shut(); turn(g, yaw); shut(); assert.equal(p.use, null); assert.equal(p.no, undefined);
+    turn(g, yaw, B.use); assert.equal(p.no, says); assert.equal(p.vehicle, null);
+    for (let t = 0; t < 40; t++) { shut(); turn(g, yaw); }
+    assert.equal(p.no, undefined);
+  }
+});

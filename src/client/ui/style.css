@@ -3,6 +3,7 @@
 #ui { font: 500 17px/1.35 'Overpass Variable', 'Avenir Next', sans-serif; color: var(--paper); user-select: none; -webkit-font-smoothing: antialiased; }
 :where(#ui) :where(button, input) { font: inherit; color: inherit; }
 .hud { position: absolute; inset: 0; text-shadow: 0 1px 3px rgb(0 0 0 / .75); }
+#ui.paused .hud { visibility: hidden; }
 .cross { position: absolute; left: 50%; top: 50%; transition: opacity .12s; }
 .cross i { position: absolute; background: rgb(255 255 255 / .92); box-shadow: 0 0 2px rgb(0 0 0 / .9); }
 .cross i:nth-child(-n+2) { width: 8px; height: 2px; top: -1px; }

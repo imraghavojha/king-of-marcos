@@ -192,9 +192,10 @@ export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): 
   return pressed ? found : null;
 }
 /** Why nobody gets into it now. The same reasons as in enter(). */
-function refuses(g: Game, v: Car): 'locked' | 'wreck' | 'full' | undefined {
+function refuses(g: Game, v: Car): 'locked' | 'wreck' | 'full' | 'dead' | undefined {
   if (!(v.health > 0)) return 'wreck';
-  if (v.held !== undefined || g.s.counters['shut/' + v.id] >= g.s.time) return 'locked';
+  // His own truck with its hood up is not locked, it does not run.
+  if (v.held !== undefined || g.s.counters['shut/' + v.id] >= g.s.time) return v.throttleLocked ? 'dead' : 'locked';
   if (v.occupants.length >= handling[v.kind].seats) return 'full';
 }
 const SAYS_NO = 36, BEFORE = 1.5, EARLY = 8;
@@ -288,7 +289,7 @@ export function tellOffer(g: Game, i: number) {
   // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves.
   const v = p.vehicle === null ? undefined : g.s.vehicles.find((c) => c.id === p.vehicle);
   if (v?.throttleLocked && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
-  if (k.no && g.s.time < k.no.until && (k.no.why === 'dead' ? v?.throttleLocked : !p.use)) p.no = k.no.why; else delete p.no;
+  if (k.no && g.s.time < k.no.until && (v ? k.no.why === 'dead' && v.throttleLocked : !p.use)) p.no = k.no.why; else delete p.no;
   if ((g.s.time + p.id) % EVERY) return;
   const marks = around(g, p, k);
   if (marks.length) p.around = marks; else delete p.around;
