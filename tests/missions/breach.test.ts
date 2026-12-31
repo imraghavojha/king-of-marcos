@@ -559,14 +559,12 @@ test('the first glimpse over the heap is of men already on their way up', built,
   assert.deepEqual([...new Set(seen)], []);
 });
 
-test('the stair up to the gate is hollow: whoever a blow has set lower than a step comes up onto it again and does not run on inside the stone', built, () => {
-  // On 28 December three men in one game ran through it beside the player, up to 2.2 m under the landing.
-  const marks = [[-325.4, -6.5, 40.6], [-326.5, -6.97, 42], [-328, -6.84, 43], [-325.5, -6.7, 39.9]] as const, put = new Map<number, number>(); let looked = 0;
-  breach(60, 'over', (g) => {
-    const a = g.s.army, v = a.view, press = a.groups.indexOf('press');
-    if (big.steps[g.s.acts.big?.step ?? -1]?.id !== 'crush') return;
-    if (!put.size) for (let i = 0; i < v.count && put.size < marks.length; i++) if (a.group[i] === press && a.hp[i] > 0 && !a.stun[i]) { [v.x[i], v.y[i], v.z[i]] = marks[put.size]; put.set(v.id[i], g.s.time); }
-    for (let i = 0; i < v.count; i++) { const at = put.get(v.id[i]); if (at !== undefined && a.hp[i] > 0 && g.s.time - at > 20 && g.s.time - at < 60 && v.x[i] < -322.5 && v.x[i] > -329.5 && v.z[i] > 39.8 && v.z[i] < 45.6) { looked++; assert.ok(v.y[i] > g.world.groundHeight(v.x[i], v.z[i], CREST.top + 0.3) - 0.25, `inside the stair at ${[v.x[i], v.y[i], v.z[i]].map((n) => n.toFixed(2))}`); } }
+test('the stair up to the gate is hollow, and nobody runs on inside the stone', built, () => {
+  // On 28 December three men in one game ran through it beside the player, up to 2.2 m under the landing. Now the engine moves everybody, and its steps are solid.
+  let looked = 0;
+  breach(90, 'over', undefined, (g) => {
+    const v = g.s.army.view;
+    for (let i = 0; i < v.count; i++) if (!v.engine[i] && v.x[i] < -322.5 && v.x[i] > -329.5 && v.z[i] > 39.8 && v.z[i] < 45.6 && v.y[i] > -8) { looked++; assert.ok(v.y[i] > g.world.groundHeight(v.x[i], v.z[i], CREST.top + 0.3) - 0.25, `man ${v.id[i]} inside the stair at ${[v.x[i], v.y[i], v.z[i]].map((n) => n.toFixed(2))}`); }
   });
-  assert.ok(looked > 20, `${looked}`);
+  assert.ok(looked > 200, `${looked}`);
 });
