@@ -442,7 +442,7 @@ export class ChaseCamera {
         const origin: Vec3 = [player.position[0], player.position[1] + eyeHeight(player) - 0.09, player.position[2]];
         this.focus = aimPoint(world, this.army ?? undefined, DEATH, this.position,
           direction(this.yaw + this.glance, this.pitch - this.tip), origin);
-        this.focusFor = 0.45;
+        this.focusFor = 0.85;
       }
       if (!still || (this.focusFor -= dt) < 0) this.focus = undefined;
       this.lastShoulder = this.shoulder;
@@ -573,7 +573,7 @@ export class ChaseCamera {
       [out, least] = shoulder(sign, most);
       // A wall at this shoulder: over to the other one, if there is clearly more room.
       const worth = (out: number, least: number) => Math.min(1, out / 0.4) + Math.min(1, least / 1.15), here = worth(out, least);
-      if (here < 1.6 && this.swapped > OTHER && sign === Math.sign(this.shoulder * this.other)) { const [o, l] = shoulder(-sign, this.beside(world, pivot, right, -sign, usual, false)); if (worth(o, l) > here + 0.35) { this.other = this.other === 1 ? -1 : 1; this.swapped = 0; } }
+      if (here < 1.6 && Math.abs(this.side) > 0.8 && this.swapped > OTHER && sign === Math.sign(this.shoulder * this.other)) { const [o, l] = shoulder(-sign, this.beside(world, pivot, right, -sign, usual, false)); if (worth(o, l) > here + 0.35) { this.other = this.other === 1 ? -1 : 1; this.swapped = 0; } }
     }
     this.sees = ease(this.sees, driving ? 1 : out < most - 0.001 ? out / usual : 1, 16, dt);
     // What is behind the lens is not in the picture, so with a wall at his back it may stand close to that.
@@ -827,7 +827,7 @@ export class ChaseCamera {
     // view look above his shoulder. Direct input still owns the sight.
     const highShot = this.star && walking && !blow && !player.aiming && this.idle > 0.45;
     const lookUp = highShot ? Math.max(hand[1] - this.bows, this.pitch) : hand[1] - this.bows;
-    let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + (road?.turn ?? 0),input[1] + (road?.tip ?? 0),this.clearFall,jumped,ahead && !riding,grip,sidling,crowded && !riding,!!this.guide && !calm.matches,highShot);
+    let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + (road?.turn ?? 0),input[1] + (road?.tip ?? 0),this.clearFall,jumped,ahead && !riding,grip,sidling || !!this.focus,crowded && !riding,!!this.guide && !calm.matches,highShot);
     [heading, elevation] = this.keepsHim(dt, heading, elevation, shown, player, walking && !lies && !blow && !highShot && !this.apart && z < 0.3 && !jumped);
     if (walking && !player.aiming && !this.apart && !blow && !this.guide && Math.abs(this.round) > 0.3) {
       elevation = Math.max(hand[1] - PAST, Math.min(hand[1] + PAST, elevation));
@@ -871,8 +871,10 @@ export class ChaseCamera {
       const dx = wrap(az - heading), dy = el - elevation;
       // A cut, or a wall now behind him, must not turn him around.
       if (Math.abs(dx) + Math.abs(dy) < 0.4) {
-        this.yaw += dx;
-        this.pitch = Math.max(-1.35, Math.min(1.3, this.pitch + dy));
+        // Use an absolute bearing. Feeding a smoothed previous heading
+        // back into the orbit would multiply the error on each frame.
+        this.yaw += wrap(az - this.yaw);
+        this.pitch = Math.max(-1.35, Math.min(1.3, el + this.lifted));
         this.glance = wrap(az - this.yaw);
         this.tip = this.pitch - el;
         camera.rotation.set(el, az, cant * punch + this.slant, 'YXZ');
