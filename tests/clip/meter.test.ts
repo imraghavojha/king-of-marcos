@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BoxGeometry, Matrix4 } from 'three';
 // @ts-expect-error plain script
-import { closed, floor, inside, pose } from '../../tools/clip/measure.mjs';
+import { closed, floor, inside, itself, pose } from '../../tools/clip/measure.mjs';
 // @ts-expect-error plain script
 import { air, soft, World } from '../../tools/clip/world.mjs';
 
@@ -39,3 +39,20 @@ test('what gives way is told by whole words of its name', () => {
   for (const name of ['Heaving > heave/northLeaf > nameless shape', 'vehicle 3 glassBoat propeller', 'Bed lamp > nameless tube', 'Stage > stage/thunderSheet', 'wall']) assert.ok(!soft(name), name);
   assert.ok(air('Stage > stage/life/chalk/cross1')); for (const name of ['vehicle 0 bus steering', 'Stage > stage/scoringBox', 'Stage > stage/keyRing']) assert.ok(!air(name), name);
 });
+
+/** A man of boxes on the bones of a soldier: trunk, right arm hanging beside it with the elbow at 1.15 m, two thighs, a skull with a helmet over it, a coat round both legs, a staff in the hand. */
+function man({ arm = 0.32, skull = 0.2, coat = 0.24, staff = 0.45 } = {}) {
+  const at: number[] = [], bone: number[] = [], weight: number[] = [], index: number[] = [], groups: [string, number, number, number, number][] = [], joints = Array.from({ length: 34 }, () => [0, 1, 0]);
+  joints[3] = [0, 1.3, 0]; joints[4] = [0, 1.5, 0]; joints[5] = [0, 1.6, 0]; joints[14] = [arm, 1.45, 0]; joints[15] = [arm, 1.15, 0]; joints[16] = [arm, 0.92, 0]; for (const f of [17, 18, 19]) joints[f] = [arm, 0.84, 0]; joints[20] = [0.1, 0.95, 0]; joints[21] = [0.1, 0.5, 0]; joints[22] = [0.1, 0.08, 0]; joints[23] = [0.1, 0.03, 0.1]; joints[24] = [-0.1, 0.95, 0]; joints[25] = [-0.1, 0.5, 0]; joints[26] = [-0.1, 0.08, 0]; joints[27] = [-0.1, 0.03, 0.1]; joints[30] = [staff, 1.2, 0];
+  const add = (name: string, b: number, size: [number, number, number], [x, y, z]: number[]) => { const g = new BoxGeometry(...size, 6, 12, 6).translate(x, y, z), p = g.attributes.position.array, first = at.length / 3, i = index.length; at.push(...p); for (let v = 0; v < p.length / 3; v++) { bone.push(b, 0, 0, 0); weight.push(1, 0, 0, 0); } for (const v of g.index!.array) index.push(v + first); groups.push([name, first, p.length / 3, i, index.length - i]); };
+  add('body_tunic', 3, [0.4, 0.55, 0.26], [0, 1.25, 0]); add('arms_cloth', 15, [0.09, 0.23, 0.09], [arm, 1.03, 0]); add('hands_bare', 16, [0.08, 0.1, 0.05], [arm, 0.87, 0]); add('legs_hose', 20, [0.16, 0.45, 0.16], [0.1, 0.72, 0]); add('legs_hose2', 24, [0.16, 0.45, 0.16], [-0.1, 0.72, 0]);
+  add('head_01', 5, [skull, 0.26, skull], [0, 1.7, 0]); add('helmet_nasal', 5, [0.24, 0.2, 0.24], [0, 1.76, 0]); add('over_surcoat', 0, [0.42, 0.4, coat], [0, 0.7, 0]); add('held_staff', 30, [0.03, 1.4, 0.03], [staff, 1.2, 0]);
+  const rig = { position: Float32Array.from(at), index: Uint32Array.from(index), bone: Uint8Array.from(bone), weight: Float32Array.from(weight), rest: Float32Array.from(joints.flat()), parents: joints.map((_, i) => (i === 16 ? 15 : i === 15 ? 14 : i ? 0 : -1)), groups }, rows = Float32Array.from(joints.flatMap(() => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]));
+  return itself(rig, rows, 0, 'soldier', pose(rig, rows, 0, 'soldier'), []) as { part: string; what: string; depth: number }[];
+}
+const self = (all: { part: string; what: string; depth: number }[], what: string, part = /./) => Math.max(0, ...all.filter((f) => f.what === what && part.test(f.part)).map((f) => f.depth));
+test('a body that only hangs beside itself has nothing in itself', () => { for (const f of man()) assert.ok(f.depth < 0.01, `${f.part} in ${f.what}: ${f.depth}`); });
+test('a forearm 6 cm in the own trunk is found', () => { const d = self(man({ arm: 0.185 }), 'own body', /forearm/); assert.ok(Math.abs(d - 0.06) < 0.02, `measured ${d}`); });
+test('the own weapon through the own chest is found', () => assert.ok(self(man({ staff: 0.05 }), 'own body', /held/) > 0.1));
+test('thighs outside of a coat that is too narrow are found', () => { const d = self(man({ coat: 0.08 }), 'own coat', /thigh/); assert.ok(d > 0.03 && d < 0.06, `measured ${d}`); });
+test('a skull 3 cm outside of its helmet is found', () => { const d = self(man({ skull: 0.3 }), 'own helmet'); assert.ok(d > 0.025 && d < 0.06, `measured ${d}`); });

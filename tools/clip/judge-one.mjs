@@ -5,11 +5,13 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { records } from './raw.mjs';
 import { apply, World } from './world.mjs';
-import { closed, DEEP, flesh, floor, HOVER, inside, jointAt, LEAST, onLine, plan, pose, skin, solidPoints } from './measure.mjs';
+import { closed, DEEP, flesh, floor, HOVER, inside, itself, jointAt, LEAST, onLine, plan, pose, skin, solidPoints } from './measure.mjs';
 
 const home = join(fileURLToPath(new URL('../../', import.meta.url)), 'reports/clip'), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), flat = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** Faster than this from one moment to the next is a jump, metres a second. */
 const FAST = { player: 14, person: 9, soldier: 14, loose: 20, horse: 19, dog: 16 }, LIMB = 17;
+/** From how deep something of a body in the same body counts: skin and cloth touch there all the time. */
+const OWN = { arm: 0.05, weapon: 0.05, coat: 0.05, helmet: 0.01 };
 const LIES = /lie|lying|fall|dead|down|sleep|floor|crawl|prone|knock|collapse|carried|faint/i, SITS = /sit|chair|ride|seat|squat|kneel|crouch|bench|drive|row|bed/i;
 
 /** Measures the pictures `from` to `to` of a recording. The fifteen before are looked at too, so that a clip or a slide that is under way is known. */
@@ -56,6 +58,11 @@ export async function measure(name, start = 0, stop = Infinity) {
       grips(e, n);
       if (last && !cut) jumps(e, last, n);
     }
+    // ---- Everybody in himself ----
+    for (const e of list) {
+      if (!e.pose?.pts.length || !/soldier|person|player|loose/.test(e.b.sort) || !e.pose.p.human) continue; stride = e.stride; const items = e.b.sort !== 'player' ? [] : [...world.items.values()].filter((it) => it.held === e.b.id && it.shape.size > 0.12 && dist(center(it), e.hip) < 2).map((it) => solidPoints(it, 0.04, 'weapon')).filter((q) => q.min[0] < 1e8);
+      for (const f of itself(e.rig, r.rows, e.from, e.b.sort, e.pose, items, e.b.floor)) { if (f.depth < (f.what === 'own helmet' ? OWN.helmet : DEEP)) continue; const why = ownContact(f, e); see(n, why ? 'allowed' : 'own body', e.b.who, f.part, f.what, f.depth, f.at, { why: why || undefined, through: !!f.through, sort: e.b.sort }); }
+    }
     // ---- Each other ----
     for (let i = 0; i < list.length; i++) for (let j = 0; j < list.length; j++) {
       if (i === j) continue; const a = list[i], d = list[j]; stride = Math.max(a.stride, d.stride); if (!a.pose?.pts.length || !d.pose?.pts.length) continue; let apart = false; for (let k = 0; k < 3; k++) apart ||= a.pose.min[k] > d.pose.max[k] || a.pose.max[k] < d.pose.min[k]; if (apart || !a.joints.some((p) => d.joints.some((q) => dist(p, q) < (a.b.sort === 'horse' || d.b.sort === 'horse' ? 1 : a.b.sort === 'soldier' ? 1.4 : 0.5)))) continue;
@@ -93,6 +100,8 @@ export async function measure(name, start = 0, stop = Infinity) {
     if (people) { if (e.rides && other.b.sort === 'horse' || other.rides && e.b.sort === 'horse' || other.b.who === `${e.b.who} (mount)` || e.b.who === `${other.b.who} (mount)`) return d < 0.14 || /thigh|hips|shin|trunk/.test(part) && d < 0.2 ? 'rider and horse' : ''; if ((e.b.state.carried || other.b.state.carried || e.b.state.dragged || other.b.state.dragged || e.b.state.carries || other.b.state.carries || /child/.test(e.b.who + other.b.who)) && d < 0.1) return 'carried'; if (/hand/.test(part) && d < 0.05) return 'touching'; if (e.lies && other.lies && d < 0.08) return 'fallen on each other'; return ''; }
     if (it.soft) return 'something soft'; if (it.rubble) return 'loose rubble'; if (e.rides && it.car) return d < 0.12 ? 'in a seat' : ''; if (e.sits && d < 0.09 && (Math.abs(f.n[1]) > 0.7 ? back : !/crouch|kneel|squat|hide/i.test(`${e.b.state.pose} ${e.b.state.clip} ${e.b.state.stance}`) && e.b.state.anim !== 14 && d < 0.06 && /hips|belly|chest|thigh|shin/.test(part))) return 'sitting'; if (e.lies && d < 0.06) return 'lying'; if (/hand/.test(part) && d < 0.045) return 'touching'; return '';
   }
+  /** What touches in oneself anyway: an arm lies on the coat, a stock is pressed into the shoulder, cloth lies on the leg. */
+  function ownContact(f, e) { const d = f.depth; if (f.what === 'own helmet') return ''; if (f.what === 'own coat') return d < OWN.coat ? 'own coat on the leg' : ''; if (/held|weapon/.test(f.part)) return d < OWN.weapon ? 'own weapon at the body' : ''; return d < OWN.arm ? 'own arm at the body' : ''; }
   function feet(e, last, n, cut) {
     const { b, rig, from } = e, p = plan(rig, b.sort), st = b.state; if (!p.human || !e.tris || e.lies || e.sits && !/crouch|kneel|squat/i.test(`${st.pose} ${st.stance} ${st.clip}`) || e.rides || st.swims || st.stunt || st.carried || (st.stance && !/stand|crouch|walk|run|sprint/.test(st.stance))) { e.soles = null; return; }
     const at = (v) => { const q = skin(rig, world.frame.rows, from, v); q[1] = Math.max(q[1], b.floor ?? -1e9); return q; }, soles = { left: p.soles.left.map(at), right: p.soles.right.map(at) }, gap = {}, under = {}; for (const side of ['left', 'right']) { let least = 9, it = null; for (const q of soles[side]) { const f = floor(e.tris, q, 0.12, 1); if (f && q[1] - f.y < least) { least = q[1] - f.y; it = f.it; } } gap[side] = least; under[side] = it; }

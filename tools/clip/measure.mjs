@@ -119,3 +119,28 @@ export function solidPoints(it, grid, part) {
   const e = matrix.elements, min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9], pts = s.list.map(({ q, anchor }) => { const p = apply(e, q); for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], p[k]); max[k] = Math.max(max[k], p[k]); } return { s: { part }, p, a: apply(e, anchor) }; });
   return { pts, min, max, lines: [{ l: { part }, a: apply(e, s.a), b: apply(e, s.b), after: pts }] };
 }
+
+// ---- A body in itself ----
+const TRUNK = new Set([0, 1, 2, 3, 4, 5]), CLOTH = /^(over_|cloak|body_|worn)/, LEGS = /^(legs_|feet_|cloth$|skin$|limb$)/;
+/** What of somebody's skin and clothes is asked about himself: `trunk` from the seat to the head with the thighs (no arm hangs from there), `cloth` the soldiers' coats and skirts and the habit a player wears, which are pieces of their own. */
+const sorts = new WeakMap();
+function sorted(rig, sort) {
+  let s = sorts.get(rig); if (s) return s; const p = plan(rig, sort), names = rig.groups.map(([n]) => n), ix = rig.index, trunk = [], thighs = [], cloth = []; const on = (b, v) => { let q = b; while (q >= 28 && rig.parents[q] >= 0 && q !== rig.parents[q]) q = rig.parents[q]; return TRUNK.has(q) ? 1 : (q === 20 || q === 24) ? 2 : 0; };
+  for (let i = 0; i < ix.length; i += 3) { const g = names[p.groupOf[ix[i]]]; if (p.skip[p.groupOf[ix[i]]]) continue; if (CLOTH.test(g)) cloth.push(i); const k = [0, 1, 2].map((j) => p.main[ix[i + j]]); if (k.some((b) => b >= 32 && b <= 35)) continue; const o = k.map(on); if (o.every((x) => x === 1)) trunk.push(i); else if (o.every(Boolean)) thighs.push(i); }
+  s = { trunk, limbs: [...trunk, ...thighs], cloth, legs: new Set(names.map((n, i) => (LEGS.test(n) ? i : -1)).filter((i) => i >= 0)), poke: poke(rig, p, names) }; sorts.set(rig, s); return s;
+}
+const pick = (rig, rows, o, list, least, it) => { const P = skinned(rig, rows, o, least), at = new Float64Array(list.length * 9), of = new Array(list.length); list.forEach((i, n) => { for (let k = 0; k < 3; k++) { const v = rig.index[i + k] * 3; at[n * 9 + k * 3] = P[v]; at[n * 9 + k * 3 + 1] = P[v + 1]; at[n * 9 + k * 3 + 2] = P[v + 2]; } of[n] = { it, tri: i }; }); return { count: list.length, at, of }; };
+/** The head through the helmet. Both hang from one bone, so it is the same in every picture and asked once, on the resting body: how far a corner of the head is outside the steel that is over it. */
+function poke(rig, p, names) {
+  const steel = [], ix = rig.index, at = rig.position; for (let i = 0; i < ix.length; i += 3) if (/^helmet_/.test(names[p.groupOf[ix[i]]])) steel.push(i); if (!steel.length) return null; const T = new Float64Array(steel.length * 9); steel.forEach((i, n) => { for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) T[n * 9 + k * 3 + j] = at[ix[i + k] * 3 + j]; });
+  const c = [rig.rest[15], rig.rest[16] + 0.09, rig.rest[17] + 0.02]; let most = null; for (let v = 0; v < p.main.length; v++) { if (!/^head_/.test(names[p.groupOf[v]]) || p.main[v] !== 5) continue; const q = [at[v * 3], at[v * 3 + 1], at[v * 3 + 2]], d = sub(q, c), far = Math.hypot(...d); if (q[1] < c[1] || far < 0.05) continue; let first = null; for (let o = 0; o < T.length; o += 9) { const h = cross(c, d, T, o); if (h && h.t < 1 && (!first || h.t > first)) first = h.t; } if (first !== null) { const deep = far * (1 - first); if (!most || deep > most.depth) most = { depth: deep, v }; } } return most;
+}
+/** What of a body is in the same body, in the form of `inside`: arms and hands in the trunk or the thighs, the weapon it carries in the trunk, legs through the coat, the head through the helmet.
+ * `items`: what a player holds, as solidPoints. */
+export function itself(rig, rows, o, sort, body, items, least = -1e9) {
+  const s = sorted(rig, sort), found = [], ask = (what, pts, lines, list) => { if (!pts.length || !list.length) return; const min = [1e9, 1e9, 1e9], max = [-1e9, -1e9, -1e9]; for (const q of pts) for (let k = 0; k < 3; k++) { min[k] = Math.min(min[k], q.p[k], q.a[k]); max[k] = Math.max(max[k], q.p[k], q.a[k]); } for (const f of inside({ pts, lines, min, max }, pick(rig, rows, o, list, least, { key: `own ${what}`, name: `own ${what}` })).values()) found.push({ ...f, what: `own ${what}` }); };
+  const arm = (x) => /hand|forearm/.test(x.part), held = (x) => x.part.startsWith('held'), legs = body.pts.filter((q) => s.legs.has(body.p.groupOf[q.s.v]) && /thigh|shin/.test(q.s.part));
+  for (const side of ['left', 'right']) ask('body', body.pts.filter((q) => arm(q.s) && q.s.part.startsWith(side)), body.lines.filter((l) => arm(l.l) && l.l.part.startsWith(side)), s.limbs);
+  ask('body', body.pts.filter((q) => held(q.s)), body.lines.filter((l) => held(l.l)), s.trunk); for (const it of items) ask('body', it.pts, it.lines, s.trunk); ask('coat', legs, [], s.cloth);
+  if (s.poke) found.push({ part: 'head', what: 'own helmet', depth: s.poke.depth, at: skin(rig, rows, o, s.poke.v), n: [0, 1, 0] }); return found;
+}
