@@ -143,7 +143,14 @@ export function lean(c: C) {
     // The edge comes up to where the ninth floor was, so there is none any more on the other side of the gap.
     drop(c, panels(c, 9, 9, (x, y, kind) => kind === 'floor' && x > HALF.crack && x < 3 && (y > 1.5 || y < -8.3)));
     const guard = c.person('guard');
-    if (guard && since(c, 'guard/follows') >= 0 && inTower(guard.position[0], guard.position[2])[0] < 0) mark(c, 'lean/guard');
+    if (guard && since(c, 'guard/follows') >= 0) {
+      const [x, z] = inTower(guard.position[0], guard.position[2]);
+      // Only climb if he can actually reach the sill. A man further down
+      // the tilted slab cannot pull himself up through the sliding desks.
+      if (x < 0 && x > HALF.crack - 1.6 && Math.abs(z - 3.2) < 1.6 && Math.abs(guard.position[1] - levels[7]) < 2)
+        mark(c, 'lean/guard');
+      else guard.mode = 'follow';
+    }
   }
   if (at('last', AT.last)) c.act({ signal: 'eight/hangs' });
   climbs(c);
@@ -332,7 +339,12 @@ function go(c: C) {
 /** The night guard gets across as well, on his own legs and in sight: up the slope and over the edge, one step after another. */
 function climbs(c: C) {
   const guard = c.person('guard');
-  if (since(c, 'lean/guard') < 0 || since(c, 'lean/guard/over') >= 0 || !guard) return;
+  if (!guard || since(c, 'lean/guard') < 0 || since(c, 'lean/guard/over') >= 0 || since(c, 'lean/guard/missed') >= 0) return;
+  if (since(c, 'lean/guard') > 2.2 || guard.position[1] < levels[7] - 2) {
+    mark(c, 'lean/guard/missed');
+    guard.mode = 'follow';
+    return;
+  }
   guard.mode = 'wait';
   delete host(c).s.errands.guard;
   // The tilted slab can leave him a metre below the sill. Lift
