@@ -90,6 +90,8 @@ export function herd(c: C) {
     return;
   }
   const hush = since(c, 'herd/hush');
+  // Told in time: a piece is gone twelve ticks after it was said.
+  if (hush > 1.7 && mark(c, 'herd/free')) c.act({ piece: 'herd', do: 'remove' });
   if (hush > 2 && mark(c, 'herd/go')) {
     // Whatever stands open. If nothing does, the thinnest door in the hall.
     const open = opened(c), to = open.includes('front') ? 'front' : (open[0] ?? 'court');

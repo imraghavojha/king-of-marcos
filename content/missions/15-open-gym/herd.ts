@@ -1,3 +1,4 @@
+import type { Block, Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hall } from './places.ts';
 
@@ -117,3 +118,12 @@ export function horse(k: number, way: Way, t: number): { at: Vec3; yaw: number; 
 }
 /** Seconds until the last of them has left the hall. */
 export const EMPTY = 12.6;
+
+// ---- As long as they stand
+/** Nobody walks through a horse, sees through it from inside or climbs on to its back. */
+export const solid = (from: Vec3, { at, yaw }: { at: Vec3; yaw: number }): Block[] => {
+  const o: Vec3 = [at[0] - from[0], at[1] - from[1] + 0.78, at[2] - from[2]];
+  return [{ at: o, half: [0.26, 0.72, 1.02], yaw, look: 'none', surface: 'dirt' }, { at: [o[0], o[1] + 0.2, o[2]], half: [0.36, 0.95, 1.14], yaw, look: 'none', holds: true }];
+};
+/** Gone in the tick in which they go. */
+export const standing: Piece = { id: 'herd', at: hall(0, 0), blocks: Array.from({ length: COUNT }, (_, k) => solid(hall(0, 0), stall(k))).flat(), keys: [] };

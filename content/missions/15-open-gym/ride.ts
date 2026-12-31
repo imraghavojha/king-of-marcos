@@ -7,6 +7,7 @@ import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { solid, standing } from './herd.ts';
 import { hall } from './places.ts';
 import { out } from './works.ts';
 
@@ -86,8 +87,22 @@ const pen = (k: number): Piece => {
   // Level all the way, or the horse would slide out of it on every ramp. Low rails: they hold the hooves, and nobody shoots into them.
   return { id: 'pen' + k, at: [from.at[0], from.at[1] + 0.03, from.at[2]], yaw: from.yaw, keys, blocks: [rail([0, -0.06, 0], [1.1, 0.06, 1.85]), rail([-SLACK, 0.17, 0], [0.05, 0.2, 1.9]), rail([SLACK, 0.17, 0], [0.05, 0.2, 1.9]), rail([0, 0.17, -1.9], [1.15, 0.2, 0.05]), rail([0, 0.17, 1.9], [1.15, 0.2, 0.05])] };
 };
-export const course: CourseDef = { pieces: Array.from({ length: HORSES }, (_, k) => pen(k)) };
 export const stands = Array.from({ length: HORSES }, (_, k) => rider(k, 0));
+/** Five without riders that run before them: metres ahead of the first, and to the side. They wait in the same row from the first look into the hall,
+ * and the herd passes between the second and the third (tests/missions/herd-15.test.ts). */
+export const LOOSE_ONES = [[4.6, 0.6], [8.6, -0.6], [17.4, 0.4], [21.2, -0.5], [25.2, 0.5]] as const;
+/** Where one of them is, t seconds after the riders went. Null once it is over the grass. */
+export function runs(k: number, t: number): { at: Vec3; yaw: number; speed: number } | null {
+  const [ahead, side] = LOOSE_ONES[k];
+  // Those in front go first, and on the grass they spread.
+  const own = Math.max(0, t + 0.35), over = Math.max(0, t - RIDE), d = gone(own) + ahead + over * 11.5, wide = d > LONG - 62 ? 1 + (d - (LONG - 62)) * 0.09 : 1;
+  if (d > LONG + 40) return null;
+  const a = way(d - 1.1), b = way(d + 1.1), end = way(LONG - 2.4), last = way(LONG), out = Math.max(0, d - LONG), ex = last[0] - end[0], ez = last[2] - end[2], el = Math.hypot(ex, ez) || 1;
+  const yaw = out > 0 ? Math.atan2(-ex, -ez) : Math.atan2(a[0] - b[0], a[2] - b[2]), p = way(d);
+  return { at: [p[0] + (ex / el) * out + Math.cos(yaw) * side * wide, p[1], p[2] + (ez / el) * out - Math.sin(yaw) * side * wide], yaw, speed: t > 0 ? 11 : 0 };
+}
+const five: Piece = { id: 'five', at: hall(0, 0), blocks: LOOSE_ONES.flatMap((_, k) => solid(hall(0, 0), runs(k, -1)!)), keys: [] };
+export const course: CourseDef = { pieces: [...Array.from({ length: HORSES }, (_, k) => pen(k)), standing, five] };
 
 // ---- The simulation's side
 /** Panels it goes through, by place, because their numbers change with every build: the wall of the pool and one bay of the west glass. */
@@ -205,7 +220,7 @@ export const theRide: Big = {
   steps: [
     // The hall is empty but for four that were saddled for the king, and somebody is closing the doors.
     { id: 'saddles', matters: { at: row, half: [4, 1.5, 4], pull: 1, wider: 3 }, stand: beside, men: 'busy', actions: [{ signal: 'ride/saddles' }] },
-    { id: 'go', after: 4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
+    { id: 'go', after: 4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ piece: 'five', do: 'remove' as const }, ...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
     { id: 'corner', after: AT.door + 0.9, matters: { at: [-1153.6, 22.6, 53.4], half: [3.6, 1.7, 3.4], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
     { id: 'wall', after: AT.corner + 0.6 - AT.door - 0.9, matters: { at: [-1178.4, 22.6, 68.4], half: [1.6, 1.5, 1.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
     { id: 'pool', after: AT.pool - 0.9 - AT.corner - 0.6, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look' },
