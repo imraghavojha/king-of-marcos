@@ -173,7 +173,7 @@ const OTHER = 0.6;
 const hair = (v: number) => Math.round(v * 1e4) / 1e4;
 
 /** Screen columns, in pairs from the edge inwards. */
-const COLUMNS = [-0.9, 0.9, -0.7, 0.7, -0.5, 0.5, -0.3, 0.3, -0.1, 0.1];
+const COLUMNS = [-11,11,-9,9,-7,7,-5,5,-3,3,-1,1].map(x => x / 12);
 const ACROSS = [-0.82, -0.59, -0.35, -0.12, 0.12, 0.35, 0.59, 0.82], /** Of the sixteen rays. */ FILLED = 8;
 
 /** What the lens cannot look through: what the world knows, and what only is drawn, see surface.ts. */
@@ -326,6 +326,38 @@ export class ChaseCamera {
   taped = false;
   /** How the lens follows whoever sits at the wheel: vehicles/view.ts. */
   private readonly wheel = new DriveEye();
+  private lastVehicle?: number | null;
+  private transfer?: { delta: Vec3; time: number; duration: number };
+
+  /** Follow the door walk as ordinary movement. The simulation switches
+   * instantly to seat coordinates, while the body is still sitting down.
+   * Ease only that change of origin, so vehicle motion stays live. */
+  private board(dt: number, player: PlayerState, at: Vec3, ride: VehicleState | null) {
+    if (this.lastVehicle !== player.vehicle) {
+      this.transfer = undefined;
+      if (this.lastVehicle !== undefined && this.previousLook) {
+        const delta: Vec3 = [this.stood[0]-at[0], this.stood[1]-at[1], this.stood[2]-at[2]];
+        if (player.vehicle !== null && this.lastVehicle === null) {
+          const shoulder = 0.5 * this.part * this.side;
+          delta[0] += Math.cos(this.yaw) * shoulder;
+          delta[2] -= Math.sin(this.yaw) * shoulder;
+        }
+        const gap = Math.hypot(...delta);
+        if (gap < 6) {
+          const duration = Math.max(0.35, (ride?.settles ?? 0) / 30, gap / 6);
+          this.transfer = { delta, time: 0, duration };
+        }
+      }
+      this.lastVehicle = player.vehicle;
+    }
+    const t = this.transfer;
+    if (!t) return at;
+    t.time += dt;
+    const x = clamp(t.time / t.duration);
+    if (x === 1) { this.transfer = undefined; return at; }
+    const remain = 1 - x * x * (3 - 2 * x);
+    return [at[0] + t.delta[0]*remain, at[1] + t.delta[1]*remain, at[2] + t.delta[2]*remain] as Vec3;
+  }
   private dip = 0;
   private lean = 0;
   private wider = 0;
@@ -431,8 +463,11 @@ export class ChaseCamera {
     // The orbit needs the full recorded turn. Only treat it as an override
     // of a guided impact while he is on his feet: during a catch that would
     // also take away the wide view as the other hand reaches for him.
+    if (!again) shown = this.board(dt, player, shown, car);
     const hadEye = !!this.previousLook;
+    const manualSwap = this.lastShoulder !== this.shoulder;
     if (!again) {
+      if (manualSwap) { this.cornerHold = this.idle = this.swapped = 0; this.other = 1; }
       // Hold the world point under the cross through the short translation
       // into aim or across shoulders. Never track a person, resist a turn,
       // cancel recoil or steer a moving player.
@@ -481,7 +516,14 @@ export class ChaseCamera {
     // A clear view from the other shoulder must not start a return timer
     // while the player and their hand are still.
     this.cornerHold = driving || player.aiming || this.zoom > 0.4 || this.cramped ? 0
-      : this.stays > 0.25 && this.cornerHold > 0 ? OTHER : Math.max(0, this.cornerHold - dt);
+      : this.rests > 0.05 && this.idle > 0.15 && this.cornerHold > 0 ? OTHER : Math.max(0, this.cornerHold - dt);
+    // The cramped orbit and the walking orbit have separate clearance
+    // probes. Carry the last clear side across their handoff. Restarting on
+    // the preferred side while idle can send the lens back into the jamb.
+    if (!driving && !player.aiming && !manualSwap && this.rests > 0.05 && this.idle > 0.15 && this.side * this.shoulder < -0.8) {
+      if (this.cramped || this.zoom > 0.4) this.other = -1;
+      else this.cornerHold = OTHER;
+    }
     this.side = ease(this.side, driving ? 0 : this.shoulder * (this.cornerHold > 0 ? -1 : this.other), 11, dt);
     // Keep the same framing through a doorway at a run. The collision
     // sweep still has the last word when the corridor is actually shallow.
@@ -494,6 +536,7 @@ export class ChaseCamera {
     const upright = !!line && line.on === undefined, low = !driving && player.stance === 'crouch' && !player.under && !upright;
     const wasHigh = this.height;
     this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : eyeHeight(player)) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
+    if (this.transfer) this.height = Math.max(wasHigh - 5 * dt, Math.min(wasHigh + 5 * dt, this.height));
     // A sloping edge can cause just one tick of skid. Let a sustained skid
     // lower the shoulder, without dipping to the knees on a passing contact.
     if (!driving && player.stunt?.kind === 'skid' && player.stance === 'slide') this.height = Math.max(this.height, wasHigh - 2.4 * dt);
@@ -620,7 +663,11 @@ export class ChaseCamera {
     let comes = free; if (!driving && player.aiming && Math.abs(this.round) > 0.05 && free < this.back - AIMS_IN * dt) {
       const far = this.back - AIMS_IN * dt, to: Vec3 = [base[0] + behind[0] * far - pivot[0], base[1] + behind[1] * far - pivot[1], base[2] + behind[2] * far - pivot[2]], l = Math.hypot(...to); if (solidRay(world, pivot, [to[0] / l, to[1] / l, to[2] / l], l + 0.12, true) > l + 0.1) comes = far;
     }
+    // The bus chase radius is several times the walking distance.
+    // Do not spend that entire difference on the first seated frame.
+    const lastBack = this.back;
     this.back = free < this.back ? (this.cramped && !player.aiming ? Math.max(free, this.back - CROWDS * dt) : comes) : this.wait > 0 ? this.back : ease(this.back, free, 6 + 9 * this.tight, dt);
+    if (driving && hadEye) this.back = Math.min(this.back, lastBack + 12 * dt);
     // Past a door frame his shoulder has no room for two pictures, and the lens has three metres of it: then it takes its time, or the picture twitches.
     const press = driving ? 0 : clamp((1.15 - least) / 0.75);
     this.pressing = press > this.tight + 0.02 ? this.pressing + dt : 0;
@@ -953,9 +1000,21 @@ export class ChaseCamera {
     }
     // When the camera crosses a rank faster than dodge can lift it, keep
     // the lens in front of the nearest body until the high orbit is clear.
-    if (player.vehicle === null && safe > 1 && (this.crush > 0.05 || crowd)) {
-      const body = this.behindHim(player, anchor, point(safe));
-      if (body < safe + 0.08) safe = Math.min(safe, Math.max(0.9, body - 0.12));
+    if (player.vehicle === null && safe > 0.6) {
+      // One man walking through a short orbit can fill the lens without
+      // ever meeting the crowd threshold. Test his volume before drawing.
+      const end = point(safe);
+      const overlap = inMan(this.army, end, DEATH);
+      if (overlap || this.crush > 0.05 || crowd) {
+        const body = this.behindHim(player, anchor, end);
+        if (body < safe + 0.08) {
+          // A crossing already being followed by dodge has a lift in
+          // progress. Share the distance budget with it. An abrupt
+          // intrusion such as a spawn has no approach to follow.
+          const moving = this.manned && this.hidden > 0.05 && !cut;
+          safe = Math.min(safe, Math.max(overlap ? 0.58 : 0.9, body - 0.12, moving ? this.lastDistance - IN * dt : 0));
+        }
+      }
     }
     // Check the *picture*, not just the near plane. Across a doorway a
     // clear line to his head can still leave half the view behind a jamb.
@@ -967,7 +1026,7 @@ export class ChaseCamera {
       for (const column of COLUMNS) {
         const x = column * half * aspect;
         let covered = true;
-        for (const y of [-0.33 * half, 0.33 * half]) {
+        for (const y of [-0.25 * half, 0.25 * half]) {
           const ray: Vec3 = [forward[0] + right[0] * x - right[2] * forward[1] * y,
             forward[1] + Math.cos(pitch) * y, forward[2] + right[2] * x + right[0] * forward[1] * y];
           const scale = Math.hypot(...ray);
@@ -1181,6 +1240,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   /** A checkpoint can replay the very same piece and hit ID. Forget the old fall and the player's override of that one shot. */
   resetImpacts() {
     this.previousLook = this.focus = undefined;
+    this.lastVehicle = this.transfer = undefined;
     this.clearance = Infinity;
     this.lastDistance = 0;
     this.steady = new Steady();

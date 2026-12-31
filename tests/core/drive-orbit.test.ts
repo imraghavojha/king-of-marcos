@@ -58,3 +58,28 @@ test('a tyre chassis leads the view through a bend, yields to the mouse and foll
   step(240);
   assert.ok(Math.cos(chase.yaw - 1) < -0.99, 'the road behind is now ahead');
 });
+
+test('the door walk and seat change share one continuous pivot, including a long vehicle', () => {
+  for (const kind of ['pickup','bus','horse'] as const) {
+    const chase = new ChaseCamera(), camera = new PerspectiveCamera(56,16/9,0.08,500);
+    const v = { id: 0, kind, position: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
+    const p = { id: 0, position: [1.8,0,0], velocity: [0,0,0], health: 100, stance: 'stand', vehicle: null,
+      aiming: false, weapon: 'pistol', motion: newMotion(), boards: { car: 0, side: 1, fore: 0 } } as PlayerState;
+    const step = () => chase.update(1/60,p,p.position,null,camera,p.vehicle === null ? null : kind,false,p.vehicle === null ? null : v);
+    for (let i=0; i<60; i++) step();
+    p.vehicle = 0;
+    p.stance = 'driving';
+    p.position = [-0.45,0.15,0];
+    delete p.boards;
+    v.occupants = [0];
+    let largest = 0;
+    for (let i=0; i<90; i++) {
+      v.settles = Math.max(0,(kind === 'horse' ? 22 : 13) - Math.floor(i/2));
+      const was = camera.position.clone();
+      step();
+      largest = Math.max(largest,was.distanceTo(camera.position));
+    }
+    assert.ok(largest < 0.32, kind + ' moved ' + largest + ' m in one picture');
+    assert.ok(Math.abs(camera.position.x - p.position[0]) < 0.05, kind + ' remains outside the door');
+  }
+});
