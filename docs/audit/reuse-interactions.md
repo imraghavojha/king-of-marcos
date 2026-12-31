@@ -1,0 +1,5 @@
+# Interaction reuse
+
+## Needs fixed before the run (base 9d430aeb2)
+
+At 30 Hz, one E press must operate exactly the advertised eligible target. Aim at each of five adjacent targets (door, floor weapon, downed friend, car, crate), then repeat without the rescue emergency. Score explicit look separately from automatic rescue priority. Repeat in a real mission. Zero through-wall uses, silent refusals, prompt/press mismatches or transfers under a held key. Progress every working tick, interrupt within one tick on release, resume from a mid-hold copy with identical results. Test overlapping users. Prompt anchored to its target (working limit 32 px at 720p when unobstructed). Bit-identical decisions on server and predicting client, serializable state, no wall clock or render scene in authority. Report CPU per query/tick with and without 1,500 bystanders (working budget 0.25 ms per player median). No replacement unless it preserves game-specific reach, refusal, boarding and the eight-tick early press.
