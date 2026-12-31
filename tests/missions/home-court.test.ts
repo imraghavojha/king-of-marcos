@@ -1322,11 +1322,11 @@ test('the one who is missing gets to her corner though somebody breaks the order
   assert.ok(flat(she(seen).position, by) < 1, 'she goes into nothing before his eyes');
   ends(seen);
 });
-test('out by the pool: four waves, four and four, and what stands behind the last door ends the plan', () => {
+test('out by the pool: two waves, all eight each time, and what stands behind the last door ends the plan', () => {
   const g = from('out'), events: SimEvent[] = [];
   clear(g);
-  for (let n = 0; n < 4; n++) {
-    const at = n < 2 ? PASSAGE : DOOR;
+  for (let n = 0; n < 2; n++) {
+    const at = n < 1 ? PASSAGE : DOOR;
     events.push(...run(g, 30, { at, until: () => prop(g, 'wave').active && flat(prop(g, 'wave').position, at) < 1 }));
     assert.ok(!prop(g, 'bar').active, 'the door before the people');
     use(g, 'wave');
@@ -1341,14 +1341,14 @@ test('out by the pool: four waves, four and four, and what stands behind the las
   run(g, 6, { at: DOOR });
   assert.equal(act(g), 'missing');
 });
-test('whoever looks through the last door does not see the column come, even when all four groups have gone: it waits until he looks away', () => {
+test('whoever looks through the last door does not see the column come, even when both waves have gone: it waits until he looks away', () => {
   const g = from('out'), look: Vec3 = [598, -34.6, 185], had = new Set<number>(), wrong: string[] = [];
   const each = () => {
     const a = g.s.army, v = a.view;
     for (let i = 0; i < v.count; i++) if (/^(host2|van)$/.test(a.groups[a.group[i]] ?? '') && !had.has(v.id[i])) { had.add(v.id[i]); if (!hidden(g, v.x[i], v.y[i], v.z[i])) wrong.push([v.x[i], v.y[i], v.z[i]].map(Math.round).join(' ')); }
   };
   run(g, 1, { at: DOOR, look, each });
-  Object.assign(g.s.counters, { 'out/n': 4, 'out/waved': g.s.time - 600 });
+  Object.assign(g.s.counters, { 'out/n': 2, 'out/waved': g.s.time - 600 });
   run(g, 2, { at: DOOR, look, each });
   assert.equal(had.size, 0, `they come while he looks: ${wrong.slice(0, 3).join(', ')}`);
   run(g, 0.5, { at: DOOR, look: [598, -34.6, 100], each });
@@ -1371,8 +1371,8 @@ test('the column behind the last door stands there before anybody sees the place
   each();
   // From the hall to the passage nobody takes less than that.
   run(g, 1, { each });
-  for (let n = 0; n < 4; n++) {
-    const at = n < 2 ? PASSAGE : DOOR;
+  for (let n = 0; n < 2; n++) {
+    const at = n < 1 ? PASSAGE : DOOR;
     run(g, 30, { at, look, each, until: () => prop(g, 'wave').active && flat(prop(g, 'wave').position, at) < 1 });
     use(g, 'wave');
     run(g, 1, { at, look, each });
@@ -1418,18 +1418,16 @@ test('the lanterns: nobody is seen who crouches behind them, and whoever stands 
   const quiet = from('out');
   assert.ok(!said(run(quiet, 20, { at: GATE }), 'out/seen/0'), 'he sees round the corner');
 });
-/** In front of the first four, and then the second four are in the pool: from here on there is a dog on their heels. */
+/** All eight are in the pool: from here on there is a dog on their heels. */
 function hunted(players = 1, at: Vec3 = DOOR) {
   const g = from('out', players);
   for (const i of soldiers(g, (n) => n !== 'scent' && !n?.startsWith('host')).reverse()) ctx(g).retire(g.s.army.view.id[i]);
-  for (let n = 0; n < 2; n++) {
-    run(g, 30, { at: PASSAGE, until: () => prop(g, 'wave').active });
-    use(g, 'wave');
-    run(g, 0.2, { at });
-  }
+  run(g, 30, { at: PASSAGE, until: () => prop(g, 'wave').active });
+  use(g, 'wave');
+  run(g, 0.2, { at });
   return { g, events: run(g, 24, { at, until: (e) => said(e, 'scent/gate') }) };
 }
-test('the dog: one hears it and sees it before it runs, and it runs only after the second four', () => {
+test('the dog: one hears it and sees it before it runs, and it runs only after they have run past', () => {
   const before = from('out');
   run(before, 8, { at: GATE });
   assert.ok(alive(before, 'scent') >= 3 && !awake(before, 'scent') && flat(place(before, 'scent'), GATE) > 14, 'he stands there from the beginning');
@@ -1448,7 +1446,8 @@ test('the dog and the door: shut behind the last of them, it goes round by the w
   const open = long(false), closed = long(true);
   assert.ok(!open.blocked && closed.blocked);
   assert.ok(awake(open.g, 'scent') && closed.t > open.t + 8 * 30, `${open.t} ${closed.t}`);
-  for (let n = 0; n < 2; n++) {
+  // They have come on by themselves while he stood in the pool, or he waves.
+  if (!((closed.g.s.counters['out/n'] ?? 0) > 1)) {
     run(closed.g, 40, { at: DOOR, until: () => prop(closed.g, 'wave').active });
     use(closed.g, 'wave');
     run(closed.g, 1, { at: DOOR });
@@ -1515,7 +1514,7 @@ test('the one who is missing: first the nook, then the locker, then she runs wit
 test('a column of men: whoever hits one of them has the first row after him and not all fifty-five', () => {
   const g = from('out');
   clear(g);
-  Object.assign(g.s.counters, { 'out/n': 4, 'out/waved': g.s.time - 600 });
+  Object.assign(g.s.counters, { 'out/n': 2, 'out/waved': g.s.time - 600 });
   run(g, 0.2, { at: GATE });
   use(g, 'bar');
   run(g, 1, { at: GATE });

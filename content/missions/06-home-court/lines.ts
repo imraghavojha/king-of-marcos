@@ -35,7 +35,6 @@ export const lines = {
   keys: say('aadin', 'Got ’em. Pens on the court!'),
   idleKeys: say('mohit', 'The guy with the shoes. They’re on his belt.'),
   // Out by the pool
-  four: say('neighbour', 'Eight of us, they’ll hear. Four. Then four.'),
   ahead: say('neighbour', 'You go look. Wave when he’s got his back to us.'),
   seen: say('neighbour', 'He saw us. Keep walking. Keep walking!'),
   bar: say('dhruv', 'That’s a parking lot. That’s an actual parking lot out there.'),

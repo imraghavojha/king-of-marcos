@@ -399,13 +399,13 @@ function pool(f: Frame) {
   forTheDog(f);
   if (!f.is('yard', 'doors', 'out', 'missing', 'ready')) return;
   // Daylight through the south gate, then at the two places where
-  // the leader can wave the next four prisoners through. From inside,
+  // the leader can wave them through. From inside,
   // the roof of the passage hides the far end of the pool completely.
   if (f.is('out') && !f.has('out/opens')) {
     const last = Math.min(...f.s.players.filter(p => p.health > 0).map(p => p.position[2]));
-    const gate = clamp((104 - last) / 5), next = f.has('out/wave/1');
+    const gate = clamp((104 - last) / 5), next = f.has('out/wave/0');
     f.light('southGate', f.at(GATE, -0.1, 4.15, -2.6), 2600 * gate * clamp(f.elapsed / 2), 10, DAY);
-    const turn = next ? clamp(f.age('out/wave/1') / 1.5) : 0;
+    const turn = next ? clamp(f.age('out/wave/0') / 1.5) : 0;
     f.light('poolCrossing', f.at(PASSAGE, 0, 2.8), 850 * (1 - turn), 8, DAY);
     f.light('poolDoor', f.at(DOOR, 0, 2.8), 990 * turn, 8, DAY);
   }
@@ -428,6 +428,9 @@ function prepared(f: Frame) {
     f.put('weight' + i, 'plateStack', at, { yaw: HALL + i * 1.7 });
     f.put('dumbbell' + i, 'dumbbell', f.at(at, 0, 0.415), { yaw: HALL + 0.3 * Math.sin(i * 7) });
   }
+  // A lamp over each of them that can still be done: from the middle of the hall one sees all four. And the chain lies there before it hangs.
+  for (const t of things) if (f.active(t.id)) f.light('thing/' + t.id, f.at(t.at, 0, 1.3), 420, 5, FLAME, 90);
+  if (!done('chain') && f.is('ready')) f.put('chainHeap', 'doorChain', f.at(chain, 0.5, -0.9, 0.6), { yaw: 0.8, pitch: Math.PI / 2, size: 1.1 });
   if (done('chain')) for (const s of [-1, 1]) f.put('gateChain' + s, 'doorChain', f.at(chain, 0, 0.1 + s * 0.25), { yaw: HALL + (s > 0 ? Math.PI : 0), size: 1.1 });
   f.put('waxBucket', 'bucket', f.at(wax, 0.6, -0.8, 0.4), { roll: done('wax') ? 1.5 : 0 });
   if (done('wax')) for (let i = 0; i < 14; i++) f.put('wet' + i, 'wetPrint', court(-10.4 + (i % 3) * 2.2, 0.008, -7.4 + i * 1.18), { yaw: i * 1.9, size: 2.4 });
@@ -456,7 +459,7 @@ function roof(f: Frame) {
   for (const s of [-1, 1]) f.put('roofHorn' + s, 'roofHorn', f.at(HORNS, s * 0.41, 1.45 + (sounds ? 0.01 * Math.sin(f.t * 90) : 0), 0, HALL), { yaw: HALL - s * 1.57, pitch: -0.1 });
   f.put('hornBox', 'roofBox', f.at(HORNS, 0, 0.78, 0.2, HALL), { yaw: HALL });
   f.put('hornCable1', joined ? 'tapedCable' : 'cutCable', HORNS, { yaw: HALL });
-  if (f.recent('splice/begins', 9) && !joined && f.t % 0.9 < 0.12) f.light('spark', f.at(HORNS, 0, 0.5, 0.35), 500, 3, 0xbfe0ff);
+  if (!joined && f.is('roof') && f.t % 0.9 < 0.12) f.light('spark', f.at(HORNS, 0, 0.5, 0.35), 500, 3, 0xbfe0ff);
   if (sounds) f.light('hornGlow', f.at(HORNS, 0, 1.6), 260, 5, 0xffd9ae);
   // The banner over the front, on a rope that holds more than a banner.
   const line = ways.find((w) => w.id === 'banner')!.points;

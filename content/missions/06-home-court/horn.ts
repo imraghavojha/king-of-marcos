@@ -24,8 +24,10 @@ const HORNS: { prop: string; blow: string; have: string; at: Vec3; spot: Vec3 }[
 export const needs = (c: C) => (c.players.length > 1 ? 2 : 1);
 const sounded = (c: C, n: number) => since(c, 'horn/sounded' + n) >= 0;
 const open = (c: C) => HORNS.map((_, n) => n).slice(0, needs(c)).filter((n) => !sounded(c, n));
-/** From the end of the lane, from the loading door, from the north: wherever he would stand whose horn it is. Between the houses they hear nothing of it. */
-const heard = (p: Vec3) => p[0] < 574 && p[2] > 36 && p[2] < 128;
+/** Anywhere outside. Between the houses it used to do nothing, and whoever had the horn in his hand stood there with it and could not blow it. */
+const heard = (p: Vec3) => flat(p, areas.court.center) > 26;
+/** Seconds after which the second one is blown by itself: nobody waits for ever for a friend who does something else. */
+const ANSWERS = 25;
 /** Seconds since the yard has its call, or -1. */
 export const blown = (c: C) => since(c, 'horn/blown');
 /** Where it was blown last. */
@@ -66,6 +68,7 @@ export function wayIn(c: C): Vec3 {
 /** Off the post, and then wherever whoever has it goes. Nobody hears four years of marching band in the first two notes. */
 export function blow(c: C) {
   const k = c.counters;
+  if (blown(c) < 0 && since(c, 'horn/waits') > ANSWERS) { cue(c, 'horn/call'); mark(c, 'horn/blown'); }
   // Hers hangs there all the time. It is the men beside it.
   if (pressed(c, 'horn2') && mark(c, 'horn/have2')) cue(c, 'horn/have2');
   on(c, 'horn2', needs(c) > 1 && !has(c, 1) && blown(c) < 0);
