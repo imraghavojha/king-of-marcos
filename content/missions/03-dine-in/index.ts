@@ -1,25 +1,25 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock, stoveGap } from './places.ts';
+import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, start, starts, stock, stoveGap } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
 import { soaped } from './soaped.ts';
 import { lampProp, moths, mothSpawns } from './moths.ts';
-import { apart, fooled, loud, unseen } from './lane.ts';
+import { fooled, loud, unseen } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { atBolt, stores } from './boss.ts';
 import { atWash, base, boarded, dark, firstPost, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
-import { bowlProps, cleared, grief, kitchen, kitchenHint, roundBack, served, servedAll, where } from './kitchen.ts';
+import { bowlProps, cleared, grief, kitchen, kitchenHint, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, propUp, signTick, T } from './sign.ts';
 import { keepFires } from '../02-toll-road/fires.ts';
-import { fromAfar } from '../../../src/sim/entrance.ts';
+import { fromAfar, watched } from '../../../src/sim/entrance.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cold, fires4, first, warden, warmProps } from './fires.ts';
 import { burnt, choreProps, idle } from './chores.ts';
 import { lines, voices } from './lines.ts';
-import { hushed, voiced } from './voice.ts';
+import { voiced } from './voice.ts';
 
 // Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
 // the Quartermaster afterwards, hall.ts the camp around it, the cook and the net.
@@ -66,15 +66,13 @@ const seated = (c: C) => c.players.every((p) => p.health <= 0 || sits(p));
 /** He sits, and you do not: the free bench. Then his face. */
 const place = (c: C) => (c.big === 'seat' && !seated(c) ? 'seat' : c.big === '' || c.big === 'seat' ? 'booth' : over(c) ? 'counter' : 'bowls');
 
-/** The violet sign, then the door, and then whoever is short of two men sends them round the house. The marker goes ahead. */
+/** The violet sign, then the door, which stands open, and in at it. */
 function arriving(c: C) {
   // Whoever is there first. Friends who are still at a fire do not hold him up.
   const team = c.players.filter((q) => q.health > 0), { counters: n } = c, by = ([x, , z]: Vec3, far: number) => team.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < far);
   if (!team.length || n.rude !== undefined) return 'porch';
   if (n['door/told'] === undefined) { const warm = first(c); if (warm) return warm; if (by(areas.neon.center, 16)) mark(c, 'neon/seen'); return n['neon/seen'] === undefined ? 'neon' : 'porch'; }
-  const k = n['round/leg'] ?? 0;
-  if (k < round.length - 1 && by(round[k], 3)) n['round/leg'] = k + 1;
-  return round[n['round/leg'] ?? 0];
+  return 'hall';
 }
 function surround(c: C) {
   const { ring, nets } = from(c), at = base(c);
@@ -84,6 +82,24 @@ function surround(c: C) {
     return;
   }
   for (const net of nets) c.act({ spawn: { unit: 'netter', at: fromAfar(host(c), net, at), group: 'nets', count: 2 } });
+}
+/** Two riders come from open street with room for both, where nobody looks. By name alone they were put into the dark house. Until there is such a place they are not there yet. */
+function riders(c: C): boolean {
+  const g = host(c), { land, world: w } = g, team = g.s.players.filter((p) => p.health > 0), free = (x: number, y: number, z: number) => !watched(g, x, y, z) && !w.blocked(x, y, z, 1.4, 2.7) && w.groundHeight(x, z, y + 30) < y + 0.5;
+  // Asked again while the beat waits its turn: they are on their way.
+  if (c.counters['riders/' + c.id] !== undefined) return true;
+  if (!team.length) return false;
+  let best = -1, least = 80;
+  for (let t = 0; t < 40; t++) {
+    const i = (Math.imul(c.tick + 1, 7919) + t * 104729) >>> 0, k = i % land.count, d = Math.min(...team.map((p) => Math.hypot(land.x[k] - p.position[0], land.z[k] - p.position[2])));
+    if (land.acts[k] && d > 34 && d < least && free(land.x[k], land.y[k], land.z[k]) && free(land.x[k] + 2.6, land.y[k], land.z[k])) { best = k; least = d; }
+  }
+  if (best < 0) return false;
+  const at: Vec3 = [land.x[best], land.y[best], land.z[best]], p = team[0].position, yaw = Math.atan2(at[0] - p[0], at[2] - p[2]);
+  for (const x of [0, 2.6]) c.act({ spawn: { unit: 'cavalry', at: [at[0] + x, at[1], at[2]], group: 'hunt', contingent: 'orsola', pose: 'guard', fixed: true, yaw } });
+  c.act({ group: 'hunt', pose: 'join' });
+  g.events.push({ type: 'mission', id: g.mission.id, phase: 'horn', at });
+  return mark(c, 'riders/' + c.id);
 }
 /** Through a door, not only round the corner of the house. */
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
@@ -193,16 +209,12 @@ export default {
         { id: 'look', when: (c) => !rude(c) && !!c.near('fire', 16), actions: [cue('camp/shadow'), { group: 'guard', pose: 'spectate' }] },
         { id: 'ropes', gap: 4, when: (c) => !rude(c) && !!c.near('neon', 30), actions: [lines.ropes, cue('roof/heave')] },
         { id: 'hums', gap: 5, when: (c) => !rude(c) && !!c.near('neon', 13), actions: [lines.neon] },
-        { id: 'short', gap: 1, when: (c) => since(c, 'door/told') > 1.2, actions: [lines.short, cue('door/round')] },
-        { id: 'riders', when: (c) => since(c, 'rude') > 6, actions: [send(['cavalry', 'cavalry'], 'cook', 'hunt', true)] },
+        { id: 'riders', when: (c) => since(c, 'rude') > 6 && riders(c), actions: [] },
         { id: 'more', when: (c) => since(c, 'rude') > 22, actions: [send(['spearman', 'levy', 'levy', 'crossbowman', 'levy'], 'line')] },
       ],
       nudge: (c) => {
         if (rude(c)) return [lines.rude];
-        const sent = since(c, 'door/told');
-        if (sent < 0) return [lines.idleCamp];
-        // The purple sign is behind them now. Let the marshal finish first.
-        return sent > 7 && hushed(c) >= 2 ? roundBack(c) : [];
+        return since(c, 'door/told') < 0 ? [lines.idleCamp] : [];
       },
       // The front door, the back door, the hatch: he does not mind which.
       done: entered,
@@ -235,7 +247,8 @@ export default {
       pace: 'walk',
       arrive: [cue('supper/laid'), ...cleared, ...idle, { setProp: 'breakerPin', active: true }, { setProp: 'pullChain', active: true }],
       big: {
-        place: 'guests',
+        // Anywhere in the house. Whoever stops in the doorway or in the kitchen is asked from the table all the same: nobody is put on a bench.
+        place: 'indoors',
         late: beside,
         steps: [
           { id: 'seat', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy', actions: [cue('ledger/open')] },
@@ -245,11 +258,11 @@ export default {
           { id: 'knock', after: 0.1, when: (c) => broken(c) || boyDone(c), atMost: 45, behind: 'cabinets', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           { id: 'terms', after: 0.1, when: (c) => broken(c) || (roundDone(c, 2) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Whatever it was, the men on the roof have let go.
-          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > (how(c) === 'refused' ? 2.6 : 1.2), atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.9, wider: 9, back: 0.2 }, men: 'busy' },
-          { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
-          { id: 'through', after: 0.5, behind: 'windows', late: clear, stand: clear, when: (c) => c.piece('sign') > T.through, matters: { ...HOLE, pull: 0.85, wider: 10, back: 0.8 }, men: 'busy' },
-          { id: 'down', after: 1, when: (c) => c.piece('sign') > T.tears, matters: { ...HOLE, pull: 0.8, wider: 10, back: 0.2 }, men: 'busy', stand: clear },
-          { id: 'look back', after: 3, late: clear, matters: { ...HOLE, pull: 0.7, wider: 8, back: 0.2 }, men: 'busy', lasts: 4 },
+          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > (how(c) === 'refused' ? 2.6 : 1.2), atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.8, wider: 6, back: 0 }, men: 'busy' },
+          { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.7, wider: 6, back: 0 }, men: 'busy' },
+          { id: 'through', after: 0.5, behind: 'windows', late: clear, stand: clear, when: (c) => c.piece('sign') > T.through, matters: { ...HOLE, pull: 0.7, wider: 6, back: 0 }, men: 'busy' },
+          { id: 'down', after: 1, when: (c) => c.piece('sign') > T.tears, matters: { ...HOLE, pull: 0.6, wider: 6, back: 0 }, men: 'busy', stand: clear },
+          { id: 'look back', after: 3, late: clear, matters: { ...HOLE, pull: 0.5, wider: 4, back: 0 }, men: 'busy', lasts: 4 },
         ],
       },
       beats: [
@@ -286,7 +299,6 @@ export default {
       breath: 5,
       pressure: { limit: 9, rest: [16, 26], mix: house },
       beats: [
-        alive('apart', apart),
         ...always,
         alive('bolt', atBolt),
         // They do not queue at a door. The windows on both sides of it go first, then the long one on the lane.
@@ -344,7 +356,7 @@ export default {
       pressure: { limit: 6, rest: [22, 32], mix: lane },
       beats: [
         ...always,
-        alive('fooled', fooled), alive('apart', apart), alive('firstPost', firstPost),
+        alive('fooled', fooled), alive('firstPost', firstPost),
         { id: 'walks', when: (c) => c.elapsed > 4.5 && loud(c) < 0 && free(c), actions: [lines.walks] },
         // The company knows its trade. As many files as there are of you, and the rest have eaten with you.
         alive('files', files),
@@ -353,7 +365,7 @@ export default {
         { id: 'told', gap: 4, when: (c) => c.counters['tb/told'] === 1 && loud(c) > 8, actions: [lines.riders, cue('camp/riders')] },
         { id: 'paid', when: (c) => c.used('sole') && c.elapsed > 2, actions: [lines.paid, cue('cobbler/divert'), { group: 'hunt', pose: 'flee' }] },
         // Three men by the fire have been asked which way you went.
-        { id: 'chase', when: (c) => loud(c) > 3 && !kindness(c), actions: [send(['cavalry', 'cavalry'], 'behind', 'hunt', true)] },
+        { id: 'chase', when: (c) => loud(c) > 3 && !kindness(c) && riders(c), actions: [] },
         { id: 'shove', when: (c) => pushing(c) && !ours(c), actions: [lines.shove] },
         { id: 'shoveBoy', when: (c) => pushing(c) && ours(c), actions: [lines.shoveBoy] },
         // One thing at a time: it runs, take that one, and only then where to.

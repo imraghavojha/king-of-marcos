@@ -396,7 +396,7 @@ function leaveOne(c: C, i: number, k: number, way: readonly Vec3[]) {
 }
 
 // ---- 6. Blanco, garden floor. Two who live here. They were in the shower when the army moved in, each in the wrong room.
-export const WALL = { one: [-1323.1, 20.81, 236.1] as Vec3, two: [-1324.6, 20.81, 235.4] as Vec3, way: [[-1320.5, 20.8, 236.2], [-1320, 20.8, 235.3], [-1323.5, 20.8, 232.9], [-1324.2, 20.8, 233.2], [-1325.2, 20.8, 235.6]] as Vec3[], round: 34 };
+export const WALL = { one: [-1322.5, 20.81, 236.2] as Vec3, two: [-1324.6, 20.81, 235.4] as Vec3, way: [[-1320.1, 20.8, 236.3], [-1319.9, 20.8, 235.9], [-1319.6, 20.8, 235.2], [-1323.3, 20.8, 232.6], [-1324.2, 20.8, 232.7], [-1325.2, 20.8, 235.6]] as Vec3[], round: 34 };
 function students(c: C) {
   if (!from(c, 'duel') || c.id === 'last') return;
   if (mark(c, 'life/wall/in')) { c.act({ person: 'life/one', kind: 'student', at: WALL.one }); c.act({ person: 'life/two', kind: 'student', at: WALL.two }); }

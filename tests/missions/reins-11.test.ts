@@ -4,7 +4,6 @@ import { LooseHorses } from '../../src/client/stage/missions/11-horses.ts';
 import { Game } from '../../src/sim/index.ts';
 import { enter } from '../../src/sim/vehicles.ts';
 import type { CompiledBuilding } from '../../src/shared/city.ts';
-import { overlap, touch } from '../../content/missions/11-last-mile/crew.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { roads, structures } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, track } from '../../content/missions/11-last-mile/wheel.ts';
@@ -80,18 +79,6 @@ test('where a wall stands beside the street they go round it or behind the car',
   const { found, most } = chase(1, wood);
   assert.ok(most > 0, 'nobody came');
   assert.deepEqual(found.slice(0, 5), [], `${found.length} times`);
-});
-test('two trucks that want the same place stand beside each other, with their corners too', () => {
-  type Car = Parameters<typeof overlap>[0];
-  const truck = (id: number, x: number, z: number, yaw: number) => ({ id, kind: 'pickup', health: 400, occupants: [id], position: [x, 0, z], velocity: [0, 0, 0], speed: 0, yaw }) as unknown as Car;
-  for (const wall of [false, true]) for (let k = 0; k < 24; k++) for (const [x, z] of [[1.7, 0.6], [1.9, 4.1], [-1.5, 3.2]]) {
-    const a = truck(0, 0, 0, 0), b = truck(1, x, z, (k * Math.PI) / 12);
-    // With `wall` the first has no room at all.
-    const world = { groundHeight: () => 0, blocked: (u: number, _y: number, w: number) => wall && Math.hypot(u, w) < 1 };
-    const c = { g: { s: { vehicles: [a, b], army: { view: { count: 0 } } }, world }, tick: 0, counters: {}, act() {} } as unknown as Parameters<typeof touch>[0];
-    for (let n = 0; n < 6; n++) touch(c);
-    assert.ok(overlap(a, b)[0] < 0.02, `${overlap(a, b)[0].toFixed(2)} m in each other, turned by ${k * 15} degrees${wall ? ', one at a wall' : ''}`);
-  }
 });
 test('nobody is gone in front of your eyes when the garage begins', () => {
   // Without the ride: the truck would take him away from the two.

@@ -5,6 +5,7 @@ import { Session } from '../../src/lab/session.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
+import { looks } from '../fixtures/looks.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { MEN } from '../../content/missions/07-high-water/bed.ts';
 import { down, inBed } from '../../content/missions/07-high-water/places.ts';
@@ -25,7 +26,7 @@ function run(g: Game, seconds: number, each: () => void, at?: Vec3, buttons = 0,
     p.health = 100;
     if (at) { p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.6), at[2]]; p.velocity = [0, 0, 0]; }
     const to = look && g.s.props.find((q) => q.id === look)!.position;
-    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: to ? Math.atan2(p.position[0] - to[0], p.position[2] - to[2]) : 0, pitch: 0, weaponSlot: 0, buttons });
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(!to && buttons & Button.use ? looks(g, p) : { yaw: to ? Math.atan2(p.position[0] - to[0], p.position[2] - to[2]) : 0, pitch: 0 }), weaponSlot: 0, buttons });
     events.push(...g.tick().events);
     each();
   }

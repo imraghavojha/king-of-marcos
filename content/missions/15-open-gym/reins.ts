@@ -13,7 +13,7 @@ const RIDER = 8,
 export function walled(g: Game, x: number, y: number, z: number, yaw: number, herself = false) {
   const w = g.world, s = -Math.sin(yaw), k = -Math.cos(yaw);
   const full = (X: number, h: number, Z: number, tall: number) => w.blocked(X, h, Z, WIDE, tall, herself) || (herself && (!!w.lot?.overlap(X, h, Z, WIDE, tall) || (w.course?.overlap(X, h, Z, WIDE, tall) ?? 0) > 0.03));
-  return HORSE.some((f) => { const X = x + s * f, Z = z + k * f, h = Math.max(y, w.groundHeight(X, Z, y + 0.6)); return full(X, h + 0.35, Z, f === 0 ? 2.1 : 1.4); });
+  return HORSE.some((f) => { const X = x + s * f, Z = z + k * f, h = Math.max(y, w.groundHeight(X, Z, y + 0.6)); return full(X, h + 0.35, Z, f === 0 ? 2.3 : 1.4); });
 }
 /** The way that is nearest to the one he wants and leads into nothing, or null. */
 const ROUND = [0, 0.3, -0.3, 0.6, -0.6, 0.95, -0.95, 1.3, -1.3, 1.6, -1.6];

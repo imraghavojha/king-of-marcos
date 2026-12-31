@@ -5,6 +5,8 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
+import { looks } from '../fixtures/looks.ts';
+import { propInReach } from '../../src/sim/offers.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { vehicleHeight } from '../../src/shared/vehicle.ts';
 import { berth, busWay, CREW, farAlong, HOOKS, LONG, pontoon, RAFT } from '../../content/missions/07-high-water/pontoon.ts';
@@ -30,13 +32,14 @@ function start(players = 1) {
   g.tick();
   return g;
 }
-interface How { buttons?: number; yaw?: number; /** The prop everybody looks at: the key takes what one looks at. */ look?: string; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true }
-function run(g: Game, seconds: number, { buttons = 0, yaw = 0, look, each, until, mortal }: How = {}) {
+interface How { buttons?: number; yaw?: number; /** The prop everybody looks at. Without it, at what he can reach. */ look?: string; each?(t: number): void; until?(e: SimEvent[]): boolean; mortal?: true }
+/** Who holds the key and sees nothing happen lets go and presses again: a hook wants to be torn at, and the press that did it is spent. */
+function run(g: Game, seconds: number, { buttons = 0, yaw, look, each, until, mortal }: How = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30 && !until?.(events); i++) {
     each?.(i / 30);
     const at = look && g.s.props.find((q) => q.id === look)!.position;
-    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: at ? Math.atan2(p.position[0] - at[0], p.position[2] - at[2]) : yaw, pitch: 0, weaponSlot: 0, buttons }); }
+    for (const p of g.s.players) { if (!mortal) p.health = 100; g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(at ? { yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0 } : yaw === undefined && buttons & Button.use ? looks(g, p) : { yaw: yaw ?? 0, pitch: 0 }), weaponSlot: 0, buttons: p.use && !p.done && i % 10 > 7 ? buttons & ~Button.use : buttons }); }
     events.push(...g.tick().events);
   }
   return events;
@@ -112,7 +115,7 @@ test('left lying askew and six metres off, she is pulled in, to one rope and the
   beside(g, -6, 0);
   b.yaw += 1.2;
   // Whoever is on her presses the key only when he can reach something, or he would take the wheel.
-  const reach = () => { const p = g.s.players[0].position; return [0, 1].find((k) => { const q = g.s.props.find((o) => o.id === 'drift/rope' + k)!; return q.active && Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) < 4.1; }); };
+  const reach = () => [0, 1].find((k) => propInReach(g, g.s.players[0], g.s.props.findIndex((o) => o.id === 'drift/rope' + k)));
   const events: SimEvent[] = [];
   for (let i = 0; i < 40 * 30 && ropes(ctx(g)); i++) {
     const k = reach();

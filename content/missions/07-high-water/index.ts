@@ -18,7 +18,7 @@ import { COUNTER, KAYAK } from './shallows.ts';
 import { edge } from './edge.ts';
 import { room } from './room.ts';
 import { boat, drained, heading, lake, landed, truce } from './lake.ts';
-import { spots } from './lakeside.ts';
+import { spots, CLEARED } from './lakeside.ts';
 import { lines, voices } from './lines.ts';
 
 // The army drained a river to march in it. All of it is behind the road bridge. See PLAN.md.
@@ -62,6 +62,7 @@ export default {
   under: [areas.deep],
   areas,
   structures: [wall],
+  felled: CLEARED,
   ladders,
   course,
   // The old crossing stood where they march now.
@@ -247,7 +248,7 @@ export default {
       region: ['damhead', 'lawn', 'park'],
       beacon: (c) => (c.big === '' || c.big === 'pin' ? back(c) : null) ?? pointer(c),
       quiet: true,
-      arrive: [{ person: 'ranger', to: across(BANK + 2.4, -42, 3), pace: 'run' }],
+      arrive: [{ person: 'ranger', to: across(BANK + 2.4, -42, 0.9), pace: 'run' }],
       big,
       beats: [
         always,
