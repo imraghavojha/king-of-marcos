@@ -189,7 +189,7 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 - **`spears`** caps what a second can cost the truck. A spear breaks now, but a row of them does not come one by one.
 - **`pullBack` keeps the motel quiet.** Before, everybody still awake hunted one player there for up to eight minutes. Fear alone does not do it: one in six kneels down from it and stays, and riders gallop on the spot. So they are told to go, a twentieth of them in each tick.
 - **What is spawned by hand in `out` does not know how many players there are.** `down` and `chasers` are for one, `downToo` and `chasersToo` for the others.
-- **A truck that is wedged slides free** after ten seconds with the foot down (`wedged` in `road.ts`), except on the chain and in the big moment. Three of four people who only ever drive used to end between two dead cars.
+- **Nothing pushes a stuck car** any more (31 December). `wedged` slid it sideways through the world; with tyres it gets away from any dead car by reversing and steering, 5 to 13 s with a blind wheel. Test: "whoever has driven against a dead car".
 - **Whoever hangs on the broken edge after the moment** and does not get up in four seconds is helped up (`afterwards`).
 - **`start(1, 'line')` in the test file begins at the burger place.** For the first act it is `start(1)`.
 - **A breastwork needs the road it lies on.** The builders step behind it before it goes up, and `offIt` slides everybody down who was lifted up with it. One site, one band.

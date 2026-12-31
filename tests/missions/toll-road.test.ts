@@ -15,9 +15,7 @@ import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, landing, LIP, PIER_AT, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
-import { Trees } from '../../src/shared/trunks.ts';
-import { handling } from '../../src/shared/vehicle.ts';
-import { freed, gateFalls, jammed, open, wedged } from '../../content/missions/02-toll-road/road.ts';
+import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
 import { shoot as bullet } from '../../src/sim/combat.ts';
 import { stalled } from '../../content/missions/02-toll-road/stall.ts';
@@ -457,48 +455,29 @@ test('after it is over, whoever hangs on the broken edge and does not get up is 
   assert.ok(!holds(), `still ${holds()}`);
   assert.ok(g.s.players[0].position[1] > TOP - 0.5 && g.s.players[0].position[0] > LIP, 'and he is up');
 });
-test('a wedged car can back off a trunk but cannot slide its front wing into one', () => {
-  const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
-  const { width, length } = handling[v.kind], key = 'wedge/' + v.id;
-  v.occupants = [g.s.players[0].id];
-  v.health = 300;
-  v.position = [0, 0, 0];
-  v.yaw = 0;
-  delete v.route;
-  delete v.held;
-  const step = (way: number) => {
-    c.counters[key + 'go'] = c.tick + 60;
-    c.counters[key + 'way'] = way;
-    wedged(c);
-  };
-  // One centimetre clear, beside the front wing. Diagonally back and right
-  // takes its centre further from the trunk while taking the wing into it.
-  g.world.trees = new Trees({ count: 1, data: new Float32Array([width + 0.21, 0, -length + 0.3, 0.2, 9, 1]) });
-  step(2);
-  assert.deepEqual(v.position, [0, 0, 0]);
-  assert.ok(c.counters[key + 'go'] <= c.tick);
-  v.position[0] = 0.1;
-  step(0);
-  assert.equal(v.position[0], 0.1);
-  step(8);
-  assert.equal(v.position[0], 0.05);
-});
-test('a truck wedged against a dead car slides free while the driver keeps his foot down', () => {
-  const g = start(1), v = g.runtime.vehicle('truck')!, [x, , z] = wreckAt[7];
-  g.runtime.act({ director: false });
-  if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
-  const a = g.s.army; for (let i = 0; i < a.view.count; i++) a.hp[i] = 0;
-  const to = deck(0, 40), yaw = Math.atan2(x - to[0], z - to[2]), at: Vec3 = [x + Math.sin(yaw) * 5, -26, z + Math.cos(yaw) * 5];
-  v.position = [at[0], g.world.groundHeight(at[0], at[2], -24), at[2]]; v.yaw = yaw; v.speed = 0;
-  let far = 0;
-  for (let i = 0; i < 40 * 30; i++) {
-    v.health = 500;
-    // As people do it: forward, and when it does not go, back a little, and forward again.
-    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: i % 120 < 90 ? 1 : -1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
-    g.tick();
-    far = Math.max(far, Math.hypot(v.position[0] - at[0], v.position[2] - at[2]));
+// Until 31 December the mission pushed a stuck car sideways through the world, five centimetres a tick, and two tests held it to that: one that it
+// did so for somebody who keeps driving at the wreck, one that it did not push a wing into a trunk. Cars roll on tyres now and nothing pushes them.
+// So this asks what the player needs: he drives against any wreck, from any side, does what everybody does, back with the wheel turned and on again,
+// and is away from it. (Measured: 5 to 13 s, with a wheel that only knows left, right and a clock.)
+test('whoever has driven against a dead car gets away from it by reversing and steering', () => {
+  for (const [w, turn] of [[1, 1.57], [2, 0], [4, 1.57], [5, 4.71], [6, 3.14], [7, 0], [7, 3.14]] as const) {
+    const g = start(1), v = g.runtime.vehicle('truck')!, [x, up, z] = wreckAt[w], to = deck(0, 40), yaw = Math.atan2(x - to[0], z - to[2]) + turn, X = x + Math.sin(yaw) * 5, Z = z + Math.cos(yaw) * 5;
+    g.runtime.act({ director: false });
+    if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
+    const a = g.s.army; for (let i = 0; i < a.view.count; i++) a.hp[i] = 0;
+    v.position = [X, g.world.groundHeight(X, Z, up + 1.2), Z]; v.yaw = yaw; v.speed = 0;
+    hold(g, 0.2);
+    const at = [...v.position];
+    let far = 0, k = 0;
+    for (; k < 20 * 30 && far < 12; k++) {
+      v.health = 500;
+      const back = k % 150 >= 75;
+      g.input(0, { seq: g.s.time + 1, moveX: k < 60 ? 0 : back ? -1 : 1, moveY: back ? -1 : 1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+      g.tick();
+      far = Math.max(far, Math.hypot(v.position[0] - at[0], v.position[2] - at[2]));
+    }
+    assert.ok(far >= 12, `wreck ${w}, ${turn}: it got ${far.toFixed(1)} m away in 20 s`);
   }
-  assert.ok(far > 12, `it got ${far.toFixed(1)} m away from there`);
 });
 test('from the bridge the marker leads a truck down to the others, and not into the rail', () => {
   for (const id of ['strip', 'gate']) {
