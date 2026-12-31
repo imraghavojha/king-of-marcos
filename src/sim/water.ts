@@ -30,7 +30,8 @@ export function carryDeck(g: Game, v: Car, x: number, z: number, yaw: number) {
       t = p.position[2] - z;
     p.position[0] = v.position[0] + u * c + t * s;
     p.position[2] = v.position[2] + t * c - u * s;
-    p.position[1] = top;
+    // Whoever is in the middle of a jump goes with it and round with it, and comes down by himself.
+    if (p.stance !== 'air') p.position[1] = top;
   }
   for (let i = 0; i < b.count; i++) {
     // The dead too: the boat takes along whoever lies in it.

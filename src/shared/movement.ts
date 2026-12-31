@@ -22,6 +22,9 @@ export interface MovementWorld {
   swimDepth?(x: number, z: number): number;
   deckAt?(x: number, y: number, z: number): number;
   deckHeight?(id: number): number;
+  /** Whether he is over the boards of that boat, however high. */
+  overDeck?(id: number, x: number, z: number): boolean;
+  deckSpeed?(id: number): Readonly<Vec3> | undefined;
   climbExit?(x: number, y: number, z: number, dx: number, dz: number): Vec3 | undefined;
   missingRoof?(x: number, y: number, z: number): boolean;
   wavePush?(x: number, y: number, z: number): number;
@@ -1148,15 +1151,40 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   // Gliding along the side of a hole he reaches for its edge just as well.
   if (touches && (feet || (swimming && !m.ticks)) && !floored && !hauled && len > 0.2) m.pressing = Math.min(12, (m.pressing ?? 0) + 1);
   else if (m.pressing) delete m.pressing;
-  const boarding = world.deckAt?.(pos[0], y, pos[2]) ?? -1;
+  // Whoever has the speed of a boat he left is a step of it ahead of the boat here, which goes after him. Counted like that he was over its boards again and stood there with all of that speed.
+  const ahead = m.rode === undefined ? 0 : dt;
+  const boarding = world.deckAt?.(pos[0] - (ahead && rodeX(m.rode!) * ahead), y, pos[2] - (ahead && rodeZ(m.rode!) * ahead)) ?? -1;
   if (boarding >= 0 && v[1] <= 0) {
     p.deck = boarding;
     p.swimming = false;
+    delete m.leap;
+    if (m.rode !== undefined) {
+      // On the boards his speed is the one he has over them.
+      const way = world.deckSpeed?.(boarding);
+      if (way) { v[0] -= way[0]; v[2] -= way[2]; }
+      delete m.rode;
+    }
     pos[1] = world.deckHeight!(boarding);
     v[1] = 0;
     return p;
   }
-  delete p.deck;
+  if (p.deck !== undefined) {
+    // Whoever jumps on a boat under way stays with it as long as he is over its boards: carryDeck() and the pictures of all players hang on `deck`. It let go of him with
+    // the jump, at 14 m/s he came down nine metres behind it. Beside the boards he has left it, and its speed is his until he comes down, like that of any load he jumps off.
+    const boat = p.deck, onward = !swimming && !hauled && !!world.overDeck?.(boat, pos[0], pos[2]) && y > world.deckHeight!(boat) - 0.12;
+    if (!onward) {
+      delete p.deck;
+      const way = swimming || hauled ? undefined : world.deckSpeed?.(boat);
+      if (way && way[0] * way[0] + way[2] * way[2] > 0.01) {
+        v[0] += way[0];
+        v[2] += way[2];
+        if (gait.on) m.rode = packRode(way[0], way[2]);
+        // It carries nobody any more in this tick, so he goes this step of it himself.
+        const x = pos[0] + way[0] * dt, z = pos[2] + way[2] * dt;
+        if (!world.blocked?.(x, y, z, radius, height)) { pos[0] = x; pos[2] = z; }
+      }
+    }
+  }
   if (swimming) {
     const level = world.waterHeight!(pos[0], pos[2], chest(y));
     const bed = support(world, pos[0], pos[2], y + STEP);

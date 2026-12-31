@@ -379,6 +379,13 @@ export class World implements MovementWorld {
   deckHeight(id: number) {
     return (this.boats?.[id]?.position[1] ?? -Infinity) + 0.45;
   }
+  overDeck(id: number, x: number, z: number) {
+    const v = this.boats?.[id];
+    return !!v && v.health > 0 && onDeck(v, x, z);
+  }
+  deckSpeed(id: number) {
+    return this.boats?.[id]?.velocity;
+  }
   wavePush(x: number, y: number, z: number) {
     return this.ground?.wavePush(x, y, z) ?? 0;
   }
