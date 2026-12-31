@@ -83,3 +83,34 @@ test('the door walk and seat change share one continuous pivot, including a long
     assert.ok(Math.abs(camera.position.x - p.position[0]) < 0.05, kind + ' remains outside the door');
   }
 });
+
+test('a passenger, rider or cart driver can sight over both shoulders, other drivers follow the road', () => {
+  for (const kind of ['pickup','sedan','suburban','bus','dirtBike','glassBoat','golfCart','horse'] as const) {
+    for (const passenger of [false,true]) {
+      if (passenger && kind === 'horse') continue;
+      const chase = new ChaseCamera(), camera = new PerspectiveCamera(56,16/9,0.08,500);
+      const v = { id: 0, kind, position: [0,0,0], rotation: [0,0,0,1], driveSpeed: 0, health: 100, occupants: passenger ? [1,0] : [0] } as VehicleState;
+      const p = { id: 0, position: [0,0.15,0], velocity: [0,0,0], health: 100, stance: 'driving', vehicle: 0,
+        aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState;
+      chase.others = {vehicles:[v],players:[p]};
+      const step = (n:number) => {
+        for (let i=0;i<n;i++) chase.update(1/60,p,p.position,null,camera,kind,false,passenger ? null : v);
+      };
+      step(100);
+      p.aiming = true;
+      step(12);
+      if (!passenger && kind !== 'horse' && kind !== 'golfCart') {
+        assert.equal(chase.zoom,0,kind);
+        continue;
+      }
+      assert.ok(chase.zoom >= 0.98, kind);
+      step(50);
+      assert.ok(camera.position.x > 0.45, kind);
+      assert.ok(Math.abs(camera.position.y-p.position[1]-(kind==='horse'?2.2:kind==='golfCart'?1.35:1.59)) < 0.2,kind);
+      chase.shoulder=-1;
+      step(60);
+      assert.ok(camera.position.x < -0.45, kind);
+      assert.deepEqual(v.rotation,[0,0,0,1]);
+    }
+  }
+});

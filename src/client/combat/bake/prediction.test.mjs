@@ -34,3 +34,27 @@ test('reload and dry fire are silent, an unpredicted weapon still passes through
   const other={...shots[0],weapon:'pistol'};
   assert.deepEqual(filterLocalEchoes(ctx,[other]),[other]);
 });
+
+test('seated local shots start at the same eye as the host and the wheel stays quiet',()=>{
+  for(const [kind,driver,height] of [['horse',3,2.2],['golfCart',3,1.35],['pickup',3,null],['pickup',1,1.59]]) {
+    const {ctx,input,shots,player,fire}=fixture();
+    player.stance='driving';
+    player.vehicle=4;
+    ctx.snapshot={vehicles:[{id:4,kind,occupants:driver===3?[3]:[1,3]}],players:[player]};
+    input.yaw=Math.PI/2;
+    fire();
+    if(height===null) assert.equal(shots.length,0);
+    else {
+      assert.equal(shots.length,1,kind);
+      assert.ok(Math.abs(shots[0].origin[1]-(2+height-.09))<1e-6);
+      assert.equal(shots[0].direction[0],-1);
+    }
+  }
+});
+test('the first pickup in a bare campaign is slot one in prediction too',()=>{
+  const {ctx,shots,player,fire}=fixture();
+  ctx.level.mission={acts:[],weapons:[]};
+  prediction(ctx).pickup(ctx,'carbine');
+  fire();
+  assert.equal(shots[0].weapon,player.weapon);
+});

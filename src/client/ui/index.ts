@@ -1,5 +1,6 @@
 import { pad } from './pads.ts';
 import './style.css';
+import { canUseWeaponInSeat } from '../../shared/boards.ts';
 import { wearingPack } from '../../shared/pockets.ts';
 import { pockets } from './pockets.ts';
 import { inside } from '../../sim/region.ts';
@@ -114,7 +115,9 @@ export function create(): ClientModule {
       gap += (want - gap) * (1 - Math.exp(-14 * dt));
       // Hands are down during a truce. Nothing on screen should suggest otherwise.
       const calm = (!!snapshot.weaponsLowered && !me.aiming) || !!snapshot.players.find((p) => p.id === me.id)?.unarmed;
-      cross.style.opacity = alive && me.vehicle === null && !me.reloading && !calm ? '1' : '0';
+      const ride = me.vehicle === null ? undefined : snapshot.vehicles.find(v => v.id === me.vehicle);
+      const handsFree = me.vehicle === null || (!!ride && !ride.settles && canUseWeaponInSeat(me.id, ride));
+      cross.style.opacity = alive && handsFree && !me.reloading && !calm ? '1' : '0';
       const sight = climbAim.get(ctx.camera);
       if (sight) {
         at.fromArray(sight).project(ctx.camera);
@@ -140,7 +143,7 @@ export function create(): ClientModule {
         const s = snapshot.soldiers;
         for (let i = 0; i < s.count; i++) if (s.anim[i] !== DEATH && !s.pose?.[i] && (s.x[i] - me.position[0]) ** 2 + (s.z[i] - me.position[2]) ** 2 < 2500) { armedUntil = Math.max(armedUntil, now + 1500); break; }
       }
-      ammo.style.opacity = now < armedUntil && !calm ? '1' : '0';
+      ammo.style.opacity = now < armedUntil && handsFree && !calm ? '1' : '0';
       damage = Math.max(0, damage - dt * 1.4);
       // The blow itself is strong and over in a second. What stays while he is badly hurt lies at the rim only, and leaves within three seconds of his recovery.
       // Close to falling it beats with his heart, so that it can be read without colouring the whole picture for minutes.
@@ -194,7 +197,7 @@ export function create(): ClientModule {
 
       // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.
       const own = snapshot.players.find((p) => p.id === me.id);
-      pack.show(own ?? me, snapshot, !!ctx.usingPad, ctx.camera);
+      pack.show(own ?? me, snapshot, !!ctx.usingPad, ctx.camera, handsFree);
       root.classList.toggle('packing',own?.pack?.opened !== undefined);
       const use = own?.use ?? (me.stance === 'downed' && snapshot.players.length === 1 ? 'help' : null);
       if (use) act.data = use === 'drive' && me.vehicle !== null ? 'Get out' : use === 'work' ? workWords(ctx.level.mission.props, snapshot, me.position) : WORDS[use];

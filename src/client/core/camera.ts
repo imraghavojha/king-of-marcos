@@ -2,6 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { ClimbPlane } from '../characters/players/climb-plane.ts';
 import { rotate } from '../characters/players/maths.ts';
 import { SHIN } from '../../physics/space.ts';
+import { canUseWeaponInSeat, seatEye } from '../../shared/boards.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import { depthAt, LENS_GAP, lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
@@ -463,7 +464,11 @@ export class ChaseCamera {
     // The orbit needs the full recorded turn. Only treat it as an override
     // of a guided impact while he is on his feet: during a catch that would
     // also take away the wide view as the other hand reaches for him.
-    if (!again) shown = this.board(dt, player, shown, car);
+    const ride = player.vehicle === null ? undefined : car ?? this.others?.vehicles.find(v => v.id === player.vehicle);
+    const seated = player.vehicle !== null;
+    const armedSeat = seated && !!ride?.occupants && canUseWeaponInSeat(player.id, ride) && !ride.settles;
+    const shoulderView = armedSeat && (player.aiming || this.zoom > 0.05);
+    if (!again) shown = this.board(dt, player, shown, ride ?? null);
     const hadEye = !!this.previousLook;
     const manualSwap = this.lastShoulder !== this.shoulder;
     if (!again) {
@@ -471,11 +476,11 @@ export class ChaseCamera {
       // Hold the world point under the cross through the short translation
       // into aim or across shoulders. Never track a person, resist a turn,
       // cancel recoil or steer a moving player.
-      const still = player.aiming && player.vehicle === null && !player.stunt && !player.floored &&
+      const still = player.aiming && (!seated || armedSeat) && !player.stunt && !player.floored &&
         !player.under && !player.swimming && Math.hypot(...player.velocity) < 0.2 && this.sinceShot > 0.3 &&
         !this.pushed[0] && !this.pushed[1] && this.previousLook?.[2] === this.yaw && this.previousLook[3] === this.pitch;
       if (still && (!this.aimed || this.lastShoulder !== this.shoulder || this.swapped === 0)) {
-        const origin: Vec3 = [player.position[0], player.position[1] + eyeHeight(player) - 0.09, player.position[2]];
+        const origin: Vec3 = [player.position[0], player.position[1] + (seatEye(ride) ?? eyeHeight(player)) - 0.09, player.position[2]];
         this.focus = aimPoint(world, this.army ?? undefined, DEATH, this.position,
           direction(this.yaw + this.glance, this.pitch - this.tip), origin);
         this.focusFor = 0.85;
@@ -500,13 +505,13 @@ export class ChaseCamera {
     // of the suspension, acceleration and braking are optional. A recording
     // already includes the driver's turns and must not apply them twice.
     const looked = !!(input[0] || input[1]) || this.lean > 0.01;
-    const drive = car ? this.wheel.update(dt, car, this.yaw, looked, player.aiming || this.sinceShot < 1, this.pitch) : null;
+    const drive = car ? this.wheel.update(dt, car, this.yaw, looked, (armedSeat && player.aiming) || this.sinceShot < 1, this.pitch) : null;
     if (!car) this.wheel.leaves();
     const road = calm.matches ? null : drive;
     const turn = this.taped ? 0 : drive?.turn ?? 0, tip = this.taped ? 0 : road?.tip ?? 0;
     this.yaw += turn;
     this.pitch += tip;
-    const driving = player.vehicle !== null, down = player.stance === 'downed' || player.stance === 'dead';
+    const driving = seated && !shoulderView, down = player.stance === 'downed' || player.stance === 'dead';
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // Leave a full 30 Hz input tick inside the 0.2 s budget for 98% zoom.
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 26 : 8, dt);
@@ -535,7 +540,7 @@ export class ChaseCamera {
     const line = player.stunt?.kind === 'squeeze' ? (world?.course ?? this.course)?.def.lines?.[player.stunt.on] : undefined;
     const upright = !!line && line.on === undefined, low = !driving && player.stance === 'crouch' && !player.under && !upright;
     const wasHigh = this.height;
-    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : eyeHeight(player)) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
+    this.height = ease(this.height, driving ? seat[1] + 0.2 * this.further - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : (seatEye(ride) ?? eyeHeight(player))) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
     if (this.transfer) this.height = Math.max(wasHigh - 5 * dt, Math.min(wasHigh + 5 * dt, this.height));
     // A sloping edge can cause just one tick of skid. Let a sustained skid
     // lower the shoulder, without dipping to the knees on a passing contact.
@@ -591,7 +596,12 @@ export class ChaseCamera {
     const far = mix(ROOM, 3.08, open * open * (3 - 2 * open));
     let want = driving ? Math.max(seat[0] * 0.6, seat[0] + this.further + (road?.back ?? 0)) : far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
     // Out of a car and aiming at once: the lens comes in from eight metres in half a second, and not from one picture to the next.
-    if (driving) this.left = 1; else if (this.left) { const more = this.back - want; this.left = this.known_ && more > 0.05 && Math.hypot(shown[0] - this.stood[0], shown[2] - this.stood[2]) < 2.5 ? more - Math.min(more * 8, LEAVES) * dt : 0; if (player.aiming || z > 0.4 || this.cramped) want += Math.max(0, this.left); }
+    if (shoulderView) {
+      // The same zoom curve from a longer riding orbit. Releasing the
+      // trigger returns to that orbit without changing the steering input.
+      this.left = 0;
+      want += (seat[0] - far) * (1 - z);
+    } else if (driving) this.left = 1; else if (this.left) { const more = this.back - want; this.left = this.known_ && more > 0.05 && Math.hypot(shown[0] - this.stood[0], shown[2] - this.stood[2]) < 2.5 ? more - Math.min(more * 8, LEAVES) * dt : 0; if (player.aiming || z > 0.4 || this.cramped) want += Math.max(0, this.left); }
     // Looking up for a scene: his head goes into the lower third of the picture.
     const lifts = this.guide && !calm.matches && !driving ? clamp((this.pitch - 0.04) / 0.3) : 0;
     this.under = ease(this.under, lifts * (1 - z), 3, dt);
@@ -867,7 +877,8 @@ export class ChaseCamera {
     // The last part of a shoulder swap can still sweep through the roof
     // after the ordinary wall check. Do not lift the driver's view or a fall.
     const walking = !driving && !falling && !stunt && !riding && !player.swimming && !player.under;
-    const riseOver = walking && this.others ? overCab(this.position, this.others.vehicles) : 0;
+    const riseOver = walking && this.others ? overCab(this.position, seated
+      ? this.others.vehicles.filter(v => v.id !== player.vehicle) : this.others.vehicles) : 0;
     this.cabLift = !walking || jumped ? riseOver : Math.max(riseOver, ease(this.cabLift, riseOver, 10, dt));
     if (this.cabLift > 0.001) {
       const ceiling = solidRay(world, this.position, [0, 1, 0], this.cabLift + 0.25, true);
@@ -924,7 +935,7 @@ export class ChaseCamera {
     if (world && this.cleans && ((!falling && !lies) || prone) && !player.under && !swimming && !grip && !this.apart && !stunt) {
       const centre: Vec3 = prone
         ? [shown[0] + mix(prone.hips[0],prone.head[0],0.4), shown[1] + Math.max(0.3,mix(prone.hips[1],prone.head[1],0.4)), shown[2] + mix(prone.hips[2],prone.head[2],0.4)]
-        : [shown[0], shown[1] + (driving ? seat[1] : eyeHeight(player) - 0.09), shown[2]];
+        : [shown[0], shown[1] + (driving ? seat[1] : (seatEye(ride) ?? eyeHeight(player)) - 0.09), shown[2]];
       this.protect(dt, world, player, centre, this.position, heading, elevation, fov, camera.aspect || 16 / 9, jumped);
       camera.position.fromArray(this.position);
     } else this.clearance = Infinity;
@@ -998,23 +1009,26 @@ export class ChaseCamera {
       // A pivot inside a mount or a low beam cannot be used for a sweep.
       if (lo > 0.08) safe = lo;
     }
-    // When the camera crosses a rank faster than dodge can lift it, keep
-    // the lens in front of the nearest body until the high orbit is clear.
+    // The ordinary crowd lift needs time. A soldier can also appear at
+    // the lens on the first tick. Measure the surface around the requested
+    // eye, easing into the clearance shell before contact. A binary inside
+    // test moved a quarter metre in one frame when a man walked past.
     if (player.vehicle === null && safe > 0.6) {
-      // One man walking through a short orbit can fill the lens without
-      // ever meeting the crowd threshold. Test his volume before drawing.
       const end = point(safe);
-      const overlap = inMan(this.army, end, DEATH);
-      if (overlap || this.crush > 0.05 || crowd) {
-        const body = this.behindHim(player, anchor, end);
-        if (body < safe + 0.08) {
-          // A crossing already being followed by dodge has a lift in
-          // progress. Share the distance budget with it. An abrupt
-          // intrusion such as a spawn has no approach to follow.
-          const moving = this.manned && this.hidden > 0.05 && !cut;
-          safe = Math.min(safe, Math.max(overlap ? 0.58 : 0.9, body - 0.12, moving ? this.lastDistance - IN * dt : 0));
-        }
+      let trim = 0, gapToBody = Infinity;
+      for (const v of [this.army, crowd]) if (v) for (let i = 0; i < v.count; i++) {
+        const x = v.x[i] - end[0], z = v.z[i] - end[2];
+        if (x*x + z*z > 0.64 || v.anim[i] === DEATH || v.engine?.[i]) continue;
+        const h = end[1] - v.y[i], up = Math.max(-h, h - (v.unit?.[i] === 10 ? 0.85 : 1.9), 0);
+        const gap = Math.hypot(x, up, z);
+        if (gap >= 0.75) continue;
+        gapToBody = Math.min(gapToBody, gap);
+        trim = Math.max(trim, (0.38 - x * arm[0] - z * arm[2]) * clamp((0.75 - gap) / 0.55));
       }
+      // Count what the orbit already travelled towards the player in
+      // the same frame. Only a body actually touching the eye overrides it.
+      const approach = !cut && gapToBody > 0.3 ? this.lastDistance - IN * dt : 0;
+      safe = Math.min(safe, Math.max(0.58, safe - trim, approach));
     }
     // Check the *picture*, not just the near plane. Across a doorway a
     // clear line to his head can still leave half the view behind a jamb.
@@ -1037,7 +1051,7 @@ export class ChaseCamera {
       }
       return false;
     };
-    const min = player.vehicle === null ? 0.78 : 2;
+    const min = player.vehicle === null || player.aiming ? 0.78 : 2;
     if (safe > min && crowded(safe)) {
       let lo = min, hi = safe;
       for (let i = 0; i < 5; i++) {

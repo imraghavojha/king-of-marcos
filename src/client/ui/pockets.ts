@@ -42,11 +42,11 @@ export function pockets() {
   block.style.cssText = 'position:absolute;transform:translate(-50%,-50%);color:#ff8063;font:bold 24px/1 sans-serif;text-shadow:0 1px 3px black';
   block.hidden = chosen.hidden = true;
   let last = '', weapon = '', until = 0;
-  function show(p: PlayerState, s: Snapshot, pad: boolean, camera: PerspectiveCamera) {
+  function show(p: PlayerState, s: Snapshot, pad: boolean, camera: PerspectiveCamera, handsFree: boolean) {
     const b = p.pack;
     const open = b?.opened !== undefined;
     root.classList.toggle('open',open);
-    const quiet = open || p.unarmed || p.health <= 0 || p.vehicle !== null || s.weaponsLowered;
+    const quiet = open || p.unarmed || p.health <= 0 || !handsFree || s.weaponsLowered;
     if (p.weapon !== weapon) {
       until = weapon ? s.tick + 36 : 0;
       weapon = p.weapon;
