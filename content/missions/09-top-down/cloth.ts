@@ -1,5 +1,5 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
-import type { PlayerState } from '../../../src/shared/types.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { building, inTower, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
 import { drop, hurl, living, lowest } from './tower.ts';
@@ -17,7 +17,7 @@ export const ROLLS = ['roll0', 'roll1', 'roll2'];
 /** Where the cloth lies ready on the fifth floor. */
 export const rolls = [spot(5, -7.4, 3, 0.9), spot(5, 1.4, 3.4, 0.9), spot(5, 7.6, -5, 0.9)];
 /** They have to turn the engines first when they have been made fools of once. */
-const TURNS = 26;
+const TURNS = 6;
 const turning = (c: C) => ((c.counters['cloth/times'] ?? 0) === 1 ? TURNS : 0);
 /** Over the front a second time: the first three blocks are gone, and the stones come down between the next three. */
 const NEXT = [spot(1, -3, 49, -2), spot(1, -12, 50, -2), spot(1, 7, 49, -2)];
@@ -187,7 +187,17 @@ const open = (c: C) => FIRST.find((s) => !taken(c, s) && !(hanging(c) && WINDOWS
 /** Where one goes: to a roll, and with it on the shoulder to the nearest window that has something under it. */
 export function clothGoal(c: C) {
   const p = living(c).find((p) => carrying(c, p));
-  if (!p || (c.counters['cloth/times'] ?? 0) >= LAST) return 'loom';
+  const times = c.counters['cloth/times'] ?? 0;
+  const goal = host(c).s.objective;
+  const onFloor = living(c).find(q => floorOf(q) === 5);
+  if (goal?.id === 'cloth') goal.goal = hanging(c) ? 'Stand clear' : p ? 'Hang at the window' :
+    times >= LAST - 1 ? 'Clear the stairs' : onFloor ? 'Take red cloth' : 'Reach the red floor';
+  if (times >= LAST || hanging(c)) return 'loom';
+  if (!p) {
+    if (!onFloor || times >= LAST - 1) return 'loom';
+    const dist = (v: Vec3) => Math.hypot(onFloor.position[0] - v[0], onFloor.position[2] - v[2]);
+    return ROLLS.filter(id => c.prop(id)?.active).map(id => c.prop(id)!.position).sort((a, b) => dist(a) - dist(b))[0] ?? 'loom';
+  }
   const level = Math.max(4, Math.min(6, floorOf(p))), at = inTower(p.position[0], p.position[2]), free = open(c);
   const list = WINDOWS.filter((w) => w.level === level && w.side === free), far = (w: (typeof list)[number]) => Math.hypot(w.x - at[0], w.y - at[1]);
   // Behind some windows stands a desk.

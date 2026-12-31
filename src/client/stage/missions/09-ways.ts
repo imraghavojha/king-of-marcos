@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { BALES, DROPS, HIT, LANDS } from '../../../../content/missions/09-top-down/shaft.ts';
-import { FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
+import { BEDS, FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
 import { EDGES, TARGETS } from '../../../../content/missions/09-top-down/siege.ts';
 import { CARTS } from '../../../../content/missions/09-top-down/drive.ts';
 import { COLUMNS } from '../../../../content/missions/09-top-down/life.ts';
@@ -21,6 +21,18 @@ export function ways(f: Frame) {
   const turn = f.s.objective?.target;
   if (f.is('knocking') && turn && turn[1] > levels[8] && turn[1] < levels[11])
     f.light('landing', f.at(turn, 0, 1.55), 510, 6, WARM);
+  if (f.is('out')) {
+    // The ground floor opens onto the lawn. On three the lit gap is
+    // on the opposite side, leading across the bridge to the hill.
+    if (near(1, 2)) {
+      f.light('lobby/open', spot(1, -3.3, 19, 2.5), 1400, 12, WARM);
+      f.light('lobby/steps', f.at(areas.steps.center, 0, 2), 2300, 14, WARM);
+    }
+    if (near(3, 4)) {
+      f.light('hill/turn', spot(3, 8, -0.6, 2), 780, 8, WARM);
+      f.light('hill/gap', spot(3, 13, -0.6, 1.8), 1200, 10, DAY);
+    }
+  }
   if (near(12, 13)) { aerial(f); edgeRopes(f); }
   if (near(10)) bar(f);
   if (near(9)) nine(f);
@@ -102,6 +114,7 @@ function aerial(f: Frame) {
 function bar(f: Frame) {
   if (f.has('kellam/fall/3') || f.has('bar/taken')) return;
   const at = f.at('bar', 0, -0.48);
+  if (f.active('bar')) f.light('barLamp', f.at(at, 0, 1.3), 360, 4.5, WARM);
   f.put('bar', 'wreckingBar', f.at(at, 0.1, 0.44, 0), { yaw: TO.hill - Math.PI / 2, pitch: 1.2 });
 }
 
@@ -184,10 +197,12 @@ function lift(f: Frame) {
   // Bales out of the store: where somebody has pulled them, or the house has let them slide. What has been carried on lies on the grating.
   for (const [k, [x, y]] of BALES.entries()) {
     const done = f.has('lift/load' + k), prop = f.s.props?.find((q) => q.id === 'load' + k), at = done ? roof(k ? 1.25 : -1.25, front - 1, 0.02) : prop ? prop.position : spot(5, x, y, 0.02);
+    if (prop?.active) f.light('load' + k, f.at(at, 0, 1.5), 340, 4, WARM);
     f.put('bale' + k, 'hamper', at, { yaw: TO.engines + (done ? 0.1 * k : 0.3 - 0.5 * k), size: 1.15 });
     for (const s of [-1, 1]) f.put(`baleRoll${k}/${s}`, 'spool', f.at(at, 0.3 * s, 0.78, 0, TO.engines), { yaw: TO.engines, size: 1.35 });
   }
   if (f.has('five/stairs') && f.age('five/stairs') < 7) for (const [i, x] of [-7.1, 1.1].entries()) for (const k of [0, 1, 2]) f.put(`stairDust${i}${k}`, 'dust', spot(5, x, -2 - k, 0.3 + 0.35 * f.age('five/stairs') * (1 + 0.4 * k)), { yaw: i + k, size: 1 + 0.25 * f.age('five/stairs') });
+  if (f.active('brake')) f.light('brake', f.at('brake', 0, 0.45), 320, 3.4, WARM);
   if (!f.has('lift/go')) return void f.lamp('liftLamp', roof(1.4, front + 1.1, 0.02), true, 150);
   // The chest they bring in stands right under the grating, with their lamp on it.
   const chest = f.has('lift/chest') ? roof(0.3, front, -SHAFT.tall + 0.1) : spot(4, SHAFT.x, 1, 0.02);
@@ -236,6 +251,13 @@ function ward(f: Frame) {
   if (!f.has('ward/crack')) return;
   // It runs along under the ceiling over their heads, and every few seconds something comes out of it.
   const t = f.age('ward/crack');
+  for (const [i, bed] of BEDS.entries()) {
+    const patient = f.s.people?.find(p => p.id === 'bed' + i);
+    if (!patient || f.has('ward/bed/' + i)) continue;
+    // Follow the light from the trapped patient to the empty bed.
+    const at = patient.mode === 'carry' ? spot(3, ...bed) : patient.position;
+    f.light('rescue' + i, f.at(at, 0, 1.45), 300, 4, WARM);
+  }
   for (const [i, x] of [-7, -1.6, 3.6].entries()) {
     f.put('wardCrack' + i, 'wallCrack', spot(3, x + 2.2, 10.7, 3.43), { yaw: TO.hill + 0.12 * (i - 1), pitch: Math.PI / 2, size: 2.2 * clamp(t / 0.8 - 0.4 * i) + 0.01, far: 40 });
     const k = (f.t * 0.45 + i * 0.4) % 1.7;
@@ -271,6 +293,7 @@ function archive(f: Frame) {
       const way: Vec3[] = [eye, high(x, y), ...(y < 0 ? [high(4.5, -9.6), high(4.5, 5.6)] : []), [out[0], out[1] + hum, out[2]]];
       for (let i = 1; i < way.length; i++) rope(f, `tow${k}/${i}`, way[i - 1], way[i]);
       for (const [i, at] of way.slice(1, -1).entries()) f.put(`block${k}/${i}`, 'chainLink', at, { size: 1.6, yaw: 0.8 * i });
+      if (f.active('rope' + k)) f.light('knotLight' + k, f.at(eye, 0, 0.55), 240, 3.4, FIRE);
       f.put('knot' + k, 'chainLink', eye, { size: 1.6, yaw: k });
     } else if (f.age('two/gives/' + k) < 3) f.put('giveDust' + k, 'dust', spot(2, x, y - 0.6, 1.2), { yaw: k, size: 0.8 + 0.4 * f.age('two/gives/' + k) });
   });
@@ -292,6 +315,10 @@ function lane(f: Frame) {
   // Where they lay their man down: up the bank beside the van.
   if (!f.has('last/home')) f.put('litterHere', 'litter', areas.litter.center, { yaw: 0.7, ground: true, far: 60 });
   if (!van) return;
+  if (f.is('drive') && !van.occupants.length) {
+    const yaw = 2 * Math.atan2(van.rotation[1], van.rotation[3]);
+    f.light('cab', f.at(van.position, -1.5, 1.65, 0, yaw), 540, 4.5, WARM);
+  }
   if (f.is('last', 'drive')) {
     const [x, y, z, w] = van.rotation, yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
     for (const s of [-1, 1]) {

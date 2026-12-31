@@ -200,8 +200,15 @@ function roof(f: Frame) {
 
 // ---- Red cloth
 function cloths(f: Frame) {
+  // A warm pool over the rolls gives way to daylight through a usable
+  // window. It goes dark as soon as the cloth goes out and the horn sounds.
+  const goal = f.is('cloth') && f.s.objective;
+  if (goal && goal.target && goal.goal === 'Hang at the window')
+    f.light('cloth/daylight', f.at(goal.target, 0, 1.8), 1350, 8, 0xcfe7ff);
+
   for (const id of ['roll0', 'roll1', 'roll2']) {
     if (!f.active(id)) continue;
+    if (goal && goal.goal === 'Take red cloth') f.light(id + '/lamp', f.at(id, 0, 1.2), 420, 4.2, 0xffae68);
     for (const k of [0, 1, 2]) f.put(id + '/' + k, 'spool', f.at(id, k * 0.34 - 0.34, 0.06, 0.05 * k), { size: 1.5, yaw: 0.2 * k });
   }
   // A cut length of cloth goes under the side straps. The reel stays on the table.

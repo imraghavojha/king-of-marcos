@@ -73,6 +73,9 @@ export function stairs(c: C) {
 export const wanted = (c: C) => (c.players.length > 2 ? 1 : 2);
 const loaded = (c: C) => LOADS.filter((id) => c.used(id)).length >= wanted(c);
 export function liftGoal(c: C): string | Vec3 | null {
+  const goal = host(c).s.objective;
+  if (goal?.id === 'lift') goal.goal = riding(c) ? (jam(c) ? 'Free the hook' : '') :
+    !loaded(c) ? 'Load the lift' : living(c).some(p => aboard(c, p)) ? 'Release the brake' : 'Board the lift';
   if (riding(c)) return jam(c) ? spot(5, SHAFT.x, SHAFT.middle + 0.9, -CAUGHT) : null;
   if (since(c, 'lift/down') >= 0) return 'surgeon';
   if (!cut(c)) return 'loom';
