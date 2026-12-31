@@ -154,7 +154,10 @@ export class Walker {
   private rapier(shape: ReturnType<typeof standing>, x: number, y: number, z: number, dx: number, dz: number) {
     const { space, met, slid } = this, { engine } = space;
     if (!this.controller) {
-      this.controller = engine.createCharacterController(SKIN);
+      // Tuning sweep in tests/reuse/angles.mjs. Keep enough clearance to
+      // survive both the network grid and casts thousands of metres from zero.
+      this.controller = engine.createCharacterController(.015);
+      this.controller.setNormalNudgeFactor(.004);
       this.controller.setSlideEnabled(true);
       this.controller.setMaxSlopeClimbAngle(Math.PI / 4);
       this.controller.setMinSlopeSlideAngle(Math.PI / 4);
