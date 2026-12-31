@@ -11,11 +11,15 @@ import { el } from './dom.ts';
 const WORDS: Record<UseAction, string> = {
   take: 'Take', help: 'Help', carry: 'Lift', drive: 'Get in', work: 'Use', drag: 'Drag', free: 'Cut loose', jam: 'Jam pedal', drop: 'Set down', pull: 'Tear free',
 };
+/** What lies there, in one word. What is not in the list says its own name. */
+const THINGS: Partial<Record<string, string>> = {
+  pumpShotgun: 'shotgun', doubleBarrel: 'shotgun', autoShotgun: 'shotgun', huntingRifle: 'rifle', leverAction: 'rifle', battleRifle: 'rifle', fiftyCal: 'heavy rifle', beltFed: 'machine gun', grenadeLauncher: 'launcher',
+};
 const NO = { locked: 'Locked', wreck: 'Wrecked', full: 'Full' } as const;
 
-/** What a mission calls it. The ring says already that the key wants to be held. */
+/** What a mission calls it, as short as a button is read: without the articles, and without "Hold", which the ring says already. */
 export function plain(says: string | undefined): string {
-  const word = (says ?? '').replace(/^hold(:| to) ?/i, '').trim();
+  const word = (says ?? '').replace(/^hold(:| to) ?/i, '').replace(/ (?:the|a|an)(?= )/gi, '').trim();
   return word ? word[0].toUpperCase() + word.slice(1) : WORDS.work;
 }
 export function word(p: PlayerState, s: Snapshot, defs: Mission['props']): string {
@@ -25,6 +29,7 @@ export function word(p: PlayerState, s: Snapshot, defs: Mission['props']): strin
     const horse = s.vehicles.find((v) => v.id === (p.vehicle ?? id))?.kind === 'horse';
     return p.vehicle !== null ? (horse ? 'Get off' : 'Get out') : horse ? 'Ride' : WORDS.drive;
   }
+  if (kind === 'pickup') { const what = s.pickups?.[id]?.reward; return what ? `${WORDS.take} ${THINGS[what] ?? what}` : WORDS.take; }
   if (use === 'help' && !p.on && p.stance === 'downed') return 'Get up';
   return WORDS[use];
 }
@@ -97,11 +102,15 @@ export function prompts() {
         fill.setAttribute('stroke-dashoffset', String(ROUND * (1 - (own.done ?? 0))));
       }
       const around = (own && !me.aiming && own.around) || [];
+      const top = around.length ? project(camera, [me.position[0], me.position[1] + 1.85, me.position[2]], -innerHeight) : null, foot = top && project(camera, me.position, -innerHeight);
+      const wide = top && foot ? (foot[1] - top[1]) * 0.17 : 0, body = top && foot && me.vehicle === null ? [Math.min(top[0], foot[0]) - wide, Math.max(top[0], foot[0]) + wide, top[1]] : null;
       marks.forEach((m, i) => {
         const thing = around[i], here = thing && !(on && thing[0] === on[0] && thing[1] === on[1]) ? whereIs(thing, s, was, alpha, me.position, true) : null, p = here && project(camera, here, 12);
         m.classList.toggle('on', !!p);
         if (!p || !here) return;
         const far = Math.hypot(here[0] - me.position[0], here[2] - me.position[2]);
+        // On his own back it would look like a badge.
+        m.classList.toggle('behind', !!body && p[0] > body[0] && p[0] < body[1] && p[1] > body[2]);
         m.style.left = `${p[0].toFixed(1)}px`; m.style.top = `${p[1].toFixed(1)}px`;
         m.style.setProperty('--size', Math.max(0.8, Math.min(1.1, 8 / (far + 3))).toFixed(2));
       });

@@ -525,7 +525,8 @@ test('10, the cart: a blanket for everybody who comes, and the others are not th
     const { g, said, run, work } = game(n);
     run(0.5, NOWHERE);
     const lying = g.s.pickups.length;
-    for (let k = 0; k < n; k++) { work('life/blanket', 0.9, -0.9); run(0.4, NOWHERE); }
+    // All of them reach for it in the same moment. A press counts a quarter of a second longer (src/sim/offers.ts), so the second one gets the next blanket without asking again.
+    for (let k = 0; k < n && g.runtime.prop('life/blanket')!.active; k++) { work('life/blanket', 0.9, -0.9); run(0.4, NOWHERE); }
     assert.equal(said.filter((s) => s === 'cart/blanket').length, n);
     assert.ok(!g.runtime.prop('life/blanket')!.active && g.s.pickups.length >= lying);
   }

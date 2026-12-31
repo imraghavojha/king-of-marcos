@@ -98,7 +98,7 @@ test('it all goes over the wire', () => {
   assert.deepEqual([back.on, back.holds, back.around], [p.on, true, p.around]); assert.ok(p.around!.length === 2 && Math.abs(back.done! - p.done!) < 0.02);
 });
 test('the words: what the ring says already is left out, and there is always one', () => {
-  assert.equal(plain('Hold: lift the bar'), 'Lift the bar'); assert.equal(plain('Hold to pry'), 'Pry'); assert.equal(plain(undefined), 'Use'); assert.equal(plain('Hold the buzzer'), 'Hold the buzzer');
+  assert.equal(plain('Hold: lift the bar'), 'Lift bar'); assert.equal(plain('Hold to pry'), 'Pry'); assert.equal(plain(undefined), 'Use'); assert.equal(plain('Hold the buzzer'), 'Hold buzzer');
   const g = world({ setup: [{ vehicle: 'horse', at: [0, 0, -1.6] }] }), p = g.s.players[0];
   const { snapshot } = turn(g, 0); assert.equal(word(p, snapshot, undefined), 'Ride');
 });
@@ -133,4 +133,12 @@ test('what lies on a car comes before the car, from both sides of it, and withou
     g.s.props[0].active = false; turn(g, to(p, [0, 1, -12]));
     assert.deepEqual(p.on, ['car', 0]);
   }
+});
+
+test('at the hood of a truck the key means the hood, at its door the seat', () => {
+  // As in mission 2: the engine boils, and he runs up to it from the front corner, not looking straight at it.
+  const g = world({ setup: [{ vehicle: 'pickup', at: [0, 0, -12] }], props: [{ id: 'hood', via: 'use', at: [0, 1.1, -14], radius: 2.6, work: 2, actions: [] }] }), p = g.s.players[0];
+  const stand = (x: number, z: number, yaw: number) => { p.position = [x, p.position[1], z]; p.velocity = [0, 0, 0]; turn(g, yaw); return p.on; };
+  for (const [x, z] of [[1.5, -14.2], [-1.5, -14.2], [1.4, -13.6], [0.5, -15.1]]) assert.deepEqual(stand(x, z, to({ position: [x, 0, z] } as PlayerState, [x * 0.35, 1, -14 + (z + 14) * 0.3])), ['prop', 0], `${x} ${z}`);
+  for (const x of [1.6, -1.6]) assert.deepEqual(stand(x, -11.6, x > 0 ? Math.PI / 2 : -Math.PI / 2), ['car', 0], `door ${x}`);
 });

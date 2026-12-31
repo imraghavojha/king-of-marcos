@@ -33,7 +33,7 @@ const BEHIND = 1.9, ARM = 2.25;
 /** What a radian beside his look costs, in the same measure as a metre of way, and how much better something else has to be before the prompt goes over to it. */
 const ASIDE = 2, UPWARD = 0.45, METRE = 0.35, STAYS = 0.16;
 /** What his look goes right through, within this many metres, is meant before anything beside it, and by so much. */
-const THROUGH = 0.25, MEANT = 0.5, LARGE = 0.45;
+const THROUGH = 0.25, MEANT = 0.5, LARGE = 1.1;
 /** So near under his feet that a direction means nothing. */
 const FEET = 0.6;
 /** From how far away the marks of what can be used are seen, metres, and to which side: near things pass out of the picture later. A car is wanted from further off. */
@@ -244,7 +244,7 @@ function around(g: Game, p: PlayerState, k: Inventory): Thing[] {
     if (out.length === MOST) break;
     // Walls are asked last: a ray costs more than everything before it.
     const at = placeOf(g, on);
-    if (at && !g.world.covered(x, y + 1.5, z, at[0], at[1] + 0.3, at[2])) out.push(on);
+    if (at && !g.world.covered(x, y + 1.5, z, at[0], at[1] + (on[0] === 'prop' ? 0.1 : 0.3), at[2])) out.push(on);
   }
   return out;
 }
