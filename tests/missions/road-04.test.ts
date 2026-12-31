@@ -423,7 +423,8 @@ test('group: one is lame and one asleep on somebody’s back, and all of them ar
   t.walk(ASK.slice(1), { seconds: 10 });
   const speed = flat(a, t.at(lame)) / 10;
   assert.ok(speed > 1.1 && speed < 1.7, speed.toFixed(2));
-  PEOPLE.forEach((id, k) => assert.ok(flat(b[k], t.at(id)) / 10 < 1.6, id));
+  // Measured against the lame one: with an arm round him all of them do 1.65, without it 1.45.
+  PEOPLE.forEach((id, k) => { const own = flat(b[k], t.at(id)) / 10; assert.ok(Math.abs(own - speed) < 0.1, `${id} ${own.toFixed(2)}, the lame one ${speed.toFixed(2)}`); });
   // Nobody stands in anybody, and nobody has got lost.
   const all = members(c).filter((id) => id !== asleep), f = front(c)!;
   all.forEach((id, i) => { assert.ok(flat(t.at(id), f) < 8); all.slice(i + 1).forEach((other) => assert.ok(flat(t.at(id), t.at(other)) > 0.35, id + other)); });
@@ -446,6 +447,17 @@ test('group: whoever runs ahead is called, and in the end they come by themselve
   assert.ok(over(t) && t.said.includes('road/late'));
   assert.ok(long < 215, `${long.toFixed(0)} s, and nobody stands up there for five minutes`);
   assert.equal(t.n()['rd/brought'], 10);
+});
+test('group: whoever turns round gets back through his own people', { skip }, () => {
+  const t = game({ love: 40 });
+  t.walk(ASK, { seconds: 45 });
+  // Until they stand right behind him.
+  t.stand(4);
+  const p = t.g.s.players[0], from = [...p.position], last = t.at('far/2');
+  assert.ok(flat(front(t.c)!, p.position) < 2, 'they stand behind him');
+  t.walk([[127.5, -20.5]], { seconds: 6, lead: 99 });
+  assert.ok(flat(from, p.position) > 7, `he comes ${flat(from, p.position).toFixed(1)} m in six seconds`);
+  assert.ok(flat(last, p.position) < 12);
 });
 test('group: when he goes down on his knees, they do as well', { skip }, () => {
   const t = game();

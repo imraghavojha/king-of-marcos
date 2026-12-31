@@ -4,6 +4,11 @@
 # A test run gets two workers. The number of jobs is in /tmp/king-of-marcos-cpu.jobs (1 without that file). Only the lead writes it, after looking at memory,
 # swap and load (docs/STATE.md). When battery, memory or space run low, tools/guard lowers it further.
 case " $* " in *" --test-concurrency"*) ;; *" --test "*) case $1 in node|*/node) node=$1; shift; set -- "$node" --test-concurrency=2 "$@";; esac;; esac
+# `node --test` without a file runs every test there is, for an hour, and nobody meant that (31 December, twice).
+case " $* " in *" --test "*)
+  named=; for word in "$@"; do case $word in -*|*/legacy-speed.mjs|node|*/node) ;; *.ts|*.mjs|*.js|*/*) named=1; break;; esac; done
+  [ -n "$named" ] || { echo "No test file is named: node would run all of them." >&2; exit 2; };;
+esac
 # Play and films wait for the graphics chip by themselves. Waiting there they would hold up every test here.
 case " $* " in *tools/play/play.mjs*|*tests/stage/film.mjs*|*tests/stage/film/continuous.mjs*|*tests/core/solo-exit.mjs*) exec "$@";; esac
 # Checking the types takes three seconds.

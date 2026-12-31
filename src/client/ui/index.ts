@@ -33,9 +33,9 @@ export function create(): ClientModule {
   const root = el('div', 'hud', hurt, hands.root, cross, ammo, health, mark, crew, goal, line, toss, pack.root);
   /** Red arcs around the centre: where the last blows came from. */
   const blows = Array.from({ length: 4 }, () => { const node = el('div', 'blow'); root.append(node); return { node, from: [0, 0], left: 0 }; });
-  // Held: where was I going? Nothing on screen tells the player what to do unless they ask.
-  let asking = false, ended = false;
-  window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && root.isConnected) { e.preventDefault(); asking = true; } });
+  // Where was I going? Nothing on screen tells the player what to do unless they ask. Held it stays, and a tap is long enough to read it and to turn round.
+  let asking = false, asked = -Infinity, ended = false;
+  window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && root.isConnected) { e.preventDefault(); if (!e.repeat) asked = performance.now(); asking = true; } });
   window.addEventListener('keyup', (e) => { if (e.code === 'Tab') asking = false; });
   window.addEventListener('blur', () => { asking = false; });
   const friends = new Map<number, HTMLElement>(), rows = new Map<number, { row: HTMLElement; bar: HTMLElement; does: Text }>(), lastAt = new Map<number, [number, number, number]>(), at = new THREE.Vector3();
@@ -51,23 +51,24 @@ export function create(): ClientModule {
     at.set(x, y, z).project(ctx.camera);
     return at.z > 1 ? null : [(at.x * 0.5 + 0.5) * innerWidth, (0.5 - at.y * 0.5) * innerHeight];
   };
-  /** The same, but what is behind or beside the player sits on the edge of the screen on that side. */
-  const edge = (ctx: ClientContext, x: number, y: number, z: number): [number, number] => {
+  /** The same, but what is behind or beside the player sits on the edge of the screen on that side. Then the third number says which way out it lies, in degrees from the right, clockwise. */
+  const edge = (ctx: ClientContext, x: number, y: number, z: number): [number, number, number?] => {
     at.set(x, y, z).applyMatrix4(ctx.camera.matrixWorldInverse);
     const behind = at.z > -0.1, side = at.x;
     at.applyMatrix4(ctx.camera.projectionMatrix);
     const px = behind ? (side < 0 ? 0 : innerWidth) : (at.x * 0.5 + 0.5) * innerWidth, py = behind ? innerHeight * 0.6 : (0.5 - at.y * 0.5) * innerHeight;
-    return [Math.max(36, Math.min(innerWidth - 36, px)), Math.max(36, Math.min(innerHeight - 36, py))];
+    const u = Math.max(36, Math.min(innerWidth - 36, px)), v = Math.max(36, Math.min(innerHeight - 36, py));
+    return px === u && py === v ? [u, v] : [u, v, behind ? (side < 0 ? 180 : 0) : (Math.atan2(py - v, px - u) * 180) / Math.PI];
   };
   /** What is being said stays readable: a mark or a name that would lie on it goes above it. `half`: how wide it is to each side, `below`: how far it reaches down. */
-  const clear = (p: [number, number] | null, half: number, below: number, now: number) => {
+  const clear = <P extends [number, number, number?]>(p: P | null, half: number, below: number, now: number) => {
     if (!p || now > lineUntil) return p;
     if (page !== innerWidth + innerHeight) { page = innerWidth + innerHeight; said = null; }
     said ??= line.getBoundingClientRect();
     if (p[0] + half > said.left && p[0] - half < said.right && p[1] + below > said.top && p[1] - 12 < said.bottom) p[1] = said.top - below;
     return p;
   };
-  const place = (node: HTMLElement, p: [number, number] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0]}px`; node.style.top = `${p[1]}px`; } };
+  const place = (node: HTMLElement, p: [number, number, number?] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0]}px`; node.style.top = `${p[1]}px`; } };
 
   /** Everybody else at a glance, in a corner that never moves: how he is, and one word when he cannot fight. */
   const crewRow = (p: PlayerState, s: Snapshot) => {
@@ -175,8 +176,10 @@ export function create(): ClientModule {
       // One text at a time in that corner: the goal is said when the name of the mission has faded.
       if (ctx.film?.names) { nameUntil = now + 900; if (now < goalUntil) goalUntil = now + 4900; }
       // Steps of the older missions have no goal of their own. They show only to someone who asks.
-      const target = objective?.target, away = target ? Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]) : 0;
-      const guided = ctx.level?.mission.id === '01-quiet-hours';
+      // Not the place behind the wall but the next door, corner or stair on the way there, with the metres he still has to go (src/sim/way.ts).
+      const step = objective?.target && me.vehicle === null ? snapshot.players.find((p) => p.id === me.id) : undefined, target = step?.way ?? objective?.target;
+      const away = !target ? 0 : step?.way ? step.far ?? 0 : Math.hypot(target[0] - me.position[0], target[1] - me.position[1], target[2] - me.position[2]);
+      const guided = ctx.level?.mission.id === '01-quiet-hours', asks = asking || pad.asks || now < asked + 4000;
       let lost = false;
       if (guided) {
         const task = id + words + (snapshot.props?.some(q => q.id === 'leads' && q.active) ? '/out' : '');
@@ -191,16 +194,21 @@ export function create(): ClientModule {
       }
       const back = guided && id === 'armed' && !snapshot.props?.some(q => q.id === 'leads' && q.active);
       goal.textContent = guided ? (back ? 'Take the street doors to the truck out front' : id === 'home' && saysNothing(words) ? 'Leave the apartment' : words) :
-        words || ((asking || pad.asks) && !objective?.act ? id : '');
-      goal.classList.toggle('on', now >= nameUntil && (guided ? lost || asking || pad.asks : asking || pad.asks || (now < goalUntil && !saysNothing(words))));
+        words || (asks && !objective?.act ? id : '');
+      goal.classList.toggle('on', now >= nameUntil && (asks || (guided ? lost : now < goalUntil && !saysNothing(words))));
       const above = target ? target[1] - me.position[1] : 0, flat = target ? Math.hypot(target[0] - me.position[0], target[2] - me.position[2]) : 0;
       // Somebody who comes no nearer for a while, and is not being hit, is told once more where it is. Each time he waits longer for it.
       if (away < nearest - 4 || now < goalUntil || damage > 0.05 || me.vehicle !== null || ctx.film?.holds) { stood = now; if (away < nearest - 4) { nearest = target ? away : Infinity; reminded = 0; } }
       else if (!guided && words && away > 12 && now - stood > 20000 * (1 + reminded)) { reminded++; goalUntil = now + 4000; }
       if (target && Math.round(away) !== shownAway) metres.textContent = `${shownAway = Math.round(away)} m`;
       // The mark stays three seconds longer than the words: by then he has turned round to it.
-      place(mark, clear(target && away > 5 && (asking || pad.asks || (guided ? lost : now < goalUntil + 3000)) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null, 28, 42, now));
-      mark.dataset.way = flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
+      // On the ground he goes nowhere: only if he asks.
+      const spot = target && (step?.way || away > 5) && (asks || (me.health > 0 && (guided ? lost : now < goalUntil + 3000))) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
+      place(mark, clear(spot, 28, 42, now));
+      // At the edge of the picture it is an arrow that points out of it, and not the mark that stands on the place itself.
+      mark.classList.toggle('aside', spot?.[2] !== undefined);
+      if (spot?.[2] !== undefined) mark.style.setProperty('--out', `${spot[2]}deg`);
+      mark.dataset.way = spot?.[2] !== undefined ? '' : flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
       if (now > lineUntil) line.classList.remove('on');
 
       // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.
@@ -217,17 +225,18 @@ export function create(): ClientModule {
       life.style.width = `${Math.max(0, Math.min(100, me.health))}%`;
       health.classList.toggle('on', alive && now < wellAt); health.classList.toggle('low', me.health < 35);
       // The first seconds with something in the hand. Whoever keeps it longer knows. In a flat where nothing has happened yet the first key a game teaches is not throwing: there it waits until the act has a goal.
-      if (own?.holding !== held && (words || !own?.holding)) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
+      // While everybody keeps his hands down the key does nothing, or ends the truce: it is said when they are up again.
+      if (own?.holding !== held && ((words && !snapshot.weaponsLowered) || !own?.holding)) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
       if (now < tossUntil && own) {
         bagHint.hidden = !wearingPack(ctx.level.mission.id, own, snapshot) || !!own.stunt || own.vehicle !== null;
         const binding = ctx.usingPad ? '↓' : 'B';
         if (bagKey.textContent !== binding) bagKey.textContent = binding;
       }
-      toss.classList.toggle('on', now < tossUntil && !use);
+      toss.classList.toggle('on', now < tossUntil && !use && !snapshot.weaponsLowered);
       // A scene with its own camera, or the end of the mission: nothing to press, nothing to count.
       root.classList.toggle('away', !!ctx.film?.holds || ended);
 
-      const taller: [number, number][] = [];
+      const taller: [number, number, number?][] = [];
       for (const p of snapshot.players) {
         if (p.id === me.id) continue;
         crewRow(p, snapshot);

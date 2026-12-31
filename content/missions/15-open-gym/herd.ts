@@ -27,7 +27,8 @@ export const WAY: Record<Way, Vec3[]> = { front, court, east };
 /** The captain uses the same tall lobby opening as the herd. The short
  * pedestrian door from the lobby to the courts is only 2.5 m high. */
 export const THROUGH: Vec3[] = [
-  [-1105.5, 20.5, 35], ...front.slice(1, 7).reverse(), hall(0, 0),
+  // He turns in as soon as he is a metre from a corner. In the lobby that is the door jamb: a little further on, and then straight at the opening.
+  [-1105.5, 20.5, 35], ...front.slice(2, 7).reverse(), hall(-41, 4.5), hall(-32, 3.6), hall(0, 0),
   ...east.slice(1, 5), [-1040.5, 20.4, 109.5],
 ];
 export const LENGTH = Object.fromEntries(WAYS.map((w) => [w, WAY[w].slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - WAY[w][i][0], p[2] - WAY[w][i][2]), 0)])) as Record<Way, number>;

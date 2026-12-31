@@ -12,7 +12,7 @@ import { Button, type PlayerState, type SoldierView, type Vec3, type VehicleId, 
 import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
 import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
 import { Steady } from './steady.ts';
-import { DriveEye } from '../vehicles/view.ts';
+import { DriveEye, FOLLOW_TURN } from '../vehicles/view.ts';
 import type { World } from '../../sim/world.ts';
 import { atTrim, trimRay } from './trims.ts';
 import { aimPoint, anglesTo, climbAim, direction, solidRay as solid } from './aim.ts';
@@ -50,10 +50,12 @@ function aboard(player: PlayerState, at: Vec3, course: Course | undefined, tick:
 }
 
 const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
-/** How far back and how high the camera rides, in metres. On the boat it stays under her roof: from above the roof had to be cut away, and the driver was a dark spot in the hull. */
+/** How far back and how high the camera rides, in metres. Behind the bus so high that the road shows over its roof from about twenty metres before it on, and not from a hundred. The boat: see `rail`. */
 const SEAT: Record<VehicleId, [back: number, height: number]> = {
-  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [4.2, 1.45], horse: [5.7, 2.35],
+  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 6], glassBoat: [4.2, 1.45], horse: [5.7, 2.35],
 };
+/** The glass boat has an awning over a hull as wide as a room. Under it roof and boards were most of the picture, over it he was hidden. So the lens hangs outside her rail, on his side: metres from her middle to there, so far that the line to his head passes between two posts of the roof, her bow from her origin, and metres a second it changes sides at most, through the open boat, when he looks across. */
+const RAIL = 2.9, BOW = 4.85, CROSSES = 5;
 /** Asked for less motion: nothing but the mouse moves the view. */
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
 /** Half width, height and half length of the engines, in the order of their kind. */
@@ -384,7 +386,7 @@ export class ChaseCamera {
       else if (this.homes > 0 && Math.abs(v.driveSpeed ?? 0) < 1) want = heading;
     }
     // Twelve metres behind him the same turn carries the lens four times as far.
-    const most = Math.min(2.8, 11 / Math.max(1, this.back));
+    const most = Math.min(FOLLOW_TURN, 11 / Math.max(1, this.back));
     this.swings = ease(this.swings, want === null ? 0 : Math.max(-most, Math.min(most, wrap(want - this.yaw) * 3.4)), want === null ? 14 : 7, dt);
     if (Math.abs(this.swings) < 0.002) this.swings = 0;
     return this.swings * dt;
@@ -551,7 +553,7 @@ export class ChaseCamera {
     // On a covered boat the free eye-height range is much smaller than
     // the radius of the chase view. Look up and down inside that gap.
     const cabin = driving && ride?.kind === 'glassBoat';
-    if (cabin) this.pitch = Math.max(-0.26, Math.min(0.28, this.pitch));
+    if (cabin) this.pitch = Math.max(-0.42, Math.min(0.42, this.pitch));
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // Leave a full 30 Hz input tick inside the 0.2 s budget for 98% zoom.
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 26 : 8, dt);
@@ -581,7 +583,8 @@ export class ChaseCamera {
     const upright = !!line && line.on === undefined, low = !driving && player.stance === 'crouch' && !player.under && !upright;
     const wasHigh = this.height;
     this.height = ease(this.height, driving ? seat[1] + 0.2 * Math.min(0, this.further) - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : (seatEye(ride) ?? eyeHeight(player))) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
-    if (this.transfer) this.height = Math.max(wasHigh - 5 * dt, Math.min(wasHigh + 5 * dt, this.height));
+    // Behind a bus it hangs four metres higher than at his shoulder: it climbs there no faster after he has sat down than while he does.
+    if (this.transfer || (driving && hadEye)) this.height = Math.max(wasHigh - 5 * dt, Math.min(wasHigh + 5 * dt, this.height));
     // A sloping edge can cause just one tick of skid. Let a sustained skid
     // lower the shoulder, without dipping to the knees on a passing contact.
     if (!driving && player.stunt?.kind === 'skid' && player.stance === 'slide') this.height = Math.max(this.height, wasHigh - 2.4 * dt);
@@ -630,6 +633,7 @@ export class ChaseCamera {
     const lag = driving || calm.matches ? 0 : mix(0.05, 0.031, this.running); for (const i of [0, 1]) this.trail[i] = ease(this.trail[i], player.velocity[i * 2] * lag, 5.5, dt);
     const hangs = (1 - z) * (1 - this.tight), pivot: Vec3 = [shown[0] - this.trail[0] * hangs, this.floor + this.height - this.sunk, shown[2] - this.trail[1] * hangs];
     const usual = driving ? 0 : 0.5 + 0.12 * z, wantSide = driving ? 0 : Math.min(mix(usual, player.aiming || z > 0.4 || this.cramped ? beyond(this.tight) + BENDS * this.other : 0.14, this.tight), usual * this.sees) * this.side, sign = Math.sign(wantSide) || 1, beside = this.beside(world, pivot, right, sign, Math.abs(wantSide), driving);
+    if (!cabin) this.boat = null;
     const side = sign * beside;
     this.crush = ease(this.crush, driving ? 0 : this.pressed(pivot, look), 2.2, dt);
     const over = [pivot[0] + right[0] * side, pivot[1] - (0.06 + 0.07 * this.tight) * (1 - z), pivot[2] + right[2] * side] as Vec3;
@@ -1013,6 +1017,7 @@ export class ChaseCamera {
     // Check the bounded arm against scenery, including during boarding.
     // The boat's own roof is decorative and absent from the wall query.
     if (cabin) {
+      this.rail(dt, ride, jumped || !hadEye);
       const keel = ride.position[1];
       this.position[1] = Math.max(keel + 1.32, Math.min(keel + 2.06, this.position[1]));
       camera.position.fromArray(this.position);
@@ -1093,6 +1098,16 @@ export class ChaseCamera {
     camera.updateMatrixWorld();
   }
 
+  /** Metres the lens is moved across the boat to hang outside her rail, and at which side: -1 is his. */
+  private aboard = 0; private hangsAt = -1; private boat: number | null = null;
+  private rail(dt: number, v: VehicleState, cut: boolean) {
+    const h = 2 * Math.atan2(v.rotation[1], v.rotation[3]), c = Math.cos(h), s = Math.sin(h), dx = this.position[0] - v.position[0], dz = this.position[2] - v.position[2], x = dx * c - dz * s, z = dx * s + dz * c;
+    if (this.boat !== v.id) { this.boat = v.id; this.hangsAt = -1; cut = true; }
+    if (x > 0.5) this.hangsAt = 1; else if (x < -0.1) this.hangsAt = -1;
+    // Before her bow there is only water.
+    const needs = RAIL * clamp((z + BOW + 1.4) / 1.2), to = this.hangsAt * Math.max(needs, this.hangsAt * x) - x, most = CROSSES * dt;
+    this.aboard = cut ? to : this.aboard + Math.max(-most, Math.min(most, (to - this.aboard) * (1 - Math.exp(-6 * dt)))); this.position[0] += c * this.aboard; this.position[2] -= s * this.aboard;
+  }
   /** Safe distance after the orbit, fall and shoulder adjustments. Kept separate
    * from the requested distance so a wall can never make the next probe shorter. */
   private clearance = Infinity;
@@ -1741,6 +1756,13 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     for (const v of [this.army, crowd]) if (v) for (let i = 0; i < v.count; i++) if (v.anim[i] !== DEATH) { const horse = !!(v.flags[i] & 8); one(v.x[i], v.y[i], v.z[i], horse ? 1.6 : ARM, horse ? 2.7 : 1.9); }
     for (const q of folk) one(q[0], q[1], q[2], ARM, 1.9);
     for (const p of this.others?.players ?? []) if (p.id !== me && p.stance !== 'dead') one(p.position[0], p.position[1], p.position[2], ARM, 1.9);
+    // Nor a car, a horse or the boat: it begins before the nearest corner of it, wherever in the picture that is. Out of the suburban one looked in through its side.
+    const corner = Math.cos(Math.atan(tan * Math.hypot(1.78, 1)));
+    for (const v of this.others?.vehicles ?? []) {
+      if (Math.hypot(v.position[0] - X, v.position[2] - Z) > 9) continue;
+      const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = X - v.position[0], dz = Z - v.position[2], [width, length] = v.kind === 'glassBoat' ? [1.5, 5] : [handling[v.kind].width, handling[v.kind].length], side = Math.max(0, Math.abs(dx * c - dz * s) - width - 0.08), along = Math.max(0, Math.abs(dx * s + dz * c) - length - 0.08), y = Y - v.position[1];
+      for (const [low, high] of v.kind === 'glassBoat' ? [[-0.4, 0.85], [2.3, 2.55]] : [[0, vehicleHeight[v.kind] + 0.05]]) free = Math.min(free, Math.max(NEAR, Math.hypot(side, along, Math.max(0, low - y, y - high)) * corner));
+    }
     return free;
   }
   /** For the measure: off, and it is as it was before there was `clean`. */ cleans = true; /** Pictures so far: clean as they were, after moving the plane, after moving the lens, and not at all. */ readonly cleaned = [0, 0, 0, 0];

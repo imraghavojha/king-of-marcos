@@ -4,6 +4,7 @@ import { withinVehicle } from '../shared/vehicle.ts';
 import { outside } from './continuity.ts';
 import { poses } from './roles.ts';
 import { anim } from './state.ts';
+import { LIGHT } from './ram.ts';
 import type { World } from './world.ts';
 
 // A horse is two and a half metres long, and whoever moves a rider asks only for the place where the rider sits.
@@ -74,7 +75,7 @@ export const fits = (w: World, x: number, y: number, z: number, yaw: number, fir
 const between = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 /** Ticks a light fence holds half a ton, and what counts as one: what a lance or two would break as well. */
-const LEANS_ON = 6, LIGHT = 60;
+const LEANS_ON = 6;
 /** A hurdle in its way goes down. It stood in the fence with its breast for as long as he wanted to get through. */
 function breaks(g: Game, x: number, y: number, z: number, yaw: number) {
   const w = g.world, sin = Math.sin(yaw), cos = Math.cos(yaw);
@@ -92,6 +93,8 @@ const GATHERS = 9 / 900, PULLS = 14 / 900, GRIPS = 12 / 900, WHEELS = 0.095, /**
 const ROCKS = 0.03;
 /** Ticks it waits where it has no room, before it goes by the way its rider was put. */
 const HELD = 24;
+/** Radians off its way from which it has to turn round. */
+const ROUND = 1.2;
 /**
  * Half a ton. Whoever moves its rider says where he would be: it goes there head first, in a bend, and never sideways or backwards.
  * An order to be where he is already means stand: it pulls up, and then it turns to where he looks. `stride` below nothing: ticks without room.
@@ -100,19 +103,31 @@ function weigh(g: Game, i: number, X: number, Z: number, was: number, firm: bool
   const a = g.s.army, b = a.view, w = g.world, dx = b.x[i] - X, dz = b.z[i] - Z, far = Math.hypot(dx, dz), last = Math.max(0, a.stride[i]), held = Math.max(0, -a.stride[i]);
   const stands = far < 0.02 || (a.turnX[i] === b.x[i] && a.turnZ[i] === b.z[i]), to = stands ? (last > WALKS ? was : b.yaw[i]) : Math.atan2(-dx, -dz), off = between(was, to),
     most = Math.min(WHEELS, GRIPS / Math.max(last, 0.01)), eased = Math.max(-most, Math.min(most, off * 0.35)), y = b.y[i], walls = w.boxes.length > 0 || !!w.lot || !!w.boats?.length;
-  for (const bend of [eased, most * (Math.sign(off) || 1), -most * (Math.sign(off) || 1)]) {
+  const side = Math.sign(off) || 1, free = !walls || fits(w, X, y, Z, was, firm),
+    /** What he wants lies behind it. Bending away from that is no way out: it nodded from side to side in a corner for eight seconds. It backs out, a few steps at once, until its head comes round. */
+    round = free && !stands && Math.abs(off) > ROUND;
+  const back = () => [side * 0.035, 0, -side * 0.035].some((r) => {
+    const x = X + Math.sin(was + r) * BACK, z = Z + Math.cos(was + r) * BACK, floor = w.groundHeight(x, z, y + 0.42);
+    if (Math.abs(floor - y) > 0.42 || !fits(w, x, y, z, was + r, firm)) return false;
+    [b.x[i], b.y[i], b.z[i], b.yaw[i], a.stride[i]] = [x, floor, z, was + r, -held - 1];
+    return true;
+  });
+  if (round && held && held < BACKS && back()) return;
+  for (const bend of round ? [eased, most * side] : [eased, most * side, -most * side]) {
     const yaw = was + bend, left = Math.abs(between(yaw, to)), wish = stands ? 0 : left < 0.5 ? far : Math.max(Math.min(far, WALKS), far * Math.cos(left)),
       go = Math.max(last - PULLS, Math.min(last + GATHERS, wish)), step = go < 0.004 ? 0 : go, x = X - Math.sin(yaw) * step, z = Z - Math.cos(yaw) * step, floor = w.groundHeight(x, z, y + 0.42);
-    if (step && ((walls && !fits(w, x, y, z, yaw, firm)) || Math.abs(floor - y) > 0.42)) continue;
+    if ((step || (bend && free)) && walls && !fits(w, x, y, z, yaw, firm) || step && Math.abs(floor - y) > 0.42) continue;
     [b.x[i], b.y[i], b.z[i], b.yaw[i], a.stride[i]] = [x, floor, z, yaw, step];
     return;
   }
+  if (round && back()) return;
   // No room that way. It stands and wheels, and after a while it goes where he was going to be put, at a walk.
   a.stride[i] = -held - 1;
   const k = held < HELD ? 0 : Math.min(1, WALKS / (far || 1));
   b.x[i] = X + dx * k;
   b.z[i] = Z + dz * k;
-  b.yaw[i] = was + Math.max(-WHEELS, Math.min(WHEELS, off * 0.35));
+  const yaw = was + Math.max(-WHEELS, Math.min(WHEELS, off * 0.35));
+  b.yaw[i] = free && !k && !fits(w, X, y, Z, yaw, firm) ? was : yaw;
 }
 /** Everybody who sits on a horse, in this tick. */
 const riders: number[] = [];

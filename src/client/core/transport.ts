@@ -228,6 +228,7 @@ class NetClient implements NetTransport {
   startMission(id: string) { this.text({ t: 'mission', id }); }
   private buildingListener?: (mission: string) => void;
   onBuilding(listener: (mission: string) => void) { this.buildingListener = listener; }
+  watches(on: boolean) { if (this.decoder) this.text({ t: 'film', on, epoch: this.decoder.epoch }); }
   private told = -1;
   skipped() {
     // Said once for each welcome: after a cut line the room has forgotten it.

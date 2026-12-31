@@ -82,7 +82,7 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | 0 to 60 km/h, s | 4.1 | 4.2 | 4.7 | 9.4 | – |
 | 0 to 100 km/h, s | 9.3 | 9.2 | 10.4 | – | – |
 | top, km/h | 121 | 142 | 118 | 88 | 46 |
-| 60 km/h to 0, m | 15.6 | 14.7 | 16.3 | 18.2 | – |
+| 60 km/h to 0, m | 15.6 | 14.7 | 16.3 | 23.8 | – |
 | 60 mph to 0, m | 38.8 | 36.5 | 40.3 | – | – |
 | nose down when braking, degrees | 2.4 | 2.7 | 3.2 | 1.3 | 2.4 |
 | nose up under gas, degrees | 1.3 | 1.6 | 1.6 | 0.6 | 1.9 |

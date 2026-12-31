@@ -42,6 +42,7 @@ export function parseText(raw: string): ClientText | null {
   if (m.t === 'choose' && CHARACTERS.includes(m.character)) return { t: 'choose', character: m.character };
   if (m.t === 'begin') return { t: 'begin' };
   if (m.t === 'loaded' && Number.isInteger(m.epoch) && m.epoch >= 0 && m.epoch <= 255) return { t: 'loaded', epoch: m.epoch };
+  if (m.t === 'film' && typeof m.on === 'boolean' && Number.isInteger(m.epoch) && m.epoch >= 0 && m.epoch <= 255) return { t: 'film', on: m.on, epoch: m.epoch };
   if (m.t === 'leave') return { t: 'leave' };
   if (m.t === 'skipped') return { t: 'skipped' };
   if (m.t === 'mission') return isMissionId(m.id) ? { t: 'mission', id: m.id } : null;

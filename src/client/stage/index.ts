@@ -165,6 +165,8 @@ export function create(): ClientModule & { film(id: string): void } {
     brought = false,
     filmed = -99;
   let asked: string | null = null;
+  /** With friends the room says which film runs. The one this page has seen, by its first tick, and whether it is seen to its end or skipped. */
+  let filmSeen = -1, watching = false;
   let ignite: ((at: Note['position'], size: number, seed: number) => void) | undefined;
   let weapon: import('./score.ts').Frame['weapon'];
   let grains: (() => NonNullable<ReturnType<typeof combatFor>>['fx'] | undefined) | undefined;
@@ -206,6 +208,8 @@ export function create(): ClientModule & { film(id: string): void } {
     render.fill = null;
     trunk();
     asked = null;
+    // After a cut line it goes on where the others are, but nobody sees twice what he has skipped.
+    if (watching) { filmSeen = -1; watching = false; }
     signals = [];
     filmed = -99;
     moments.reset();
@@ -432,7 +436,7 @@ export function create(): ClientModule & { film(id: string): void } {
         if (e.type === 'brought' && e.player === ctx.local?.state.id) brought = true;
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
           if (e.phase === 'restore') { resetLoose(ctx); timeline.reset(); torch.reset(); arrivals.reset(); }
-          if (e.phase.startsWith('film/')) asked = e.phase.slice(5);
+          if (e.phase.startsWith('film/') && !ctx.transport.watches) asked = e.phase.slice(5);
           if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
           pending.push(e);
@@ -441,6 +445,12 @@ export function create(): ClientModule & { film(id: string): void } {
     },
     update(dt, ctx) {
       if (!ctx.level || !ctx.snapshot) return;
+      const runs = ctx.snapshot.film;
+      if (runs && ctx.local && runs.at !== filmSeen) {
+        filmSeen = runs.at;
+        watching = !!SCENES[runs.id] && film.play(SCENES[runs.id], ctx, runs.at);
+        ctx.transport.watches?.(watching);
+      } else if (watching && !film.holds) { watching = false; ctx.transport.watches?.(false); }
       if (asked && ctx.local && SCENES[asked]) {
         film.play(SCENES[asked], ctx);
         asked = null;
