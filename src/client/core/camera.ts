@@ -1199,7 +1199,8 @@ export class ChaseCamera {
       // Prefer giving up a little distance to crossing a post in one
       // frame. Slide back to the original orbit once that line opens.
       let best = Infinity, chosen = safe;
-      const limit = Math.atan(half * aspect);
+      // Not to the very edge: he stood there with half his face cut off for as long as the wall was behind him.
+      const limit = Math.atan(half * aspect * 0.93);
       // Include the outermost visible direction on both sides. A narrow
       // opening can fall between the last sample and the frame edge.
       // Where the way back is shut it stays as it was: the search in steps of 0.05 from a way back of another length went round between three places for ever.
@@ -1340,8 +1341,10 @@ export class ChaseCamera {
         const shift = across * (1.5 - 0.5 * u * u);
         const lift = Math.sqrt(Math.max(0, space * space - shift * shift)) - above;
         const options = [[shift - across, lift], [side * space - across, 0], [-side * space - across, 0]];
-        choose: for (const step of [0,0.12,0.25,0.4]) for (const [h,v] of options) {
-          if (step && depth-step < 0.4) continue;
+        // Walls on both sides: not as far as it should, but past his head. Straight behind it his cap lay over the cross.
+        const past = [0.85, 0.68].filter((q) => Math.abs(across) < q * space).map((q) => [[side * q * space - across, 0], [-side * q * space - across, 0]]);
+        choose: for (const [some, least] of [[options, 0.4], ...past.map((q) => [q, 0.08] as const)] as const) for (const step of [0,0.12,0.25,0.4]) for (const [h,v] of some) {
+          if (step && depth-step < least) continue;
           const p: Vec3 = [eye[0]+h*right[0]+v*up[0]+step*forward[0],
             eye[1]+v*up[1]+step*forward[1], eye[2]+h*right[2]+v*up[2]+step*forward[2]];
           const d: Vec3 = [p[0]-anchor[0],p[1]-anchor[1],p[2]-anchor[2]], l = Math.hypot(...d);
@@ -1973,9 +1976,12 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
         }
       }
     }
-    if (!rise) rise = bar; this.hidden = rise || near < 9 || skirt ? Math.min(0.6, this.hidden + dt) : Math.max(0, this.hidden - dt * (this.manned ? 0.35 : 0.8));
+    if (!rise) rise = bar;
+    // Up there it stands elsewhere and may not see the thing any more: it came down, saw it again and rose, for as long as he stood still. Until he moves it stays up.
+    if (this.thing_ && this.wants && !rise && near === 9 && !skirt && man === 9 && this.rests > 0.5) rise = this.wants;
+    this.hidden = rise || near < 9 || skirt ? Math.min(0.6, this.hidden + dt) : Math.max(0, this.hidden - dt * (this.manned ? 0.35 : 0.8));
     // Men mill about: it makes room sooner for one, and keeps it a second longer, or it would go in and out with each of them.
-    if (man < 9 && (rise || near < 9 || skirt)) this.manned = true; const now = this.hidden > (this.manned ? 0.12 : 0.25); if (!this.hidden) this.manned = false; if (now && rise) this.wants = rise; else if (now && low && !rise) this.wants = 0; /* In front of a man and high over him at once shows his cap. */  if (now && near < 9) this.before = near < this.before || !this.manned ? near : ease(this.before, near, 1.2, dt); if (now && skirt) this.passing = skirt; if (now && man < 9 && !skirt) this.passing = 0; if (!now) { this.wants = this.passing = 0; this.before = 9; } if (z > 0.5) this.wants = 0; // He aims: the height is the hand's again at once, and not a second later.
+    if (man < 9 && (rise || near < 9 || skirt)) this.manned = true; const now = this.hidden > (this.manned ? 0.12 : 0.25); if (!this.hidden) this.manned = false; if (now && rise) { this.wants = rise; this.thing_ = man === 9; } else if (now && low && !rise) this.wants = 0; /* In front of a man and high over him at once shows his cap. */  if (now && near < 9) this.before = near < this.before || !this.manned ? near : ease(this.before, near, 1.2, dt); if (now && skirt) this.passing = skirt; if (now && man < 9 && !skirt) this.passing = 0; if (!now) { this.wants = this.passing = 0; this.before = 9; } if (z > 0.5) this.wants = 0; // He aims: the height is the hand's again at once, and not a second later.
     // A step to the side is as quick as a man who steps into the picture, and back again slowly. Aiming, it is over at once: the shoulder is the hand's.
     { const to = z > 0.3 ? 0 : this.passing, most = (to ? 2.4 : z > 0.3 ? 3 : 0.9) * dt; this.skirt += Math.max(-most, Math.min(most, (to - this.skirt) * (1 - Math.exp(-9 * dt)))); if (!to && Math.abs(this.skirt) < 0.004) this.skirt = 0; }
     // In a crowd: it came in for a man while it was still low, and has risen over him since. Up here it may stand back again, under the sky and where there is room. Held at a metre up there, it looks away over his cap.
@@ -1984,7 +1990,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     return this.before;
   }
   /** Metres the lens has stepped aside past a man who stands between them, and how far it wants to. */ private skirt = 0; private passing = 0;
-  /** Metres the walls leave it behind him, whoever stands there. */ private walled = 3; /** There is a wall behind him: it does not rise over men. */ private backed = false;
+  /** Metres the walls leave it behind him, whoever stands there. */ private walled = 3; /** There is a wall behind him: it does not rise over men. */ private backed = false; /** It has risen over a thing, not over a man. */ private thing_ = false;
   /** Radians the picture is turned towards a rider at a wall. */ private turned_ = 0;
   private wants = 0; /** Seconds for which it has stood high enough over a man it came in for. */ private clears = 0; /** It makes room for a man just now. */ private manned = false;
   /** Metres from his head towards the lens and a little past it to the first who stands there: a soldier, somebody of the stage, a friend. 9 if nobody does. Who holds on to him does not count. */
