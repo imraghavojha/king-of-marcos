@@ -91,7 +91,9 @@ export function ropes(c: C) {
     const out = 0.34 - over, [x, , z] = spot(12, e.x - e.in[0] * out, e.y - e.in[1] * out);
     // Over it he comes down on the inside, step by step, and not in one tick.
     [v.x[i], v.y[i], v.z[i]] = [x, ROOF + (over > 0.7 ? COPING * Math.max(0, 1 - (over - 0.7) / 1.2) : high), z];
-    [v.yaw[i], v.anim[i], v.phase[i], a.vy[i]] = [e.yaw, over > 0.7 ? anim.walk : anim.climb, (t * 1.3) % 1, 0];
+    // Keep his hands on the coping until his feet reach the roof.
+    // Switching to a walk at the crest left him striding over the drop.
+    [v.yaw[i], v.anim[i], v.phase[i], a.vy[i]] = [e.yaw, over >= 1.9 ? anim.walk : anim.climb, (t * 1.3) % 1, 0];
   }
   const crew = c.players.length;
   if (!up(c).length || since(c, 'fell/0') < 4 || c.tick < (n['edge/next'] ?? 0) || alive > crew || c.intensity > 0.8) return;

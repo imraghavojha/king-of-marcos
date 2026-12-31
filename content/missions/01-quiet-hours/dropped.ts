@@ -313,7 +313,7 @@ export function press(c: C) {
     if (!car) continue;
     if (lit > 3.5 && mark(c, 'burnt/' + id)) {
       car.health = 0;
-      c.act({ blast: onCar(id, 0, 0.6, 0), radius: 3.4, kind: 'grenade', damage: 16 });
+      c.act({ blast: [car.position[0], car.position[1] + 0.6, car.position[2]], radius: 3.4, kind: 'grenade', damage: 16 });
     }
     if (lit >= 0 || c.elapsed < 7 || c.tick - (counters['fire/last'] ?? -999) < 360) continue;
     if (!c.players.some((p) => inTheOpen(p) && p.vehicle === null && Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]) < 6.5)) continue;
