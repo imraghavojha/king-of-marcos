@@ -9,12 +9,13 @@ import { Course, toWorld } from '../../src/shared/course.ts';
 import { course, big, BEAT, FALL } from '../../content/missions/04-new-year/moment.ts';
 import { DECK, ladders } from '../../content/missions/04-new-year/camp.ts';
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
+import { rolls } from '../../content/missions/04-new-year/siege.ts';
 import { COVERS } from '../../content/missions/04-new-year/evening.ts';
 import { WON, won } from '../../content/missions/04-new-year/crowd.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Game } from '../../src/sim/index.ts';
-import { wound } from '../../src/sim/combat.ts';
+import { shoot, wound } from '../../src/sim/combat.ts';
 import { struck } from '../../src/shared/bodies.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 
@@ -481,4 +482,25 @@ test('the lit ropes can be cut with a strike and a short use, in either order', 
     assert.ok(g.s.time - before <= 20 && said.includes('tower/falls'));
     assert.equal(g.s.objective?.target, null);
   }
+});
+
+test('crossbow bolts through both lamp knots bring down the siege tower', { skip: !installed }, () => {
+  const { g, run, c } = game();
+  run(1, grass);
+  c.round = 2;
+  c['over/2'] = g.s.time - 300;
+  c['tower/ax'] = 13;
+  c['tower/az'] = 17.5;
+  c['tower/leg'] = 1;
+  run(0.3, grass);
+  for (const k of [0, 1]) {
+    const to = g.runtime.prop('knot' + k)!.position;
+    const from = bowl(k ? 21 : 5, 22, 1.6);
+    const delta = to.map((v, i) => v - from[i]);
+    shoot(g, 'crossbow', from, delta.map((v) => v / Math.hypot(...delta)) as Vec3, 0);
+    rolls(g.runtime);
+    assert.equal(g.runtime.prop('knot' + k)!.active, false);
+    assert.equal(g.runtime.prop('lashing' + k)!.active, false);
+  }
+  assert.equal(g.runtime.alive('tower'), 0);
 });

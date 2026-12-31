@@ -32,7 +32,7 @@ export const lines = {
   tower: { speaker: 'herald', line: 'Bring down the Guild’s tower.' },
   first: { speaker: 'herald', line: 'Four things tonight. Then the new year. The levy first, and after them Sir Anselm.' },
   saddles: { speaker: 'herald', line: 'Horse! Until the last saddle is empty.' },
-  foot: { speaker: 'aadin', line: 'Both ropes! By the lamps on the wheels!' },
+  foot: { speaker: 'aadin', line: 'Cut the ropes by the lamps! A bolt’ll do it!' },
   fell: { speaker: 'herald', line: 'The Guild will build another.' },
   champion: { speaker: 'herald', line: 'Stand up. Stand up for him.' },
   onFoot: { speaker: 'champion', line: 'The horse has done nothing. Leave the horse.' },

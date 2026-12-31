@@ -245,6 +245,8 @@ export default {
     { setProp: 'wire', active: false },
     { setProp: 'lashing0', active: false },
     { setProp: 'lashing1', active: false },
+    { setProp: 'knot0', active: false },
+    { setProp: 'knot1', active: false },
     { setProp: 'mastWinch', active: false },
     { setProp: 'gift0', active: false },
     { setProp: 'gift1', active: false },
@@ -271,8 +273,13 @@ export default {
     prop('valveA', 35.4, -2, 0.7, 'sprinkler/a', { repeat: true }),
     prop('valveB', 35.4, 62, 0.7, 'sprinkler/b', { repeat: true }),
     // The two lashings at its feet. rolls() in siege.ts puts them there once it stands.
-    prop('lashing0', PLACE[0] - 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut0', { work: 0.6, radius: 2.2, says: 'Cut rope' }),
-    prop('lashing1', PLACE[0] + 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut1', { work: 0.6, radius: 2.2, says: 'Cut rope' }),
+    ...[0, 1].flatMap((k) => {
+      const x = PLACE[0] + (k ? 2.7 : -2.7), z = PLACE[1] + 1.7;
+      return [
+        prop('lashing' + k, x, z, 0.7, 'tower/cut' + k, { work: 0.6, radius: 2.2, says: 'Cut rope' }),
+        prop('knot' + k, x, z, 0.86, 'tower/cut' + k, { via: 'shot', radius: 0.39 }),
+      ];
+    }),
     prop('striper', 22, 13, 0.8, 'striper/burst'),
     prop('cannon', 29.4, 31, 1, 'cannon/fire', { repeat: true }),
     ...gifts,

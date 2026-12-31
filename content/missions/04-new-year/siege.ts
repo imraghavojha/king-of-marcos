@@ -68,7 +68,7 @@ export function rolls(ctx: MissionContext) {
   else if (c['tower/there'] === undefined) {
     c['tower/there'] = ctx.tick;
     ctx.act({ signal: 'tower/stands' });
-    for (const id of ['lashing0', 'lashing1']) ctx.act({ setProp: id, active: true });
+    for (const id of ['lashing0', 'lashing1', 'knot0', 'knot1']) ctx.act({ setProp: id, active: true });
   }
   c['tower/ax'] = x;
   c['tower/az'] = z;
@@ -104,6 +104,7 @@ export function rolls(ctx: MissionContext) {
   for (const k of [0, 1])
     if (c['tower/cut' + k] === undefined && host(ctx).events.some((e) => e.type === 'mission' && e.phase === 'tower/cut' + k)) {
       c['tower/cut' + k] = ctx.tick;
+      for (const id of ['lashing' + k, 'knot' + k]) ctx.act({ setProp: id, active: false });
       const last = c['tower/cut' + (1 - k)] !== undefined;
       wound(host(ctx), i, last ? army.hp[i] : Math.min(army.hp[i] - 1, army.max[i] * 0.45), [0, 0, 0], 'melee');
     }

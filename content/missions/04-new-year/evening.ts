@@ -439,7 +439,7 @@ function tower(ctx: MissionContext) {
     c['tower/z'] = v.z[i] - Math.sin(v.yaw[i]) * 6.5;
     c['tower/y'] = v.y[i];
     cue(ctx, 'tower/falls');
-    for (const id of ['lashing0', 'lashing1']) ctx.act({ setProp: id, active: false });
+    for (const id of ['lashing0', 'lashing1', 'knot0', 'knot1']) ctx.act({ setProp: id, active: false });
     hush(ctx, 1.4);
     return;
   }
@@ -681,7 +681,7 @@ export function field(ctx: MissionContext) {
     if (!finished(ctx, round)) return;
     mark(ctx, over);
     cue(ctx, 'round/over');
-    if (round === 3) for (const id of ['lashing0', 'lashing1']) ctx.act({ setProp: id, active: false });
+    if (round === 3) for (const id of ['lashing0', 'lashing1', 'knot0', 'knot1']) ctx.act({ setProp: id, active: false });
     // Whoever is left of it walks out through the nearest gate. What was asked for has been done.
     if (round < 4) for (const group of ['r1', 'anselm', 'r2', 'r2/dogs', 'r3']) if (ctx.alive(group)) ctx.act({ group, pose: 'flee' });
     return;
