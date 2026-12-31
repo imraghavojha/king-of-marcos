@@ -36,11 +36,14 @@ test('the helpers are already on the far side of the heap before the crush', asy
   assert.equal(waiting.length, 4);
   g.s.acts.big!.step = big.steps.findIndex(step => step.id === 'crush');
   g.s.players[0].position = [-318, -7.4, 43];
-  const x = waiting.map(h => h.position[0]);
+  const from = waiting.map(h => [...h.position]);
   g.s.time++;
   breach(c, undefined);
   waiting.forEach((h, i) => {
     assert.equal(c.person(h.id), h);
-    assert.ok(x[i] - h.position[0] > 0 && x[i] - h.position[0] <= 0.14);
+    const [x, , z] = from[i], step = Math.hypot(h.position[0] - x, h.position[2] - z);
+    assert.ok(step > 0 && step <= 0.14, `${h.id} makes one step, not ${step.toFixed(2)} m`);
+    // Two come over the heap from its far side. The two from the north landing walk round by their steps.
+    if (g.s.counters['breach/north/' + h.id.slice(7)] === undefined) assert.ok(x - h.position[0] > 0, h.id + ' comes towards the edge');
   });
 });

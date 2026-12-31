@@ -241,22 +241,16 @@ function goes(c: C, i: number, x: number, z: number, top: number, most: number, 
     if (l2 > can) { ax *= can / l2; az *= can / l2; }
     dx = (vx + ax) / 30; dz = (vz + az) / 30; k = 1;
   }
-  v.x[i] += dx * k;
-  v.z[i] += dz * k;
+  let X = v.x[i] + dx * k, Z = v.z[i] + dz * k;
   // A nearby player wakes passive soldiers. The army and mission may
   // therefore issue two moves in one tick. Limit their combined request
   // before Rapier resolves contacts, leaving any physical impulse alone.
-  if (!a.stun[i] && a.groups[a.group[i]] === 'press') {
-    const start = before(g);
-    if (start && i < start.count && start.id[i] === v.id[i]) {
-      const dx = v.x[i] - start.x[i], dz = v.z[i] - start.z[i], d = Math.hypot(dx, dz);
-      if (d > ARMOURED / 30) {
-        const scale = ARMOURED / (30 * d);
-        v.x[i] = start.x[i] + dx * scale;
-        v.z[i] = start.z[i] + dz * scale;
-      }
-    }
+  const start = !a.stun[i] && a.groups[a.group[i]] === 'press' ? before(g) : undefined;
+  if (start && i < start.count && start.id[i] === v.id[i]) {
+    const far = Math.hypot(X - start.x[i], Z - start.z[i]), most = ARMOURED / 30;
+    if (far > most) { X = start.x[i] + ((X - start.x[i]) * most) / far; Z = start.z[i] + ((Z - start.z[i]) * most) / far; }
   }
+  [v.x[i], v.z[i]] = [X, Z];
   if (heavy) {
     let vx = (v.x[i] - was[0]) * 30, vz = (v.z[i] - was[1]) * 30; const real = Math.hypot(vx, vz);
     // Carry only the speed he can make under his own power.

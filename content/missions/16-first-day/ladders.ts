@@ -9,7 +9,7 @@ import { topple } from '../../../src/sim/kick.ts';
 import { LOOSE } from '../../../src/sim/rest.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
-import { CLIMBS, LADDERS, OUT_OF } from './places.ts';
+import { CLIMBS, LADDERS, OUT_OF, towerWays } from './places.ts';
 
 // Four ladders at once are more than one can be at. Whoever stands above one shoves it over, the others are held by those who were
 // set free. Where nobody helps them, the marker goes. Every man on the way is a real one: one can hit him running, and on the rungs he falls.
@@ -72,9 +72,27 @@ function approach(k: number, d: number): Vec3 {
   return [px, y, pz];
 }
 const rung = (rank: number) => -2.05 - rank * 1.8;
-/** Check the actual first rung, not the wheels several metres below it. */
+/** Metres from the middle of a tower to its back wall, and to each side. The model has boards in front, on both sides and
+ * under the deck, and only its back stands open. */
+const BACK = 2.3, SIDE = 2;
+/** Whether somebody stands where he looks through the open back at place `at` inside tower k. */
+function throughBack(c: C, k: number, at: Vec3) {
+  const [from, to] = CLIMBS[k].run, way = towerWays[k - 4], [mx, , mz] = way[way.length - 1], l = Math.hypot(to[0] - from[0], to[2] - from[2]);
+  const fx = (to[0] - from[0]) / l, fz = (to[2] - from[2]) / l, ahead = (x: number, z: number) => (x - mx) * fx + (z - mz) * fz, beside = (x: number, z: number) => (z - mz) * fx - (x - mx) * fz;
+  return c.players.some(({ position: [x, , z], stance }) => {
+    const a = ahead(x, z);
+    if (stance === 'dead' || a >= -BACK) return false;
+    const t = (-BACK - a) / (ahead(at[0], at[2]) - a), s = beside(x, z);
+    return Math.abs(s + (beside(at[0], at[2]) - s) * t) < SIDE;
+  });
+}
+/** Whether a file may appear on its rungs. The sight lines of `hidden` know the houses but not the tower, which is a machine:
+ * asked alone it says "seen" for everybody on the wall, and the crews stayed in there as long as one looked at their bridge. */
 export function deckClear(c: C, k: number, count: number) {
-  for (let j = 0; j < count; j++) if (!hidden(host(c), ...approach(k, rung(j)))) return false;
+  for (let j = 0; j < count; j++) {
+    const at = approach(k, rung(j));
+    if (throughBack(c, k, at) && !hidden(host(c), ...at)) return false;
+  }
   return true;
 }
 /** Some come out of the dark for ladder k, or over bridge k - 4. */
