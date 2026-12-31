@@ -21,7 +21,7 @@ export const heardOf = (c: C, ask: string) => c.counters['hint/' + ask] !== unde
 /** Only what this many will be asked. */
 export const asked = (c: C, k: number) => plan(c.players.length)[0].some(([ask]) => ask === KNOWS[k]);
 const rude = (c: C) => c.counters.rude !== undefined;
-export const warmProps: Prop[] = stoves.map(({ guest }, k): Prop => ({ id: 'warm/' + k, via: 'use', at: off(guest, 0, 0, 0.7), radius: 2.2, work: 5, actions: [] }));
+export const warmProps: Prop[] = stoves.map(({ guest }, k): Prop => ({ id: 'warm/' + k, says: 'Warm your hands', via: 'use', at: off(guest, 0, 0, 0.7), radius: 2.2, work: 5, actions: [] }));
 export const cold: Action[] = warmProps.map(({ id }) => ({ setProp: id, active: false }));
 
 /** Where he stands when nobody gives him a reason, how fast he comes, and how long he stays, in metres and seconds. */

@@ -201,14 +201,14 @@ export const people: Action[] = [
 const at = ([x, z]: P, y: number): Vec3 => [x, y, z];
 const told = (signal: string): Action => ({ signal });
 export const things = [
-  { id: 'life/shield', at: at([NORTH[0] - 1, NORTH[1] - 0.4], -42.8), via: 'use' as const, radius: 2, actions: [] },
-  { id: 'life/rope', at: at(mud(3.4), -42.9), via: 'use' as const, radius: 2.4, work: 6, actions: [{ reward: 'ammo' as const, at: at(mud(4.6), -42.6) }] },
-  { id: 'life/wedges', at: at(CRATE, -39.6), via: 'use' as const, radius: 2, work: 3, actions: [] },
-  { id: 'life/candles', at: at(GRAVES, -39.5), via: 'use' as const, radius: 2.4, work: 3, actions: [] },
-  { id: 'life/boat', at: at(BOATS[0], -43.6), via: 'use' as const, radius: 1.8, work: 1.5, repeat: true, actions: [] },
-  { id: 'life/vest', at: at(HOOK, -37.2), via: 'use' as const, radius: 2, actions: [] },
-  { id: 'life/bucket', at: at([RICE.edge[0] + 1.2, RICE.edge[1] + 1.2], -40.8), via: 'use' as const, radius: 1.8, actions: [] },
-  { id: 'life/cup', at: at([ANGLER.seat[0] + 0.9, ANGLER.seat[1] + 0.7], -39.8), via: 'use' as const, radius: 1.8, actions: [{ reward: 'heal' as const, at: at([ANGLER.seat[0] + 1.6, ANGLER.seat[1] + 1], -39.8) }] },
+  { id: 'life/shield', says: 'Take his shield', at: at([NORTH[0] - 1, NORTH[1] - 0.4], -42.8), via: 'use' as const, radius: 2, actions: [] },
+  { id: 'life/rope', says: 'Pull the rope', at: at(mud(3.4), -42.9), via: 'use' as const, radius: 2.4, work: 6, actions: [{ reward: 'ammo' as const, at: at(mud(4.6), -42.6) }] },
+  { id: 'life/wedges', says: 'Burn the wedges', at: at(CRATE, -39.6), via: 'use' as const, radius: 2, work: 3, actions: [] },
+  { id: 'life/candles', says: 'Straighten the candles', at: at(GRAVES, -39.5), via: 'use' as const, radius: 2.4, work: 3, actions: [] },
+  { id: 'life/boat', says: 'Shelter the candle', at: at(BOATS[0], -43.6), via: 'use' as const, radius: 1.8, work: 1.5, repeat: true, actions: [] },
+  { id: 'life/vest', says: 'Take the life jacket', at: at(HOOK, -37.2), via: 'use' as const, radius: 2, actions: [] },
+  { id: 'life/bucket', says: 'Carry a bucket', at: at([RICE.edge[0] + 1.2, RICE.edge[1] + 1.2], -40.8), via: 'use' as const, radius: 1.8, actions: [] },
+  { id: 'life/cup', says: 'Drink from the cup', at: at([ANGLER.seat[0] + 0.9, ANGLER.seat[1] + 0.7], -39.8), via: 'use' as const, radius: 1.8, actions: [{ reward: 'heal' as const, at: at([ANGLER.seat[0] + 1.6, ANGLER.seat[1] + 1], -39.8) }] },
 ];
 
 // ---- Where a man is at a moment of his course
