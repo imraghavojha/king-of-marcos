@@ -41,7 +41,7 @@ export class Stairs {
    * as fast as he wants. And how far he still goes if he wants to stand. */
   private slows = 0; private wants = 0; private rest = Infinity;
   /** A shoe came down in this picture. */
-  touched = false; settled = false; private enter = false; private falls = 0; /** The tread under his middle while he stands. */ private level = NaN; private age = 0; private treads = false; private slip = new Float32Array(3);
+  touched = false; settled = false; private enter = false; private falls = 0; /** The tread under his middle while he stands. */ private level = NaN; private age = 0; treads = false; private slip = new Float32Array(3);
 
   /** How far this step goes. Of one taken over on its way, how far for what is left of it. */
   private far = 0; private vx = 0; private vz = 0;
@@ -57,6 +57,9 @@ export class Stairs {
     for (const f of this.shoes) for (const o of [f.at,f.from,f.to]) { const d = at(o[0],o[1],o[2]); for (let k = 0; k < 3; k++) o[k] += d[k]; }
   }
 
+  /** The shoe whose step `phase` counts. In the picture in which it lands `leg` is the other one already: led by that
+   *  one, arms and trunk were pulled back towards the opposite half of the stride at every landing. */
+  get steps() { return this.touched ? this.leg^1 : this.leg; }
   /** Are there treads where he goes? One kerb or one step is none. */
   look(world: World | null, at: Vec3, vx: number, vz: number, yaw: number): boolean {
     this.treads = false;
@@ -197,7 +200,9 @@ export class Stairs {
         crossed = !!out;
         return [x+C*out,z-S*out];
       }
-      const w = side(leg,1);
+      // The steps that end his run go to where he will stand, not onto the narrow lane he runs on: he stayed
+      // with 13 cm between his ankles after every jog, and stands with 22.
+      const w = this.treads || this.rest === Infinity ? side(leg,1) : (leg ? 1 : -1)*Math.max(.085,Math.abs(this.low ? p[81]-p[69] : this.stands[2]-this.stands[0])/2);
       const X = hx+Math.cos(yaw)*w+dx*along, Z = hz-Math.sin(yaw)*w+dz*along;
       // Sideways one shoe goes out and the other comes up to it, not past it.
       // The two foot lanes on a flight are already 17 cm apart. Adding
@@ -214,6 +219,12 @@ export class Stairs {
         this.kept = 0;
         const far = (leg: number) => { const [X,Z] = place(leg,0); return Math.hypot(X-shoes[leg].at[0],Z-shoes[leg].at[2]); };
         if (far(0) > far(1)) this.leg = 0; else this.leg = 1;
+        // Down into a crouch one shoe goes 60 cm out before him. Set there first it had to carry him alone while
+        // the other one moved: the one that comes to stand under him goes first.
+        if (this.low && !this.treads && far(this.leg^1) > .16) {
+          const [X,Z] = place(this.leg,0);
+          if (Math.hypot(X-hx,Z-hz) > .4) this.leg ^= 1;
+        }
         // Not onto the other shoe: that one goes first then.
         if (this.opens >= 0) { this.leg = this.opens; this.opens = -1; this.quiet = 0; }
         if (taken(this.leg) && !taken(this.leg^1)) this.leg ^= 1;
@@ -326,7 +337,7 @@ export class Stairs {
       this.spent += dt;
       // When his weight goes far from the shoe that stands, the other one hurries.
       const hurry = this.treads && moves ? 1-.5*clamp((away-.26)/.14) : 1;
-      const left = Math.max(dt,hurry*Math.min(moves ? this.left(f,o,hx,hz,speed) : (goal ? .2 : .3)*(1-this.phase),Math.max(.05,.42-this.spent)),hurry*(1-this.phase)*Math.max(.15,this.far/9));
+      const left = Math.max(dt,hurry*Math.min(moves ? this.left(f,o,hx,hz,speed) : (goal ? .2 : .3)*(1-this.phase),Math.max(.05,Math.max(.42,beat)-this.spent)),hurry*(1-this.phase)*Math.max(.15,this.far/9));
       // How much lower the ground under him will be then.
       this.falls = moves ? this.slope*left*speed : 0;
       this.phase = Math.min(1,this.phase+dt/left*(1-this.phase));

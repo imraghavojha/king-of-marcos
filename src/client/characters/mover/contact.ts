@@ -86,7 +86,9 @@ export class Contact {
     const { offset, velocity, target, foot } = this;
     const footSpeed = Math.hypot(this.previousX-x,this.previousZ-z)/dt;
     this.previousX = x; this.previousZ = z;
-    const flat = p[a+1]-lift < .107 && p[b+1]-lift < .055;
+    // Low is not standing: in a walk the shoe that swings passes a finger's width above the ground at 4 or 5 m/s. Taken
+    // for a support it was pressed down there, let go two pictures later and set down a second time.
+    const flat = p[a+1]-lift < .107 && p[b+1]-lift < .055 && footSpeed < 3.6;
     const want = !airborne && (down || flat);
     this.age += dt; this.held -= dt;
     // It comes down where the step ends, not halfway there.

@@ -9,7 +9,7 @@ export const bones = [0,1,2,3,4,5,6,7,8,9,13,14,15,16,20,21,22,23,24,25,26,27];
 const WIDTH = 122, DIM = 27, WRONG = .06;
 export interface Take { name: string; first: number; last: number }
 // Where the left shoe comes down in the cycles.
-const LEFT: Record<string, number> = { Jog_Loop: 3089, Sprint_Loop: 11987 };
+const LEFT: Record<string, number> = { Jog_Loop: 3089, Sprint_Loop: 11987, Walk_Loop: 12695 };
 /** Degrees by which the crouch of the recording is raised, joint by joint, as seen from beside him: loins, ribs, neck, head, upper arms. The recorded man folds double, with his ribs 67 degrees forward and
  * his face to the floor, his crown a metre up. Somebody who sneaks round a corner looks where he is going. So he still has a hand's width under the 1.29 metres that he needs. */
 const RAISED: readonly (readonly [joint: number, parent: number, by: number])[] = [[2,1,12],[3,2,31],[4,3,36],[5,4,35],[7,6,10],[14,13,10]];
