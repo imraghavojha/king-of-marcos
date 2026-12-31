@@ -15,7 +15,8 @@ export const arguments_ = () => Object.fromEntries(('\u0000' + process.argv.slic
 
 /** The test has its own line, so it never stands in the real one. */
 const AT = process.env.GPU_LINE_TEST ?? '/tmp/king-of-marcos-gpu', LOCK = `${AT}.lock`, LINE = `${AT}.line`, INSIDE = `${AT}.inside`;
-const PICTURES_AT_ONCE = 3, OVERTAKE = 30 * 60_000;
+/** One page on the graphics chip at a time: memory is shared with it, and three pages brought this Mac to swapping. The lead may write another number there. */
+const PICTURES_AT_ONCE = (() => { try { return Math.min(3, Math.max(1, Number(readFileSync('/tmp/king-of-marcos-gpu.jobs', 'utf8')) || 1)); } catch { return 1; } })(), OVERTAKE = 30 * 60_000;
 /** Each timing empties the chip first, which costs everybody minutes. So timings go one after the other: when one ends, the next one in line follows at once, for at most a quarter of an hour. */
 const BATCH = `${AT}.batch`, TOGETHER = 15 * 60_000;
 const batch = () => { try { const [from, last] = readFileSync(BATCH, 'utf8').split(' ').map(Number); return Date.now() - last < 6000 && Date.now() - from < TOGETHER ? from : 0; } catch { return 0; } };
@@ -50,7 +51,7 @@ function pressure() {
 /** How much may run at once. tools/guard lowers it when the battery or the free space runs low; timings then wait, because their numbers would be wrong. */
 function allowance() {
   const read = (name) => { try { return readFileSync(join(homedir(), '.cache/kingofmarcos/guard', name), 'utf8').trim(); } catch { return ''; } };
-  return read('disk') === 'full' ? 0 : [PICTURES_AT_ONCE, 2, 1, 1, 0][Number(read('level')) || 0] ?? 0;
+  return read('disk') === 'full' ? 0 : Math.min(PICTURES_AT_ONCE, [3, 2, 1, 1, 0][Number(read('level')) || 0] ?? 0);
 }
 
 /** Names in a folder whose owner is still alive, oldest first. Clears out the dead. */
