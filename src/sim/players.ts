@@ -423,6 +423,8 @@ export function playerTick(g: Game, i: number) {
     if (p.hooked !== undefined || oneHand(p)) return;
     // Bare hands can shove and kick.
     if (k.cooldown > 0) k.cooldown--;
+    // In mission 1 he has a bottle long before he has a gun.
+    else if (!down && tossing(g, p, k)) return;
     else if (!down && pressed & (B.melee | B.fire)) {
       const kick = !!(b & B.sprint);
       k.meleeTick = g.s.time;
