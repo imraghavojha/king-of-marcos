@@ -22,6 +22,8 @@ const wheelOf = (hub: Wheel): number => (hub.center[2] < 0 ? 0 : 2) + (hub.cente
 
 /** Share of its travel a wheel may use each way in the picture. With half of it the body leaned two degrees in the hardest bend. */
 const PLAY = 0.68;
+/** Radians a bike leans on its stand. */
+const STAND = 0.2;
 /** The driver has the wheel to hold on to. */
 const HOLDS = 0.75;
 
@@ -246,10 +248,11 @@ export class Car {
       const sunk = this.flat.reduce((a, b) => a + b, 0) / Math.max(1, hub.length) * 0.095;
       if (jumped) { this.heave.at = high; this.heave.speed = 0; this.pitch.at = Math.atan((2 * nose) / span); this.roll.at = hub.length > 2 ? Math.atan((2 * tilt) / track) : 0; this.pitch.speed = this.roll.speed = 0; }
       this.heave.step(flying ? 0 : high - sunk - this.laden - (this.occupied ? 0.012 : 0), hz, damping, dt); this.pitch.step(flying ? -0.05 : Math.atan((2 * nose) / span + this.laden * 0.7), hz * 1.5, damping * 1.4, dt); this.roll.step(flying || hub.length < 3 ? 0 : Math.atan((2 * tilt) / track), hz * 1.5, damping * 1.4, dt);
-      this.dive.step(clamp(along, -14, 12) * dip, hz, damping, dt); this.lateral.step(hub.length < 3 ? clamp(Math.atan(across / -9.81), -0.75, 0.75) : clamp(across, -12, 12) * lean, hub.length < 3 ? 1.6 : hz, hub.length < 3 ? 0.9 : damping, dt);
+      this.dive.step(clamp(along, -14, 12) * dip, hz, damping, dt); // Without a rider a bike comes down onto its stand, in half a second and not in one picture.
+      if (hub.length < 3 && !this.occupied) { this.lateral.step(STAND, 1.1, 0.9, dt); if (jumped) { this.lateral.at = STAND; this.lateral.speed = 0; } }
+      else this.lateral.step(hub.length < 3 ? clamp(Math.atan(across / -9.81), -0.75, 0.75) : clamp(across, -12, 12) * lean, hub.length < 3 ? 1.6 : hz, hub.length < 3 ? 0.9 : damping, dt);
     }
     this.stood = base;
-    if (this.kind === 'dirtBike' && !this.occupied) this.lateral.at = 0.2;
     // Nose up is a positive turn about x, right side up a positive turn about z.
     this.jarred = Math.max(0, this.jarred - dt); this.aloft = jumped ? 0 : ease(this.aloft, this.grounded ? 0 : 1, 10, dt);
     const gives = to.held === undefined && this.kind !== 'glassBoat' && hub.length > 2 ? this.reach(hub) : 1;
