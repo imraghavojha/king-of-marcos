@@ -1,6 +1,6 @@
 # Reading the way and the screen
 
-Independent picture review, build `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. No game changes. **18 staged arrivals. 8 right, 10 wrong, 0 no idea.** I captured three per mission through 06. I also read 15 single views from other recordings below. 15 of the requested views remain untested.
+Independent picture review, build `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. No game changes. **18 staged arrivals. 8 right, 10 wrong, 0 no idea.** I captured three per mission through 06. I also read 17 single views from other recordings below. 13 of the requested views remain untested.
 
 1. **The way out can be more convincing than the task at hand.** In 01b and 01c I stood in the same place. The yellow studs sent me down the road both times. Only the second time was it time to leave. In 02b the strongest lit door pulled me away from the light I needed. Let the work at the truck and the real pool of light win first.
 2. **Tab in pause asks for a marker instead of moving focus.** See 03c below. A 0 m mark over a rider competes with the only urgent action, getting up.
@@ -56,10 +56,12 @@ One representative still per row, left to right, then down. Some show the HUD re
 
 These are my first guesses on single, cropped stills from this round’s recordings of the same game code (film build `1aebd74c-592cb6ca`). Different cameras and resolutions. I hid the edges and bottom before viewing, with no audio. I discarded 12 quiet because the diamond remained visible. Some reticles remain. I had seen a few filenames and scene identifiers, so these are weaker evidence. Table compares what drew my eye with the authored task. It cannot establish whether a route is blocked.
 Coordinates and seconds come from matching position logs at 30 fps. Sources are under `reports/` in the named reviewers’ worktrees. `seen` is 07–09, `seen1316` is 13–16, `fights` used explicitly placed starts in 10, 15 and 16. Those show local visibility only. 16 quad also logged two resource errors. Horse is the fourth driving review’s mounted still at tick 7. Some openings use the first movement after a scene. No claim that the player was free to move in every frame.
-[09 roof to 12 candles](way-1/set5.jpg) · [12 fire to 16 quad](way-1/set6.jpg). Read across each pair then down.
+[07 rain to 11 run](way-1/set5.jpg) · [12 candles to 16 quad](way-1/set6.jpg). Read across each row of three then down.
 
 |Mission, act, file and time|x,y,z|Read|My first choice|Actual task|Change or cue to keep|
 |---|---|---|---|---|---|
+|07 rain · seen/m7start 13.30s|503.3,-38.1,188.5|Right|Head downhill toward the small lit hut|River edge beyond hut on same bearing|Keep light as first leg.|
+|08 queue · seen/m8start 13.30s|85.4,-34.7,269.1|Right|Cross footbridge to bright red rotunda entrance|Reach theatre|Keep line of rails.|
 |09 roof · seen/m9start 11.30s|139.6,8.2,69.4|Wrong|Go down R stairwell|Reach radio on roof|Hang the handset lead over the roof box.|
 |10 market · seen-m10-12/10open 13.30s|-208,-23.9,636.5|Wrong|Enter lit middle door|Find a talking pair in the market|Stage a pair in the street opening.|
 |10 court · fights/10 0.33s|-180.5,-25.3,720.5|?|Only wood in front of me|Take the key|Turn the arrival away from the boards toward key holder.|
@@ -76,4 +78,4 @@ Coordinates and seconds come from matching position logs at 30 fps. Sources are 
 |15 duel · fights/15 0.33s|-1270,21.8,-12|?|Empty gap between fences|Unhorse captain|Raise his pennant above enclosure.|
 |16 quad · fights/16 0.33s|-265,-9.8,22|Right|Through crowd toward fires left of tower|Break through stockade ahead|Silhouette crossbar against fire.|
 
-**Missing views by mission** — 07 (3), 08 (3), 09 (2), 12 (1), 13 (2), 14 (2), 16 (2). A fresh four-way check is still needed for all secondary views.
+**Missing views by mission** — 07 (2), 08 (2), 09 (2), 12 (1), 13 (2), 14 (2), 16 (2). A fresh four-way check is still needed for all secondary views.
