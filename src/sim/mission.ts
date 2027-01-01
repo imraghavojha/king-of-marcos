@@ -81,7 +81,8 @@ export interface Spawn {
 export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
   /** Moving ground, see shared/course.ts. start: it begins to move, 0.4 s later or after `in` seconds. */
-  | { piece: string; do: 'start' | 'then' | 'remove'; in?: number }
+  /** `done`: it happened long ago and lies where it ends up, without noise, dust or a blow. For whoever begins at a later act. */
+  | { piece: string; do: 'start' | 'then' | 'remove' | 'done'; in?: number }
   /** A piece with a hinge, wide open or shut. */
   | { piece: string; do: 'open' | 'shut' }
   /** Pulls the view of everybody gently towards something. null ends it. */
@@ -214,6 +215,8 @@ export interface MissionContext {
   /** Progress of a prop with `work`, 0 to 1. */
   work(prop: string): number;
   used(id: string): boolean;
+  /** The player whose hands were on it when it was last used. Undefined if it was not a player. */
+  usedBy(id: string): number | undefined;
   /** The big moment of this act: its step, '' before it begins, 'over' at the end. */
   readonly big: string;
   /** Seconds since a piece of the course began to move, 0 before. */

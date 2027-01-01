@@ -274,7 +274,7 @@ function work(g: Game) {
     const prop = s.props[i];
     if (!def.work || !prop.active) return;
     // Four hands are faster than two. Nobody ever needs them.
-    const hands = s.players.filter((p) => grips(g, p, 'prop', i) && propInReach(g, p, i, 0.3)).length;
+    const at = s.players.filter((p) => grips(g, p, 'prop', i) && propInReach(g, p, i, 0.3)), hands = at.length;
     const key = 'work/' + def.id;
     if (hands) {
       s.counters[key] = (s.counters[key] ?? 0) + 1 + 0.6 * (hands - 1);
@@ -283,7 +283,7 @@ function work(g: Game) {
     progress = Math.max(progress, g.runtime.work(def.id));
     if (s.counters[key] >= def.work * 30) {
       if (def.repeat) s.counters[key] = 0;
-      g.runtime.activate(i);
+      g.runtime.activate(i, true, at[0]?.id);
     }
   });
   if (s.objective) s.objective.progress = progress;

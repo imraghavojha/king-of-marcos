@@ -42,7 +42,7 @@ export class CourseBed implements Bed {
   get count() { return this.course.def.pieces?.length ?? 0; }
   under(x: number, z: number, maxY: number) { const top = this.course.top(x, z, maxY); return { piece: top > -Infinity ? this.course.found : -1, top }; }
   moving(i: number) { return this.course.moving(i, this.clock); }
-  there(i: number) { const { from, late } = this.course.def.pieces![i], start = this.course.state.starts[i]; return !this.gone.includes(i) && ((!from && !late) || (start > 0 && this.clock >= start)); }
+  there(i: number) { const { from, late } = this.course.def.pieces![i], start = this.course.state.starts[i]; return !this.gone.includes(i) && ((!from && !late) || (!!start && this.clock >= start)); }
   pose(i: number) { return this.course.poseAt(i, this.clock); }
   private readonly covers = new Map<number, Projection>();
   /** What each block covers from above, x, z, X, Z, low, high: most of them do not lie under a given point. */

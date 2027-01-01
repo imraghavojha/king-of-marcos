@@ -101,7 +101,7 @@ export function give(g: Game, reward: 'heal' | 'ammo', by: string, spare: Vec3) 
   if (!at) return;
   let p: PlayerState | undefined, best = Infinity;
   for (const q of g.s.players) {
-    const d = q.health > 0 ? dist(q.position, at) : Infinity;
+    const d = q.health > 0 ? (q.id === g.runtime.usedBy(by) ? -1 : dist(q.position, at)) : Infinity;
     if (d < best) [p, best] = [q, d];
   }
   if (!p) return;
@@ -199,7 +199,7 @@ function act(g: Game, p: PlayerState, k: Inventory, { use, on, held }: Offer) {
   if (use === 'drop') return void (p.carrying && g.runtime.act({ person: p.carrying, mode: 'drop' }));
   if (held || !on) return;
   const [kind, id] = on;
-  if (kind === 'prop') g.runtime.activate(id);
+  if (kind === 'prop') g.runtime.activate(id, true, p.id);
   else if (kind === 'person') {
     g.runtime.act({ person: g.s.people[id].id, mode: 'carry', player: p.id });
     k.lifted = g.s.time;

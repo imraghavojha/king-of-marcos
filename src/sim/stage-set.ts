@@ -26,7 +26,7 @@ function stateOf(g: Game): SetState {
   told.clear();
   for (const t of s.told) told.set(t.id, t.at);
   const { course } = g.world;
-  if (course) for (const i of moving(g)) { const at = course.state.starts[i]; if (at > 0 && s.time >= at) told.set(PIECE + course.def.pieces![i].id, at); }
+  if (course) for (const i of moving(g)) { const at = course.state.starts[i]; if (at && s.time >= at) told.set(PIECE + course.def.pieces![i].id, at); }
   return { act: Math.min(s.step, (g.mission.acts?.length ?? 1) - 1), tick: s.time, told, prop: (id) => s.props.find((p) => p.id === id), held: (id) => s.players.some((p) => p.dragging === id) };
 }
 /** Is a rectangle on the ground, `high` metres from `y` up, in one of its boxes? */

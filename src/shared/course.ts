@@ -604,7 +604,8 @@ export class Course {
   /** It has started, or starts at this very tick. */
   begun(i: number, tick = this.now) {
     const start = this.state.starts[i];
-    return start > 0 && tick >= start;
+    // Before the first tick of the game as well, see pieceDone in sim/heave.ts.
+    return start !== 0 && tick >= start;
   }
   /** Is it in the world at this tick? */
   here(i: number) {
