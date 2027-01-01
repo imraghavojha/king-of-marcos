@@ -1,14 +1,14 @@
 # Quiet Hours, Toll Road and Dine In · independent play review
 
-Build `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. One player, seed 1, High, 960 × 540. Review only. No game edits.
+Build `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. My recordings used one player, seed 1, High, 960 × 540. Review only. No game edits.
 First round — eight films, 378 s. The follow-up below distinguishes current retests from older shared films. The owner's later push order superseded the original no-push brief.
 Local evidence in `reports/seen/king-of-marcos-play/<take>/film.mp4` and `film.json`. Seconds from first picture, positions are player x,y,z, rounded. Each JSON includes the keys. Frame numbers start at zero.
 I reviewed sampled frames across each film, slowed down suspect passages and listened to the full tracks. The shared sound recorder ran the game at 30 steps/s and rendered its stereo mix offline. This checks the recorded picture and sound. Wall-clock responsiveness and campaign transitions remain untested.
 
-## Coverage and the three clearest concerns in each mission
+## First-round coverage and the three clearest concerns in each mission
 
 - **01** Played home (`wake`, 30 s), truck fight and pickup drive (`defence`, 80 s), overpass (`title`, 30 s). Overlapping voice, connecting cables while facing away, camera inside the pickup. Not played by me — run, armed, uninterrupted escape.
-- **02** Played line (`hazard`, 30 s), including the drive through the shield wall and pistol fire, and motel (`tray`, 48 s). Exit snap, late rain, towel appearing before release. Unseen — strip, ines, batteries, fare, gate, stall, out and the closing tray scene.
+- **02** Played line (`hazard`, 30 s), including the drive through the shield wall and pistol fire, and motel (`tray`, 48 s). Exit snap, late rain, towel appearing before release. Not played by me — strip, ines, batteries, fare, gate, stall, out and the closing tray scene.
 - **03** Played among (`soup`, 30 s), home (`caught`, 40 s), ride, house into keys and supper (`crossing`, 90 s). Horse masks aim, empty net, missing subtitles. Not played in the first round — kitchen, separate keys start, lane, wash, hide, peaceful supper.
 - All three beginnings were fresh starts. Later acts are direct starts. `defence` uses the lab’s Restart Act at 45 s to load drive beside the pickup. `crossing` starts beside the delivery sedan, resets to house at 30 s and supper at 60 s. These deliberate cuts and their immediate sound transitions are excluded. The recorder used the same game with the placement routines from tools/play. For the two combined films, the JSON `cuts` array records the starts. Use picture index divided by 30 for time because the simulation tick restarts. The recording harness does not open the campaign results screen, so black after the endings is excluded. No mission is verified.
 
@@ -46,8 +46,12 @@ I reviewed sampled frames across each film, slowed down suspect passages and lis
 - **02 ending · staged picture only.** Watched the earlier [scene review](review-scenes-1.md)'s silent `tray-clear.mp4`, 17 s. In the forced motel yard shot, the moving lamp made the steward easy to follow out of the trees. This cannot confirm natural entry, voice or handover.
 - **03 wash and hide · earlier footage, not a current-build finding.** Watched 61–166 s of the silent lab film `reports/films/03-dine-in/20261231-032246/film.mp4` from the 03 mission team, build `5f15d530-68ba39b7`. On the belt at 70 s, the view sees the driver standing inside the faded car. After exiting, the curtain fills the picture at 73.6 s. Turning around the car, the lens looks out through the red brush at 88.6–90 s (camera 2348.22, −26.50, −368.39). Check that the car, curtain and brushes leave the exit visible. I saw the patrol in hide, but have no sound on that film.
 
+- **02 strip and batteries · short historical references only.** Saw the window interaction in `reports/screen/way-02-strip.mp4` (6.87 s, 31 December, revision unknown) and the cart in `reports/ways/02-walt-cart.mp4` (11 s, [ways audit](../../audit/ways.md)). The red canopy frames the serving window once the player rounds the menu, and Walt pulling the lit cart left gives a readable direction. Both clips are silent. Neither proves the current encounters.
+
 ### Retests on the fetched build
 
 `3fdd7e0891ef65fd700275543897576c86388305`, fingerprint `15e16fc4-592cb6ca`. Same shared assets, High, solo, seed 1. Take names below use the same local folder as before.
 - **02 line · exit still fails.** Repeated the exact `hazard` keys in `hazard2` (30 s). Beside the arch at (2587.65, −25.60, −436.83), the legs still drop from tucked up to full extension in one frame at 27.433–27.467 s. The two new frames match the poses in finding 2. No page errors.
 - **02 line · rain still late.** `hazard2`, (2738.33, −27.48, −629.83). The first three shots still sound like the starter and idling motor in isolation. Rain arrives abruptly at the title. Both rain events at 11.968 s. The black wedge below the windshield is also visible again at 5 s. I have not retested the motel towel.
+- **03 ride, lane and home · no current footage.** I withdrew `retry3` while queued at the 96% cutoff. Code comparison only — the net trigger in `hall.ts` now waits for everybody, while the capture shot and aiming camera files are unchanged. That does not establish whether the horse obstruction, empty net or missing subtitles persist. Replay the `crossing` drive and `caught` capture first.
+- **Remaining gaps** The new-build check covered only 02 line. No new full mission run, natural motel ending, bridge collapse, car-wash audio or direct starts for the acts listed as unplayed above. Nine of my recordings total 408 s across both rounds. No recordings left in either queue.
