@@ -921,7 +921,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   seenAll('bar0.5', 'hoist1/0', 'whip1/0', 'roofLights0', 'ram', 'seat0', 'climbs0', 'rowTorn0', 'heap0', 'skin0', 'torn0', 'snap1', 'faces1', 'roofDust0', 'floorboard0', 'splinter0', 'fold0');
   play(6, { at: UP });
   assert.equal(act(g), 'dark');
-  seenAll('digit-120', 'digit120', 'colon11', 'clock-1', 'breakerBox', 'motorBox', 'buzzerKnob');
+  seenAll('over-1', 'over1', 'over-100', 'over121', 'digit-120', 'digit120', 'colon11', 'clock-1', 'breakerBox', 'motorBox', 'buzzerKnob');
   use(g, 'breaker'); play(2, { at: UP });
   use(g, 'motor'); play(4, { at: UP });
   seenAll('lamps0', 'push0');

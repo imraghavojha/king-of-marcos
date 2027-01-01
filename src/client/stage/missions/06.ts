@@ -11,6 +11,7 @@ import { LOCKER, NOOK, ONE } from '../../../../content/missions/06-home-court/mi
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, approach, embrace, since } from '../meet.ts';
+import { bars, figures } from '../figures.ts';
 import { AISLE, FLOOR, FRONT } from './06-camp.ts';
 import { dropped, roofLights, strikes, taut, torches, turned, whip } from './06-fall.ts';
 
@@ -20,9 +21,6 @@ const LEVY = UNITS.indexOf('levy'), SERGEANT = UNITS.indexOf('sergeant'), DEAD =
 const steel = new Course(course), BOARD = steel.piece('board');
 /** Where the daylight falls in, in hall metres on the floor. */
 const SHAFTS = [[-7, -6], [3, 5], [9, -9], [-3, 12]];
-/** Seven bars to a figure, in the usual order: top, two right, bottom, two left, middle. */
-const figures = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
-const bars: [x: number, down: number, upright: boolean][] = [[0, -1, false], [0.5, -0.5, true], [0.5, 0.5, true], [0, 1, false], [-0.5, 0.5, true], [-0.5, -0.5, true], [0, 0, false]];
 /** While somebody still sits behind bars, and while it is night in the hall. */
 const EARLY = ['yard', 'doors', 'keys', 'pens'] as const, NIGHT = ['dark', 'zero', 'roof'] as const;
 /** A pen with somebody in it. Its lock can be used later than it can be seen. */
@@ -126,7 +124,7 @@ function door(f: Frame) {
 function scoreboard(f: Frame) {
   const start = steel.state.starts[BOARD], age = start ? Math.max(0, (f.s.tick - start) / 30) : 0, pose = steel.poseAt(BOARD, f.s.tick), at = (p: Vec3) => toWorld(pose, p);
   roofLights(f, age, dark(f));
-  if (!start) { if (!dark(f)) f.light('boardGlow', court(0, 7.6, 0), 520, 9, CLOCKED, 90); return; }
+  if (!start) { seconds(f); if (!dark(f)) f.light('boardGlow', court(0, 7.6, 0), 520, 9, CLOCKED, 90); return; }
   if (f.is('board', 'dark')) { dropped(f, age); strikes(f, age - T.hits, pose, at); }
   if (f.is('board')) torches(f, age);
   // One after another they come loose and hang from the roof.
@@ -159,12 +157,28 @@ function scoreboard(f: Frame) {
 }
 /** The clock on the broken board still runs. In the dark it is the only light in the hall, and it reads from the seats and from the court. */
 function clock(f: Frame, at: (p: Vec3) => Vec3) {
-  if (!f.has('clock/run') || !(dark(f) || f.recent('buzzer/zero', 8))) return;
+  if (!f.has('clock/run') || !(dark(f) || f.recent('buzzer/zero', 8))) return seconds(f);
   const zero = f.has('buzzer/zero'), left = zero ? 0 : Math.max(0, Math.ceil(CLOCK - f.age('clock/run')));
-  if (zero && f.t % 1 > 0.6) return;
+  if (zero && f.t % 1 > 0.6) return seconds(f);
+  seconds(f, left);
   for (const side of [-1, 1] as const) {
     reads(f, at, left, side, steel.poseAt(BOARD, f.s.tick));
     f.light('clock' + side, at([side * 4, 0.6, 0]), left <= 10 ? 1500 + 900 * Math.cos(f.t * 6.28) : 1900, 15, CLOCKED, 90);
+  }
+}
+/** Over each basket, to +z of the hall and to -z: the middle of the clock there. It covers the one painted on the building. */
+const OVER = [-1, 1].map((s) => ({ s, at: court(0, 4.59, s * 13.59) }));
+/** The seconds left, on three sides of both. The board lies askew with its faces to east and west, and whoever fought in the stands never saw it count. */
+function seconds(f: Frame, left?: number) {
+  for (const { s, at } of OVER) {
+    const faces = s < 0 ? 0 : Math.PI;
+    f.put('over' + s, 'shotClock', at, { yaw: HALL + faces, far: 90 });
+    if (left === undefined) continue;
+    for (const [i, [turn, out]] of ([[0, 0.47], [Math.PI / 2, 0.6], [-Math.PI / 2, 0.6]] as const).entries()) {
+      const a = HALL + faces + turn;
+      [Math.floor(left / 10), left % 10].forEach((n, k) => { const x = (k - 0.5) * 0.46; f.put(`over${s}${i}${k}`, `figure${n as 0}`, [at[0] + Math.sin(a) * out + Math.cos(a) * x, at[1], at[2] + Math.cos(a) * out - Math.sin(a) * x], { yaw: a, far: 90 }); });
+    }
+    f.light('overGlow' + s, [at[0], at[1] - 0.2, at[2] - s * 1.6], left <= 10 ? 800 + 500 * Math.cos(f.t * 6.28) : 1000, 12, CLOCKED, 90);
   }
 }
 /** Minutes and seconds on one face of the board: -1 west, 1 east, 0 south. `at` takes a point of the board into the world. */
