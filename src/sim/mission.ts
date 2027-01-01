@@ -450,6 +450,8 @@ export interface Mission {
   /** Groups that a scene holds in a pose, and that are let go at the first warning of something large that comes down near them: from then on they run, fall and hold on by themselves (dread.ts), and do not kneel down again. */
   letsGo?: readonly string[];
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
+  /** What the score draws and what is solid of it: `set.json`, written by tools/sets/build.mjs. Nobody edits it. See shared/stage-set.ts. */
+  set?: import('../shared/stage-set.ts').StageSet;
   id: string;
   /** Whose mouth a line comes out of, by speaker or by the whole sentence: a group, a person, a thing. See voices.ts. */
   voices?: import('./voices.ts').Voices;

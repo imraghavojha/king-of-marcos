@@ -24,6 +24,7 @@ import { loadCityTile } from '../shared/city-load.ts';
 import { loadHeight, type HeightField } from '../shared/height.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { appendStructures } from './structures.ts';
+import { beginSet, setTick } from './stage-set.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
 import { installUnder } from '../shared/under.ts';
@@ -220,6 +221,7 @@ export class Game implements Sim {
     this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
     for (const prop of this.mission.props ?? [])
       this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
+    beginSet(this.world, this.mission);
     this.runtime.run(this.mission.setup);
     if (this.mission.acts) startActs(this);
     else if (this.mission.objectives.length) this.runtime.begin(0);
@@ -642,6 +644,9 @@ export class Game implements Sim {
     this.safe('parkedFootprints', parkedFootprints);
     this.safe('risen', risen);
     for (let i = 0; i < s.players.length; i++) this.safe('tuck', (g) => tuck(g, i));
+    // Everybody is where he will be, and everything has been said that the stage goes by. Before the save, so that it is in it.
+    remember(this);
+    this.safe('setTick', setTick);
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)

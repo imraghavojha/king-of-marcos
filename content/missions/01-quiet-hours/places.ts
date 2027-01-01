@@ -17,7 +17,7 @@ export const BUZZER: Vec3 = [3518.4, -24.46, -289.2],
   BOX: Vec3 = [3506, -30.96, -283];
 // Short trips off the errand. The door, cables and bend in the drive stay in view from these spots.
 export const flatPhone: Vec3 = [3579, -31.939, -379],
-  officeAmmo: Vec3 = [3512.4, -31.9, -369.88],
+  officeAmmo: Vec3 = [3513.84, -31.9, -367.99],
   yardBrick: Vec3 = [3494, -32.07, -382];
 /** Front drive. Keep the truck, bonnet and supplies in the same frame as the road. */
 // On the pavement across Aquarena, facing the front gate.
@@ -71,7 +71,7 @@ export const WAYS = {
   eastGarden: way([...EAST, ...back(GARDEN), ...back(POOL)]),
   gardenCorner: way([...GARDEN, [3586, -345], ...CORNER]),
   /** From the corner of building 4 to the shutter, and then along the rows of cars. */
-  search: way([...back(CORNER), [3586, -344], [3586.5, -336], [3590, -332]]),
+  search: way([...back(CORNER), [3586, -344], [3585, -339.5], [3586, -335.5], [3590, -332]]),
 };
 /** Pairs of riders who cross the yard at full gallop and do not stop for anybody: after which mark, how many seconds, which way.
  * All of them are gone before the wing falls: a rider in the corner of the eye is stronger than a house. */

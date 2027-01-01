@@ -379,7 +379,8 @@ test('it can be saved and taken up again in the middle of it', () => {
   run(g, 3);
   land(g, 'table', 'rice');
   g.restore(kept);
-  run(g, 2);
+  // The table is solid, so the boat lies half a metre further out and he goes round by the edge of it to his seat: 2.3 s and not under 2.
+  run(g, 3);
   // Both are in the boat again, wherever she is.
   const b = boat(g), v = g.s.army.view;
   assert.ok(Math.hypot(v.x[knight] - b.position[0], v.z[knight] - b.position[2]) < 4, `${v.x[knight]}, ${v.z[knight]} and ${b.position}`);

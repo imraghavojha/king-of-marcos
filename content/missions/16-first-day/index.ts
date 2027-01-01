@@ -13,6 +13,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { ladderProps } from './ladders.ts';
 import { lines, voices } from './lines.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
+import set from './set.json' with { type: 'json' };
 
 // The last night of the siege, and the morning after it. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
@@ -62,6 +63,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
     starts,
     yaw: EAST,
     areas,
+    set: set as unknown as Mission['set'],
     structures,
     course,
     ladders,

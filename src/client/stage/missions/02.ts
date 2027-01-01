@@ -440,7 +440,7 @@ export const tollRoad: Score = (f) => {
     lantern(f, 'clerkLamp', f.at('clerk', 0.4, 0.82), 420, 6);
     if (f.active('bar')) f.put('barAcross', 'rail', 'bar', { yaw: 0.48 });
     // Phones by size, shoes by size. Somebody has a system.
-    for (let i = 0; i < 3; i++) f.put('sorted' + i, 'tollSorted', [2396.6 + i * 4.1, -28.8, -372.4 + (i % 2) * 0.5], { yaw: Math.PI + i * 0.09, ground: true });
+    for (let i = 0; i < 3; i++) f.put('sorted' + i, 'tollSorted', [2396.25 + i * 4.1, -28.8, -372.4 + (i % 2) * 0.5], { yaw: Math.PI + i * 0.09, ground: true });
   }
   // Harold. Shut until somebody has asked him, then ajar, with the cold coming out of it. He keeps the buns to the end.
   if (f.is('line', 'strip', 'ines', 'batteries')) {

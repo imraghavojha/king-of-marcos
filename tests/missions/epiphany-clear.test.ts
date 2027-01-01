@@ -23,6 +23,9 @@ test('neighbors reach the staircase and the generator without crossing posts or 
   }
   for (const {room} of HOUSES) check(room, IN.at(-1)!);
   const path=[...IN].reverse().concat(CROSS,TRACK.slice(0,-1).reverse());
+  // The engine itself stands at the end of it, and since 31 December it is as solid as it looks (docs/audit/stage-bodies.md): they go up to it, not into it.
+  const engine=path.pop()!, before=path.at(-1)!, far=Math.hypot(before[0]-engine[0],before[2]-engine[2]), left=(far-0.95)/far;
+  path.push(before.map((v,k)=>v+(engine[k]-v)*left) as Vec3);
   for(let k=1;k<path.length;k++)check(path[k-1],path[k]);
   // She runs the same way and on to her window. The window itself has a table before it: the last step is the engine's.
   const hers=FLIGHT.slice(4,-1);

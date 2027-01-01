@@ -8,6 +8,7 @@ import { lines, voices } from './lines.ts';
 import { drive, gawk, jolt } from './home.ts';
 import { life, lifeProps, lifeSetup } from './life.ts';
 import { aside, bearer, turnProps, turnSetup } from './turn.ts';
+import set from './set.json' with { type: 'json' };
 
 // Eighteen people, one bus, and a siege tower. See PLAN.md.
 type C = MissionContext;
@@ -144,6 +145,7 @@ export default {
     return { at: [-505, 8.35, 36], pull: 0, wider: 6, back: -0.85 };
   },
   areas,
+  set: set as unknown as Mission['set'],
   structures,
   // The army's things on the plaza where it begins: a hitching rail, a trough, a cart, a cold cooking spot.
   heroSets: { 'west-elliott-b': { occupied: true } },

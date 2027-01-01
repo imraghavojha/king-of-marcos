@@ -3,6 +3,7 @@ import type { TierName } from '../../../shared/types.ts';
 import { surface } from '../../render/api.ts';
 import { pixelNoise } from '../../render/gpu.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
+import { MELTS } from '../../core/near.ts';
 import type { Person, Shared } from './data.ts';
 import { ClothLight, HairLight, LitMaterial, SkinLight } from './light.ts';
 
@@ -17,7 +18,7 @@ const LOOK: [number, number, number, number][] = [
 ];
 
 export const WOUNDS = 6;
-export interface PersonState { dirt: { value: number }; blood: { value: number }; fade: { value: number }; /** Water in the clothes: up to which height in the world, and how much of it is still there, 0 to 1. */ soaked: { value: THREE.Vector2 }; bends: THREE.Vector4; push: { value: number }; stubble: { value: number }; /** How far his mouth is open, 0 to 1. */ mouth: { value: number }; /** 0 rested, 1 a bad night: shadows under the eyes, red lids. */ tired: { value: number }; /** A fire behind him: which way, and how far he is only a shape before it; what arrives from there. See embers.ts. */ way: { value: THREE.Vector4 }; glow: { value: THREE.Vector3 }; /** Bullet and blade marks: place on the resting body, then how bad, 0 to 1. */ wounds: THREE.Vector4[] }
+export interface PersonState { dirt: { value: number }; blood: { value: number }; fade: { value: number }; /** 1: what of him comes near the lens dissolves there. */ melts: { value: number }; /** Water in the clothes: up to which height in the world, and how much of it is still there, 0 to 1. */ soaked: { value: THREE.Vector2 }; bends: THREE.Vector4; push: { value: number }; stubble: { value: number }; /** How far his mouth is open, 0 to 1. */ mouth: { value: number }; /** 0 rested, 1 a bad night: shadows under the eyes, red lids. */ tired: { value: number }; /** A fire behind him: which way, and how far he is only a shape before it; what arrives from there. See embers.ts. */ way: { value: THREE.Vector4 }; glow: { value: THREE.Vector3 }; /** Bullet and blade marks: place on the resting body, then how bad, 0 to 1. */ wounds: THREE.Vector4[] }
 export interface PersonMaterials { cloth: THREE.Material; skin: THREE.Material; limb: THREE.Material; hair: THREE.Material; brow: THREE.Material; glass: THREE.Material; state: PersonState }
 
 const linear = (c: Node): Node => c.pow(2.2);
@@ -32,7 +33,7 @@ function bodySkin(person: Person): { tint: [number, number, number]; uv: [number
 
 export function personMaterials(shared: Shared, person: Person, tier: TierName): PersonMaterials {
   const looks = uniformArray(LOOK.map((v) => new THREE.Vector4(...v)), 'vec4');
-  const dirt = uniform(0.12), blood = uniform(0), fade = uniform(1), soaked: Node = uniform(new THREE.Vector2(-1e4, 0)), push = uniform(0), stubble = uniform(0.8), mouth = uniform(0), tired = uniform(0.25), way: Node = uniform(new THREE.Vector4(0, 0, 1, 0)), glow: Node = uniform(new THREE.Vector3()), behind = { way, glow }, bends = new THREE.Vector4(), bent: Node = uniform(bends), wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4()), sore: Node = uniformArray(wounds, 'vec4');
+  const dirt = uniform(0.12), blood = uniform(0), fade = uniform(1), melts = uniform(0), soaked: Node = uniform(new THREE.Vector2(-1e4, 0)), push = uniform(0), stubble = uniform(0.8), mouth = uniform(0), tired = uniform(0.25), way: Node = uniform(new THREE.Vector4(0, 0, 1, 0)), glow: Node = uniform(new THREE.Vector3()), behind = { way, glow }, bends = new THREE.Vector4(), bent: Node = uniform(bends), wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4()), sore: Node = uniformArray(wounds, 'vec4');
   /** How close a point of the body is to a wound. Blood runs down, so it reaches further below. */
   const wounded = Fn(() => {
     const p = positionGeometry, worst = float(0).toVar();
@@ -41,7 +42,8 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   });
   const tint: Node = attribute('tint', 'vec4'), extra: Node = attribute('extra', 'vec4'), layer: Node = extra.x.mul(255).add(0.5).floor();
   // Close to a wall the camera ends up inside him, so he thins out in a fine screen pattern.
-  const thin_ = (): void => { If(fade.lessThan(0.99), () => { Discard(screenCoordinate.xy.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract().greaterThan(fade)); }); };
+  // With the lens at his shoulder only what comes near it does, an arm or the pack, and he stays in the picture.
+  const thin_ = (): void => { If(fade.lessThan(0.99).or(melts.greaterThan(0.5)), () => { Discard(screenCoordinate.xy.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract().greaterThan(fade.min(mix(1.01, smoothstep(MELTS[0], MELTS[1], positionView.length()).mul(1.01), melts)))); }); };
   const high = tier !== 'low';
 
   // ---- clothes and kit
@@ -181,6 +183,6 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   glass.userData.nearFade = false;
   // What the lean renderer reads instead of the shaders above.
   cloth.userData.lean = { kind: 'cloth', map2: shared.folds }; skin.userData.lean = limb.userData.lean = { kind: 'skin', map: shared.skin }; hair.userData.lean = brow.userData.lean = { kind: 'hair', map: person.hair }; glass.userData.lean = { color: 0x020202, opacity: 0.16 };
-  return { cloth, skin, limb, hair, brow, glass, state: { dirt, blood, fade, soaked, bends, push, stubble, mouth, tired, way, glow, wounds } };
+  return { cloth, skin, limb, hair, brow, glass, state: { dirt, blood, fade, melts, soaked, bends, push, stubble, mouth, tired, way, glow, wounds } };
 }
 const int0: Node = tsl.int(0);

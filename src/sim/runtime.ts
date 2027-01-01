@@ -80,7 +80,13 @@ export class Runtime implements MissionContext {
     return this.g.s.players.some((p) => (player === undefined || p.id === player) && this.posture(p.id) === 'melee');
   }
   nearest(at: Vec3 | string) {
-    return nearest(this.g, this.g.point(at));
+    const { g } = this,
+      to = g.point(at),
+      found = nearest(g, to);
+    if (found || !g.land || !g.world.inThing(...to)) return found;
+    // The place is a thing with a body, a roll of cloth or a crate: no way leads into it, so the square beside it is asked.
+    const k = g.land.near(to, 3);
+    return k < 0 ? undefined : nearest(g, [g.land.x[k], g.land.y[k], g.land.z[k]]);
   }
   habit(id: HabitId) {
     return habitOf(this.g, id).share;

@@ -37,15 +37,17 @@ test('from the top of the Vault stairs the lights go round both the rail and the
   let from = [[-545.4, 8.7], [-545.74, 10.04], [-544, 10]];
   for (const key of ['floor4fire', 'way2', 'way6', 'way3']) {
     const [a, b, c] = notes.find(n => n.key === key)!.position;
+    // The second hangs over the desk, which is solid since 31 December: he walks past its end and not into it.
+    const [A, C] = key === 'way2' ? [a - 0.6, c + 1] : [a, c];
     for (const [x, z] of from) {
       assert.ok(!world.covered(x, 9.56 + 1.55, z, a, b, c), key);
       for (let i = 0; i <= 100; i++) {
-        const u = x + (a - x) * i / 100, v = z + (c - z) * i / 100;
+        const u = x + (A - x) * i / 100, v = z + (C - z) * i / 100;
         const floor = world.groundHeight(u, v, 9.94);
         assert.ok(Math.abs(floor - 9.56) < 0.3 && !world.blocked(u, floor + 0.06, v, 0.33, 1.65), key);
       }
     }
-    from = [[a, c]];
+    from = [[A, C]];
   }
 });
 

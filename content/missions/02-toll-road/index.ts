@@ -7,6 +7,7 @@ import { camp, trodden } from './camp.ts';
 import { FELLED, lying } from './trunks.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines, voices } from './lines.ts';
+import set from './set.json' with { type: 'json' };
 import { volley } from './volley.ts';
 import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
 import { closed as nothingYet, load, props as loads } from './load.ts';
@@ -321,6 +322,7 @@ export default {
   yaw: SOUTH,
   areas,
   course,
+  set: set as unknown as Mission['set'],
   structures: [barrier, closed, queue, southQueue, camp, parked, lying, brush],
   ladders,
   // Four flat sheets on poles. Ours is in camp.ts.

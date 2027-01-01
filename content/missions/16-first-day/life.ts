@@ -5,7 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, heal, nearest, on, pressed, up, violence } from '../06-home-court/small.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { bang, cast, doing, engage, hurt, leave, one, rise, seen, towards, type Step } from '../10-epiphany/cast.ts';
+import { bang, cast, doing, engage, hurt, leave, one, rise, seats, seen, towards, type Step } from '../10-epiphany/cast.ts';
 import { slots } from './night.ts';
 
 // Life in the last mission: ten small things that go on whether anybody looks or not. NOTES.md says what they are about. Nobody here
@@ -90,7 +90,7 @@ function play(c: C, who: string, k: number, steps: readonly Step[], t: number, p
   if (i === undefined || a.hp[i] <= 0 || !v.pose[i] || a.stun[i] || a.vy[i]) return;
   let now = steps[0], at = steps[0][2];
   for (const s of steps) { if (s[0] > t) break; now = s; at = s[2] ?? at; }
-  if (!at || arrived(c, i, at) || towards(c, i, at, pace)) doing(c, i, now[1], now[3]);
+  if (!at || arrived(c, i, at) || towards(c, i, at, pace, seats(steps, at))) doing(c, i, now[1], now[3]);
 }
 const arrived = (c: C, i: number, at: Vec3) => { const v = host(c).s.army.view; return v.anim[i] !== anim.walk && v.anim[i] !== anim.run && flat([v.x[i], 0, v.z[i]], at) < 0.45; };
 /** They heard it, or felt it. */

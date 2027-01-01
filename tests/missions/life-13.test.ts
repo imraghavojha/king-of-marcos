@@ -1,3 +1,4 @@
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
@@ -67,14 +68,16 @@ const shoot = (g: G, at: Vec3, seconds = 1, look: Vec3 = [at[0] + 1, at[1] + 30,
 const line = (g: G, n: number) => { for (const id of ids.slice(0, n)) { g.s.counters['go/' + id] = 1; g.s.counters['way/' + id] = 1e4; } };
 const told = (g: G) => (g as unknown as { output: { snapshot: Snapshot } }).output.snapshot.told!.map((t) => t.id);
 /** Watches over somebody: no jump, nothing walked through. */
-function watch(g: G, seconds: number, place: () => Vec3 | undefined, what: string, at: Vec3 = AWAY) {
+function watch(g: G, seconds: number, place: () => Vec3 | undefined, what: string, at: Vec3 = AWAY, sits: () => boolean = () => false) {
   // The tower brings its own crew. They have nothing to do with this.
   g.s.counters.crew ??= g.s.time;
-  let last: Vec3 | undefined, went = 0, inside = 0, steps = 0;
+  let last: Vec3 | undefined, went = 0, inside = 0, steps = 0, off = 0;
   const phases = run(g, seconds, { at, each: () => {
     const p = place();
     if (p && last) { const d = flat(p, last); assert.ok(d < 0.4, `${what} jumps ${d} m`); went += d; }
-    if (p) { steps++; if (g.world.blocked(p[0], p[1] + 0.12, p[2], 0.15, 1.4)) inside++; assert.ok(Math.abs(p[1] - g.world.groundHeight(p[0], p[2], p[1] + 0.7)) < 0.35, `${what} floats at ${p}`); }
+    // The chairs have bodies since 31 December. Who sits on one is in it, with his feet on the floor under it, and getting up he steps over its seat, a third of a second. Whoever stands or walks in one still fails.
+    const inHis = () => sits() && g.world.holds(g.world.stopped, p![0], p![1] + 0.1, p![2]);
+    if (p) { steps++; if (g.world.blocked(p[0], p[1] + 0.12, p[2], 0.15, 1.4) && !inHis()) inside++; off = Math.abs(p[1] - g.world.groundHeight(p[0], p[2], p[1] + 0.7, false, 0.4, sits() ? SET_ID : -1)) < 0.35 ? 0 : off + 1; assert.ok(off < (Math.abs(p[1] - g.world.groundHeight(p[0], p[2], p[1] + 0.7, false, 0.4, SET_ID)) < 0.35 ? 12 : 1), `${what} floats at ${p}`); }
     last = p && [...p];
   } });
   assert.ok(inside <= steps * 0.01, `${what} is inside something for ${inside} of ${steps} steps`);
@@ -324,7 +327,7 @@ test('8 drill: in, a curve to the left, a curve to the right, and out', () => {
   assert.equal(men(g, 'drill').length, 5);
   let sat = 0;
   const far: Vec3 = [-466, 4.4, 52];
-  const { went } = watch(g, 110, () => { const rows = men(g, 'drill').slice(1); sat = Math.max(sat, rows.filter((i) => v.pose[i] === 1).length); return where(g, rows[0]); }, 'the first', far);
+  const { went } = watch(g, 110, () => { const rows = men(g, 'drill').slice(1); sat = Math.max(sat, rows.filter((i) => v.pose[i] === 1).length); return where(g, rows[0]); }, 'the first', far, () => v.pose[men(g, 'drill')[1]] === 1);
   assert.equal(g.s.objective?.id, 'rain');
   assert.equal(sat, 4);
   assert.ok(went > 12, `${went}`);
@@ -343,7 +346,7 @@ test('8 drill: there is a seat free; and at a shot they get off in the right ord
   assert.ok(told(h).includes('drill/stop') && !prop(h, 'seat').active);
   assert.ok(flat(where(h, men(h, 'drill')[4]), CABIN) < 3, 'the last one does not push');
   for (const i of men(h, 'drill')) assert.ok(flat(where(h, i), WHEEL) < 12);
-  watch(h, 8, () => (men(h, 'drill').length > 1 ? where(h, men(h, 'drill')[1]) : undefined), 'the first', [-466, 4.4, 52]);
+  watch(h, 8, () => (men(h, 'drill').length > 1 ? where(h, men(h, 'drill')[1]) : undefined), 'the first', [-466, 4.4, 52], () => h.s.army.view.pose[men(h, 'drill')[1]] === 1);
   run(h, 40, { at: [-466, 4.4, 52] });
   assert.equal(men(h, 'drill').length, 0);
 });
@@ -361,7 +364,8 @@ test('a shot on the floor below, or outside on the Mall, frightens nobody up her
 
 test('9 luggage: eleven, then two; the last can be opened, and a shot makes them fall', () => {
   const g = start();
-  for (const at of CASES) assert.ok(!g.world.blocked(at[0], at[1] + 0.1, at[2], 0.2, 0.6), `${at}`);
+  // Nothing else stands where a case stands. The case itself has a body since 31 December.
+  for (const at of CASES) assert.ok(!g.world.blocked(at[0], at[1] + 0.1, at[2], 0.2, 0.6) || g.world.holds(g.world.stopped, at[0], at[1] + 0.1, at[2]), `${at}`);
   assert.ok(!run(g, 20, { at: [CASES[5][0] - 1, 14.27, CASES[5][2] - 1] }).some((p) => p.startsWith('cases/')));
   takeAmmo(g, 'case', [CASES[10][0] - 0.8, 0, CASES[10][2] - 0.4], CASES[10], 'cases/open');
   g.s.counters['go/ballroom'] = 1;

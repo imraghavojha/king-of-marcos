@@ -10,6 +10,7 @@ import { gone, OTHER, stair } from './stair.ts';
 import { idle, voice } from './voice.ts';
 import { engines, siege } from './siege.ts';
 import { life, lifeOff, lifeProps, lifeSetup } from './life.ts';
+import set from './set.json' with { type: 'json' };
 
 // Machines, not men. Every workshop that is left alone makes the next fight worse. See PLAN.md, and works.ts for the machines.
 type C = MissionContext;
@@ -64,6 +65,7 @@ export default {
     return { at: west ? [-797.2, floor + 3.6, 268.85] : [-791.8, floor + 5.8, 267.35], pull: 0.34, wider: 6, back: -0.3 };
   },
   areas,
+  set: set as unknown as Mission['set'],
   structures,
   felled: FELLED,
   course,

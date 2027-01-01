@@ -17,3 +17,5 @@ For whoever ends a turn, runs out of memory or passes a part on. At most one pag
 **Taking over:** AGENTS.md, the three documents it names, then the list above. Look at the code before you believe the list. Repeat one of its claims yourself before you build on it.
 
 **After your memory was shortened** the same: read the three again, then your brief, then `git log` and `git status`.
+
+**Whoever changes how trees bend** (`leanAt` in `src/client/world/vegetation/materials.ts`, `share` in `tools/models/vegetation/rooms.mjs`) must plant them again, or branches stand in rooms and `tests/client/indoors.test.ts` is red: `node --no-warnings --experimental-strip-types tools/models/vegetation/planted.mjs [folder with the plant files]`. Trunks move in the simulation too: run ways and contact again. Since 31 December the planted files are in `~/.t3/king-of-marcos-assets/built-2`; the plant files of the project folder are different ones and need the same step before a release.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
+import type { MissionContext } from '../../src/sim/mission.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
 import { board } from '../../src/client/stage/missions/toll-board.ts';
@@ -10,6 +11,9 @@ import { levelFor } from '../../tools/lab/level.ts';
 
 test('the eight in the dining room walk out by the door and into the cars, all of them in the picture the whole way', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
   const mission = '02-toll-road', g = new Game({ mission, seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, (await levelFor(mission))());
+  // They come out after he has lifted the bar across the door, which is solid. Begun in the middle, the game leaves it down.
+  (g.runtime as unknown as MissionContext).act({ setProp: 'bar', active: false });
+  for (let t = 0; t < 30; t++) g.tick();
   const parked = g.s.vehicles.slice(1, 3);
   const cars = parked.map((v) => ({ full: false, near: true, at: (x: number, y: number, z: number): Vec3 => [v.position[0] + Math.cos(v.yaw) * x + Math.sin(v.yaw) * z, v.position[1] + y, v.position[2] - Math.sin(v.yaw) * x + Math.cos(v.yaw) * z] }));
   const roles = Array.from({ length: 8 }, () => 'neighbour');

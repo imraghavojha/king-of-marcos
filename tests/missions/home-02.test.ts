@@ -13,6 +13,9 @@ test('Ines gets out beside the sedan and walks to the table instead of crossing 
   const s = new Session({ mission, act: 'ines', seed: 1, players: [{ id: 0, name: '', character: 'raghav' }] }, (await levelFor(mission))());
   const g = s.game, c = g.runtime, car = c.vehicle('ines')!;
   const [x, y, z] = areas.bar.center;
+  // Nobody gets this far without having lifted the bar across the door, which is solid now. Begun in the middle, the game leaves it down.
+  c.act({ setProp: 'bar', active: false });
+  for (let t = 0; t < 30; t++) s.step([]);
   car.position = [x + 3, g.world.groundHeight(x + 3, z, y + 1), z];
   car.speed = 0;
   g.s.players[0].position = [x + 1, y, z + 2];

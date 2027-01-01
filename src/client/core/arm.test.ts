@@ -69,3 +69,26 @@ test('his head laid to the gun does not lie on the crosshair', () => {
   for (const lean of [0.1, 0.18, 0.28]) { const me = man({ aiming: true }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), head = new Vector3(lean, 1.6, -0.15), to = new Vector3(), ahead = new Vector3(); view.down = { hips: [0, 0.95, 0], head: head.toArray() as Vec3, falls: false };
     for (let i = 0; i < 120; i++) view.update(1 / 60, me, me.position, town(walls), lens); lens.updateMatrixWorld(); lens.getWorldDirection(ahead); to.copy(head).sub(lens.position); const off = to.clone().sub(ahead.multiplyScalar(to.dot(ahead))).length(); assert.ok(off > 0.2, `head ${lean} m aside: the cross passes ${off.toFixed(2)} m from its middle`); }
 });
+test('a blow bends him and pushes him aside before a wall: the lens goes with his head as it is drawn, never into it, and it stays in the picture', () => {
+  // Weight room, docs/evidence/review-camera-2.md, fault 2: his head went down to 1.16 m and the lens looked level over it. And what he is pushed aside the lens was not told.
+  for (const [name, list] of Object.entries({ wall: WALL, back: [[-9, 9, 0.7, 0.9]] as Box[], open: [] as Box[] })) for (const side of [-1, 1]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at = new Vector3(), down = { hips: [0, 0.95, 0] as Vec3, head: [0, 1.56, -0.08] as Vec3, falls: false }; view.down = down; let out = 0, near = 9, step = 0, was: Vector3 | null = null;
+    for (let t = 0; t < 2.5; t += 1 / 60) {
+      // Down and aside within a fifth of a second as in the log, a moment so, and up again.
+      const k = Math.max(0, Math.min(1, (t - 1) / 0.2, (2 - t) / 0.3)); down.head = [side * 0.37 * k, 1.56 - 0.42 * k, -0.08 - 0.1 * k]; view.update(1 / 60, me, me.position, town(list), lens); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); if (t < 0.5) continue;
+      near = Math.min(near, at.set(down.head[0], down.head[1] + 0.06, down.head[2]).distanceTo(lens.position)); at.project(lens); if (at.z > 1 || Math.abs(at.x) > 1 || Math.abs(at.y) > 0.9) out++; if (was) step = Math.max(step, was.distanceTo(lens.position)); was = lens.position.clone();
+    }
+    assert.ok(near > 0.27, `${name} ${side}: the lens is ${near.toFixed(2)} m from the middle of his head`); assert.equal(out, 0, `${name} ${side}: ${out} pictures without his head`); assert.ok(step < 0.15, `${name} ${side}: ${step.toFixed(2)} m in one picture`);
+  }
+});
+test('the picture opens for him in one movement and closes in one, however often he is struck meanwhile', () => {
+  // Concourse and weight room, fault 5: up to 28 degrees from one tick to the next, out and back at every blow.
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), down = { hips: [0, 0.95, 0] as Vec3, head: [0, 1.56, -0.08] as Vec3, falls: false }, seen: number[] = []; view.down = down;
+  for (let t = 0; t < 5; t += 1 / 60) { const blow = t > 1 && t < 3 ? Math.max(0, Math.sin((t - 1) * 9)) : 0; down.head = [0, 1.56 - 0.35 * blow, -0.08 + 0.25 * blow]; view.update(1 / 60, me, me.position, town(WALL), lens); if (t > 0.5) seen.push(lens.fov); }
+  let turns = 0, way = 0, last = seen[0], most = 0; for (const [i, v] of seen.entries()) { if (i) most = Math.max(most, Math.abs(v - seen[i - 1])); if (way >= 0 && v < last - 6) { turns++; way = -1; last = v; } else if (way <= 0 && v > last + 6) { turns++; way = 1; last = v; } else if ((way > 0 && v > last) || (way < 0 && v < last)) last = v; }
+  assert.ok(most <= 5, `${most.toFixed(1)} degrees in one picture`); assert.ok(turns <= 2, `${turns} swings: ${seen.filter((_, i) => i % 12 === 0).map((v) => v.toFixed(0)).join(' ')}`);
+});
+test('an arm or his pack beside the lens does not take the whole man from the picture, the lens in his head does', () => {
+  // `wall` 3, fault 3: 0.6 s without him while he was struck, the lens 0.7 m from his middle and his head 7 cm beside it.
+  const self = new Self(); for (let i = 0; i < 60; i++) assert.equal(self.ask(0.77, 0.5, 0.07, false, 1 / 60, true), 0); let share = 0; for (let i = 0; i < 12; i++) share = self.ask(0.5, 0.2, 0.08, false, 1 / 60, true); assert.equal(share, 1);
+});

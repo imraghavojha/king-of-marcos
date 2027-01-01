@@ -20,6 +20,7 @@ import { cold, fires4, first, warden, warmProps } from './fires.ts';
 import { burnt, choreProps, idle } from './chores.ts';
 import { lines, voices } from './lines.ts';
 import { voiced } from './voice.ts';
+import set from './set.json' with { type: 'json' };
 
 // Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
 // the Quartermaster afterwards, hall.ts the camp around it, the cook and the net.
@@ -111,6 +112,7 @@ export default {
   phone: false,
   day: 1,
   contingent: 'redBoar',
+  set: set as unknown as Mission['set'],
   structures: [stock],
   start,
   starts,
