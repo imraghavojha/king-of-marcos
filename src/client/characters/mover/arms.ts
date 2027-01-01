@@ -52,7 +52,8 @@ export class Arms {
   /** He lets go of the gun and takes it up again, 0 to 1. Neither it nor his arms get there in one picture. */
   private hold = NaN;
   private kept = new Float32Array(3); private keptQ = new Float32Array(4);
-  private bare = new Float32Array(20*4);
+  /** His arms as the clip has them in this picture, and as they last held the gun: between the two they go while he takes it up or lets go of it. Which of them held it. */
+  private bare = new Float32Array(20*4); private held = new Float32Array(20*4); private readonly holds = { L: false, R: false }; private readonly fingers = { L: new Float32Array(60), R: new Float32Array(60) };
 
   // The limits can delay one arm on the first picture of recoil. Pivot
   // about the main grip to follow the two actual wrists, in body space.
@@ -105,10 +106,11 @@ export class Arms {
     const fore = foreHand(p.weapon);
     const armed = (p.floored ?? 0) < 13 && !p.unarmed && !!held && !s.lowered;
     const before = this.hold;
-    this.hold = Number.isNaN(before) ? +armed : clamp(before+(armed ? dt/.34 : -dt/.2));
+    this.hold = Number.isNaN(before) ? +armed : clamp(before+(armed ? dt/.34 : -dt/.3));
     const hold01 = smooth(0,1,this.hold), taking = armed && this.hold < 1;
-    const rising = taking && p.floored;
-    if (rising) this.bare.set(local.subarray(0,20*4));
+    // Until 1 January 2027 only who got up was led over. Everybody else's hand was at the grip in the first picture, up to 32 cm away.
+    const between = this.hold > 0 && this.hold < 1;
+    if (between) this.bare.set(local.subarray(0,20*4));
     const clock = motion?.load;
     if (clock) { clock.step(p,dt); clock.moved = true; }
     const hand = clock?.open ? offHand(p.weapon,clock,this.loading) : null;
@@ -162,8 +164,9 @@ export class Arms {
     this.low = ease(this.low,p.stance === 'crouch' ? 1 : 0,9,dt);
     // Loose at rest and at a walk, a fist at a run, and never from one to the other in a picture.
     this.fist = ease(this.fist,.95*smooth(1.4,2.4,Math.hypot(p.velocity[0],p.velocity[2])),7,dt);
-    const stocked = armed && (hold.kind === 'long' || hold.kind === 'heavy');
-    const behind = stocked ? (1-aim)*(1-this.sprint)*hold01 : 0;
+    const long = hold.kind === 'long' || hold.kind === 'heavy', stocked = armed && long;
+    // It goes with the gun, also when he lets go of it.
+    const behind = long ? (1-aim)*(1-this.sprint)*hold01 : 0;
     if (behind > .001) {
       qeuler(q,0,-side*LOWERED.blade*behind/3,0,0);
       for (let i = 1; i <= 3; i++) qmul(local,i*4,q,0,local,i*4);
@@ -337,23 +340,23 @@ export class Arms {
         rig.joint(pose, wrist-1);
         rig.place(pose, wrist, q, 0);
       }
-      // Getting up, the palm still carries his weight when the gun
-      // starts to come off his back. Reach for it over the same interval.
-      if (rising && grasp) {
-        const collar = S === 'L' ? 6 : 13;
-        for (let i=collar*4;i<(collar+4)*4;i+=4) qblend(local,i,this.bare,i,local,i,hold01);
-      }
+      const first = S === 'L' ? 6 : 13;
+      if (armed) { this.holds[S] = !!grasp; if (grasp) this.held.set(local.subarray(first*4,(first+4)*4),first*4); }
+      // The gun comes off his back or goes there, and his hand goes with it. Getting up, the palm still carries his weight when that begins.
+      if (between && this.holds[S])
+        for (let i=first*4;i<(first+4)*4;i+=4) qblend(local,i,this.bare,i,this.held,i,hold01);
       for (let j = 0; j < 15; j++) {
         const i = FINGERS[S][j]*4;
         if (grasp) {
           for (let k = 0; k < 4; k++) local[i+k] = grasp.fingers[j*4+k];
           if (j < 3 && held.trigger && sign === side)
             qblend(local, i, local, i, held.trigger[S], j*4, firing ? 1 : aim*.8);
+          this.fingers[S].set(local.subarray(i,i+4),j*4);
         }
-        if (!grasp || rising) {
+        if (!grasp || between) {
           q.fill(0); q[3] = 1;
           rest(rig, S, j, q, 1, this.fist, 0, 0);
-          if (grasp) qblend(local,i,q,0,local,i,hold01);
+          if (between && this.holds[S]) qblend(local,i,q,0,this.fingers[S],j*4,hold01);
           else local.set(q, i);
         }
       }

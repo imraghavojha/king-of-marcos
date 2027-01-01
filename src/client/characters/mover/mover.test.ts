@@ -1739,3 +1739,23 @@ test('a kick at a wall stops at it: no shoe in the bricks', { skip }, () => {
     assert.ok(high > .5, `the foot comes up ${(high*100).toFixed(0)} cm`); assert.ok(far < wall - .08, `the ankle ${(far*100).toFixed(0)} cm before him, the wall ${wall*100}`);
   }
 });
+
+test('he takes the gun up and lets go of it with arms that travel: no wrist jumps to the grip or away from it', { skip }, () => {
+  const said: string[] = [], jumps: string[] = [];
+  for (const weapon of ['carbine','pumpShotgun','pistol','leverAction'] as const) for (const hz of [30,60]) for (const [kind,speed] of [['lowered',0],['unarmed',0],['lowered',1.6],['lowered',5.8]] as const) {
+    const { a,s } = fixture(), p = s.state; p.weapon = weapon; p.velocity = [0,0,-speed]; p.motion!.wish = packWish(0,speed ? -1 : 0);
+    let worst = 0, when = '', was: number[] | null = null, swing = 0;
+    for (let i = 0; i < 7*hz; i++) {
+      const off = i < 1.5*hz || i >= 3*hz; if (kind === 'lowered') s.lowered = off; else p.unarmed = off;
+      s.position[2] = p.position[2] = -speed*i/hz;
+      a.update(1/hz,s,null,null);
+      // Against his shoulders: what his walk does with them is none of the hand's.
+      const q = a.pose.p, now = [9,16].flatMap((w) => [0,1,2].map((k) => q[w*3+k]-(q[21+k]+q[42+k])/2));
+      if (was && i > hz) for (const h of [0,3]) { const by = Math.hypot(now[h]-was[h],now[h+1]-was[h+1],now[h+2]-was[h+2])*hz; if (i < 1.5*hz || i > 4*hz) /* his free arms in the same stride */ swing = Math.max(swing,by); else if (by > worst) { worst = by; when = `${h ? 'right' : 'left'} at ${(i/hz).toFixed(2)} s`; } }
+      was = now;
+    }
+    const line = `${weapon} ${hz} Hz ${kind} at ${speed} m/s: ${(worst*100/30).toFixed(1)} cm in a thirtieth (free arms ${(swing*100/30).toFixed(1)}), ${when}`; said.push(line); if (worst > Math.max(swing*1.1,3.6+(speed < 3 ? swing : 0))) jumps.push(line); // metres a second: 12 cm a picture on a slow machine, and the swing of his walk
+  }
+  if (process.env.SAY) console.log(said.join('\n'));
+  assert.equal(jumps.length,0,jumps.join('\n'));
+});

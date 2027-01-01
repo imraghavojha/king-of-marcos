@@ -18,6 +18,8 @@ for (const [mission, act, groups, pushed = 0] of clean) test(`${mission}, ${act}
 });
 test('07-high-water: three hundred men in files, from the first second on, and nobody in the next man', async () => {
   const bed = (await ranks('07-high-water', undefined, (id) => id === 'bed')).find((g) => g.group === 'bed');
+  // In a bed this narrow a few are always near each other. No line for them means that they are not there, or that nobody was asked.
+  assert.equal(bed?.men, 300, 'the three hundred are not in their bed');
   // They walk while they are asked, round a wagon and round a bend. Before, 236 of 300 were too close and 45 stood in each other's chests.
-  assert.ok(!bed || (bed.chests === 0 && bed.close <= bed.men * 0.15), bed && `${bed.close} of ${bed.men} nearer than 80 cm, ${bed.chests} in each other, least ${bed.least} m`);
+  assert.ok(bed.chests === 0 && bed.close <= bed.men * 0.15, `${bed.close} of ${bed.men} nearer than 80 cm, ${bed.chests} in each other, least ${bed.least} m`);
 });
