@@ -10,14 +10,15 @@ For whoever looks after `src/sim/land.ts`, `errands.ts` and `way.ts`. Developer 
 | 3 | Beside stairs and walls the mark jumps to and fro, and he runs to and fro with it (6, [631.5, -36.1, 88.5]) | A field is filled from the goal, and everybody walks along it the other way. In 6, 8,450 of 196,626 steps exist in one direction only. Soldiers took them too |
 | 4 | He runs against the end of a wall for good (6, [583.5, -36.1, 89.8], [580.1, -36.1, 89.2]) | A step between two squares was tried with 0.13 m, a man is 0.3. And the mark was worked out from the middle of his square, not from where he stands |
 | 5 | The mark stands behind a wall (6, [599.4, -36.1, 66.9]) | "Far off in the open the place itself is shown" held under a roof too, as long as no wall stood within nine metres |
-| 6 | He is led to the one spot of a plank where he cannot get up (5, [875.5, -38.7, -534.4]) | Soldiers climb 47 cm, a player 41 without a jump |
+| 6 | The far goal and the next corner take turns with every step (8, [86.3, -35.1, 267.7]: 14 starts) | The far goal was shown as soon as the next metres were free |
+| 7 | He is led to the one spot of a plank where he cannot get up (5, [875.5, -38.7, -534.4]) | Soldiers climb 47 cm, a player 41 without a jump |
 
 ## What was done
 - **The map knows shut doors** (`gates` in `land.ts`). A step that only a movable piece bars is kept apart. It is no way, but the map knows where it would lead, and asks again when the piece swings, breaks or is moved (`openPiece` in `heave.ts`, `remap` in `acts.ts` after a checkpoint). Doors that never open (`shut` in the course) are walls.
 - **Shut is shut for everybody.** Soldiers go on breaking doors and windows of houses as before (`ways.ts`, `breakIn`); they do not open doors of a course.
 - **Whoever is sent and finds no way** goes to the door that bars it, or as near as he gets, and waits. He asks again when the map has changed (`errands.ts`, `short`). Nobody goes through anything.
 - **The mark** leads each player by himself, round the door if there is a way, else to the door, else to the nearest place. A mission may give each player a place of his own (`Act.mark`; used in 1, `drive`: to the sedan).
-- **The mark tries its next three metres with the player's own body**: his width, his height, the step he can take, from where he really stands. If nothing wide fits, it looks on a net of 25 cm.
+- **The mark tries its next three metres with the player's own body**: his width, his height, the step he can take, from where he really stands. If nothing wide fits, it looks on a net of 25 cm. Whoever is led by a corner sees the far goal again only when the whole line is free, up to 60 m.
 - **A step of the map is tried with 0.3 m**, in its middle or 15 cm beside it, as decided in [REUSE](../REUSE.md).
 
 ## Count: whoever does nothing but run at the mark
@@ -48,6 +49,8 @@ What a navmesh would do better is the last metre: on slanted stairs our squares 
 - **5, steps to the lake house, [853.2, -34.7, -540.1] (stage or walking, team of 1 5 9 13):** he stops about 60 cm below the porch, walking and sprinting, from two places straight at it, and it was so before. At a sprint a jump takes him up, at a walk not even that. So no start in `shore`, `coats` and `hall` arrives that comes from outside.
 - **6, [636.5, -36.6, 41.5]:** a kerb of 46 cm. Soldiers take it, a player has to jump.
 - **14, [-691.4, 14.0, 211.9]:** four starts end before a wall, because the map knows no way up from there. Not looked into.
+- **14, [-637.9, -5.7, 232.9]:** a trench half a metre wide between two slabs. The map takes its floor for a way and a player gets stuck in it: three starts of `site`. Mine, next time.
+- **7, [461.3, -43.4, 46.9], `bed`:** seven starts. The goal is near and above, he is told to climb to it, two steps further to go round, and so to and fro. Whoever jumps gets up. Mine, next time.
 - Soldiers still go along the squares and not with their own bodies. Two sides in one door: nobody gives way.
 - Detours that missions carry because of the old map were left alone: `ROUND` in `06-home-court/lead.ts` and `10-epiphany/door.ts`, `detour` in `01-quiet-hours/guide.ts`. Each has to go with its own count.
 
