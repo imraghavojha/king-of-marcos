@@ -17,10 +17,12 @@ I used the game keys, one hidden page at a time at 30 frames per game second. I 
 - The three distinct knocks at 5.37, 5.77 and 7.00 s match the fist rising to the glass. The silence between the pair and the last one works.
 - Four Vite 504 responses in this capture, resources unspecified.
 
-## 05 · coats · additional footage from the sound team
+## 05 · coats and lake · additional footage from the sound team
 
 - **Seen, weapon through column.** Shared `sound/film-with-sound/05-still-water.mp4`, Low, 960×540, same simulation fingerprint `1aebd74c-592cb6ca`, recorded pilot. I reviewed this separately from my own takes. Climb the dock stairs and raise the long gun at the porch, back to the white rail (850.15, −34.35, −537.89). At 71.07–71.4 s a strip of the square post [cuts through the barrel](seen-m04-06/post.jpg). Both pieces move together as the gun rises. Tuck the weapon against the chest until the muzzle can clear the post. No shot through it established.
 - **Heard** in that same recording at 137–139 and 150–152 s. The two warnings fade in the same places as in my High capture of hall. This also happens when approaching from the stairs rather than starting at the key.
+
+- **Heard, repeated warning.** Shared `sound/film-with-sound/sync.mp4`, same simulation, Low, 768×432. Start lake, `rmb 1; rmb+lmb 0.1`, stay still on the bank (884, −37.58, −518). A very close pant, hiss and scrape cycles over the soft water and piano. Compare 18–26, 58–66, 75–83 and 94–109 s. It sounds like my own breathing, with no clear action to explain it. The accompanying log has 32 `warn.lantern` events at the matching intervals from 7.3 to 119 s. Let the warning subside if the threat stays unchanged, and localize it to the person making it.
 
 ## 04 · The tower · m4tower (silent)
 
@@ -56,7 +58,7 @@ Start on the bridge at (597, −24.93, 85.25). `wait 1 turn 85 -12; wait 18; wai
 | Mission | Worst first | Not reached in these films |
 |---|---|---|
 | 04 | Spectators merge and disappear. The ladder points down. A crate blocks the view. | Tunnel walk, The bowl, Out, The road, vehicle and fight. The tower was silent. |
-| 05 | Men come through the roof. Two rails let me through. I swim in open air. | Coats with my own keys, lake beyond the transition, sky, house, reeds, far, ride, call, lamp, boat controls and combat. |
+| 05 | Men come through the roof. Two rails let me through. I swim in open air. | Coats and lake beyond the transition with my own keys, sky, house, reeds, far, ride, call, lamp, boat controls and combat. |
 | 06 | Pistol lost in mix. Bridge hides the falling board. PA numbers unintelligible. | Doors, keys, pens, out, missing, ready, dark, zero, roof, star, climb and closing scene. |
 
 Samples only. No complete mission, multiplayer, persistence or progression sign-off. I could not establish visible speech sync for the off-screen voices. Repeat the faults from the stated positions before testing repairs.
