@@ -450,15 +450,19 @@ test('whoever steps off the side while it only groans is up there again when it 
   const up = upAtLook(g, 60);
   assert.ok(ended(g) && up, c.big);
 });
-test('spikes on every road out of town stop a truck, and it still drives back', () => {
+// Until 1 January this demanded that "spikes" stop it at x 2869 to 2882. None were ever drawn: a player was held by nothing, and in the ditch at the same line for three minutes (the third review of driving).
+test('nothing that one cannot see stops a truck on the road out of town, and it drives back', () => {
   const g = start(1), v = g.runtime.vehicle('truck')!;
   g.runtime.act({ director: false });
   if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
   const go = (seconds: number, moveY: number, yaw = v.yaw) => { for (let i = 0; i < seconds * 30; i++) { v.health = 500; g.s.players[0].health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); } };
   hold(g, 0.1);
   v.position = [2866, g.world.groundHeight(2866, -690, -28), -690]; v.yaw = -Math.PI / 2; v.speed = 10;
-  go(8, 1);
-  assert.ok(v.position[0] > 2869 && v.position[0] < 2882, `it stops at ${v.position[0].toFixed(0)}`);
+  // Three seconds: after that stands a tree, which one can see.
+  go(3, 1);
+  assert.ok(v.position[0] > 2900, `it stops at ${v.position[0].toFixed(0)}`);
+  // It brakes first, and then it goes back.
+  for (let n = 0; n < 90 && v.speed > 0.5; n++) go(1 / 30, -1);
   const at = v.position[0];
   go(6, -1);
   assert.ok(v.position[0] < at - 5, `and comes back to ${v.position[0].toFixed(0)}`);
