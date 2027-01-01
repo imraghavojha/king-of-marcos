@@ -61,9 +61,10 @@ for (const rate of [15,30,60]) test(`feet first at ${rate} pictures per second w
     assert.ok(hand < 0.13 && hand > 0.015, `palm at ${hand}`);
   });
 
-test('the left wrist approaches a real rail above a drop and releases when the rail is removed',
+// On the lowest picture level he did not, until 1 January 2027: the test was green and in the game's picture there was no hand.
+for (const simple of [false, true]) test(`the left wrist approaches a real rail above a drop and releases when the rail is removed${simple ? ', on the lowest picture level too' : ''}`,
   {skip: !clipsHere()}, async () => {
-    const a = (await animator()).make(), s = shown();
+    const a = (await animator()).make(), s = shown(); s.simple = simple;
     let present = true;
     const world = {
       groundHeight: (_x:number,z:number) => z < -0.57 ? 0 : 4,

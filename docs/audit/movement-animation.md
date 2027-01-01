@@ -341,7 +341,7 @@ Eight of the ten turned red in `edcb21cfb`, the commit that made these rulers me
 | Test | What it was | Now |
 |---|---|---|
 | `motion/drop` 3 to 5 | **Fault.** Whoever dropped 3.2 m or more turned a somersault, head through the floor (-1 cm). The catch on both feet had existed since December, but the recorded body never told it how far he fell. Then the fade between the two bodies held his hips up for 0.3 s, most of the catch | head 62 cm over the floor at its lowest, hips 42, palm 5. One clause asked for a flat shoe in the very picture of contact: he comes down on the balls of his feet. Now: the ball at once, the sole from a sixth of a second later until the step, same tolerance, looked at 0.11 s longer |
-| `motion/drop` 6 | **Fault.** No hand on a railing over a drop | `Animator.reaches()`: the one place where the free hand leaves the gun on the drawn body |
+| `motion/drop` 6 | **Fault.** No hand on a railing over a drop | `Animator.reaches()`: the one place where the free hand leaves the gun on the drawn body. **Green, and still no hand in the game's picture:** the lowest picture level, which the film tool uses, was excepted. Now every level; seen in mission 14 |
 | `motion/reaction` 5 | **Fault.** No forearm before his face, no wider stance before a jolt | the forearm by `reaches()`; two short steps apart, and together again (`Contact.steps`) |
 | `motion/reaction` 14 | **Fault.** The gun was up at once after getting up | it hangs 8 cm lower and comes up over a second |
 | `motion/reaction` 17 | **Fault.** He turned his back to a wall that falls on him | going slowly he backs away with his eyes on it |

@@ -131,7 +131,7 @@ export class Drop {
   private railAt(dt: number, s: Shown, w: Support | null, c: number, n: number) {
     const [x,y,z] = s.position, p = s.state;
     this.check -= dt;
-    if (w?.around && !s.simple && !p.aiming && p.stance === 'stand' && s.pitch < -0.12 && this.check <= 0) {
+    if (w?.around && !p.aiming && p.stance === 'stand' && s.pitch < -0.12 && this.check <= 0) {
       this.check = 0.08;
       if (this.rail < 0 && w.groundHeight(x - n * 1.15, z - c * 1.15, y + 0.36) < y - 0.8) {
         const hx = x - 0.24 * c - 0.36 * n, hz = z + 0.24 * n - 0.36 * c;
