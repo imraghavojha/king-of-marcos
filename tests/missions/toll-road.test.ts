@@ -490,6 +490,8 @@ test('after it is over, whoever hangs on the broken edge and does not get up is 
 // Until the end of 31 December it asked for 12 m from where the truck began, within 20 s, and wreck 2, 3.14, was red with 11.96 m: off the wreck after 4.5 s and 12 m from it after
 // 7.4 s, and then the blind wheel, which turns right for ever, led it round in a circle. What a player sees is the wreck behind him, so the wreck is what it measures from now, and
 // because that is up to 5 m more it has half the time. Measured in all 32: a gap of a metre after 4.5 s at most, 12 m after 7.4 s at most.
+// Until 1 January his hands went by a clock: on for 2 s, back from 2.5 s on, whatever the truck did. Since all four wheels pull on grass, at wreck 6, 0, it was past the wreck and ran at
+// 5 m/s when the clock put it into reverse, back against the wreck. Nobody does that: he goes back when he stands, and on when he has room or stands again. The limits are the same.
 for (const w of wreckAt.keys()) for (const turn of [0, 1.57, 3.14, 4.71])
   test(`whoever has driven against a dead car gets away from it by reversing and steering: wreck ${w}, ${turn}`, () => {
     const g = start(1), v = g.runtime.vehicle('truck')!, [x, up, z] = wreckAt[w], to = deck(0, 40), yaw = Math.atan2(x - to[0], z - to[2]) + turn, X = x + Math.sin(yaw) * 5, Z = z + Math.cos(yaw) * 5;
@@ -498,10 +500,11 @@ for (const w of wreckAt.keys()) for (const turn of [0, 1.57, 3.14, 4.71])
     const a = g.s.army; for (let i = 0; i < a.view.count; i++) a.hp[i] = 0;
     v.position = [X, g.world.groundHeight(X, Z, up + 1.2), Z]; v.yaw = yaw; v.speed = 0;
     hold(g, 0.2);
-    let far = 0, k = 0, free = 0;
+    let far = 0, k = 0, free = 0, back = false, stands = 0, since = 0;
     for (; k < 10 * 30 && far < 12; k++) {
       v.health = 500;
-      const back = k % 150 >= 75;
+      stands = Math.abs(v.speed) < 1 ? stands + 1 : 0; since++;
+      if (since > 30 && (stands > 15 || (back && since > 75))) { back = !back; since = 0; }
       g.input(0, { seq: g.s.time + 1, moveX: k < 60 ? 0 : back ? -1 : 1, moveY: back ? -1 : 1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
       g.tick();
       far = Math.max(far, Math.hypot(v.position[0] - x, v.position[2] - z));
