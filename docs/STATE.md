@@ -6,7 +6,7 @@
 
 **Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper for physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test; [what waits for paused teams](audit/waiting.md).
 
-**Nothing is independently verified yet:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); [the second too](evidence/review-driving-2.md); its points are repaired in `be6e5eab6`, a third reviewer looks at that now.
+**Nothing is independently verified yet:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); [the second too](evidence/review-driving-2.md); repaired since, a third looks now.
 
 ## Who does what
 | Part | Branch `t3/…` | State |
@@ -23,7 +23,7 @@
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | the end of 9 is merged: the house falls as one body, nobody floats. Left there: hands that hold nothing, a front that turns lighter, dust like a dome, no rubble. Now 1 |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | the end of 9 is merged: the house falls as one body, nobody floats. Left: hands that hold nothing, a front that turns lighter, dust, no rubble. Now 1 |
 | Missions 2 6 10 14, ways of soldiers | `missions-2-6-10-14-…` | **pause**, two files not committed |
 
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md): 34 goals still lie in something, with the missions' teams.
