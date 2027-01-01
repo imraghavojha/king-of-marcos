@@ -62,6 +62,8 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 
 - **The bus squeals twice in a single bend.** `coach/bus3` and `bus4`, matching through tick 909, with audio from ticks 275 and 609. In `bus4` W+D 2, W 8. Between (−632, 10.6, −97) and (−639, 9.5, −127) I heard two very similar short high squeals about a second apart over steady rain. The log shows one continuous tire.skid loop 0.37–2.37 s. Inferred audible repetition. The thud at 4.97 matches the tree. While W stays down at the tree the engine settles to the lowest diesel loop alone by 7.67. I could hardly tell from the sound that I was still trying to drive.
 
+- **Horse** — in `horse/wall` the irregular hoof beats and breathing build up to the halt, then recede behind dialogue. A loud whinny at 2.5 s in `horse/turn` comes as he stops again, the beat picks up as he leaves at 8–10 s. Other horses nearby, so I cannot isolate whose voice it is. Matching replay through tick 624, starting at ticks 9 and 294.
+
 ### 15 Open Gym, field — horse, Low
 
 - Starts mounted at (−1258.1, 21.9, −7.8). `0002` wait 0.5, W 1, W+Shift 4, W+Shift+A 1.5, wait 0.5, S 2. `0003` W+Shift 5, wait 1, W 3 turning 180° right, W 2. Good at the yellow house. Stops short (−1275.4, 22.3, −24.8), turns in place, backs up and rides away. Review 1's fatal wedge did not recur.
