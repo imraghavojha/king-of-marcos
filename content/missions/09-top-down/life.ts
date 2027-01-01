@@ -333,7 +333,9 @@ function overRim(c: C, i: number, up: boolean) {
   if (up ? step === 38 : !step) return false;
   const t = n[key] = step + (up ? 1 : -1), lift = Math.min(1, t / 16);
   const across = 0.12 * lift + 0.88 * Math.max(0, (t - 16) / 22);
-  const v = host(c).s.army.view;
+  const a = host(c).s.army, v = a.view;
+  // Half a metre of his way has no floor under it. The fall the engine begins there added up from tick to tick, until he dropped to the carpet and was back on top in the next.
+  a.vy[i] = 0;
   stay(c, i, 'climb', 1 / 38);
   turn(c, i, copier);
   // placed: the copier climbs the rim on the same 38 steps up and down, with his feet on the sill.
