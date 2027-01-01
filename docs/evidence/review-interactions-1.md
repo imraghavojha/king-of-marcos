@@ -9,3 +9,5 @@ Interactions reviewer 1. Attack and Compare. Build `83a71dd5b`. First notes, com
 5. **11 `chase`:** cars from both sides, from the passenger's door, from a run, out at speed: holds. On the bike, fallen, E pressed three times: nothing offered until he stands: holds.
 6. **Nobody does anything with his hands.** 03 `kitchen`, six held things (lend a hand, press a button, take pennies, turn a bowl, help a man up, hold a shield): the ring fills, he stands still, his back covers the thing and often the sign.
 7. **05 `shore`:** "Take crossbow" is drawn across the ammo count. **03:** "Not hurt" when he wants the counter; the task "Reach the marker" speaks of the screen.
+8. **13 `tower`: "Drink".** The ring fills, he never takes the cup, and in the step it is full a first aid bag stands beside him out of nothing. [Picture](review-interactions-1/13-drink.jpg).
+9. **08 `wardrobe`:** "Change costume" lies on the subtitle, neither can be read ([picture](review-interactions-1/08-subtitle.jpg)); "Kill lights" puts out the desk, the stage stays lit ([picture](review-interactions-1/08-lights.jpg)); "Applaud" without clapping; a crown and robe are on him in one step.
