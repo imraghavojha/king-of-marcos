@@ -509,6 +509,10 @@ export class Land {
     for (let d = 0; d < LINKS; d++) if (this.links[a * LINKS + d] === b) return true;
     return false;
   }
+  /** The squares one can step to from this one. */
+  beside(i: number) {
+    return Array.from(this.links.subarray(i * LINKS, i * LINKS + LINKS)).filter((j) => j >= 0);
+  }
   /**
    * The way to a square as far as he can go it: every square of it, and whether that is all of it. Before a shut door he stops. If not even open doors would
    * bring him there, it ends where he is nearest to `to`.

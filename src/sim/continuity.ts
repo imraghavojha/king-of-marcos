@@ -99,7 +99,8 @@ function back(land: Game['land'], ways: Ways, i: number, start: boolean) {
   const steps = land.trail(i);
   for (let k = steps.length - 1; k >= 0; k--) {
     if (arrives(ways, steps[k])) return true;
-    if (k && !land.linked(steps[k], steps[k - 1])) return false;
+    // A slanted step beside a wall is often there in one direction only. Round its corner in two straight ones he gets there all the same.
+    if (k && !land.linked(steps[k], steps[k - 1]) && !land.beside(steps[k]).some((j) => land.linked(j, steps[k - 1]))) return false;
   }
   // Farther off than the ways are known: as good as the place they were meant to come from.
   return start;

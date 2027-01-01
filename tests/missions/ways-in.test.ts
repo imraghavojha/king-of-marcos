@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { Game } from '../../src/sim/index.ts';
 import { approachFrom } from '../../src/sim/continuity.ts';
+import { muster } from '../../src/sim/population.ts';
 import { Field } from '../../src/sim/land.ts';
 import { startAt } from '../../src/sim/start-at.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -14,7 +15,7 @@ import { things } from '../../content/missions/06-home-court/ready.ts';
 
 const PLACES = 24, missions = readdirSync(ROOT + 'content/missions').filter((d) => /^\d\d-/.test(d)).sort();
 for (const id of missions) test(`${id}: from wherever a group comes in, one can walk to a player`, async () => {
-  const level = await levelFor(id), wrong: string[] = [];
+  const level = await levelFor(id), wrong: string[] = [], refused: string[] = [];
   let asked = 0, found = 0;
   for (const act of level().mission.acts ?? []) {
     const g = new Game({ seed: 3, mission: id, players: [{ id: 0, name: '', character: 'raghav' }] }, level()), { land } = g, p = g.s.players[0];
@@ -30,6 +31,9 @@ for (const id of missions) test(`${id}: from wherever a group comes in, one can 
     for (let k = 0; k < PLACES && near.length; k++) {
       const place = near[Math.floor(((k * 0.618034) % 1) * near.length)], to = approachFrom(g, place, { near: true, hunts: true });
       asked++;
+      // No place refused that has a way, either: the repair crew of 7 then came from thirty metres further off.
+      const plain = to < 0 ? approachFrom(g, place, { near: true }) : -1;
+      if (plain >= 0 && ways.cost[plain] >= 0) refused.push(`${act.id}: ${land.point(plain)} for ${land.point(place)}`);
       if (to < 0) continue;
       found++;
       if (!(ways.cost[to] >= 0)) wrong.push(`${act.id}: ${land.point(to)} for ${land.point(place)}`);
@@ -37,6 +41,21 @@ for (const id of missions) test(`${id}: from wherever a group comes in, one can 
   }
   assert.ok(!asked || found > asked / 3, `${found} of ${asked} places have an entrance`);
   assert.deepEqual(wrong, [], `${wrong.length} of ${found}`);
+  assert.deepEqual(refused, [], `${refused.length} of ${asked} refused`);
+});
+
+test('a group that sets out a hundred and twenty metres off is on its way, and not sent home after twelve seconds', async () => {
+  const level = await levelFor('07-high-water'), g = new Game({ seed: 5, mission: '07-high-water', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), a = g.s.army, v = a.view, p = g.s.players[0];
+  startAt(g, 'dam');
+  const tick = () => { p.position = [480, g.world.groundHeight(480, 70, -40.6), 70]; p.velocity = [0, 0, 0]; p.health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); };
+  for (let t = 0; t < 6; t++) tick();
+  const at = g.land.near([457, -42, 186], 4), far = (i: number) => Math.hypot(v.x[i] - 480, v.z[i] - 70);
+  assert.ok(muster(g, ['manAtArms', 'manAtArms', 'manAtArms'], at, 'late', 'guild', { open: true }));
+  const q = g.s.acts.squads.at(-1)!, men = Array.from({ length: q.count }, (_, k) => q.first + k), from = men.map(far);
+  g.runtime.act({ group: 'late', pose: 'join' });
+  assert.ok(Math.min(...from) > 100, `they set out ${from.map((d) => d.toFixed(0))} m off`);
+  for (let t = 0; t < 20 * 30; t++) tick();
+  for (const [k, i] of men.entries()) assert.ok(!a.exiting[i] && far(i) < from[k] - 30, `${far(i).toFixed(0)} m off after twenty seconds${a.exiting[i] ? ', on his way home' : ''}`);
 });
 
 for (const seeds of [[1, 2, 3], [4, 5, 6]]) test(`6, seeds ${seeds}: with both doors barred every group comes in by the loading door, from outside`, async () => {
