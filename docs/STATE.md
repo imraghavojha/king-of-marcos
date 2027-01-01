@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 22:52. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+31 December 2026, 23:13. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -30,7 +30,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54, one bot, one seed ([counts](evidence/contact-2026-12-31.md)).
 - **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228; today's repairs took 2 from 344 to 323 and 3 from 241 to 214. Most are bodies, clothes, weapons.
-- Cars roll on tyres; people get in and out beside a boat and climb over its side; a crash reaches the driver; a boat's hull stops people. Seated men sit on their boxes, and nobody walks through their knees. Developer tested.
+- Cars roll on tyres; a crash reaches the driver; a boat's hull stops people. Seated men sit on their boxes, and nobody walks through their knees. Developer tested.
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
