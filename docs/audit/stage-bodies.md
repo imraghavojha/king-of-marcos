@@ -26,7 +26,12 @@ Most of what is left gives way by the rule (lamps, garlands, reeds, flags, cloth
 - **05, the bow of the tour boat in the window:** the boat that the room takes along (`barge` in `room.ts`) has no body of its own and never had one: one swims through its bow. Not changed.
 - **05, two hunters out of nothing** (770, −464, in the act `lake`): in three of nine games, two of them without any set. A boat that the mission brings out of the fog, `behind()` in `quiet.ts`.
 - 09: 13 of 132 runners duck before the rubble in the finale.
-- **Red because of my bodies, found on 1 January by running each red once more without any of them:** `command:727`, `home-court:453`, `water` "the saw", `dine-in:1065`, `among`. Next.
+- **The five reds that came with my bodies, each looked at on 1 January:**
+  - `water` "the saw" (07): **mine, repaired.** The wedge is solid now, and the watchman bent down straight above it: the wood itself hid who saws. He now bends down 1.9 m further west ([posts.ts](../../content/missions/07-high-water/posts.ts)). Of 174 places under the wedge he sees 77, before 88 of 184.
+  - `dine-in` "among: ten men" (03): **mine, repaired.** The can of the cooking fire stood half a metre behind the row that eats beside it and shut the way round its last man; the third of the ten stood there for ever (16.4 m behind, in six of six games; without bodies in none of five). Can, fire and light stand 60 cm further away and are read from one list (`fires` in [places.ts](../../content/missions/03-dine-in/places.ts)); in five of five games all ten come.
+  - `dine-in` "keys: the lanterns" (03): **not the bodies, they only move the moment.** The second lantern man hears a noise on his way in. `lureTick` walks him back to where he heard it, `walks()` in `keys.ts` walks him in, both in every tick, and he treads to and fro before the open door; the third waits for him. In 18 games in which the player stands in the hall: 5 with bodies (6, 9, 14, 16, 17), 1 without (17). Tried in memory: `walk()` in [ride.ts](../../content/missions/03-dine-in/ride.ts) takes whom it walks off `s.lures`, as 10, 15 and 16 do; then all three get in in those five games. Not changed, the script is not mine.
+  - `command:727` (08): a count by luck, green on the present state.
+  - `home-court:453` "eighty men" (06): luck of the game. One or two men stand at (-18, 36) at the end: with bodies in games 1, 6, 7, without in 1, 2, 6, out of 1 to 7.
 - A dragged thing has no body where it is let go. People getting up step through their chair for a third of a second.
 
 ## Not mine
