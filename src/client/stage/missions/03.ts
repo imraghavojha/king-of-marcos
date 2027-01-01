@@ -275,11 +275,11 @@ export function bringing(f: Frame) {
     }
     if (state === 2 && p) {
       // It leans before it goes over, and everybody can see that.
-      const slides = f.recent('tray/slides/' + who, 0.9) ? 0.3 * Math.sin(f.age('tray/slides/' + who) * 11) : 0, spilt = f.has('tray/spilt/' + who), at = f.at(p.position, -0.42 * Math.sin(p.yaw), p.stance === 'crouch' ? 0.8 : 1.08, -0.42 * Math.cos(p.yaw));
+      const slides = f.recent('tray/slides/' + who, 0.9) ? 0.3 * Math.sin(f.age('tray/slides/' + who) * 11) : 0, spilt = (f.cues.get('tray/spilt/' + who) ?? -1) >= held, at = f.at(p.position, -0.42 * Math.sin(p.yaw), p.stance === 'crouch' ? 0.8 : 1.08, -0.42 * Math.cos(p.yaw));
       f.put('tray' + k, 'tray', at, { yaw: p.yaw, roll: slides, size: 1.05 });
       f.put('trayBowl' + k, spilt ? 'soupBowlEmpty' : 'soupBowl', f.at(at, 0.12 * slides, 0.04), { roll: slides, yaw: p.yaw });
       if (!spilt) f.put('traySteam' + k, 'steam', f.at(at, 0, 0.32), { size: 0.24 });
-      if (f.recent('tray/spilt/' + who, 2)) for (let i = 0; i < 3; i++) f.put(`slop${k}${i}`, 'steam', f.at(p.position, 0.3 * Math.cos(i * 2), 0.15 + f.age('tray/spilt/' + who) * 0.3, 0.3 * Math.sin(i * 2)), { size: 0.5 });
+      if (spilt && f.recent('tray/spilt/' + who, 2)) for (let i = 0; i < 3; i++) f.put(`slop${k}${i}`, 'steam', f.at(p.position, 0.3 * Math.cos(i * 2), 0.15 + f.age('tray/spilt/' + who) * 0.3, 0.3 * Math.sin(i * 2)), { size: 0.5 });
     } else if (state <= 1 && f.is('kitchen')) {
       f.put('tray' + k, 'tray', trays[k], { yaw: yaw + 1.57, size: 1.05 });
       f.put('trayBowl' + k, state ? 'soupBowl' : 'soupBowlEmpty', f.at(trays[k], 0, 0.04));

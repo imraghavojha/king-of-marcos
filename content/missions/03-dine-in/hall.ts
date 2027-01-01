@@ -4,7 +4,7 @@ import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, coldLine, HEAD, indoors, room, VAN_FRONT } from './places.ts';
 import { SIDE } from './lane.ts';
-import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
+import { alive, bring, endSupper, finish, flat, gestures, said, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
 import { LEAD, letGo, T, upend, YET } from './sign.ts';
 import { lull, slotsOf, tries, walk } from './ride.ts';
@@ -71,7 +71,7 @@ export function lesson(c: C) {
   if (n['door/ask'] === undefined) { if (c.near('porch', 6)) { mark(c, 'door/ask'); c.act(lines.door); c.act(cue('guard/open')); } return; }
   if (n['door/told'] !== undefined) return;
   gestures(c);
-  const t = since(c, 'door/ask'), i = c.players.findIndex((_, k) => (n[`head/${k}/at`] ?? -1) > n['door/ask'] + 25), says = i < 0 ? 0 : n['head/' + i];
+  const t = since(c, 'door/ask'), says = c.players.map((_, i) => said(c, i, n['door/ask'] + 26)).find(Boolean);
   if (!says && t < 7.5) return;
   mark(c, 'door/told');
   c.act(says === 1 ? lines.doorYes : says === 2 ? lines.doorNo : lines.doorNone);

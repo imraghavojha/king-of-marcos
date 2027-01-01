@@ -7,7 +7,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { unfit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, depthOf, eaters, HEAD, indoors, mourner, off, outside, room, stew, trays } from './places.ts';
-import { alive, flat, gestures, ruined, sits } from './table.ts';
+import { alive, flat, gestures, said, ruined, sits } from './table.ts';
 import { lines } from './lines.ts';
 import { chores } from './chores.ts';
 import { slotsOf } from './ride.ts';
@@ -109,7 +109,7 @@ function stories(c: C) {
     return;
   }
   gestures(c);
-  const t = since(c, 'asks/at'), i = c.players.findIndex((_, k) => (n[`head/${k}/at`] ?? -1) > n['asks/at'] + 30), says = i < 0 ? 0 : n['head/' + i];
+  const t = since(c, 'asks/at'), says = c.players.map((_, i) => said(c, i, n['asks/at'] + 31)).find(Boolean);
   if (!says && t < 7) return;
   mark(c, 'asks/done');
   if (says === 1) { mark(c, 'leavers/told'); n.unease = (n.unease ?? 0) - 1; c.act(cue('stray/horn')); }

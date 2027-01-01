@@ -186,6 +186,62 @@ test('the lantern counts only the hall floor', () => {
   assert.equal(n['party/sat'], 0);
 });
 
+test('the orders question goes to a standing guest when the fourth falls', () => {
+  const { g, c, n, next, said } = start('supper');
+  next(600);
+  Object.assign(n, { 'tb/since': 1, sat: 1, 'tb/q0': 3, 'said/eat': 1 });
+  askRound(c, 0);
+  assert.equal(n['tb/to'], 3);
+  g.s.players[3].health = 0;
+  next(270);
+  askRound(c, 0);
+  assert.ok(!said('answer/none') && !n.unease);
+  assert.equal(n['tb/to'], 0);
+  assert.equal(n['tb/asked'], c.tick);
+});
+
+test('the question about the mourner follows the server when an earlier guest leaves', () => {
+  const { g, c, n, next } = start('supper');
+  next(600);
+  Object.assign(n, { 'tb/since': 1, sat: 1, 'tb/q0': 3, 'said/eat': 1, 'wall/told': 1, 'tray/wall/by': 1, 'tray/wall/carrier': 1, 'tray/wall/version': g.slotVersion(1), 'tray/wall': 3 });
+  g.leave(0);
+  askRound(c, 0);
+  assert.equal(n['tb/guest'], 1);
+});
+
+test('a new guest gets four spoonfuls even in a vacated seat', () => {
+  const { g, c, next, said } = start('supper', 1);
+  place(g, 0, room(-1.55, -5));
+  g.tick();
+  g.s.acts.big!.step = 0;
+  const bite = () => {
+    const p = g.s.players[0];
+    p.stunt = { kind: 'squeeze', on: 0, u: 1, t: 0, n: 0, face: 0 };
+    g.s.kit[0].frame.buttons = 0;
+    manners(c);
+    next(65);
+    g.s.kit[0].frame.buttons = Button.use;
+    manners(c);
+    return said('bowl/0');
+  };
+  for (let i = 0; i < 4; i++) assert.ok(bite());
+  assert.ok(!bite());
+  g.leave(0);
+  g.join(member(0));
+  assert.ok(bite());
+});
+
+test('two bowls served solo never earn a four-bowl count', () => {
+  const { g, c, n, next, heard } = start('supper', 1);
+  place(g, 0, room(-1.55, -5));
+  g.tick();
+  Object.assign(n, { 'tb/since': 1, 'tray/cold': 3, 'tray/his': 3 });
+  next(15);
+  g.s.acts.big!.step = 0;
+  g.mission.acts![g.s.step].beats!.find(b => b.id === 'laid')!.when(c);
+  assert.ok(heard(lines.seat) && !heard(lines.seatServed));
+});
+
 test('a wreck ends the blackout without asking anyone to get back in', () => {
   const { c, n, next, heard } = start('ride');
   next(310);
@@ -227,7 +283,12 @@ test('a swing far outside the wash gives nobody away, and only contact earns the
   ride(c);
   assert.ok(n['wash/found'] !== undefined && !heard(lines.found));
   next();
-  c.act({ spawn: { unit: 'levy', at: bay(-2, 1.2), group: 'gropers', fixed: true } });
+  // Use the wash patrol's actual guard pose. A combat spawn is moved out of sight.
+  c.act({ spawn: { unit: 'levy', at: bay(11, 1.5), group: 'gropers', pose: 'guard', fixed: true } });
+  const a = g.s.army, i = a.group.indexOf(a.groups.indexOf('gropers')), v = a.view;
+  assert.ok(i >= 0 && a.hp[i] > 0);
+  g.s.players[0].position = [v.x[i], v.y[i], v.z[i] - 0.8];
+  assert.ok(!g.world.covered(v.x[i], v.y[i] + 1, v.z[i], v.x[i], v.y[i] + 1, v.z[i] - 0.8));
   ride(c);
   assert.ok(heard(lines.found));
 });

@@ -9,7 +9,7 @@ import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { atBolt, stores } from './boss.ts';
 import { atWash, base, boarded, dark, firstPost, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
-import { bowlProps, cleared, grief, kitchen, kitchenHint, served, servedAll, where } from './kitchen.ts';
+import { BOWLS, bowlProps, cleared, grief, kitchen, kitchenHint, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, propUp, signTick, T } from './sign.ts';
@@ -273,7 +273,16 @@ export default {
         alive('usher', usher),
         alive('manners', manners),
         alive('round', (c) => { const r = ['count', 'boy', 'knock', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
-        { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.used('pennies') ? lines.pennies : served(c, 'his') ? (burnt(c) ? lines.seatBurnt : c.counters.spilt ? lines.seatSpilt : lines.seatServed) : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },
+        { id: 'laid', when: (c) => {
+          if (c.big !== 'seat' || since(c, 'tb/since') <= 0.4) return false;
+          if (rude(c)) c.act(lines.seatRude);
+          else if (c.used('pennies')) c.act(lines.pennies);
+          else if (!served(c, 'his')) c.act(c.inside('hall') ? lines.seat : lines.seatBack);
+          else if (burnt(c)) c.act(lines.seatBurnt);
+          else if (c.counters.spilt) c.act(lines.seatSpilt);
+          else c.act(BOWLS.every(id => served(c, id)) ? lines.seatServed : lines.seat);
+          return true;
+        }, actions: [] },
         { id: 'bang', when: (c) => c.big === 'knock' && !ruined(c), actions: [cue('cooler/bang')] },
         { id: 'bang2', once: false, when: (c) => c.big === 'knock' && !ruined(c) && c.elapsed % 11 > 9.6, actions: [cue('cooler/bang')] },
         // Dust in the soup. He brushes it off the page and says nothing.
