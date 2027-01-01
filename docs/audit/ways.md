@@ -135,7 +135,7 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 ## Mission 6, what the blind player found
 | Found | What was behind it | Now |
 |---|---|---|
-| 150 s to find the way back in, the mark points through walls | the old map did not know doors | every start of the last count arrives (176 of 176); the new gates are not in that count |
+| 150 s to find the way back in, the mark points through walls | the old map did not know doors | every start but one of 160 arrives, with the new gates |
 | The chain hangs where no door stands | the gates never had leaves | two real gates of two leaves each, `gates.ts`. They stand open, one shuts them and puts chain or weights before them, they hold the first attack, the second forces them |
 | A fence flies apart when unlocked, its lock stays in the air; the lock is drawn when the gate is smashed | the pens were broken instead of opened | the gate slides, the lock goes with it |
 | The scoreboard falls by itself while its chain is marked | all four cables went on one clock | each waits up to 15 s for a shot, `HOLDS` in `board.ts` |
@@ -144,9 +144,18 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 | 100 to 240 s without bullets | not found again: with every gun empty he has some after 2 to 33 s in nine acts when he follows the mark, by the shared rules (`ease.ts`, `salvage.ts`). Whoever stands still where nobody attacks gets none, as meant | nothing changed |
 | Found by me on the way | | the switch blinds only if somebody stands there; the phones are in the hands; the rope of the banner hangs in one piece; whoever begins at a later act finds the pens open and their people on the way |
 
-**Films:** `reports/pens-06/`, `reports/clock-06/`, `reports/gates-06/`. **Tests:** "a gate one has shut is shut…", the cables and the pens in `home-court.test.ts`.
+The leaves of the south gate hang clear of the steel handles of the stand, and the weights slide over one after the other instead of being there at once.
+
+**Films:** `reports/pens-06/gate-slides.mp4`, `reports/clock-06/counts.mp4`, `reports/gates-06/chain.mp4`, `weights.mp4`, `banner-rope.jpg`. **Tests:** "a gate one has shut is shut…", the cables and the pens in `home-court.test.ts`.
 **Changed in old tests, for somebody else to check:** the window of "brake holds" is longer by twice `HOLDS`, because the cables hang longer; two lines at zero come in the other order, because the word not to wake them has to come first.
 **Not repaired, somebody else's:** one bullet of a pistol (58) fells every wooden partition (55) and table, two fell four metres of drywall, in all missions. In the closing film the camera flies backwards through walls and the same shot comes back 0.7 s after the fade: `compose.ts`, `ending()`.
+
+## A way for his body, not for a soldier's
+The map takes what soldiers climb, 47 cm, and looks at one point of the ground per square. A player steps 41 and is 62 cm wide.
+- **Steps too high for him** cost the mark 20 m of way (`hops` in `Field`, `hop` in `Land`): round if there is a way round, over it only if not. Soldiers are not touched. In 6, `yard`, he was sent over the foot of the stairs beside a door post, 50 cm beside the chest with the phones, and ran on the spot there (the blind player as well).
+- **Grooves narrower than he is:** in 14, `site`, half a metre between two slabs. The boxes of the town let shoulders pass over a slab, the engine does not. Where an edge stands at his shoulder the mark now asks the engine (`squeezes` in `way.ts`), for the next three metres.
+- **Counted again** (starts that arrive, of 16 each): 6: all ten acts but `dark` (15); 14: `site` 9, now 10 and two more still on their way after 90 s; the other four starts stand in a house nobody can get into. 2 `out`: 16. 10: 16 in seven acts, `market` 11, `houses` and `wire` 14. The rest of the missions was not counted again.
+- `tests/missions/marks.test.ts`, two new tests, both red without it. **Cost:** the question for the mark, median and 99 % as before within the noise of a full Mac; the worst one of 1,500 from places far apart rose from 4 to 6 ms to 12 to 50, when the engine has to lay out walls where nobody has been. Not measured in a running game.
 
 ## What it costs
 | Mission 6 | before | now |
@@ -163,10 +172,9 @@ What a navmesh would do better is the last metre: on slanted stairs our squares 
 ## Still broken, and whose
 - **5, steps to the lake house, [853.2, -34.7, -540.1] (stage or walking, team of 1 5 9 13):** he stops about 60 cm below the porch, walking and sprinting, from two places straight at it, and it was so before. At a sprint a jump takes him up, at a walk not even that. So no start in `shore`, `coats` and `hall` arrives that comes from outside.
 - **6, [636.5, -36.6, 41.5]:** a kerb of 46 cm. Soldiers take it, a player has to jump.
-- **14, [-691.4, 14.0, 211.9]:** four starts end before a wall, because the map knows no way up from there. Not looked into.
-- **14, [-781.1, 17.2, 105.4]:** the same with 42 cm. The map takes steps of 47 cm for everybody; the mark would need a map that knows the player's 41.
-- **14, [-637.9, -5.7, 232.9]:** a trench half a metre wide between two slabs. The map takes its floor for a way and a player gets stuck in it: three starts of `site`. Mine, next time.
-- **7, [461.3, -43.4, 46.9], `bed`:** seven starts. The goal is near and above, he is told to climb to it, two steps further to go round, and so to and fro. Whoever jumps gets up. Mine, next time.
+- **14, [-691.4, 14.0, 211.9]:** four starts stand in a house with every door shut. Nobody gets into it from the start of the act either. Nothing to repair.
+- **14, [-781.3, 17.2, 105.2], two starts of `gun` and `learned`; [-693.6, 8.7, 154.2], two of `store`, at a post.** Not looked into.
+- **10, `market`, [-212.9, -24.8, 701.8]:** the mark expects that he climbs the low wall, the way round it is long. **7, `bed`:** the same with the bank before the dam.
 - Soldiers still go along the squares and not with their own bodies. Two sides in one door: nobody gives way.
 - Detours that missions carry because of the old map were left alone: `ROUND` in `06-home-court/lead.ts` and `10-epiphany/door.ts`, `detour` in `01-quiet-hours/guide.ts`. Each has to go with its own count.
 
@@ -187,6 +195,6 @@ Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, 
 **The trees:** every count and test here, before and now, ran with the release files of the builder. The integrated branch has newer ones (`~/.t3/king-of-marcos-assets/built-2`), in which trunks stand elsewhere. Not counted with those.
 
 ## Next
-1. `way-14` (3) is in my missions. With them the trench and the wall of 14.
-2. Starts that want a jump (10, [-212.9, -24.8, 701.8]): either the way goes round or the picture says "jump".
-3. The map knows one height of step for all, 47 cm. A player takes 41.
+1. 2: the 9 severe cases left in the whole game ([waiting](waiting.md)), Ines who vanishes in `fare` first; `ines-02.test.ts:52` once more; the bar that cannot be reached (`reach-floor.test.ts:15`), the pickup's health after a checkpoint (`trap.test.ts:150`); the three places of held people seen in the picture.
+2. 14: `way-14.test.ts:99`, `:232`, `:233`. 10: `epiphany-crowd.test.ts:12`, `epiphany.test.ts:545`.
+3. Count all missions again with `tools/lab/ways.ts marks`.
