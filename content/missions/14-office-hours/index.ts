@@ -1,11 +1,12 @@
 import { voices } from './lines.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId } from '../../../src/shared/types.ts';
+import { inside } from '../../../src/sim/region.ts';
 import { areas, FELLED, hall, start, starts, structures } from './places.ts';
-import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, keeps, peace, printing, regroup, store, stored } from './works.ts';
+import { bell, boiler, calm, doors, fired, forging, gun, hammer, impact, keeps, peace, printing, regroup, store, stored } from './works.ts';
 import { bound, course, crane, ride } from './crane.ts';
 import { bench, off, rule, things } from './bench.ts';
-import { host, since } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { gone, OTHER, stair } from './stair.ts';
 import { idle, voice } from './voice.ts';
 import { engines, siege } from './siege.ts';
@@ -18,6 +19,11 @@ const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 const free = (c: C) => c.used('chain');
+function gunGoal(c: C) {
+  if (fired(c) || c.counters['gun/lit'] !== undefined) return null;
+  if (c.prop('fuse')?.active && (!c.prop('hoist')?.active || c.used('life/wedge'))) return 'fuse';
+  return c.prop('hoist')?.active ? 'hoist' : 'gun';
+}
 /** A second of it, and not just a corner cut. */
 const stays = (c: C) => (c.counters['elsewhere'] = (c.counters['elsewhere'] ?? 0) + 1) > 30;
 
@@ -44,7 +50,7 @@ const works: Beat[] = [alive('stair', stair), alive('crane', crane), alive('door
 const wave = (id: string, after: number, from: string, still: (c: C) => boolean, bad: UnitId[], good: UnitId[], horn = false): Beat[] =>
   [true, false].map((worse) => ({
     id: id + (worse ? '/worse' : ''),
-    when: (c: C) => since(c, 'gun/first') > after && !fired(c) && still(c) === worse,
+    when: (c: C) => since(c, 'gun/first') > after && !fired(c) && still(c) === worse && mark(c, 'wave/' + id),
     actions: [{ send: worse ? bad : good, from, horn }],
   }));
 
@@ -84,19 +90,19 @@ export default {
     { reward: 'heal', at: 'gallery2' },
     { reward: 'ammo', at: 'receiving' },
     { reward: 'grenadeLauncher', at: 'roof' },
-    { reward: 'ammo', at: 'class3' },
+    { reward: 'ammo', at: [-645.3, 4.83, 221.4] },
     { reward: 'brick', at: [-752, -3.3, 293] },
     { reward: 'ammo', at: 'canteen' },
     { reward: 'ammo', at: [-797, 25, 283] },
     { reward: 'heal', at: 'glassStore' },
-    { reward: 'brick', at: 'slope' },
+    { reward: 'brick', at: [-690, 6.78, 178] },
     { reward: 'bottle', at: 'lounge' },
-    { reward: 'ammo', at: 'slope' },
+    { reward: 'ammo', at: [-689.1, 6.60, 178] },
     // A player who reached the glass with nothing left can get a shot
     // without entering the store. Keep a second box beyond the doorway.
     { reward: 'ammo', at: [-705, 8.94, 154] },
     { reward: 'ammo', at: [-720, 10.17, 146] },
-    { reward: 'heal', at: 'supple' },
+    { reward: 'heal', at: [-722.9, 9.72, 122] },
   ],
   props: [
     { id: 'chain', at: [-650, -4, 220.4], via: 'use', radius: 2.4, says: 'Hold: break the chain', work: 1.2, actions: [cue('chain/off')] },
@@ -198,7 +204,7 @@ export default {
       id: 'gun',
       goal: 'Turn the cannon around',
       region: ['lawn', 'road'],
-      beacon: (c) => (fired(c) ? null : c.prop('fuse')?.active && aimed(c) >= 0 && (!c.prop('hoist')?.active || c.used('life/wedge')) && (c.counters['gun/runs'] ?? 0) === 0 ? 'fuse' : c.prop('hoist')?.active ? 'hoist' : 'gun'),
+      beacon: gunGoal,
       // Whatever has happened below, by now she has got out on her own.
       arrive: [
         { person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false },
@@ -220,7 +226,9 @@ export default {
         alive('goal', (c) => {
           const { objective } = host(c).s;
           if (objective?.id !== 'gun') return;
-          objective.goal = fired(c) || c.counters['gun/lit'] !== undefined ? 'Get clear' : c.prop('hoist')?.active ? 'Turn the cannon around' : c.prop('fuse')?.active ? 'Light the fuse' : 'Guard the hoist';
+          const at = gunGoal(c);
+          objective.goal = at === null ? 'Get clear' : at === 'hoist' ? 'Turn the cannon around' : at === 'fuse' ? 'Light the fuse' : 'Guard the hoist';
+          objective.target = at && [...areas[at].center];
         }),
         ...wave('first', 3, 'encino', forging, ['knight', 'manAtArms', 'manAtArms', 'engineer'], ['levy', 'spearman', 'levy', 'engineer']),
         ...wave('second', 12, 'scienceLot', printing, ['crossbowman', 'crossbowman', 'pavise', 'looter'], ['levy', 'crossbowman', 'levy']),
@@ -253,7 +261,15 @@ export default {
         { id: 'close', when: (c) => !!c.near('door', 16) && (calm(c), true), actions: [{ director: false }] },
       ],
       nudge: idle,
-      done: (c) => c.id === 'learned' && c.inside('inside'),
+      done: (c) => {
+        if (c.id !== 'learned' || !c.inside('inside')) return false;
+        const student = c.person('classmate');
+        // Somebody reaches the lamp, the others make it to the porch.
+        // They needn't all stand on the same patch beside the table.
+        const [x, y, z] = areas.door.center;
+        return !!student && !student.down && inside(areas.inside, ...student.position) &&
+          c.players.every(p => p.health <= 0 || Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 16);
+      },
     },
     {
       id: 'last',
