@@ -25,6 +25,16 @@ Each row has the exact line, intended listener, action, lead-in, next beat and a
 
 ## Recording status
 
-The first scene batch is queued through the shared audio lane. No new performance has yet been selected. The restart at 16:53 replaced a dead queue entry with no files. The working folder contains `round1a.json`, `round1a.log`, and the listening tools. Check for live work and rendered files there before resuming. The renderer writes `round1a/manifest.json` incrementally. At submission, references covered 49 of the 79 priority cues, with three deliveries per cue. Several supporting speakers still need casting, including the king, master, surgeon and former jailer.
+**First batch complete.** The casting renderer produced 147 dry mono WAVs for 49 priority cues, three per cue, using VoxCPM2 8-bit and invented references. I heard all 147 twice in random order alongside the current take. I then replayed the candidates in character groups and the three closing exchanges at cue time. That disqualified seven student takes and one driver take. The student suddenly sounds much younger at the table and on “There were twelve.” The roof call sounds unlike the driver at the bus.
 
-Next, compare completed WAVs twice against the current files with the order shuffled. Write choices and rejection reasons into the working manifest. Hold any missing, misread or weak material. Do not replace the mission 9 window warning twice. No speaker output, mission edits or changes to the built pack.
+| Result | Count |
+|---|---:|
+| New candidates for independent review | 15 |
+| Current preferred | 4 |
+| No acceptable choice | 30 |
+| Active cues without new takes | 190 |
+| No caller found | 3 |
+
+The 15 candidates include both halves of the driver’s count, Dhruv’s gap and classroom replies, and the whispered gun instruction. There are three for mission 13, four for 14, two for 15 and six for 16. The missing surgeon recording remains missing. In particular the workshop needs one consistent adult voice and the stampede needs a real shout. The king and master are still uncast. Do not install a partial character from the shortlist without comparing the surrounding lines.
+
+**Evidence and next step.** In the working folder, `manifest.json` lists every key, each file’s generation details and the listening decisions. Its `selected` list gives the only replacement candidates. `verify.py` checked every WAV’s length and channel count, reference path, review coverage, and applicable film windows. The per-render manifest is `round1a/manifest.json`. A further 25 scene cues with revised directions are queued as `round2a.json` through the shared lane. If interrupted, check the queue and the corresponding render manifest before resuming. The rest of the active cues, including the separate jailer, still need recording. Independent listening, timing in play and integration remain open.
