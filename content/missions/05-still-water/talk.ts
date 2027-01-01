@@ -21,6 +21,7 @@ export function still(c: C, seconds: number) { const k = c.counters; k['voice/st
 /** Ask every tick for as long as it is true. True in the tick in which it is said, and it is said once. */
 export function say(c: C, key: Key, { fresh = 3, shout }: How = {}): boolean {
   const k = c.counters, id = 'say/' + key;
+  if (lines[key].speaker === 'student' && k['shore/round'] !== undefined) return false;
   if (k[id] !== undefined || (c.big !== '' && c.big !== 'over')) return false;
   if (c.tick - (k['asks/' + key] ?? -9) > 1) k['wants/' + key] = c.tick;
   k['asks/' + key] = c.tick;
@@ -41,6 +42,7 @@ export const when = (key: Key, is: (c: C) => boolean, how?: How) => (c: C) => { 
 export const told = (c: C, key: Key) => since(c, 'say/' + key) > lasts(lines[key].line);
 /** For somebody who has been stuck for a while. Never into a sentence, and never into the silence. */
 export function hint(c: C, key: Key) {
+  if (lines[key].speaker === 'student' && c.counters['shore/round'] !== undefined) return undefined;
   if (!busy(c) && c.tick >= (c.counters['voice/still'] ?? 0) && mark(c, 'say/' + key)) speak(c, key);
   return undefined;
 }

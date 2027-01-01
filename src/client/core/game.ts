@@ -9,7 +9,8 @@ import { canUseWeaponInSeat, seatEye } from '../../shared/boards.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
 import { cleanHabits, habitsTold } from '../../shared/habits.ts';
-import { merge, record } from '../../../content/missions/campaign.ts';
+import { merge } from '../../../content/missions/campaign.ts';
+import { decided } from '../../shared/decisions.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { waitingRoom } from '../ui/friends.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
@@ -39,7 +40,7 @@ import { Carry, coverMs, rampartFade, seen as openStep } from './carry.ts';
 import { Away } from './absent.ts';
 import { inPicture } from './seen.ts';
 import { OWN } from './strikes.ts';
-import { soloTransport, warnUnsaved, type SoloTransport } from './solo.ts';
+import { startSolo, warnUnsaved, type SoloTransport } from './solo.ts';
 import { refusal } from '../ui/refusals.ts';
 import { connect, NetError, ticketFor, type NetTransport } from './transport.ts';
 import { Turns } from './turns.ts';
@@ -171,7 +172,7 @@ export async function run(params: URLSearchParams) {
     const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? net.campaign : save.campaign) : null;
     if (!net) {
       const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '', habits: cleanHabits(save.habits) }] };
-      solo = lab ? await lab.transport(config, level) : await soloTransport(config, level);
+      solo = lab ? await lab.transport(config, level) : startSolo(config, level);
     }
     const transport: Transport = net ?? solo!;
 
@@ -194,12 +195,6 @@ export async function run(params: URLSearchParams) {
     }) : undefined;
     const mirror = level && (level.ground || level.tiles.length) ? new Mirror(level) : null;
     const predictor = mirror?.predictor ?? new Predictor(flatWorld);
-    view.yaw = solo?.resumed?.yaw ?? level?.mission.yaw ?? 0;
-    // An explicit empty campaign loadout starts at slot zero on the host.
-    const guns: string[] = solo?.resumed?.guns ?? [...startingWeapons(level?.mission.weapons, !!level?.mission.acts)];
-    input.slots = guns.length;
-    if (solo?.resumed) input.select(solo.resumed.selected);
-
     let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing || preroll, over = false;
     let pending: SimEvent[] = [];
     const shots = new ShotQueue();
@@ -208,7 +203,7 @@ export async function run(params: URLSearchParams) {
     /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
     let hour: number | null = null, lit = false;
     /** Choices made in this mission, with the moment they were made. A checkpoint takes back whatever came after it. */
-    let choices: { signal: string; tick: number }[] = solo?.resumed?.choices ?? [];
+    let choices: { signal: string; tick: number }[] = [];
     if (net && mirror) { net.carries = mirror.carries; net.floor = mirror.floor; }
     let arrived!: () => void;
     const begun = new Promise<void>((resolve) => { arrived = resolve; });
@@ -230,9 +225,24 @@ export async function run(params: URLSearchParams) {
     // Online, this player's own shots were already shown when they fired.
     transport.onEvents((events) => { pending.push(...(net ? filterLocalEchoes(ctx, events) : events)); });
 
-    const modules = await loading;
-    for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
-    await foreground;
+    // The solo worker builds a separate world. Prepare the picture while it does
+    // so, in the usual module order. Both must finish before the first input.
+    const pictureReady = loading.then(async (modules) => {
+      for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
+      await foreground;
+      return modules;
+    });
+    const [modules] = await Promise.all([pictureReady, solo?.ready]).catch((error) => {
+      solo?.close();
+      throw error;
+    });
+    choices = solo?.resumed?.choices ?? [];
+    view.yaw = solo?.resumed?.yaw ?? level?.mission.yaw ?? 0;
+    // An explicit empty campaign loadout starts at slot zero on the host.
+    const guns: string[] = solo?.resumed?.guns ?? [...startingWeapons(level?.mission.weapons, !!level?.mission.acts)];
+    input.slots = guns.length;
+    if (solo?.resumed) input.select(solo.resumed.selected);
+
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
     const held = new Held(), lastView = new LastView();
     /** Out of here: the picture and the sound go first. */
@@ -345,6 +355,14 @@ export async function run(params: URLSearchParams) {
       if (document.pointerLockElement) document.exitPointerLock(); else { pause.show(true); paused = !net; }
     });
 
+    // A camera sweep or a pose update asks about the same pieces many times.
+    // Only share placements inside a synchronous read, after prediction has set the clock.
+    function withPieces(read: () => void) {
+      const course = level?.world.course;
+      if (course?.def.pieces?.length) course.sampleTops(read);
+      else read();
+    }
+
     function step() {
       const buttons = input.take(), me = predictor.current;
       // Behind the last picture nobody walks about any more.
@@ -392,7 +410,7 @@ export async function run(params: URLSearchParams) {
     function complete() {
       over = true;
       // With friends the room knows best: he may have come in after something had been decided.
-      keep({ campaign: net?.decided ? merge(save.campaign, net.decided) : choices.reduce((state, c) => record(state, c.signal), save.campaign) });
+      keep({ campaign: merge(save.campaign, net?.decided ?? decided(choices)) });
       finish(missionId);
       document.exitPointerLock();
       const next = after(missionId);
@@ -588,7 +606,7 @@ export async function run(params: URLSearchParams) {
           view.guide = level.mission.approach(ctx.snapshot.objective.id, position, me, ctx.snapshot);
         }
         const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle);
-        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null);
+        withPieces(() => view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null));
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.slows)) });
         local.state = me; local.phase = phase; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.visibleShoulder; local.atHim = view.atHim; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
         // A scene that cannot go on would hold him for good.
@@ -607,7 +625,10 @@ export async function run(params: URLSearchParams) {
       follow(visualDt);
       skippedTime = 0;
       for (const module of modules) {
-        try { module.update?.(visualDt, ctx); } catch (error) {
+        try {
+          if (module.name === 'characters' || module.name === 'vehicles') withPieces(() => module.update?.(visualDt, ctx));
+          else module.update?.(visualDt, ctx);
+        } catch (error) {
           if (held.note(module.name, error) >= HOPELESS && (module.name === 'characters' || module.name === 'render')) recover(module.name, error);
         }
         if (module.name === 'characters') try {

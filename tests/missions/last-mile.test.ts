@@ -528,17 +528,20 @@ test('whoever steps onto the bed leaves his horse behind, and hands her to one w
 });
 
 test('after a restart on the street everybody is in the car, with her, and the second time as well', () => {
-  const { g, truck } = owned(), p = g.s.players[0];
+  const { g } = owned();
   run(g, 6, driver('river', 14));
   for (let n = 0; n < 3; n++) {
+    const p = g.s.players[0], truck = g.s.vehicles[0];
     p.vehicle = null;
     truck.occupants.length = 0;
     p.position = [truck.position[0] + 60, 0, truck.position[2] + 40];
     p.stance = 'stand';
     g.s.counters.her = 3;
-    (g as unknown as { restored: boolean }).restored = true;
+    // Use the real retry path. Loading this same save by hand must leave him on foot.
+    g.resumeFrom(g.save());
+    g.s.retry = true;
     run(g, 0.1);
-    assert.equal(p.vehicle, truck.id, 'time ' + n);
+    assert.equal(g.s.players[0].vehicle, truck.id, 'time ' + n);
     assert.equal(g.s.counters.her, 1);
     run(g, 2, driver('river', 14));
   }

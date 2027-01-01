@@ -1,12 +1,13 @@
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { Button, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { grips } from '../../../src/sim/offers.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { gestures } from '../03-dine-in/table.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { pause, quiet, spoken } from './voice.ts';
-import { FUSE, scatter } from './works.ts';
+import { scatter } from './works.ts';
 
 // The workshop rule. There is powder on the shelf, so nobody draws in here, not they and not we. The master asks, and the answer is
 // what somebody does with their head. The prisoner is not sure about leaving: thirty people write down every word. What changes that
@@ -37,7 +38,8 @@ export const words = {
   door: say('master', 'That was my door.'),
   here: must(say('master', 'Come here. Slowly. Hands on my table.')),
   table: must(say('master', 'Hands. On the table.')),
-  smiths: must(say('master', 'You come through my door on a beam. Are you smiths?')),
+  beam: must(say('master', 'You come through my door on a beam. Are you smiths?')),
+  smiths: must(say('master', 'Are you smiths?')),
   sent: must(say('master', 'Has somebody sent you for my scholar?')),
   missed: must(say('student', 'Did anybody notice I was gone? At school, I mean.')),
   come: must(say('student', 'I could break all of it. Then I’m nobody again. You’re sure?')),
@@ -60,6 +62,7 @@ export const words = {
 } as const;
 type Ask = 'smiths' | 'sent' | 'missed' | 'come';
 const ASKS: Ask[] = ['smiths', 'sent', 'missed', 'come'];
+const question = (c: C, ask: Ask) => ask === 'smiths' && c.counters['crane/in'] !== undefined ? words.beam : words[ask];
 export const answers: Record<Ask, { yes: ReturnType<typeof say>; no: ReturnType<typeof say>; none: ReturnType<typeof say> }> = {
   smiths: { yes: say('master', 'Then I have seen better landings.'), no: say('master', 'No. A smith knocks.'), none: say('master', 'You have a head. Use it.') },
   sent: { yes: say('master', 'Good. One who doesn’t lie to me.'), no: say('master', 'Nobody. You hear that, scholar?'), none: say('master', 'So I must guess.') },
@@ -163,9 +166,13 @@ function watched(c: C) {
 function asks(c: C) {
   const { counters: n } = c, k = n['bn/ask'] ?? 0;
   if (n['bn/open']) {
-    const ask = ASKS[k], t = since(c, 'bn/asked') - pause(words[ask]) * 0.55;
+    const ask = ASKS[k], delay = pause(question(c, ask)) * 0.55, t = since(c, 'bn/asked') - delay;
     let says = 0;
-    for (let i = 0; i < c.players.length && !says; i++) if (c.players[i].health > 0 && (n[`head/${i}/at`] ?? -1) >= n['bn/asked'] + pause(words[ask]) * 0.55 * 30) says = n[`head/${i}`];
+    for (let i = 0; i < c.players.length && !says; i++) {
+      const p = c.players[i], [x, y, z] = p.position;
+      if (p.health <= 0 || (n[`head/${i}/at`] ?? -1) < n['bn/asked'] + delay * 30) continue;
+      if (Math.abs(y - FLOOR) < 2 && flat(p.position, MASTER) < 11 && !host(c).world.covered(x, y + 1.6, z, ...FACE)) says = n[`head/${i}`];
+    }
     if (!says && t < 6.5) return;
     // Whoever is quick with an answer still gets to hear the question.
     if (!free(c)) return;
@@ -174,7 +181,8 @@ function asks(c: C) {
     c.act(cue('bench/' + (says === 1 ? 'yes' : says === 2 ? 'no' : 'none')));
     if (!says) n['bn/none'] = (n['bn/none'] ?? 0) + 1;
     // One sentence for one answer. If it is the last one, that is the one.
-    const reply = answers[ask][says === 1 ? 'yes' : says === 2 ? 'no' : 'none'];
+    const reply = ask === 'smiths' && says === 1 && n['crane/in'] === undefined ? words.table
+      : answers[ask][says === 1 ? 'yes' : says === 2 ? 'no' : 'none'];
     // "Somebody has noticed" is kind, and the prisoner knows it.
     if (ask === 'missed' && says === 1) n['bn/kind'] = 1;
     if (ask === 'sent') back(c, 9.5);
@@ -192,6 +200,8 @@ function asks(c: C) {
   const ask = ASKS[k];
   if (ask === 'missed' && mark(c, 'bn/said/left')) return speak(c, words.left);
   if (ask === 'come') {
+    // Leave the answer closed until the client can repeat the question.
+    if (n['bn/again'] && since(c, 'bn/asked') < 21) return;
     // Nobody is asked to break what they have made before they have seen what it does.
     if (c.used('lay')) { if (mark(c, 'bn/said/notches')) return speak(c, words.notches); }
     else {
@@ -206,7 +216,7 @@ function asks(c: C) {
   }
   n['bn/open'] = 1;
   n['bn/asked'] = c.tick;
-  speak(c, words[ask]);
+  speak(c, question(c, ask));
   c.act(cue('bench/ask'));
 }
 
@@ -228,14 +238,21 @@ function after(c: C) {
     if (since(c, 'bn/pins') > 0.5 && free(c) && mark(c, 'bn/valve')) press(c, 'chain');
   } else if (way === 'caught') {
     // Whoever opens it to look inside has opened it. Half the time to get out.
-    if (t > 1.4 && free(c) && mark(c, 'bn/valve')) press(c, 'chain');
-    if (c.counters['boiler/opened'] !== undefined && mark(c, 'bn/short')) c.counters['boiler/opened'] -= Math.round((FUSE - 3) * 30);
+    if (t > 1.4 && free(c) && mark(c, 'bn/valve')) {
+      mark(c, 'bn/short');
+      press(c, 'chain');
+    }
   } else if (way && mark(c, 'bn/loud')) {
+    if (!c.alive('master')) return;
     if (way === 'drawn') speak(c, words.drawn);
+    c.act({ group: 'master', pose: 'join' });
+    c.act({ director: true });
     // He is at the bell himself, so nobody has to run for it.
-    mark(c, 'bell/rung');
+    if (c.used('bell') || !mark(c, 'bell/rung')) return;
     c.act({ setProp: 'bell', active: false });
-    for (const a of [cue('bell/runs'), cue('bell/rung'), { group: 'master', pose: 'join' }, { director: true }, { send: ['levy', 'spearman', 'manAtArms', 'engineer'], from: 'carts' }] satisfies Action[]) c.act(a);
+    c.act(cue('bell/runs'));
+    c.act(cue('bell/rung'));
+    c.act({ send: ['levy', 'spearman', 'manAtArms', 'engineer'], from: 'carts' });
   }
 }
 /** The master is always the same man, after a restart as well. */
@@ -272,7 +289,7 @@ function order(c: C) {
     // It is open, and it is going to burst. Or the prisoner is just doing it, and then nobody else has to.
     o.goal = c.counters['boiler/opened'] !== undefined || ended(c) === 'caught' ? 'Get out' : hers ? 'Stand back' : mission.acts![s.step].goal;
     if (hers) o.target = null;
-    else if (!c.big && !ended(c) && !c.used('chain') && c.counters['crane/in'] !== undefined) {
+    else if (!c.big && !ended(c) && !c.used('chain') && c.alive('master') && c.counters['crane/in'] !== undefined) {
       o.goal = 'Go to the bench';
       o.target = [...stands[0]];
     }
@@ -283,9 +300,39 @@ function order(c: C) {
   const { counters: n } = c, shows = n['bn/said/look'] !== undefined && n['bn/said/notches'] === undefined;
   if (shows) { o.goal = 'Show them the gun'; o.target = [...(c.prop('lay')?.active ? LAY : PROOF)]; return; }
   // Somebody who has not found out after three seconds how one answers without a word is told.
-  if (n['bn/open'] && since(c, 'bn/asked') - pause(words[ASKS[n['bn/ask'] ?? 0]]) > 1) mark(c, 'bn/how');
+  if (n['bn/open'] && since(c, 'bn/asked') - pause(question(c, ASKS[n['bn/ask'] ?? 0])) > 1) mark(c, 'bn/how');
   o.goal = n['bn/how'] === undefined ? 'Answer him' : 'Nod, or shake';
   o.target = [...((n['bn/ask'] ?? 0) > 1 ? LAY : MASTER)];
+}
+/** A slot can be reused and roster indices move when a friend leaves. */
+function carryProof(c: C) {
+  const g = host(c), n = c.counters;
+  if (n['bn/carrier'] === undefined) {
+    const index = g.s.props.findIndex(p => p.id === 'proof');
+    // The held interaction identifies the hand. Scripted activations
+    // have no grip, so use the nearest living player at the table.
+    const by = c.players.find(p => grips(g, p, 'prop', index)) ??
+      c.players.filter(p => p.health > 0).sort((a, b) => flat(a.position, PROOF) - flat(b.position, PROOF))[0];
+    if (!by) return;
+    n['bn/taken'] = c.tick;
+    n['bn/carrier'] = by.id;
+    n['bn/version'] = g.slotVersion(by.id);
+    c.act(cue('bench/by/' + by.id));
+    c.act({ setProp: 'lay', active: true });
+  }
+  const id = n['bn/carrier'];
+  if (g.slotVersion(id) === n['bn/version'] && c.players.some(p => p.id === id && p.health > 0)) return;
+  returnProof(c, id);
+}
+/** Close the offer before a teammate can finish an outstanding hold. */
+export function returnProof(c: C, id: number) {
+  const n = c.counters;
+  if (n['bn/carrier'] !== id || c.used('lay') || ended(c)) return;
+  delete n['bn/carrier'];
+  delete n['bn/version'];
+  delete n['work/lay'];
+  c.act({ setProp: 'lay', active: false });
+  c.act({ setProp: 'proof', active: true });
 }
 /** Lives in the act for as long as it runs. */
 export function bench(c: C) {
@@ -306,14 +353,10 @@ export function bench(c: C) {
     // missing and wherever they look. Coming near is enough to be told what the rule is.
     if (!quiet(c)) waits.faced = 0; else if (c.tick - waits.since > (c.counters['crane/in'] !== undefined ? 45 : 66)) waits.since = Math.min(waits.since, c.tick - 400);
   }
+  if (c.big === 'over' && c.counters['bn/begins'] !== undefined && !ended(c)) finish(c, 'silent');
   if (c.big === 'loud') finish(c, 'drawn');
   if (c.big && c.big !== 'over' && mark(c, 'bn/begins')) for (const id of ['proof']) c.act({ setProp: id, active: true });
-  if (c.used('proof') && mark(c, 'bn/taken')) {
-    c.act({ setProp: 'lay', active: true });
-    // Whose hands it is in, for the picture.
-    const near = c.players.reduce((a, p, i) => (flat(p.position, PROOF) < flat(c.players[a].position, PROOF) ? i : a), 0);
-    c.act(cue('bench/by/' + near));
-  }
+  if (talking(c) && c.used('proof') && !c.used('lay') && !c.prop('proof')!.active) carryProof(c);
   // The sentences of the first two steps come from the moment itself. Here they get their time as well.
   for (const [step, a] of [['rule', words.rule], ['come', words.here]] as const) if (c.big === step && mark(c, 'bn/said/' + step)) hold(c, a);
   // A load of steel has just come through it. He says so when they are on their way to him: his first sentence is not to be cut off.
@@ -342,6 +385,11 @@ const ALL = { at: [MASTER[0], -3.6, MASTER[2]] as Vec3, half: [2.2, 1.6, 2.2] as
 export const rule: Big = {
   // One may refuse, walk out or shoot it apart. The big moment of the mission is the crane.
   pass: true,
+  available: (c) => c.alive('master') > 0 && (!!c.big || !c.used('chain')),
+  // A friend heading uphill cannot strand the others in the close view.
+  // Walking out, drawing or answering still ends the talk normally.
+  holds: (c) => (!!host(c).s.acts.big?.since && c.big !== 'over') ||
+    ((ended(c) === 'won' || ended(c) === 'caught') && !c.used('chain')),
   place: 'shop',
   late: stands,
   steps: [

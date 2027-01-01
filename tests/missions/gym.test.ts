@@ -300,7 +300,12 @@ test('what a friend has said before a fall is not said again after it', () => {
 });
 test('the hall stands alone for four seconds, and then one sentence after another', () => {
   const g = start();
+  // The empty plain has no population at court height. The built gym
+  // starts this solo scene with three grooms. Give the lines a speaker.
+  const [x, y, z] = areas.middle.center;
+  g.runtime.act({ spawn: { group: 'grooms', unit: 'levy', at: [x + 3, y, z], fixed: true, pose: 'work', passive: true } });
   run(g, 0.2, areas.middle.center);
+  assert.ok(g.runtime.alive('grooms') > 0);
   const heard = spoken(g, 40, areas.middle.center);
   assert.ok(heard[0].t >= 3.7 && is('many')(heard[0]), JSON.stringify(heard[0]));
   assert.deepEqual(heard.slice(0, 4).map((l) => l.line), [lines.many, lines.jobs, lines.groom, lines.groom2].map((l) => l.line));

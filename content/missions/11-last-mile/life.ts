@@ -111,11 +111,14 @@ const AFTER: Vec3[] = [[-175.5, -25.3, 682.5], [-150, -26.4, 682], [-132, -27.4,
 /** Beside her door. */
 export const MAT: Vec3 = [DOOR.at[0] + DOOR.out[0] * 2.6 - DOOR.out[1] * 1.6, 28, DOOR.at[2] + DOOR.out[1] * 2.6 + DOOR.out[0] * 1.6];
 function dog(c: C) {
-  const id = 'life/dog', { counters } = c, g = host(c), a = g.s.army, i = slots(c, id).find((k) => a.hp[k] > 0);
-  // At the end he is there before you, whatever has happened on the Square.
+  const id = 'life/dog', { counters } = c, g = host(c), a = g.s.army, dogs = slots(c, id), i = dogs.find((k) => a.hp[k] > 0);
+  // Retirement out of sight also clears health. Only a lethal wound sets fallen.
+  if (i === undefined) on(c, id, false);
+  if (dogs.some(k => a.fallen[k])) mark(c, 'life/dog/dead');
+  if (counters['life/dog/dead'] !== undefined) return;
   if (c.id === 'gold' || c.id === 'porch') {
     if (reach(c, DOOR.at) > 130) return;
-    if (cast(c, 'life/home').length === 0) c.act(one('life/home', 'dog', [MAT[0], g.world.groundHeight(MAT[0], MAT[2], 29.5), MAT[2]], Math.atan2(-DOOR.out[0], -DOOR.out[1])));
+    if (mark(c, 'life/home')) c.act(one('life/home', 'dog', [MAT[0], g.world.groundHeight(MAT[0], MAT[2], 29.5), MAT[2]], Math.atan2(-DOOR.out[0], -DOOR.out[1])));
     engage(c, 'life/home');
     const [k] = cast(c, 'life/home'), her = comes(c, MAT);
     if (k !== undefined) doing(c, k, her && her.d < 45 ? 'shout' : 'stand', her ? her.car.position : DOOR.at);
@@ -123,7 +126,7 @@ function dog(c: C) {
     return;
   }
   if (i === undefined) return;
-  // He cannot be killed, and the engine does not get him for its own dogs. Whoever tries has frightened a dog.
+  // A surviving dog runs from the shot. The army cannot take him for its own.
   if (!a.view.pose[i]) pose(g, i, 'patrol');
   engage(c, id);
   const stolen = counters.stolen !== undefined, off = ago(c, 'life/dog/spoiled') < Infinity;

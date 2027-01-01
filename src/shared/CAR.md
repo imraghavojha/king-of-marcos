@@ -44,12 +44,13 @@ Fields that exist and stay:
 | 23 | flat | bits, one per tyre | 1 | 0 to 15 | 4 | rarely |
 | 24 | wet | fifteenths | 1 | 0 to 15 | 4 | rarely, from the server |
 | 25 | cargo | 25 kg | 1 | 0 to 255 | 8 | rarely, from the server |
-| 26-27 | looseL, looseR | how loose the two on a pickup's bed stand | 1 | 0 to 63 | 6 each | while somebody there is shaken, from the server |
+| 26-27 | looseL, looseR | balance of the two forward riders on a pickup's bed | 1 | 0 to 63 | 6 each | while somebody there is shaken, from the server |
 | 28-29 | owedU, owedW | m/s still to come from another car's blow, along and across | 1/512 | ±60 | 16 each | 0, except for a few steps after a blow |
 | 30 | owedTurn | rad/s, the same | 1/2048 | ±8 | 15 | 0, the same |
 | 31 | owedLoss | share of its speed it still has to lose to people | 1/1024 | 0 to 1 | 11 | 0, the same |
+| 32 | looseBack | balance of the rider at the tailgate | 1 | 0 to 63 | 6 | while that rider is shaken, from the server |
 
-**Length: 32.** On 24 December the three `rest` fields in front were taken out, because positions travel exactly now, and four were added at the end. So every number has moved by three places once. From here on: append only.
+**Length: 33.** On 24 December the three `rest` fields in front were taken out, because positions travel exactly now, and four were added at the end. So every number has moved by three places once. From here on: append only.
 
 **Rounding.** `onRoad()` runs at the end of every step on both sides: clamp to the range, `floor(v * step + 0.5) / step`, no minus zero. `position`, `driveSpeed` and `slip` are rounded in the same place and once more when a step takes them in, in the steps of the wire: whatever the server has done to them in between arrives as the same number. The next step starts from the rounded numbers only. `tests/net/car-exact.test.ts` begins a handbrake slide again from every one of its steps, from a first snapshot that went through the real codec, with another car counted in between: the same to the last digit until it stands.
 
