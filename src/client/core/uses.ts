@@ -33,7 +33,7 @@ export interface Using { at: readonly Vec3[]; round: Vec3; under: boolean }
 /** Metres from his middle to the place at which an arm and his back reach it, and how many seconds the thing waits at most for him to walk up to it (shared/nears.ts). */ const REACHES = 0.75, WAITS = 1.1;
 /** Metres between two hands on a rail. */ const APART = 0.5;
 /** Metres he may go while the thing still moves: then he has let go of it. */ const LEAVES = 0.7;
-/** Seconds a hand needs to touch something and to let go of it. */ const TOUCHES = ARRIVES + 0.14;
+/** Seconds a hand needs to touch something and to let go of it, standing and on his knee; and metres he may go meanwhile. */ const TOUCHES = ARRIVES + 0.14, STOOPS = KNEELS + 0.5, GOES = 0.3;
 /** Seconds after which a thing nobody draws any more is forgotten. */ const FORGOTTEN = 1;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -95,10 +95,10 @@ const free = (p: PlayerState) => p.health > 0 && !p.aiming && !((p.motion?.butto
 export class Uses {
   private things = new Map<string, Thing>(); private held = new Map<number, Using>();
   /** The palm of the hand that has no gun, in the world, as it was drawn last: motion/player.ts. */ readonly palms = new Map<number, Vec3>();
-  private touches = new Map<number, { at: Vec3; t: number }>();
+  private touches = new Map<number, { at: Vec3; t: number; stood?: Vec3 }>();
   reset() { this.things.clear(); this.held.clear(); this.palms.clear(); this.touches.clear(); }
   /** One press was enough, and it is done (the event of the simulation): his free hand goes there and comes back. */
-  touch(id: number, at: Vec3) { const was = this.touches.get(id); this.touches.set(id, { at, t: was ? Math.min(was.t, TOUCHES / 2) : 0 }); }
+  touch(id: number, at: Vec3) { this.touches.set(id, { at, t: 0 }); }
   /** The stage, in every picture in which the thing is there. Where it is now. */
   tell(key: string, spec: Handled): Pose {
     const t = this.things.get(key); if (!t) { const n = new Thing(spec); this.things.set(key, n); return n.pose; }
@@ -120,7 +120,8 @@ export class Uses {
       // He walks up to it: with the last step his hand sets out, and is there when he is.
       if (to && Math.hypot(to[0] - p.nears![0], to[2] - p.nears![1]) < 0.05 && Math.hypot(to[0] - p.position[0], to[2] - p.position[2]) < REACHES + 0.25) this.touches.set(q.id, { at: to, t: 0 });
       const t = this.touches.get(q.id); if (!t) continue;
-      if ((t.t += dt) > TOUCHES || !free(p)) { this.touches.delete(q.id); continue; }
+      t.stood ??= [...p.position];
+      if ((t.t += dt) > (t.at[1] - p.position[1] < LOW ? STOOPS : TOUCHES) || !free(p) || Math.hypot(p.position[0] - t.stood[0], p.position[2] - t.stood[2]) > GOES) { this.touches.delete(q.id); continue; }
       if (this.held.has(q.id)) continue;
       // To its outside, and not to its middle.
       const from: Vec3 = [p.position[0], p.position[1] + (p.stance === 'crouch' ? 0.95 : 1.35), p.position[2]], way = t.at.map((v, i) => v - from[i]), far = Math.hypot(way[0], way[1], way[2]) || 1, k = Math.max(0.2, Math.min(far - 0.08, (solid?.(from, t.at) ?? far) - 0.03)) / far;

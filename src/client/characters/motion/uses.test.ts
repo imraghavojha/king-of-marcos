@@ -57,19 +57,19 @@ test('a gun is taken with one press: his free hand goes down to it, and from the
   const off = Math.max(...all.slice(goes, has - 1).map((p) => gap(p.palms.L, grip(p)))), jump = Math.max(...all.slice(1, has).map((p, i) => gap(grip(p), grip(all[i])))); assert.ok(off < 0.01, `${(off * 100).toFixed(1)} cm from his palm`); assert.ok(jump < 0.13, `it jumps ${(jump * 100).toFixed(1)} cm`);
   const end = grip(all[has - 1]); assert.ok(end[1] > 0.95, `he has it ${end[1].toFixed(2)} m up`); assert.equal(all.at(-1)!.phases, 'free free'); assert.ok(leap(all) < 0.13, `a hand jumps ${(leap(all) * 100).toFixed(1)} cm`);
 });
-test('one press, and no thing that moves: his free hand goes there and comes back, and stops at the outside of it', clips, async () => {
+test('one press, and no thing that moves: his free hand goes there and comes back, and stops at the outside of it, also on the ground', clips, async () => { for (const [high, short] of [[1.1, 0.2], [0.12, 0.08]] as const) {
   const { make } = await animator(), a = make(), body = (a as unknown as { own: Body | null }).own ?? new Body(a), uses = new Uses(), was = on.hands; (a as unknown as { own: Body }).own = body; on.hands = true;
   const state = { id: 0, character: 'raghav', position: [0, 0, 0.7], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() } as unknown as PlayerState;
   const shown = { state, position: [0, 0, 0.7], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown, snapshot = { players: [state], props: [] } as unknown as Snapshot;
   const near: number[] = [], phases: string[] = []; let at: Vec3 | undefined, last: Vec3 | undefined, jump = 0;
   try {
     for (let f = 0; f < 150; f++) {
-      if (f === 30) uses.touch(0, [0, 1.1, 0]); uses.step(dt, snapshot, undefined, (from, to) => Math.hypot(...from.map((v, i) => to[i] - v)) - 0.2);
-      const u = uses.of(0); at ??= u?.at[0]; shown.uses = u; a.update(dt, shown, null, null); body.palm(shown, uses.palms); const palm = [...uses.palms.get(0)!] as Vec3; if (at) near.push(gap(palm, at)); if (last && f > 30) jump = Math.max(jump, gap(palm, last)); last = palm; phases.push(body.hand.phase);
+      if (f === 30) uses.touch(0, [0, high, 0]); uses.step(dt, snapshot, undefined, (from, to) => Math.hypot(...from.map((v, i) => to[i] - v)) - short);
+      const u = uses.of(0); at ??= u?.at[0]; shown.uses = u; shown.helping = !!u && u.at[0][1] < 0.72; a.update(dt, shown, null, null); body.palm(shown, uses.palms); const palm = [...uses.palms.get(0)!] as Vec3; if (at) near.push(gap(palm, at)); if (last && f > 30) jump = Math.max(jump, gap(palm, last)); last = palm; phases.push(body.hand.phase);
     }
   } finally { on.hands = was; }
-  assert.ok(at && gap(at, [0, 1.1, 0]) > 0.19, 'into the middle of it'); assert.ok(Math.min(...near) < 0.03, `${(Math.min(...near) * 100).toFixed(1)} cm short of it`); assert.equal(phases.at(-1), 'free'); assert.ok(jump < 0.13, `a leap of ${(jump * 100).toFixed(1)} cm`);
-});
+  assert.ok(at && gap(at, [0, high, 0]) > short - 0.01, 'into the middle of it'); assert.ok(Math.min(...near) < 0.03, `${high} m up: ${(Math.min(...near) * 100).toFixed(1)} cm short of it`); assert.equal(phases.at(-1), 'free'); assert.ok(jump < 0.13, `a leap of ${(jump * 100).toFixed(1)} cm`);
+} });
 test('out of reach no hand goes and no arm grows, and the thing still does what the simulation says', clips, async () => {
   for (const [spec, work] of [[BAR, 1.6], [DOOR, 0.6]] as const) { const all = await film(spec, 1.5, work); assert.ok(all.every((p) => p.phases === 'free free'), 'a hand went'); assert.equal(all.at(-1)!.k, 1); }
 });
