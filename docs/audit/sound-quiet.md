@@ -28,3 +28,21 @@ Source build `948060b03`. Times below are seconds. The numbers come from the mis
 Original arrangements of the team's Four coats on the rail. Samples checked 1 January 2027. [D. Smolken, Shinyguitar](https://github.com/sfzinstruments/karoryfer.shinyguitar/tree/57243cca85277dbcc120ce17c6178032f93c80f3), [Karoryfer × bigcat, Kamila Borowiak, cello](https://github.com/sfzinstruments/karoryfer-bigcat.cello/tree/6fd75fbfc1dbb3109bf26220ba1adea46188a18b), [Versilian Studios, VCSL Knight upright and frame drum](https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e) under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 Keep this credit with the music. [MAIR, St Paul's Hall, Huddersfield, ORTF S03](https://github.com/APL-Huddersfield/MAIR-Library-and-Renderer/tree/ef37a42552e6b17d94611856cbd3404e308e10f5/MainArrays/2ch_ORTF) by Hyunkook Lee and Connor Millns, Applied Psychoacoustics Lab, University of Huddersfield, [CC BY 4.0, supplied without warranty](https://creativecommons.org/licenses/by/4.0/). Impulses resampled, trimmed, filtered and convolved with the performances. Licence copies in the delivery folder.
+
+## Handoff · developer auditions in progress
+
+On `t3/score-quiet-and-dread`, through `ef4c9d7ec`. The owner subsequently asked for pushes, superseding the no-push line in the original brief. Tools and notes only. The shared bank and runtime have not changed. The old first-minute dread opened under a continuous wash. The old escape repeated blunt low bow attacks. Try the first doorway in 01 and compare the new dry thumb with the old score under `sound/now`.
+
+Delivery folder `~/.t3/king-of-marcos-assets/sound/quiet/`. One job, shell PID **2412**, log `resume.log` there. It was waiting for the ordinary lane at 17:10 Central. Check the log and PID before starting a replacement. From the project root the exact job is
+
+```sh
+Q="$HOME/.t3/king-of-marcos-assets/sound/quiet"
+P="$HOME/.cache/kingofmarcos-audio/venv/bin/python"
+tools/heavy.sh "$P" tools/audio/music/quiet.py stair away awayEnd handhold homeSide list understudy trade stand question quarter seven dread library water >"$Q/resume.log" 2>&1
+```
+
+`quiet_score.py` contains all 37 sections. The source and fold tests in `quiet_test.py` passed before the low-guitar revision. `quiet.py` writes `music/<cue>/<section>.json` and FLOAT stems at one-quarter level for the existing packer, then `quiet_check.py` makes `<section>.all.wav` for listening and checks the exits and folds. Schedule at JSON len and overlap the extra 3.5 s. Do not pack the listening files.
+
+The partial `manifest.json` covers 17 first-pass sections. Heard each of their seams and mock-ups of wet footsteps, rain and a noise-vocoded line. `candle`, `keepPlace` and the optional `spoon` are ready for a listener. The sign sounded clearer unscored in two shuffled auditions with its metal sounds. Do not just omit the bank because scoreInstalled checks the whole mission. The 14 first-pass dread, water and library sections are superseded as the job writes quieter lifts and bow releases. `earlier/` retains their listening mixes. Also compared separate early fader tests of stair, quarter, seven and handhold. The low guitar beat the first escape bow. No finished scene renders from this job heard yet. No in-game or independent result.
+
+Next, listen to `listening/<cue>.<section>.{seam,field}.wav` and the corresponding full mixes for the 34 pending sections. Replace first-pass notes and add the other cues in `notes.json`, then run `python3 tools/audio/music/quiet_manifest.py` without `--partial`. The lead owns pack exchange and independent review.
