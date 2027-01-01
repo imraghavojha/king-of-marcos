@@ -2,7 +2,43 @@
 
 ## The walking lens (`src/client/core/arm.ts`), 31 December
 
-Developer tested, nobody independent has seen it. It answers the [first review](../evidence/review-camera-1.md), which refused the camera. It is the lens on foot now; the one before it is behind `?lens=ours` until the reviewer has accepted this one. **Sections below about wall fights, `still` and `aims` describe `?lens=ours`.**
+Developer tested. The [second review](../evidence/review-camera-2.md) keeps it and refuses 06.
+
+### After the second review (`160a0fad9`)
+
+**The count was blind.** It took a man who always stands upright, and left out the rule that removes him when the lens touches him. Every "without him" counted before (0.29 % in rooms, 0 s in fights) is worth nothing. The count now draws him with the game's own body and rules (`tools/characters/locomotion/drawn.ts`).
+
+**What was broken.** A blow pushes his drawn body up to 0.4 m off the place where he stands for the game. `tells()` gave the lens his head and limbs measured from the drawn feet, the lens reckoned them from the other place: it made room for a head that was not there. It also knew nothing of how low his head is, and 13 cm between the lens and a hand or the pack took the whole man away.
+
+**Changed.** The body tells the true place. Near him the lens goes down and aside with the drawn head. An arm or the pack dissolves by itself at the lens (`MELTS`); he goes only when the lens is in his head or chest. The width opens once and closes slowly after 0.8 s.
+
+| Repaired count, same places | before | now |
+|---|---|---|
+| Fight `wall`: he is out of the picture, mean / worst of 12 | 7.0 / 16.3 % | 1.8 / 8.2 % |
+| the same, `backed` | 5.2 / 28.9 % | 0.8 / 2.6 % |
+| longest without him, `wall` / `backed` | 0.87 / 0.60 s | 0.27 / 0.07 s |
+| jumps, `wall` / `backed` | 72 / 58 | 71 / 60 |
+| Turning in rooms (03, 05, 09, 11, 14): without him | 8.96 % | 4.84 % |
+| jumps there | 120 | 119 |
+| walls near the lens there | **5.2 %** | 7.2 %, worse |
+
+"Before" is `ca77453e1`. 12 missions turned in full and parts of 01, 06, 07 (the rest ran into the time limit): 2.66 % without him, longest 3.0 s in 05.
+
+**On film** (`reports/lens5/king-of-marcos-play/a3`, `a4`, the reviewer's orders, build `160a0fad9`):
+- Fault 3, `wall` 3: three blows, he stays drawn. His head leaves the picture for 3 ticks. Gone only for 3 ticks right after the tool has set him down.
+- **Fault 2, weight room: smaller, not repaired.** In `a3` three blows, he stays in the picture but for some 0.2 s. In `a4` he is out of it for 0.6 s (tick 478-495): pushed 0.57 m aside while the hand turns, the lens goes over his head to the other shoulder and has 6 cm of depth to it. Before that the plates hide him.
+- Fault 5: the width goes out and back once, 9 degrees a tick at most in play (17 once, after being set down). **His face still fills a third of the picture at the concourse for about a second.** Not repaired.
+- Fault 8 (`12`, shelves): not filmed again.
+
+**Tests:** three new in `arm.test.ts`, one in `players/told.test.ts`, each red on the state before. **Red:** `scuffle.test.ts` (fight 7: 8.2 % where 5 are allowed, 0.27 s where 0.1), now that it counts honestly; no limit touched. `careless.test.ts` in two parts and `wheel.test.ts` in one were red before. `aims` and `through` were not run again. `steps` was ended by the time limit, no result.
+
+**Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room.
+
+**Next:** the crossing over his head while he is pushed (fault 2, and fight 7 is the same place: wall behind him, head thrown back beside the lens); the face at the concourse; fault 8; why walls stand nearer now; 05, 3.0 s.
+
+### The first round
+
+It answers the [first review](../evidence/review-camera-1.md), which refused the camera. It is the lens on foot now; the one before it is behind `?lens=ours` until the reviewer has accepted this one. **Sections below about wall fights, `still` and `aims` describe `?lens=ours`.**
 
 **The rule.** 1. Nothing turns the view but the hand. 2. He is in the picture: with no room behind him the lens stays beside his head and sees wider, up to 100 degrees. 3. One place, reached along one arm: in at once, out slowly after a pause, to the other shoulder as a movement. 4. Only firm things move it; people, horses and small things fade while they are between (`near.ts`, `stage/aside.ts`).
 
@@ -10,13 +46,13 @@ Developer tested, nobody independent has seen it. It answers the [first review](
 
 | | new | before (`?lens=ours`) | `213364adc` |
 |---|---|---|---|
-| Turning: pictures without him | **0.29 %** | 6.88 % | 7.13 % |
-| longest without him | **0.50 s** | 3.57 s | 3.57 s |
+| Turning: pictures without him (blind count, see above) | 0.29 % | 6.88 % | 7.13 % |
+| longest without him (blind count) | 0.50 s | 3.57 s | 3.57 s |
 | jumps over 0.2 m a tick (largest) | **202** (2.57 m) | 3,186 (3.35) | 2,464 (3.21) |
 | view turned without the hand | **586°** | 72,274° | 74,495° |
 | near view covered by walls | 2.99 % | 2.39 % | 5.64 % |
 | he at the picture's edge | 2.10 % | 7.93 % | 7.23 % |
-| Wall fights (`wall`, `backed`): without him, longest | **0.0 %, 0 s** | 0.9 and 0.4 %, 0.30 s | 5.0 and 5.1 %, 0.80 s |
+| Wall fights (`wall`, `backed`): without him, longest (blind count) | 0.0 %, 0 s | 0.9 and 0.4 %, 0.30 s | 5.0 and 5.1 %, 0.80 s |
 | jumps, all five scenes | 231 | 576 | 592 |
 | an attacker in sight of those possible, mean / worst fight, `wall` | 96.2 / 90.3 % | 96.8 / 88.3 % | 96.1 / 88.4 % |
 | the same, `backed` | 95.3 / 89.3 % | 94.1 / 84.9 % | 91.2 / 72.4 % |
@@ -33,7 +69,7 @@ New: commit 9b4ceb370. The other two columns did not change since they were coun
 - Door frames: `World.ray` (`src/sim/world.ts`) tests a wall with an opening only where it is entered. A line that comes slantwise through the opening goes on through the frame. The lens looks back along its line as well (`untilFrame` in `camera.ts`). **Shots and eyes use the same ray and still go through frames: for the owner of the simulation.**
 - Getting in: the view turned up to 540 degrees to the seat; now the shortest way. Shot down, 160 degrees of hand gave 43 the other way; now one to one. A scene that pulls the view (09 `lean`) gives up once the hand has turned away from it.
 
-**Tests:** `arm.test.ts` (9), `drive-orbit.test.ts` (the shortest way in). The newest six were seen to fail on the state before. The three fight tests now also count "not drawn" and the longest stretch without an attacker.
+**Tests:** `arm.test.ts` (9 of its 12), `drive-orbit.test.ts` (the shortest way in). The newest six were seen to fail on the state before. The three fight tests now also count "not drawn" and the longest stretch without an attacker.
 `tools/characters/locomotion/aims.ts` tells the lens where his head is drawn, as the game does; before, it measured a blinder lens. That changes the count for every lens, so somebody else should check it. Tools: `turns.ts <mission> --with ours,arm`, `boarding.ts <mission> <act>`, `scuffle.ts <scene> --spread --with=arm`.
 
 **Weak, or never tried**
