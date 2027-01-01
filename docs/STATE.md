@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 21:55. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+31 December 2026, 22:12. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -19,7 +19,7 @@
 | Second look at the camera | `independent-review-of-camera-…` | [first half](evidence/review-camera-2.md): 6 refused, 1, 5, 12 accepted where filmed; second runs |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | new walking lens merged; repairs what the second look refused; [audit](audit/camera-aiming.md) |
-| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | merged, **pauses** while its first [review](audit/interactions-review.md) runs, since 19:25 |
+| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; now a bar that holds nobody and untrue words, then hands that do what he does |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
@@ -35,12 +35,12 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
-2. The camera: the view no longer turns or cuts by itself. In 6 he is hidden up to 1.4 s, also while struck: things drawn without a body, and a lens too close to a bent man.
-3. Contacts left: 2 (10), 9 (10), 7 (9).
-4. Shoes that slide at a sprint, when he reverses and in 4, less beside a friend since `e10072f00`; boots that slide into the standing pose (13).
-5. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
-6. Boats, 7: the flooded road bridge stops her at both edges; who jumps on deck has his head in the roof.
-7. The contact gate of 5: 9 severe cases in sight since the new bodies, 2 before.
+2. Hands do nothing: in eleven missions things change place while his arms hang.
+3. The camera: the view no longer turns or cuts by itself. In 6 he is hidden up to 1.4 s, also while struck: things without a body, and a lens too close to a bent man.
+4. Contacts left: 2 (10), 9 (10), 7 (9); 5 has 9 in sight since the new bodies.
+5. Shoes that slide at a sprint, when he reverses and in 4; boots that slide into the standing pose (13).
+6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
+7. Boats, 7: the flooded road bridge stops her at both edges; who jumps on deck has his head in the roof.
 8. Replays that end differently in browser and Node (7, 8, 16): repaired in `01c174b0d`, not proved with new recordings.
 
 ## Never tested
