@@ -8,6 +8,7 @@ import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/
 import { OVERLOOK, POST2 } from '../../../../content/missions/06-home-court/horn.ts';
 import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
 import { LOCKER, NOOK, ONE } from '../../../../content/missions/06-home-court/missing.ts';
+import { SHUTS } from '../../../../content/missions/06-home-court/gates.ts';
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, approach, embrace, since } from '../meet.ts';
@@ -470,14 +471,17 @@ function prepared(f: Frame) {
   if (!f.is('ready', 'board', ...NIGHT)) return;
   const [rack, chain, wax] = things.map((t) => t.at), done = (id: string) => f.has('ready/' + id);
   for (let i = 0; i < 5; i++) {
-    const at = done('rack') ? f.at(rack, -1.6 + i * 0.8, -0.9, 0.5) : f.at(rack, -3.4, -0.9, -1.4 + i * 0.6);
+    // Against the leaves, and when those are forced they roll out of the way.
+    const gone = f.has('rack/gives') ? clamp(f.age('rack/gives') / 0.7) : 0, x = (i - 2) * 0.5, at = done('rack') ? f.at(rack, x * (1 + 1.5 * gone), -0.9, 0.95 - gone * (0.9 + 0.5 * Math.abs(Math.sin(i * 5))), HALL) : f.at(rack, -3.2 - i * 0.56, -0.9, 0.9, HALL);
     f.put('weight' + i, 'plateStack', at, { yaw: HALL + i * 1.7 });
     f.put('dumbbell' + i, 'dumbbell', f.at(at, 0, 0.415), { yaw: HALL + 0.3 * Math.sin(i * 7) });
   }
   // A lamp over each of them that can still be done: from the middle of the hall one sees all four. And the chain lies there before it hangs.
   for (const t of things) if (f.active(t.id)) f.light('thing/' + t.id, f.at(t.at, 0, 1.3), 420, 5, FLAME, 90);
-  if (!done('chain') && f.is('ready')) f.put('chainHeap', 'doorChain', f.at(chain, 0.5, -0.9, 0.6), { yaw: 0.8, pitch: Math.PI / 2, size: 1.1 });
-  if (done('chain')) for (const s of [-1, 1]) f.put('gateChain' + s, 'doorChain', f.at(chain, 0, 0.1 + s * 0.25), { yaw: HALL + (s > 0 ? Math.PI : 0), size: 1.1 });
+  if (!done('chain') && f.is('ready')) f.put('chainHeap', 'doorChain', f.at(chain, 0.9, -0.96, -0.3, HALL), { yaw: 0.8, pitch: Math.PI / 2, size: 1.1 });
+  // Round the two leaves once they have met. Torn it lies before them.
+  const torn = f.has('chain/gives');
+  if (done('chain') && f.age('ready/chain') > SHUTS) for (const s of [-1, 1]) f.put('gateChain' + s, 'doorChain', torn ? f.at(chain, s * 0.7, -0.96, 0.2 * s, HALL) : f.at(chain, 0, 0.1 + s * 0.25, -0.93, HALL), { yaw: HALL + Math.PI + (torn ? s : 0), ...(torn && { pitch: Math.PI / 2 }), size: 1.1 });
   f.put('waxBucket', 'bucket', f.at(wax, 0.6, -0.8, 0.4), { roll: done('wax') ? 1.5 : 0 });
   if (done('wax')) for (let i = 0; i < 14; i++) f.put('wet' + i, 'wetPrint', court(-10.4 + (i % 3) * 2.2, 0.008, -7.4 + i * 1.18), { yaw: i * 1.9, size: 2.4 });
   if (f.recent('wax/slips', 2)) f.put('slipDust', 'dust', court(-8, 0.3, 0), { size: 0.8 });

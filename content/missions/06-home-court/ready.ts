@@ -3,16 +3,17 @@ import { eachSoldier, host, mark, since } from './host.ts';
 import { cue, flat, on, pressed, up, type C } from './small.ts';
 import { court, inHall, row, seat } from './places.ts';
 import { lines } from './lines.ts';
+import { HOLES, leaves, type Gate } from './gates.ts';
 
 // Before they are at the doors: four things that somebody who works here knows, and then nothing more to do but listen to the ram. Each of them comes back once, on
 // the bridge or in the dark, so whoever holds the hall later holds it with what he did here.
 export interface Thing { id: string; at: Vec3; work: number; says: string }
 const high = (p: Vec3, y: number): Vec3 => [p[0], p[1] + y, p[2]];
 export const things: Thing[] = [
-  /** The weights, on their rack, across the south gate. The first ones from the pool stay outside. */
-  { id: 'rack', at: [600.4, -35.2, 99.4], work: 2, says: 'Hold: block the gate' },
+  /** The weights, on their rack, against the south gate. The first ones from the pool stay outside. */
+  { id: 'rack', at: high(court(HOLES.rack.x, 0, HOLES.rack.z - 1.3), 0.85), work: 2, says: 'Hold: block the gate' },
   /** The chain of the dogs, round the north gate. */
-  { id: 'chain', at: high(court(0.6, 0, -33), 1), work: 1.5, says: 'Hold: chain the gate' },
+  { id: 'chain', at: high(court(HOLES.chain.x, 0, HOLES.chain.z + 1), 1), work: 1.5, says: 'Hold: chain the gate' },
   /** Floor wax, in front of the west stand. Nobody told them it was wet. */
   { id: 'wax', at: high(court(-9.4, 0, -11.6), 0.8), work: 1.5, says: 'Hold: wax the floor' },
   /** Sixty basketballs in a cage, pushed to the edge of the upper rows. */
@@ -35,7 +36,7 @@ export function ready(c: C) {
   if (count(c) === things.length && mark(c, 'ready/all')) c.act(lines.now);
   for (const t of things) {
     on(c, t.id, !done(c, t.id) && c.big === '' && (c.id === 'ready' || c.id === 'board'));
-    if (done(c, t.id) && mark(c, 'ready/' + t.id)) { cue(c, 'ready/' + t.id); if (c.id === 'ready' && t.id !== 'rack') c.act(lines[t.id as 'chain' | 'wax' | 'cage']); }
+    if (done(c, t.id) && mark(c, 'ready/' + t.id)) { cue(c, 'ready/' + t.id); if (t.id in HOLES) for (const piece of leaves(t.id as Gate)) c.act({ piece, do: 'start' }); if (c.id === 'ready' && t.id !== 'rack') c.act(lines[t.id as 'chain' | 'wax' | 'cage']); }
   }
 }
 export const barred = (c: C, from: string) => done(c, from === 'weights' ? 'rack' : 'chain') && c.counters[(from === 'weights' ? 'rack' : 'chain') + '/holds'] === undefined;
@@ -45,6 +46,14 @@ export function holds(c: C, from: string): boolean {
   if (!id || !done(c, id) || !mark(c, id + '/holds')) return false;
   cue(c, id + '/holds');
   return true;
+}
+
+/** They come back with more, and then it gives. */
+export function forced(c: C, from: string) {
+  const id = from === 'weights' ? 'rack' : from === 'northGate' ? 'chain' : null;
+  if (!id || c.counters['ready/' + id] === undefined || !mark(c, id + '/gives')) return;
+  for (const piece of leaves(id)) c.act({ piece, do: 'then' });
+  cue(c, id + '/gives');
 }
 
 // ---- In the dark

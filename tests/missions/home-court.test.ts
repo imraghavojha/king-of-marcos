@@ -22,6 +22,7 @@ import { Group } from 'three/webgpu';
 import { CORNER, OVERLOOK, POST2 } from '../../content/missions/06-home-court/horn.ts';
 import { DOOR, eight, GATE, PASSAGE } from '../../content/missions/06-home-court/lead.ts';
 import { LOCKER, NOOK, ONE } from '../../content/missions/06-home-court/missing.ts';
+import { HOLES, SHUTS, type Gate } from '../../content/missions/06-home-court/gates.ts';
 import { BALLS, holds, things } from '../../content/missions/06-home-court/ready.ts';
 import { above } from '../../content/missions/06-home-court/roof.ts';
 import { EDGE, FOOT, HORNS, roofAt } from '../../content/missions/06-home-court/ladder.ts';
@@ -1567,6 +1568,25 @@ test('what one prepares: each of the four things does its work once, and whoever
   assert.ok(said(run(g, 5, { at: UP, each: () => { down = Math.max(down, soldiers(g, (n, _, i) => n === 'night' && g.s.army.stun[i] > 8).length); } }), 'balls/go'));
   assert.ok(down >= 3, `${down} of 4 on the floor`);
   assert.ok(!prop(g, 'balls').active, 'sixty more');
+});
+test('a gate one has shut is shut: two leaves in the opening, whoever stands between them is pushed aside, and in the dark the second who come force them', () => {
+  const g = from('ready', 2), through = (id: Gate) => { const { x, half, z } = HOLES[id]; return Array.from({ length: 9 }, (_, i) => { const a = court(x + (i / 4 - 1) * (half - 0.35), 0, z); return g.world.blocked(a[0], a[1] + 0.05, a[2], 0.28, 1.6); }); };
+  clear(g);
+  const ids = Object.keys(HOLES) as Gate[], middle = (id: Gate) => court(HOLES[id].x, 0, HOLES[id].z);
+  for (const id of ids) {
+    assert.ok(through(id).every((b) => !b), `${id}: something stands in the open gate`);
+    // One of them stands right where the leaves meet, and nobody holds him there.
+    g.s.players[1].position = [...middle(id)]; g.s.players[0].health = g.s.players[1].health = 100;
+    use(g, id);
+    const events = run(g, SHUTS + 1, { at: [UP, undefined], each: () => { if (g.s.time % 30 === 0) clear(g); } }), him = inHall(g.s.players[1].position);
+    assert.ok(through(id).every(Boolean), `${id}: ${through(id).map((b) => (b ? '#' : '.')).join('')}`);
+    assert.ok(Math.abs(him[2] - HOLES[id].z) > 0.25 && !events.some((e) => e.type === 'playerDowned'), `${id}: he is in the leaves, ${him.map((v) => v.toFixed(2))}`);
+  }
+  startAt(g, 'dark');
+  const gone = new Map<string, boolean>(), events = run(g, 32, { at: UP, each: (h) => { for (const id of ids) if (h.s.counters[id + '/holds'] !== undefined && h.s.counters[id + '/gives'] === undefined) gone.set(id, through(id).every(Boolean)); } });
+  for (const id of ids) assert.ok(gone.get(id) && when(events, id + '/gives') > when(events, id + '/holds'), `${id} does not hold the first`);
+  run(g, 20, { at: UP });
+  assert.ok(ids.every((id) => said(events, id + '/gives') ? through(id).every((b) => !b) : true), 'forced, and still shut');
 });
 test('everything done, and then one sits there and listens to the ram; and whoever does nothing at all is not kept for ever', () => {
   const g = from('ready');

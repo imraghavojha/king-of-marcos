@@ -9,7 +9,7 @@ import { eachSoldier, host, mark, since } from './host.ts';
 import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
 import { lines } from './lines.ts';
 import { growls, mute } from './life.ts';
-import { barred, holds } from './ready.ts';
+import { barred, forced, holds } from './ready.ts';
 
 // Three hundred men in a yard. They march away, come home for dinner, find the door shut, and then come in by all the others.
 type C = MissionContext;
@@ -261,6 +261,7 @@ export function night(c: C) {
       if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
       if (holds(c, w.from)) return;
       c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
+      forced(c, w.from);
       mark(c, 'night/in' + i);
     }
     if (since(c, 'night/in' + i) < CROSS || !mark(c, 'night/up' + i)) return;

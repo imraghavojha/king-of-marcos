@@ -16,6 +16,7 @@ import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, COR
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, up } from './small.ts';
 import { fences, GATES, stout } from './pens.ts';
+import { SHUTTERS } from './gates.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
 import { areas, court, diners, held, inHall, LINE as BRIDGE, seat, sides, start, WALK } from './places.ts';
 import set from './set.json' with { type: 'json' };
@@ -64,7 +65,7 @@ export default {
   start,
   yaw: Math.PI / 2,
   areas,
-  course: { ...course, pieces: [...course.pieces!, ...LEAVES, ...GATES] },
+  course: { ...course, pieces: [...course.pieces!, ...LEAVES, ...GATES, ...SHUTTERS] },
   set: set as unknown as Mission['set'],
   structures: [galleries, gateBar, fences],
   stout,
