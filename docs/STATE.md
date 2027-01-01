@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 01:44. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 02:26. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -17,7 +17,7 @@
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, the gate of 5 green again; now about 5,660 parts of buildings that are only drawn, those in reach first |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; the rest accepted where filmed; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | pushed, he stays in the picture; now big moments missed by whoever looked away, then the slide of 9; [audit](audit/camera-aiming.md) |
+| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | pushed, he stays in the picture; big moments draw the view back; now the slide of 9 and every stunt; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; bars, words, signs and menus repaired and merged; now hands that do what he does |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open.
 
 ## Next
-1. The whole test run on `83c21f343`, 14 of 34 parts: 129 red, 95 new (107 before, whole run); most are movement at the real pace.
+1. The whole test run on `83c21f343`, 17 of 34 parts: 132 red, 98 new (107 before, whole run); most are movement at the real pace.
 2. Review of movement; then wake the paused teams, one for each that ends.
 3. Count all 16 missions again, bodies and picture.
