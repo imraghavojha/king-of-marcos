@@ -114,6 +114,8 @@ export interface PlayerState {
   vehicle: EntityId | null;
   /** He walks round a vehicle to its door, see boards.ts. */
   boards?: import('./boards.ts').Boards;
+  /** He jumps out of a car at speed: the door is open, and in a moment he is out, see getsOut() in sim/vehicles.ts. */
+  leaves?: boolean;
   /** He walks up to what he has hold of: where it is, x and z. See nears.ts. */
   nears?: [number, number];
   /** Online, his line is stuck: so many ticks he should have moved on already. His friends show him that much further. */
@@ -202,6 +204,8 @@ export interface Snapshot {
   ladders?: number[];
   /** Trees and posts that lie: number (see shared/trunks.ts) and direction in hundredths of a radian, 0 is +z. The picture shows exactly these. */
   felled?: number[];
+  /** Things of the stage that a car has knocked over, see tipped() in stage-set.ts. */
+  tipped?: number[];
   /** `on`: the vehicle in whose bed it stands. */
   /** `shut`: on a car that people have to stand behind and push. Bullets do nothing to it. */
   tanks?: {position:Vec3;velocity:Vec3;on?:EntityId;shut?:true}[];

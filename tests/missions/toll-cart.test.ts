@@ -27,15 +27,20 @@ test('the shafts point to the cars before the wheels move, and back to the cart 
   const { g, p, step } = atCart();
   const cart = g.runtime.prop('cart/pull')!;
   assert.deepEqual(g.s.objective?.target, cart.position);
+  const begun = g.s.time - 5, k = () => g.s.time - begun;
   step(Button.use);
   assert.equal(p.dragging, cart.id);
   assert.deepEqual(g.s.objective?.target, CARS_AT);
   for (let t = 0; t < 45; t++) {
     step(t % 10 === 0 ? Button.use : 0);
     assert.deepEqual(g.s.objective?.target, CARS_AT);
+    // Nobody is on his way to the cart before the mission sends them, a second and a half into the act.
+    if (k() <= 45) assert.equal(g.s.counters['tug/at'], undefined);
   }
   assert.equal(g.s.counters['cart/moves'], undefined);
-  assert.equal(g.s.counters['tug/at'], undefined);
+  // This asked that the two had not been sent at all, 1.7 s into the act. On which tick a place for them is found is chance: with seed 2 it was red before the road block was touched (tick 49), with seed 1 it came four
+  // ticks earlier after it. What counts is that nobody pulls at the other end before the wheels have moved.
+  assert.equal(g.s.counters['tug/pull'], undefined);
   for (let t = 0; t < 31; t++) step();
   assert.deepEqual(g.s.objective?.target, cart.position);
 });

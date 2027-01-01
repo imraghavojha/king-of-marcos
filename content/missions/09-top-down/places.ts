@@ -368,7 +368,7 @@ const car: Block[] = (() => {
   const { half, front, middle, tall } = SHAFT, deep = (front - middle) / 2 - 0.1;
   return [
     { at: [0, -0.06, 0], half: [half - 0.06, 0.06, deep], look: 'steel', surface: 'metal' }, { at: [0, -tall, 0], half: [half - 0.06, 0.08, deep], look: 'steel', surface: 'metal' },
-    { at: [0, 1.1, deep + 0.1], half: [half - 0.06, 1.1, 0.14], look: 'none', surface: 'metal' },
+    { at: [0, 1.1, deep + 0.1], half: [half - 0.06, 1.1, 0.14], look: 'none', surface: 'metal', holds: true },
     ...[-1, 1].map((s): Block => ({ at: [s * (half - 0.1), -tall / 2, 0], half: [0.04, tall / 2, deep], look: 'steel', surface: 'metal' })),
   ];
 })();
@@ -501,7 +501,7 @@ export const course: CourseDef = {
       cues: [{ t: 0.4, what: 'creak', energy: 0.3 }, { t: 3.4, what: 'creak', energy: 0.2 }, { t: 6, what: 'crack', energy: 0.3, dust: 0.05 }, { t: 22, what: 'creak', energy: 0.3 }, { t: 30, what: 'creak', energy: 0.2 }, { t: JAM, what: 'crack', energy: 0.45, dust: 0.1 }, { t: JAM + CLINGS + 0.2, what: 'crack', energy: 0.35, dust: 0.05 }, { t: JAM + CLINGS + 9, what: 'crack', energy: 0.35, dust: 0.1 }],
       then: { keys: [{ t: 1.7, move: [0, -FAR, 0], ease: 'slam' }], cues: [{ t: 0.1, what: 'crack', energy: 0.6, dust: 0.1 }, { t: 1.7, what: 'hit', energy: 0.8, dust: 0.3 }] } },
     // The scissor gate somebody pulls shut before it goes. It rides along.
-    { id: 'gate', on: 'car', at: [0, 0, 0], late: true, keys: [{ t: 0.1, move: [0, 0, 0] }], blocks: [{ at: [0, 1.1, (SHAFT.middle - SHAFT.front) / 2 - 0.12], half: [SHAFT.half - 0.06, 1.1, 0.2], look: 'none', surface: 'metal' }] },
+    { id: 'gate', on: 'car', at: [0, 0, 0], late: true, keys: [{ t: 0.1, move: [0, 0, 0] }], blocks: [{ at: [0, 1.1, (SHAFT.middle - SHAFT.front) / 2 - 0.12], half: [SHAFT.half - 0.06, 1.1, 0.2], look: 'none', surface: 'metal', holds: true }] },
     // The landing over each flight comes down across the top of it. What is behind that is a hole of seven metres.
     ...[-6.18, 2.02].map((x, k): CourseDef['pieces'] extends (infer P)[] | undefined ? P : never => ({ id: 'landing' + k, at: spot(5, x, -1.9), yaw: TURN, late: true, keys: [{ t: 0, move: [0, 3, 0] }, { t: 0.5, move: [0, 0, 0], ease: 'slam' }],
       blocks: [{ at: [0, 1.15, 0], half: [1.02, 1.2, 0.16], look: 'concrete', surface: 'concrete' }, { at: [-1.0, 1.5, 1.6], half: [0.08, 1.6, 1.7], look: 'concrete', surface: 'concrete' }], cues: [{ t: 0.5, what: 'hit', energy: 0.6, dust: 0.4 }] })),

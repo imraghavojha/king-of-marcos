@@ -2,6 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { Vector3 } from 'three/webgpu';
 import type { Mission } from '../../sim/mission.ts';
 import { Button, type PlayerState, type Snapshot, type Thing, type UseAction, type Vec3 } from '../../shared/types.ts';
+import { rollOf } from '../../shared/car-grid.ts';
 import { hull } from '../../shared/vehicle.ts';
 import { el } from './dom.ts';
 
@@ -54,6 +55,22 @@ export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, al
   return i >= 0 && i < s.soldiers.count ? [s.soldiers.x[i], s.soldiers.y[i] + 1.3, s.soldiers.z[i]] : null;
 }
 
+/** Milliseconds a car lies before its driver is told. Most come down on their wheels by themselves, and what he has not yet tried needs no sign. */
+const LIES = 2000;
+/** Says since when he has been lying on the side or the roof of his car, and that he can do something about it: nobody guesses that A and D right it (shared/car.ts). It goes with the first picture in which it stands. */
+export function rocking() {
+  let since = -1, car = -1;
+  return (now: number, me: Pick<PlayerState, 'id' | 'vehicle'>, vehicles: Snapshot['vehicles']): boolean => {
+    const v = me.vehicle === null ? undefined : vehicles.find((c) => c.id === me.vehicle);
+    if (!v || v.occupants[0] !== me.id || !(v.health > 0) || !v.chassis) { since = -1; return false; }
+    const roll = Math.abs(rollOf(v.chassis)), lay = since >= 0 && car === v.id;
+    // The same bounds within which the keys do it. Once it lies it lies until it is nearly up.
+    if (roll < 0.6 || (!lay && (roll <= 1 || Math.hypot(v.velocity[0], v.velocity[2]) > 2.4))) { since = -1; return false; }
+    if (!lay) { since = now; car = v.id; }
+    return now - since >= LIES;
+  };
+}
+
 /** Milliseconds until a word has been read. Before that it is not exchanged for "Hold". */
 const READ = 900;
 const ROUND = 2 * Math.PI * 17;
@@ -62,13 +79,15 @@ const svg = (tag: string, more: Record<string, string>) => { const n = document.
 export function prompts(clear: (x: number, y: number, left: number, right: number, up: number, down: number) => [number, number] = (x, y) => [x, y]) {
   const key = document.createTextNode('E'), said = el('span'), fill = svg('circle', { cx: '20', cy: '20', r: '17', class: 'fill', 'stroke-dasharray': `${ROUND}` }), ring = svg('svg', { viewBox: '0 0 40 40' });
   ring.append(svg('circle', { cx: '20', cy: '20', r: '17' }), fill);
-  const node = el('div', 'use', el('kbd', '', key, ring), said), no = el('div', 'no'), marks = Array.from({ length: 4 }, () => el('i', 'usable')), root = el('div', 'prompts', ...marks, node, no), at = new Vector3();
+  const node = el('div', 'use', el('kbd', '', key, ring), said), no = el('div', 'no'), rocks = el('div', 'use rocks', el('kbd', 'keyed', 'A'), el('kbd', 'keyed', 'D'), el('kbd', 'stick', 'L'), el('span', '', 'Rock it over')), rocked = rocking(), marks = Array.from({ length: 4 }, () => el('i', 'usable')), root = el('div', 'prompts', ...marks, node, rocks, no), at = new Vector3();
   let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0, bagless = 0, tapped = '', pressed = 0, sayHold = Infinity, held = false, width = 0;
   /** Nobody who has just taken the wheel wants to hear how to leave it. It is said when he has come somewhere and stands, or has sat there for long without setting off. */
   const wouldLeave = (now: number, me: PlayerState, s: Snapshot) => {
     const v = me.vehicle === null ? undefined : s.vehicles.find((c) => c.id === me.vehicle);
     if (!v) { rides = false; return true; }
     if (!rides) { rides = true; rode = false; boarded = stood = now; }
+    // It burns. There is nothing more urgent to say, and it is said as long as he sits in it.
+    if (!(v.health > 0)) return true;
     const speed = Math.hypot(v.velocity[0], v.velocity[2]);
     if (speed > 4) rode = true;
     if (speed > 1.5) stood = now;
@@ -84,6 +103,7 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
     root,
     show(own: PlayerState | undefined, me: PlayerState, s: Snapshot, was: Snapshot | null, alpha: number, camera: THREE.PerspectiveCamera, defs: Mission['props'], pad: boolean, bare = false) {
       const now = performance.now(), on = own?.on, leaves = wouldLeave(now, me, s), use = own?.no === 'dead' || (own?.use === 'drive' && !on && !leaves) ? null : own?.use;
+      rocks.classList.toggle('on', rocked(now, me, s.vehicles)); rocks.classList.toggle('pad', pad);
       // Whoever asks for a bag that he has not got hears it once, or he goes on trying the key.
       if (bare && (me.motion?.buttons ?? 0) & Button.bag && me.health > 0) bagless = now + 1200;
       no.textContent = own?.no && !use ? NO[own.no] : now < bagless && !use ? 'No bag' : '';
@@ -93,7 +113,7 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
       if (id && (id !== shown || now - seen > 4000)) { shown = id; since = now; }
       if (id) seen = now; else { tapped = ''; held = !!((me.motion?.buttons ?? 0) & Button.use); }
       // About himself it is said once, for a moment, unless he needs it. At a thing it stays as long as he stands before it.
-      const lasting = !!on || own?.holds || use === 'pull' || raised;
+      const lasting = !!on || own?.holds || use === 'pull' || raised || (me.vehicle !== null && s.vehicles.some((v) => v.id === me.vehicle && !(v.health > 0)));
       node.classList.toggle('on', !!id && (lasting || now - since < 3000));
       if (id && own) {
         const holds = !!own.holds || raised, down = !!((me.motion?.buttons ?? 0) & Button.use);

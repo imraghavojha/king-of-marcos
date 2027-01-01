@@ -298,6 +298,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     climbs: new Map<string, { to: Vec3; ticks: number }>(),
     ladders: [] as number[],
     felled: [] as number[],
+    tipped: [] as number[],
     tanks: [] as NonNullable<Snapshot['tanks']>,
     flood: undefined as Snapshot['flood'],
     course: undefined as Snapshot['course'],

@@ -131,6 +131,8 @@ node tools/bench/shot.mjs --query 'only=render,characters&army=wall&distance=5&w
 npm run bench -- --query 'only=render,characters&army=ranks&hour=11' --still --tiers low,medium,high --frames 110 --out refs/shots/army/final-bench
 ```
 
+After every change of `compute.ts` run `node tools/characters/there.mjs --out folder`: the chip may refuse a shader that every test accepts, and then nobody is drawn.
+
 The close-crowd timing source is `army=press`. It animates 120 soldiers in ten rows within 15 m, leaving the camera still. Add `armyProfile` for timestamp queries around the pose and triangle dispatch. The renderer begins its frame timing later, so add the separate Army compute value to the scene and moving-shadow costs. The player module is omitted in free-camera army drills and remains enabled in missions.
 
 ```sh

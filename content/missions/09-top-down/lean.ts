@@ -157,9 +157,8 @@ function across(c: C, t: number) {
   const was = n['lean/guard/x'] ?? x, went = Math.hypot(x - was, y - (n['lean/guard/y'] ?? y));
   n['lean/guard/held'] = far > 0.3 && went < 0.04 ? held + 1 : Math.max(0, held - 1);
   n['lean/guard/x'] = x; n['lean/guard/y'] = y;
-  // Out over the edge the engine lets him fall (`lost` in authority.ts). It has to be told: whoever walks off an edge by himself it forgets, and he stood in the air.
-  if (drop > 0.25) h.falls ??= 0.01;
-  h.position = [wx, h.falls ? h.position[1] : under, wz];
+  // Out over the edge the engine lets him fall (`lost` in authority.ts).
+  h.position = [wx, h.falls || drop > 0.25 ? h.position[1] : under, wz];
 }
 
 export function lean(c: C) {

@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, atReceipts, barrier, brush, clock, closed, deck, DOORWAY, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
+import { areas, atReceipts, barrier, brush, clock, closed, deck, DOORWAY, fires, GATE, HOOK, ladders, motelDoors, NORTH, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
 import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, tough, calm, clearRoad, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, pullers, riding, seated, settled, pullBack, shies, remains, spears, strays, through, truck } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
@@ -9,9 +9,10 @@ import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines, voices } from './lines.ts';
 import set from './set.json' with { type: 'json' };
 import { volley } from './volley.ts';
-import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
+import { cars } from './cars.ts';
+import { life, lifeClosed, lifeProps, lifeSetup } from './life.ts';
 import { closed as nothingYet, load, props as loads } from './load.ts';
-import { closed as shut, ines, inesAtWalt, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, besideTree, southQueue } from './ines.ts';
+import { closed as shut, ines, inesAtWalt, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, besideTree } from './ines.ts';
 import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
 import { CLAIM, closed as noTug, CORNER, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
@@ -107,7 +108,8 @@ const column: Action[] = [
   { spawn: { unit: 'sergeant', at: deck(-3, 12), group: 'column', yaw: EAST, pose: 'guard' } }, { spawn: { unit: 'bearer', at: deck(3, 12), group: 'column', yaw: EAST, pose: 'guard' } },
 ];
 /** The shield wall on the trestle, and who comes down the ramp in front of it. */
-const trestle = [0, 1, 2].flatMap((rank) => Array.from({ length: 10 }, (_, i): Vec3 => [LIP - SPAN - 2.2 - rank * 1.1, TOP, Z + (i - 4.5) * 0.7]));
+/** 80 cm from man to man, like the wall on the bridge: eight files, and in the fourth rank the middle is open for who carries the cloth. An even number, for every second one steps aside (volley.ts). */
+const trestle = [0, 1, 2, 3].flatMap((rank) => (rank < 3 ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 2, 5, 6, 7]).map((i): Vec3 => [LIP - SPAN - 2.2 - rank * 1.1, TOP, Z + (i - 3.5) * 0.8]));
 const onRamp = (p: Vec3) => p[0] > LIP - 1 && p[0] < 2722 && Math.abs(p[2] - Z) < 5 && p[1] > -31.4;
 const highway = ['highway', 'eastBank', 'westBank'];
 const everywhere = [...highway, 'west', 'under'];
@@ -322,7 +324,8 @@ export default {
   areas,
   course,
   set: set as unknown as Mission['set'],
-  structures: [barrier, closed, queue, southQueue, camp, parked, lying, brush],
+  structures: [barrier, closed, camp, lying, brush],
+  cars,
   ladders,
   // Four flat sheets on poles. Ours is in camp.ts.
   heroSets: { 'strip-tapo': { camp: false } },

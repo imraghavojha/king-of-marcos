@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Instances, PlantData } from './data.ts';
 import type { Particles } from './particles.ts';
-import { nearTrunks, type Trunks } from './trunks.ts';
+import { girthOf, nearTrunks, type Trunks } from './trunks.ts';
 import type { Travels } from '../inside.ts';
 
 const SLOTS = 254;
@@ -68,7 +68,7 @@ export class Damage {
   }
   private put(slot: number, v: number[]): void { const a = this.texture.image.data as Float32Array; for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) a[(r * 256 + slot) * 4 + c] = v[r * 4 + c]; this.texture.needsUpdate = true; }
   private write(s: TreeState): void {
-    const lo = s.mask & 0xffff, hi = s.mask >>> 16, r = this.row(s.tree), sink = s.settled * (s.cut - r.variant.trunk * r.wide * 0.8);
+    const lo = s.mask & 0xffff, hi = s.mask >>> 16, r = this.row(s.tree), sink = s.settled * (s.cut - girthOf(r.variant, r.wide, r.tall) * 0.8);
     this.put(s.slot, [s.cut, s.angle, s.toward, 0, lo, hi, s.loss, s.burnt, 0, -sink - (s.under ?? 0), 0, 0, 0, s.cut, 0, s.cut ? Math.max(0, 1 - s.settled) * 0.6 : 1]);
     if (s.stump) this.put(s.stump, [s.cut, 0, 0, 0, 0, 0, 1, s.burnt, 0, 0, 0, 2, 0, 0, 0, 0]);
   }
@@ -84,7 +84,7 @@ export class Damage {
     const s = this.state(tree, true); if (!s || s.cut) return; const r = this.row(tree), top = r.variant.height * r.tall;
     s.cut = Math.min(cut, top * 0.4); s.toward = toward; s.speed = push; s.falling = true; s.stump = this.free.pop() ?? 0;
     const reach = top * 0.8, tip = this.ground(r.x + Math.sin(toward) * reach, r.z + Math.cos(toward) * reach) - r.y; s.rest = Math.PI / 2 - Math.atan2(tip - s.cut * 0.2, reach) - 0.06;
-    this.particles.chips([r.x, r.y + s.cut, r.z], [Math.sin(toward), 0.6, Math.cos(toward)], 26, r.variant.trunk * r.wide); this.write(s);
+    this.particles.chips([r.x, r.y + s.cut, r.z], [Math.sin(toward), 0.6, Math.cos(toward)], 26, girthOf(r.variant, r.wide, r.tall)); this.write(s);
   }
 
   private readonly lies = new Set<number>(); private seen = false;
@@ -184,7 +184,7 @@ export class Damage {
   }
 
   private land(s: TreeState, top: number): void {
-    const r = this.row(s.tree), dx = Math.sin(s.toward), dz = Math.cos(s.toward), radius = r.variant.trunk * r.wide; s.loss = Math.min(0.9, s.loss + 0.22);
+    const r = this.row(s.tree), dx = Math.sin(s.toward), dz = Math.cos(s.toward), radius = girthOf(r.variant, r.wide, r.tall); s.loss = Math.min(0.9, s.loss + 0.22);
     // Limbs under the trunk are crushed.
     this.limbsOf(r.index).forEach((l, k) => { if (!k || l.low < 0) return; const m = this.place(s.tree, l.mid), side = m[0] * dx + m[2] * dz; if (side > r.variant.radius * r.wide * 0.38 && m[1] > s.cut) s.mask |= 1 << k; });
     for (let k = 1; k <= 6; k++) { const d = (top * k) / 7, x = r.x + dx * d, z = r.z + dz * d, y = this.ground(x, z); this.particles.leaves([x, y + 1, z], 1.6 + r.variant.radius * r.wide * 0.4, 14, r.variant.name); this.particles.dust([x, y + 0.3, z], 1.4); }

@@ -193,7 +193,7 @@ export class Game implements Sim {
       this.mission.ladders,
     );
     this.walls = new Walls(this.world, opts.cityIndex);
-    if (opts.parked) this.world.installParked(opts.parked, this.mission);
+    if (opts.parked || this.mission.cars) this.world.installParked(opts.parked ?? null, this.mission);
     if (opts.trunks) this.world.installTrees(opts.trunks, opts.props, ghostsOf(this.mission.id), this.mission.felled);
     installUnder(this.world, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
@@ -690,6 +690,8 @@ export class Game implements Sim {
     if (this.world.lot) snap.parked = s.parked;
     if (s.felled.length) snap.felled = s.felled;
     else delete snap.felled;
+    if (s.tipped?.length) snap.tipped = s.tipped;
+    else delete snap.tipped;
     this.safe('approach', (g) => { snap.objective = approach(g); });
     if (snap.objective) snap.objective.startTick = s.since;
     snap.pickups = s.pickups;

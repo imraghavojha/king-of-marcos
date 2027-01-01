@@ -1,48 +1,33 @@
 {
   "01-quiet-hours": {},
   "02-toll-road": {
-    "person appears": 1,
-    "person wall": 3,
-    "person jump": 1
+    "person appears": 1
   },
-  "03-dine-in": {
-    "man vanishes": 1
-  },
-  "04-new-year": {
-    "person floats": 2
-  },
+  "03-dine-in": {},
+  "04-new-year": {},
   "05-still-water": {},
   "06-home-court": {},
   "07-high-water": {
     "man wall": 1,
-    "person floats": 1,
-    "man jump": 7
+    "person floats": 1
   },
-  "08-command-performance": {
-    "man appears": 1
-  },
+  "08-command-performance": {},
   "09-top-down": {
     "person floats": 2,
     "person jump": 1,
     "man appears": 2,
     "person sunk": 1
   },
-  "10-epiphany": {
-    "person bodies": 2
-  },
+  "10-epiphany": {},
   "11-last-mile": {
     "man jump": 1,
     "player jump": 1
   },
   "12-quiet-floor": {},
-  "13-bus-loop": {
-    "person jump": 5
-  },
+  "13-bus-loop": {},
   "14-office-hours": {},
   "15-open-gym": {},
   "16-first-day": {
-    "man jump": 1,
-    "man appears": 1,
-    "man wall": 1
+    "man appears": 1
   }
 }

@@ -1,5 +1,5 @@
 import { Button as B, type EntityId, type InputFrame, type PlayerState, type VehicleId, type VehicleState } from './types.ts';
-import { PACE } from './gait.ts';
+import { PACE, packRode } from './gait.ts';
 import type { MovementWorld } from './movement.ts';
 import { CLIMB, over, STEP } from './over.ts';
 import { floorOf, outline, withinVehicle } from './vehicle.ts';
@@ -8,7 +8,7 @@ import { floorOf, outline, withinVehicle } from './vehicle.ts';
 // was at its wheel within one step, eight metres further on. Both sides of the wire take these steps, so his own machine shows them at once.
 
 /** On his way round a vehicle to the door he gets in by. */
-export interface Boards { car: EntityId; /** 1: on its right, -1: on its left. */ side: 1 | -1; /** Metres ahead of its middle. */ fore: number; /** Metres from its flank, if there is less room than usual. */ tight?: number }
+export interface Boards { car: EntityId; /** 1: on its right, -1: on its left. */ side: 1 | -1; /** Metres ahead of its middle. */ fore: number; /** Metres from its flank, if there is less room than usual. */ tight?: number; /** Over the open stern of a boat, so many metres to the right of its middle. */ stern?: number }
 
 /** Has he his hands free where he sits? A passenger has, and so has whoever steers a horse or a golf cart: one hand does that. A wheel, a boat and a dirt bike take both.
  * The host, the lens, the cross and the choice of weapons all ask this. */
@@ -27,6 +27,8 @@ type Door = readonly [side: 1 | -1, fore: number];
  * through him when it opened, and again when it shut. The rear seats of a pickup are its bed. */
 const CLEAR: Partial<Record<VehicleId, readonly [front: number, rear: number]>> = { pickup: [-0.625, -1.375], sedan: [-0.375, -1.25], suburban: [-0.25, -1.3125] };
 const BUS: readonly Door[] = [[1, 4.82], [1, -0.86]];
+/** Has this seat a door of its own that somebody has to open? The bed of a pickup, a saddle, a golf cart and a boat have none, and a bus opens its doors itself. */
+export const hasDoor = (kind: VehicleId, seat: number) => kind === 'sedan' || kind === 'suburban' || (kind === 'pickup' && seat < 2);
 /** Steps from the door until he sits at the wheel, as long as the picture of it takes (client/characters/players/boarding.ts): up two steps and round to the seat of a bus, over the back of a horse. */
 export const sits = (kind: VehicleId) => (kind === 'bus' ? 43 : kind === 'horse' ? 22 : 13);
 /** The doors by which one gets to this seat, the best one first. The first seat is on the left, the second on the right, two rows. A bus has both its doors on the
@@ -102,31 +104,49 @@ const off = (v: Seen, x: number, z: number) => { const [right, ahead] = seen(v, 
 /** A boat has no door. From the water or the shore he goes to its side where he is, or to the other one, and over it with his hands. He used to rise through its bottom. */
 function toSide(world: MovementWorld, p: PlayerState, v: VehicleState): Boards | undefined {
   const [x, y, z] = p.position, [right, ahead] = seen(v, x, z);
-  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || y > v.position[1] + 0.3 || y < v.position[1] + RAIL - 2.6 || off(v, x, z) < 0) return;
+  if (Math.hypot(v.velocity[0], v.velocity[2]) > ROLLS || y > v.position[1] + RAIL || y < v.position[1] + RAIL - 2.6 || off(v, x, z) < 0) return;
+  // Behind her he goes in over the stern, which is open. Her side was the only way, and where she lay with the stern to the bank he walked against the stones and gave up.
+  if (ahead < -outline[v.kind].back && Math.abs(right) < outline[v.kind].wide + 0.4) {
+    const stern = Math.max(-CORNER, Math.min(CORNER, right)), [X, Z] = place(v, stern, -outline[v.kind].back - BESIDE), floor = Math.max(y, world.groundHeight(X, Z, y + STEP));
+    if (floor - y <= STEP && !world.blocked?.(X, floor, Z, 0.29, 1.7)) return { car: v.id, side: right < 0 ? -1 : 1, fore: -LOW, stern };
+  }
   const near = right < 0 ? -1 : 1, fore = Math.max(-LOW, Math.min(LOW, ahead));
   for (const side of [near, -near] as (1 | -1)[]) {
     const [X, Z] = doorAt(v, side, fore), floor = Math.max(y, world.groundHeight(X, Z, y + STEP));
     if (floor - y <= STEP && !world.blocked?.(X, floor, Z, 0.29, 1.7)) return { car: v.id, side, fore };
   }
 }
+/** At the stern he keeps so far from her middle at most, metres. */
+const CORNER = 0.9, /** And comes down so far inside: there is no bench, and one that drifts on slid out from under him. */ WELL_IN = 0.9;
+/** Where he goes over, so far outside or (less than nothing) inside. */
+const rim = (v: Seen, b: Boards, beside = BESIDE) => b.stern === undefined ? doorAt(v, b.side, b.fore, beside) : place(v, b.stern, -outline[v.kind].back - beside);
+/** Where he goes next from here on the way to a place beside it, and how far it is in all. */
+export function onFoot(v: Seen, b: Boards, x: number, z: number): { x: number; z: number; far: number } {
+  if (b.stern === undefined) return wayRound(v, x, z, b.side, b.fore, b.tight);
+  const [X, Z] = rim(v, b);
+  return { x: X, z: Z, far: Math.sqrt((X - x) ** 2 + (Z - z) ** 2) };
+}
 /** His step while he goes over the side. False: he is not there yet, and walks or swims. */
 export function overSide(p: PlayerState, v: VehicleState | undefined, dt: number): boolean {
   const b = p.boards!, m = p.motion!;
   if (v?.kind !== 'glassBoat') return false;
   if (!(m.ticks && m.action === 'climb')) {
-    const [x, z] = doorAt(v, b.side, b.fore);
-    if (Math.hypot(p.position[0] - x, p.position[2] - z) > 0.3 || p.position[1] > v.position[1] + 0.3) return false;
+    const [x, z] = rim(v, b);
+    if (Math.hypot(p.position[0] - x, p.position[2] - z) > 0.3 || p.position[1] > v.position[1] + RAIL) return false;
     m.action = 'climb';
     m.ticks = CLIMB;
     m.buffered = m.grace = 0;
   }
   const rail = v.position[1] + RAIL;
   // It lies on the water and is never quite still: the place he goes to goes with it.
-  [m.x, m.z] = doorAt(v, b.side, b.fore, -BENCH);
+  [m.x, m.z] = rim(v, b, b.stern === undefined ? -BENCH : -WELL_IN);
   m.y = rail;
   const goes = over({ top: (x, z, limit) => (off(v, x, z) < 0 && rail <= limit ? rail : -Infinity), blocked: (x, y, z) => y < rail - STEP + 0.01 && off(v, x, z) < 0.31 }, m, p.position, p.velocity, 0, dt, false);
   m.ticks = goes === 'on' ? m.ticks - 1 : 0;
   if (!m.ticks) m.action = '';
+  // From her edge on she takes him along: she drifted on while he came down from it, and he was in the water again.
+  const [vx, , vz] = v.velocity;
+  if (!m.ticks && vx * vx + vz * vz > 0.01) { p.velocity[0] += vx; p.velocity[2] += vz; m.rode = packRode(vx, vz); }
   p.swimming = false;
   p.stance = m.ticks ? 'mantle' : 'stand';
   return true;
@@ -146,6 +166,11 @@ export function toSeat(p: PlayerState, v: VehicleState) {
     if (to === AFT[3]) way.push([lane, STERN]);
     else if (stern) { if (seat !== lane / SIDE) way.push([lane, ROUND], [seat * SHY, ROUND]); }
     else if (to[0] !== lane * (SEAT / SIDE)) way.push([lane, BOW], [Math.sign(to[0]) * Math.min(SIDE, Math.abs(to[0])), BOW]);
+  } else if (!stern && to !== AFT[3] && back >= STERN) {
+    // From behind the well as well. He went straight for the wheel and stood at its edge.
+    if (Math.abs(right) < SHY) way.push([Math.sign(lane) * (SHY + 0.1), Math.max(ROUND - 0.2, back - off * 2.2)]);
+    way.push([lane, BOW]);
+    if (to[0] !== lane * (SEAT / SIDE)) way.push([Math.sign(to[0]) * Math.min(SIDE, Math.abs(to[0])), BOW]);
   } else if (stern && back <= BOW) {
     const here = right < AFT[0][0] ? -1 : 1;
     if (Math.abs(right - to[0]) > 0.25 || seat !== here) way.push([here * SIDE, BOW + 0.1]);
@@ -155,7 +180,7 @@ export function toSeat(p: PlayerState, v: VehicleState) {
   let far = 0, x = right, z = back;
   for (const [a, b] of way) { far += Math.sqrt((a - x) ** 2 + (b - z) ** 2); x = a; z = b; }
   const next = place(v, way[0][0], -way[0][1]);
-  return { x: next[0], z: next[1], far, /** He crosses the deck before the well and has to stop at its other side: so far is that. */ near: back <= BOW && way.length > 1 ? Math.abs(way[0][0] - right) : far };
+  return { x: next[0], z: next[1], far, /** He crosses the deck before the well and has to stop at its other side: so far is that. */ near: way.length > 1 && (back <= BOW || (!stern && back >= STERN && off > 0.3)) ? Math.abs(way[0][0] - right) : far };
 }
 /** Metres to the side at which one walks along beside the well of a boat, and of the benches there. */
 const SIDE = 1, SEAT = 1.05, /** Where the well ends, metres behind the middle. */ BOW = -2.05, STERN = 2.9, /** And where one crosses the deck behind it. */ ROUND = 3.8, BEHIND = 3.4, /** Across the deck he is at a trot and goes on a foot further than he means to: at the edge he fell off it. */ SHY = 0.8;
@@ -165,7 +190,7 @@ export const isAboard = (p: PlayerState, v: Seen) => p.motion?.action !== 'climb
 export function toDoor(p: PlayerState, f: InputFrame, boats?: readonly VehicleState[]): InputFrame {
   const v = boats?.[p.boards!.car];
   if (!v) return f;
-  const aboard = v.kind === 'glassBoat' && isAboard(p, v), to: { x: number; z: number; far: number; near?: number } = aboard ? toSeat(p, v) : wayRound(v, p.position[0], p.position[2], p.boards!.side, p.boards!.fore, p.boards!.tight), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
+  const aboard = v.kind === 'glassBoat' && isAboard(p, v), to: { x: number; z: number; far: number; near?: number } = aboard ? toSeat(p, v) : onFoot(v, p.boards!, p.position[0], p.position[2]), dx = to.x - p.position[0], dz = to.z - p.position[2], d = Math.sqrt(dx * dx + dz * dz);
   if (d < 0.02) return { ...f, moveX: 0, moveY: 0, buttons: f.buttons & ~LEGS };
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), [cx, , cz] = v.velocity;
   // It rolls: its way on top of his own, or he would never reach the door. The deck of a boat takes him along by itself.

@@ -376,3 +376,46 @@ The yellow cloak in the lower left corner when the truck hits the ranks does not
 **For reviewers of the same scene:** the flight of the men the truck hits is different in every film, also on the old state. Only the simulation repeats, their drawn bodies do not.
 
 **Whole run of both character folders, on this piece.** Of its 53 reds twelve were mine, all from a bench without wind and one that showed a fault: the cloth of a man who lay still moved in the first picture after the floor fell away under him. It now starts as it was drawn. Repaired, those files repeated and green. `ride` ("control does not wait for the picture") was red once in the whole run and green alone, before and after. The other 40 are rulers for players, or were red before with the same words (`physical`, a pushed body).
+
+## Ranks that stand in each other, all 16 missions
+
+**Ruler:** `tools/characters/ranks.ts`: every act at 1 and 8 seconds, everybody on his feet who stands still or walks in a file that a scene leads; too close is under 80 cm (a heater shield and its elbow), in each other under 50 cm. It does not see who only comes up in the middle of an act.
+
+**Why:** not one mission after the other, but two causes. When soldiers are put down, a place only counted as taken within 55 cm, so blocks written side by side, or too near for their width, stood in each other like two combs; and somebody put into the place of a dead man was compared with half of the others only. In the river bed of 7 all six of a rank began on one point.
+
+**Now:** one rule in `src/sim/army.ts` (`ROOM`, 80 cm): who stands on guard is put on the nearest free place within 2.4 m. If there is none he stands closer, as before. Who talks, sits or looks on is not asked. Written anew were only the trestle of 2 (ten files at 70 cm, now eight at 80, four deep) and the files of 7 (82 cm, now 92, and less out of line).
+
+| Mission, place | Before, too close (least) | Now |
+|---|---|---|
+| 2, trestle | 30 of 31 (70 cm) | none |
+| 2, column on the bridge | 17 of 44 (55 cm) | none |
+| 2, host on the interstate | 37 of 280 (56 cm) | 10 of 280 (58 cm): in the middle of a block there is no free place |
+| 6, guards at the hall, `flood` 1 and 3 | 7 of 23 (65 cm) | none |
+| 7, river bed, 1 s | 236 of 300, 45 in each other (42 cm) | 34, none in each other (51 cm), in the act `rain` 35 and two (48 cm); standing, 14 (71 cm) instead of 170 (58 cm) |
+| 9, blocks before the house | 4 of 120 (57 cm) | none |
+| 13, church | 2 of 4 (57 cm) | none |
+| 16, hill | 10 of 857 (55 cm) | 2 (62 cm): put down at 84 cm, then the simulation pushes one out of something solid |
+
+**Named, not changed:**
+- 10, the crowd that runs from the street (98 men, half a metre) and people who walk in single file behind each other: meant to squeeze. 9, `drive`: two groups are led past the house, 49 of 180 under 80 cm (49 cm): a walking crowd, not a rank.
+- **Patrols, nearly every mission (1, 3, 4, 6, 8, 11, 13, 14, 15):** in the first four seconds of an act the leader sets off through the man who stands before him, 12 to 50 cm for about half a second. They are put down without knowing where the first step goes (`src/sim/population.ts`).
+- Pairs written close: 1 `edge`, 2 `bank`, 8 `lobby` (fight for a place), 13 `mall`, 14 `gatemen`, 15 `touchmen`, 16 `quad`.
+
+**Test:** `tests/characters/ranks.test.ts`, six places, all red before and green now.
+
+**Found by the tests of 10, repaired:** the first version of the rule also looked with finer steps for a place for those who touch a wall. So one man of the stairs began on the lowest step and walked past them, and one guard of the judge came out on another side of what he stood in: later he blocked the exit (39 s instead of at most 32), and one whole game got stuck in `names`. Now everybody comes out of a wall exactly as before, and only then aside from a neighbour. The three tests are green. **Weak place of 10, older:** with that guard 30 cm elsewhere at the start, he blocks the exit in two of eight cases without the rule, too.
+
+**Seen in the game's own picture, before and after:** the bed of 7, the column of 2, the blocks of 9. In 7 and 2 one sees at once that each stands for himself; in 9 it is one or two men, one has to look for it.
+
+## After every change of `compute.ts`
+
+`node tools/characters/there.mjs --out folder`: one picture each of 1, 10 and 16 on High, Medium and Low, and the same instant without soldiers. It fails when nobody is there or the page reports an error. Tried with the shader that the chip refuses: it says so. With `--at` it puts the lens on one place at one second, with `--cost` it measures a recording.
+
+**What the cloth costs,** mission 2, ticks 470 to 600, three rounds each in turn, medians. The differences are smaller than those between two rounds of the same state.
+
+| | Before | With weight |
+|---|---|---|
+| High: pose pass on the chip / army on the processor / whole picture on the chip | 0.60 / 3.44 / 10.44 ms | 0.64 / 3.17 / 10.46 ms |
+| Medium | 0.53 / 2.74 / 9.37 ms | 0.60 / 2.80 / 9.24 ms |
+
+**Found on the way, not mine:** on Low the picture is much darker and harder than on High and Medium, in 1, 10 and 16, and beards and hair are missing.

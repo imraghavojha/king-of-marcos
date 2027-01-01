@@ -1,4 +1,5 @@
 import type { Game } from '../../../src/sim/index.ts';
+import type { ParkedBody, Parking } from '../../../src/sim/parking.ts';
 
 // Somebody who is not a player at a wheel. He looks a few metres ahead along his road, slows down for what comes, and
 // drives as fast as he is told. The car is an ordinary one: it can be rammed, shot, overtaken and stopped.
@@ -59,6 +60,41 @@ export type Lane = number | ((at: number) => number);
 function across(t: Track, at: number): [x: number, z: number] {
   const a = Math.max(0, at - 1), b = Math.min(t.x.length - 1, at + 1), dx = t.x[b] - t.x[a], dz = t.z[b] - t.z[a], d = Math.hypot(dx, dz) || 1;
   return [-dz / d, dx / d];
+}
+/** Half the width of what drives here and a hand's breadth, and how far from the middle the street still carries it. */
+const ROOM = 1.3, KERB = 3.2;
+const lots = new WeakMap<Parking, Map<Road, { at: number; car: ParkedBody }[]>>();
+/** Metres right of the middle, as near to where he wants to be as the parked cars there let him: some were left standing in the lane. They were drawn and had no body, and he drove through them;
+ * with one he rammed them. */
+export function free(lot: Parking | undefined | null, road: Road, at: number, wants: number): number {
+  if (!lot) return wants;
+  const t = track(road); let roads = lots.get(lot); if (!roads) lots.set(lot, (roads = new Map()));
+  let list = roads.get(road);
+  if (!list) {
+    list = [];
+    for (const car of lot.bodies.values()) { const { x, z } = car.home, n = nearest(t, x, z); if (Math.hypot(t.x[n] - x, t.z[n] - z) < 7) list.push({ at: n, car }); }
+    roads.set(road, list);
+  }
+  // What stands there and how far it reaches over, the nearest first.
+  const shut: { off: number; a: number; b: number }[] = [];
+  for (const { at: n, car } of list) {
+    if (at < n - 16 || at > n + 4) continue;
+    const [ax, az] = across(t, n), { x, z } = car.state, dx = x - t.x[n], dz = z - t.z[n], side = dx * ax + dz * az, hull = car.hulls[0];
+    if (Math.abs(dz * ax - dx * az) > 8) continue;
+    // Its own right is (c, -s), its nose (-s, -c).
+    const wide = Math.abs(car.c * ax - car.s * az) * hull.width + Math.abs(car.s * ax + car.c * az) * Math.max(-hull.front, hull.back);
+    shut.push({ off: Math.abs(at - n), a: side - wide - ROOM, b: side + wide + ROOM });
+  }
+  shut.sort((p, q) => p.off - q.off);
+  // One after the other, staggered, they may leave no straight way past all. Then the nearest count.
+  for (let n = shut.length; n > 0; n--) {
+    let best: number | undefined, from = -KERB;
+    const take = (a: number, b: number) => { const to = Math.max(a, Math.min(b, wants)); if (a <= b && (best === undefined || Math.abs(to - wants) < Math.abs(best - wants))) best = to; };
+    for (const { a, b } of shut.slice(0, n).sort((p, q) => p.a - q.a)) { take(from, Math.min(a, KERB)); from = Math.max(from, b); }
+    take(from, KERB);
+    if (best !== undefined) return best;
+  }
+  return wants;
 }
 /** One tick at the wheel. `lane`: metres right of the middle. `nerve`: how much of what the tyres hold he uses in a corner, 1 is all of it. Returns where on the road he is, in points. */
 export function steer(car: Car, road: Road, at: number, cruise: number, lane: Lane = 0, nerve = 1): number {

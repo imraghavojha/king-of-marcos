@@ -31,6 +31,7 @@ function boards(right: number, back: number, { yaw = 0, drift = 0, aboard = fals
 }
 for (const [name, right, back, more] of [
   ['stands at the stern', 0.3, 3.1, { aboard: true }], ['stands at the stern of one that lies askew', -0.6, 2.8, { aboard: true, yaw: 2.2 }], ['stands at the stern of one that drifts', 0, 3, { aboard: true, drift: 1.2 }],
+  ['swims up to her stern', 0.5, 5.5, {}], ['swims up to the stern of one that drifts away from him', 0.5, 5.5, { drift: 0.6 }],
   ['stands in the middle and keeps the key for ahead down', 0.1, 0, { aboard: true, holds: 1 }], ['stands at the stern and keeps it down', 0.3, 2.9, { aboard: true, holds: 1 }],
   ['swims behind the side at the stern', 2.6, 3, {}], ['swims behind it on the other side', -2.6, 3.4, { yaw: -0.8 }], ['comes as the second', 2.6, 2.6, { driver: true }], ['comes as the second from the other side', -2.6, 2.6, { driver: true }],
 ] as const) test(`whoever ${name} goes to his place on the boat on his own feet`, () => {
