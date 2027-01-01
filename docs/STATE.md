@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 15:27. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 15:35. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed or released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -20,7 +20,7 @@
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; held uses and chests go with his hands, merged; now single presses, doors |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
-| Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16 merged, two of its tests red; now riders of 4; [audit](audit/soldiers-and-bosses.md) |
+| Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16, road and ramp of 4 merged; now 12; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
 | Missions 1 5 9 13 | `missions-1-5-9-13-…` | merged; now two red of 9, a rider who jumps in 1 |
 | Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) merged; now what the blind player found in 6 |
@@ -37,7 +37,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 2. Hands: 153 uses with one press lack them. Falling at a wall, an arm or leg still goes up to 0.3 m into it.
 3. The camera loses him for 0.7 s in a corner of 9 and among the weights of 6, and dragged along in 10 and 12.
 4. Contacts: Ines runs into a parked car (2).
-5. Shoes still slide, in the counter a third as long as before in 1, 4, 13, 14; at the ledge in 13 by up to 18 cm. Knees that bend the wrong way as he gets up.
+5. Shoes still slide (1, 4, 13, 14: a third as long as before), at the ledge in 13 by up to 18 cm. Knees that bend the wrong way as he gets up.
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
 7. Driving: an enemy rider at a charge does not throw a standing horse.
 8. Replays that end differently in browser and Node (7, 8, 16): repaired, not proved.

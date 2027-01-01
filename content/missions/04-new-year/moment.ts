@@ -153,9 +153,9 @@ export const course: CourseDef = {
       }),
     },
     // The bank climbs almost two metres in one between the fires and the road.
-    // A timber loading ramp reaches the same lit kerb, from the foot of the bank.
-    { id: 'bankRamp', at: bowl(206, -90.25, 2.13), yaw, keys: [], blocks: [
-      { at: [0, 0, 0], half: [2.15, 0.13, 5.24], pitch: Math.atan2(5.7, 8.65), surface: 'wood', look: 'wood' },
+    // A timber loading ramp reaches the same lit kerb, from the car park. At 33 degrees a cart drove its nose into the foot of it, stood there, and then crept up.
+    { id: 'bankRamp', at: bowl(206, -86.55, 2.113), yaw, keys: [], blocks: [
+      { at: [0, 0, 0], half: [2.15, 0.13, 9.114], pitch: Math.atan2(5.74, 17.3), surface: 'wood', look: 'wood' },
     ] },
     ...guild,
     { id: 'frame', on: 'tower', at: [0, 0, 0], late: true, blocks: frame, keys: [] },

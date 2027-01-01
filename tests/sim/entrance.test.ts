@@ -66,6 +66,15 @@ test('whoever is taken away before his eyes runs off, counts no longer, never va
   assert.equal(there, four.length);
   assert.ok(four.every((i) => Math.hypot(v.x[i], v.z[i]-60) > 75), "they actually run away");
 });
+test('ten riders who leave in one tick from ten places: everybody gets a way, not only the first three', () => {
+  const g = street(), v = g.s.army.view, a = g.s.army, f = v.count, all = [...Array(10).keys()].map((k) => f + k);
+  // Without one he runs straight away from the players, and stands before the first rail for good (04, the bowl).
+  all.forEach((_, k) => g.runtime.act({ spawn: { unit: 'cavalry', at: [k % 2 ? 3 : -3, 0, 40 - 9 * k], fixed: true, pose: 'guard', group: 'post' + k } }));
+  for (let t = 0; t < 5; t++) tick(g);
+  for (const i of all) assert.ok(g.runtime.retire(v.id[i]));
+  for (let t = 0; t < 40; t++) tick(g);
+  assert.deepEqual(all.filter((i) => a.hp[i] > 0 && a.exiting[i] === 1 && !a.herd[i]).map((i) => at(g, i)), [], 'sent off without a way');
+});
 test('turning away does not erase somebody who cannot get away', () => {
   const g = street(), a = g.s.army, v = a.view, i = v.count;
   g.runtime.act({ spawn: { unit: 'levy', at: [0, 0, 36], fixed: true, pose: 'guard', group: 'post' } });
