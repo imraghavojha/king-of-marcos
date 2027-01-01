@@ -18,7 +18,7 @@ test('a stagger cannot pull him through the scoreboard before the slide', { skip
   const s = { state: p, position: p.position, yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false } as unknown as Shown;
   const course = { def: { pieces: [{ id: 'board' }] }, under: () => 0, moving: () => true, speedAt: () => [0, -1, 0] };
   let floor = 0;
-  const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: { groundHeight: () => floor }, level: { mission: { id: '06-home-court' }, world: { course, nearby: () => [] } }, environment: {} };
+  const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: { groundHeight: () => floor }, level: { mission: { id: '06-home-court' }, world: { course, nearby: () => [], around: () => [] } }, environment: {} };
   function draw(ms: number) {
     const dt = Math.min(ms / 1000, .1);
     a.update(dt, s, null, null);

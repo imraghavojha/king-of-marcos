@@ -407,6 +407,74 @@ The yellow cloak in the lower left corner when the truck hits the ranks does not
 
 **Seen in the game's own picture, before and after:** the bed of 7, the column of 2, the blocks of 9. In 7 and 2 one sees at once that each stands for himself; in 9 it is one or two men, one has to look for it.
 
+## 1 January 2027: the body one sees stays before the wall
+
+Found by the camera's reviewer and by the builder of the stage bodies: whoever is struck or shot down before something solid is drawn inside of it, and no lens can help that.
+Measured with `tools/characters/against.ts` (real game, real `Body`): lockers, weights and a partition of 6, the bedroom of 1, the corridor of 12; back, face and both sides to the wall. Metres behind the face of the wall, seconds the head is in.
+
+| | before | after |
+|---|---|---|
+| shot down, back or side to the partition of 6 (the lockers' wall) | head 0.44 m, 2.8 to 3.0 s | 0 |
+| shot down, side to it | head 0.43 m, 0.4 to 0.7 s | 0 |
+| shot down in the bedroom of 1 | head 0.77 m, 2.0 s; chest 0.36 m | 0 |
+| arms and legs, at worst on his way down | 0.69 m | 0.32 m |
+| arms and legs as he lies | up to 0.36 m | 0; in the bedroom of 1 a calf 0.14 and 0.22 m |
+| struck and standing: head off his feet before a wall | 0.70 to 1.27 m | 0.19 to 0.29 m; facing the wall in the bedroom of 1 the edge of his head 6 cm in for 0.23 s |
+| a soldier shot with his fists in a partition | all of him through it, 1.47 m in 0.3 s | stays on his side |
+| the turn among the weights (`turn6`, eight seeds): out of the picture | 5.9 %, 0.77 s at a stretch | 1.1 %, 0.20 s |
+| `scuffle-backed`: without him | 0.27 s | 0.10 s |
+
+Four causes:
+
+1. **Shot down he has no simulated body.** `downed` is a recorded fall (`deathKnees`) and then a recorded crawl, and recordings know no walls. New is `physical/room.ts`: while he goes down he turns to the nearest way in which there is room before and behind him, and lies along the wall. Who aims or has just fired is not turned.
+2. **The lying pass knew only walls he could look over.** `physical/rests.ts` read a wall from the height of the floor. Now it asks for walls by themselves and always frees him to the side on which the game has him; arms and legs swing aside for them as they did for the edge of a step.
+3. **A blow moved his picture up to 0.85 m whatever stood there.** `motion/gives.ts` only asked whether the place he steps to is free, not whether there is room round him. Now step, lean and bend become as small as the place is narrow: all of it from 1.6 m on, no step at 0.5 m. In the open nothing has changed.
+4. **Out of a wall by the nearest side.** `physical/body.ts`, when he lets go of his balance: with a fist through a thin wall the nearest side was the far one. A railing had the right rule already, and now a wall has it too. It holds for players, friends and soldiers. And a wall on the other side of a seam of the world's 8 m grid was not asked for at all (`hook.ts`).
+
+Soldiers, near with a simulated body or far with `army/falls.ts`, already kept out of walls except for cause 4. A first measurement of mine said otherwise; there the ruler had not told the army of the death.
+
+Films, his own view with three attackers who were set beside him, before and after the same: `/tmp/mvanim/show/13-wall/before` and `after`, each with `lockers.mp4`, `weights.mp4`, `corner.mp4`.
+
+Open: the calf in the bedroom of 1. Whoever is shot down while he stands on something narrow half a metre high, there a piece of furniture in the bedroom, ends head down with his legs in the air; that was so before (`13-wall/open-on-furniture`). And `scuffle-backed` is red at its next clause, "only his cap", in fight 11: 0.125, the limit is 0.1. It was 0.129 before, hidden behind the first clause, and it is 0.125 as well when he answers no blow at all. So that is the lens, not his body.
+
+## 1 January 2027: shoes that slide, and the hand that jumped to the gun
+
+The contact counter with four players, seed 1, same seconds of the same game before (`1470dd945`) and after. A slide is a shoe on the ground that moves more than 3 cm from one picture to the next.
+
+| | before: slides / over 10 cm / seconds / worst | after |
+|---|---|---|
+| 04, 0.4 min | 60 / 17 / 9.9 / 32 cm | 18 / 1 / 1.7 / 11 cm |
+| 13, 0.4 min | 28 / 7 / 4.9 / 26 cm | 27 / 3 / 1.9 / 18 cm |
+| 14, 0.4 min | 26 / 4 / 3.5 / 19 cm | 10 / 0 / 0.7 / 7 cm |
+| 01, 0.25 min | 18 / 2 / 3.3 / 19 cm | 18 / 0 / 2.9 / 9 cm |
+
+In 01 and 13 the large ones are gone and the small ones are not. Causes:
+
+1. **On a slope the height of a free shoe was counted from his own place,** not from the ground under the shoe (`mover/contact.ts`, `mover/index.ts`). Nothing in 4 is level, so it was worst there. A touch that is refused is now tried again.
+2. **The jog's landing shoe was pressed down** before its flight was over.
+3. **The planner of single steps counted a shoe as standing where it was planned,** while the leg was up to 35 cm behind because a thigh turns only so fast. Now the shoe stands where it was drawn when it came down, and a recording takes over only when shoe and plan agree (`plant`, `missed` in `mover/stairs.ts`).
+4. **The knee came round in one picture** when the planner took over, and the hip pulled the standing shoe along (`front` and `reaches` in `mover/limits.ts`).
+5. **A shoe stayed on a heap or a ledge** more than half a metre above him.
+6. **Stopped short, the swinging shoe was with him in one or two pictures.** At the 40 cm ledge of 13 that was 44 cm, straight through the ledge. Now it is brought back at a leg's pace, off a ledge with a step of its own.
+
+`mover.test.ts:795` ("a swinging toe clears the street") is green.
+
+**The hand.** Taking the gun up, and letting go of it, both hands were at the grip in one picture: 20 to 32 cm in a thirtieth of a second. The arms were blended only on the way up, and the trunk turned behind the gun at once. Now arms, fingers and trunk travel both ways (`mover/arms.ts`), letting go takes 0.3 s instead of 0.2. Standing 9 to 11 cm in a thirtieth, walking at most 16 with the swing of the arm in it, at a sprint the swing alone. New test at the end of `mover.test.ts`: four guns, 30 and 60 pictures a second, standing, walking, sprinting.
+
+In `ranks.test.ts` a clause began with `!bed ||` and so passed with nobody there. It now asks first that the three hundred are there.
+
+Open:
+- **Running against the 40 cm ledge of 13** the game stops him for 0.4 s, and then a shoe is in the ledge for two or three pictures and slides up to 13 cm. The stop is movement's own fault, not the picture's.
+- A man-at-arms of 13 (s54) moves his left shoe 18 cm in one picture, as before.
+- One shoe of 11 cm is left in 04.
+- The counter was run on four missions, not on all 16.
+- **`getup.test.ts` 1 and 2 are red since this piece.** The test throws a running man and takes what falls come of it; with other shoes they are others, and now one of them shows a fault that was there. Out of 240 falls each (`tools/characters/physical/rises.mjs 60`, seeds 1 to 4), before and after: outside 1.15 to 2.4 s 5 and 6 (the slowest 2.43 and 2.55 s); told to run, a knee the wrong way 2 and 5, for up to 0.35 s. Medians and sliding are the same. 2 and 5 are too few to say that it has not become more frequent. The limits stay, the getting up has to be repaired.
+- **A crouched man cannot climb where he cannot stand up** (`movement.ts:916` asks for 1.75 m whatever he does; `top-down-crate.test.ts:47`, found by missions 1 5 9 13). Next piece.
+
+- **For the weapon team:** open the bag (B) and the gun is gone from the picture from one to the next, and half a second after it is closed it is back in his hands at once, 13 pictures after they closed round nothing. `players/index.ts:262` says "empty" and `combat/rig.ts:251` hides the gun for it; the way to the sling that a change of weapon has (`combat/away.ts`) is not used there. Where a mission wants guns lowered (4, first act) his hands are empty and it is the same. Seen in `hand-take.jpg` and `gun-gone.jpg`, before and after alike.
+
+Films in the real game, the same keys, before and after, the lens set beside him because his own view cuts the shoes off: `/tmp/mvanim/show/12-shoes/before` and `after`, each with `free-side.mp4` (4: sprint, reverse at second 4.5, stop at 5.8), `site-side.mp4` (14: the same) and `site-hand.mp4` (14: bag open at 0.3, closed at 1.5). What one sees: in 4, when he turns back, the rear leg hung half a metre behind him over the ground and now comes under him (`free-turn.jpg`); his left hand goes down to the gun's place and up from it instead of being there at once (`hand-take.jpg`, upper row before). At the stop (`free-stop.jpg`) I see no difference with the naked eye; there only the counter tells them apart.
+
 ## After every change of `compute.ts`
 
 `node tools/characters/there.mjs --out folder`: one picture each of 1, 10 and 16 on High, Medium and Low, and the same instant without soldiers. It fails when nobody is there or the page reports an error. Tried with the shader that the chip refuses: it says so. With `--at` it puts the lens on one place at one second, with `--cost` it measures a recording.

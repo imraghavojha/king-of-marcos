@@ -271,6 +271,8 @@ export class Mover {
       this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
       this.wasReeling = false;
       if (kneeling) {
+        // Before a wall he goes down along it. The recording went through it with his head.
+        if (down) a.yaw = wrap(a.yaw+a.makesRoom(dt,s,world,wrap(a.yaw-a.room.off)));
         const quick = this.kneel < .26 || this.kneel > .43 && this.kneel < .65;
         // With the key held from the first moment he still goes down, as far as the knee.
         const sinks = down && (!tries || this.kneel < KNEELS);
@@ -329,6 +331,7 @@ export class Mover {
     else this.rig.solve(a.pose);
     if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun)
       this.arms.seat(a.pose,a.mountQuaternion);
+    if (use) this.stairs.plant(a.pose,s.position,a.yaw);
     if (use && !this.stepping.active && !this.stairs.on) {
       if (this.kick.leg !== 20) this.left.plant(a.pose,s.position);
       if (this.kick.leg !== 24) this.right.plant(a.pose,s.position);
@@ -868,15 +871,17 @@ export class Mover {
       // Out of a run into a walk is as short as a stop, and has no recording either.
       this.slows = dt > 0 ? ease(this.slows,(this.pace-speed)/dt,20,dt) : this.slows; this.pace = speed;
       const checks = !this.falling && p.stance === 'stand' && speed > .6 && this.slows > (stairs.on ? 1.5 : 6);
+      // The recording takes over from a shoe that is drawn standing, and only if the other one is about where it has it.
+      const meets = stairs.on && stairs.apart(pose.p,s.position,this.yaw,true) < .24;
       const flight = !inAir && !this.stepping.active && this.handoff <= 0 && !p.floored && (stairs.look(world,s.position,vx,vz,this.yaw) ||
         // A stop and a turn round are never as long as their recording. The
         // steps are chosen for the way he really has, then handed back.
         (p.stance === 'stand' || p.stance === 'crouch') && (starting || yields || !!stairs.goal || action === 'Brake' || action === 'Halt' || action === 'Pivot' || this.aslant || this.rounding || this.whirls || checks ||
-          stairs.on && !(speed < .25 ? stairs.settled : (stairs.touched && this.strides > 6 && stairs.apart(pose.p,s.position,this.yaw) < .16 || this.strides > 0 && stairs.touched && !!(contacts & (stairs.leg ? 1 : 2)) && stairs.apart(pose.p,s.position,this.yaw) < .12 ||
+          stairs.on && !(speed < .25 ? stairs.settled : stairs.missed < .1 && (stairs.touched && this.strides > 6 && meets && stairs.apart(pose.p,s.position,this.yaw) < .16 || this.strides > 0 && stairs.touched && !!(contacts & (stairs.leg ? 1 : 2)) && stairs.apart(pose.p,s.position,this.yaw) < .12 ||
             // Walking straight on, the recording sets the same shoe down two or three pictures later. It is held that long.
             this.strides > 0 && (stairs.touched || stairs.phase > .8) && action === 'Walk_Loop' && stairs.apart(pose.p,s.position,this.yaw) < .16 ||
             // Running at an even pace he lands farther before his hips than a chosen step does. Where a shoe pushes off the two agree: there he gets his own stride back.
-            this.strides > 0 && !contacts && (this.jogging || action === 'Sprint_Loop') && stairs.apart(pose.p,s.position,this.yaw) < .15))));
+            this.strides > 0 && !contacts && (this.jogging || action === 'Sprint_Loop') && stairs.apart(pose.p,s.position,this.yaw) < .15 && stairs.phase < .8 && meets))));
       if (flight !== stairs.on) {
         const [a0,b0] = stairs.shoes;
         if (flight) {
@@ -922,6 +927,7 @@ export class Mover {
       const driving = action === 'Sprint_Loop' && speed > 4.6 && wants > 4 && Math.abs(by) < .4;
       // Out of a roll his shoes are led from where they were drawn. Lengthened again in every picture they ran away before him.
       const long = this.rises ? 1 : this.stride, way = this.rises ? 0 : this.way;
+      const rise = speed > .5 && !inAir ? clamp(this.climb/speed,-.45,.45)/speed : 0, riseX = rise*vx, riseZ = rise*vz;
       // Before a floor that jerks under him he sets his feet apart, one after the other, and together again when it is over.
       const wide = a.reaction.balance > (this.braced ? .12 : .3) && stationary && !this.stepping.active && !stairs.on ? 1 : 0;
       if (wide !== this.braced) { this.braced = wide; this.braces = 0; }
@@ -930,8 +936,8 @@ export class Mover {
         for (const [foot,sign,when] of [[this.right,1,0],[this.left,-1,.17]] as const)
           if (was <= when && this.braces > when && foot.apart !== sign*.11*wide) { foot.apart = sign*.11*wide; foot.steps = true; }
       }
-      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.right.firm, low, way, driving, this.jogging);
-      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.left.firm, !low, way, driving, this.jogging);
+      const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false,this.limits) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.right.firm, low, way, driving, this.jogging, riseX, riseZ);
+      const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.left.firm, !low, way, driving, this.jogging, riseX, riseZ);
       this.lower = ease(this.lower, Math.min(.13, Math.max(l,r)), 32, dt);
       let target = s.position[1]+root[1]-this.dip-(joining ? 0 : this.lower);
       // At takeoff the displayed position can already be rising while
@@ -972,14 +978,18 @@ export class Mover {
       const before = root[1];
       root[1] = this.elevation-s.position[1]+this.dip;
       if (!this.masked) a.mountPosition[1] += root[1]-before;
+      // The hips as far round as they get, or they take the leg with them that stands.
+      if (stairs.on) this.limits.reaches(pose.local,0,0,this.yaw,dt);
       rig.joint(pose, 0); rig.joint(pose, 20); rig.joint(pose, 24);
-      if (stairs.on) stairs.solve(rig,pose,s.position,this.yaw,dt,true);
+      if (stairs.on) stairs.solve(rig,pose,s.position,this.yaw,dt,true,this.limits);
       const support = stairs.on ? 0 : Math.min(this.left.clearance, this.right.clearance);
 
       // During the flight phase, pulling the nearer shoe all the way down
       // makes it skim the surface and rebound before the real footfall.
       // Into it by degrees: both legs shot down 13 cm in the first picture of every stride.
-      const settles = inAir ? 0 : Math.max(0,support-.005)*(driving ? .7 : 1);
+      // A jog has its flight too. Drawn down in it, the shoe that comes to land glided over the floor for three pictures.
+      const flies = this.jogging && !this.left.firm && !this.right.firm;
+      const settles = inAir || flies ? 0 : Math.max(0,support-.005)*(driving ? .7 : 1);
       const settle = this.settle = driving && settles ? ease(this.settle,settles,22,dt) : settles;
       // While he turns on the spot Turn leads both shoes, from the recorded stand.
       if (!stairs.on && !this.stepping.active) { this.left.solve(rig,pose,settle); this.right.solve(rig,pose,settle); }
@@ -988,7 +998,7 @@ export class Mover {
         this.right.support(rig,pose,world,s.position);
         const near = this.left.clearance < this.right.clearance ? this.left : this.right;
         const drop = near.clearance - (near.canSettle ? 0 : .022);
-        if (drop > .002 && (!driving || near.canSettle)) near.drop(rig,pose,drop);
+        if (drop > .002 && (!driving && !flies || near.canSettle)) near.drop(rig,pose,drop);
       }
     } else {
       this.lower = 0; this.left.reset(); this.right.reset(); this.stairs.reset();

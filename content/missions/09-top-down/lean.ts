@@ -111,6 +111,15 @@ function panels(c: C, from: number, to: number, take: (x: number, y: number, kin
 
 /** Where the crack can be crossed: not along the wall of the stairs, which stands on the other side of it from -8.3 to -2, nor where the crates stand at their foot. And where he waits for it. */
 const OPEN = 2, BEHIND = -8.9, EDGE = HALF.crack - 0.45, LINE = 3.4;
+/** The nearest place along the crack where the floor beyond it is free. He came down on a desk there, and stood on it until the act was over. */
+function landing(c: C, y: number) {
+  const w = host(c).world, free = (q: number) => {
+    const [X, , Z] = spot(8, HALF.crack + 0.9, q), floor = w.groundHeight(X, Z, levels[7] + 1);
+    return Math.abs(floor - levels[7]) < 0.12 && !w.blocked(X, floor + 0.15, Z, 0.27, 1.4);
+  };
+  for (let d = 0; d <= 3; d += 0.3) for (const q of [y - d, y + d]) if ((q > OPEN || q < BEHIND) && free(q)) return q;
+  return y;
+}
 /**
  * The night guard gets over by himself. He used to be sent across over the map of ways, and that knows only level floors: he sank through the rising one and came up again
  * 2.5 m higher in one tick, and whoever had stood behind the stairs was pressed into their wall between two storeys and stayed there. So he goes to the boards as soon as the
@@ -148,7 +157,7 @@ function across(c: C, t: number) {
   }
   // Something has slid in front of him: for a moment he tries it further along.
   const held = n['lean/guard/held'] ?? 0, aside = held > 8 ? (Math.floor(held / 24) % 2 ? -1 : 1) * 1.2 : 0;
-  const to = open ? (low ? Math.min(y, 4) : y) + aside : y < -6 ? BEHIND - 0.4 : OPEN + 0.4;
+  const to = open ? landing(c, low ? Math.min(y, 4) : y) + aside : y < -6 ? BEHIND - 0.4 : OPEN + 0.4;
   // Along the wall he keeps a step away from it.
   const X = open ? (low ? EDGE + 0.2 : HALF.crack + 0.9) : Math.min(x, HALF.crack - 0.8), dx = X - x, dy = to - y, far = Math.hypot(dx, dy), step = Math.min(far, 4.3 / 30) / Math.max(far, 1e-3);
   const [wx, wz] = flat(x + dx * step, y + dy * step), under = g.world.groundHeight(wx, wz, h.position[1] + 0.7), drop = h.position[1] - under;

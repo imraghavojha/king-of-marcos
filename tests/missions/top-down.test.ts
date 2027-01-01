@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { hang as hangs } from '../../content/missions/09-top-down/cloth.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
-import { AWAY, building, clearance, course, floorOf, HALF, HANGS, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
+import { AWAY, building, clearance, course, floorOf, HALF, HANGS, holes, inTower, levels, lookouts, OPEN, SEWN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { built, crownless, fellUnder, flat, M, member, riding, tornEdge, tower, toward, walk, type Tower } from './tower.ts';
@@ -411,7 +411,8 @@ test('the nets carry somebody down from eight, and into the hospital', built, as
 /** Takes a roll on five and hangs it from this window, with nothing but the use button. */
 function hang(t: Tower, side: Side, level: number) {
   const { g } = t, p = g.s.players[0], use = () => ({ buttons: Button.use });
-  t.put(p, spot(5, 1.4, 2.2));
+  // A step before the middle table, wherever that stands: it has moved off the way of the bales.
+  t.put(p, spot(5, SEWN[1][0], SEWN[1][1] - 1.2));
   t.wait(0.4);
   t.wait(1, use);
   assert.ok(t.heard.includes('cloth/taken'), 'he has a roll');

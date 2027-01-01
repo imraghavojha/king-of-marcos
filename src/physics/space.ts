@@ -50,6 +50,7 @@ function ship(wide: number, long: number, low: number, top: number) {
 }
 
 interface Things { panels: number[]; solids: number[] }
+const NONE: number[] = [];
 /** What touches a cube. The same for every space over the same town. */
 const maps = new WeakMap<World['boxes'], Map<number, Things>>();
 function mapOf({ boxes, ground }: World) {
@@ -62,8 +63,8 @@ function mapOf({ boxes, ground }: World) {
         for (let c = Math.floor(z0 / CELL); c <= Math.floor(z1 / CELL); c++) {
           const k = key(a, b, c);
           let t = map!.get(k);
-          if (!t) map!.set(k, (t = { panels: [], solids: [] }));
-          t[kind].push(id);
+          if (!t) map!.set(k, (t = { panels: NONE, solids: NONE }));
+          if (t[kind] === NONE) t[kind] = [id]; else t[kind].push(id);
         }
   };
   for (let i = 0; i < boxes.length; i++) {
@@ -76,6 +77,8 @@ function mapOf({ boxes, ground }: World) {
     const xs = [a[p], a[p + 3], a[p + 6], a[p + 9]], ys = [a[p + 1], a[p + 4], a[p + 7], a[p + 10]], zs = [a[p + 2], a[p + 5], a[p + 8], a[p + 11]];
     put('solids', p, Math.min(...xs), Math.min(...ys) - a[p + 12], Math.min(...zs), Math.max(...xs), Math.max(...ys), Math.max(...zs));
   }
+  // An array that is filled one by one keeps room for sixteen more.
+  for (const t of map.values()) { if (t.panels.length > 1) t.panels = t.panels.slice(); if (t.solids.length > 1) t.solids = t.solids.slice(); }
   return map;
 }
 

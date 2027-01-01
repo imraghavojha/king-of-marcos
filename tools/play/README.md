@@ -11,6 +11,8 @@ node tools/play/play.mjs start me --mission 02-toll-road --act strip --beside pr
 node tools/play/play.mjs beside me prop:life/receipt              # on to the next thing in the same session (only one begun with --act or --beside)
 node tools/play/play.mjs beside me unhurt                       # only to look at a thing in peace: nothing hurts him from now on. Never for judging how a place plays
 node tools/play/play.mjs beside me alone                        # the same for a picture of one thing: no army and no people in the way
+node tools/play/play.mjs start me --mission 11-last-mile --act chase --beside sedan.5 --wall sedan.2:0:65   # for a crash: the fifth sedan looks at the second, which stands before the nearest wall (metres to the right, degrees to its way)
+node tools/play/play.mjs beside me "spawn:cavalry*8:20"         # eight riders 20 m ahead of where he looks. They stand until something wakes them
 node tools/play/play.mjs do anna "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1"
 node tools/play/play.mjs facts anna --last 40                     # only for whoever checks a session
 node tools/play/play.mjs stop anna

@@ -18,8 +18,8 @@ type C = MissionContext;
 export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far' | 'police', { kind: VehicleId; at: [x: number, z: number]; yaw: number; health?: number; /** Height of the ground it stands on. The car park falls: with one number for all of them the lamps, the stone and the arrows hung up to 0.4 m beside their car. */ y: number }> = {
   // Across the lane, with its nose in a post of the carport and its horn stuck. The way goes round behind it.
   pole: { kind: 'sedan', at: [3589.1, -339.6], y: -32.087, yaw: -Math.PI / 2, health: 90 },
-  // A stone has come through the windscreen.
-  stone: { kind: 'suburban', at: [3582.6, -331.4], y: -31.76, yaw: 0.4, health: 60 },
+  // A stone has come through the windscreen. It stands clear of where the wing comes to lie: its right side was in it.
+  stone: { kind: 'suburban', at: [3580.8, -331], y: -31.66, yaw: 0.4, health: 60 },
   // Engine and lamps on, hazard lights on, nobody in it.
   hazard: { kind: 'sedan', at: [3583.6, -349.2], y: -32.328, yaw: -0.95 },
   // Half out of their spaces.

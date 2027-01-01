@@ -31,7 +31,8 @@ async function later(act: string, at: Vec3, crew = 1, seed = 3) {
 }
 
 test('the aerial slips in the middle of her sentence, and the next corner waits until somebody has held it', built, async () => {
-  const t = await tower(1), { g } = t, p = g.s.players[0], n = g.s.counters, radio = spot(12, 4.9, 3.9), foot = spot(12, 1.1, -4.2);
+  const t = await tower(1), { g } = t, p = g.s.players[0], n = g.s.counters, radio = spot(12, 3.6, 3.9), foot = spot(12, 1.1, -4.2);
+  // In front of the radio. It used to be 1.3 m further east, where the duct of the plant box is drawn, and that is solid now.
   const at = (q: Vec3, seconds: number) => { for (let k = 0; k < seconds * 30; k++) { if (k % 15 === 0) g.s.army.hp.fill(0); if (flat(p.position, q) > 0.6) t.put(p, q); t.step(() => ({ buttons: Button.use })); } };
   t.wait(0.5);
   at(radio, 2.4);
@@ -341,6 +342,14 @@ for (const [when, tick] of [['at once', 0], ['exactly when its start would be 0'
     assert.ok(until(() => has('lift/down'), 45), 'and it arrives');
     assert.equal(floorOf(p), 3);
   });
+
+test('a game that begins with the lift offers the rolls within seconds', built, async () => {
+  const t = await tower(1, 3), { g } = t;
+  startAt(g, 'lift');
+  for (let k = 0; k < 10 * 30 && g.s.counters['stairs/gone'] === undefined; k++) { g.s.army.hp.fill(0); t.step(); }
+  assert.ok(g.s.counters['stairs/gone'] !== undefined, 'the stairs still stand, and the rolls wait for them');
+  assert.equal(floorOf(g.s.players[0]), 5, 'and he stands where they are');
+});
 
 test('the third hit takes the stairs, or some time without a third; never while somebody comes up the last steps', built, async () => {
   for (const how of ['third', 'nobody', 'on the steps'] as const) {

@@ -60,6 +60,8 @@ export const here = (f: Friend, freed: Campaign['freed']) => !f.from || freed?.[
 export const helpers = (freed: Campaign['freed']) => FRIENDS.filter((f) => f.reaches !== undefined && here(f, freed)).sort((a, b) => a.reaches! - b.reaches!).slice(0, 4);
 /** In the breach they stand on the heap, among the players. */
 export const HEAP = -1;
+/** Round the corner of Derrick and between the rail of its steps and the bronze stallions to the field side of the heap: this way they come whenever somebody could see them begin at its foot. */
+export const CORNERED: Vec3[] = [[-305.8, -7.9, 24.8], [-305.8, -7.9, 31.3], [-307.2, -7.8, 32.6], [-307.2, -7.8, 37.6]];
 const NORTH: Vec3[] = [[-311.2, -5.82, 46.35], [-310.4, -6.22, 46.4], [-309.8, -6.62, 45.6], [-309.1, -7.02, 46.3]];
 /** Where each of them runs when the tower comes over: four of them stand under it or right beside it. The others stay where they are. On the top of the heap, at least two metres from where it lies. */
 export const REFUGE = -2;
