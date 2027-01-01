@@ -123,6 +123,9 @@ class Desk:
             layer = '' if note == 'f' else f'_v{2 if v < 75 else 3}'
             path = self.choice(note, sorted(SKIN.glob(f'HDrumL_{kind}{layer}_rr*.wav')))
             shift = {'f': .5, 'p': -1.2, 'o': -1.8, 'x': 1.3}[note] + rng.uniform(-.45, .45)
+            if self.cue in ('stair', 'seven', 'stand', 'awayEnd'):
+                shift -= 4.2 if note in ('p', 'o') else 2
+                level *= .85 if note in ('p', 'o') else .58
             x = read_note(path, {'f': .22, 'p': .45, 'o': 1.7, 'x': .14}[note], shift)
             x = fade(weight(x, .18), .0003, .08)
             self.put(stem, t, x, level * .86, seat)
