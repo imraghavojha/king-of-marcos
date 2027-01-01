@@ -6,7 +6,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { lead } from '../../../src/sim/plays.ts';
 import { anim as A } from '../../../src/sim/state.ts';
-import { areas, BAY8, BRINK, building, clearance, floorOf, HALF, HANGS, HELD, HOARDING, inTower, levels, piles, spot, storey, TIPPING } from './places.ts';
+import { areas, BAY8, BRINK, building, clearance, flat, floorOf, HALF, HANGS, HELD, HOARDING, inTower, levels, piles, spot, storey, TIPPING } from './places.ts';
 import { lines } from './lines.ts';
 import { crowned, drop, fell, hurl, living, standing, warned } from './tower.ts';
 
@@ -109,6 +109,59 @@ function panels(c: C, from: number, to: number, take: (x: number, y: number, kin
   return list;
 }
 
+/** Where the crack can be crossed: not along the wall of the stairs, which stands on the other side of it from -8.3 to -2, nor where the crates stand at their foot. And where he waits for it. */
+const OPEN = 2, BEHIND = -8.9, EDGE = HALF.crack - 0.45, LINE = 3.4;
+/**
+ * The night guard gets over by himself. He used to be sent across over the map of ways, and that knows only level floors: he sank through the rising one and came up again
+ * 2.5 m higher in one tick, and whoever had stood behind the stairs was pressed into their wall between two storeys and stayed there. So he goes to the boards as soon as the
+ * stone has struck, while the floor still lies, and from the split on he takes his own steps on what is under him, and drops over the edge like everybody else. Whoever
+ * comes too late for that and has slid down to seven climbs over the lip from below once it is level with him.
+ */
+function across(c: C, t: number) {
+  const g = host(c), h = c.person('guard'), n = c.counters;
+  if (!h || since(c, 'guard/follows') < 0 || h.health === 0 || h.down || n['lean/guard/over'] !== undefined) return;
+  const [x, y] = inTower(h.position[0], h.position[2]), up = h.position[1] - levels[7];
+  // He was on another floor when it began, or on this side of it.
+  if (x > HALF.crack + 0.3 && Math.abs(up) < 0.12 && !g.s.climbs.has('guard')) {
+    if (t < AT.split) return;
+    mark(c, 'lean/guard/over');
+    c.act({ person: 'guard', mode: 'follow' });
+    return;
+  }
+  if (x < HALF.from - 1 || up > 4.5 || up < levels[6] - levels[7] - 5) return;
+  if (t < AT.split) {
+    // Not before the stone has gone through the thin walls between him and the boards.
+    if (since(c, 'lean/start') >= 0.2 && Math.abs(up) < 0.3 && mark(c, 'lean/guard/boards')) c.act({ person: 'guard', to: spot(8, HALF.crack - 1.1, LINE), pace: 'run' });
+    return;
+  }
+  if (g.s.climbs.has('guard')) return;
+  h.mode = 'wait';
+  delete g.s.errands.guard;
+  const low = up < -0.1, open = y > OPEN || y < BEHIND;
+  // The edge of seven comes up to the sill of eight. Only there can he pull himself up, and only when it has stopped.
+  if (low && t >= AT.desks && Math.abs(x - HALF.crack) < 0.55 && open && up > -2) {
+    mark(c, 'lean/guard');
+    // The climb of a companion: first up, then across. It ends by itself if the sill is not free.
+    h.mode = 'follow';
+    g.s.climbs.set('guard', { to: spot(8, HALF.crack + 0.46, y), ticks: 23 });
+    return;
+  }
+  // Something has slid in front of him: for a moment he tries it further along.
+  const held = n['lean/guard/held'] ?? 0, aside = held > 8 ? (Math.floor(held / 24) % 2 ? -1 : 1) * 1.2 : 0;
+  const to = open ? (low ? Math.min(y, 4) : y) + aside : y < -6 ? BEHIND - 0.4 : OPEN + 0.4;
+  // Along the wall he keeps a step away from it.
+  const X = open ? (low ? EDGE + 0.2 : HALF.crack + 0.9) : Math.min(x, HALF.crack - 0.8), dx = X - x, dy = to - y, far = Math.hypot(dx, dy), step = Math.min(far, 4.3 / 30) / Math.max(far, 1e-3);
+  const [wx, wz] = flat(x + dx * step, y + dy * step), under = g.world.groundHeight(wx, wz, h.position[1] + 0.7), drop = h.position[1] - under;
+  // Before the edge a hole is no way.
+  if (drop > 0.6 && x < EDGE - 0.3) return;
+  const was = n['lean/guard/x'] ?? x, went = Math.hypot(x - was, y - (n['lean/guard/y'] ?? y));
+  n['lean/guard/held'] = far > 0.3 && went < 0.04 ? held + 1 : Math.max(0, held - 1);
+  n['lean/guard/x'] = x; n['lean/guard/y'] = y;
+  // Out over the edge the engine lets him fall (`lost` in authority.ts). It has to be told: whoever walks off an edge by himself it forgets, and he stood in the air.
+  if (drop > 0.25) h.falls ??= 0.01;
+  h.position = [wx, h.falls ? h.position[1] : under, wz];
+}
+
 export function lean(c: C) {
   if (settled(c)) return;
   // From the stairs one can already see round the boards. The men
@@ -132,7 +185,6 @@ export function lean(c: C) {
     c.act({ course: 'net8', open: true });
     const guard = since(c, 'guard/follows') >= 0;
     for (const id of ['lip', 'lipBack']) c.act({ course: id + (guard ? 'Guard' : ''), open: true });
-    if (guard) c.act({ person: 'guard', to: spot(8, 1.6, 3.2), pace: 'run' });
   }
   if (at('second', AT.second)) {
     c.act({ signal: 'stone/hit' });
@@ -142,26 +194,9 @@ export function lean(c: C) {
     c.act({ signal: 'eight/slides' });
     // The edge comes up to where the ninth floor was, so there is none any more on the other side of the gap.
     drop(c, panels(c, 9, 9, (x, y, kind) => kind === 'floor' && x > HALF.crack && x < 3 && (y > 1.5 || y < -8.3)));
-    const guard = c.person('guard');
-    if (guard && since(c, 'guard/follows') >= 0) {
-      const [x, z] = inTower(guard.position[0], guard.position[2]);
-      // Only climb if he can actually reach the sill. A man further down
-      // the tilted slab cannot pull himself up through the sliding desks.
-      guard.mode = 'follow';
-      if (Math.abs(x - HALF.crack) < 0.55 && Math.abs(z - 3.2) < 1.1 && Math.abs(guard.position[1] - levels[7]) < 2) {
-        mark(c, 'lean/guard');
-        delete host(c).s.errands.guard;
-        // Use the companion climb. It lifts first, crosses second and
-        // cancels itself if the sill is blocked or its floor gives way.
-        host(c).s.climbs.set('guard', { to: spot(8, HALF.crack + 0.46, z), ticks: 23 });
-      }
-    }
   }
   if (at('last', AT.last)) c.act({ signal: 'eight/hangs' });
-  if (c.counters['lean/guard'] !== undefined && !host(c).s.climbs.has('guard') && c.counters['lean/guard/over'] === undefined && c.counters['lean/guard/missed'] === undefined) {
-    const guard = c.person('guard');
-    mark(c, guard && inTower(guard.position[0], guard.position[2])[0] > HALF.crack ? 'lean/guard/over' : 'lean/guard/missed');
-  }
+  across(c, t);
   breach(c, t);
   mason(c, t);
   // The impact shakes loose anyone still on the slope. It is one impulse,

@@ -334,10 +334,10 @@ export function create(): ClientModule {
     // The title card says when it opens. Tests have none, so there it ends after four quiet seconds.
     if (parade.active && (render.playing || (parading || forge.pending ? (quiet = 0) : ++quiet) > 240)) { parade.active = false; forge.end(); if (beside) forge.meanwhile(renderer); }
     // The last program is there: what was drawn without it, and may be kept, is drawn again.
-    if (forge.pending) forging = true; else if (forging) { forging = false; shadows.changed(); cover.changed(); render.snap = true; p.reset(); }
+    if (forge.pending) forging = true; else if (forging) { forging = false; shadows.changed(); cover.changed(undefined, true); render.snap = true; p.reset(); }
     // Nothing kept may show them, and every pass has to run, also those this moment has no use for.
     // The lantern is there for its shadow map only. It is strong, to be picked, and black, so that no picture taken meanwhile shows it.
-    if (parading) { shadows.changed(); cover.changed(); shadows.always = true; if (parade.active) lantern ??= render.lights.add({ position: [0, 0, 0], color: 0x000000, candela: 1e7, radius: 6, shadow: true }); }
+    if (parading) { shadows.changed(); cover.changed(undefined, true); shadows.always = true; if (parade.active) lantern ??= render.lights.add({ position: [0, 0, 0], color: 0x000000, candela: 1e7, radius: 6, shadow: true }); }
     lantern?.set({ position: [camera.matrixWorld.elements[12], camera.matrixWorld.elements[13] + 1, camera.matrixWorld.elements[14]] });
     if (cuts !== render.cuts) { cuts = render.cuts; p.cut(); frame.previousViewProjection.value.copy(frame.viewProjection.value); }
     eye.copy(frame.cameraPosition.value); camera.getWorldDirection(forward);
@@ -421,7 +421,7 @@ export function create(): ClientModule {
     p.swift.value = render.sharp ? 0.17 : 0;
     p.draw(s, step);
     custom('afterTonemap', null, step);
-    if (parading) { parade.leave(); if (!parade.waiting) { shadows.changed(); cover.changed(); shadows.always = false; lantern?.remove(); lantern = null; if (parade.active) { render.snap = true; p.reset(); } } }
+    if (parading) { parade.leave(); if (!parade.waiting) { shadows.changed(); cover.changed(undefined, true); shadows.always = false; lantern?.remove(); lantern = null; if (parade.active) { render.snap = true; p.reset(); } } }
 
     camera.layers.mask = mask;
     camera.projectionMatrix.copy(clean); camera.projectionMatrixInverse.copy(clean).invert();
