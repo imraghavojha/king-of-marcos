@@ -30,6 +30,8 @@ const q = new Quaternion(),
 const clamp = (n: number, limit = 1) => Math.max(-limit, Math.min(limit, n));
 const maxHealth = handling.horse.hp;
 const fullTurn = 2 * Math.PI;
+/** Seconds in which a horse that has fallen gets up. The rules let nobody on until then (sim/tumble.ts). */
+const RISES = 1.5;
 const was = new Vector3(), faced = new Quaternion();
 /** What the back of a horse does to whoever sits on it, by the part he sits already. */
 function carry(o: Object3D, moves: Matrix4, part: number) {
@@ -127,6 +129,8 @@ export class MountHorse {
   private drawn = -1;
   frame = -1;
   elapsed = 0;
+  /** Seconds of its fall, while it lies and lives: on to the end of it, and back again as it gets up. */
+  private fallen = 0;
   speed = 0;
   phase = 0;
   turn = 0;
@@ -169,7 +173,10 @@ export class MountHorse {
     const floor = ctx.level?.world.groundHeight(p[0], p[2], p[1] + 0.38, true) ?? ctx.world.groundHeight(p[0], p[2]);
     const flight = v.health > 0 && (p[1] - floor > 0.06 || v.velocity[1] > 0.45) ? 1 : 0;
     this.air += (flight - this.air) * Math.min(1, dt * 15);
-    this.lie(v.health, ctx.world, dt, fresh);
+    const falls = this.falls();
+    if (v.fell && v.health > 0) this.fallen = fresh ? falls : Math.min(falls, this.fallen + dt);
+    else this.fallen = fresh || v.health <= 0 ? 0 : Math.max(0, this.fallen - (dt * falls) / RISES);
+    this.lie(this.fallen ? 0 : v.health, ctx.world, dt, fresh);
     this.update(Math.abs(forward), Math.sign(forward), v.velocity[1], v.health, dt, frame, ctx.environment.wetness);
   }
 
@@ -195,6 +202,9 @@ export class MountHorse {
       this.positions[2].toArray(m.chest);
     }
   }
+
+  /** How long it takes to fall, by its own clip. */
+  private falls() { return this.data.clip.get(this.offset > 0.5 ? 'horse_death_b' : 'horse_death')?.seconds ?? 1.5; }
 
   private lie(health: number, world: WorldQuery | undefined, dt: number, fresh: boolean) {
     if (health > 0 || !world) {
@@ -229,8 +239,8 @@ export class MountHorse {
     }
     this.lastHealth = health;
     this.speed = fresh ? speed : was + (speed - was) * Math.min(1, dt * 12);
-    this.alive = health > 0;
-    this.elapsed = this.alive ? 0 : fresh ? 2 : this.elapsed + dt;
+    this.alive = health > 0 && !this.fallen;
+    this.elapsed = this.alive ? 0 : this.fallen || (fresh ? 2 : this.elapsed + dt);
     const clips = this.data.clip;
     if (!fresh && this.air < 0.05 && this.alive && speed < 2 && (hurt || (was > 5 && speed < 0.5)) && !this.rear)
       this.rear = clips.get('horse_rear')?.seconds ?? 0;
