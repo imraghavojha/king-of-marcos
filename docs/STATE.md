@@ -15,9 +15,9 @@
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; points 1 to 7 repaired; now crashes that end in each other, cavalry, then a fourth |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks, ranks and the fall against a wall merged; now sliding shoes, then a review |
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged; now 2,448 parts of 80 buildings, only drawn and in reach |
-| Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md); waits for the third |
+| Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; third review next; [audit](audit/camera-aiming.md) |
+| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; held uses and chests go with his hands, merged; now single presses, doors |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16 merged, two of its tests red; now riders of 4; [audit](audit/soldiers-and-bosses.md) |
