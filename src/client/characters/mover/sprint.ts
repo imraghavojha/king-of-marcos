@@ -22,7 +22,7 @@ const HANGS = 0.053, KEEPS = 0.075;
 /** Radians the trunk goes into a flight of stairs or a steep slope upwards. The recordings were all made on a flat floor: he went up as upright as he walked. */
 const CLIMBS = 0.27;
 /** Into a bend: radians for each m/s² that turns him aside, and at most. The straight runs that he is drawn with know of no bend. */
-const BENDS = 0.03, BANKS = 0.19;
+const BENDS = 0.042, BANKS = 0.3;
 /** Radians the trunk goes back behind a hard brake. Out of a sprint he stands after 0.4 s, and stood there bent 10 degrees forward as if nothing held him. */
 const BRAKES = 0.34;
 const turn = new Float32Array(4), chest = new Float32Array(4), neck = new Float32Array(4), arms = new Float32Array(8);
@@ -41,7 +41,7 @@ export class Sprint {
   }
   /** `slope`: metres up for each metre on. `aside`: m/s² to his right by which his way bends. His back goes with both, his face and his arms stay as they were. `slows`: m/s² by which he brakes. */
   leans(dt: number, rig: Rig, pose: Pose, slope: number, aside: number, slows = 0) {
-    this.up = ease(this.up, smooth(0.15, 0.5, slope), 6, dt); this.bank = ease(this.bank, /* The simulation turns him thirty times a second: every other picture tells of no bend. */ Math.max(-BANKS, Math.min(BANKS, (this.bends = ease(this.bends, aside, 14, dt)) * BENDS)), 7, dt); 
+    this.up = ease(this.up, smooth(0.15, 0.5, slope), 6, dt); this.bank = ease(this.bank, /* The simulation turns him thirty times a second: every other picture tells of no bend. */ Math.max(-BANKS, Math.min(BANKS, (this.bends = ease(this.bends, aside, 14, dt)) * BENDS)), 10, dt); 
     // Twice eased: his weight goes back and comes up again, it does not jump.
     this.pull = ease(this.pull, BRAKES * smooth(4, 12, slows), 18, dt); this.back = ease(this.back, this.pull, 18, dt);
     if (this.up < 0.002 && Math.abs(this.bank) < 0.002 && this.back < 0.002) return;

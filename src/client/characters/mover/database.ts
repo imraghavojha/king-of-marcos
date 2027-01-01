@@ -13,6 +13,8 @@ const LEFT: Record<string, number> = { Jog_Loop: 3089, Sprint_Loop: 11987, Walk_
 /** Degrees by which the crouch of the recording is raised, joint by joint, as seen from beside him: loins, ribs, neck, head, upper arms. The recorded man folds double, with his ribs 67 degrees forward and
  * his face to the floor, his crown a metre up. Somebody who sneaks round a corner looks where he is going. So he still has a hand's width under the 1.29 metres that he needs. */
 const RAISED: readonly (readonly [joint: number, parent: number, by: number])[] = [[2,1,12],[3,2,31],[4,3,36],[5,4,35],[7,6,10],[14,13,10]];
+/** Metres his hips go down as he sets off. The recorded man leaves like a sprinter out of the blocks, 15 cm down for half a second, and every jog began with a squat: his head 21 cm lower. */
+const SINKS = .045;
 const weights = [1.55, 1.55, .78, .78, .9, 1.7, .45, 1.45, .5, 1.23, .45];
 const sizes = [3,3,3,3,3,2,2,2,2,2,2];
 
@@ -39,6 +41,10 @@ export class Database {
     this.clips.Jog_Loop = { name: 'Jog_Loop', first: 3075, last: 3094 };
     this.data = Float32Array.from(src, (v, i) => v / (i % WIDTH >= 7 && i % WIDTH < 95 ? 32767 : 1000));
     for (const name of ['Crouch_Idle_Loop','Crouch_Fwd_Loop']) this.raise(this.clips[name]);
+    for (let f = this.clips.Launch.first; f <= this.clips.Launch.last; f++) {
+      const y = this.data[f*WIDTH+1], over = -y-SINKS;
+      if (over > 0) this.data[f*WIDTH+1] = -SINKS-over*.12;
+    }
     const features = this.features = new Float32Array((this.end + 1) * DIM);
     for (let i = 0; i <= this.end; i++) {
       for (let j = 0; j < DIM; j++) features[i * DIM + j] = this.data[i * WIDTH + 95 + j];

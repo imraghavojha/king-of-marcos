@@ -1634,9 +1634,11 @@ test('held back by a friend at his shoulder, his legs run the way he really make
       a.update(1/60,s,world as never,null);
       const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
       const now=[69,81].map(j=>[at[0]+c*p[j]+n*p[j+2],p[j+1]-.012,at[2]+c*p[j+2]-n*p[j]]);
-      if (feet && i>100) now.forEach((v,k)=>{
-        const slip=Math.hypot(v[0]-feet![k][0],v[2]-feet![k][2]); if (v[1]<.015) slid+=slip;
-        const stands=v[1]<.03 && slip*60<.5; if (stands && !stood[k]) down[k].push(i/60); stood[k]=stands;
+      // Watched from the first picture: a shoe that already stood when the counting began was taken for one that had just come down.
+      if (feet) now.forEach((v,k)=>{
+        const slip=Math.hypot(v[0]-feet![k][0],v[2]-feet![k][2]), stands=v[1]<.03 && slip*60<.5;
+        if (i>100) { if (v[1]<.015) slid+=slip; if (stands && !stood[k]) down[k].push(i/60); }
+        stood[k]=stands;
       });
       if (i>100) way+=Math.hypot(s.state.velocity[0],s.state.velocity[2])*part/60;
       feet=now;

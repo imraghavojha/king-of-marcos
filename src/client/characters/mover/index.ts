@@ -78,7 +78,7 @@ export class Mover {
   /** What a friend at his shoulder takes from his speed or adds to it, metres a second, x and z in the world, and for how long already. */ private readonly kept = new Float32Array(2); private short = 0;
   private pivot = 0;
   active = false;
-  locomotionFrame = 0; private seam = false;
+  locomotionFrame = 0; private seam = false; /** Seconds since he last touched a wall, counted down from a quarter. */ private walled = 0;
   readonly kick = new Kick();
   private readonly sprint = new Sprint();
   private impact = -1;
@@ -496,7 +496,8 @@ export class Mover {
     // of the transition only as long as the corresponding intent survives.
     if (!action && !aiming && !pushed) {
       const going = wants > .25 && !(p.motion?.pressing && speed < .025);
-      const plays = this.locomotionFrame < prev.last-.01;
+      // A jog is under way with the first step. The rest of that recording is a sprinter's, bent over and low.
+      const plays = this.locomotionFrame < prev.last-.01 && !(prev.name === 'Launch' && wants < 4.4 && this.locomotionFrame > prev.first+13);
       if (going && prev.name === 'Pivot' && plays && Math.abs(wrap(this.pivot-Math.atan2(-wish.x,-wish.z))) < .85)
         action = 'Pivot';
       else if (speed > 2.35 && vx*wish.x+vz*wish.z < -.83*speed*wants) {
@@ -558,7 +559,7 @@ export class Mover {
         }
       }
       this.timer = 0;
-      if (this.stairs.touched) this.strides++; if (t !== prev) this.strides = 0;
+      if (this.stairs.touched) this.strides++; if (t !== prev) this.strides = this.jogging && prev.name === 'Launch' ? -1 : 0;
     } else {
       this.strides = 9;
       this.timer -= dt;
@@ -805,9 +806,12 @@ export class Mover {
     // What bends his way while he runs, not what starts or stops him. A jolt from the net is none of his.
     const heads = speed > 1.8 ? Math.atan2(-vx,-vz) : NaN, bent = dt > 0 ? wrap(heads-this.heads)/dt : 0; this.heads = heads;
     const upright = p.stance !== 'stand' || this.falling || speed <= .5;
-    this.sprint.leans(dt,rig,pose,upright ? 0 : this.climb/speed,upright || !Number.isFinite(bent) || aiming ? 0 : -clamp(bent*speed,-24,24)*Math.cos(wrap(heads-this.yaw)),
+    // Nor does he lean into a wall that turns him aside: he jerks along it, and his back went to and fro with every jerk.
+    this.walled = p.motion?.pressing ? .25 : Math.max(0,this.walled-dt);
+    this.sprint.leans(dt,rig,pose,upright ? 0 : this.climb/speed,upright || !Number.isFinite(bent) || aiming || this.walled > 0 ? 0 : -clamp(bent*speed,-24,24)*Math.cos(wrap(heads-this.yaw)),
       upright || aiming || !(this.slows > 0) ? 0 : this.slows*Math.max(0,Math.cos(wrap(Math.atan2(-vx,-vz)-this.yaw))));
     this.sprint.step(dt,rig,pose,action === 'Sprint_Loop' && !this.masked && !this.stairs.on && !this.kick.on);
+    this.arms.way = speed > .4 && !aiming && !this.falling && p.stance === 'stand' ? by : 0;
     if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.shotAge, this.line, a.mountPosition, a.mountQuaternion, gun, world);
     // It gathers and dies away like any movement of a body. An exponential began at full speed:
     // more than half of a throw in the first picture of a slow machine, his head 6 cm aside.

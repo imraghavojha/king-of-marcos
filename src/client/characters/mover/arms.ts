@@ -42,6 +42,7 @@ export class Arms {
   private span = new Vector3();
   private shove = new Float32Array(3);
   private yaw = 0;
+  /** Radians from his body to where he wants to go while he comes round to it. */ way = 0; /** How far the head is turned for it, or to the view. */ private turns = 0; private looks = 0;
   private pitch = 0;
   private clear = new Clear(); private readonly near: Vec3[] = []; private readonly foe: Vec3 = [0,0,0];
   /** Metres the gun is held higher over a table. */
@@ -158,7 +159,11 @@ export class Arms {
     // without winding the spine around a stationary pair of feet.
     const free = 1-aim;
     if (free > .001 && !p.floored) {
-      qeuler(q, 0, free*this.yaw*.45, free*this.pitch*.21, 0);
+      // Before he turns on his feet he looks where he is going: a key to the side changes no view, and his hips used to come round before his head.
+      const goes = Math.abs(this.way) > .3, to = goes ? clamp(this.way*.9,-.8,.8) : this.yaw*.9;
+      // Twice eased: a head gathers way like any other weight. Once eased it set off at full speed, seven g in one picture of a slow machine.
+      this.looks = ease(this.looks,to,goes ? 34 : 11,dt); this.turns = ease(this.turns,this.looks,34,dt);
+      qeuler(q, 0, free*this.turns*.5, free*this.pitch*.21, 0);
       qmul(local, 16, q, 0, local, 16); qmul(local, 20, q, 0, local, 20);
     }
     if (aim > .001) {
