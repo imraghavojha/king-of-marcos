@@ -8,6 +8,13 @@ Attack review on `948060b03749fb449dcdf103aaaeab497b33446b`, seed 1. [Driving ba
 Local films in `reports/dr4/<name>/<four digits>.mp4`. Seconds from each film's start. Each folder has the keys in run.log, positions in log.jsonl and the input tape at each order in <number>.json.
 I used the game's key listeners and clock in a local copy of tools/play, batched the orders, saved lab tapes and logged the vehicles. No pilot. Films at 30 fps, 768 × 432. Positions below are player coordinates in metres unless marked car. Speeds are from the snapshots alongside the films. Feel is judged from motion at game speed, without a physical controller or an input latency measurement.
 
+### 13 Bus Loop, out — coach, Low
+
+**The camera drops through the road when I get off. The gun is already outside.** [Six frames](driving-4/coach.jpg). Wait 9 s, approach the parked bus from behind (−588.74, 13.56, −39.19), E, wait 5, E, wait 2. No steering or camera input. In `0010` he runs round to the front door, climbs in and sits. At 5.40 s the view cuts through the seats. By 5.48 the rifle hangs in the air beyond the open door, while the man is still inside. At 5.67 his hands and the rifle are visibly apart. At 5.70–6.30 the street disappears, leaving a grey plane with the underside of the bus and the soles of his shoes above the camera. He stands at (−594.26, 13.40, −49.91). Keep the lens above ground and the gun with his hands.
+
+- Repeated from the nose (−596.93, 13.38, −50.42), E, wait 4, E (`0012`, 4.67–5.56 s) and right door (−594.01, 13.40, −50.08), E, wait 2.5, E (`0014`, 3.13–4.38 s). All approaches got him in. The gun fix in the [audit](../../audit/physics-driving.md) does not cover this bus.
+- From the left at (−594.86, 13.45, −43.52), wait 9, `0003` E, wait 3, W 8. Roof still obscures the road immediately ahead. `0004` W+D 2, W 8. At (−638.6, 10.2, −114.2) around 1.2 s the original thin tree gives way at 57 km/h. A second, leafy tree at (−634.2, 8.8, −173.4) stops it around 5 s from 62 and costs 19 once. `0005` S 3, W+A 3, W 5 frees it, then meets another tree. `0006` W 5, E, wait 3 repeats the grey view (5.63–6.30 s, −649.2, 8.5, −194.4). The old keys no longer go to the building.
+
 ### 5 Still Water, lake — lake, Low
 
 **The bank comes into the boat up to his waist.** [Sequence](driving-4/shore.jpg). Starting beside glassBoat at (873.8, −39.3, −518.7), play these three orders in succession.
@@ -38,6 +45,7 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 - **Good in isolation.** On the wet road I hear cranking, a rising engine note, a dip then another rise, short squeal in the bend (brake 6–7 s), then the motor dies down as he slows. The event log has tire.skid at 6.33–7.40 s against steering at 6–7. On the bank the log changes from rolling to gravel (bail 5.1 s).
 - **Weak in the action.** At the bailout (8–9.5 s) I hear the shouted order then the player's calm tactical line over the fall. The engine recedes but the door, landing and loss of almost half his health are hard to pick out. Hurt and slide are in the log. A distinct impact should survive the dialogue. Excluded sedan `road/15.json` from sound judgement because the replay diverged at tick 210.
 
+- **The Suburban crash is audible** at 7.77 s in `road/cafe` (matching `0002`, start tick 11). Engine start and tyre squeals are audible among the voices.
 - **Confusing second impact.** `lake/bank` is `lake/0003` with the matching replay from tick 310. I hear a thump and a high scraping sound at 0.33 s (log, car.crash), then a much louder clatter around 2 s while the boat is almost still against the bank at (821, −38, −513). The log puts two trunk.knock sounds at 2.03 and 2.38 s and a hull creak between them. I heard what sounded like another collision. I saw no corresponding second blow of that size. The motor is distinct as she backs away.
 
 ### 15 Open Gym, field — horse, Low
