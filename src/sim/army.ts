@@ -3,7 +3,7 @@ import { hideByCar } from './car-cover.ts';
 import { freePosition } from '../shared/movement.ts';
 import { watched } from './entrance.ts';
 import { backOff, balk, recover, separate } from './recovery.ts';
-import { pose, changeRole, bossIndex } from './roles.ts';
+import { pose, poses, changeRole, bossIndex } from './roles.ts';
 import { BOSSES, HOUSES_OF, bossLook, packLook, stageForDay } from '../shared/look.ts';
 import { teams, utility, tactics, specialStrike } from './specialists.ts';
 import { TICK_DT as dt, UNITS } from '../shared/constants.ts';
@@ -167,6 +167,8 @@ function soles(g: Game, spec: Spawn, i: number, x: number, y: number, z: number)
   }
   return y;
 }
+/** From man to man where they stand on guard, metres: a heater shield and the elbow that holds it. Nearer, each stands in the next one's shield. */ export const ROOM = 0.8;
+const GUARD = poses.indexOf('guard');
 const ON_FEET = new Set<string>(['guard', 'talk', 'spectate', 'flee', 'patrol']);
 export function spawn(g: Game, spec: Spawn) {
   const s = g.s,
@@ -223,9 +225,11 @@ export function spawn(g: Game, spec: Spawn) {
       const ox = v.x[i],
         oz = v.z[i],
         oy = v.y[i],
-        free = (x: number, y: number, z: number) => {
-          for (let j = i - 1; j >= 0; j--)
-            if ((v.x[j] - x) ** 2 + (v.z[j] - z) ** 2 < 0.3 && a.hp[j] > 0 && Math.abs(v.y[j] - y) < 1.2) return false;
+        // Blocks written side by side used to stand in each other like two combs. Who talks, sits or looks on may stand nearer.
+        rank = spec.pose === 'guard',
+        free = (x: number, y: number, z: number, elbows = rank) => {
+          for (let j = 0; j < v.count; j++)
+            if (j !== i && a.hp[j] > 0 && Math.abs(v.y[j] - y) < 1.2 && (v.x[j] - x) ** 2 + (v.z[j] - z) ** 2 < (elbows && v.pose[j] === GUARD ? (ROOM - 0.03) ** 2 : 0.3)) return false;
           return true;
         },
         // Somebody in a pose stands where he was written, also right at a wall. But not in the kerb he hung over until now, and
@@ -234,19 +238,24 @@ export function spawn(g: Game, spec: Spawn) {
         walled = room > 0 ? g.world.blocked(ox, oy, oz, room, 1.66) :
           // Not in the middle of a column, a parked car or a piece that has come down, though: a chair is furniture.
           g.world.blocked(ox, oy + 0.15, oz, 0.05, 0.9) && !(g.world.stopped >= 0 && g.world.boxes[g.world.stopped].panel.furnishing);
-      if (walled || !free(ox, oy, oz))
-        for (let n = 0; n < 40; n++) {
-          const radius = 0.48 * (1 + (n >> 3)),
-            angle = ((n % 8) * Math.PI) / 4;
-          const nx = ox + radius * Math.sin(angle),
-            nz = oz + radius * Math.cos(angle),
-            ny = g.world.groundHeight(nx, nz, oy + 0.41);
-          if (Math.abs(ny - oy) > 0.65 || g.world.blocked(nx, ny, nz, 0.28, 1.66) || !free(nx, ny, nz)) continue;
+      const settle = (x: number, y: number, z: number, elbows: boolean, step: number, ways: number, rise: number) => {
+        for (let n = 0; n < (2.4 / step) * ways; n++) {
+          const radius = step * (1 + Math.floor(n / ways)),
+            angle = ((n % ways) * 2 * Math.PI) / ways;
+          const nx = x + radius * Math.sin(angle),
+            nz = z + radius * Math.cos(angle),
+            ny = g.world.groundHeight(nx, nz, y + 0.41);
+          if (Math.abs(ny - y) > rise || !free(nx, ny, nz, elbows) || g.world.blocked(nx, ny, nz, 0.28, 1.66)) continue;
           v.x[i] = nx;
           v.z[i] = nz;
           v.y[i] = ny;
-          break;
+          return;
         }
+      };
+      // First out of the wall or out of somebody, as always: a scene counts on that place.
+      if (walled || !free(ox, oy, oz, false)) settle(ox, oy, oz, false, 0.48, 8, 0.65);
+      // Then, in a rank, aside from his neighbour by as little as will do, and never up a step for it. Where there is no room within two and a half metres he stands closer.
+      if (rank && !free(v.x[i], v.y[i], v.z[i])) settle(v.x[i], v.y[i], v.z[i], true, 0.2, 12, 0.3);
     }
     v.shield[i] = u === U.manAtArms || u === U.porter || engine === 5 ? 15 : 0;
     v.flags[i] =
