@@ -33,4 +33,4 @@ export PYTHONPATH=tools/audio PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
 tools/heavy.sh sh -ec '"$1" -m music.fights.render combat chase champion approach captains herald archivist king stadium && "$1" -m music.fights.listen' sh "$P" > "$F/render.log" 2>&1
 ```
 
-Next check render.log, music/<cue>/bank.json, pack/{low,medium-high}/<cue>.bin, listen/*.wav and reports/fights/live. Reels and the new private pack have not been heard yet. Run soundpack.py and finish notes.json and manifest.json after listening. The lead owns pack exchange and an independent listener decides.
+Next check render.log, music/<cue>/bank.json, pack/{low,medium-high}/<cue>.bin, listen/*.wav and reports/fights/live. Reels and the new private pack have not been heard yet. A successful full reel run writes manifest.json with the pilot notes from notes.json. Run soundpack.py, update notes.json after final listening and regenerate with python -m music.fights.manifest. The lead owns pack exchange and an independent listener decides.

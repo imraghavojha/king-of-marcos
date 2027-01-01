@@ -137,5 +137,8 @@ if __name__ == '__main__':
             reel(cue,backgrounds)
         except AssertionError as error:
             errors.append(f'{cue} {error}')
+    if not errors and len(sys.argv)==1 and (CHECK.parent/'notes.json').exists():
+        from .manifest import manifest
+        manifest(json.loads((CHECK.parent/'notes.json').read_text()))
     if errors:
         raise SystemExit('\n'.join(errors))
