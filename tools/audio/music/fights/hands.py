@@ -40,14 +40,17 @@ AIR = (
 def hands(d: Desk):
     cue, i = d.cue, d.section
     for b in range(d.bars):
-        thin = b in AIR[i]
+        # The previous cut always took the last quarter away, even during
+        # pursuit. Carry the written cell into the next downbeat instead.
+        moving = cue in ('combat', 'chase', 'champion', 'captains', 'stadium')
+        thin = b in AIR[i] and not (moving and b == d.bars-1)
         choice = int(PATHS[i].replace(' ','')[b])
         for channel, grid in (('pulse', CELLS[cue][choice]), ('power', ANSWER[cue][(b+i)%2])):
             if channel == 'power' and (thin or (cue != 'stadium' and b%4 == 2)):
                 continue
             for q, unit in enumerate(grid.split()):
                 for j, sign in enumerate(unit):
-                    if sign == '.' or (thin and q >= 2) or (b == d.bars-1 and q==3):
+                    if sign == '.' or (thin and q >= 2):
                         continue
                     if sign.islower() and d.rng.random() < .17:
                         continue

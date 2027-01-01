@@ -20,10 +20,9 @@ For a private integrated tape use tools/audio/listen/REPLAY.md with `--pack "$F/
 ```sh
 D=reports/fights/dry
 tools/heavy.sh node --experimental-strip-types tools/audio/listen/recording.mjs --mission 04 --act 'The bowl' --at 0 --seed 1 --seconds 85 --old "$D" --out "$D"
-tools/heavy.sh node --experimental-strip-types tools/audio/listen/recording.mjs --mission 01 --act armed --at 0 --seed 1 --seconds 32 --old "$D" --out "$D"
 tools/heavy.sh "$P" -m music.fights.listen
 ```
 
-With the dry client prepared, listen also renders the first 32 seconds of both tapes with the private pack in reports/fights/live. The reels use decoded Opus. Listen with the audio input tool only. Masks use 2.5 seconds per mix, with bed, pulse, lead and power as bits 1, 2, 4 and 8 in MASKS order, then low bed, low power, both. Joins use four seconds each, full then low. Short cues follow each piece with the next, previous, and same. Long cues play forward through the wrap. Field plays six seconds each of the herald and gunfire over the same takes. This last overlay omits live ducking. Continuous gain changes need the live director or a private replay.
+With the dry client prepared, listen uses the shared film-with-sound/tapes/01-quiet-hours recording from 150 to 174 seconds for the rifle shots, falling back to the first 32 seconds of armed if the tape is absent. It also renders the same mission 01 excerpt and the first 32 seconds of the bowl with the private pack in reports/fights/live. The reels use decoded Opus. Listen with the audio input tool only. Masks use 2.5 seconds per mix, with bed, pulse, lead and power as bits 1, 2, 4 and 8 in MASKS order, then low bed, low power, both. Joins use four seconds each, full then low. Short cues follow each piece with the next, previous, and same. Long cues play forward through the wrap. Field plays six seconds each of the herald and gunfire over the same takes. This last overlay omits live ducking. Continuous gain changes need the live director or a private replay.
 
 Captains and stadium also use isolated drum attacks and rolls from the team's local found/originals/gifts.ogg. The archive identifies the US Army performance as public domain in the US only. For a build without those samples set `FIGHTS_OMIT_FIELD=1` and render those two cues again. The other seven use no part of it.

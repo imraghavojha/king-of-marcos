@@ -49,7 +49,7 @@ def scene(name, start):
 
 def fields():
     marks = json.loads((DRY/'01-quiet-hours.json').read_text())['log']
-    shots = [v[1] for v in marks if v[0]=='play' and v[2].startswith('gun.')]
+    shots = [v[1] for v in marks if v[0]=='play' and v[1]>=0 and v[2].startswith('gun.')]
     assert shots,'Need a recording with shots'
     duration = sf.info(DRY/'01-quiet-hours.wav').duration
     at = min(duration-6,max(0,max(shots,key=lambda t:sum(t<=s<t+4 for s in shots))-.6))
@@ -110,12 +110,19 @@ def replay():
     if not (DRY/'client/engine.ts').exists():
         return
     cmd = ['node','--experimental-strip-types','tools/audio/listen/recording.mjs']
-    if not (DRY/'01-quiet-hours.wav').exists():
+    # Reuse the confirmed three rifle shots at 156–158 s. Keep fingerprint
+    # checks on, and use the same frame range in the dry and live versions.
+    film = CHECK.parent.parent/'film-with-sound/tapes/01-quiet-hours'
+    if (film/'recording.json').exists():
+        armed = ['--report',film,'--at','150','--seconds','24']
+        subprocess.run(cmd + armed + ['--old',DRY,'--out',DRY],check=True)
+    else:
         subprocess.run(cmd + ['--mission','01','--seed','1','--act','armed','--at','0',
                               '--seconds','32','--old',DRY,'--out',DRY],check=True)
-    for mission in ('01-quiet-hours','04-new-year'):
-        subprocess.run(cmd + ['--report',DRY/'tapes'/mission,'--pack',PACK,'--at','0',
-                              '--seconds','32','--out',DRY.parent/'live'],check=True)
+        armed = ['--report',DRY/'tapes/01-quiet-hours','--at','0','--seconds','32']
+    bowl = ['--report',DRY/'tapes/04-new-year','--at','0','--seconds','32']
+    for window in (armed,bowl):
+        subprocess.run(cmd + window + ['--pack',PACK,'--out',DRY.parent/'live'],check=True)
 
 
 if __name__ == '__main__':
