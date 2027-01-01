@@ -15,7 +15,7 @@ The [simulation review](../evidence/codex/logic-m07-08.md) gives the places, tim
 
 **Isolation.** Sampling the map at tick 14 during restore recovered the original step and the final comparison but diverged briefly at tick 314. Finishing `land.settle()` at the same sample before resuming matched all 150 ticks of the existing test's comparison. Only the diagnostic changed the sample. Local probes and logs in `reports/m08-repair/{storm,first,ship,replay,settled}.{mjs,log}`. The shared navigation owner needs consistent refresh times and pending work on both paths. No changes to `acts.ts` or the ship.
 
-**In progress.** The closing shot check awaits the GPU. The owner's 16:57 instruction in `63143bc11` replaces the earlier no-push rule.
+**Picture outstanding.** The silent `tools/play` session for `page` closed while queued for a screenshot. No frame was captured. The stage tests check light output, actor positions and hand targets. They cannot establish what the picture looks like. No sessions or jobs left. The owner's 16:57 instruction in `63143bc11` replaces the earlier no-push rule.
 
 **Open.** The shared Continue owner has the act-only entries into `play` (stage entrance and disguise) and `page` (passenger state). No shared simulation changes. The current grip suffices for wardrobe. If the work order changes, the simulation must expose the contributing player's id at prop completion.
 
