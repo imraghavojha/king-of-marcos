@@ -109,7 +109,7 @@ export const RUNNERS: Runner[] = [
   run('flow/yard', 'yard', 0.2, 6.4, 0.45),
   run('flow/yard', 'yard', 1.4, 6.5, -1.5),
   run('flow/yard', 'yard', 3.8, 6.4, 2, { wait: [3603.7, -368.3] }),
-  run('flow/yard', 'yard', 5.2, 6.4, -1.9, { wait: [3606.2, -368.55] }),
+  run('flow/yard', 'yard', 5.2, 6.4, -1.9, { wait: [3607.3, -368.5] }),
   run('flow/yard', 'yard', 7.6, 6.4, 1.5, { wait: [3602.4, -368.35] }),
   run('flow/pool', 'corner', -1.4, 6.7, 1.7),
   run('flow/pool', 'corner', -0.4, 6.7, -1.6),

@@ -88,5 +88,26 @@ test('whoever drops from the balcony and comes in again below is led out, and no
     assert.ok(met && met < 1200, `${act}: he comes down to him: ${met}`);
     assert.ok(high < -31, `${act}: he goes up again to ${high.toFixed(1)}`);
     assert.ok(x > 3511 && Math.abs(y + 31.86) < 0.6, `${act}: he waits at ${x.toFixed(1)} ${y.toFixed(1)} ${z.toFixed(1)}`);
+    // Whoever goes after him now gets out into the yard: he knows the passage, and runs at no locked door.
+    // The same words of guide.ts in both acts: once is enough, and seen in both on 31 December.
+    if (act === 'home') continue;
+    // After that long he waits for the first step.
+    me.position = [3511.3, -31.86, -278.2];
+    const steps: number[][] = [];
+    let out = 0;
+    for (let i = 0; i < 1500 && !out; i++) {
+      me.health = 100;
+      game.tick();
+      const at = mate().position, last = steps.at(-1);
+      if (!last || Math.hypot(last[0] - at[0], last[2] - at[2]) > 0.4) steps.push([...at]);
+      for (let left = 0.13; steps.length > 6 && left > 0;) {
+        const [X, Y, Z] = steps[0], d = Math.hypot(X - me.position[0], Z - me.position[2]), go = Math.min(d, left);
+        if (d < 0.05) { steps.shift(); continue; }
+        me.position = [me.position[0] + ((X - me.position[0]) / d) * go, game.world.groundHeight(X, Z, Y + 0.5), me.position[2] + ((Z - me.position[2]) / d) * go];
+        left -= go;
+      }
+      if (me.position[0] > 3545) out = i + 1;
+    }
+    assert.ok(out, `${act}: nobody leads him out of the west wing: he is at ${me.position.map((v) => v.toFixed(1))}, the friend at ${mate().position.map((v) => v.toFixed(1))}`);
   }
 });

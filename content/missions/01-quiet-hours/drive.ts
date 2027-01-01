@@ -129,6 +129,28 @@ function board(c: C) {
   }
   counters['drive/health'] = truck.health;
 }
+/** Metres the truck has to be gone from its place, and from somebody on foot, before he counts as left behind, and how near the sedan he has to be to be told of it. */
+const GONE = 16, AWAY = 20, CALLED = 70;
+/**
+ * The sedan stood there open and nobody said so: whoever the truck had left behind ran after it on foot. The mechanic, who has stayed, runs to its bonnet,
+ * points at it and calls. Its lights flash until somebody sits in it (`drive/spare`, src/client/stage/missions/01.ts).
+ */
+function left(c: C) {
+  const spare = c.vehicle('left0'), truck = c.vehicle('truck');
+  if (!crew(c) || !spare || !(spare.health > 0) || spare.occupants.length || !inLot(spare)) return;
+  const runs = truck && truck.health > 0 ? truck.position : null;
+  if (runs && far(runs, truckAt) < GONE) return;
+  // Whoever has only just climbed out beside the truck is not left behind.
+  if (!c.players.some((p) => p.health > 0 && p.vehicle === null && far(p.position, spare.position) < CALLED && !(runs && far(p.position, runs) < AWAY))) return;
+  if (mark(c, 'drive/spare')) {
+    const s = Math.sin(spare.yaw), k = Math.cos(spare.yaw), [x, y, z] = spare.position;
+    c.act({ signal: 'drive/spare' });
+    c.act({ person: 'mechanic', to: [x - k * 1.7 - s * 2.3, y, z + s * 1.7 - k * 2.3], pace: 'run' });
+  }
+  // Twice: what the others shout in that second takes the first one's place, and the same sentence is not said again within twenty seconds.
+  const t = since(c, 'drive/spare');
+  if ((t > 0.8 && mark(c, 'drive/spare/called')) || (t > 24 && mark(c, 'drive/spare/again'))) c.act(lines.spare);
+}
 /** No horse has ever heard a V8 without a muffler, and no pilgrim either. Whoever is near it runs, and whoever keeps one of them from coming, until they are gone. */
 function scare(c: C, at: Vec3) {
   if (c.tick % 30) return;
@@ -322,11 +344,15 @@ export function drive(c: C) {
   const truck = c.vehicle('truck');
   if (truck && truck.health > 0 && inLot(truck)) truck.health = Math.max(truck.health, 150);
   if (mark(c, 'drive/set')) {
+    // Whoever begins here finds him still in the hall of building 4, where he first hid. He has long been at the truck.
+    const mechanic = c.person('mechanic');
+    if (mechanic?.hideAt && far(mechanic.position, truckAt) > 40 && !watched(host(c), ...mechanic.position)) mechanic.position = [...mechanic.hideAt];
     c.act({ vehicle: 'sedan', at: on(S.stone, 1.4).at, yaw: on(S.stone).yaw, tag: 'hit' });
     c.counters['shut/' + c.vehicle('hit')!.id] = c.tick + 1;
     c.act({ vehicle: 'bus', at: on(S.bus, 6).at, yaw: on(S.bus).yaw + 0.42, tag: 'bus' });
     c.counters['shut/' + c.vehicle('bus')!.id] = c.tick + 1;
   }
+  left(c);
   convoy(c);
   overrun(c);
   stone(c);
