@@ -287,3 +287,5 @@ if __name__ == '__main__':
         if args.out == ROOT / 'music':
             from music.quiet_check import check
             check([name])
+            from music.quiet_manifest import record_render
+            record_render(name)
