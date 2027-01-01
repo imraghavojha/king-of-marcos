@@ -28,7 +28,7 @@ function decode(id, variant, file) {
   return cache.get(key);
 }
 
-function sample({key, distance, file}) {
+function sample({key, distance, file, order = false, boost = 0}) {
   const engine = dsp(rate, OP, {voices: 32, lean: false, meter: false}, () => {});
   function send(...args) {
     const c = new Float64Array(SIZE);
@@ -43,12 +43,12 @@ function sample({key, distance, file}) {
     const focus = focusOf(id, id.includes('.revive.') && d <= 2.6 ? BESIDE : 0);
     engine.put(n + 1, x, null);
     send(OP.start, n, n + 1, Math.round(at * rate), 1, 0, 0, Math.round(offset * rate),
-      BUS[spec.bus], d ? NEAR_MODE : FLAT_MODE, gain, d ? airCutoff(d) : 20000,
+      order && id === key ? BUS.ui : BUS[spec.bus], d ? NEAR_MODE : FLAT_MODE, gain, d ? airCutoff(d) : 20000,
       d ? spec.send * (0.6 + d / 25) : 0, 0, 0, 0, -d, 0, focus);
     n++;
     return x.length / rate;
   }
-  // Three files of 25 men at full heat. No chant over the friend.
+  // Three groups of 25 men at full heat. No chant over the friend.
   for (let i = 0; i < 3; i++) play('mass.rage', 0, 16, 0, 0, null, i * .73);
   play('mass.feet.hard', 0, 16, 2);
   play('mass.gear', 0, 16);
@@ -59,7 +59,8 @@ function sample({key, distance, file}) {
       play('gun.body.rifle', t + j * .1, 0, db * 1.4, j % 2);
     }
   }
-  const duration = play(key, .60, distance, 0, 0, file);
+  // In calls.ts a tactical order at full heat goes to the protected bus, 350 ms after the signal.
+  const duration = play(key, .60, distance, boost + (order ? 8 : 0), 0, file);
   const talk = specOf(key).bus === 'line';
   send(OP.ear, 0, 0, 0, 1, 0, 0);
   const out = new Float32Array(length * 2), l = new Float32Array(128), r = new Float32Array(128);
