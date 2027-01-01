@@ -7,3 +7,5 @@ Interactions reviewer 1. Attack and Compare. Build `83a71dd5b`. First notes, com
 3. **07 `water`:** "Pick up plank" stands over dark ground without a plank; tapped and held, nothing happens and the sign stays. After the last pin the dam bursts and a voice shouts "Run!", the task still reads "Pull the last pin".
 4. **Half a step too far is silence.** 06 horn at 2.1 m, 07 pin at 1.9 m after a sidestep, 16 friend at 2.28 m: the thing is plainly there, E is held, no sign, no word.
 5. **11 `chase`:** cars from both sides, from the passenger's door, from a run, out at speed: holds. On the bike, fallen, E pressed three times: nothing offered until he stands: holds.
+6. **Nobody does anything with his hands.** 03 `kitchen`, six held things (lend a hand, press a button, take pennies, turn a bowl, help a man up, hold a shield): the ring fills, he stands still, his back covers the thing and often the sign.
+7. **05 `shore`:** "Take crossbow" is drawn across the ammo count. **03:** "Not hurt" when he wants the counter; the task "Reach the marker" speaks of the screen.
