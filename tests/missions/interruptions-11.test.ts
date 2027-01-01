@@ -10,6 +10,7 @@ import { handling } from '../../src/shared/vehicle.ts';
 import { riders } from '../../src/sim/bed.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
 import { Game } from '../../src/sim/index.ts';
+import { resumeWhole } from '../../src/sim/start-at.ts';
 
 function start(act = 'load', count = 4) {
   const [x, , z] = areas.before.center;
@@ -137,4 +138,15 @@ test('the replacement pickup clears the wreck and takes the driver only once', (
   assert.equal(car.occupants[0], WHEEL);
   assert.ok(!wreck.occupants.includes(WHEEL));
   for (const p of g.s.players) assert.deepEqual(g.s.vehicles.filter(v => v.occupants.includes(p.id)).map(v => v.id), p.vehicle === null ? [] : [p.vehicle]);
+});
+
+test('a full Continue keeps foot travel and the passenger where they were', () => {
+  const g = start('run'), truck = g.s.vehicles[0];
+  Object.assign(g.s.counters, { stolen: 0, lid: 1, her: HER.car, 'her/car': truck.id });
+  g.s.players[0].position = [-583, 0, 167];
+  resumeWhole(g, g.save());
+  g.tick();
+  assert.ok(g.s.players.every(p => p.vehicle === null));
+  assert.ok(Math.abs(g.s.players[0].position[0] + 583) < 1);
+  assert.equal(g.s.counters['her/car'], truck.id);
 });

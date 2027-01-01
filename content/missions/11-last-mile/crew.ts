@@ -496,7 +496,7 @@ export function saves(c: C) {
 /** After a restart as well: nobody has to begin again with a wreck. */
 export function again(c: C) {
   // The engine says so once. A number that is saved with everything else would say it only the first time.
-  if (!host(c).events.some((e) => e.type === 'mission' && e.phase === 'restore')) return;
+  if (!host(c).retrying) return;
   if (c.id === 'run' || c.id === 'gold') together(c, true);
   for (const car of host(c).s.vehicles) {
     if (!(car.health > 0)) continue;
