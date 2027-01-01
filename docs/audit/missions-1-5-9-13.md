@@ -83,6 +83,19 @@ Still open there, both in shared systems:
 - Reversing uphill the van makes 0.8 m/s, so whoever hits a tree needs five seconds to get off it (cars).
 - While the house tips (0157 to 0162), the lens hangs in his own face or in a desk. Seen again from a start at `lean` without a key pressed: he slides into the low corner, (151.8, −11.3, 75.2), wall at his back, yaw 1.03, and from tick 580 on the lens is 0.6 to 0.85 m from him, 1.9 m before. The view turns the right way, up the slope to the torn edge; the wall takes the distance (camera). Nothing changed in lean.ts.
 
+Third round, the lead's four points after those films. Films in time order from the real drive (`--act drive`) and on foot (`--act look`): `reports/r6/end09`, drive-1-brothers-3, drive-2-fall-3, drive-3-heap-3, foot-1-fall-3, heap-3.png. Tests: fall-09 (now also the state of a whole game), brothers-09, handover, gestures, things, c-signals, film, all of top-down and top-down-life. Developer tested, alone.
+
+| Seen | Cause | Change |
+| --- | --- | --- |
+| The puller's hands close on nothing, his cap in the tailgate | He had the clip of somebody who pushes, close under the tailgate. The clip that pulls brings a chest of its own, which lay on the cloth | He stands 3.85 m behind the middle of the van and pulls (`drag`). `cloakCorner` runs from the boot to his fists. `inHand.bare` in stage/gestures.ts leaves out the thing of a gesture for somebody who holds something of the stage. The second take stands further back, so that his hands are in it |
+| The front turns lighter when it begins to move | What a house gives to a moving piece left the map of heights, so its front stood in the open: 72 to 77 in the same place, from one picture to the next. Proved by putting it back while time stood still | Shared, for all missions: `Layer.roof` in render/shadows.ts, `roofs()` in stage/heave.ts. The pieces stay in the map and it follows them ten times a second. Now 48.3, 48.5, 49.1. Mission 11 has such pieces too and has not been filmed with it |
+| The dust starts as a hard white dome | Eleven full clouds beside each other, one for each storey, and one more from the film | One front (`cloud` in places.ts) that starts low at the foot of the arches and runs out. Before it dust out of each storey that still stands (`air2` to `air10`; `wide` and `sinks` of `blows` in shared/course.ts) |
+| No heap afterwards | Every storey went to dust when it struck | The highest storey that still has floors breaks in five and comes to lie: the roof (`heap0` to `4`) where the tower was whole, storey five (`low0` to `4`) where the stones have taken what was above it |
+
+Ruled out: to judge the end from `--act look` alone. There the whole tower stands. In a game only two to five and the two shafts are left by then, and dust came out of storeys that were not there. To start the front further back (tower y 9): the wing holds it on every side.
+
+Seen and not repaired: looked at from above with a free camera, in a state made by hand, ladders and one body hang where the upper floors were. In the film of the real drive nothing of it is in view. To be looked at with "things in the air".
+
 ## 13 Bus Loop
 
 Earlier boarding reached the door on foot but the camera cut away from the seat. Video in round4/king-of-marcos-play/bus13/0005.mp4. Driving and camera owners have that transition. The waiter at 7425, soldier 293 at 14452 and the whole bus drive need fresh play.
@@ -105,6 +118,6 @@ Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 
 
 ## Next
 
-1. The end of 9, the lead's four points after the films of 01fcf5c73: the puller's hands on the cloth and his cap clear of the tailgate (drive-1-brothers-2, last 4 s); the front of the house keeps its light in the moment it begins to move (foot-1-fall-2, from 9 s); the dust begins at the foot and the floors and spreads, not as a hard white dome; a heap of rubble afterwards.
-2. The rest of 9: `top-down.test.ts:187` is red (three at the feast on eleven where more than three are expected), and was so before the end of 9 was done again at 37bc899ac. Then the lead's list, and "For the team of mission 9" in interactions-screen.md.
+1. The blind player's list for 9 (waiting.md, row "Missions 1 5 9 13"): first the night man in the wall and in the air (0187 to 0221), then raiders on nothing and on laps, the rope pullers, things in the air.
+2. The rest of 9: `top-down-crate.test.ts:47` is red, and was before; `top-down.test.ts:187` is green since the merge of 31 December. Then the lead's list, and "For the team of mission 9" in interactions-screen.md.
 3. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`.

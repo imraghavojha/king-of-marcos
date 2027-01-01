@@ -251,7 +251,7 @@ function brother(c: C) {
   if (since(c, 'brother/down') > 1) mark(c, 'brother/there');
 }
 /** Metres of the van: beside his head on the edge of the boot, and where the man stands who pulls the cloak towards them. */
-const KNEE: At = [0.4, 3.22], PULLS: At = [-0.72, 3.27], /** So far back nobody who stands there touches the open tailgate. */ CLEAR = 3.85;
+const KNEE: At = [0.4, 3.22], /** So far back nobody who stands there touches the open tailgate. */ CLEAR = 3.85, PULLS: At = [-0.8, CLEAR];
 /** Where he lies in the boot, his head to the back, and how far they draw him out on his cloak: until it is over the edge. His feet lie 0.87 m before his place, his head as far behind it. */
 const LIES = 1.6, DRAWN = 0.35, PACE = 0.35 / 30;
 const headOf = (v: Van, [x, , z]: Vec3): At => [across(v, x, z), (x - v.position[0]) * Math.sin(v.yaw) + (z - v.position[2]) * Math.cos(v.yaw) + 0.8];
@@ -272,7 +272,7 @@ function does(c: C, v: Van, i: number, what: Gesture, at: At, to: At) {
   view.yaw[i] = yaw;
   view.anim[i] = anim.idle;
   // The last steps first: whoever is moved does not stay on his knees.
-  return d <= 0.03 || what === 'push' ? gesture(g, i, what, { yaw }) : false;
+  return d <= 0.03 || what === 'drag' ? gesture(g, i, what, { yaw }) : false;
 }
 /** The tailgate is up. One of the two from the carts takes the cloak on which he lies by its corners and draws him to the edge, and there his brother has his head in his hands. Nobody lifts him: he lies on the floor of the boot all the time. */
 function unload(c: C, v: Van) {
@@ -287,15 +287,17 @@ function unload(c: C, v: Van) {
   hands.forEach((i, k) => {
     helps(c, i);
     if (k === 0) {
-      if (!route(c, v, i, 'pulls', [[-2.1, 3.9], [PULLS[0], CLEAR + 0.1]], 5.4)) return;
+      if (!route(c, v, i, 'pulls', [[-2.1, 3.9], [PULLS[0], CLEAR + 0.06]], 5.4)) return;
       const back = p ? headOf(v, p.position)[1] - 0.8 - LIES : 0, at: At = [PULLS[0], PULLS[1] + Math.max(0, back)];
-      // Bent over already when he comes in under the tailgate, both hands in the cloth, and he stays so: to go down on his knees he would have to stand up first.
+      // He stands clear of the tailgate, leans back and goes backwards with him. His hands are 0.46 m before him and 0.53 m up (`drag` in tools/characters/army/gestures.py), and there the corner of the cloak is: `cloakCorner` in things/tower.ts.
       const near = Math.abs(a.view.x[i] - beyond(v, ...at)[0]) + Math.abs(a.view.z[i] - beyond(v, ...at)[1]) < 0.1;
-      held = does(c, v, i, 'push', at, [-0.3, 2.95 + back]) && near && !out;
+      held = does(c, v, i, 'drag', at, [PULLS[0] + 0.5, PULLS[1] - 0.9 + back]) && near;
     } else if (kin) {
       if (route(c, v, i, 'stands', [[2.1, 3.4], [1.75, 4.3]], 4)) does(c, v, i, 'stare', [1.75, 4.3], [0, 2.8]);
     } else if (route(c, v, i, 'kneels', [[2.1, 3.4], KNEE], 4)) does(c, v, i, 'tend', KNEE, p ? headOf(v, p.position) : KNEE);
   });
+  if (held && mark(c, 'last/held')) c.act({ signal: 'last/held' });
+  if (!held && since(c, 'last/held') >= 0 && mark(c, 'last/loose')) c.act({ signal: 'last/loose' });
   if (out) return;
   const ready = t > 3.9 && (since(c, 'brother/there') > 0 || !kin) || t > 5;
   if (!p) return void mark(c, 'last/out');

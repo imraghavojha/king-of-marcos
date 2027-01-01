@@ -18,7 +18,7 @@ export { surface, moving, skyOpen, type SurfaceOptions } from './surface.ts';
 export { surfaceNoise } from './noise.ts';
 export { environment } from './uniforms.ts';
 export { grainy, pixelNoise } from './gpu.ts';
-export { Layer } from './shadows.ts';
+export { Layer, toLayer } from './shadows.ts';
 export type { Grade } from './grade.ts';
 export type { LightOptions, LocalLight } from './lights.ts';
 export type { DecalOptions } from './decals.ts';
