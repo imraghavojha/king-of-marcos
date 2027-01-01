@@ -130,7 +130,6 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | wall/broken | The middle of the wall is gone, the rest runs or comes. |
 | volley/line, volley/exit, volley/gap | A sergeant calls, every second shield steps back, crossbows shoot through the gaps, the wall closes. 1.9 s in all. On the interstate, on the trestle, and from the pier across the gap. |
 | toll/broken | The toll beam comes down behind the truck. |
-| road/caltrops | A car runs onto the spikes at the edge of town. It grinds to a halt and still goes back. |
 | sign/horn | A car horn under the burger sign. Repeats. |
 | bar | The rail across the dining room door. |
 | bar/off | It falls. |
