@@ -172,7 +172,9 @@ export class Mover {
     if (!kneeling) this.kneel = down ? .84 : 0;
     // Support belongs to locomotion even while the hands are occupied.
     // A body on a seat, rope, vehicle deck or in a stunt has its own supports.
-    const use = !kneeling && !reserved && !s.seat && !s.recovering && !p.stunt && !p.swimming &&
+    // Who helps a friend up does it on one knee, and that is his whole body. With the legs of his stance under it he stood upright and waved his hands over him.
+    const helps = s.helping && !gesture && !fall && p.carrying === undefined && p.dragging === undefined && Math.hypot(p.velocity[0],p.velocity[2]) < .6;
+    const use = !kneeling && !helps && !reserved && !s.seat && !s.recovering && !p.stunt && !p.swimming &&
       (!p.floored || !!fall) && p.vehicle === null && p.draggedBy === undefined &&
       (!!fall || p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air');
     this.falling = use && fall ? this.falling + dt : 0;
