@@ -202,6 +202,7 @@ export default {
     },
     {
       id: 'field',
+      settle: [{ setProp: 'horn', active: false }],
       goal: 'Break their cavalry charge',
       // Out here they are after the ride, or on foot if they would not get on. Nobody strolls past the stable by accident.
       enter: 'done',

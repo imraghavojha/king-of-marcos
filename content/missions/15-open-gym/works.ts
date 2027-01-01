@@ -159,6 +159,9 @@ export const RIDERS = [10, 12, 14, 16];
 export const over = (c: C) => loose(c) && way(c) === 'front';
 /** Riders in one row at the far end, before anybody comes out of the gym. */
 export function drawUp(c: C) {
+  // Once the riders have answered the call, taking the horn cannot
+  // keep any of them at supper. Already taking it counts below.
+  if (c.prop('horn')?.active) c.act({ setProp: 'horn', active: false });
   if (!mark(c, 'line/up')) return;
   // Nobody has blown the horn from the climbing wall: a third of them are still at supper.
   const n = Math.round(RIDERS[Math.min(3, Math.max(0, c.players.length - 1))] * (c.used('horn') ? 0.67 : 1));

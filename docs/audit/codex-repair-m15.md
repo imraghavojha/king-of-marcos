@@ -16,4 +16,4 @@ Changes awaiting the combined rerun
 
 - `f3c091179` The guard posts move 0.7 m west and 0.8 m north. Keg coordinates are now independent and unchanged in both the picture and set.
 
-The built city repeated the tick 111 hit, dead offers, 16 riders after a late horn, both blocked posts and both act-only starts (`reports/m15-stage.log`). Saddles close with the trestle, and the ride closes the remaining stable jobs, gates and alarm even on a skip. Horn timing and focused checks remain. The act-only Continue cases belong to the shared save owner. No independent play or full run here.
+The built city repeated the tick 111 hit, dead offers, 16 riders after a late horn, both blocked posts and both act-only starts (`reports/m15-stage.log`). At `5ba478f2a`, saddles close with the trestle, and the ride closes the remaining stable jobs, gates and alarm even on a skip. The horn offer ends as the riders draw up. Focused checks remain. The act-only Continue cases belong to the shared save owner. No independent play or full run here.

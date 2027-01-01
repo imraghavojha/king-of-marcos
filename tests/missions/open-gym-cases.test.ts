@@ -116,6 +116,16 @@ test('the ride has no abandoned jobs, alarm or doors, even without the herd scen
     assert.equal(g.runtime.prop(id)!.active, false, id);
 });
 
+test('the horn is available until the riders draw up, and taking it makes the line smaller', () => {
+  for (const early of [false, true]) {
+    const g = start('ride', 4);
+    if (early) assert.ok(use(g, 'horn'));
+    drawUp(g.runtime);
+    assert.equal(g.runtime.alive('line'), early ? 11 : 16);
+    assert.equal(use(g, 'horn'), false, 'too late to change this line');
+  }
+});
+
 test('a groom has to survive to plead, and to give advice later', () => {
   const g = start('ready'), c = g.runtime;
   c.players[0].position = [...areas.middle.center];
