@@ -158,6 +158,18 @@ function beside(g: Game, k: number, way: readonly Vec3[], leg: number): Vec3 {
   const X = to[0] - uz * side - ux * back, Z = to[2] + ux * side - uz * back, low = w.groundHeight(to[0], to[2], to[1] + 0.8), h = w.groundHeight(X, Z, low + 0.6);
   return Math.abs(h - low) > 0.5 || w.blocked(X, h + 0.05, Z, 0.3, 1.7) || !straight(g, to[0], low, to[2], X, Z) ? to : [X, h, Z];
 }
+/** On to the next point of the way: straight, as its author drew it. He may set out from anywhere, and whoever does not get on finds the way round on the map: two ran on the spot against the side of a flight of steps and shut the door beside it. */
+function onward(c: C, i: number, id: number, to: Vec3, pace: number): boolean {
+  const g = host(c), v = g.s.army.view, { counters } = c, round = 'round/' + id, far = 'far/' + id, d = Math.hypot(to[0] - v.x[i], to[2] - v.z[i]);
+  if ((c.tick + i) % 9 === 0) {
+    const k = Math.min(1, 3 / Math.max(d, 0.1)), X = v.x[i] + (to[0] - v.x[i]) * k, Z = v.z[i] + (to[2] - v.z[i]) * k;
+    if (counters[round]) { if (straight(g, v.x[i], v.y[i], v.z[i], X, Z)) counters[round] = 0; }
+    else if (d > 0.6 && counters[far] - d < pace * 0.1) counters[round] = 1;
+    counters[far] = d;
+  }
+  // No way there on the map either: then as it was drawn.
+  return counters[round] && !seek(c, round, i, to, pace) ? false : towards(c, i, to, pace);
+}
 /** Off they go, each on his own line, and on from the end of the way until nobody can see them. Then they are gone. */
 export function leave(c: C, group: string, way: readonly Vec3[], pace = 3.2) {
   const g = host(c), a = g.s.army, v = a.view, men = cast(c, group), end = way.length - 1;
@@ -166,7 +178,7 @@ export function leave(c: C, group: string, way: readonly Vec3[], pace = 3.2) {
     // The way is walked one point after another.
     const id = v.id[i], next = 'leg/' + id, on = 'runs-on/' + id, leg = Math.min(end, c.counters[next] ?? 0), fast = Math.max(pace * 0.65, pace - (id % 4) * 0.25);
     if (c.counters[on] === undefined) {
-      if (towards(c, i, beside(g, id, way, leg), fast)) { if (leg < end) c.counters[next] = leg + 1; else c.counters[on] = 0; }
+      if (onward(c, i, id, beside(g, id, way, leg), fast)) { if (leg < end) c.counters[next] = leg + 1; else c.counters[on] = 0; }
     } else if (c.tick >= c.counters[on]) {
       const from = way[end - 1] ?? way[end], near = c.players.reduce<{ d: number; x: number; z: number }>((n, p) => { const x = v.x[i] - p.position[0], z = v.z[i] - p.position[2], d = Math.hypot(x, z); return d < n.d ? { d, x, z } : n; }, { d: Infinity, x: 0, z: 0 });
       const long = Math.hypot(way[end][0] - from[0], way[end][2] - from[2]) || 1, flees = near.d < SCARES ? 1.5 / Math.max(0.3, near.d) : 0;
