@@ -8,7 +8,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, coldLine, counted, depthOf, GAP, HOOK, indoors, room } from './places.ts';
 import { lines } from './lines.ts';
 import { alive, flat, how, sits } from './table.ts';
-import { staysBehind } from './boss.ts';
+import { beaten, staysBehind } from './boss.ts';
 import { slotsOf, walk } from './ride.ts';
 import { gather, loose } from './lane.ts';
 
@@ -130,7 +130,7 @@ export function keys(c: C) {
     // Once he only takes somebody for a man who does not do as he is told.
     if (mark(c, 'party/warned')) { n['party/eyes'] = -GRACE; c.act(lines.sitDown); c.act(cue('party/warned')); }
     // Once more the one with the sacks speaks up, and has the light on himself for a while. Not for somebody who has lied to him.
-    else if (his(c) !== LIED && mark(c, 'party/vouched')) { n['party/eyes'] = -GRACE; c.act(word(his(c))); c.act(cue('party/vouched')); }
+    else if (beaten(c) && his(c) !== LIED && mark(c, 'party/vouched')) { n['party/eyes'] = -GRACE; c.act(word(his(c))); c.act(cue('party/vouched')); }
     else return seen(c);
   }
   walks(c, party, leave);
@@ -193,9 +193,9 @@ function answered(c: C, party: number[], leave: number) {
   const said = (key: string, when: number, ...what: Action[]) => { if (after >= when && mark(c, 'party/' + key)) for (const x of what) c.act(x); };
   if (n['party/sat']) {
     // He sits right beside them, and he can count. What he says about it depends on what kind of guests they were.
-    const mind = his(c);
+    const mind = beaten(c) ? his(c) : 0;
     // He does not say the same thing twice.
-    said('his', 1.8, n['party/vouched'] !== undefined ? lines.hisSilence : word(mind), cue('his/word'));
+    if (beaten(c)) said('his', 1.8, n['party/vouched'] !== undefined ? lines.hisSilence : word(mind), cue('his/word'));
     if (mind === LIED) { if (after > 4.6) seen(c); return; }
     said('four', 5, lines.countFour);
     const more = n['party/sat'] > 1;

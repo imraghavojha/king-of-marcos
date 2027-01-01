@@ -90,21 +90,22 @@ export function strays(c: C) {
   if (['ride', 'wash', 'hide', 'home'].includes(c.id) || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
   const g = host(c), { counters: n } = c;
   c.players.forEach((p, i) => {
+    const key = `stray/${p.id}/${g.slotVersion(p.id)}`;
     const far = flat(p.position, areas.booth.center), limit = c.id === 'among' || c.id === 'kitchen' ? 142 : 135;
-    if (p.health <= 0 || (far < limit && n['stray/' + i] === undefined)) return;
-    if (n['stray/' + i] === undefined) {
-      n['stray/' + i] = c.tick;
+    if (p.health <= 0 || (far < limit && n[key] === undefined)) return;
+    if (n[key] === undefined) {
+      n[key] = c.tick;
       c.act((n.fetched ?? 0) ? lines.back2 : lines.back);
       c.act(cue('stray/horn'));
       c.act({ group: 'fetch', pose: 'join' });
       return;
     }
-    const t = since(c, 'stray/' + i), player = g.s.players[i];
+    const t = since(c, key), player = g.s.players[i];
     // Turned round in time: they only ride beside him.
-    if (t < 2.4 && far < limit - 14) { delete n['stray/' + i]; thin(c, ['fetch'], 0); return; }
+    if (t < 2.4 && far < limit - 14) { delete n[key]; thin(c, ['fetch'], 0); return; }
     if (t > 2.4 && t < 5) { if (player.vehicle !== null) exit(g, player); player.netTicks = 12; }
     if (t < 5) return;
-    delete n['stray/' + i];
+    delete n[key];
     n.fetched = (n.fetched ?? 0) + 1;
     thin(c, ['fetch'], 0);
     c.act(cue('stray/back'));
@@ -188,7 +189,7 @@ function leads(c: C) {
   if (ahead || n['van/go'] !== undefined) n['cook/leg'] = last;
   else if (flat(h.position, LEADS[k]) < 1.8 && (alive(c).some((p) => flat(p.position, h.position) < 9) || since(c, 'cook/leg/' + k) > 14)) n['cook/leg'] = k + 1;
 }
-const spot = (c: C): Vec3 | null => { const him = c.boss('quartermaster'), v = host(c).s.army.view, i = him ? v.id.indexOf(him.id) : -1; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; };
+const spot = (c: C): Vec3 | null => { const him = c.boss('quartermaster'), v = host(c).s.army.view, i = him && him.health > 0 ? v.id.indexOf(him.id) : -1; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; };
 /** He is on his feet, or about to be, and not at the far end of the house. */
 const stuck = (c: C) => { if (c.id !== 'house' || beaten(c)) return false; const him = spot(c), h = c.person('cook'); return him ? !!h && flat(him, h.position) < 9.5 : c.counters.risen === undefined; };
 /** Where he is, while she waits for somebody to do something about him. */
@@ -280,7 +281,7 @@ export function net(c: C) {
     const g = host(c), all = held(c) === c.players.length, t = c.elapsed - lull(c);
     // Whoever is still loose after a minute of it has the one from the dark behind him.
     if (t > 58) for (const p of g.s.players) if (p.health > 0) p.netTicks = 70;
-    if (t < 7 || (!all && !(held(c) && t > 34) && t < 60)) return;
+    if (t < 7 || !all) return;
     counters.caught = c.tick;
     c.act({ weaponsLowered: true, allowRaise: false });
     c.act({ director: false });
