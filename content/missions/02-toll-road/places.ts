@@ -136,14 +136,20 @@ export const brush: CompiledBuilding = {
   panels: rows.map((z, i) => (i + LEAVES.length) % 2 ? panel(2549.25, -31.2, z + 0.3, [2.2, 0.55, 0.75], 'wood', 'woodPost', 9000) : panel(2549.35, -31.2, z - 0.4, [2, 0.5, 0.2], 'metal', 'metalSheet', 9000)),
 };
 
-/** The interstate is closed to the south as well: a row of cars from the hotel bank to the frontage road. Feet get over it, wheels do not. */
+/** The interstate is closed to the south as well: a row of cars from the hotel bank to the frontage road, and before each of them a length of concrete barrier. Feet get over it, wheels do not.
+ * The barriers are there so that one sees it: before a mere row of cars somebody held the throttle down for fifteen seconds, because other cars that stand about do give way. */
 const heights = [-29.4, -29.2, -29.3, -29.4, -28.9, -27.7, -27.1, -27, -26.8, -26.7, -26.6, -26.7, -26.6, -26.7, -26.6, -26.8, -26.9, -27.5, -29.1, -30.1, -30.3, -30.3, -30.4, -30.5, -30.4, -30.4, -30.4, -30.4, -30.5, -30.5, -30.3, -30.5, -30.6];
 export const jam: Vec3[] = heights.map((y, i) => [2408 + i * 3.568, y, -312 + i * 2.784]);
 export const jamYaw = Math.atan2(-2.784, 3.568);
+/** Towards the players, who come from the north. */
+export const blockAt = jam.map(([x, y, z]): Vec3 => [x + Math.sin(jamYaw + Math.PI) * 1.4, y, z + Math.cos(jamYaw + Math.PI) * 1.4]);
 export const closed: CompiledBuilding = {
   id: 20002, name: 'Road block', hero: false, enterable: false, min: [2404, -33, -316], max: [2528, -24, -218],
   // Gaps of a metre between bumpers: people squeeze through.
-  panels: jam.map(([x, y, z]) => ({ ...panel(x, y + 0.7, z, [1.75, 0.8, 0.85], 'metal', 'metalSheet', 9000), yaw: jamYaw })),
+  panels: [
+    ...jam.map(([x, y, z]) => ({ ...panel(x, y + 0.7, z, [1.75, 0.8, 0.85], 'metal', 'metalSheet', 9000), yaw: jamYaw })),
+    ...blockAt.map(([x, y, z]) => ({ ...panel(x, y + 0.24, z, [1.75, 0.64, 0.3], 'concrete', 'concrete', 20000), yaw: jamYaw })),
+  ],
 };
 
 /** Cars that were in the queue when it stopped being a queue: [metres across, metres along, turn]. One sight every six seconds of driving. */

@@ -168,6 +168,17 @@ export const tollKit = {
     p.fragment(0x241d1a, [0, 0.62, -1.5], [0.9, 0.4, 0.8], [0.4, 1, 0.2]);
     for (let i = 0; i < 7; i++) p.fragment(i % 2 ? 0x1f1b19 : 0x4a3328, [1.1 * w(i), 0.03, 2.2 * w(i, 3)], [0.2, 0.08, 0.16], [i, i * 2, 0]);
   },
+  /** A length of road barrier, cast concrete: broad at the foot, narrow at the top, with the slots of the fork lift and the eyes its neighbours hang on. Origin on the ground, length along z. It goes deep, for ground that falls away under it. */
+  tollBlock(p: Part) {
+    const pale = 0x8f8c84, shade = 0x6f6c66, long = 3.5;
+    p.box(shade, [0, -0.16, 0], [0.6, 0.48, long], undefined, 0.015);
+    for (const s of sides) { p.box(pale, [s * 0.165, 0.2, 0], [0.04, 0.3, long - 0.01], [0, 0, s * 0.92]); p.box(pale, [s * 0.115, 0.6, 0], [0.05, 0.56, long - 0.01], [0, 0, s * 0.11]); }
+    p.box(pale, [0, 0.5, 0], [0.22, 0.74, long], undefined, 0.012); p.box(0x9a978e, [0, 0.865, 0], [0.18, 0.03, long - 0.02], undefined, 0.01);
+    for (const s of sides) for (const z of [-0.75, 0.75]) p.box(0x24221f, [s * 0.296, -0.0, z], [0.012, 0.1, 0.42]);
+    for (const s of sides) for (const z of [-1.1, 0, 1.1]) p.box(0xc8872a, [s * 0.15, 0.7, z], [0.012, 0.07, 0.12], [0, 0, s * 0.11]);
+    for (const e of sides) for (const y of [0.25, 0.62]) p.rod(IRON, [-0.09, y, e * (long / 2 + 0.04)], [0.09, y, e * (long / 2 + 0.04)], 0.03);
+    for (let i = 0; i < 9; i++) { const z = 1.7 * w(i, 2), s = sides[i % 2]; p.box(i % 3 ? 0x6a5544 : 0x55524d, [s * (0.143 - 0.012 * (i % 3)), 0.62 - 0.05 * (i % 4), z], [0.006, 0.34 - 0.06 * (i % 3), 0.03 + 0.02 * (i % 4)], [0, 0, s * 0.11]); }
+  },
   /** The same car on its side, roof toward -x: chassis, exhaust and four wheels in the air. Origin on the ground, length along z. */
   tollCarSide(p: Part) {
     const on: Vec3 = [0, 0.88, 0], roll = (at: Vec3): Vec3 => [on[0] - (at[1] - 0.7), on[1] + at[0], at[2]], part = (c: number, at: Vec3, size: Vec3, bevel = 0) => p.box(c, roll(at), [size[1], size[0], size[2]], undefined, bevel);

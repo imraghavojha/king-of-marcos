@@ -3,7 +3,7 @@ import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
 import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { cars, QUEUE, STOPPED, WED, WINDOW } from '../../../../content/missions/02-toll-road/cars.ts';
-import { areas, barrier, BURNT, convoyWay, deck, DOORWAY, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { areas, barrier, blockAt, BURNT, convoyWay, deck, DOORWAY, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { trunks } from '../../../../content/missions/02-toll-road/trunks.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
@@ -411,7 +411,10 @@ export const tollRoad: Score = (f) => {
     f.put('potSteam', 'steam', deck(-4, 15.4, -24.5), { size: 1.1 });
   }
   // Rows of cars nobody will ever move again. Only those somebody could see.
-  if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) f.put('jam' + k, k % 3 ? 'tollWreck' : 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
+  if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) {
+    f.put('jam' + k, k % 3 ? 'tollWreck' : 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
+    f.put('block' + k, 'tollBlock', blockAt[k], { yaw: jamYaw + Math.PI / 2, far: 190 });
+  }
 
   if (near(f, FRONT, 130) && f.is('line', 'strip', 'ines', 'batteries', 'fare', 'gate')) box(f);
 

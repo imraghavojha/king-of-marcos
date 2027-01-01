@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { stoppedAt } from '../../content/missions/02-toll-road/ines.ts';
-import { deck, wreckAt } from '../../content/missions/02-toll-road/places.ts';
+import { blockAt, deck, jam, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -39,5 +39,15 @@ test('they stand on the road where the mission put them, each on its wheels', ()
     assert.equal(near.length, 1, `${near.length} bodies at ${at}`);
     const { x, y, z } = near[0].state, road = g.world.groundHeight(x, z, y + 0.6, true);
     assert.ok(Math.abs(road - y) < 0.12, `${(y - road).toFixed(2)} m over the road at ${at}`);
+  }
+});
+test('the road block to the south holds, and concrete stands before every car of it, so that one sees why', () => {
+  const k = 14, at = jam[k], block = blockAt[k], yaw = Math.atan2(block[0] - at[0], block[2] - at[2]), { g, far } = ram('strip', at, yaw);
+  assert.ok(far < 11, `${far.toFixed(1)} m in 5 s`);
+  // From the lane one meets the concrete first, all along the row, and it stands on the ground.
+  for (const [i, b] of blockAt.entries()) {
+    const ground = g.world.ground!.heightAt(b[0], b[2]), hit = g.world.ray(b[0] + Math.sin(yaw) * 2, b[1] + 0.5, b[2] + Math.cos(yaw) * 2, -Math.sin(yaw), 0, -Math.cos(yaw), 3);
+    assert.ok(Math.abs(ground - b[1]) < 0.2, `block ${i} is ${(b[1] - ground).toFixed(2)} m off the ground`);
+    assert.ok(hit >= 0 && g.world.distance < 1.75, `block ${i}: ${g.world.distance.toFixed(2)}`);
   }
 });
