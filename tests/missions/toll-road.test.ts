@@ -14,6 +14,7 @@ import { UNITS } from '../../src/shared/constants.ts';
 import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.ts';
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
+import { OWN } from '../../src/shared/parked.ts';
 import { course, landing, LIP, PIER_AT, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
 import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
@@ -500,14 +501,18 @@ for (const w of wreckAt.keys()) for (const turn of [0, 1.57, 3.14, 4.71])
     const a = g.s.army; for (let i = 0; i < a.view.count; i++) a.hp[i] = 0;
     v.position = [X, g.world.groundHeight(X, Z, up + 1.2), Z]; v.yaw = yaw; v.speed = 0;
     hold(g, 0.2);
-    let far = 0, k = 0, free = 0, back = false, stands = 0, since = 0;
+    let met: [number, number] | null = null, far = 0, k = 0, free = 0, back = false, stands = 0, since = 0;
     for (; k < 10 * 30 && far < 12; k++) {
       v.health = 500;
       stands = Math.abs(v.speed) < 1 ? stands + 1 : 0; since++;
       if (since > 30 && (stands > 15 || (back && since > 75))) { back = !back; since = 0; }
       g.input(0, { seq: g.s.time + 1, moveX: k < 60 ? 0 : back ? -1 : 1, moveY: back ? -1 : 1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
       g.tick();
-      far = Math.max(far, Math.hypot(v.position[0] - x, v.position[2] - z));
+      // Since 1 January the cars of the queue give way. So it is measured from where the car is now, or from where the truck met it: wreck 3, 4.71, is shoved aside, and he is past it without
+      // ever going back. Seven metres of way are twice what it took while the wreck stood. The limits are the same.
+      const now = g.world.lot!.bodies.get(OWN + w)!.state, [X0, , Z0] = v.position;
+      if (!met && Math.hypot(now.x - x, now.z - z) > 0.05) met = [X0, Z0];
+      far = Math.max(far, Math.hypot(X0 - now.x, Z0 - now.z), met ? Math.hypot(X0 - met[0], Z0 - met[1]) : 0);
       // From here on nothing of the one can touch anything of the other, however they stand.
       if (far < 7) free = k + 1;
     }
