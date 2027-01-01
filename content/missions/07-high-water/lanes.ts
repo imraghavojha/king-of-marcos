@@ -8,8 +8,8 @@ import { down, along, WAGON } from './places.ts';
  */
 /** From `s0` to `s1` metres down the bed, from `a` to `b` metres off its middle. */
 export interface Thing { s0: number; s1: number; a: number; b: number; /** On the map: its middle, and how far one is from it who may touch it. */ x: number; z: number; reach: number; /** A vehicle as it stands: half its width and length, and which way. */ car?: { wide: number; long: number; sin: number; cos: number } }
-/** Half a man, how close two of them stand while they squeeze past, and how much nearer nobody comes to anybody. */
-const BODY = 0.36, SQUEEZE = 0.56, CLOSE = 0.5;
+/** How far apart they go past a thing where there is room, half a man, how close two of them stand while they squeeze past, and how much nearer nobody comes to anybody. */
+const ROOM = 0.86, BODY = 0.36, SQUEEZE = 0.56, CLOSE = 0.5;
 const wagon: Thing = { s0: WAGON - 2.6, s1: WAGON + 2.6, a: -1.3, b: 1.3, x: down(WAGON).x, z: down(WAGON).z, reach: 4 };
 export function things(g: Game): Thing[] {
   const list = [wagon];
@@ -49,7 +49,7 @@ export function part(list: Thing[], s: number, half: number, want: number[]) {
   }
   let k = 0;
   for (const q of gaps) {
-    const apart = q.n > 1 ? Math.min(SQUEEZE, (q.hi - q.lo) / (q.n - 1)) : 0, at: number[] = [];
+    const apart = q.n > 1 ? Math.min(ROOM, (q.hi - q.lo) / (q.n - 1)) : 0, at: number[] = [];
     for (let n = 0; n < q.n; n++) at.push(Math.max(n ? at[n - 1] + apart : q.lo, Math.min(q.hi, want[k + n])));
     for (let n = q.n - 1, top = q.hi; n >= 0; n--, top = at[n + 1] - apart) at[n] = Math.min(at[n], top);
     for (let n = 0; n < q.n; n++, k++) want[k] += (at[n] - want[k]) * near;
