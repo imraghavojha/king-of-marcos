@@ -25,7 +25,7 @@ The shared manifest uses paths relative to the director’s folder and preserves
 
 I heard all 290 audition files for 84 keys twice in shuffled groups including the incumbent where available. Casting rendered opening, engine edits and the five recast lines. I ran the first and support batches using VoxCPM2 with synthetic references, three takes each, through the model lane. For weak shouting and whispering references I called out over noise or pressed low with the urgent reference. See `originalHow`, `how` and each prompt in the shared manifest.
 
-20 new files have both listeners' agreement. They include the neighbour’s balcony exchange, both motel sightings by Raghav and Dhruv, the missing truck start call and four of the five recasts. The new lower Aadin and Mohit engine pleas fit 1.50 s. The independent listener picked Aadin’s kitchen read `fee7214c8c7501cdd257.wav` over my `8ce6ce0fcad40922a92d.wav`. Both are listed in the manifest. Keep the disputed Dhruv engine edit for another listener too. The roommate’s urgent reference slips into British vowels. The herald should soften the second Walter.
+22 new files have both listeners' agreement. They include the neighbour’s balcony exchange, both motel sightings by Raghav and Dhruv, the missing truck start call and four of the five recasts. The new lower Aadin and Mohit engine pleas fit 1.50 s. The independent listener picked Aadin’s kitchen read `fee7214c8c7501cdd257.wav` over my `8ce6ce0fcad40922a92d.wav`. Both are listed in the manifest. Keep the disputed Dhruv engine edit for another listener too. The roommate’s urgent reference slips into British vowels. The herald should soften the second Walter.
 
 ## Opening phone
 
@@ -43,4 +43,4 @@ I compared the call twice dry and twice through the narrow phone filter. The fir
 
 The short batches use `casting/refs-v2.json`, two takes per line. The first 14 lines included a second pass at eight roommate calls and the student’s rescue warning, the student’s missing ladder warning and four versions of the warning from behind in mission 02. The lower reference helped the roommate. Both ladder calls still sound like children. Casting should replace the student reference before another attempt. The spare sedan and tower ropes still need voices.
 
-546 active keys have no new takes here. 3 candidates await independent review. The 13-line orders batch is queued. Listen to the truck headcount, arena warnings and commands before the other lines in the road batch. The original next.json listed all 39 together and was split before rendering.
+546 active keys have no new takes here. 1 candidates await independent review. The 13-line orders batch is queued. Listen to the truck headcount, arena warnings and commands. Next, house.json and roles.json include newly heard mechanic and clerk references plus Aadin’s tower warning. The original next.json listed 39 lines together and was split before rendering. Its remaining road.json is lower priority.

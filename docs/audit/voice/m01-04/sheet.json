@@ -234,7 +234,12 @@
       "decision": "redo",
       "heard": "Two huge us accents across a gulf of silence."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:12"
+    "source": "content/missions/01-quiet-hours/lines.ts:12",
+    "accepted": {
+      "file": "directors/m01-04/early/bfe3efd0c7259f3f7315.wav",
+      "seconds": 2.0654,
+      "reason": "The question changes into disbelief without waiting for the gap in B. He sounds like he is convincing himself."
+    }
   },
   {
     "key": "line.raghav.let-s-check-downstairs-through-the-kitchen",
@@ -1307,7 +1312,12 @@
       "decision": "redo",
       "heard": "Two equally bright instructions."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:31"
+    "source": "content/missions/01-quiet-hours/lines.ts:31",
+    "accepted": {
+      "file": "directors/m01-04/early/594f93ca5d8e4979e619.wav",
+      "seconds": 1.6833,
+      "reason": "The first warning costs him air. The second reaches a person still moving."
+    }
   },
   {
     "key": "line.mate.shutter-under-the-white-light",

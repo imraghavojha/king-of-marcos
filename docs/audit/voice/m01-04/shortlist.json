@@ -27,6 +27,15 @@
     "independent": "I gathers into one urgent private plea. The last two words crack slightly without being lost."
   },
   {
+    "key": "line.mate.was-that-us-that-wasn-t-us",
+    "text": "Was that us? That wasn’t us.",
+    "mission": "01",
+    "file": "directors/m01-04/early/bfe3efd0c7259f3f7315.wav",
+    "seconds": 2.0654,
+    "director": "Astonishment in the first us, rushes to deny it himself, a little air as he turns.",
+    "independent": "The question changes into disbelief without waiting for the gap in B. He sounds like he is convincing himself."
+  },
+  {
     "key": "line.dhruv.let-s-check-downstairs-through-the-kitchen",
     "text": "Let’s check downstairs. Through the kitchen.",
     "mission": "01",
@@ -115,6 +124,15 @@
     "seconds": 1.8646,
     "director": "Clear out, lifts people and lands road clean. Similar projection to the shorter Walter read.",
     "independent": "The command strains the voice right to the end and carries beyond the immediate listener. A disappears into a metallic double."
+  },
+  {
+    "key": "line.mate.duck-under-it-keep-going",
+    "text": "Duck under it! Keep going!",
+    "mission": "01",
+    "file": "directors/m01-04/early/594f93ca5d8e4979e619.wav",
+    "seconds": 1.6833,
+    "director": "Clenches on duck, makes space to move then sends keep out on a shorter breath. Effort without becoming a scream.",
+    "independent": "The first warning costs him air. The second reaches a person still moving."
   },
   {
     "key": "line.mate.the-truck-s-running-go",
