@@ -92,7 +92,8 @@ export function lastMile(state: Campaign = {}): Mission {
         beats: [
           alive('life', life),
           alive('kerb', kerb, dead, engine, theft, locked, (c) => { if (c.counters.stolen !== undefined) beds(c); }),
-          { id: 'cooler', when: (c) => c.elapsed > 3 && !c.used('cooler'), actions: [lines.cooler] },
+          // The unskipped key scene holds the controls for 10.5 seconds.
+          { id: 'cooler', when: (c) => c.elapsed > 10.5 + 3 && !c.used('cooler'), actions: [lines.cooler] },
         ],
         nudge: () => [lines.idleSquare],
         settle: [cue('cooler/up')],

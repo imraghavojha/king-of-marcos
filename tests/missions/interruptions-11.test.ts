@@ -5,6 +5,8 @@ import { aboard } from '../../content/missions/11-last-mile/bed.ts';
 import { guest, HER } from '../../content/missions/11-last-mile/guest.ts';
 import { areas } from '../../content/missions/11-last-mile/places.ts';
 import { COVER, PIN, WHEEL } from '../../content/missions/11-last-mile/wagons.ts';
+import { lines } from '../../content/missions/11-last-mile/lines.ts';
+import { key } from '../../src/client/stage/film/scenes/last-mile.ts';
 import { SPECS } from '../../src/client/vehicles/specs.ts';
 import { handling } from '../../src/shared/vehicle.ts';
 import { riders } from '../../src/sim/bed.ts';
@@ -196,4 +198,13 @@ test('a driver can take her on a bike, reserving its only passenger place', () =
   assert.equal(g.s.counters['her/car'], bike.id);
   g.s.players[1].position = [...bike.position];
   assert.equal(enter(g, g.s.players[1], false, bike), false);
+});
+
+test('the cooler reminder waits for the opening to return control and plays once', () => {
+  const g = start('load', 1), at: number[] = [];
+  while (g.s.time < 16 * 30) {
+    for (const e of g.tick().events) if (e.type === 'line' && e.id === lines.cooler.line) at.push(g.s.time);
+  }
+  assert.equal(at.length, 1);
+  assert.ok(at[0] > key.control * 30, 'reminder at tick ' + at[0]);
 });
