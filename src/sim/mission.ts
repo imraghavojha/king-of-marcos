@@ -431,6 +431,8 @@ export interface Act {
   done(ctx: MissionContext): boolean;
 }
 export interface Mission {
+  /** Release scene props when a player leaves, before another hand can complete work on the next tick. */
+  departed?(ctx: MissionContext, player: number): void;
   /** False: nobody rings whoever plays alone. For missions in which he has no phone, or in which it would give him away. */
   phone?: boolean;
   /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */

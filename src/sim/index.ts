@@ -347,6 +347,7 @@ export class Game implements Sim {
     if (holder) letGo(this, holder);
     this.s.players.splice(i, 1);
     this.s.kit.splice(i, 1);
+    this.mission.departed?.(this.runtime, id);
   }
   /** `moves`: the steps he takes in this tick, if it is not just this one. A friend's line can be stuck, and then come free. */
   input(id: number, frame: InputFrame, moves?: readonly InputFrame[]) {
