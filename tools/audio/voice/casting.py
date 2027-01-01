@@ -30,6 +30,9 @@ VOICES = {
     'teo': 'Teenage boy from Texas with a high thin almost breaking voice, light breath at the end of phrases.',
     'harold': 'Man around sixty, worn mellow baritone, quiet unhurried Texas drawl.',
     'marshal': 'Old knight, hoarse bass, measured English with a soft Italian accent.',
+    'kellamGuard': 'Texas man in his early thirties. Low soft-spoken, sleep-starved and wry. Slightly frayed ends of words, a slow smile.',
+    'mason': 'Man in his forties. A rough high baritone with a short rasp and hard dental consonants. English with a light northern Italian accent.',
+    'pubCaller': 'Woman in her late thirties from south Texas. Close warm dark alto with a little creak and long weary vowels. Hesitates before every new thought.',
 }
 MODES = {
     'calm': ('Easy conversational voice', "I left the truck out front. I thought you might need it."),
