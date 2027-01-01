@@ -24,13 +24,16 @@ Developer tested on top of 948060b03. Tools in [music/fights](../../tools/audio/
 
 Playback used to skip ahead on lifts and repeat after two other sections. Combat and chase now each have five 20-bar performances (333.33 s), split for memory. Preserve ordered on all ten entries per cue when replacing the arrays. An ordered splice keeps the lead up. All 17 music tests passed including five uninterrupted minutes with a lift and no internal fade. Type check passed. See phrase.log and type.log in the team folder. Mission 04, seed 1, The bowl, from 0 to 85 s, dry replay build 1aebd74c-592cb6ca, no divergence or clips. Under the old score schedule approach started at 3.07 s and champion at 7.97, still playing at 85. Tape and log in reports/fights/dry. No gun in that tape. A first mission 01 run hit the quick lane timeout before making a tape.
 
-**Stopped before rendering.** The background shell exited with status -1. At 17:45 both 2348 and 31889 were gone, with no queue entry, replacement worker, render log content or final output directories. Only the pilots exist. The lead's 88% usage stop is in force, so I did not requeue. Next, when work resumes, check for a replacement worker and run the following once from this worktree with its asset and node_modules links intact.
+**Queued again at 17:47 by request.** The two old foreground jobs vanished with turn cancellation or closure, before their queue entries could run. Their empty logs and missing Python output point to shell cleanup, with no exact signal recorded. The replacement has an independent tmux server (PID 76325, parent 1), controller 76331 and first heavy wrapper 76349. The lead asked for this particular render to stay in line at the new usage stop, an exception to the general stop note. Keep this checkout, its links and reports/fights/dry. From this worktree check before restarting.
 
 ```sh
 F="$HOME/.t3/king-of-marcos-assets/sound/fights"
-P="$HOME/.cache/kingofmarcos-audio/venv/bin/python"
-export PYTHONPATH=tools/audio PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
-tools/heavy.sh sh -ec '"$1" -m music.fights.render combat chase champion approach captains herald archivist king stadium && "$1" -m music.fights.listen' sh "$P" > "$F/render.log" 2>&1
+tmux -L marcos-fight-score list-panes -t render -F '#{pane_pid} #{pane_current_command}'
+tail -20 "$F/render.log"
+# Only if no live controller or worker remains and the banks still need work
+tmux -L marcos-fight-score new-session -d -s render -c "$PWD" 'exec /bin/sh tools/audio/music/fights/batch.sh'
 ```
+
+Each tools/heavy.sh entry has a 19-minute execution limit after waiting. The controller runs combat/approach/champion, chase/herald/archivist, captains/king/stadium, pack validation and the listening run in order. A failed part stops the queue. A restart skips cues with completed banks. If batch.lock survives a crash, check its PID and the children first.
 
 Next check render.log, music/<cue>/bank.json, pack/{low,medium-high}/<cue>.bin, listen/*.wav and reports/fights/live. Reels and the new private pack have not been heard yet. The first manifest.json lists the 18 pilot files only. Once all levels are metered, the reel run replaces it with the final bank catalogue, pilot listening notes and any replay errors. Run soundpack.py, update notes.json after final listening and regenerate with python -m music.fights.manifest. The lead owns pack exchange and an independent listener decides.
