@@ -1,6 +1,6 @@
 # Reading the way and the screen
 
-Independent picture review, build `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. No game changes. **15 arrivals. 6 right, 9 wrong, 0 no idea.** I have not tested missions 06–16 (33 arrivals).
+Independent picture review, build `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. No game changes. **18 arrivals. 8 right, 10 wrong, 0 no idea.** I have not tested missions 07–16 (30 arrivals).
 
 1. **The way out can be more convincing than the task at hand.** In 01b and 01c I stood in the same place. The yellow studs sent me down the road both times. Only the second time was it time to leave. In 02b the strongest lit door pulled me away from the light I needed. Let the work at the truck and the real pool of light win first.
 2. **Tab in pause asks for a marker instead of moving focus.** See 03c below. A 0 m mark over a rider competes with the only urgent action, getting up.
@@ -29,7 +29,7 @@ I used staged arrivals. I did not play the intervening sections. Second, middle 
 
 Asterisk means the renderer still reported buildings loading at the first frame. Treat these readings as provisional. Table uses the actual live act. In 03c starting `hide` brought up `home`. Stills only, so the reference is the first snapshot tick. The four angles span nine more clock steps. Reproduce with `tools/play/play.mjs start NAME --mission ID --act ACT --size 1280x800`, hide #ui for the test and look around before checking facts. Unhide it for the controls. Local review files in `reports/way1` include first choices, full pictures, HUD copies and coordinates.
 
-One representative still per row, left to right, then down. Some show the HUD restored for comparison. [01a–03b](way-1/set1.jpg) · [03c–05c](way-1/set2.jpg).
+One representative still per row, left to right, then down. Some show the HUD restored for comparison. [01a–03b](way-1/set1.jpg) · [03c–06a](way-1/set2.jpg) · [06b–06c](way-1/set3.jpg).
 
 |Mission and act|Entry x,y,z · tick|Read|My first choice|Task or first route checked afterwards|Smallest change or cue to keep|
 |---|---|---|---|---|---|
@@ -48,3 +48,6 @@ One representative still per row, left to right, then down. Some show the HUD re
 |05a coats|840.3,-34.2,-540.4 · 33|Wrong|Past the bales to the people on right|Coat desk left before upstairs key|Put lantern beside dangling coat instead of bales.|
 |05b house|637.5,-39.3,-393.5 · 30|Wrong|Board the roofed boat behind|Dive toward first air pocket behind left|Break surface with bubbles above a submerged lamp.|
 |05c call|607,-36.6,-183 · 24|Wrong|Climb timber steps on left|Round cabin to lamp, back left first|Bounce lamp light off outside corner.|
+|06a doors|636.4,-36.1,109.8 · 35|Right|Follow 100 sign under stand ahead|Arena entrance under stands|Keep open sightline.|
+|06b ready|606.7,-36.1,141.7 · 24|Wrong|Head back into daylight past guards|Barricade hall via gap by locker 21 ahead left|Leave a tipped bench pointing into that gap.|
+|06c roof|638,-36.1,150 · 24|Right|Approach person in red by right lantern|Pass them through right gap to reach horn|Turn person toward gap.|
