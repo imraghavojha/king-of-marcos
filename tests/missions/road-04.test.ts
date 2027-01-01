@@ -86,6 +86,9 @@ test('way: begun afresh from an old saved game, he stands outside the east door 
   const p = g.s.players[0].position;
   assert.ok(flat(p, bowl(...DOOR)) < 4, String(local(p)));
   assert.equal(members(g.runtime).length, 10);
+  // The cart was put 59 cm into the ground, which threw it four metres up.
+  const cart = g.s.vehicles.find((q) => q.tag === 'walter')!, [x, y, z] = cart.position;
+  assert.ok(Math.abs(y - g.world.groundHeight(x, z, y + 1)) < 0.1 && Math.abs(cart.velocity[1]) < 0.1, `the cart is at ${y}, the ground at ${g.world.groundHeight(x, z, y + 1)}`);
   for (const id of PEOPLE) { const at = g.runtime.person(id)!.position; assert.ok(local(at)[0] > 80 && !g.world.blocked(at[0], at[1] + 0.02, at[2], 0.28, 1.6), `${id}: ${local(at)}`); }
 });
 // ---- The ways
@@ -270,7 +273,10 @@ test('riders: he liked it, so they ride to the river and nobody is asked anythin
   until(t, 'road/ask');
   assert.equal(t.men('road/riders').length, 3);
   until(t, 'road/away', 12);
-  t.walk(ON.after);
+  // On 1 January they rode at a row of parked cars in a straight line and stood before it for forty seconds.
+  const still = new Map<number, number>(); let most = 0;
+  t.walk(ON.after, { each: () => { if (!t.said.includes('road/leave') || t.n()['rd/r/out'] !== undefined) return; const a = t.g.s.army; for (const i of t.men('road/riders')) { const id = a.view.id[i], n = a.stride[i] < 0.02 ? (still.get(id) ?? 0) + 1 : 0; still.set(id, n); const to = bowl(143, -90); if (Math.hypot(a.view.x[i] - to[0], a.view.z[i] - to[2]) > 6) most = Math.max(most, n); } } });
+  assert.ok(most < 90, `one of them stood for ${(most / 30).toFixed(1)} s on his way back`);
   assert.ok(over(t) && !t.said.includes('road/found') && t.said.includes('road/leave'));
   assert.equal(t.men('road/riders').length, 0);
   assert.equal(t.said.filter((s) => s === 'road/come').length, 1, 'they come once');
@@ -423,6 +429,23 @@ test('camp: they do something else at every fire, and somebody looks for Thomas'
   for (const k of FIRES.keys()) for (const i of t.men('road/fire' + k)) { const v = t.g.s.army.view, high = v.y[i] - t.g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.5, true); assert.ok(high < 0.2, `fire ${k}: somebody ${high.toFixed(2)} m up, on a car`); }
   t.walk(ASK, { until: () => t.said.includes('road/asks'), seconds: 200, each: () => { if (t.n()['rd/n'] > 30 && !t.said.includes('road/asks')) { const [i] = t.men('road/seeker0'), v = t.g.s.army.view; t.g.s.players[0].position = [v.x[i] + 1.5, v.y[i], v.z[i]]; } } });
   assert.ok(t.lines.some((l) => l.startsWith('Have you seen Thomas')));
+});
+
+test('way: the cart drives up the ramp to the road in one go, and down again', { skip }, () => {
+  // At 33 degrees it drove its nose into the foot of the ramp, stood there for five seconds and crept up.
+  for (const up of [true, false]) {
+    const t = game({ people: 0 }); t.stand(1);
+    const v = t.g.s.vehicles.find((q) => q.kind === 'golfCart')!, from = t.down(206, up ? -66 : -101, up ? -34 : -28), to = t.down(206, up ? -101 : -60), yaw = Math.atan2(from[0] - to[0], from[2] - to[2]);
+    v.position = [from[0], from[1] + 0.05, from[2]]; v.velocity = [0, 0, 0]; v.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]; v.yaw = yaw; const health = v.health;
+    v.occupants = [0]; t.g.s.players[0].vehicle = v.id; t.g.s.players[0].stance = 'driving';
+    let k = 0, slow = 0;
+    for (; k < 300 && (up ? local(v.position)[2] > -97 : local(v.position)[2] < -72); k++) {
+      t.g.input(0, { seq: 1e6 + k, moveX: 0, moveY: 1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); t.tick();
+      if (k > 45 && Math.hypot(...v.velocity) < 1.5) slow++;
+    }
+    assert.ok(k < 300 && !slow, `${up ? 'up' : 'down'}: ${(k / 30).toFixed(1)} s, slow for ${slow} ticks, at ${local(v.position).map((q) => q.toFixed(1))}`);
+    assert.equal(v.health, health);
+  }
 });
 
 // ---- The people
