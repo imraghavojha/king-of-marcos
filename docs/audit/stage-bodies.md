@@ -18,10 +18,13 @@ Most of what is left gives way by the rule (lamps, garlands, reeds, flags, cloth
 
 **Ways** before and after: no closed way found; last run over all 16 in the afternoon (17:30), 01 03 06 08 09 16 once more in the evening. Not repeated after the last moves in 02, 05, 07, 09 and 14.
 
+**Contact count of 05: it was the bodies, not luck.** Severe in sight, seeds 1, 2, 3: with the old set 2, 1, 3; without any 3, 2, 0; repaired 0, 2, 0. With the old set each was the player in the hall, and each game had him in my tour boat. The room that slides into the lake takes one drawn boat along and pushes the other away; their bodies stayed. Now what hangs on a part of the town goes with that part (`leaves` in [build.mjs](../../tools/sets/build.mjs), for all missions). [Same keys, above before, below after](../evidence/stage-bodies/05-tour-boat.jpg): before, a boat that is not there holds him for 1.3 s while the room slides on under him. Test: "what hangs on a part of the town", red on the old set.
+
 **Seen in films:** a man at a set thing in 02 04–12 14–16, 03 in part. **No film in 01 and 13.** Nobody has played it with keys from start to end.
 
 ## Open, mine
-- **Contact count of 05: 9 severe in sight with bodies, 2 without, at most 4 allowed (`gate-5` is red).** One is he in the post of a tour boat (862, −531, 2:11), three the moving room, two hunters appear, two jumps, one in a slab. One game each; cause not found. 01–04 and 06–16 were counted on earlier states, 16: 30 with, 57 without.
+- **05, the bow of the tour boat in the window:** the boat that the room takes along (`barge` in `room.ts`) has no body of its own and never had one: one swims through its bow. Not changed.
+- **05, two hunters out of nothing** (770, −464, in the act `lake`): in three of nine games, two of them without any set. A boat that the mission brings out of the fog, `behind()` in `quiet.ts`.
 - 08: a carpenter treads for 9 s against his paint pot. 09: a loaded bale has no body while the lift rides, and one stays at the top; 13 of 132 runners duck before the rubble in the finale.
 - A dragged thing has no body where it is let go. People getting up step through their chair for a third of a second.
 
