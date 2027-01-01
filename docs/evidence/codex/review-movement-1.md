@@ -7,11 +7,26 @@ Build `948060b03749fb449dcdf103aaaeab497b33446b` · 1 January 2027 · independen
 | Visible response by 0.10 s | Accepted on W at 01/1 and 06/1 |
 | Full speed by 0.30 s | Refused on sprint, 01/1 |
 | Standing by 0.25 s | Accepted for the sampled jog. Clear sprint stop pending |
-| Stance travel ≤3 cm | Pending |
-| Frames, kerbs, stairs, corners, friends | Pending |
-| Vault exit | Pending. Ladder exit refused for visible loss of contact |
+| Stance travel ≤3 cm | Inconclusive at the door, see below |
+| Frames, kerbs, stairs, corners, friends | Accepted for the sampled doorway and wheel stop. Stairs pending |
+| Vault exit | Untested. Ladder exit refused for visible loss of contact |
+| Hands, weight and continuity | Refused on tray carry and ladder |
 
 Films are local under `reports/movement-1/king-of-marcos-play/mvNN/000K.mp4` (NN/K), with matching `log.jsonl`. Key display over real hidden game, 30 frames/s, high, seed 1, lab act starts, pistol and hunting rifle. Frame 0 is the first step. All setup moves excluded. The audit's no-push rule was superseded by the owner's later instruction.
+
+## 03 Dine In · kitchen · a tray stays in the air throughout a roll
+
+**Seen, 03/4.** Two players, one stationary lab friend. At (2663.06, −32.29, −323.62), facing the serving lamps, `prop:take/cold:1.2:135.54`. Wait 0.7, E 0.6, wait 0.4, S 0.8, A 0.8 turning 60° right and 15° down, W+C 0.8, W 0.6, Shift+W 0.9, W+X 0.2, W 1.
+
+At 1.83–2.57 both arms hang down as he turns away. The steaming tray follows behind his shoulder. At 5.90–6.43, beside the stew pot (2661.58, −32.29, −324.11), both hands go to the floor, the feet come over his head and the tray stays level at the wall. At 6.63 he sits up under it. The bowl should travel with his hands or fall when released. Inferred reason to check with staging and movement together — `bringing` in `src/client/stage/missions/03.ts` places the tray from player position and facing.
+
+![Turning with hands empty, diving, both hands down away from tray, getting up under it](move1-tray.jpg)
+
+**Door, 03/1.** Aadin at (2656.27, −32.29, −336.09), me at (2653.60, −32.38, −338.38), yaw −2.31. Shift+W 0.60–1.90 passes on his right, W+D 0.30 then W 0.70. Wait 0.50, S+C 1.40 and S 0.60 back to the jamb. Stop, press 2 and walk back in at 5.90. No sustained catch. Guns stay down in this act.
+
+**Measured.** Frames 168–185, left foot at (2655.83, −32.29, −335.63). Summing the smallest horizontal movement per frame of sole vertices near the floor gives 4.11 cm. The toe joint stays within 0.2 cm horizontally through the turn. A pivot can produce that reading. I do not count it as sliding. 03/2 jumps beside the counter, 03/3 jumps into the sign on the roof. Neither demonstrates a vault or drop.
+
+![Sprinting in, stopping beside Aadin and starting again](move1-door.jpg)
 
 ## 06 Home Court · roof · west ladder
 
