@@ -17,4 +17,6 @@ Developer tested at `fdf0c99a4`. All 11 regression checks passed (`reports/m15-g
 - `5ba478f2a` closes saddles with the trestle and other stable jobs, gates and alarm with the ride, even on a skip.
 - `fdf0c99a4` closes the horn offer when the riders draw up. Taking the horn beforehand still reduces a four-player line from 16 to 11.
 
+The old dialogue test expected both groom lines on a plain with zero grooms. Seed 5 had no groom at load or tick 12 there, and three on both ticks in the built gym (`reports/m15-grooms.log`). The fixture now supplies a living speaker and retains all sequence and timing assertions. All eight selected existing mission tests passed, including the sequence, live gunfire, ground-level bridle, banner exit and four-player ride home (`reports/m15-gym-final.log`).
+
 The built city repeated the tick 111 hit, abandoned jobs, 16 riders after a late horn, both blocked posts and both act-only starts (`reports/m15-stage.log`). The shared Continue owner has the duel and officers starts. The next check is the ordinary run through the building and both stair fights in the integrated build. No independent play, audio judgment or full run here.
