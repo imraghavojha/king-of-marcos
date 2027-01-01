@@ -1,7 +1,14 @@
-import { trunkRows, type Trunks as Rows } from '../../../shared/trunks.ts';
+import { slender, trunkRows, type Trunks as Rows } from '../../../shared/trunks.ts';
+import type { Variant } from './data.ts';
 export { breakEnergy } from '../../../shared/trunks.ts';
 /** What the picture asks about trunks. What is solid, and which stem breaks, is decided in src/shared/trunks.ts and src/sim/trees.ts. */
 export interface Trunks extends Rows { cells: Map<number, number[]> }
+/** As slender() wants it, by the numbers of place.py. */
+export const toughOf = (name: string) => (name === 'sabal' ? 0.7 : name === 'liveoak' ? 1.35 : 1);
+/** How much of its width the bark of this tree keeps, 1 for most: a low tree has no trunk like a grown one. See materials.ts. */
+export const slim = (v: Variant, wide: number, tall: number) => (v.tree && wide > 0 ? Math.min(1, slender(v.height * tall, toughOf(v.name)) / (v.trunk * wide)) : 1);
+/** Radius of its trunk as it is drawn, metres. */
+export const girthOf = (v: Variant, wide: number, tall: number) => v.trunk * Math.min(wide * slim(v, wide, tall), Math.sqrt(wide * tall));
 const CELL = 16;
 const key = (x: number, z: number) => (Math.floor(x / CELL) + 4096) * 16384 + Math.floor(z / CELL) + 4096;
 

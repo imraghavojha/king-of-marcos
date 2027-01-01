@@ -8,6 +8,13 @@ export interface Trunks {
   data: Float32Array;
 }
 const STRIDE = 6;
+/** Strength in place.py of a palm, whose stem is as thick when it is young, and of a live oak, which is low and carries a crown of fourteen metres. */
+const PALM = 0.7, OAK = 1.35;
+/**
+ * The thickest a trunk is on a tree of this height, both in metres. One model is stretched to every size, with the trunk of a grown tree: an elm six metres high stood on 58 cm, looked like a sapling from the wheel and stopped a bus
+ * like a wall (mission 13). A real one that high has 15 to 30. From about ten metres on the models are right. The same for the rules and the picture.
+ */
+export const slender = (height: number, strength = 1) => (Math.abs(strength - PALM) < 0.01 ? Infinity : height * (strength > OAK - 0.01 ? 0.04 : 0.0225) * Math.max(1, (height / 6.5) ** 2));
 
 export function trunkRows(buffer: ArrayBufferLike): Trunks {
   const [magic, count, stride] = new Uint32Array(buffer, 0, 4);
@@ -15,6 +22,7 @@ export function trunkRows(buffer: ArrayBufferLike): Trunks {
   const data = new Float32Array(buffer, 16, count * STRIDE);
   // Said twice it changes nothing: solo, prediction and picture may share these bytes.
   clearSteps(data, STRIDE);
+  for (let o = 0; o < data.length; o += STRIDE) data[o + 3] = Math.min(data[o + 3], slender(data[o + 4], data[o + 5]));
   return { count, data };
 }
 

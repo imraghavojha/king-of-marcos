@@ -5,6 +5,7 @@ import type { Damage } from './damage.ts';
 import { shared, type Node } from './materials.ts';
 import type { Tier } from './tiers.ts';
 import { Leafage, LOW } from './leafage.ts';
+import { slim } from './trunks.ts';
 
 const FLOATS = 10, VIEWS = 10, CELL = 32;
 
@@ -214,7 +215,7 @@ export class PlantBatch {
     const order = main ? this.nearFirst(n) : null;
     for (let q = 0; q < n; q++) {
       const j = order ? order[q] : q, i = this.picked[j] * 8, o = (base + this.fill[this.bucketOf[j]]++) * FLOATS;
-      for (let e = 0; e < 7; e++) out[o + e] = data[i + e]; out[o + 7] = this.crowns[this.picked[j]] ?? 0; out[o + 8] = this.modes[j] ? this.modes[j] - 1 : 0; out[o + 9] = this.fades[j];
+      for (let e = 0; e < 7; e++) out[o + e] = data[i + e]; out[o + 7] = this.crowns[this.picked[j]] ?? 0; out[o + 8] = (this.modes[j] ? this.modes[j] - 1 : 0) + 0.999 * (this.picked[j] < this.instances.trees ? slim(variants[data[i + 7]], data[i + 4], data[i + 5]) : 1); out[o + 9] = this.fades[j];
     }
     if (n) { this.buffer.addUpdateRange(base * FLOATS, n * FLOATS); this.buffer.needsUpdate = true; }
     if (main) { this.stats.instances = n; this.stats.triangles = triangles; }
