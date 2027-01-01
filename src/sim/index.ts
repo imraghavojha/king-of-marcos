@@ -491,6 +491,13 @@ export class Game implements Sim {
     if (!this.forgiving) return run(this);
     try { run(this); } catch (error) { this.faults.note(name, error); }
   }
+  // These phases read the moving floors and doors many times but never move them.
+  // Sample each phase separately. The mission can move pieces between them.
+  private onCourse(run: (g: Game) => void) {
+    const course = this.world.course;
+    if (course?.def.pieces?.length) course.sampleTops(() => run(this));
+    else run(this);
+  }
   tick() {
     this.ran = true;
     remember(this);
@@ -588,7 +595,7 @@ export class Game implements Sim {
     if (!s.openingHold) {
       this.safe('army', (own) => sought(own, (g) => {
         g.safe('specialists', specialistTick);
-        g.safe('soldiers', armyTick);
+        g.safe('soldiers', (game) => game.onCourse(armyTick));
       }));
       this.safe('stayAboard', stayAboard);
     }
@@ -639,7 +646,7 @@ export class Game implements Sim {
       this.safe('brushed', brushed);
     }
     this.safe('keepSafe', keepSafe);
-    this.safe('authority', authority);
+    this.safe('authority', (game) => game.onCourse(authority));
     this.safe('tellBodies', tellBodies);
     this.safe('tell', tell);
     // Mission hooks can govern the motor after the physics step.
@@ -683,7 +690,7 @@ export class Game implements Sim {
     for (const p of s.players) onGrid(p);
     this.safe('walls', () => this.walls.check(this.events, s.heroSets));
     for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => tellOffer(g, i));
-    this.safe('way', tellWay);
+    this.safe('way', (game) => game.onCourse(tellWay));
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;
