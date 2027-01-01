@@ -128,6 +128,11 @@ class Desk:
                 level *= .85 if note in ('p', 'o') else .58
             x = read_note(path, {'f': .22, 'p': .45, 'o': 1.7, 'x': .14}[note], shift)
             x = fade(weight(x, .18), .0003, .08)
+            # The lone Hand sample is a bright skin scrape. Tuck it
+            # behind the palm, especially in the scoreboard's empty gym.
+            if note == 'f':
+                x = lp(x, 3350)
+                level *= .49
             self.put(stem, t, x, level * .86, seat)
             return
 
