@@ -59,4 +59,5 @@ What a navmesh would do better is the last metre: on slanted stairs our squares 
 ## What proves it
 `tests/sim/shut-doors.test.ts` (5) and `tests/missions/mark-06.test.ts` (2): all seven red before, green now. `tests/sim/way.test.ts`: 6 of 6. `tests/sim/land-railings.test.ts`: no way over a railing in 10. All on `b11f694e5`.
 **Film, the real game, same start and same keys** (he turns to the mark twice a second and runs): `reports/ways/06-keys-cheek-before.mp4` (build `132f1ab08`: nine seconds at the plank wall under the stands, 19 to 21 m from the goal all the time) and `06-keys-cheek-after.mp4` (`eb38d6f84` and the map's faster look: round its end, from 33 m to 5). Not filmed: somebody of the story before a shut door, two players with different marks, 1 with the sedan.
-<!-- tests -->
+
+**26 test files about ways, doors, guides and lanes, on `b7c77d77e`, and what was red there also on `132f1ab08`:** no test is red that was not red before. Red in both states: `epiphany-door` (1), `ines-02` (1), `under-walk-16` (1), `way-14` (4), `top-down-way` (2: the bales, the lift with four). Not repeated in full after the two repairs that followed (the bend in `land.ts`, the finer net in `way.ts`).
