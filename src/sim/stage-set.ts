@@ -2,6 +2,7 @@ import { PIECE, SET_ID, stands, type SetState, type SetThing } from '../shared/s
 import { outline } from '../shared/vehicle.ts';
 import type { Game } from './index.ts';
 import type { Mission } from './mission.ts';
+import { anim } from './state.ts';
 import type { World } from './world.ts';
 
 // Puts the things of a stage into the world, and takes them out when the score draws them no more. See shared/stage-set.ts.
@@ -25,7 +26,7 @@ function stateOf(g: Game): SetState {
   for (const t of s.told) told.set(t.id, t.at);
   const { course } = g.world;
   if (course) for (const i of moving(g)) { const at = course.state.starts[i]; if (at > 0 && s.time >= at) told.set(PIECE + course.def.pieces![i].id, at); }
-  return { act: Math.min(s.step, (g.mission.acts?.length ?? 1) - 1), tick: s.time, told, prop: (id) => s.props.find((p) => p.id === id) };
+  return { act: Math.min(s.step, (g.mission.acts?.length ?? 1) - 1), tick: s.time, told, prop: (id) => s.props.find((p) => p.id === id), held: (id) => s.players.some((p) => p.dragging === id) };
 }
 /** Is a rectangle on the ground, `high` metres from `y` up, in one of its boxes? */
 const inside = (t: SetThing, x: number, y: number, z: number, wide: number, long: number, turn: number, high: number) => t.boxes.some(([X, Y, Z, u, h, w, yaw, pitch = 0]) => {
@@ -100,5 +101,26 @@ export function setTick(g: Game) {
 export function remapSet(g: Game) {
   const base = g.world.panelBase(SET_ID), up = first.get(g.world);
   if (base === undefined || !up) return;
-  for (let i = 0; i < up.length; i++) if (!!up[i] !== g.world.hp[base + i] > 0) g.world.markStale(base + i);
+  for (let i = 0; i < up.length; i++) if (!!up[i] !== g.world.hp[base + i] > 0) { g.world.markStale(base + i); g.world.staleThing(base + i); }
+}
+
+/**
+ * The last step onto a chair. It has a body, so whoever only walks there stands beside it and treads on the spot (mission 13, the six chairs of the drill).
+ * From a step away he lets himself down onto it, with his feet on the floor and not up on the seat: sitting, the engine leaves him where he is.
+ * False: he is not there yet, or nothing solid stands there, and he walks on as he would.
+ */
+export function ontoSeat(g: Game, i: number, at: ArrayLike<number>, pace: number): boolean {
+  const { world: w } = g,
+    v = g.s.army.view,
+    dx = at[0] - v.x[i],
+    dz = at[2] - v.z[i],
+    d = Math.hypot(dx, dz);
+  if (d > 0.95 || !w.inThing(at[0], v.y[i] + 0.1, at[2])) return false;
+  const k = Math.min(1, pace / 30 / Math.max(d, 0.001));
+  v.x[i] += dx * k;
+  v.z[i] += dz * k;
+  const y = w.groundHeight(v.x[i], v.z[i], v.y[i] + 0.2);
+  v.y[i] += Math.max(-0.12, Math.min(0.12, y - v.y[i]));
+  [v.pose[i], v.anim[i]] = [1, anim.idle];
+  return true;
 }

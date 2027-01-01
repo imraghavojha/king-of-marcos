@@ -64,6 +64,8 @@ export interface SetState {
   /** When each signal was last given. */
   told: ReadonlyMap<string, number>;
   prop(id: string): { active: boolean; position: Readonly<Vec3> } | undefined;
+  /** Has somebody hold of it, to drag it away? Its first step would end in its own body, and it would never move. */
+  held?(id: string): boolean;
 }
 /** Metres a prop may have slipped before the thing on it counts as moved. */
 const SLIPS = 0.06;
@@ -75,6 +77,6 @@ export function stands(t: SetThing, s: SetState): boolean {
       if (at === undefined || s.tick - at < w.from[1] || w.ends?.some((c) => (s.told.get(c) ?? -1) >= at)) return false;
     }
     if (w.on?.some((id) => !s.prop(id)?.active) || w.off?.some((id) => s.prop(id)?.active)) return false;
-    return !w.at?.some(([id, x, y, z]) => { const p = s.prop(id)?.position; return !p || Math.abs(p[0] - x) + Math.abs(p[1] - y) + Math.abs(p[2] - z) > SLIPS; });
+    return !w.at?.some(([id, x, y, z]) => { const p = s.prop(id)?.position; return !p || s.held?.(id) || Math.abs(p[0] - x) + Math.abs(p[1] - y) + Math.abs(p[2] - z) > SLIPS; });
   });
 }

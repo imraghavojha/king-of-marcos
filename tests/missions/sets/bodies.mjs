@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SET_ID, stands } from '../../../src/shared/stage-set.ts';
+import { Button } from '../../../src/shared/types.ts';
 import { applyDamage } from '../../../src/client/core/level.ts';
 import { setTick } from '../../../src/sim/stage-set.ts';
 import { Game } from '../../../src/sim/index.ts';
@@ -268,4 +269,62 @@ test('a thing on the ground is drawn where its body is, and not on top of it', a
     if (w.groundHeight(x, z, y + 0.65) > alone + 0.1) seen++;
   }
   assert.ok(seen > 0, 'nothing here that could lift itself: the test proves nothing');
+});
+test('whatever can be dragged comes along from every side, although it has a body where it stands', async () => {
+  let tried = 0;
+  for (const id of ['02-toll-road', '09-top-down', '10-epiphany']) {
+    const make = await levelFor(id),
+      { mission } = make(),
+      things = mission.set.things;
+    for (const [k, def] of (mission.props ?? []).entries()) {
+      if (!def.heavy) continue;
+      const t = things.find((t) => t.when.some((w) => w.at?.some(([prop]) => prop === def.id) && !w.from)),
+        w = t?.when.find((w) => w.at?.some(([prop]) => prop === def.id) && !w.from);
+      assert.ok(t, `${id}: ${def.id} has no body at all`);
+      const [, X, Y, Z] = w.at.find(([prop]) => prop === def.id);
+      // The first act in which the mission itself lets him.
+      const act = w.acts.find((n) => {
+        const g = new Game({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, make());
+        startAt(g, mission.acts[n].id);
+        for (let j = 0; j < 20; j++) g.tick();
+        return g.s.props[k].active;
+      });
+      assert.ok(act !== undefined, `${id}: ${def.id} is never offered where it stands`);
+      let sides = 0,
+        came = 0;
+      for (let turn = 0; turn < 8; turn++) {
+        const g = new Game({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, make());
+        startAt(g, mission.acts[act].id);
+        const a = (turn * Math.PI) / 4,
+          p = g.s.players[0],
+          prop = g.s.props[k];
+        const tick = (buttons) => {
+          p.health = 100;
+          g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: buttons ? -1 : 0, yaw: a, pitch: 0, weaponSlot: 0, buttons });
+          g.tick();
+        };
+        for (let n = 0; n < 20; n++) tick(0);
+        // As near as he gets from there, looking at it. He goes backwards with it.
+        let r = 0.5;
+        const at = () => [X + Math.sin(a) * r, 0, Z + Math.cos(a) * r];
+        for (; r < 2.2; r += 0.1) {
+          const [x, , z] = at(),
+            y = g.world.groundHeight(x, z, Y + 0.5);
+          if (Math.abs(y - Y) < 0.5 && !g.world.blocked(x, y, z, 0.36, 1.7)) break;
+        }
+        if (r >= 2.2) continue;
+        const [x, , z] = at();
+        p.position = [x, g.world.groundHeight(x, z, Y + 0.5), z];
+        p.velocity = [0, 0, 0];
+        for (let n = 0; n < 75; n++) tick(Button.use);
+        if (p.dragging === undefined && Math.hypot(prop.position[0] - X, prop.position[2] - Z) < 0.01) continue;
+        sides++;
+        if (Math.hypot(prop.position[0] - X, prop.position[2] - Z) > 0.3) came++;
+      }
+      tried++;
+      assert.ok(sides > 2, `${id}: ${def.id} can be taken hold of from ${sides} sides`);
+      assert.ok(came >= sides - 1, `${id}: ${def.id} is held fast by its own body: ${came} of ${sides} sides`);
+    }
+  }
+  assert.equal(tried, 4);
 });

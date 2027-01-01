@@ -241,6 +241,13 @@ export class Land {
     return log.some((c) => c[0] > since && Math.abs(c[1] - x) < reach && Math.abs(c[2] - z) < reach);
   }
   private original: Pick<Land, 'count' | 'y' | 'links' | 'part'>;
+  /**
+   * Squares of the undamaged town. They keep their numbers, whatever falls, comes or goes, so whoever draws one by chance draws from these:
+   * `count` depends on everything that has happened before, and a saved game would go on differently.
+   */
+  get town() {
+    return this.original.count;
+  }
   /** Has anything ever been looked at again? */
   private hurt = false;
   /** The highest square of a cell says for all of them in which refresh() they were last looked at. */

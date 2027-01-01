@@ -84,7 +84,10 @@ export class World implements MovementWorld {
     this.hp[i] = up ? this.boxes[i].panel.health : 0;
     this.revision++;
     this.changed(i);
-    // A cart is several boxes, and they reach further than what a cupboard has standing on it.
+    this.staleThing(i);
+  }
+  /** The ground under all boxes of a thing of the stage. A cart is several, and they reach further than what a cupboard has standing on it. */
+  staleThing(i: number) {
     if (this.land) for (const f of this.boxes[i].panel.furniture ?? []) {
       const r = Math.hypot(f.half[0], f.half[2], f.pitch ? f.half[1] : 0) + 0.4;
       this.stale.push([f.center[0] - r, f.center[2] - r, f.center[0] + r, f.center[2] + r]);
@@ -862,6 +865,18 @@ export class World implements MovementWorld {
       }
     }
     return true;
+  }
+  /** Does this place lie in a thing that stands on the stage now? */
+  inThing(x: number, y: number, z: number) {
+    const base = this.panelBase(SET_ID);
+    if (base === undefined) return false;
+    for (let i = base; i < this.boxes.length && this.boxes[i].b === SET_ID; i++)
+      if (this.boxes[i].owner === i && this.active(i) && this.within(i, x, y, z)) return true;
+    return false;
+  }
+  /** Is box i of a thing of the stage in which this place lies? So a man may step onto the chair he is to sit on, and through no other. */
+  holds(i: number, x: number, y: number, z: number) {
+    return i >= 0 && this.boxes[i].b === SET_ID && this.within(this.boxes[i].owner, x, y, z);
   }
   /** Does this place lie in a thing of the stage? Between its feet as well: the mark of a rail with a rope on it lies on the floor under it. */
   private within(owner: number, x: number, y: number, z: number) {

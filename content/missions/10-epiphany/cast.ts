@@ -8,6 +8,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { gesture } from '../../../src/sim/gesture.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, slots } from './trial.ts';
+import { ontoSeat } from '../../../src/sim/stage-set.ts';
 
 // Men with something to do before they see anybody. A situation is a list of steps for each man in it: from this second
 // on, this, there, looking that way. He walks from one place to the next himself, so nothing jumps after a restart, and
@@ -69,11 +70,14 @@ function past(c: C, i: number, dx: number, dz: number): [number, number] {
   const free = ([x, z]: [number, number]) => !(world.blocked(x, world.groundHeight(x, z, v.y[i] + 0.6), z, 0.3, 1.7) && world.stopped >= 0);
   return to((free([v.x[i], v.z[i]]) && SLIDES.find((s) => free(to(s)))) || 0);
 }
-/** One step towards a place, over the ground as it is. True when he is there. */
-export function towards(c: C, i: number, [X, , Z]: Vec3, pace = 1.35): boolean {
-  const g = host(c), v = g.s.army.view, dx = X - v.x[i], dz = Z - v.z[i], d = Math.hypot(dx, dz);
+/** One step towards a place, over the ground as it is. True when he is there. `seat`: it is a chair, and he is going to sit down on it. */
+export function towards(c: C, i: number, at: Vec3, pace = 1.35, seat = false): boolean {
+  const g = host(c), v = g.s.army.view, dx = at[0] - v.x[i], dz = at[2] - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.12) return true;
-  const k = Math.min(1, pace / 30 / d), [x, z] = past(c, i, dx * k, dz * k), y = g.world.groundHeight(x, z, v.y[i] + 0.6);
+  if (seat && ontoSeat(g, i, at, pace)) return false;
+  const k = Math.min(1, pace / 30 / d), [x, z] = past(c, i, dx * k, dz * k), 
+    // Up from a chair he steps out of it on the floor, and not over its seat.
+    y = g.world.groundHeight(x, z, v.y[i] + (g.world.inThing(v.x[i], v.y[i] + 0.1, v.z[i]) ? 0.2 : 0.6));
   [v.x[i], v.z[i]] = [x, z];
   v.y[i] += Math.max(-0.12, Math.min(0.12, y - v.y[i]));
   turn(c, i, -dx, -dz);
@@ -92,6 +96,11 @@ export function doing(c: C, i: number, does: Doing, to?: Vec3) {
   [v.pose[i], v.anim[i]] = DO[does];
   if (to) turn(c, i, v.x[i] - to[0], v.z[i] - to[2]);
 }
+/** Does anybody sit at this place, at any time of the list? Then it is a chair. */
+export function seats(steps: readonly Step[], at: Vec3) {
+  let where = steps[0][2];
+  return steps.some((s) => { where = s[2] ?? where; return s[1] === 'sit' && where === at; });
+}
 /** The k-th man of a group does what his list says for this second. */
 export function play(c: C, group: string, k: number, steps: readonly Step[], t: number, pace?: number) {
   const i = slots(c, group)[k], a = host(c).s.army;
@@ -101,7 +110,7 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
   // Whoever sleeps lies down for it, and nobody walks before he is on his feet again.
   const there = !at || Math.hypot(at[0] - a.view.x[i], at[2] - a.view.z[i]) < 0.12;
   if (!gesture(host(c), i, there ? own(now[1]) : null)) return;
-  if (!at || towards(c, i, at, pace)) doing(c, i, now[1], now[3]);
+  if (!at || towards(c, i, at, pace, seats(steps, at))) doing(c, i, now[1], now[3]);
 }
 /** Nothing in the way of somebody who walks straight there. */
 export function straight(g: Game, x: number, y: number, z: number, X: number, Z: number) {

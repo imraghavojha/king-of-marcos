@@ -4,6 +4,7 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import { restless } from '../../../src/sim/pastime.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { stepTo, turnTo } from '../../../src/sim/lure.ts';
+import { ontoSeat } from '../../../src/sim/stage-set.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
@@ -95,7 +96,7 @@ function perform(s: Stage, k: number, [to, doing, look, pace = PACE]: Stand) {
   const want = !going && posed ? poses.indexOf(doing as 'sit') : WALKS, move = walks ? anim.walk : blocked ? anim.idle : posed ? [anim.kneel, anim.kneel, anim.brace, anim.operate, anim.idle][POSED.indexOf(doing)] : (anim[doing as 'idle'] ?? anim.idle);
   if (v.pose[i] !== want) v.pose[i] = want;
   if (v.anim[i] !== move) { v.anim[i] = move; v.phase[i] = 0; }
-  if (walks) stepTo(g, i, to, pace / 30, i);
+  if (walks) { if (doing !== 'sit' || !ontoSeat(g, i, to, pace)) stepTo(g, i, to, pace / 30, i); }
   else if (look) turnTo(g, i, Math.atan2(at[0] - look[0], at[2] - look[2]), 0.2);
   return !blocked;
 }
@@ -316,10 +317,10 @@ const pull = (k: number): Key[] => {
   return [
     { t, who: { [a]: [chair, 'sit', next], [b]: [next, 'idle', chair], [d]: [last, 'idle', chair], [HER]: [she, 'idle'] }, cue: 'next' },
     { t: t + 5, who: { [d]: [tooth.holds, 'operate', chair] }, cue: 'open' },
-    { t: t + 11, who: { [a]: [chair, 'shout', next], [b]: [next, 'cower', chair] }, cue: 'out' },
-    { t: t + 14, who: { [a]: [off(chair, -0.5, -0.4), 'idle', she], [d]: [tooth.holds, 'cheer', chair] } },
+    { t: t + 11, who: { [a]: [off(chair, -0.8, -0.6), 'shout', next], [b]: [next, 'cower', chair] }, cue: 'out' },
+    { t: t + 14, who: { [a]: [off(chair, -0.8, -0.6), 'idle', she], [d]: [tooth.holds, 'cheer', chair] } },
     // An onion. She has eleven by now.
-    { t: t + 17, who: { [a]: [off(chair, -0.5, -0.4), 'carry', she] }, cue: 'paid' },
+    { t: t + 17, who: { [a]: [off(chair, -0.8, -0.6), 'carry', she] }, cue: 'paid' },
     { t: t + 20, who: { [a]: [last, 'talk', next], [d]: [off(next, -0.6, -0.6), 'shove', next] } },
   ];
 };
