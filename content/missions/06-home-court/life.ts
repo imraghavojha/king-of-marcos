@@ -253,7 +253,8 @@ export function growls(c: C, from: 'lobby' | 'northGate' | 'weights') {
 export const HORN: Vec3 = [636.4, -35.2, 109.8], FIRE: Vec3 = [635.6, -36.1, 110.8];
 export function horn(c: C) {
   const k = c.counters, man = calm(c, 'hornman');
-  if (pressed(c, 'horn') && mark(c, 'horn/have')) cue(c, 'horn/have');
+  // Whoever falls with it in his hand goes on from here. He used to wake in the first hall without it, and had the whole way once more.
+  if (pressed(c, 'horn') && mark(c, 'horn/have')) { cue(c, 'horn/have'); if (c.id === 'yard') c.act({ checkpoint: true }); }
   // It hangs on the post for as long as nobody has taken it, whatever the man beside it does, and whether he lives: what is seen there can be taken.
   on(c, 'horn', k['horn/have'] === undefined && (!!man || c.id === 'yard'));
   if (!man) return;

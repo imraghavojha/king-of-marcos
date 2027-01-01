@@ -32,6 +32,7 @@ import { homeCourt } from '../../src/client/stage/missions/06.ts';
 import { Frame } from '../../src/client/stage/score.ts';
 import { halted } from '../../content/missions/06-home-court/people.ts';
 import { handed } from './handed.ts';
+import { hurt } from '../../src/sim/combat.ts';
 
 // Mission 6 in the real hall. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('06-home-court');
@@ -196,6 +197,31 @@ test('the horn: taken off its post, and blown where the yard hears it. They go, 
   run(g, 14, { at: [588, -36.1, 122] });
   assert.ok(flat(place(g, 'shift0'), OVERLOOK) < far - 6);
   assert.ok(flat(shown(g).objective!.target!, GATE) > 20);
+});
+test('the horn in his hand is a new order and a place to go on from: whoever falls after that still has it', () => {
+  const g = begin(), goal = () => shown(g).objective!.goal;
+  run(g, 1, { at: [600, -36.1, 110] });
+  assert.equal(goal(), 'Blow their horn');
+  use(g, 'horn');
+  run(g, 1, { at: [HORN[0] - 1, -36.1, HORN[2]] });
+  assert.equal(goal(), 'Blow the horn there');
+  assert.ok(flat(shown(g).objective!.target!, OVERLOOK) < 20);
+  // He goes down and nobody helps him.
+  let up = -1;
+  hurt(g, g.s.players[0], 1000, [HORN[0], -35, HORN[2]]);
+  assert.equal(g.s.players[0].health, 0);
+  for (let i = 0; i < 300 && up < 0; i++) { g.tick(); if (g.s.players[0].health > 0) up = i; }
+  assert.ok(up > 0, 'nothing begins again');
+  run(g, 0.5);
+  assert.equal(act(g), 'yard');
+  assert.ok(flat(g.s.players[0].position, HORN) < 12, `he begins again ${flat(g.s.players[0].position, HORN).toFixed(0)} m from the post`);
+  assert.ok(prop(g, 'blow').active && !prop(g, 'horn').active, 'the horn is gone from him');
+  assert.equal(goal(), 'Blow the horn there');
+  // Two of them need the other one first, and are told so.
+  const two = begin(2);
+  use(two, 'horn');
+  run(two, 1, { at: [600, -36.1, 110] });
+  assert.equal(shown(two).objective!.goal, 'Take the second horn');
 });
 test('he with the shoes is sent out with them: his keys are in the lane now, on his belt while he kneels, or back at the bars after a while', () => {
   const inside = begin();
