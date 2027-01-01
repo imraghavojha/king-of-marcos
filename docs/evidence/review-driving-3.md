@@ -68,7 +68,7 @@ Films lie in `reports/driving-3/<session>/<order>.mp4` (not in git). *Seen*: on 
 - Mission 3: both sedans refuse him at the start.
 - Cavalry hit by the bike, prisoners, crossing horses, boarding from the stern: measured only.
 - Story people through a whole mission, any mission to its end, sound, feel in the hand.
-- I found no published figures for GTA V or Red Dead 2; I compared pictures only.
+- I found no published figures for GTA V or Red Dead 2; I compared pictures only. For Kingmakers I had only its trailer: no comparison.
 
 ## 5. Where the builder claims more than I saw
 
