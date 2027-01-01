@@ -30,7 +30,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54, one bot, one seed ([counts](evidence/contact-2026-12-31.md)).
 - **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228; today's repairs took 2 from 344 to 323 and 3 from 241 to 214. Most are bodies, clothes, weapons.
-- Cars roll on tyres; a crash reaches the driver; a boat's hull stops people. Seated men sit on their boxes, and nobody walks through their knees. Developer tested.
+- Cars roll on tyres; a crash reaches the driver; a boat's hull stops people; nobody walks through seated men's knees. Developer tested.
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open.
 
 ## Next
-1. The whole test run on `83c21f343`, since 21:52, a quarter done: 97 red, 66 of them new, against 107 of `cf40cf880`; most are movement measured at the game's real pace since tonight; every new one has an owner.
+1. The whole test run on `83c21f343`, a quarter done: 97 red, 66 new (107 before, whole run); most are movement, measured at the real pace since tonight.
 2. Review of movement; then wake the paused teams, one for each that ends.
 3. Count all 16 missions again, bodies and picture.
