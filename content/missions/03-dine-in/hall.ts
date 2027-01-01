@@ -4,7 +4,7 @@ import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, coldLine, HEAD, indoors, room, VAN_FRONT } from './places.ts';
 import { SIDE } from './lane.ts';
-import { alive, bring, endSupper, finish, flat, gestures, how, over } from './table.ts';
+import { alive, bring, endSupper, finish, flat, gestures, said, how, over } from './table.ts';
 import { beaten, rise, settle } from './boss.ts';
 import { LEAD, letGo, T, upend, YET } from './sign.ts';
 import { lull, slotsOf, tries, walk } from './ride.ts';
@@ -71,7 +71,7 @@ export function lesson(c: C) {
   if (n['door/ask'] === undefined) { if (c.near('porch', 6)) { mark(c, 'door/ask'); c.act(lines.door); c.act(cue('guard/open')); } return; }
   if (n['door/told'] !== undefined) return;
   gestures(c);
-  const t = since(c, 'door/ask'), i = c.players.findIndex((_, k) => (n[`head/${k}/at`] ?? -1) > n['door/ask'] + 25), says = i < 0 ? 0 : n['head/' + i];
+  const t = since(c, 'door/ask'), says = c.players.map((_, i) => said(c, i, n['door/ask'] + 26)).find(Boolean);
   if (!says && t < 7.5) return;
   mark(c, 'door/told');
   c.act(says === 1 ? lines.doorYes : says === 2 ? lines.doorNo : lines.doorNone);
@@ -90,21 +90,22 @@ export function strays(c: C) {
   if (['ride', 'wash', 'hide', 'home'].includes(c.id) || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
   const g = host(c), { counters: n } = c;
   c.players.forEach((p, i) => {
+    const key = `stray/${p.id}/${g.slotVersion(p.id)}`;
     const far = flat(p.position, areas.booth.center), limit = c.id === 'among' || c.id === 'kitchen' ? 142 : 135;
-    if (p.health <= 0 || (far < limit && n['stray/' + i] === undefined)) return;
-    if (n['stray/' + i] === undefined) {
-      n['stray/' + i] = c.tick;
+    if (p.health <= 0 || (far < limit && n[key] === undefined)) return;
+    if (n[key] === undefined) {
+      n[key] = c.tick;
       c.act((n.fetched ?? 0) ? lines.back2 : lines.back);
       c.act(cue('stray/horn'));
       c.act({ group: 'fetch', pose: 'join' });
       return;
     }
-    const t = since(c, 'stray/' + i), player = g.s.players[i];
+    const t = since(c, key), player = g.s.players[i];
     // Turned round in time: they only ride beside him.
-    if (t < 2.4 && far < limit - 14) { delete n['stray/' + i]; thin(c, ['fetch'], 0); return; }
+    if (t < 2.4 && far < limit - 14) { delete n[key]; thin(c, ['fetch'], 0); return; }
     if (t > 2.4 && t < 5) { if (player.vehicle !== null) exit(g, player); player.netTicks = 12; }
     if (t < 5) return;
-    delete n['stray/' + i];
+    delete n[key];
     n.fetched = (n.fetched ?? 0) + 1;
     thin(c, ['fetch'], 0);
     c.act(cue('stray/back'));
@@ -188,7 +189,7 @@ function leads(c: C) {
   if (ahead || n['van/go'] !== undefined) n['cook/leg'] = last;
   else if (flat(h.position, LEADS[k]) < 1.8 && (alive(c).some((p) => flat(p.position, h.position) < 9) || since(c, 'cook/leg/' + k) > 14)) n['cook/leg'] = k + 1;
 }
-const spot = (c: C): Vec3 | null => { const him = c.boss('quartermaster'), v = host(c).s.army.view, i = him ? v.id.indexOf(him.id) : -1; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; };
+const spot = (c: C): Vec3 | null => { const him = c.boss('quartermaster'), v = host(c).s.army.view, i = him && him.health > 0 ? v.id.indexOf(him.id) : -1; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; };
 /** He is on his feet, or about to be, and not at the far end of the house. */
 const stuck = (c: C) => { if (c.id !== 'house' || beaten(c)) return false; const him = spot(c), h = c.person('cook'); return him ? !!h && flat(him, h.position) < 9.5 : c.counters.risen === undefined; };
 /** Where he is, while she waits for somebody to do something about him. */
@@ -229,7 +230,9 @@ export function van(c: C) {
   // Shut for everybody: who got in was put out again on the other side of it, four metres further.
   c.counters['shut/' + v.id] = c.tick + 2;
   for (const p of g.s.players) if (p.vehicle === v.id) exit(g, p);
-  if (tries(c, v) && mark(c, 'said/van')) c.act(lines.van1);
+  if (v.health <= 0) { delete v.route; return; }
+  const cook = c.person('cook');
+  if (free(c) && cook && flat(cook.position, v.position) < 4 && tries(c, v) && mark(c, 'said/van')) c.act(lines.van1);
   if (c.counters['van/go'] === undefined) return;
   if (mark(c, 'van/left')) {
     g.s.people = g.s.people.filter((h) => h.id !== 'cook' && !(h.id === 'boy' && c.counters['boy/ours'] !== undefined));
@@ -242,7 +245,7 @@ export function van(c: C) {
   const way: Vec3[] = [[2703, -32, -393], [2724, -32, -394], [2752, -32, -388], [2790, -31.4, -372]];
   let i = c.counters['van/leg'] ?? 0;
   if (i < way.length && flat(v.position, way[i]) < 9) c.counters['van/leg'] = ++i;
-  if (!v.health || i >= way.length || since(c, 'van/left') > 30) {
+  if (i >= way.length || since(c, 'van/left') > 30) {
     delete v.route;
     return;
   }
@@ -280,7 +283,7 @@ export function net(c: C) {
     const g = host(c), all = held(c) === c.players.length, t = c.elapsed - lull(c);
     // Whoever is still loose after a minute of it has the one from the dark behind him.
     if (t > 58) for (const p of g.s.players) if (p.health > 0) p.netTicks = 70;
-    if (t < 7 || (!all && !(held(c) && t > 34) && t < 60)) return;
+    if (t < 7 || !all) return;
     counters.caught = c.tick;
     c.act({ weaponsLowered: true, allowRaise: false });
     c.act({ director: false });

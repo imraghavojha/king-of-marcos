@@ -160,22 +160,20 @@ export function scenes(c: C) {
     if (m[k + 'event'] !== undefined && since(c, k + 'event') > LASTS[cue.event]) ends(c, s, 'his');
     return;
   }
-  const who = g.s.players.find((p) => upon(p) && Math.hypot(p.position[0] - spot[0], p.position[2] - spot[2]) < POOL), low = who && (who.stance === 'crouch' || who.stance === 'dive' || who.stance === 'downed'),
-    does = !!who && (cue.need === 'stand' || (cue.need === 'low' ? !!low : Math.hypot(who.velocity[0], who.velocity[2]) < 0.5));
+  const inPool = (p: C['players'][number], at: Vec3) => upon(p) && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < POOL;
+  const poses = (p: C['players'][number]) => cue.need === 'stand' || (cue.need === 'low' ? p.stance === 'crouch' || p.stance === 'dive' : Math.hypot(p.velocity[0], p.velocity[2]) < 0.5);
+  const who = g.s.players.find((p) => inPool(p, spot) && poses(p)), does = !!who;
   const other = second(c, u, v);
-  if (other) {
-    const also = g.s.players.find((p) => p !== who && upon(p) && Math.hypot(p.position[0] - other[0], p.position[2] - other[2]) < POOL), down = also && (also.stance === 'crouch' || also.stance === 'dive');
-    if (also && does && (cue.need === 'stand' || (cue.need === 'low' ? down : Math.hypot(also.velocity[0], also.velocity[2]) < 0.5))) m[k + 'p2'] = (m[k + 'p2'] ?? 0) + 1 / 30 / cue.hold;
-  }
+  if (who && other && g.s.players.some((p) => p !== who && inPool(p, other) && poses(p))) m[k + 'p2'] = (m[k + 'p2'] ?? 0) + 1 / 30 / cue.hold;
   if (does !== !!m[k + 'in']) { m[k + 'in'] = does ? 1 : 0; if (does) c.act({ signal: 'mark/full' }); }
   // Whoever is dressed as a tree has less to do to be one.
-  if (does) m[k + 'p'] = Math.min(1, done + 1 / 30 / (cue.hold * (s.id === 'wood' && part(c, who!.id) === 'tree' ? 0.6 : 1)));
+  if (who) m[k + 'p'] = Math.min(1, done + 1 / 30 / (cue.hold * (s.id === 'wood' && part(c, who.id) === 'tree' ? 0.6 : 1)));
   if (m[k + 'p'] > 0.3 && m[k + 'event'] === undefined) starts(c, s);
   if (m[k + 'p'] >= 1 && since(c, k + 'event') > LASTS[cue.event]) return ends(c, s, 'played');
   // In the light but doing it wrong gives them a while longer. Then he shows them.
-  if (m[k + 'event'] === undefined && t > WAITS + (who ? 5 : 0) + (m['read/ahead'] !== undefined ? 4 : 0)) { m[k + 'st'] = HIS; m[k + 'his'] = c.tick; c.act({ signal: 'herald/steps' }); if (mark(c, 'said/steps')) c.act(lines.steps); }
+  if (m[k + 'event'] === undefined && t > WAITS + (g.s.players.some((p) => inPool(p, spot)) ? 5 : 0) + (m['read/ahead'] !== undefined ? 4 : 0)) { m[k + 'st'] = HIS; m[k + 'his'] = c.tick; c.act({ signal: 'herald/steps' }); if (mark(c, 'said/steps')) c.act(lines.steps); }
   // The scene has gone over somebody who then walked out of it.
-  if (t > 26) ends(c, s, 'played');
+  if (t > 26) ends(c, s, m[k + 'p'] >= 1 ? 'played' : 'missed');
 }
 /** The light for whoever else is there: the same thing three metres further on, or none for somebody alone. */
 function second(c: C, u: number, v: number): Vec3 | null {
@@ -219,7 +217,7 @@ function starts(c: C, s: Scene) {
 /** Both lights. */
 const dark = (c: C) => { for (const id of ['mark', 'mark2']) if (c.prop(id)?.active) c.act({ setProp: id, active: false }); };
 /** The light goes out, and the house says what it thinks. */
-function ends(c: C, s: Scene, how: 'played' | 'his' | 'spoiled') {
+function ends(c: C, s: Scene, how: 'played' | 'his' | 'missed' | 'spoiled') {
   const m = c.counters, k = s.id + '/', last = m[k + 'i'] >= s.cues.length - 1;
   delete m[k + 'at'];
   m[k + 'next'] = c.tick + GAP * 30;

@@ -1,6 +1,7 @@
 import { resumeSlot, writeSlot, type SoloChoice } from './solo-save.ts';
 import { missionFor, record } from '../../../content/missions/campaign.ts';
 import { createSim, type Game } from '../../sim/index.ts';
+import { carried } from '../../shared/decisions.ts';
 import { actOf, goOn } from '../../sim/start-at.ts';
 import { cutGround } from '../../shared/city-load.ts';
 import type { CityIndex, GroundCut } from '../../shared/city.ts';
@@ -63,7 +64,7 @@ async function start(data: Extract<ToSolo, { type: 'start' }>) {
   const saved = await resumeSlot(data.config), on = await goOn(game, make, saved);
   game = on.game;
   // In a game that begins again its clock does too, and what was decided stays decided.
-  choices = on.whole ? saved.choices : saved.choices.map((c) => ({ ...c, tick: 0 }));
+  choices = on.whole ? saved.choices : carried(saved.choices);
   const { guns, slot: selected } = game.s.kit[0], me = game.s.players[0], to = on.whole ? null : game.s.objective?.target;
   if (to && Math.hypot(to[0] - me.position[0], to[2] - me.position[2]) > 3) me.yaw = Math.atan2(me.position[0] - to[0], me.position[2] - to[2]);
   sim = game;

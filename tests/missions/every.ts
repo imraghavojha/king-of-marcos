@@ -16,6 +16,8 @@ import { enterAct } from '../../src/sim/acts.ts';
 import { Game, type SimOptions } from '../../src/sim/index.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { allowed, measure } from '../../tools/lab/start-at.ts';
+import { continuations } from '../../src/sim/continuations.ts';
 
 // What broke before and holds for every mission on its real ground, whoever wrote it. Eight files share the campaign, so that
 // they can run side by side, and each level is read from the disk once for all of its tests.
@@ -147,6 +149,11 @@ function checks(id: string, load: () => Promise<Level>) {
   const level = () => (ready ??= load());
   // Whichever test comes first plays it.
   const found = async () => (played ??= campaign(await level()));
+
+  test(id + ' offers only checked entrances after a build change', { skip }, async () => {
+    const rows = await measure(id, level());
+    assert.deepEqual(continuations[id], allowed(rows), 'Repeat tools/lab/start-at.ts for this mission and review the changed entrances');
+  });
 
   test(id + ' looks the same to somebody who joins late as to somebody who was there', { skip }, async () => assert.deepEqual((await found()).late, []));
 

@@ -16,7 +16,7 @@ function car(max: number, accel: number, turn: number, hp: number, seats: number
   return { max, accel, turn, hp, seats, width, length };
 }
 export const handling: Record<VehicleId, Handling> = {
-  pickup: car(32, 9, 1.75, 540, 4, 1, 2.45),
+  pickup: car(32, 9, 1.75, 540, 5, 1, 2.45),
   sedan: car(38, 10, 1.96, 350, 4, 0.9, 2.2),
   suburban: car(31, 8, 1.6, 660, 4, 1.06, 2.65),
   golfCart: car(15, 7, 2.6, 135, 4, 0.69, 1.35),

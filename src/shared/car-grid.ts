@@ -46,7 +46,7 @@ export const FIELDS = [
   ['wet', 1, 0, 15],
   /** What it carries besides the people in it, in units of 25 kg. */
   ['cargo', 1, 0, 255],
-  /** Told by the server: how loose the two people on a pickup's bed stand, 0 to 63. At 63 they go over the side. See src/sim/bed.ts. */
+  /** Told by the server: how loose the people on a pickup's bed stand, 0 to 63. At 63 they go over the side. See src/sim/bed.ts. */
   ['looseL', 1, 0, 63],
   ['looseR', 1, 0, 63],
   /** A push somebody gave it on the server that it has not taken yet: along, across, and turning. A quarter of what is left goes in with each step,
@@ -56,6 +56,8 @@ export const FIELDS = [
   ['owedTurn', 2048, -8, 8],
   /** The share of its speed it still has to lose to people under its wheels. A share and not a push: it never drives a car backwards. */
   ['owedLoss', 1024, 0, 1],
+  /** Third rider by the tailgate, behind the left and right riders. */
+  ['looseBack', 1, 0, 63],
 ] as const satisfies readonly (readonly [name: string, steps: number, least: number, most: number])[];
 
 export type Field = (typeof FIELDS)[number][0];

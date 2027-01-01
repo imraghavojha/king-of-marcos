@@ -76,7 +76,7 @@ export const big: Big = {
     },
     {
       // It comes out, and nothing happens. Then everything on that side of him looks up.
-      id: 'gives', after: 2, atMost: 24, when: pulled, matters: { at: FACE, half: FOOT, pull: 0.95, wider: 8, back: 0.8 }, lost: 14, men: 'flee',
+      id: 'gives', after: 2, atMost: Infinity, when: pulled, matters: { at: FACE, half: FOOT, pull: 0.95, wider: 8, back: 0.8 }, lost: 14, men: 'flee',
       actions: [{ setProp: 'pin', active: false }],
     },
     {

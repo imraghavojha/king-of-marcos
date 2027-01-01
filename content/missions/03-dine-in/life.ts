@@ -7,6 +7,7 @@ import { stepTo, turnTo } from '../../../src/sim/lure.ts';
 import { ontoSeat } from '../../../src/sim/stage-set.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { wound } from '../../../src/sim/combat.ts';
+import { grips } from '../../../src/sim/offers.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { carries, gesture, gestures } from '../../../src/sim/gesture.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -294,11 +295,21 @@ const carScene: Scene = {
     const n = c.counters;
     // Full on the way there, and empty under his arm on the way back.
     carries(c, 'old', s.part === 'first' && s.t > 5 && s.t < 22 ? 'bowl' : null);
-    if (c.used('secondBowl') && n['bowl/by'] === undefined && n['bowl/given'] === undefined) { n['bowl/by'] = c.tick; s.go('helped'); s.say('yours'); }
+    if (c.used('secondBowl') && n['bowl/by'] === undefined && n['bowl/given'] === undefined) {
+      const g = host(c), prop = g.s.props.findIndex(p => p.id === 'secondBowl');
+      const carrier = alive(c).find(p => grips(g, p, 'prop', prop) && flat(p.position, pot) < 2.3) ?? c.near(pot, 2.3);
+      if (!carrier) return;
+      n['bowl/by'] = c.tick;
+      n['bowl/carrier'] = carrier.id;
+      n['bowl/version'] = g.slotVersion(carrier.id);
+      s.go('helped');
+      s.say('yours');
+    }
     if (n['bowl/by'] !== undefined && n['bowl/given'] === undefined) {
-      if (near(c, door, 2.8)) { mark(c, 'bowl/given'); s.say('given'); s.go('together'); c.act({ reward: 'ammo', at: off(door, 0.9, 0.6) }); }
+      const carrier = c.players.find(p => p.id === n['bowl/carrier'] && host(c).slotVersion(p.id) === n['bowl/version']);
+      if (carrier && carrier.health > 0 && flat(carrier.position, door) < 2.8 && Math.abs(carrier.position[1] - door[1]) < 2.4) { mark(c, 'bowl/given'); s.say('given'); s.go('together'); c.act({ reward: 'ammo', at: off(door, 0.9, 0.6) }); }
       // Eaten on the way. He gets himself another one.
-      else if (since(c, 'bowl/by') > 38) { delete n['bowl/by']; s.say('lost'); host(c).s.used = host(c).s.used.filter((id) => id !== 'secondBowl'); c.act({ setProp: 'secondBowl', active: true }); }
+      else if (!carrier || since(c, 'bowl/by') > 38) { delete n['bowl/by']; s.say('lost'); host(c).s.used = host(c).s.used.filter((id) => id !== 'secondBowl'); c.act({ setProp: 'secondBowl', active: true }); }
     }
     if (once(c, 'said/old', s.part === 'first' && s.t < 6 && near(c, pot, 9) && c.id === 'among')) c.act(lines.old);
     // Locked, and the battery has been flat since noon.
