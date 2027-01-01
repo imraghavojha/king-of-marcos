@@ -25,6 +25,12 @@ Start the act at (1265.18, −35.95, −177.81), facing the lit ladder. Press W+
 - **Seen, camera.** At (1261.55, −22.07, −177.28), 13.6–19.9 s, the automatic tilt puts a [crate across the player](seen-m04-06/tower-14.87.jpg), sometimes up to his neck. Keep a clear view over his shoulder. The fireworks themselves read well.
 - **Seen, climb.** At 4.3–5.3 s and 8.2–10.7 s his knees spread far wider than the ladder, thighs nearly level. At the lip his open hand reaches above the last rung and he keeps the same squat. Bring the knees forward, let a hand brace on the edge and transfer weight onto the deck.
 
+## 06 · yard · m6start
+
+- **Heard, sustained fire.** From the opening, `wait 14; w+shift 4; wait 1 turn 65 0; w+shift 3; rmb 1; rmb+lmb 2`. At (611.78, −36.11, 144.24), 23–25 s, eleven shots rip through the locker-room barricade, ammo falls from 15 to 4 and a man goes down. One clear crack, then the horn and “Okay so now they’re coming out here” dominate. The remaining shots sound like faint taps. All eleven close pistol events are logged. Keep a distinct attack for each shot and room for the hit response under the call.
+- **Heard, story cue.** Let the opening run at (638, −36.11, 150). At 2.0 and 11.2 s I hear a few rounded, low brass-like notes. At 15.2 s “He's calling out jersey numbers.” I couldn't make out one number. The log calls both sounds `sig.pa.name`. Let one intelligible number come over the PA before that line. The exchange about the horn at 2.7–9.5 s is audible but has no subtitles over the countdown, cages or cut back to the player.
+- The cut from zero to the prisoners makes the stakes clear. At the handoff, the man walking ahead and the lamp on the right suggest different routes. Have him turn toward the horn or look back and point as he passes the lamp.
+
 ## 04 · Below · m4open
 
 - **Seen** at (1353.70, −35.95, −215.34). Let the opening play. At 10.5–12.0 s the prisoners on either side sit with bent knees, backs upright and daylight or tile below their seats. The orange jacket in particular sits facing away with nothing under him. [Both sides at 11.33 s](seen-m04-06/cell.jpg). Give them a visible bench or rest their hips on the floor.
