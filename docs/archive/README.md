@@ -19,7 +19,7 @@ Old instructions, kept because they explain why things are as they are. **Nothin
 | New parts for short missions | GAMEPLAY, section 7: several | none until the game is dependable. The ideas stay there | "No creative mission redesign until the game is fundamentally dependable first" |
 | Who may call something finished | author, lab, one critic | only somebody independent, on the integrated build | order of 31 December |
 | Where tests run | in the cloud, ten helpers here | all on this Mac, one line for everybody | order of 31 December |
-| The slow test laptop (XPS) | 30 fps on it as a condition | paused, somebody else profiles there. Nothing we do may make it much worse | his word of December |
+| The slow test laptop (XPS) | 30 fps on it as a condition; in December paused | two helpers work there on weak hardware | his word of 1 January |
 
 ## What kind of rule each old one is
 

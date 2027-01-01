@@ -360,7 +360,7 @@ export class World implements MovementWorld {
     if (!changed.length) return;
     this.revision++;
     for (const i of changed) {
-      const x = t.data[i * 6], z = t.data[i * 6 + 2], r = t.data[i * 6 + 3] + 0.4;
+      const x = t.data[i * 6], z = t.data[i * 6 + 2], r = t.data[i * 6 + 3] + 0.4 + t.leans;
       this.columns?.forget(this, x, z, r);
       if (this.land) { this.land.columns.forget(this, x, z, r); this.stale.push([x - r, z - r, x + r, z + r]); }
     }

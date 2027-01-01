@@ -129,7 +129,8 @@ np.save(SURVEY / 'plants.npy', everything); (SURVEY / 'plants.json').write_text(
 everything.tofile(SURVEY / 'plants.f32')
 
 # Trunks for the simulation: upright cylinders. See trunks.ts.
-trunk = np.array([v['trunk'] for v in plants])[everything[:trees, 7].astype(int)] * everything[:trees, 4]
+# As thick as the bark is drawn, see barkOf() in trunks.mjs.
+trunk = np.array([v['trunk'] for v in plants])[everything[:trees, 7].astype(int)] * np.minimum(everything[:trees, 4], np.sqrt(everything[:trees, 4] * everything[:trees, 5]))
 hard = {'liveoak': 1.35, 'juniper': 0.8, 'cypress': 1.0, 'pecan': 1.1, 'elm': 1.1, 'redoak': 1.1, 'crepe': 0.6, 'sabal': 0.7}
 strength = np.array([hard.get(v['name'], 1) for v in plants])[everything[:trees, 7].astype(int)]
 t = everything[:trees]; col = np.stack([t[:, 0], t[:, 1], t[:, 2], trunk, t[:, 5] * size[t[:, 7].astype(int), 0], strength], 1).astype('<f4')
