@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 01:40. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 01:44. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -13,7 +13,7 @@
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; two of its points repaired and merged |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance: bodies in bodies in 2. 34 honest reds. A repair counts when one sees it on film |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | eleven regressions repaired; now cloaks, ranks of other missions, sliding shoes |
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, the gate of 5 green again; now about 5,660 parts of buildings that are only drawn, those in reach first |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; the rest accepted where filmed; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
@@ -34,7 +34,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
-2. Hands do nothing: in eleven missions things change place while his arms hang.
+2. Hands help a friend up and hold a rail; in eleven missions other things still change place while his arms hang.
 3. The camera: in the slide of 9 the view turns by itself; in 6 he is hidden by things without a body.
 4. Contacts left: 2 (10), 9 (10), 7 (9).
 5. Shoes that slide at a sprint, when he reverses and in 4; boots that slide into the standing pose (13).

@@ -331,5 +331,28 @@ The 117 cases, by what the player sees: 66 begin before the truck arrives (8.4 s
 - 8 (acts `queue`, `herald`): not seen. At three metres nobody was sitting there, two guards stood. Why is not known.
 
 ### Found on the way
-- **16, before Old Main: the cloaks of the seated stand out sideways like boards, longer than a metre, and stay so.** Also in `0a402ac25`, before the boxes. Next piece, with the cape of the man the truck throws. They all point one way; the wind is suspected, not proven.
+- **16, before Old Main: "the cloaks of the seated stand out like boards" (written here on 31 December) was wrong.** They are shields: pavises of 1.24 m, laid down like a rifle across the chest of the man who sits and into his neighbour, 21 cm into the ground. No wind (it blows with 1 m/s, always the same), no cloak: the sitting. Seated men with a pavise: 32 in mission 16, 2 in 9, 1 in 7. Repaired in `adb494eaa`, in both renderers: it stands on its foot behind the seat. Seen in the lean renderer, `show/8-shields`; in the WebGPU one only the shader test.
 - **Stage, mission 8 (not ours):** the error `"stage" failed: draw is not a function` at the start of act `queue`. The note `set/early` comes without a model: `src/client/stage/missions/08-boards.ts:212` takes `Math.floor(f.t) % names.length`, which is probably negative before the film's zero.
+
+## 1 January 2027: what turned red in the evening's merges
+
+Eight of the ten turned red in `edcb21cfb`, the commit that made these rulers measure the body that is drawn. They had been measuring one nobody sees. So: seven faults one sees, and two clauses that were right only for the older gait.
+
+| Test | What it was | Now |
+|---|---|---|
+| `motion/drop` 3 to 5 | **Fault.** Whoever dropped 3.2 m or more turned a somersault, head through the floor (-1 cm). The catch on both feet had existed since December, but the recorded body never told it how far he fell. Then the fade between the two bodies held his hips up for 0.3 s, most of the catch | head 62 cm over the floor at its lowest, hips 42, palm 5. One clause asked for a flat shoe in the very picture of contact: he comes down on the balls of his feet. Now: the ball at once, the sole from a sixth of a second later until the step, same tolerance, looked at 0.11 s longer |
+| `motion/drop` 6 | **Fault.** No hand on a railing over a drop | `Animator.reaches()`: the one place where the free hand leaves the gun on the drawn body. **Green, and still no hand in the game's picture:** the lowest picture level, which the film tool uses, was excepted. Now every level; seen in mission 14 |
+| `motion/reaction` 5 | **Fault.** No forearm before his face, no wider stance before a jolt | the forearm by `reaches()`; two short steps apart, and together again (`Contact.steps`) |
+| `motion/reaction` 14 | **Fault.** The gun was up at once after getting up | it hangs 8 cm lower and comes up over a second |
+| `motion/reaction` 17 | **Fault.** He turned his back to a wall that falls on him | going slowly he backs away with his eyes on it |
+| `motion/switch` 7 | **Fault.** Who helps a friend up stood upright and waved | he kneels, a hand on them (`cb48b1acf`) |
+| `climb-surface` 4 | **Fault**, behind a number that missed by 0.16 cm: the left hand on the first rung was turned 160 degrees the wrong way, for over half a second. The wrist was stuck at the far edge of its range | it goes round. **And a clause:** the heel was measured with the ankle bent 100 degrees; the drawn one stops at 83. Ball 4 and 1.5 cm as before, heel 5 and 2 |
+| `players-stunts`, one hand | **Fault.** In the picture he let go of the sights the limit of his chest went from 44 to 34 degrees at once: the hand he hung by slid 5 cm | the limit closes at 60 degrees a second, and hanging it is that of a seat |
+| `butt`, five long guns | **Fault.** Setting off to the side the fore-end was out of reach, and the whole gun was drawn back into his chest: 6.3 cm | the muzzle comes up to the hand, the stock stays: 1.7 cm at most sideways |
+| `mover` 16 | **Clause.** Helping was in the list of what the recorded body draws. The older one draws it, kneeling | taken out, reason beside it |
+
+**Clauses somebody else should check:** the shoe in `drop.test.ts`, the heel in `climb-surface.test.ts`, 'help' in `mover.test.ts` 16.
+
+**Mission 2, ranks at 80 cm.** On `f0b3f17bc` `tug` 8 and `trap` 12 are green with it. In `toll-road` four are red (horses at the picket, the batteries, she on her way back, who joins late): **the same four, with the same words, without it.** They came with that merge.
+
+**Same pattern as in mission 8, `floor(t) % length`:** elsewhere it only chooses yes or no (missions 5, 6, 16). One takes a place in a list: `siege/index.ts:188`. Whether its clock can be below nought there I have not checked; named, not changed.

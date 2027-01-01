@@ -787,6 +787,8 @@ test('the painted boards: each stands where its boxes are, none is solid without
   const early = new Set<string>();
   for (let t = 0; t < 10; t++) painted({ t, s: {}, is: (...a: string[]) => a.includes('play'), put: (_: string, model: string, _at: Vec3, how: { size?: number }) => { assert.equal(how.size, 0); early.add(model); } } as never);
   assert.equal(early.size, Object.keys(boards).length);
+  // The clock of a scene begins a moment before nought. Until 1 January 2027 that asked for the board number -1, and the scene stood there without any.
+  for (const t of [-1, -0.03]) painted({ t, s: {}, is: (...a: string[]) => a.includes('play'), put: (_: string, model: string) => assert.ok(model in boards, `${model} at ${t} s`) } as never);
   // Nothing of it reaches into the window, and it is as wide as the hole in the boxes.
   const { m: gate } = seen.get('setGate')!, p = gate.out.position, x = GATE.wide - 0.06, mid = (GATE.low + GATE.high) / 2;
   const covers = (u: number, h: number) => { const { index: q } = gate.out; for (let i = 0; i < q.length; i += 3) { const t = [0, 1, 2].map((k) => [p[q[i + k] * 3], p[q[i + k] * 3 + 1]]), s = t.map((a, k) => { const b = t[(k + 1) % 3]; return (b[0] - a[0]) * (h - a[1]) - (b[1] - a[1]) * (u - a[0]); }); if (s.every((v) => v > 0) || s.every((v) => v < 0)) return true; } return false; };
