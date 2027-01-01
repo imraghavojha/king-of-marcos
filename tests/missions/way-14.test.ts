@@ -45,7 +45,11 @@ const cues = (e: SimEvent[]) => e.flatMap((x) => (x.type === 'mission' && x.phas
 const harm = (e: SimEvent[], player = 0) => e.reduce((s, x) => s + (x.type === 'playerHurt' && x.player === player ? x.amount : 0), 0);
 const shots = (e: SimEvent[]) => e.filter((x) => x.type === 'shot').length;
 /** Runs to the chain and starts it. */
-const chain = (g: Game) => { const e = play(g, 12, (k, at) => ({ to: k ? null : HOIST, buttons: !k && Math.hypot(at[0] - HOIST[0], at[2] - HOIST[2]) < 1.6 ? Button.use : 0 }), () => n(g)['gun/first'] !== undefined); assert.ok(n(g)['gun/first'] !== undefined, 'the chain runs'); return e; };
+const chain = (g: Game, after?: () => void) => {
+  const e = play(g, 12, (k, at) => ({ to: k ? null : HOIST, buttons: !k && Math.hypot(at[0] - HOIST[0], at[2] - HOIST[2]) < 1.6 ? Button.use : 0 }), () => n(g)['gun/first'] !== undefined, after);
+  assert.ok(n(g)['gun/first'] !== undefined, 'the chain runs');
+  return e;
+};
 const line = (g: Game, r = 13) => before(turned(ctx(g)) + 0.4, r);
 /** Six metres to the right of the barrel's line. */
 const aside = (g: Game, at: Vec3): Vec3 => { const y = barrel(turned(ctx(g))); return [at[0] + Math.cos(y) * 6, at[1], at[2] - Math.sin(y) * 6]; };
@@ -239,11 +243,13 @@ test('a late joiner sees the same chalk and the same match, all the way', () => 
     const shot = structuredClone(g.tick().snapshot);
     const old = mine(g, all, [...heard, ...g.events], shot), late = mine(g, new Timeline(), [], shot);
     heard = [];
-    assert.ok(old.length > 20);
+    assert.ok(old.length > 20, JSON.stringify({ tick: shot.tick, act: shot.objective?.id, at: shot.players[0].position, keys: old.length }));
     assert.deepEqual(late, old, String(g.s.time));
     for (const x of old) seen.add(x.key.replace(/\d+$/, ''));
   };
-  play(g, 12, () => ({ to: HOIST, buttons: Button.use }), () => n(g)['gun/first'] !== undefined, look);
+  // A press belongs to one interaction. Press at the hoist, as in the
+  // other runs, and prove it started before walking the chalk line.
+  chain(g, look);
   play(g, 60, (_, at) => ({ to: real(g) ? aside(g, at) : line(g) }), over(g), look);
   for (const key of ['way/chalk', 'way/match', 'way/puff']) assert.ok(seen.has(key), key);
 });
