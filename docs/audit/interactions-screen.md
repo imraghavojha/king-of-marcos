@@ -341,7 +341,7 @@ Done with it so far:
 | 09 | the brake of the lift | its handle looked away from him | turned to him |
 | 12 | the exit | **nothing was drawn at all**: an open doorway that stopped everybody, under a sign "Push the exit door"; the grilles of the lobby beside it the same | two leaves of steel with push bars and a lock whose lamp burns red while the alarm rings; they swing out onto the steps |
 | 10 | the waiting room | **nothing was drawn but the bar**: one saw the forty sitting behind a wall of air | the wall of church pews, a door in it, and the bar that his hands lift out and lay at the foot of the wall; the door swings in |
-| 09 | the jammed door on nine | **nothing was drawn but a crooked frame** | two leaves of veneer in it, which give way into his room |
+| 09 | the jammed door on nine | **nothing was drawn but a crooked frame** | two leaves of veneer in it, which give way into his room; the bar comes off his back, he prises with it and lays it down ([picture](../evidence/review-interactions-1/after/09-door-on-nine.jpg)) |
 | all | guns to take | the lid opened by itself from 7 m, and chest and gun were gone together | the chest stands open and stays, empty; the gun comes up in his hand. A gun somebody dropped lies on the ground, without a chest |
 
 The signs of `bar` in 16 and of `gateCourt` and `gateEast` in 15 stood 1.3 to 1.8 m beside their bars, so no hand could have reached them from there; they are on the bars now (16: reach 3.2 m instead of 2.6; from outside that still begins a metre later than before).

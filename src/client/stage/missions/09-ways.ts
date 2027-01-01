@@ -143,8 +143,11 @@ function crate(f: Frame) {
 /** From the moment he picks it up. It was only there again once he stood on nine. */
 function taken(f: Frame) {
   const by = f.has('kellam/fall/3') ? undefined : carried(f, 'bar/on/', 'door/open');
-  if (by) f.put('barCarried', 'wreckingBar', by.position, { carrier: by.id, slung: true });
+  if (by && !prying(f)) f.put('barCarried', 'wreckingBar', by.position, { carrier: by.id, slung: true });
 }
+
+/** Somebody is at work on the door of nine, and then the bar is in his hands and not on his back. */
+const prying = (f: Frame) => f.s.players.some((p) => p.on?.[0] === 'prop' && f.s.props?.[p.on[1]]?.id === 'door' && (p.done ?? 0) > 0.01);
 
 // ---- Nine
 function nine(f: Frame) {
@@ -158,6 +161,11 @@ function nine(f: Frame) {
     f.put('doorCrack', 'wallCrack', spot(9, DOORWAY.x + 0.84, DOORWAY.y + 0.075, 2.42), { yaw: TO.back, roll: 0.92, size: 0.82 });
     if (f.s.course) hinges.state = f.s.course;
     for (const { id, blocks } of nineLeaves) { const i = hinges.piece(id), p = hinges.poseAt(i, f.s.tick); if (!hinges.state.gone.includes(i)) f.put(id, 'officeLeaf', toWorld(p, [blocks[0].at[0], -1.26, 0]), { yaw: Math.atan2(p.r[6], p.r[8]) + (blocks[0].at[0] > 0 ? Math.PI : 0) }); }
+    // Its claw in the crack between the leaves, its neck over to the left with his weight behind it, and when they give it drops before the jamb.
+    if (prying(f) || (open && f.has('bar/taken'))) f.handled('barPries', 'wreckingBar', { use: 'door', done: open, hold: [[0, 0, -0.3], [0, 0, -0.06]], round: [0, 0, 1], part: 0.5, seconds: 0.8, pose: (k) => {
+      const a = -0.7 + 0.85 * clamp(k / 0.5), d = clamp((k - 0.5) / 0.5), [x, y, z] = [-0.455 * Math.sin(a), 1.06, 0.03 - 0.455 * Math.cos(a)];
+      return { position: f.at(sill, x + (1.05 - x) * d, y + (0.02 - y) * d * d, z + (-0.3 - z) * d, TO.engines), yaw: TO.engines + a + 1.4 * d };
+    } });
     if (!open) f.light('doorFoot', spot(9, DOORWAY.x, DOORWAY.y + 0.5, 0.15), 70, 2.4, WARM);
     // Where somebody has set the bar.
     else for (let i = 0; i < 5; i++) f.put('splinter' + i, 'plank', f.at(sill, -0.7 + 0.35 * i, 0.02, -0.5 - 0.22 * (i % 3), TO.engines), { yaw: i * 1.3, size: 0.16 + 0.05 * (i % 2) });
