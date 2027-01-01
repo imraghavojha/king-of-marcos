@@ -120,6 +120,52 @@ export const supplies = {
     p.rod(steel, [-0.209, 0.309, 0.09], [0.097, 0.309, 0.09], 0.029);
     p.ring(steel, [0.127, 0.309, 0.09], 0.07, 0.07, [1.57, 0, 0]);
   },
+  // The three that only stand about, as large as the three above: PLAIN in score.ts. No red, no cross, no green, no brass.
+  satchel(p: Part) {
+    p.box(0x8b7d60, [0, 0.11, 0], [0.43, 0.216, 0.25], undefined, 0.05);
+    p.box(0x75684e, [0, 0.165, 0.01], [0.444, 0.128, 0.272], undefined, 0.045);
+    for (const x of [-0.12, 0.12]) p.box(0x4f3a28, [x, 0.115, 0.14], [0.034, 0.15, 0.012]);
+    p.line(
+      0x4f3a28,
+      [
+        [-0.205, 0.17, 0],
+        [-0.16, 0.262, -0.05],
+        [0.08, 0.246, -0.1],
+        [0.205, 0.17, 0],
+      ],
+      0.024,
+    );
+  },
+  woodChest(p: Part) {
+    p.box(0x8d6a45, [0, 0.13, 0], [0.411, 0.26, 0.222], undefined, 0.008);
+    p.box(0x7a5a3a, [0, 0.268, 0], [0.43, 0.034, 0.24], undefined, 0.006);
+    for (const x of [-0.15, 0.15]) p.box(0x5d4530, [x, 0.132, 0], [0.036, 0.25, 0.238]);
+    for (const s of sides)
+      p.line(
+        0xb09d78,
+        [
+          [s * 0.206, 0.19, -0.055],
+          [s * 0.24, 0.13, 0],
+          [s * 0.206, 0.19, 0.055],
+        ],
+        0.018,
+      );
+  },
+  greyToolbox(p: Part) {
+    p.box(0x59646a, [0, 0.13, 0], [0.55, 0.26, 0.27], undefined, 0.014);
+    p.box(0x4b555b, [0, 0.262, 0], [0.556, 0.05, 0.278], undefined, 0.014);
+    p.line(
+      tar,
+      [
+        [-0.1, 0.28, 0],
+        [-0.085, 0.34, 0],
+        [0.085, 0.34, 0],
+        [0.1, 0.28, 0],
+      ],
+      0.026,
+    );
+    for (const s of sides) p.box(tar, [s * 0.18, 0.225, 0.14], [0.04, 0.07, 0.016]);
+  },
   litter(p: Part) {
     p.box(0x77765b, [0, 0, 0], [0.657, 0.065, 1.99], undefined, 0.023);
     for (const s of sides) {

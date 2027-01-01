@@ -129,18 +129,52 @@ Red tests of the full run in eight missions, decided by playing, not by reading 
 | 0354 the lamp, tapped: nothing, and nobody says hold | The ring was the only sign, and as long as it is empty it is nearly invisible | A tap on something that wants to be held answers "Hold" for a moment, to him and to nobody who holds it anyway. The empty ring is lighter |
 | 0244 down, the ring nearly full, black | His time ran on while he held the key. In a mission alone he has 3.8 seconds and needs 2: whoever began after 1.8 lost however long he held | His time stands still while he goes on holding, and the picture does not go dark. Before that the ring around the key and his own bar are the time he has left |
 | 0249 cartridge chest gives nothing | It holds a share for each gun up to a limit, and said nothing when he had it all | Whoever tries the key there reads "Full", or "Empty" when he has had his share. A first-aid bag says "Not hurt". Nobody else reads anything |
-| 0379 the chest is gone and he does not know what he got; it filled another gun than the one in his hand | Nothing on the screen said it | "+12" beside the count for two seconds, "+12 rifle" for another gun |
+| 0379 the chest is gone and he does not know what he got; it filled another gun than the one in his hand | Nothing on the screen said it | "+12" beside the count for two seconds, "+12 rifle" for another gun. Seen: 16 `hill`, "Not hurt", "+20", "+7 shotgun" |
 | 0090, 0105 "Use" on robot vacuum and desk | The missions had no words. They have since the round of words: "Switch it off" and so on. That nothing much happens afterwards is the mission's, see below | |
 
 **For the team of mission 9** (nothing changed there):
 
-- **First-aid bags and cartridge chests that are only decoration look exactly like the real ones.** `src/client/stage/missions/09-floors.ts:133` (storey 4: two chests, one gun case), `:140`, `:143`, `:144`, `:146` (storey 3: bags in the rooms, on the table, at the boards), `09-ways.ts:253` (storey 3, the bag by the table). Real ones on storey 3: (3.6, 3.8) and (-8, 3.6). 0351 is most likely such a one: he stood at a camp bed with a third of his health and got nothing, and a real bag heals whoever is hurt by itself. The key cannot say anything there, because the simulation does not know them. To be: another model or closed and labelled otherwise, or real. The same in 1 (`01-life.ts:175`), 4 (`04-road.ts:96`), 11 (`11-life.ts:69`) and 14 (`14-life.ts:276`), not looked at in the picture.
+- First-aid bags and cartridge chests that are only decoration: repaired for all missions, next section.
 - 0090: the sweeper, switched off, shows a dark spot and stands; the line for it ("You can leave that on.") is only said when the guard is near (`life.ts:256`).
 - 0105: the desk on storey 9: after the press nothing is to be seen. Which of the things on it, the notes do not say.
 - 0354: "Light lamp" at a lamp that burns already, and 0356: his hands do not go to it.
 - The mark for "Reach the hospital" stands two metres before the lamp, and from the mark the lamp is not in reach yet: tried, `ward`, (136.8, -25.7, 59.3).
 
 **Seen on the way, for the camera:** mission 16, `wall`, at (-318.9, -6.6, 40.1) with his back to the palisade: the lens hangs over him and looks down at boards for seconds while he is being struck.
+
+## Decoration that looked like supplies
+
+**What was broken.** What helps by itself (first-aid bag, cartridge chest, toolbox) has no key and no mark, only its look, and missions used the same three drawings as decoration. Blind player, mission 9, 0351: a third of his health, standing at a camp bed with a bag that gives nothing.
+
+**The rule** (`PLAIN` in `src/client/stage/score.ts`, the one place every drawn thing passes): red bag with the cross, green chest with brass and red toolbox are drawn only where the note says `gives`. Everywhere else the same call draws a plain twin of the same size: canvas satchel, wooden chest, grey toolbox. A mission cannot get it wrong by forgetting something.
+
+**Who has the real look:** every supply that lies there (`common.ts`), the cartridges thrown into the ring of 4, and in 11 the lady's first-aid bag and the smith's chest, which give when the key is pressed and are then gone.
+
+**Decoration, all 16 missions** (from the running missions, every act; `LIST=1 ONLY=09` at the test prints it with places):
+
+| Mission | What | Where |
+|---|---|---|
+| 01 | toolbox on the south stairs | (3536.4, -31.9, -270.8) |
+| 01 | the nurse's bag: key "Take the bandage" while she is there, dead afterwards | (3449.3, -31.5, -344.1) |
+| 03 | toolbox at the tooth-puller; toolbox at the van | (2710, -31.6, -368.7); (2688.7, -32.1, -372.6) |
+| 04 | bag in the camp at the road | (1441.2, -37.2, -308.9) |
+| 09 | storey 7: eight toolboxes along the walls | from (142.7, -10.9, 61.1) |
+| 09 | storey 4: two chests | (139.1, -22, 64.2), (133.3, -21.2, 64.3) |
+| 09 | storey 3: fourteen bags | four on the desks, two on the table, one at the surgeon's, one at the board, six along the walls |
+| 09 | storey 2: eight toolboxes | from (142.5, -29, 70.6) |
+| 10 | the drill on the table; toolbox at the tree | (-156.8, -25.1, 645.2); (-156.1, -26.2, 698.5) |
+| 14 | toolbox at the printer | (-639.9, 4.8, 206.1) |
+| 14 | chest of the three who learn to shoot: a key in one act, dead in the other five | (-632.7, 5.8, 110.4) |
+| 02 05 06 07 08 11 12 13 15 16 | none | |
+
+Gun cases were looked at and left alone: 01 `club/case` has a key, 01 `errand/case` and the one on storey 4 of 9 are open and empty.
+
+**Permanent test:** `tests/stage/supplies-look.test.ts`. In every act of all 16 missions whatever has the real look must lie there as a supply or have a working key beside it; the viewer is put at every usable thing in turn, because small scenes are drawn only from near. Red with the old drawing in 03, 04, 09 and 10 (run), green in all 16 now. It looks at the first three seconds of each act, not at what changes later in it.
+
+**Seen in the picture:** mission 9 `ward`, the table of the surgeon: the red bag under it among three canvas ones; real and plain side by side in the kitchen of 10 (trial row, removed again). The two toolboxes stood half behind a table there. Not seen: 1, 3, 4, and 11 with its real ones. In 10 the shelves of that kitchen carry small red boxes with a white label; from far they are red and white too.
+
+**For the team of 14:** the key "Take the cartridges" cannot be reached. It is offered until somebody is within 6.5 m of the three in plain sight (`aim()` in `life.ts`), and the chest stands 2.4 m from them. Tried once by hand: no key at the chest.
+**For the team of 11, read only:** once the smith has run away (`life/smith/spoiled`), "Repair the car" is still offered and does nothing, because `smith()` returns before it looks at the press.
 
 ## Faults of others, seen in passing
 
@@ -210,11 +244,11 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 ## Not checked, or still open
 
 - The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
-- The horn of 6 while its guard has it at his mouth: 17 of 38 seconds.
+- The horn of 6 after its repair, in the picture.
 - The marker as above: table, films, cost since the last change.
 - A film of a player who goes down alone and cannot get up. The one who can: `reports/screen/get-up-alone-14.mp4` (not in the repository), one who begins late: `time-left-16.mp4`, the horn of 6: `horn-06.mp4`.
 - In a car the mark still stands at the place, also behind walls.
 - At the wheel the first thing offered is getting out again. A bare fist gives no sign whether it hit.
 - The door of the locked house and the door with the crash bar in mission 1, seen in the picture; the marker and the cables there; mission 7 by hand; the horses of mission 15; a second full session in 13.
 - The rule about a friend on the ground, with two real people.
-- The words and "Locked", in the picture.
+- "Locked", "Full", "Empty" and "Get off", in the picture.

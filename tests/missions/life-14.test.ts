@@ -233,6 +233,8 @@ test('the flag and the wedge together: through "gun" with everybody there, no sh
   // `hold` heals before every tick, so what is missing after it was done in that tick.
   const step = (seconds: number, at: Vec3, how: How = {}) => all.push(...hold(g, seconds, at, { ...how, each: (g) => { hurt += 100 - g.s.players[0].health; } }));
   step(1, [SPARE[0], 15, SPARE[2] + 1], { buttons: Button.use });
+  // One press is one deed (grasp() in src/sim/offers.ts): he lets go of the flag before he takes the wedge.
+  step(0.1, [WEDGE[0] + 1, 15.6, WEDGE[2] + 0.8]);
   step(3, [WEDGE[0] + 1, 15.6, WEDGE[2] + 0.8], { buttons: Button.use });
   step(15, [WEDGE[0] + 3, 15.5, WEDGE[2] + 2], { until: () => told(g, 'life/wedge/rests') });
   assert.ok(told(g, 'life/wedge/rests') && !told(g, 'life/flag/down'));

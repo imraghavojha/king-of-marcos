@@ -102,9 +102,17 @@ export interface Note {
   far?: number;
   /** What a death or a bang does to this person, see shock.ts: 'eyes' moves only the head, 'still' nothing. */
   nerve?: 'eyes' | 'still';
+  /** Somebody gets something out of this bag, chest or toolbox: lying on it, by walking up, or with the key. See PLAIN. */
+  gives?: boolean;
 }
 type Options = Partial<Omit<Note, 'key' | 'model' | 'position'>>;
 export type Score = (frame: Frame) => void;
+/**
+ * What helps by itself has no key and no mark, only its look: the red bag with the cross, the green chest with the brass, the
+ * red toolbox. So nothing else in the whole game may look like that. Whatever a mission puts there as decoration is drawn as
+ * its plain twin of the same size, unless its note says `gives`.
+ */
+export const PLAIN: Partial<Record<Model, Model>> = { aid: 'satchel', ammo: 'woodChest', tools: 'greyToolbox' };
 export function shift([x, y, z]: Vec3, dx = 0, dy = 0, dz = 0, yaw = 0): Vec3 {
   return [x + dx * Math.cos(yaw) + dz * Math.sin(yaw), y + dy, z + dz * Math.cos(yaw) - dx * Math.sin(yaw)];
 }
@@ -284,7 +292,7 @@ export class Frame {
   }
   put(key: string, model: Model, mark: Mark, opts: Options = {}) {
     const position = this.at(mark);
-    if (Number.isFinite(position[0])) this.notes.push({ key, model, position, yaw: 0, ...opts });
+    if (Number.isFinite(position[0])) this.notes.push({ key, model: opts.gives ? model : (PLAIN[model] ?? model), position, yaw: 0, ...opts });
   }
   actor(key: string, role: string, mark: Mark, pose: Pose = 'wait', yaw = 0, opts: Options = {}) {
     // A car has knocked him down (sim/cars.ts): whatever his scene has him do, he falls, lies, and gets up.

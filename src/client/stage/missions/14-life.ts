@@ -273,6 +273,7 @@ function aim(f: Frame) {
   f.put('life/aim/paper', 'targetSheet', f.at(MARK, 0, 1.0, 0), { yaw: away + Math.PI, far: 60 });
   // All that has been hit so far is what stands beside it, and what stands behind it, and a boot.
   for (const [i, m] of (['junkBottle', 'bucket', 'boot'] as Model[]).entries()) f.put('life/aim/hit' + i, m, f.at(MARK, 0.5 + 0.7 * i, 0.12, -1.5 + 0.8 * odd(i)), { yaw: i, roll: 1.4, size: m === 'bucket' ? 0.9 : 1.2, far: 40 });
+  // The key says what is in it, and only in one act: so it has the look of the plain chest, whatever becomes of the three.
   f.put('life/aim/box', 'ammo', f.at(CARTRIDGES), { yaw: 0.3, far: 40 });
   // One rifle for three. Afterwards it lies in the grass.
   f.put('life/aim/rifle', 'rifle', f.at(shooter(1), -0.5, over ? 0.05 : 0.02, -0.9), { yaw: 0.6, far: 40 });
