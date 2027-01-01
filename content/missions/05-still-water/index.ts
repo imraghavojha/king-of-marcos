@@ -294,7 +294,13 @@ export default {
       quiet: true,
       arrive: [cue('sky/opens'), cue('house/opens'), { setProp: 'coat', active: false }, { setProp: 'pull3', active: false }],
       beats: [
-        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, pipes, (c) => deep(c, below), trails, wells, goesUnder, over, breaths, knocks,
+        alive('house', (c) => {
+          // A continue by act name has no saved reversal or position below the light.
+          if (mark(c, 'turned')) {
+            mark(c, 'turned/bump');
+            [c.counters['deep/x'], , c.counters['deep/z']] = COIL;
+          }
+        }, when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, pipes, (c) => deep(c, below), trails, wells, goesUnder, over, breaths, knocks,
           // They stand at their strings before the current has brought anybody there.
           (c) => { if (since(c, 'house/current') > 0.5) { reedmen(c); gathers(c); } }),
       ],

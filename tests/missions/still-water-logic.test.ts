@@ -16,7 +16,8 @@ import { startAt } from '../../src/sim/start-at.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 
 const mission = '05-still-water', players = CHARACTERS.slice(0, 2).map((character, id) => ({ character, id, name: '' }));
-const g = new Game({ mission, seed: 27, players }, (await levelFor(mission))());
+const level = await levelFor(mission);
+const g = new Game({ mission, seed: 27, players }, level());
 const base = g.save(), c = g.runtime;
 after(() => g.world.rest());
 function start(act: string) {
@@ -145,4 +146,25 @@ test('the fourth bell offers a coat once and then a pull', () => {
   assert.ok(c.activate(i));
   step();
   assert.equal(c.counters['rang/coat'], c.tick);
+});
+
+test('prying the grate clears the dive instruction through the start of the current', () => {
+  start('house');
+  put(0, SEAT).swimming = true;
+  step();
+  c.counters.trident = c.tick;
+  step();
+  use('grate');
+  step();
+  assert.equal(g.s.objective!.goal, '');
+  step(181);
+  assert.equal(g.s.objective!.goal, '');
+});
+test('an act-only theatre restart wakes the sleeper at the first air box', () => {
+  start('house');
+  put(0, pocket(0)).swimming = true;
+  c.counters['dived/down'] = 0;
+  for (let i = 0; i < 150; i++) step();
+  assert.ok(Number.isFinite(c.counters['deep/x']));
+  assert.ok(c.prop('pipe0')!.active);
 });
