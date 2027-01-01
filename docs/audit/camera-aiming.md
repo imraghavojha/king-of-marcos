@@ -1,5 +1,59 @@
 # Camera, aiming and selection
 
+## The walking lens (`src/client/core/arm.ts`), 31 December
+
+Developer tested, nobody independent has seen it. It answers the [first review](../evidence/review-camera-1.md), which refused the camera. It is the lens on foot now; the one before it is behind `?lens=ours` until the reviewer has accepted this one. **Sections below about wall fights, `still` and `aims` describe `?lens=ours`.**
+
+**The rule.** 1. Nothing turns the view but the hand. 2. He is in the picture: with no room behind him the lens stays beside his head and sees wider, up to 100 degrees. 3. One place, reached along one arm: in at once, out slowly after a pause, to the other shoulder as a movement. 4. Only firm things move it; people, horses and small things fade while they are between (`near.ts`, `stage/aside.ts`).
+
+**Compared in the same places** (16 missions, 85,680 pictures turning at eight points of the compass; fights: twelve each; aiming: 200 places, 105,600 pictures):
+
+| | new | before (`?lens=ours`) | `213364adc` |
+|---|---|---|---|
+| Turning: pictures without him | **0.29 %** | 6.88 % | 7.13 % |
+| longest without him | **0.50 s** | 3.57 s | 3.57 s |
+| jumps over 0.2 m a tick (largest) | **202** (2.57 m) | 3,186 (3.35) | 2,464 (3.21) |
+| view turned without the hand | **586°** | 72,274° | 74,495° |
+| near view covered by walls | 2.99 % | 2.39 % | 5.64 % |
+| he at the picture's edge | 2.10 % | 7.93 % | 7.23 % |
+| Wall fights (`wall`, `backed`): without him, longest | **0.0 %, 0 s** | 0.9 and 0.4 %, 0.30 s | 5.0 and 5.1 %, 0.80 s |
+| jumps, all five scenes | 231 | 576 | 592 |
+| an attacker in sight of those possible, mean / worst fight, `wall` | 96.2 / 90.3 % | 96.8 / 88.3 % | 96.1 / 88.4 % |
+| the same, `backed` | 95.3 / 89.3 % | 94.1 / 84.9 % | 91.2 / 72.4 % |
+| longest without any attacker, `wall` / `backed` | 2.37 / 1.83 s | 3.30 / 1.87 s | 2.57 / 1.83 s |
+| Aiming: over the cross (must be 0) | **25** | 0 | 53 |
+| inside the circle (limit 105) | 59 | 32 | 1,715 |
+| lens in a wall | 0 | 0 | 30 |
+| leaps / to the other shoulder | 36 / 262 | 712 / 1,454 | 227 / 1,080 |
+
+New: commit 9b4ceb370. The other two columns did not change since they were counted; aiming was counted again for all three. 85 of the 202 jumps and all of the 586° are in 09, where the scenes turn the view.
+
+**What was behind the last faults**
+- His head: the lens reckoned it always hangs away from it. Into a wall, facing the lens, he was out of the picture. Aiming, he lays it up to 28 cm to the gun, on the side of the lens, and had the cross in his neck. It knows the drawn head now (`leans`, `sways`).
+- Door frames: `World.ray` (`src/sim/world.ts`) tests a wall with an opening only where it is entered. A line that comes slantwise through the opening goes on through the frame. The lens looks back along its line as well (`untilFrame` in `camera.ts`). **Shots and eyes use the same ray and still go through frames: for the owner of the simulation.**
+- Getting in: the view turned up to 540 degrees to the seat; now the shortest way. Shot down, 160 degrees of hand gave 43 the other way; now one to one. A scene that pulls the view (09 `lean`) gives up once the hand has turned away from it.
+
+**Tests:** `arm.test.ts` (9), `drive-orbit.test.ts` (the shortest way in). The newest six were seen to fail on the state before. The three fight tests now also count "not drawn" and the longest stretch without an attacker.
+`tools/characters/locomotion/aims.ts` tells the lens where his head is drawn, as the game does; before, it measured a blinder lens. That changes the count for every lens, so somebody else should check it. Tools: `turns.ts <mission> --with ours,arm`, `boarding.ts <mission> <act>`, `scuffle.ts <scene> --spread --with=arm`.
+
+**Weak, or never tried**
+- **`aims.test.ts` is red:** he lies over the cross in 25 pictures of 105,600, all at place 197 (01, a cupboard 1.40 m high and under a metre wide, crouched). There is no way past his head there but across the cross. The lens before cut across it, 712 leaps; this one may not cut. Not repaired, no limit touched.
+- **`through.test.ts` is red** with both lenses. At the game's pace: new 2 of 11 pass, `ours` 5 of 11. Most of the new one's reds are one demand, never nearer than 1.8 m outside and 1 m inside, which speaks against rule 2 where there is no room; on a slow machine the lens itself agrees to the centimetre (at least half of the time 0.00 m apart). But `run16`, `run20`, `12` and `arba` also fail for "hidden" (up to 1.45 s in `run20`, 1.43 s with `ours`): a car, a man who counts as hiding him although he fades, and short moments in rooms. Who decides the new demand must not be me.
+- Pace: `aims` starts its own processes and never ran at the old pace, nothing changes. `through`, old pace to the game's: new, `2` turns green; `ours`, `12` turns green, `2` and the slow `arba` turn red.
+- Pressed into walls and corners he stands at the edge of the picture; once his hair was cut by it. At 100 degrees the room bends.
+- Whatever leaves his head free does not shorten the arm: a parked car hid the rest of him for 1.45 s in `run20`, a person who crossed for 0.75 s.
+- Cost: 0.63 and 0.88 ms at the median for an update in 06 and 04, 0.69 and 1.11 with `ours`, side by side in one run.
+- Only bodies fade: an axe or an arm right before the lens covers him for a moment.
+- He drops off a ledge: the lens follows with up to 1.7 m in a tick.
+- Thrown down in a narrow place (`down.falls`) it is still the old lens, and there the view does not follow the hand. So do the scenes that hold the lens away from him (07, 09, 16).
+- `wheel.test.ts`, "fast, it stands a metre or more farther back", is red with both lenses.
+- No source says how The Last of Us or Left 4 Dead treat people between lens and player. That people fade instead of moving the lens rests on our fights only.
+- Seen on film: 01 `home`, 04, 06 (yard, gym fight), 05 boarding, 09 `lean`. Not filmed: lying on the ground, and the last two changes (shoulders in the picture, 2 cm more air).
+
+**Faults of others:** weight plates in the gym of 06 (about x 609, z 119) have no body, so they cover him (bodies for the stage). Leaves of the office plants in 09 are part of the building's surface without a mark (`tools/city/heroes/jc-kellam/offices.mjs` 76-91), so nothing can fade them: mark them and discard them near the lens, as `world/buildings/material.ts` does for bulbs (building surfaces).
+
+**Next:** the reviewer's second look. Once accepted, take the old walking way out. Then from the driving review: 13 `out`, the bus in a building, only rooms for 2.7 s; 05 `lake`, the enemy boat's cabin through the lens; the bus roof over the road ahead; 15 `field`, the drainpipe scene; 05, the houseboat's hull cut open.
+
 ## Before
 
 Silent Low runs in tools/play. Times count from the first order including the opening film. JPEGs removed after viewing. The first flat run warned about missing Arba prop data. The three local binaries were restored for subsequent runs. The wall also exists in the compiled simulation geometry.
