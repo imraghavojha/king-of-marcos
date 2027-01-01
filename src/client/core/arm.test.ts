@@ -189,3 +189,20 @@ test('he dives and stands upright in the water: the lens is beside the head one 
     assert.equal(sides, 1, `facing ${face}: ${sides} times through the surface`); assert.ok(jump < 0.75, `facing ${face}: ${jump.toFixed(2)} m at the surface`);
   }
 });
+test('aiming, the key takes it to the other shoulder, in one movement: up first, and aside as far as that carries it', () => {
+  // The key did nothing while he aimed: a picture later the side he was on was home again. And `aims`, eight of its ten leaps: the way over is round the circle that stays free at the cross, and the lens stood 24 cm higher from one picture to the next.
+  for (const pitch of [-0.2, 0, 0.1]) for (const from of [1, -1] as const) {
+    const me = man({ aiming: true }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); view.pitch = pitch; view.shoulder = from; view.down = { hips: [0, 0.95, 0], head: [0, 1.6, -0.08], falls: false };
+    for (let i = 0; i < 60; i++) view.update(1 / 30, me, me.position, town([]), lens); const at = `pitch ${pitch}, from ${from}`; let y = lens.position.y, most = 0, took = 0; view.shoulder = from > 0 ? -1 : 1;
+    for (let i = 1; i <= 45; i++) { view.update(1 / 30, me, me.position, town([]), lens); most = Math.max(most, Math.abs(lens.position.y - y)); y = lens.position.y; if (!took && lens.position.x * from < -0.5) took = i / 30; }
+    assert.ok(most < 0.13, `${at}: ${(most * 100).toFixed(0)} cm up or down in one picture`); assert.ok(took > 0 && took < 0.75, `${at}: over there after ${took.toFixed(2)} s`);
+  }
+});
+test('the key for the other shoulder is obeyed wherever the lens has room there, walking and aiming, and back again', () => {
+  // With a wall within a metre of the other side it did nothing. `room`: whether the lens can stand there at all.
+  for (const aiming of [true, false]) for (const [wall, room] of [[9, true], [1, true], [0.7, true], [0.5, true], [0.25, false]] as const) {
+    const me = man({ aiming }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), w = town([[-wall - 0.3, -wall, -9, 9]]), at = `${aiming ? 'aiming' : 'walking'}, wall at ${wall} m`; view.down = { hips: [0, 0.95, 0], head: [0, 1.6, -0.08], falls: false };
+    const run = (secs: number) => { for (let i = 0; i < secs * 30; i++) view.update(1 / 30, me, me.position, w, lens); return lens.position.x; };
+    assert.ok(run(2) > 0.3, `${at}: at the right shoulder first`); view.shoulder = -1; for (const s of [0.8, 2]) assert.ok(room ? run(s) < -0.2 : run(s) > 0.3, `${at}: lens at ${lens.position.x.toFixed(2)}`); view.shoulder = 1; assert.ok(run(0.9) > 0.3, `${at}: and back, lens at ${lens.position.x.toFixed(2)}`);
+  }
+});
