@@ -50,6 +50,16 @@ test('shot down he looks round as far as his hand turns', () => {
   const me = man({ stance: 'downed', health: 30 }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); view.down = { hips: [0, 0.4, 0], head: [0, 0.7, -0.3], falls: false };
   for (let i = 0; i < 150; i++) { if (i > 60) view.turn(0.035, 0); view.update(1 / 60, me, me.position, town([]), lens); if (i > 60) assert.ok(Math.abs(Math.atan2(Math.sin(lens.rotation.y - view.yaw), Math.cos(lens.rotation.y - view.yaw))) < 1e-6, `picture ${i}`); }
 });
+test('thrown and sliding with the floor he keeps the view: nothing but the hand turns it, and it is the same lens before, in it and after', () => {
+  // 09 `lean`, docs/evidence/review-camera-2.md, fault 9: 66 degrees towards where he flew, because that fast he was taken for running, then the old lens, and 48 degrees in one tick as he stood again.
+  const roof = { ...town([[-6, -5.8, -9, 9]]), ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number) { (town([[-6, -5.8, -9, 9]]) as unknown as { ray(this: unknown, ...n: number[]): void }).ray.call(this, x, y, z, dx, dy, dz, far); if (dy > 0.05) this.distance = Math.min(this.distance, (3 - y) / dy); } } as unknown as World;
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); let was = 0, most = 0, turned = 0;
+  for (let t = 0; t < 6; t += 1 / 60) {
+    const flies = t > 3 && t < 3.7, slides = t >= 3.7 && t < 4.7; me.stance = flies ? 'air' : slides ? 'slide' : 'stand'; me.velocity = flies || slides ? [3.1, 0, 0] : [0, 0, 0]; if (flies || slides) me.position[0] += 3.1 / 60; me.stunt = slides ? { kind: 'skid', on: 0, t: 0, n: 0, u: 0, face: 0 } : undefined;
+    view.guide = { at: [0.5, 1.6, -12], pull: 0.9, wider: 0, back: 0 }; view.update(1 / 60, me, me.position, roof, lens); assert.ok(view.atHim, `another lens at ${t.toFixed(2)}`); const by = Math.abs(Math.atan2(Math.sin(lens.rotation.y - was), Math.cos(lens.rotation.y - was))); was = lens.rotation.y; if (t > 3) { most = Math.max(most, by); if (flies || slides) turned += by; }
+  }
+  assert.ok(turned < 0.25, `it turned ${(turned * 57.3).toFixed(0)} degrees while he was thrown`); assert.ok(most < 0.035, `${(most * 57.3).toFixed(1)} degrees in one picture`);
+});
 test('a scene shows itself; the hand wins as long as it moves and for a moment after, whoever aims is left alone, and a hand that rests is drawn back softly', () => {
   // Until 1 January a hand that had turned away kept the view for the whole scene, and nobody saw why the building fell (tests/lab/moments.test.ts: 0 % of it in sight). Before that the view went back 107 degrees within a second.
   const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at: Vec3 = [-20, 1.6, 0]; let fastest = 0, against = 0;

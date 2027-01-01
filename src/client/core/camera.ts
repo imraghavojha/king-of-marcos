@@ -450,7 +450,7 @@ export class ChaseCamera {
     // Another scene, or another part of it: it may show him something again.
     if (!g || !this.sceneAt || Math.hypot(g.at[0] - this.sceneAt[0], g.at[1] - this.sceneAt[1], g.at[2] - this.sceneAt[2]) > ELSEWHERE) this.refused = 0; this.sceneAt = g ? [...g.at] : null; const no = LENS.way === 'arm' && this.refused >= REFUSES, rests = this.sinceShot > 0.5 && this.idle > (no ? QUIET : 0.45);
     this.star = !!g && this.finds.mission === '10-epiphany' && g.pull >= 0.9 && g.at[1] - shown[1] > 16;
-    this.idle += dt; const v = player.velocity, pace = Math.hypot(v[0], v[2]); this.rests = pace < 0.3 ? this.rests + dt : 0; this.runs = ease(this.runs, pace > 2.6 && player.vehicle === null ? 1 : 0, 5, dt);
+    this.idle += dt; const v = player.velocity, pace = Math.hypot(v[0], v[2]); this.rests = pace < 0.3 ? this.rests + dt : 0; /* In the air it stays as it was: thrown or sliding he does not run, and in 9 the view turned 66 degrees from the tear to where he flew. */ const thrown = LENS.way === 'arm' && player.stance === 'air'; if (!thrown) this.runs = ease(this.runs, pace > 2.6 && player.vehicle === null && !(LENS.way === 'arm' && player.stunt) ? 1 : 0, 5, dt);
     const stands = g?.stands ?? null; if (stands) this.spot = stands;
     this.apart = ease(this.apart, stands && rests && !player.aiming && player.vehicle === null ? 1 : 0, stands ? 2.2 : 3, dt); if (this.apart < 0.002) this.apart = 0;
     // The scene is over: the view goes back behind him, the way he has been running.
@@ -1190,8 +1190,8 @@ export class ChaseCamera {
   private friend_(p: PlayerState, world: World | null): Vec3 | undefined {
     const s = p.stunt, c = world?.course; if (!s || !c || (s.kind !== 'held' && s.kind !== 'lift') || !c.def.edges?.[s.on]) return; const e = c.edge(s.on), u = s.u ?? 0; return [e.a[0] + e.tx * u - 0.4 * e.ox, e.a[1] + e.ty * u + 1, e.a[2] + e.tz * u - 0.4 * e.oz];
   }
-  /** In all that his hands hold the lens is the same one: the other turned the view to the edge, whatever the hand did. Only where water carries him off it stays: that looks down on him from over the waves. */
-  private remains(s: NonNullable<PlayerState['stunt']>) { return s.kind === 'swept' ? this.about?.course?.def.lines?.[s.on]?.afloat === undefined && !!this.about?.course : s.kind !== 'borne' && s.kind !== 'skid'; }
+  /** Through a slide and in all that his hands hold the lens is the same one: the other turned the view to the edge, whatever the hand did. Only where water carries him off it stays: that looks down on him from over the waves. */
+  private remains(s: NonNullable<PlayerState['stunt']>) { return s.kind === 'swept' ? this.about?.course?.def.lines?.[s.on]?.afloat === undefined && !!this.about?.course : s.kind !== 'borne'; }
   /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. In the air between a slide and the edge he catches the other one goes on, or it would be two leaps. Shot down he can still look round, crawl and shoot: the same lens at the height of his head there. */
   private walks(p: PlayerState) { return p.vehicle === null && !(this.waits > 0) && p.stance !== 'dead' && (!p.stunt || this.remains(p.stunt)) && !p.floored && !this.down?.falls && !this.apart && !this.star && (p.stance !== 'air' || this.onArm); }
   private walk(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, punch: number, jolt: number, t: number) {
