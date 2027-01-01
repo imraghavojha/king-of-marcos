@@ -53,3 +53,11 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 - Starts mounted at (−1258.1, 21.9, −7.8). `0002` wait 0.5, W 1, W+Shift 4, W+Shift+A 1.5, wait 0.5, S 2. `0003` W+Shift 5, wait 1, W 3 turning 180° right, W 2. Good at the yellow house. Stops short (−1275.4, 22.3, −24.8), turns in place, backs up and rides away. Review 1's fatal wedge did not recur.
 - **The same jump as on the bike.** Next `0004` W+Shift 2, W+Shift+Space 1, W+Shift+D 2, E, wait 3. At the huts (−1212.3, 21.9, 27.5) [5.033 s to 5.067 s](driving-4/saddle.jpg), mounted to a wide squat at ground level facing the camera. At 5.10 s he faces away again. Then he rolls, health 86. Keep the rider moving out of the saddle through the fall. At a gallop I saw no jump from Space on the flat.
 - **The dead horse says “Wrecked”.** Fresh field, wait 0.5, lab `spawn:cavalry*4:18`, W+Shift 5, wait 3, E. In `0008` he gets between the horses, stops at the house and the cavalry catch him. Mount health reaches zero and it falls. E at (−1276.7, 22.1, −22.9) gets the [motor vehicle refusal at 8.47 s](driving-4/wrecked.jpg). Use appropriate wording or let the dead animal speak for itself. No clean head-on hit here.
+
+### 4 New Year, The bowl — cart, Low
+
+- From (1315.17, −36.07, −163.45), wait 9, `0003` E, wait 2, W+A 4, W 3.9. Then `0004` and `0005` each S 1.5, W 3, S 1.5, W 3, S 1.5. Review 3's fire keys now take it up beside the stands, between supports and a tree, down the slope and into a parked vehicle. A strong lean at (1377, −31.4, −164) around 9 s in `0004`, then it settles without overturning. At (1404, −36.9, −172), `0005` 5–9 s, a glancing crash costs the cart 11, S frees it and it drives on. No fire here.
+
+### Coverage limits so far
+
+No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. The whole driving line remains refused. I have yet to see every model from all sides, full speeds, a player recovery after overturning, the exact old house impact, the crowded bike tests, the pickup ditch on this build and the two-player replay.
