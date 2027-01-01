@@ -9,7 +9,7 @@ import { building, DOOR, floorOf, inTower, spot } from './places.ts';
 import { near, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
-import { freeze } from './people.ts';
+import { freeze, ON_FOOT } from './people.ts';
 import { fell, living, standing } from './tower.ts';
 import { split } from './lean.ts';
 
@@ -102,8 +102,8 @@ export function sleepers(c: C) {
   // Nobody sleeps where somebody walks up and down in his boots.
   if (!here.length && c.tick % 30 === 2) unaware(c, 'sleepers', (i) => { const [x, y] = inTower(v.x[i], v.z[i]); if (x > -2.9 && x < 3 && y > 2.6 && y < 4.6) [v.x[i], v.y[i], v.z[i]] = spot(10, x, y > 3.6 ? 4.7 : 2.5); });
   unaware(c, 'sleepers', (i) => {
-    const want = sky ? 6 : 1;
-    if (v.pose[i] !== want) pose(g, i, sky ? 'spectate' : 'sit');
+    const want = sky ? ON_FOOT : 1;
+    if (v.pose[i] !== want) pose(g, i, sky ? 'patrol' : 'sit');
     g.s.army.calm[i] = 1;
     v.anim[i] = sky ? anim.idle : anim.kneel;
     const at = inTower(v.x[i], v.z[i]);

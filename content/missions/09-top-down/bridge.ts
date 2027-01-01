@@ -7,7 +7,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { floorOf, inTower, spot } from './places.ts';
 import { near, turn, walk } from './life.ts';
-import { freeze } from './people.ts';
+import { freeze, ON_FOOT } from './people.ts';
 import { living } from './tower.ts';
 
 // Over the bridge with one of theirs on one's back, between two rows of crossbows that go down one after the other. One of those who
@@ -116,7 +116,8 @@ export function bridge(c: C) {
         else if (!walk(c, i, 3, post)) return;
       }
     }
-    if (v.pose[i] !== 6) pose(g, i, 'spectate');
+    // Led by this script, on their feet. An onlooker sits, and up here is nothing to sit on.
+    if (v.pose[i] !== ON_FOOT) pose(g, i, 'patrol');
     a.passive[i] = a.calm[i] = 1;
     if (!first) return void (v.anim[i] = anim.idle);
     const looks = on ?? own(first);
