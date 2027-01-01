@@ -5,6 +5,7 @@ import type { Vec3 } from '../../src/shared/types.ts';
 import { actTick } from '../../src/sim/acts.ts';
 import { Game } from '../../src/sim/index.ts';
 import { place, startAt } from '../../src/sim/start-at.ts';
+import { exit } from '../../src/sim/vehicles.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { fare, SPOT } from '../../content/missions/02-toll-road/fare.ts';
 import { lines } from '../../content/missions/02-toll-road/lines.ts';
@@ -27,6 +28,7 @@ function use(id: string) {
   assert.ok(c.activate(g.s.props.findIndex(p => p.id === id)), id);
 }
 const heard = (line: typeof lines.keys) => g.events.some(e => e.type === 'line' && 'line' in line && e.id === line.line);
+const signalled = (phase: string) => g.events.some(e => e.type === 'mission' && e.phase === phase);
 
 test('the falling span leaves a driver at the foot in his own truck', () => {
   start('out');
@@ -104,4 +106,54 @@ test('raising a weapon after taking the receipt cannot undo payment', () => {
   assert.equal(c.counters['fare/broken'], undefined);
   assert.ok(!heard(lines.fareBroken));
   assert.ok(c.counters['fare/over']);
+});
+
+test('the beam and radiator break only when the occupied pickup reaches the toll', () => {
+  start('line');
+  g.tick();
+  exit(g, c.players[0]);
+  place(g, 0, g.point('toll'));
+  step();
+  assert.ok(!signalled('toll/broken'));
+  assert.equal(c.counters['truck/holed'], undefined);
+  c.vehicle('truck')!.position = [...g.point('toll')];
+  step();
+  assert.ok(signalled('toll/broken'));
+  assert.ok(c.counters['truck/holed']);
+});
+
+test('the cavalry clock keeps running after the left file joins', () => {
+  start('line');
+  const a = g.s.army;
+  for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === 'wallMiddle') a.hp[i] = 0;
+  place(g, 0, g.point('rails'));
+  for (let t = 0; t < 180; t++) step();
+  assert.ok(g.s.acts.beats['line/left']);
+  assert.ok(!g.s.acts.beats['line/answer']);
+  step();
+  assert.ok(g.s.acts.beats['line/answer']);
+});
+
+test('Walt keeps steering after 75 seconds with a friend beside him', () => {
+  start('gate');
+  step(); step(800);
+  place(g, 0, [2414, -29, -385]);
+  step();
+  const one = c.vehicle('one')!, before = [...one.position];
+  step(2252);
+  assert.deepEqual(one.position, before);
+  assert.ok(one.route?.length);
+});
+
+test('one pull on the wedding cans gives one lure, another pull gives another', () => {
+  start('strip');
+  place(g, 0, [2579, -31.93, -429]);
+  step();
+  use('life/wedding'); step();
+  const key = 'life/wedding/rattle';
+  assert.equal(c.counters[key], 2);
+  step(270); step(270);
+  assert.equal(c.counters[key], 2);
+  use('life/wedding'); step();
+  assert.equal(c.counters[key], c.tick);
 });

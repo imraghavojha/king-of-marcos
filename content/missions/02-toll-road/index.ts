@@ -6,6 +6,7 @@ import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { FELLED, lying } from './trunks.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
+import { inside } from '../../../src/sim/region.ts';
 import { lines, voices } from './lines.ts';
 import set from './set.json' with { type: 'json' };
 import { volley } from './volley.ts';
@@ -451,10 +452,17 @@ export default {
           when: (c) => c.alive('wallMiddle') < FULL.wallMiddle - 2 || PIECES.some((p) => c.alive(p) < FULL[p] * 0.6),
           actions: [cue('wall/broken'), { group: 'wallMiddle', pose: 'flee' }, { group: 'wallRight', pose: 'flee' }, { group: 'bows', pose: 'join' }, { group: 'tent', pose: 'join' }],
         },
-        { id: 'left', when: (c) => c.used('nobody') || (wallHurt(c) && (c.counters.hurtAt = (c.counters.hurtAt ?? 0) + 1) > 60), actions: [{ group: 'wallLeft', pose: 'join' }] },
+        { id: 'left', when: (c) => {
+          if (wallHurt(c)) mark(c, 'line/hurt');
+          return c.used('nobody') || since(c, 'line/hurt') >= 2;
+        }, actions: [{ group: 'wallLeft', pose: 'join' }] },
         // Shot at from far away they do not wait to be shot.
-        { id: 'answer', when: (c) => (c.counters.hurtAt ?? 0) > 180 && !!c.near('wall', 160), actions: [send(['cavalry', 'cavalry', 'cavalry'], 'wallWest', 'chase', true)] },
-        { id: 'beam', when: (c) => riding(c) && c.inside('toll') && (truck(c)?.occupants.length && mark(c, 'truck/holed'), true), actions: [tollGate, cue('toll/broken')] },
+        { id: 'answer', when: (c) => since(c, 'line/hurt') >= 6 && !!c.near('wall', 160), actions: [send(['cavalry', 'cavalry', 'cavalry'], 'wallWest', 'chase', true)] },
+        { id: 'beam', when: (c) => {
+          const hits = game(c).s.vehicles.filter(v => v.occupants.length && inside(areas.toll, ...v.position));
+          if (hits.some(v => v === truck(c))) mark(c, 'truck/holed');
+          return hits.length > 0;
+        }, actions: [tollGate, cue('toll/broken')] },
         { id: 'through', when: (c) => riding(c) && standing(c).some((p) => onDeck(p.position) && along(p.position) < -6), actions: [lines.over] },
       ],
       nudge: (c) => [...(mark(c, 'said/line') ? [lines.idleLine] : []), send(['cavalry', 'cavalry'], 'behind', 'chase', true)],
