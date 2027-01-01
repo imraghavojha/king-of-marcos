@@ -5,7 +5,7 @@ The camera goes below the street, the bank cuts through the boat and the car you
 
 | Driving check | Verdict on this build |
 |---|---|
-| Enter from where I stand | Accepted in the filmed upright bus approaches, sedan, Suburban, bike, cart and boat entries. Unseen approaches stay open. |
+| Enter from where I stand | Accepted in the filmed upright bus approaches, pickup, sedan, Suburban, bike, cart and boat entries. Unseen approaches stay open. |
 | Leave safely, including at speed | Refused. Horse and bike skip straight from seat to ground. Reverse exit loses the driver behind the door. The fast pickup exit works. |
 | Weight, grip, speed, steering, hard brake, handbrake | Accepted for the pickup bend, correction and stop. No impossible top speed or flat-road tip seen. Full speed across the fleet unproved. |
 | Kerbs, walls, jumps, landing | Refused. The planter launches the sedan. The lake bank goes through the helm. |
@@ -80,14 +80,18 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 - Pickup, left at (3492.1, −32.3, −395.5). `0002` E, wait 2, W+D 1, W 0.2, W+A 0.2, W 0.4, W+D 0.4, W 0.4, W+A 0.2, W+D 1, W+A 0.6, W 1.5. At (3487.9, −32.7, −411.8) around 5.3 s both people fall away to the left. The pickup passes to the right of the arrow sign, so that hit stays open.
 - Reset. Repeat through the second W 0.4 and instead brake with S for 1 s while turning the view 170° right. Wait 5. `0005` at (3487.1, −32.7, −412.5), 5–6.4 s, both down, both rise near the bumper at about 7–8 s, walk away by 10. The old prolonged upright shove did not recur. Their recovery is still conspicuously alike.
 
+- `0010` entry only, lab alone, behind the pickup at (3496.16, −32.34, −394.18). E, wait 2.4, E, wait 1.5. He runs around the right side, sits and exits to the left. Both front doors are open briefly at 2.78 s, with no second player.
+
 ### Earlier footage checked separately
 
 These are comparisons, **excluded from passes on this commit**. I looked at the films in the earlier reviewers’ reports folders and the driving builder’s `reports/driving-4`. The old [review 1](../review-driving-1.md) sedan blinks in `drc/0004` at 5.09, the camera cuts the Suburban open in `new-nsu/0003` at 9.17 and the second cabin crosses it in `new-nb2/0003` at 7.83.
 [Review 2](../review-driving-2.md) shows the father upright at the bumper (`father/0003` 5–6.2), repeated damage flashes in `pays/0003` and `cart2/0005`. [Review 3](../review-driving-3.md) shows the fire in `g2/0005`, rooms in `bu/0006`, the wedge in `sub/0004` and going overboard in `bo/0002` and `gl/0003`, both people falling in `fb/0002` 5.23 and the unsupported sedan resting on its side with only “Get out” in `sd/0003`. Its passenger bails in `pb/003-1` and stands on deck in `pd/003-1`.
 In the builder’s films the sedan shows A/D and rolls back (`11-rock-it-over` 3–8), the jump follows an open door (`11-jump-out-after` 8.2–8.7), the ditch is crossed from rest (`ditch/0016` 0–5) and two horses fall (`15-horses-fall-after/0004` 0.7–2). The pickup shoves the queue (`02-queue` 1–4) and tips the arrow sign (`01-sign` 7–7.5). Different takes and builds matter here.
 
-### Coverage limits
+### Coverage limits and handoff
 
-No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the direct arrow sign impact, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. At the café the planter stopped the Suburban before I could repeat the original pickup impact. Flat test-plane measurements from earlier reviews did not get a blanket pass.
+Stopped at the lead’s quota cutoff. No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the direct arrow sign impact, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. At the café the planter stopped the Suburban before I could repeat the original pickup impact. Flat test-plane measurements from earlier reviews did not get a blanket pass.
 
-Two players — I saved `reports/dr4/pair11`, two sets of hand-written key durations in a local Session, opposite doors and a passenger bailout. The input log alone cannot verify what a passenger sees. The one-page rule in [the round brief](../../audit/codex-round.md) excludes the two concurrent browser pages of together.mjs.
+Two players — I saved `reports/dr4/pair11`, two sets of hand-written key durations in a local Session, opposite doors and a passenger bailout. The passenger film did not run. The input log alone cannot verify what a passenger sees. The one-page rule in [the round brief](../../audit/codex-round.md) excludes the two concurrent browser pages of together.mjs.
+
+For recheck, start with the stationary bus exit, then the second lake impact and the two disappearing parked cars. Driving and physics own the contacts, camera owns the lost view, animation owns the rider and rifle transitions. Review only. No game changes. No sessions left open.
