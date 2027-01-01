@@ -1,6 +1,6 @@
 import { downpour } from './13-rain.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { aloft, areas, FIRST, groups, ids, KERB, queueSlot, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { aloft, areas, FIRST, groups, ids, KERB, queueSlot, RAILS, RAMP, VAN_STOP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
 import { aboard, edge, rolling, ROLL, WINCH, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { PARKED } from '../siege/roof.ts';
@@ -109,7 +109,9 @@ function crowd(f: Frame, id: GroupId) {
   // The first person is drawn by common(), the others by this.
   for (let i = 1; i < people; i++) {
     const role = ROLES[(i + FIRST[id]) % ROLES.length], key = id + i;
-    const a = (i / people) * 6.28, r = 1.1 + ((i * 5) % 3) * 0.42, home = f.at(way[0], Math.cos(a) * r, 0, Math.sin(a) * r);
+    const a = (i / people) * 6.28, r = 1.1 + ((i * 5) % 3) * 0.42;
+    // The aisle narrows at the partition beside the beckoning student.
+    const home = id === 'ballroom' && i === 2 ? f.at(way[0], 0.05, 0, 0.7) : f.at(way[0], Math.cos(a) * r, 0, Math.sin(a) * r);
     const covered = id === 'ballroom' && (i === 1 || i === 4) ? upstairs(f, i, key, home) : Infinity;
     if (covered < 0) continue;
     const follow = d - i * 0.95 - ((i * 13) % 5) * 0.14, back = Math.min(covered, follow), runs = Math.max(0, back);
@@ -153,7 +155,8 @@ function guide(f: Frame) {
 
 export const busLoop: Score = (f) => {
   const bus = f.s.vehicles.filter((v) => v.kind === 'bus' && v.health > 0).at(-1), [x, y, z, w] = bus?.rotation ?? [0, 0, 0, 1], yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
-  const bay = (dx: number, dy: number, dz: number) => f.at(bus?.position ?? areas.bus.center, dx, dy, dz, yaw), gone = f.is('out', 'counted', 'complete'), blink = Math.sin(f.t * 6.6) > 0;
+  const gone = f.is('out', 'counted', 'complete'), blink = Math.sin(f.t * 6.6) > 0;
+  const bay = (dx: number, dy: number, dz: number) => f.at(bus?.position ?? (gone ? VAN_STOP : areas.bus.center), dx, dy, dz, yaw);
 
   // ---- What shows the way: a lit thing behind every dark one
   // The west doors are beyond the desk. Once the last walker is
@@ -237,6 +240,8 @@ export const busLoop: Score = (f) => {
   for (const [i, r] of RAMP.entries()) f.put('rampRail' + i, 'deckRail', r.at, { yaw: r.yaw });
   for (const [i, r] of RAILS.entries()) f.put('stairRail' + i, 'flightRail', f.at(r.at, 0, 1.85), { yaw: -r.yaw });
 
+  // A group collected by the sister is never also seated in the bus.
+  const byVan = ids.filter(id => f.has('van/' + id)).reduce((n, id) => n + groups[id].people, 0);
   // ---- The bus
   if (bus) {
     const lit = !f.is('counted', 'complete');
@@ -248,16 +253,21 @@ export const busLoop: Score = (f) => {
     f.light('busStrip', bay(0, 2.5, 0), up ? 60 : 220, 5, 0xffe8c5);
     if (!gone) counts(f) || f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
     // Everybody has got out, but for one: asleep in the back, his bag on the seat in front of him.
-    else if (f.is('complete') && f.elapsed > 9) {
+    else if (f.is('complete') && byVan < 18) {
       f.actor('asleep', 'student', bay(-0.93, 0.63, 1.2), 'sit', yaw - 0.2);
       f.put('bag', 'bag', bay(-0.9, 1.06, 0.38), { yaw: yaw + 0.4, roll: 0.1 });
       f.light('busBack', bay(-0.3, 2.3, 0.6), 420, 4, 0xffe2b8);
     } else {
       // He has given up his seat, and stands between them with one hand on the rail.
       if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw + Math.PI + 0.3 * Math.sin(f.t * 0.7));
-      for (let i = 0; i < 14; i++) {
-        if (f.is('out') && f.s.people?.some((p) => p.id === (i < FIRST.jackson ? 'ballroom' : 'jackson'))) continue;
-        f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
+      for (const id of ids) {
+        if (f.has('van/' + id) || (f.is('out') && f.s.people?.some(p => p.id === id))) continue;
+        for (let j = 0; j < groups[id].people; j++) {
+          const i = FIRST[id] + j;
+          // Leave the number-card passenger her seat in the eighth row.
+          const seat = i < 15 ? i : i + 1;
+          f.actor('rider' + i, ROLES[i % ROLES.length], bay(seat % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (seat >> 1)), 'sit', yaw);
+        }
       }
     }
   }
@@ -303,11 +313,29 @@ export const busLoop: Score = (f) => {
   }
   // The lobby at the end: whoever was in the bus, and a towel for the next one.
   if (f.is('complete')) {
-    const poses = ['wait', 'hide', 'wave', 'hide', 'wait', 'hide', 'wait', 'wait'] as const;
-    for (const [k, [px, pz, turn]] of ([[-408.2, 262.4, 0.4], [-406.9, 259.6, 2.2], [-411.8, 260.4, -1], [-409.4, 258.2, 0.9], [-413.6, 264, -2.2], [-407.4, 264.6, 1.4], [-412.6, 257.4, -0.6], [-410.4, 266, 3]] as const).entries())
-      f.actor('safe' + k, ROLES[k], [px, -6.86, pz], poses[k], turn, { ground: true });
-    // They get down on the hall's side, one every two seconds.
-    for (let k = 0; k < 6; k++) { const t = (f.elapsed - 3.4 - k * 1.1) / 4.2; if (t > 0 && t < 1) f.actor('down' + k, ROLES[(k + 3) % ROLES.length], mix(bay(-2.1, 0, -4.6 + k * 0.2), [-414.5, -5.2, 236], t), 'walk', face(bay(-2.1, 0, -4.6), [-414.5, -5.2, 236]), { ground: true }); }
+    // Eleven are inside, six file past the driver, one still sleeps.
+    const poses = ['wait', 'hide', 'wave', 'hide', 'wait', 'hide', 'wait', 'wait', 'wait', 'wave', 'hide'] as const;
+    for (const [k, [px, pz, turn]] of ([[-408.2, 262.4, 0.4], [-406.9, 259.6, 2.2], [-411.8, 260.4, -1], [-409.4, 258.2, 0.9], [-413.6, 264, -2.2], [-407.4, 264.6, 1.4], [-412.6, 257.4, -0.6], [-410.4, 266, 3], [-410.6, 262.3, 0.2], [-408.8, 260.6, 2], [-411.8, 264.4, -1.3]] as const).entries())
+      f.actor('safe' + k, ROLES[k % ROLES.length], [px, -6.86, pz], poses[k], turn, { ground: true });
+    // Those collected separately arrive on the hall side of the van.
+    // Even a bus at the far end of the bend cannot make anybody walk faster.
+    const van = f.s.vehicles.find(v => v.kind === 'suburban' && v.health > 0);
+    const stop = van && flat(van.position, VAN_STOP) < 5 ? van.position : VAN_STOP;
+    const door: Vec3 = [-414.5, -6.9, 236];
+    for (let k = 0; k < 6; k++) {
+      const t = f.elapsed - 3.4 - k * 1.1;
+      if (t <= 0 || f.elapsed >= 9.6) continue;
+      const from = !bus || k < byVan ? f.at(stop, 0.6, 0, 1.7) : bay(-2.1, 0, -4.6);
+      const at = mix(from, door, clamp(t * 1.65 / Math.max(1, flat(from, door))));
+      f.actor('down' + k, ROLES[(k + 3) % ROLES.length], at, 'walk', face(from, door), { ground: true });
+    }
+    if (!bus || byVan === 18) {
+      // With no ride left he has fallen asleep beside his bag at the pickup.
+      const at: Vec3 = [-420.8, -4.4, 222.25];
+      f.actor('asleep', 'student', at, 'asleep', -0.2, { ground: true });
+      f.put('bag', 'bag', f.at(at, 0.65, 0, -0.35), { yaw: 0.4, ground: true });
+      f.light('vanBack', f.at(at, 0, 1.9, -0.6), 420, 4, 0xffe2b8);
+    }
   }
   // Tower Hall is awake.
   if (gone) for (const [k, at] of ([[-409.6, -4.7, 261.7], [-412.5, -0.5, 262.2], [-411.4, -4.4, 243], [-406.6, -4.6, 257], [-411.8, -4.6, 264.6]] as Vec3[]).entries()) f.light('hall' + k, at, k === 1 ? 2600 : 6500, 13, 0xffd9a0);
