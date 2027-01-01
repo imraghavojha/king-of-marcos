@@ -69,6 +69,7 @@ def make_manifest(partial=False):
         format='48 kHz stereo. music/<cue>/<i>.json and matching float WAV stems at quarter level as in render.py. pack.py restores 12.04 dB. Never play the stems as mastered audio. The all.wav files are 16-bit listening mixes. Schedule at len, overlap the extra 3.5 s. Exclude all listening files when packing.',
         tests='Seams overlap the release and a replay at len. Field files approximate the first-pass gates and use a noise-vocoded version of the existing Raghav line “Nobody move. Nobody breathe.”, rain.open and foot.wet. No recorded gameplay, no speaker playback. Heard and rejected describe the combined section, not individual stems.',
         tools=['tools/audio/music/quiet.py', 'tools/audio/music/quiet_score.py', 'tools/audio/music/quiet_check.py', 'tools/audio/music/quiet_manifest.py'],
+        auditions=json.loads((ROOT / 'auditions.json').read_text()) if (ROOT / 'auditions.json').exists() else [],
         decisions=notes, sections=sections, files=files)
 
 
