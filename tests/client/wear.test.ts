@@ -48,3 +48,10 @@ for (const name of built) test(`${name}: fits all four in ${Object.keys(POSES).l
   for (const who of FOUR) { const body = loadBody(FOLDER, who); for (const [pose, scene] of Object.entries(POSES)) { const f = examine(rig, piece, body, scene, 1); if (tooMuch(f)) faults.push(`${who} ${pose}: ${f.through.toFixed(1)}% comes through (${f.where}), torn ${(f.torn * 100).toFixed(0)} cm (${f.tear}), ${f.face} points before the face`); } }
   assert.deepEqual(faults, []);
 });
+// The ruler has to bite. Since 31 December a shirt beside the open edge of a life jacket no longer counts, only one that stands outside it. The jacket is thick: its face is 8 cm (half of the points) before
+// the shirt, so 3 cm further forward the shirt is still inside and nobody sees it. In a thin coat 3 cm are enough.
+for (const [name, by] of [['vest', 0.1], ['brother', 0.03]] as const) test(`${name}: with his own clothes pushed ${by * 100} cm forward and none left out the ruler turns red`, { skip: built.includes(name) ? false : 'not built' }, () => {
+  const rig = loadRig(FOLDER), piece = loadGarment(FOLDER, name)!, blind: string[] = [];
+  for (const who of FOUR) { const body = loadBody(FOLDER, who); const f = examine(rig, piece, body, POSES.crouch, 1, by); if (!tooMuch(f)) blind.push(`${who}: ${f.through.toFixed(1)}%`); }
+  assert.deepEqual(blind, []);
+});

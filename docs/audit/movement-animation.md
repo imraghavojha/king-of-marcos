@@ -208,7 +208,7 @@ Filmed from behind at the distance one plays at, same start and same keys. Film 
 | Hips before head | The free head followed the view only. A key to the side changes no view, so the head waited for the body | **Better, seen.** His face is in profile while the pack still shows its back | After 0.1 s the head was at 28 degrees and is at 50, the body at 15 |
 | Chest in a bend | The lean was set for half of what a runner needs | **Better, modest.** To be seen in the slant of the pack | Trunk 8 to 10 degrees, now 13 to 15; legs 15 to 23. `critic` 7 is green |
 | Belly through Raghav's coats in the crouch, mission 8 | Pinholes in the map of what the coat covers: one missed ray at a seam, and the skin under it was drawn | **Gone.** The patterned shirt no longer comes through under his hands | 3.8 % of the coat, now 1.0 % at most |
-| Chest through Mohit's life jacket, mission 7 | None found | **Nothing to repair was seen** from the front, the sides and the back. His shirt shows at the open sides, at the collar and under the edge, as with any open jacket | 4.2 %, limit 3 %: still red |
+| Chest through Mohit's life jacket, mission 7 | None found | **Nothing to repair was seen** from the front, the sides and the back. His shirt shows at the open sides, at the collar and under the edge, as with any open jacket | 4.2 %, limit 3 %: the ruler was wrong, see below |
 
 Two things went wrong on the way and are repaired. At 30 pictures a second the head jumped (6.1 g): it now gathers way instead of starting at full speed. And he leaned into a wall that turned him aside as if it were a bend (7.0 g with the head): who has touched a wall in the last quarter of a second does not lean. `slow` is 12 of 12 again.
 
@@ -221,7 +221,24 @@ Two things went wrong on the way and are repaired. At 30 pictures a second the h
 - Red, old, less: `weight` 3. The head now goes 0.13 s before the hips (limit 0.05, good) but is halfway round after 0.22 s (limit 0.13). `begins` 1: stepping off to the left he lifts the shoe 14.8 cm.
 - `critic` 4 reads worse, 5.7 cm instead of 3.0. That is at the older pace which this file is still run at and the game no longer has. At the game's pace there are two such places, the same before and after, and in both most of the way is made by a shoe that has already left the ground.
 
-**Proposed, not done; the lead decides.**
-- `wear`, the life jacket: count only cloth that comes through the jacket, not what stands beside its open edge.
-- `critic` and the others listed in `tests/fixtures/legacy-speed.mjs`: run them at the pace of the game, as `leaps`, `slow` and `stance` are.
-- `critic` 4: a shoe more than 2 cm up does not carry, whatever the flag says.
+**Decided by the lead and done.**
+
+1. *Life jacket.* `wear` counts a garment without sleeves only where it lies inside him, as it already did for bare arms. Green, all six garments. The ruler still bites, but not at the 3 cm that were asked for: the jacket's face stands 8 cm before his shirt (half of the points), so a shirt 3 cm further forward is still inside it and nobody sees it. And the game does not draw at all what lies under the jacket. So the fault built in leaves nothing out and pushes: the life jacket turns red at 10 cm for all four, the Brother's coat at 3 cm for all four.
+2. *The pace.* Only `aims` and `through` still run at the older pace. What changes at the pace of the game:
+
+| Test | Older pace | Game's pace | |
+|---|---|---|---|
+| `side` 1, sideways the feet never cross | red | **green** | |
+| `upper` 3, he leans back out of a sprint | red | **green** | |
+| `critic` 2, stairs | green | **red** | one shoe carries 0.38 s, limit 0.36 |
+| `seen` 3, pushed along a wall | green | **red** | the carrying knee is bent 29 degrees |
+| `critic5` 4, a horse from before | green | **red** | he does not land on a hip and a hand |
+| `falls` 4, step (a) alone | green | **red** | he lies for 0.8 s, the camera is told of 1.85 s. Known from the merged state |
+| `first-picture` 4, a fall out of a sprint | red | **green** | 20, as he descends, stays red |
+| `steps` 1, down a block the hips do not sink away | green | **red** | they dip 11 cm in the picture, 3 cm without the floor of his body |
+| `steps` 2, his head dips less for it | | | takes over a minute, still waiting in the ordinary line |
+
+   The same verdicts at both: `begins` (1 red), `gives`, `shock`, `climb` (none), `under` (7), `weight` (3), `bars` (1). No limit was moved.
+3. *`critic` 4.* A shoe more than 2 cm up does not carry. Green: none of 211 steps slips. Against a man who hovers there was no ruler, `stance` reads only the flag. New beside it, "he walks on the ground": never longer than 0.24 s (the limit of `stance`) without a shoe within 2 cm of the ground. He needs 0.18 s at most; drawn 1 cm too high it is 38 s, and the test itself draws him 3 cm too high and wants to see it found.
+
+Films and pictures of this section: `/tmp/mvanim/show/1-body/` on this Mac (before is `0a402ac25`, whose game is that of `edcb21cfb`; after is `6eaa3cd63`).

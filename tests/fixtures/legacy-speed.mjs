@@ -12,13 +12,8 @@ if (process.platform === 'darwin' && !process.env.KOM_TURN) {
 }
 
 const root = new URL('../../', import.meta.url);
-// `leaps`, `slow` and `stance` measure the body that is drawn, at the pace of the game (since 31 Dec 2026).
-const courses = [
-  ...['begins', 'critic', 'gives', 'seen', 'shock', 'side', 'under', 'upper', 'weight']
-    .map(name => 'src/client/characters/motion/' + name),
-  ...['aims', 'bars', 'climb', 'critic5', 'falls', 'first-picture', 'steps', 'through']
-    .map(name => 'tests/characters/' + name),
-];
+// A pace nobody has in the game proves nothing (31 Dec 2026): the courses of the body run at the pace of the game. These two belong to the camera helper.
+const courses = ['aims', 'through'].map(name => 'tests/characters/' + name);
 
 if (process.env.NODE_TEST_CONTEXT && process.argv[1] &&
     courses.some(path => fileURLToPath(new URL(path + '.test.ts', root)) === resolve(process.argv[1]))) {
