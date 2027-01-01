@@ -532,7 +532,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) person(ctx, body.character).catch(() => {}); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
         if (outfits.arrived.length > body.foreseen) { const own = closet.get(`${body.character} ${body.look}`); if (own) { body.foresee(outfits.arrived, own); body.foreseen = outfits.arrived.length; } }
         const over = outfits.of(p.id); if (over?.name !== (body.worn.what ?? undefined)) { const own = closet.get(`${body.character} ${body.look}`); if (own) body.wear(over, own, ctx); }
-        body.update(dt, ctx, bodies); if (!inClass && p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
+        body.update(dt, ctx, bodies); body.animator.own?.palm(s, uses.palms); if (!inClass && p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
       });
       breath.update(dt);
       for (const [id, body] of bodies) if (seen.has(id)) body.stays(dt); else if (body.vanish(dt)) { bodies.delete(id); resting.add(ctx, id, body); }

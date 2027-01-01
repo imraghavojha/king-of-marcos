@@ -7,13 +7,15 @@ import { walk } from '../06-home-court/walkers.ts';
 import { inside } from '../../../src/sim/region.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
-import { areas, DOME, held, RETURN, SILL, structures, toSnow } from './places.ts';
+import { areas, barAt, DOME, held, RETURN, SILL, structures, toSnow } from './places.ts';
 import { flat, say } from './trial.ts';
 import { lines } from './lines.ts';
 import { gotAway } from './life.ts';
 import { early } from './market.ts';
 import { key } from './captain.ts';
 
+/** Her room is over this one. */
+const HARVERS = 2;
 // The court, and who waits behind its wooden door. All memory is in the saved counters.
 type C = MissionContext;
 
@@ -113,6 +115,8 @@ export function peace(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
   // Nobody goes to look what that noise was, either.
   g.s.lures.length = 0;
+  // Whoever is still in her house goes home. Six of them stood still between her and her stairs, and she came to the court half a minute late.
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] !== 7 && !a.exiting[i] && !a.boss[i] && !a.climb[i] && !a.stun[i] && barAt([v.x[i], v.y[i], v.z[i]]) === HARVERS) g.runtime.retire(v.id[i]);
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (!v.pose[i] || v.pose[i] === 3) && !a.boss[i] && !v.engine[i] && !a.climb[i] && !a.stun[i] && calm(g, i)) [v.anim[i], a.steady[i], a.calm[i]] = [anim.brace, 4e9, 1];
   g.s.missiles = g.s.missiles.filter((m) => !m.enemy);
 }

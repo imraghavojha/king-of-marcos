@@ -159,7 +159,8 @@ export function herdTick(g: Game) {
         z = b.z[i];
       let at = a.herd[i],
         dx = 0,
-        dz = 0;
+        dz = 0,
+        beside = false;
       // Everyone keeps to his own lane across the width of the way.
       for (; at <= last; at++) {
         const ax = h.way[at * 2 - 2],
@@ -170,14 +171,25 @@ export function herdTick(g: Game) {
           lane = (((b.look[i] * 37) % 101) / 100 - 0.5) * h.width;
         dx = bx - ((bz - az) / l) * lane - x;
         dz = bz + ((bx - ax) / l) * lane - z;
-        // The lane of a rider may end in the wall beside the way. A man slips round its end, a horse cannot: it turned along the wall into the next corner.
-        for (let k = 0.5; solid && b.flags[i] & RIDES && k >= 0; k -= 0.5) {
-          if (!w.blocked(x + dx, w.groundHeight(x + dx, z + dz, b.y[i] + 0.8) + 0.4, z + dz, ROOM, 1.4)) break;
+        // His lane may end in the wall beside the way: a horse turned along that wall into the next corner, and a man ran against the frame of a door.
+        const rides = b.flags[i] & RIDES;
+        for (let k = 0.5; solid && (rides || !h.press) && k >= 0; k -= 0.5) {
+          if (!w.blocked(x + dx, w.groundHeight(x + dx, z + dz, b.y[i] + 0.8) + 0.4, z + dz, rides ? ROOM : 0.26, rides ? 1.4 : 1.2)) break;
           dx = bx - ((bz - az) / l) * lane * k - x;
           dz = bz + ((bx - ax) / l) * lane * k - z;
         }
         // Past the end of this stretch, or there.
         if (((bx - x) * (bx - ax) + (bz - z) * (bz - az)) / l > 0.6) break;
+        // There, but beside it, and from here the next stretch runs into the frame of a door: right up to the point first, without his lane.
+        if (!h.press && solid && at < last && Math.hypot(bx - x, bz - z) > 0.3 && !w.blocked(bx, w.groundHeight(bx, bz, b.y[i] + 0.45), bz, 0.26, 1.6)) {
+          const nx = h.way[at * 2 + 2] - x, nz = h.way[at * 2 + 3] - z, far = Math.max(0.05, Math.hypot(nx, nz)), m = Math.min(0.6, far) / far;
+          if (w.blocked(x + nx * m, w.groundHeight(x + nx * m, z + nz * m, b.y[i] + 0.45), z + nz * m, 0.26, 1.6)) {
+            dx = bx - x;
+            dz = bz - z;
+            beside = true;
+            break;
+          }
+        }
       }
       a.coast[i] = 0;
       if (at > last) {
@@ -207,7 +219,8 @@ export function herdTick(g: Game) {
       if (close) continue;
       if (w.trees) { const to = roundTrunks(w.trees, x, b.y[i], z, dx, dz, 0.42, 0.3, 4.5, b.id[i]); dx = to.x; dz = to.z; }
       const far = Math.max(0.05, Math.hypot(dx, dz)),
-        pace = (fit(h.pace) * push * (0.88 + ((b.look[i] * 13) % 25) / 100) * every) / 30,
+        stride = (fit(h.pace) * push * (0.88 + ((b.look[i] * 13) % 25) / 100) * every) / 30,
+        pace = beside ? Math.min(stride, far) : stride,
         ux = dx / far,
         uz = dz / far,
         here = cell(x, z);

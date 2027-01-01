@@ -1,3 +1,4 @@
+import { Cloth } from './cloth.ts';
 import { panelContact, splash, contactSound } from './land.ts';
 import { clamp01, floorAt, type DeathMotion } from './impact.ts';
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
@@ -77,6 +78,7 @@ type Rest = Ride & {
   free?: Vec3;
 };
 
+/** Where his bones are in this picture, for his cloth. */ const at = vectors(), way = quaternions();
 class Fall {
   man?: Man;
   private start = vectors();
@@ -85,7 +87,7 @@ class Fall {
   private initial = quaternions();
   private turn = quaternions();
   private lengths = new Float32Array(links.length);
-  private matrices = new Float32Array(BONES * 12);
+  private matrices = new Float32Array(BONES * 12); private readonly cloth = new Cloth();
   private floor = new Float32Array(BONES);
   private time = 0;
   private quiet = 0;
@@ -103,7 +105,7 @@ class Fall {
    * starting pose, delay or random impulse. Give every joint the speed
    * of the support at the moment it let him go. */
   resume(m: Man, rig: Rig, rows: Float32Array, speed: Vec3) {
-    this.man = m;
+    this.man = m; this.cloth.forget();
     this.motion = m.dying!;
     this.time = this.due = this.grounded = this.quiet = 0;
     this.sounded = 0;
@@ -129,7 +131,7 @@ class Fall {
   }
   private resumed = false;
   begin(m: Man, rig: Rig, time: number, motion: DeathMotion) {
-    this.man = m;
+    this.man = m; this.cloth.forget();
     this.resumed = false;
     this.gear[0].x = this.gear[1].x = Infinity;
     this.time = this.due = 0;
@@ -390,7 +392,10 @@ class Fall {
         v.y = Math.max(v.y, k.y + k.lift + k.height);
       }
       bone(this.matrices, i * 12, q, v, rig.rest[i], h);
+      at[i].copy(v); way[i].copy(q);
     }
+    this.cloth.step(rig.rest, rig.parents, at, way, h, dt, 1, ctx.environment.wind, (x, z, max) => floorAt(ctx, x, max, z));
+    for (let i = 32; i < 39; i++) bone(this.matrices, i * 12, way[i], at[i], rig.rest[i], h);
     p[5].toArray(m.head);
     v.subVectors(this.start[3], this.start[0]).applyQuaternion(this.turn[0]).add(p[0]).toArray(m.chest);
     m.position[0] = p[0].x;

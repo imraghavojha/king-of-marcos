@@ -1,6 +1,10 @@
 import type { Vec3 } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 import { HULLS } from './trim-boxes.ts';
+import backs from './seat-backs.json' with { type: 'json' };
+
+/** And the backs of the seats in the stands of 04 and 06: between two rows nobody could stand if they had bodies. Made by tools/furniture/backs.mjs. */
+const DRAWN: readonly [string, { panels: number; list: number[][] }][] = [...Object.entries(HULLS), ...Object.entries(backs)];
 
 /** Side of the cells, and numbers of one trim: middle, half sizes, cosine and sine of its turn and of its slope, the panel it hangs on, lowest and highest point, squared reach seen from above. */
 const CELL = 4, N = 14, none: readonly number[] = [];
@@ -71,7 +75,7 @@ export function trimsOf(world: World): Trims | null {
   if (world === asked) return had;
   let all = known.get(world); if (all !== undefined) { asked = world; return (had = all); }
   all = null;
-  if (world.boxes) for (const [house, made] of Object.entries(HULLS)) {
+  if (world.boxes) for (const [house, made] of DRAWN) {
     const base = world.boxes.findIndex((q, i) => q.b === +house && q.owner === i); let many = 0; if (base >= 0) while (world.boxes[base + many]?.b === +house && world.boxes[base + many].owner === base + many) many++;
     // Another build of the house has other panels: then rather nothing than a wall in a door.
     if (many !== made.panels) continue; all ??= new Trims();

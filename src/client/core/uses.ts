@@ -21,11 +21,15 @@ export interface Handled {
   under?: boolean;
   /** How far it is when the key has done its work, and how many seconds it takes from there. */
   part?: number; seconds?: number;
+  /** One press, and it is his: whose. If he stands near enough his hand goes there first, and from then on the thing goes wherever the hand goes, `pose` only says how it
+   *  lies in it; otherwise he has it at once. */
+  by?: number;
 }
 /** What the body is told, in the world. */
 export interface Using { at: readonly Vec3[]; round: Vec3; under: boolean }
 
 /** Seconds a hand takes to get there at most; before that nothing moves. */ export const ARRIVES = 0.32;
+/** To what lies at his feet he kneels first, and that takes longer: metres over them, and seconds. */ const LOW = 0.4, KNEELS = 0.46;
 /** Metres from his middle to the place at which an arm and his back reach it, and how many seconds the thing waits at most for him to walk up to it (shared/nears.ts). */ const REACHES = 0.75, WAITS = 1.1;
 /** Metres between two hands on a rail. */ const APART = 0.5;
 /** Metres he may go while the thing still moves: then he has let go of it. */ const LEAVES = 0.7;
@@ -54,17 +58,20 @@ class Thing {
     const u = clamp(((p.position[0] - A[0]) * d[0] + (p.position[2] - A[2]) * d[2]) / (d[0] ** 2 + d[2] ** 2 || 1), Math.min(0.5, half), Math.max(0.5, 1 - half)), on = (t: number): Vec3 => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * clamp(t)) as Vec3;
     this.places = [on(u - half), on(u + half)];
   }
-  step(dt: number, user: PlayerState | undefined, was: PlayerState | undefined) {
+  private reaches(p: PlayerState) { return this.places.some((q) => { const at = placed(this.pose, q); return Math.hypot(at[0] - p.position[0], at[2] - p.position[2]) < REACHES; }); }
+  step(dt: number, user: PlayerState | undefined, was: PlayerState | undefined, pressed?: PlayerState) {
     const { spec } = this, part = spec.part ?? 0;
+    if (pressed && spec.done && this.goes < 0 && this.by === null) { if (free(pressed)) this.takes(pressed); if (this.by !== null && this.reaches(pressed)) was = pressed; else { this.by = null; this.goes = 1; } }
     if (user && this.by !== user.id && !spec.done) this.takes(user);
     // Before he is there his hands have nothing to do, and on a rail he takes hold where he comes to stand.
     const he = this.by === null ? undefined : user ?? was;
-    if (he && !this.since && (this.late += dt) < WAITS) { this.finds(he); if (this.places.some((q) => { const at = placed(this.pose, q); return Math.hypot(at[0] - he.position[0], at[2] - he.position[2]) < REACHES; })) this.since = dt; } else this.since += dt;
+    if (he && !this.since && (this.late += dt) < WAITS) { this.finds(he); if (this.reaches(he)) this.since = dt; } else this.since += dt;
     if (spec.done) {
       if (this.goes < 0) { this.goes = 0; this.from = this.k; if (was) this.stood = [...was.position]; }
-      if (this.goes < 1) { const waits = this.by !== null && this.since < ARRIVES; if (!waits) this.goes = Math.min(1, this.goes + dt / (spec.seconds ?? 0.6)); this.k = this.from + (1 - this.from) * ease(this.goes); }
+      if (this.goes < 1) { const waits = this.by !== null && this.since < (was && this.places.every((q) => placed(this.pose, q)[1] - was!.position[1] < LOW) ? KNEELS : ARRIVES); if (!waits) this.goes = Math.min(1, this.goes + dt / (spec.seconds ?? 0.6)); this.k = this.from + (1 - this.from) * ease(this.goes); }
       // He has gone, aims, or was knocked down: the thing goes on alone.
-      if (this.goes >= 1 || !was || !free(was) || Math.hypot(was.position[0] - this.stood[0], was.position[2] - this.stood[2]) > LEAVES) this.by = null;
+      if (this.goes >= 1 || !was || !free(was) || Math.hypot(was.position[0] - this.stood[0], was.position[2] - this.stood[2]) > LEAVES) { this.by = null; if (spec.by !== undefined) this.goes = 1; }
+      if (this.goes >= 1) this.k = 1;
     } else {
       this.goes = -1; if (!user) this.by = null;
       // What has been done already stays done when he takes hold again, and the thing comes up to there.
@@ -73,26 +80,36 @@ class Thing {
     }
     this.pose = spec.pose(this.k);
   }
+  /** It is in his hand and nowhere else. */
+  get carried() { return this.spec.by !== undefined && this.by !== null && this.goes > 0; }
+  /** Where it is, with the palm where it was drawn last. */
+  where(palms: ReadonlyMap<number, Vec3>): Pose {
+    const palm = this.carried ? palms.get(this.by!) : undefined; if (!palm) return this.pose;
+    const grip = placed(this.pose, this.spec.hold[0], true); return { ...this.pose, position: [palm[0] - grip[0], palm[1] - grip[1], palm[2] - grip[2]] };
+  }
   hold(): Using { return { at: this.places.map((p) => placed(this.pose, p)), round: placed(this.pose, this.spec.round, true), under: !!this.spec.under }; }
 }
-const free = (p: PlayerState) => p.health > 0 && !p.aiming && !p.floored && !p.stunt && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch');
+const free = (p: PlayerState) => p.health > 0 && !p.aiming && !((p.motion?.buttons ?? 0) & Button.fire) && !p.floored && !p.stunt && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch');
 
 export class Uses {
   private things = new Map<string, Thing>(); private held = new Map<number, Using>();
-  reset() { this.things.clear(); this.held.clear(); }
+  /** The palm of the hand that has no gun, in the world, as it was drawn last: motion/player.ts. */ readonly palms = new Map<number, Vec3>();
+  reset() { this.things.clear(); this.held.clear(); this.palms.clear(); }
   /** The stage, in every picture in which the thing is there. Where it is now. */
   tell(key: string, spec: Handled): Pose {
     const t = this.things.get(key); if (!t) { const n = new Thing(spec); this.things.set(key, n); return n.pose; }
-    t.spec = spec; t.unseen = 0; return t.pose;
+    t.spec = spec; t.unseen = 0; return t.where(this.palms);
   }
+  /** It has come to where it stays. */
+  over(key: string) { const t = this.things.get(key); return !!t && t.k >= 1; }
   /** Once in every picture, before the bodies. `state`: what this machine knows of somebody, which for its own player is ahead of the snapshot. */
   step(dt: number, s: Snapshot, state: (p: PlayerState) => PlayerState = (p) => p) {
     this.held.clear();
     for (const [key, t] of this.things) {
       if ((t.unseen += dt) > FORGOTTEN) { this.things.delete(key); continue; }
       const user = s.players.find((p) => p.on?.[0] === 'prop' && s.props?.[p.on[1]]?.id === t.spec.use && free(p) && !!((state(p).motion?.buttons ?? 0) & Button.use));
-      t.step(dt, user, t.by === null ? undefined : s.players.find((p) => p.id === t.by));
-      if (t.by !== null) this.held.set(t.by, t.hold());
+      t.step(dt, user, t.by === null ? undefined : s.players.find((p) => p.id === t.by), t.spec.by === undefined ? undefined : s.players.find((p) => p.id === t.spec.by));
+      if (t.by !== null && !t.carried) this.held.set(t.by, t.hold());
     }
   }
   /** What he has his hands on. */

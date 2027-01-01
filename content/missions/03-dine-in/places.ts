@@ -224,8 +224,8 @@ export const company: { at: Vec3; yaw: number; n: number }[] = Array.from({ leng
   const x = (n >> 3) * 1.7 - 2.5, z = (n % 8) * 1.15 - 4, c = Math.cos(campYaw), s = Math.sin(campYaw);
   return { at: [2672 + x * c + z * s, -32.3, -392 + z * c - x * s], yaw: campYaw + Math.PI, n };
 });
-/** Cooking fires on parking spaces. */
-export const fires: [Vec3, number][] = ([['kettle', 0.9], ['fire', 0.9], ['brazier', 0.8], ['flood', 0.7], ['hill', 0.8], ['station', 0.7]] as const).map(([name, r]) => [[areas[name].center[0] + 1.2, areas[name].center[1], areas[name].center[2] + 0.8], r]);
+/** Cooking fires on parking spaces. The first stands 60 cm further from the row that eats beside it: nearer, whoever sat behind the last of them could not get out between him and the can. The last number is the height of the ground under the can: with one height for all, the second burnt in the air and the third under the grass. */
+export const fires: [Vec3, number][] = ([['kettle', 0.9, 1.4, -32.18], ['fire', 0.9, 0.8, -33.45], ['brazier', 0.8, 0.8, -31.86], ['flood', 0.7, 0.8, -32.54], ['hill', 0.8, 0.8, -32.25], ['station', 0.7, 0.8, -32.17]] as const).map(([name, r, z, y]) => [[areas[name].center[0] + 1.2, y, areas[name].center[2] + z], r]);
 
 /** Where the eight sit and stand who eat while you talk, in the order in which they stop. The
  * first two can be seen from every seat; the others are out of the way of what comes through the roof.

@@ -5,6 +5,7 @@ import { Game } from '../../src/sim/index.ts';
 import { hidden } from '../../src/sim/director.ts';
 import { problems } from '../../src/sim/population.ts';
 import { guideOf, led, startAt } from '../../src/lab/adapter.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import { toLocal, toWorld } from '../../src/shared/course.ts';
 import { inTheWay, Lens, sight } from '../../tools/lab/view.ts';
 import { PACE } from '../../src/shared/gait.ts';
@@ -14,7 +15,7 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, WIDE, type Side } from '../../content/missions/06-home-court/places.ts';
 import { HOLDS, LEANS, unseen } from '../../content/missions/06-home-court/army.ts';
 import { boardAt, CABLES, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
-import { BARS, BELT, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
+import { BARS, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { FLOOR } from '../../content/missions/06-home-court/keys.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
 import { Group } from 'three/webgpu';
@@ -30,6 +31,7 @@ import { camp } from '../../src/client/stage/missions/06-camp.ts';
 import { homeCourt } from '../../src/client/stage/missions/06.ts';
 import { Frame } from '../../src/client/stage/score.ts';
 import { halted } from '../../content/missions/06-home-court/people.ts';
+import { handed } from './handed.ts';
 
 // Mission 6 in the real hall. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('06-home-court');
@@ -103,7 +105,8 @@ test('what they left in the stands lies on the stands, and goes in and out with 
       const at: Vec3 = [n.position[0] + p.getX(i) * c + p.getZ(i) * z, n.position[1] + p.getY(i), n.position[2] - p.getX(i) * z + p.getZ(i) * c], [x, y, along] = inHall(at);
       // The cloth hangs over the rail at the end.
       if (Math.abs(along) > 15) continue;
-      const under = at[1] - g.world.groundHeight(at[0], at[2], at[1] + 0.6);
+      // Under it, without what the stage puts there: since 31 December the heap has a body of its own, and would lie on itself.
+      const under = at[1] - g.world.groundHeight(at[0], at[2], at[1] + 0.6, false, 0.4, SET_ID);
       assert.ok(under > -0.15 && under < 1.25, `${n.key}: ${under.toFixed(2)} over what is under it, at ${x.toFixed(1)}, ${y.toFixed(1)}, ${along.toFixed(1)}`);
     }
   }
@@ -1060,8 +1063,8 @@ test('the pilgrim: stopped he has arrived. Hurt, the other one gets up', () => {
   const g = begin();
   run(g, 1, { at: AWAY });
   use(g, 'belt');
-  assert.ok(said(run(g, 0.2, { at: AWAY }), 'mill/arrived'));
-  assert.ok(lying(g, 'heal', BELT) === 1 && !ctx(g).prop('belt')!.active && pose(g, 'pilgrim') === 1);
+  assert.deepEqual(handed(g, () => assert.ok(said(run(g, 0.2, { at: AWAY }), 'mill/arrived'))), { heal: [60], ammo: [], lies: 0 });
+  assert.ok(!ctx(g).prop('belt')!.active && pose(g, 'pilgrim') === 1);
   run(g, 10, { at: AWAY });
   assert.ok(pose(g, 'pilgrim') === 5 && pose(g, 'beadle') === 5);
   const h = begin();
@@ -1079,8 +1082,8 @@ test('the saint: he speaks, and whoever believes in him does not fight. A shot, 
   assert.ok(!ctx(g).prop('saint')!.active);
   run(g, 20, { at: AWAY, until: (_, h) => ctx(h).prop('saint')!.active });
   use(g, 'saint');
-  const events = run(g, 1, { at: AWAY });
-  assert.ok(said(events, 'saint/speaks') && lying(g, 'heal', SAINT) === 1 && lying(g, 'ammo', SAINT) === 1);
+  const gift = handed(g, () => assert.ok(said(run(g, 1, { at: AWAY }), 'saint/speaks')));
+  assert.ok(gift.heal.length === 1 && gift.ammo.length === 1 && !gift.lies, JSON.stringify(gift));
   assert.equal(pose(g, 'pool'), 6);
   run(g, 9, { at: [604, -36.1, 128] });
   assert.equal(pose(g, 'pool'), 6, 'they look, and do nothing');

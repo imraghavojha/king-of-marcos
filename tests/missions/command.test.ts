@@ -489,8 +489,9 @@ test('while they die nobody near them is awake, not even he who was shot at befo
   assert.ok(slot() >= 0 && a.hp[slot()] > 0 && v.pose[slot()] !== poses.indexOf('flee'), 'he has run away');
 });
 
-test('four die alone: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way', () => {
-  const s = new Session({ mission: '08-command-performance', seed: 3, act: 'death', players: ['raghav', 'mohit', 'dhruv', 'aadin'].map((character, id) => ({ id, character: character as 'raghav', name: '' })) }, level()), g = s.game, c = g.runtime, a = g.s.army, v = a.view;
+// Six games and not one: the army drove them from the players while the mission walked them out, and in which game somebody stayed was luck.
+for (const seed of [1, 2, 3, 4, 5, 6]) test(`four die alone, game ${seed}: whoever of the household the fight has left in the house is off before the first blow, and nobody kneels on the way`, () => {
+  const s = new Session({ mission: '08-command-performance', seed, act: 'death', players: ['raghav', 'mohit', 'dhruv', 'aadin'].map((character, id) => ({ id, character: character as 'raghav', name: '' })) }, level()), g = s.game, c = g.runtime, a = g.s.army, v = a.view;
   g.s.players.forEach((p, i) => { p.position = stagePoint([-1.6, 1.6, -3.2, 3.2][i], 3); c.counters['wears/' + p.id] = i + 1; });
   c.counters['cast/coats'] = 1;
   const all = [[0, 0.5], [-2, 1], [4.7, 1.3], [-4, -2], [6.7, 2.4], [10.4, -2]].map(([u, w]) => stagePoint(u, w));
@@ -498,10 +499,18 @@ test('four die alone: whoever of the household the fight has left in the house i
   const group = a.groups.indexOf('carters'), kneel = ANIMS.indexOf('kneel'), flee = poses.indexOf('flee');
   const inside = () => Array.from({ length: v.count }, (_, i) => i).filter((i) => a.group[i] === group && a.hp[i] > 0 && Math.hypot(v.x[i] - areas.moment.center[0], v.z[i] - areas.moment.center[2]) < 14);
   assert.equal(inside().length, all.length);
+  const walked = new Set<number>();
   for (let i = 0; i < 30 * 30 && c.big !== 'first'; i++) {
     g.tick();
     for (let k = 0; k < v.count; k++) assert.ok(v.pose[k] !== flee || v.anim[k] !== kneel || !(a.hp[k] > 0), 'he slides away on his knees');
+    // Whom the mission walks out (`walk` in 08/walk.ts) stays on the floor. Whoever flees on the army's own feet is not asked: it takes the corner of the stage with a jump.
+    for (let k = 0; k < v.count; k++) if (a.group[k] === group && a.hp[k] > 0 && c.counters['out/' + v.id[k]] !== undefined && !a.thrown[k] && !a.climb[k] && Math.hypot(v.x[k] - areas.theatre.center[0], v.z[k] - areas.theatre.center[2]) < areas.theatre.radius) {
+      walked.add(v.id[k]);
+      const off = Math.abs(v.y[k] - g.world.groundHeight(v.x[k], v.z[k], v.y[k] + 0.4));
+      assert.ok(off < 0.5, `he is ${off.toFixed(2)} m off the floor at ${across(v.x[k], v.z[k]).map((n) => n.toFixed(1))}`);
+    }
   }
+  if (seed === 6) assert.ok(walked.size, 'the mission has walked nobody out, and the floor was asked for nobody');
   assert.equal(c.big, 'first');
   assert.deepEqual(inside().map((i) => across(v.x[i], v.z[i]).map((n) => n.toFixed(1)).join()), []);
 });
@@ -884,7 +893,7 @@ test('a blocked aisle cannot leave the audience hanging above the floor', () => 
   const { g, step } = evening('fall'), a = g.s.army, v = a.view;
   const seats = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.groups[a.group[i]]?.startsWith('seats'));
   assert.equal(seats.length, 60);
-  const dropped = new Set<number>(), outside = new Set<number>();
+  const dropped = new Set<number>(), outside = new Set<number>(), crossed = new Set<number>();
   for (let t = 0; t < 40 * 30; t++) {
     const before = seats.map((i) => v.y[i]);
     step(1);
@@ -893,11 +902,14 @@ test('a blocked aisle cannot leave the audience hanging above the floor', () => 
       // Crossing the doorway is what counts. A spectator still in view runs on
       // along the corridor, with his health and identity intact.
       const [u, w] = across(v.x[i], v.z[i]);
-      if (a.hp[i] > 0 && Math.abs(u) >= 12.2) {
+      // The wall is ten metres out. Where he is in that very tick counts, and not where he is two metres on: some leave the door at a slant.
+      if (Math.abs(u) < 9.6) crossed.delete(i);
+      else if (Math.abs(u) >= 10 && !crossed.has(i)) {
         const [x, , z] = stagePoint(Math.sign(u) * 10, w);
-        assert.ok(!g.world.blocked(x, v.y[i], z, 0.25, 1.6), `spectator ${i} missed the door`);
-        outside.add(i);
+        assert.ok(a.hp[i] <= 0 || !g.world.blocked(x, v.y[i], z, 0.25, 1.6), `spectator ${i} missed the door`);
+        crossed.add(i);
       }
+      if (a.hp[i] > 0 && Math.abs(u) >= 12.2) { assert.ok(crossed.has(i)); outside.add(i); }
       if (a.hp[i] <= 0 || v.pose[i] !== poses.indexOf('patrol')) continue;
       const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
       if (v.y[i] - floor <= 0.35) continue;

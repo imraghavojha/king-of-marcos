@@ -7,6 +7,8 @@ import { Game } from '../../src/sim/index.ts';
 import { anim as A } from '../../src/sim/state.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { problems } from '../../src/sim/population.ts';
+import { poses } from '../../src/sim/roles.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Lens, sight } from '../../tools/lab/view.ts';
 import { mattersNow } from '../../src/lab/adapter.ts';
@@ -25,6 +27,7 @@ import { waiting, along, BELT, heading } from '../../content/missions/03-dine-in
 import { T } from '../../content/missions/03-dine-in/sign.ts';
 import { askRound, how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
 import { needs } from '../../content/missions/03-dine-in/voice.ts';
+import { handed } from './handed.ts';
 
 // Mission 3 in the real taco place. One test for every way supper can go, the wrong ones included.
 const level = await levelFor('03-dine-in');
@@ -523,13 +526,15 @@ const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const slotsAt = (g: Game, name: string, within: number) => { const a = g.s.army, v = a.view; let n = 0; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === name && apart([v.x[i], 0, v.z[i]], room(0, -14.5)) < within + 4) n++; return n; };
 const part = (g: Game, id: string) => Object.keys(scenes.find((s) => s.id === id)!.parts)[g.s.counters['life/' + id] ?? 0];
 
+/** Whoever sits, sits on something, and since 31 December that is solid. Only a seat of the stage counts, as high as a seat and right under him. */
+const hisChair = (g: Game, [x, y, z]: Vec3) => { const b = g.world.boxes[g.world.stopped]; return b?.b === SET_ID && Math.hypot(b.panel.center[0] - x, b.panel.center[2] - z) < 0.5 && g.world.groundHeight(x, z, y + 0.7) - y < 0.6; };
 test('life: thirteen situations go through all they do while nobody is anywhere near', () => {
   const g = start(), seen = new Map<string, Set<string>>();
   assert.equal(scenes.length, 13);
   assert.deepEqual(problems(g), []);
   const events = stay(g, 115, [], 0, () => {
     if (g.s.time % 15) return;
-    for (const s of scenes) s.men.forEach((_, k) => { const i = slot(g, group(s.id, k)); if (i < 0) return; const v = g.s.army.view, p: Vec3 = [v.x[i], v.y[i], v.z[i]]; assert.ok(!g.world.blocked(...p, 0.2, 1.6), `${s.id} ${k} stands in something at ${p.map((x) => x.toFixed(1))}`); const key = group(s.id, k); if (!seen.has(key)) seen.set(key, new Set()); seen.get(key)!.add(`${v.pose[i]}/${v.anim[i]}`); });
+    for (const s of scenes) s.men.forEach((_, k) => { const i = slot(g, group(s.id, k)); if (i < 0) return; const v = g.s.army.view, p: Vec3 = [v.x[i], v.y[i], v.z[i]]; assert.ok(!g.world.blocked(...p, 0.2, 1.6) || (v.pose[i] === poses.indexOf('sit') && hisChair(g, p)), `${s.id} ${k} stands in something at ${p.map((x) => x.toFixed(1))}`); const key = group(s.id, k); if (!seen.has(key)) seen.set(key, new Set()); seen.get(key)!.add(`${v.pose[i]}/${v.anim[i]}`); });
   });
   for (const s of scenes) for (const k of s.parts.first.keys) if (k.cue) assert.ok(said(events, `life/${s.id}/${k.cue}`), `${s.id}: ${k.cue}`);
   // Each of them does at least two different things, and nobody has noticed that there is a player.
@@ -621,7 +626,7 @@ test('life: a hand lent is remembered', () => {
   assert.ok(said(lost, 'life/car/lost') && g.s.props.find((p) => p.id === 'secondBowl')!.active && !g.s.used.includes('secondBowl'));
   // A light for the one who pulls teeth.
   g = start();
-  assert.ok(said(stay(g, 5, [tooth.light], Button.use), 'life/tooth/thanks') && g.s.pickups.some((o) => o.reward === 'heal' && apart(o.position, tooth.she) < 2));
+  assert.deepEqual(handed(g, () => assert.ok(said(stay(g, 5, [tooth.light], Button.use), 'life/tooth/thanks'))), { heal: [60], ammo: [], lies: 0 });
 });
 
 test('life: two who want to go are seen, wait, and leave what they do not need', () => {
@@ -668,12 +673,7 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   act(h, 'ride');
   const cart = () => h.s.props.find((p) => p.id === 'cart')!.position;
   assert.ok(line(stay(h, 26, [[doors[0][0] - 4, doors[0][1], doors[0][2] - 5]]), lines.home), 'they knock where the sign goes out');
-  let atCart = false;
-  const receipt = stay(h, 2, [cart()], Button.use, () => {
-    atCart ||= h.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, cart()) < 3);
-  });
-  assert.ok(said(receipt, 'life/doors/receipt') && atCart);
-  assert.ok(receipt.some((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount === 15));
+  assert.deepEqual(handed(h, () => assert.ok(said(stay(h, 2, [cart()], Button.use), 'life/doors/receipt'))), { heal: [], ammo: [15], lies: 0 });
   assert.equal(count(h, /^life\/doors/), 2, 'and nobody minds');
   const { g: w } = washing();
   assert.ok(count(w, /^life\/shirts/) === 1);

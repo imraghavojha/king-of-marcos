@@ -334,7 +334,8 @@ export const tollRoad: Score = (f) => {
     const lies = f.s.props?.find((p) => p.id === 'load/' + id)?.position;
     if (!f.has('load/' + id)) {
       if (near(f, stacks[id], 90)) f.put('heap' + id, model, stacks[id], { yaw: 0.5, ground: true });
-      if (f.active('load/' + id)) lantern(f, 'heapLight' + id, [stacks[id][0] - 0.75, -28.76, stacks[id][2] + 0.35], 420, 4);
+      // The one of the bottles stands in front of them: on their other side is the chest, and it stood in that.
+      if (f.active('load/' + id)) lantern(f, 'heapLight' + id, id === 'gas' ? [stacks.gas[0] + 0.1, -28.76, stacks.gas[2] + 0.6] : [stacks[id][0] - 0.75, -28.76, stacks[id][2] + 0.35], 420, 4);
       continue;
     }
     // The bottles in the bed are drawn by whoever draws bottles.
@@ -438,12 +439,14 @@ export const tollRoad: Score = (f) => {
     f.put('scale', 'table', areas.clerk.center, { yaw: 0.6, ground: true });
     f.put('list', 'ledger', f.at('clerk', 0, 0.82, 0), { yaw: 0.6 });
     lantern(f, 'clerkLamp', f.at('clerk', 0.4, 0.82), 420, 6);
-    // Two lengths of railing, one on the other, from jamb to jamb: nobody gets over, under or past them (his hands reach 1.94 m). Lifted out they stand against the wall beside the door.
-    for (const up of [0, 1]) {
-      const key = up ? 'barAbove' : 'barAcross';
-      if (f.active('bar')) f.put(key, 'rail', f.at(DOORWAY.at, 0, 1.07 * up), { yaw: DOORWAY.yaw });
-      else f.put(key, 'rail', f.at(DOORWAY.at, 2.4, 0, 0.24 + 0.1 * up, DOORWAY.yaw), { yaw: DOORWAY.yaw, ground: true });
-    }
+    // Two lengths of railing, one on the other, from jamb to jamb: nobody gets over, under or past them (his hands reach 1.94 m). They hang like a gate at the inner edge of one jamb:
+    // lifted off the sill they swing into the room, away from whoever pushes, and stay flat against the wall in there.
+    const jamb = f.at(DOORWAY.at, 1.1, 0, -0.16, DOORWAY.yaw);
+    const gate = f.handled('barAcross', 'rail', {
+      use: 'bar', done: !f.active('bar'), hold: [[-0.95, 0.95, 0], [0.95, 0.95, 0]], rail: true, round: [1, 0, 0], part: 0.035, seconds: 1.4,
+      pose: (k) => { const yaw = DOORWAY.yaw - Math.PI * k; return { position: f.at(jamb, -1.1, 0.03 * clamp(k / 0.02) * clamp((1 - k) / 0.04), 0.16, yaw), yaw }; },
+    });
+    f.put('barAbove', 'rail', f.at(gate.position, 0, 1.07), { yaw: gate.yaw });
     // Phones by size, shoes by size. Somebody has a system.
     for (let i = 0; i < 3; i++) f.put('sorted' + i, 'tollSorted', [2396.25 + i * 4.1, -28.8, -372.4 + (i % 2) * 0.5], { yaw: Math.PI + i * 0.09, ground: true });
   }

@@ -71,9 +71,59 @@ The last column and `a8f8215ce` were counted in 16 parts (`reports/lens6/aim.sh`
 
 Seen on the way, for physics: in 09 `lean` the game reports "Broken body: soldier 195, his physical body was lost and is made again: 1.7 m away from him".
 
+**Fault 9, the slide in 09 `lean`** (`8c505939e`). *Seen:* 66 degrees of turning as the floor tears, 48 more in one tick as he stands again. *Cause:* "who runs in a house keeps his way in the picture" took a man thrown at 3.1 m/s for a runner; then the slide gave the picture to the old lens and back. *Now:* the walking lens stays through the air and the slide, and no scene turns the view in a stunt. Film `k1/0005` (`reports/lens5/king-of-marcos-play/`): 0 degrees of turning in the air and in the slide, his head outside the picture for 5 ticks as he is pressed against the window wall.
+
+**Every other stunt** (`0b8d7ea8f`). Hanging, held, pulled up, climbing, squeezing, a leap, the ladder in 6, the dragging in 10 and 12 have the walking lens too. Only water that carries him off (7) keeps the old one: it looks down on him from over the waves, and he was never out of the picture. Counted with the real rules, each line and lip that is open, the hand at rest and turning once round (`without him` / `view turned past the hand`):
+
+| | old lens | now |
+|---|---|---|
+| 7, hangs at the ramp, hand turning | 0 % / 365° | 0 % / 6° |
+| 7, pulls himself up, hand turning | 0 % / 289°, a leap of 2.2 m | 1 %, 0.03 s / 3°, 0.56 m |
+| 10, hangs and pulls himself up, hand turning | 0 % / 45° and 181° | 0 % / 2° |
+| 2, hangs on and pulls himself over the slab, two of the four lines counted | not counted | 0 % / 11° |
+| 3, squeezes past the seats | not counted | 0 % / 0° |
+| 9, climbs the net, hand turning | 18 %, 1.20 s / 21° | 2.5 %, 0.17 s / 21° (the net swings) |
+| 6, the rungs, at rest / turning | 21 %, 1.43 s / 11 %, 0.63 s | 1.3 %, 0.10 s / 3.0 %, 0.23 s |
+| 10, dragged along, at rest / turning | 49 % / 27 % | 10 % / 13 %, longest 0.53 s: **open**. In part the count itself, which puts him on lines the game gives him only in scenes |
+| 12, on the cloth, at rest / turning | 38 %, 1.97 s / 10 % | 13 %, 0.37 s / 3 %: **open**, the lens is pressed between him and the stairs |
+
+Three causes were behind the first tries. The lens went round where the game has his head, and hanging or coming over an edge that is up to a metre from where it is drawn: now it goes with the drawn head, softly. That place went through the edge with him: now it waits where there is air. The post at his shoulder shortened the whole lens: now only the shoulder moves in. A friend who pulls him up stood above the picture: it opens for him, 72 degrees at most. Film `h2/0007`, 16 `breach`: the hand turns away and back while he is pulled up, the view follows it, both stay in the picture.
+
+*Not seen on film:* the net in 9, the slab in 2, the rungs in 6, the cloth in 12, the bench in 3. *Never started in the count:* 4 (ladder), 11 (grips), 13 (the parapet still stood in it), `borne`.
+
+**To be checked by somebody else, rewritten tests in `camera.test.ts`:** the tipped climb asked for head and hips in the middle 80 percent, which the old lens got by turning away from the hand and putting the cross elsewhere. Now: the cross in its middle, his head in the middle 80 percent, not aiming also his body in the picture. With the slab 0.4 m behind the lens that is close: 0.6 m from his head. The pull in 13 and 16 asked for a lens that waits below the lip; now it goes up with him.
+
+For movement: in 16 the friend's hand closes on air beside his (`h2/0007-strip-2.jpg`).
+
+**Faults 11 and 12, landing and falling.** *11, the drop in 4:* the repair of fault 2 had mended it already. Film `d1/0006`: he never leaves the picture, his head is lowest at 0.87 of the way to the edge (the reviewer saw it outside, 1.19). *12, shot down at the lockers of 6:* for the game he lies at once, his drawn body takes half a second. The lens dropped to lying height before him and looked at his belt. *Now* it goes down with his drawn head (`camera.ts`, `walk`). 33 places at walls in 3, 5, 6, 16, the first 1.5 s: 37 pictures without him before, 2 now. Film `k8/0005`, 16: he sinks to the floor in the picture. New test in `arm.test.ts`, red before (the lens 0.36 m under his head). **Open:** in the open locker itself he is still out for about 0.8 s (`k6/0005`, filmed before the last step of this repair). His body falls 0.6 m back into it, the lens has 0.35 m there. That needs the lockers' bodies (scenery helper). Tried: following his head sideways too, no better and it turned the view more.
+
+**Fault 5, narrow places** (`6b6eb827d` and the commit after it). Three causes, all in `arm.ts` and `camera.ts`:
+- *Aiming opened the picture.* The lens goes 18 cm further aside to aim, with 40 cm behind him too, and the picture had to open to have him in it. Now such a place costs more while he aims, it stands closer beside his head, and as he brings the gun up the picture comes nearer at once. Aiming it opens to 92 degrees at most.
+- *The view tipped by itself, seen on film only* (`w1/0005`): beginning to aim in the gap of 16, hand still, it went 65 degrees down and 30 aside. The cross held on to the point under it, and that was the wall before his nose. Now it holds on to nothing nearer than 1.5 m and turns 7 degrees at most; on the key for the other shoulder as before.
+- *With his back at a wall* his head hangs to within 12 to 20 cm of the lens and was just outside. The picture opens beyond 100 degrees, to 112 at most, and only until his head is just inside.
+
+| Same places, sampled (`reports/lens6/wide.ts`, `face.ts`, `back.ts`) | before | now |
+|---|---|---|
+| begins to aim, 16: picture wider than at rest, of 48 looks | 9 | 0 |
+| the same: the view turned by itself, most | 73° | 7° |
+| turns round while aiming, 16: over 80 degrees wide, two samples | 37 / 55 % | 6 / 14 % |
+| backs against something, hand still, 16 / 9 / 10 / 5: without him | 2.2 / 8.4 / 2.6 / 2.0 % | 1.1 / 5.0 / 1.3 / 1.2 % |
+| turns round at rest, 38 places: without him / large and cut off at the edge | not counted | 0 to 0.4 % / 0 to 0.4 % |
+| aiming survey: over the cross / in the circle / to the other shoulder | 22 / 425 / 249 | 22 / 429 / **326**, worse |
+
+Films: `w3/0005` (aiming in the gap), `f16/0004` (the reviewer's turn there: his whole head throughout), `f07/0004` (concourse). **Still open:** in the concourse he backs into the wall and is gone for 7 ticks (the reviewer: 0.37 s), and then his face is large, a quarter of the picture, but whole. The lens has 22 cm there; nothing it can do makes that head smaller. Worst place counted: a corner in 9, 0.73 s. Not filmed: the hall door of `run20`, the door in 9; counted there 0 s. Tried without gain: no change of shoulder once his back is at the wall.
+
+**Fault 8, the shelves of 12, and the weights of 6**, looked at again on `0aa1e3951` with the reviewer's orders; nothing was changed for them, earlier repairs did it. *12 `quiet`* (`s13/0004`): in the picture in all 184, never half clear. *6, the weights* (`w6/0004`): at the end of the turn he is there with head and body, not only his arms. Three men strike him: twice outside for 4 ticks. The plates of the racks still cover him, they have no body (scenery helper).
+
+**`inside.test.ts`, red for 2, 12, arba: for the reviewer to decide.** Looked at picture by picture (`reports/lens6/in2-*.log`). It calls 5 % in size within two pictures a leap; the old lens went round him instead of coming nearer. What it finds is this lens coming in, evenly, at 5 to 7 m/s: in 12 1.2 m in 0.2 s, in 2 0.5 m in 0.1 s. Two were real: on the stairs of Arba it went 16 cm aside, a wall stood behind it there, and it came half a metre nearer in four pictures, 29 %. Repaired (`stand` in `arm.ts`), now 16 %. The other is in 9, where the test is green: 27 cm in one picture at 28.05 s. **Open.** The test is not touched. A measure that fits could be centimetres a picture.
+
+**Two tests.** `lens.test.ts` has a stand with the backs of its seats now: as firm as they look none covers him, and only drawn they do. In the real stand of 4 they still have no body (`reports/lens6/row.ts`: nothing but a smooth slope), so fault 10 stays until the scenery helper gives them one. `strikes.test.ts` says now that `BlowLens` belongs to the old lens, and a new test there holds that the walking lens never asks it. It goes with the old lens.
+
+**`tests/lab/person.test.ts`, the close blow:** the lens now stays at his right shoulder at the first place, so the test tried nothing there. New place 0.7 m beside it, the nearest of a search at which the lens does leave the shoulder, chosen before the blow was tried (`reports/lens6/places.ts`). Same demand on the blow, green. Somebody else should check it.
+
 **Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near.
 
-**Next, in this order:** 1. fault 9, the slide in 09 `lean`, and every other stunt that still gets the old lens (`walks()` in `camera.ts`). 2. Faults 11 and 12, landing and falling. 3. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 4. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 5. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 6. Fault 8, the shelves of 12. 7. Walls near the lens, and 05, 3.0 s without him. 8. Weights of 6 (`set --at 607.2,-36.11,123,135`, a full turn): at the end the lens is so close behind him that only his arms are in the picture (film of the scenery helper).
+**Next, in this order:** 1. 05, 3.0 s without him, and walls near the lens. 2. The step of 27 cm in 9 (`inside.ts 9`, 28.05 s). 3. Corners in 9 and 10 where he backs in and is gone for up to 0.7 s (`reports/lens6/back.ts door`, `ten`).
 
 **For the camera reviewer, worse since the repair of fault 2:** the longest stretch without him, `wall` 0.27 to 0.33 s and `backed` 0.07 to 0.20 s; jumps, `wall` 81 to 95 and `backed` 64 to 81; walls near the lens 6.9 to 7.8 %.
 

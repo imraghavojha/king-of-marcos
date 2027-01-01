@@ -10,8 +10,10 @@ import { life } from './15-life.ts';
 /** The bar lies across the crack between the two leaves, on the inside, a hand wide from them. `x`, `z` of the crack, the way across it, and that way as a turn. */
 const crack = (id: 'gateFront' | 'gateCourt' | 'gateEast') => {
   const [a, b] = GATE[({ gateFront: 'front', gateCourt: 'court', gateEast: 'east' } as const)[id]], x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz), [ix, , iz] = areas[id].center, side = Math.sign((ix - x) * dz - (iz - z) * dx) || 1;
-  return { at: [x + (dz / d) * side * 0.13, 22.05, z - (dx / d) * side * 0.13] as Vec3, yaw: Math.atan2(dx, dz) };
+  return { at: [x + (dz / d) * side * 0.13, 22.05, z - (dx / d) * side * 0.13] as Vec3, yaw: Math.atan2(dx, dz), inside: [(dz / d) * side, (-dx / d) * side] as const };
 };
+/** Lifted, a bar stands on one end against the wall beside the doorway, out of everybody's way and out of the picture of whoever goes through: on which side, `s`, metres from the crack, and metres inside. */
+const BARS = [['gateFront', 'front', 1, 3.1, 0.42], ['gateCourt', 'court', 1, 3.3, 0.42], ['gateEast', 'east', 1, 2.6, 0.52]] as const, HALF = 1.397, FLOOR = 21.09;
 const WARM = 0xffb469, CAVALRY = UNITS.indexOf('cavalry'), CHARGES = ANIMS.indexOf('mountedCharge');
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
@@ -34,7 +36,21 @@ export const openGym: Score = (f) => {
     for (const [i, u] of [-12, 0, 12].entries()) f.light('fall' + i, hall(u, -24, 25), 2600, 15, WARM, 150);
   }
   // Which doors can be opened, and what makes the noise.
-  for (const id of ['gateFront', 'gateCourt', 'gateEast'] as const) if (f.active(id)) { f.light(id + 'Light', f.at(id, 0, 0.9), 520, 5, 0xffd9a0); f.put(id + 'Bar', 'plank', crack(id).at, { yaw: crack(id).yaw, roll: Math.PI / 2, size: 1.1 }); }
+  for (const [id, way, s, foot, deep] of BARS) {
+    // The lamp goes down slowly when it is done: in the dark nobody sees what he does with the bar.
+    const open = f.has('gate/' + way), lit = open ? 1 - clamp((f.age('gate/' + way) - 1.2) / 2.4) : +f.active(id);
+    if (lit > 0) f.light(id + 'Light', f.at(id, 0, 0.9), 520 * lit, 5, 0xffd9a0);
+    if (!f.active(id) && (!open || f.is('officers', 'ridge', 'last', 'complete'))) continue;
+    const { at, yaw, inside } = crack(id), along = yaw - Math.PI / 2;
+    f.handled(id + 'Bar', 'plank', {
+      use: id, done: open, hold: [[-0.1, 0, -1.2], [-0.1, 0, 1.2]], rail: true, round: [0, 0, 1], under: true, part: 0.2, seconds: 1.1,
+      pose: (k) => {
+        // It comes off the door before its foot is past the frame.
+        const a = (Math.PI / 2 + 0.04) * k, low = s * (HALF + (foot - HALF) * k), t = clamp((k - 0.12) / 0.38), off = (deep - 0.13) * t * t * (3 - 2 * t);
+        return { position: f.at([at[0] + inside[0] * off, FLOOR, at[2] + inside[1] * off], low - s * HALF * Math.cos(a), 0.96 - 0.92 * clamp(k / 0.85) + HALF * Math.sin(a), 0, along), yaw, pitch: s * a, roll: Math.PI / 2 };
+      },
+    }, { size: 1.1 });
+  }
   if (f.active('alarm')) { f.put('alarmBox', 'breaker', [-1124.59, 22.3, 70.32], { yaw: -2.36, size: 0.6 }); f.light('alarmLight', f.at('alarm', 0, 0.5), 260 + 120 * Math.sin(w * 3), 4, 0xff4a30); }
   if (f.active('board')) f.light('boardLight', f.at('board', 0, -0.6), 420, 6, 0xff5a3a);
   if (hush >= 0 && hush < 9) f.light('alarmFlash', hall(0, 0, 27), Math.sin(w * 9) > 0 ? 5200 : 300, 22, 0xff3a22, 120);

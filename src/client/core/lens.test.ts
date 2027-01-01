@@ -81,6 +81,22 @@ test('in the rows of a stand the lens is over the seats behind him and not under
     assert.ok(lens.p[1] - rise(lens.p[0], lens.p[2]) > 0.12, /* It was 1 m: the lens lifted itself over the row and off him. */ `${lens.p[1] - rise(lens.p[0], lens.p[2])} m over the row, pitch ${pitch}, turn ${turn}`); for (const q of [HEAD, HIPS]) assert.ok(sees(lens, q), `he is in the picture, pitch ${pitch}, turn ${turn}`);
   }
 });
+// The slope above has no seats, the stand of mission 4 has: rows 0.85 m apart, each with its backs, 0.8 m over their step (docs/evidence/review-camera-2.md, fault 10). `firm`: the backs have a body, as everything that looks solid must have.
+const inRows = (firm: boolean) => {
+  const PITCH = 0.85, RISE = 0.445, out: string[] = []; for (const pitch of [-0.2, -0.05, 0.05]) for (const turn of [-0.6, 0, 0.6]) {
+    const along = (x: number, z: number) => z * Math.cos(turn) + x * Math.sin(turn), row = (d: number) => Math.floor((d + 0.45) / PITCH), step = (x: number, z: number) => Math.max(0, row(along(x, z))) * RISE;
+    /** The back at the front edge of every step behind him, 6 cm thick. */ const back = (x: number, y: number, z: number) => { const d = along(x, z), n = row(d); return n > 0 && d + 0.45 - n * PITCH < 0.06 && y > 0 && y < n * RISE + 0.35; };
+    const camera = new ChaseCamera(), lens = new Lens(), p = man(), w = { ...world([]), groundHeight: step, terrainRay: (o: Vec3, d: Vec3, far: number) => { for (let l = 0; l < far; l += 0.02) { const x = o[0] + d[0] * l, y = o[1] + d[1] * l, z = o[2] + d[2] * l; if (y < step(x, z) || (firm && back(x, y, z))) return l; } return Infinity; } } as unknown as World; camera.pitch = pitch;
+    for (let t = 0; t < 2; t += 1 / 60) camera.update(1 / 60, p, p.position, w, lens as unknown as THREE.PerspectiveCamera);
+    const covered = (q: Vec3) => { for (let k = 0.02; k < 0.97; k += 0.01) if (back(lens.p[0] + (q[0] - lens.p[0]) * k, lens.p[1] + (q[1] - lens.p[1]) * k, lens.p[2] + (q[2] - lens.p[2]) * k)) return true; return false; };
+    for (const [name, q] of Object.entries({ head: HEAD, shoulder: SHOULDER, hips: HIPS })) if (!sees(lens, q) || covered(q)) out.push(`${name} ${sees(lens, q) ? 'behind a seat' : 'outside the picture'} (pitch ${pitch}, turn ${turn}, lens ${lens.p.map((v) => v.toFixed(2))})`);
+  } return out;
+};
+test('the same with the backs of the seats, where they are as firm as they look: none of them covers him', () => {
+  assert.deepEqual(inRows(true), []);
+  // And with backs that are only drawn they do cover him, whatever the lens does: so it is in mission 4 as long as its seats have no body (1 January 2027).
+  assert.ok(inRows(false).some((s) => s.includes('behind a seat')), 'this test would not see a seat before him');
+});
 test('coming down a stairwell the lens is not raised: with the next flight over it, it would look down on his cap', () => {
   const rise = (_x: number, z: number) => Math.max(0, Math.round(z / 0.3) * 0.17), run = (up: (x: number, z: number) => number) => {
     const camera = new ChaseCamera(), lens = new Lens(), w = { ...world([]), groundHeight: up } as unknown as { distance: number; ray: (...n: number[]) => void }, p = man(); camera.pitch = -0.05;

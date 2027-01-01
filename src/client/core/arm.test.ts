@@ -50,6 +50,16 @@ test('shot down he looks round as far as his hand turns', () => {
   const me = man({ stance: 'downed', health: 30 }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); view.down = { hips: [0, 0.4, 0], head: [0, 0.7, -0.3], falls: false };
   for (let i = 0; i < 150; i++) { if (i > 60) view.turn(0.035, 0); view.update(1 / 60, me, me.position, town([]), lens); if (i > 60) assert.ok(Math.abs(Math.atan2(Math.sin(lens.rotation.y - view.yaw), Math.cos(lens.rotation.y - view.yaw))) < 1e-6, `picture ${i}`); }
 });
+test('thrown and sliding with the floor he keeps the view: nothing but the hand turns it, and it is the same lens before, in it and after', () => {
+  // 09 `lean`, docs/evidence/review-camera-2.md, fault 9: 66 degrees towards where he flew, because that fast he was taken for running, then the old lens, and 48 degrees in one tick as he stood again.
+  const roof = { ...town([[-6, -5.8, -9, 9]]), ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number) { (town([[-6, -5.8, -9, 9]]) as unknown as { ray(this: unknown, ...n: number[]): void }).ray.call(this, x, y, z, dx, dy, dz, far); if (dy > 0.05) this.distance = Math.min(this.distance, (3 - y) / dy); } } as unknown as World;
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); let was = 0, most = 0, turned = 0;
+  for (let t = 0; t < 6; t += 1 / 60) {
+    const flies = t > 3 && t < 3.7, slides = t >= 3.7 && t < 4.7; me.stance = flies ? 'air' : slides ? 'slide' : 'stand'; me.velocity = flies || slides ? [3.1, 0, 0] : [0, 0, 0]; if (flies || slides) me.position[0] += 3.1 / 60; me.stunt = slides ? { kind: 'skid', on: 0, t: 0, n: 0, u: 0, face: 0 } : undefined;
+    view.guide = { at: [0.5, 1.6, -12], pull: 0.9, wider: 0, back: 0 }; view.update(1 / 60, me, me.position, roof, lens); assert.ok(view.atHim, `another lens at ${t.toFixed(2)}`); const by = Math.abs(Math.atan2(Math.sin(lens.rotation.y - was), Math.cos(lens.rotation.y - was))); was = lens.rotation.y; if (t > 3) { most = Math.max(most, by); if (flies || slides) turned += by; }
+  }
+  assert.ok(turned < 0.25, `it turned ${(turned * 57.3).toFixed(0)} degrees while he was thrown`); assert.ok(most < 0.035, `${(most * 57.3).toFixed(1)} degrees in one picture`);
+});
 test('a scene shows itself; the hand wins as long as it moves and for a moment after, whoever aims is left alone, and a hand that rests is drawn back softly', () => {
   // Until 1 January a hand that had turned away kept the view for the whole scene, and nobody saw why the building fell (tests/lab/moments.test.ts: 0 % of it in sight). Before that the view went back 107 degrees within a second.
   const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at: Vec3 = [-20, 1.6, 0]; let fastest = 0, against = 0;
@@ -113,4 +123,52 @@ test('the picture opens for him in one movement and closes in one, however often
 test('an arm or his pack beside the lens does not take the whole man from the picture, the lens in his head does', () => {
   // `wall` 3, fault 3: 0.6 s without him while he was struck, the lens 0.7 m from his middle and his head 7 cm beside it.
   const self = new Self(); for (let i = 0; i < 60; i++) assert.equal(self.ask(0.77, 0.5, 0.07, false, 1 / 60, true), 0); let share = 0; for (let i = 0; i < 12; i++) share = self.ask(0.5, 0.2, 0.08, false, 1 / 60, true); assert.equal(share, 1);
+});
+test('hanging, pulled up, climbing: the view is the hand\'s, and he is in the picture', async () => {
+  // Every stunt had the old lens, which turned to the edge and stayed there: of a full turn of the hand it followed one fifth (docs/audit/camera-aiming.md, fault 9).
+  const { World: Real } = await import('../../sim/world.ts'), { Course } = await import('../../shared/course.ts'), { stepStunt } = await import('../../shared/stunts.ts');
+  for (const last of ['pull', 'lift'] as const) {
+    const world = new Real(); world.install(new Course({ pieces: [{ id: 'deck', at: [0, 10, 0], blocks: [], keys: [] }], edges: [{ id: 'rim', on: 'deck', a: [0, 0, -2], b: [0, 0, 2], out: [-1, 0], holds: true }] } as never)); const course = world.course!;
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), n = last === 'pull' ? 30 : 45; me.stance = 'mantle'; me.position = [-0.34, 8, 0]; me.stunt = { kind: 'hang', on: 0, u: 2, t: 0, n: 0, face: -Math.PI / 2 }; view.yaw = -Math.PI / 2; view.pitch = -0.1;
+    for (let k = 0; k < 60; k++) view.update(1 / 30, me, me.position, world, lens);
+    // Once round while he hangs, half round while he goes up.
+    for (let k = 0; k < 60 + n; k++) {
+      if (k === 60) me.stunt = { kind: last, on: 0, u: 2, t: 0, n, face: -Math.PI / 2 }; if (k >= 60) stepStunt(me, {} as never, 0, { x: 0, z: 0, strength: 0 }, course, () => true);
+      view.turn(k < 60 ? (2 * Math.PI) / 60 : Math.PI / n, 0); view.update(1 / 30, me, me.position, world, lens); const off = Math.abs(Math.atan2(Math.sin(lens.rotation.y - view.yaw), Math.cos(lens.rotation.y - view.yaw))) * 57.3;
+      assert.ok(view.atHim, `${last}, another lens at ${k}`); assert.ok(off < 3, `${last} at ${k}: the picture looks ${off.toFixed(0)} degrees past the hand`); const q = new Vector3(me.position[0], me.position[1] + 1.56, me.position[2]).project(lens); assert.ok(Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95 && q.z < 1, `${last} at ${k}: his head at ${q.x.toFixed(2)} ${q.y.toFixed(2)}`);
+    }
+  }
+});
+test('shot down he falls in the picture: the lens goes down with his head, not before it', () => {
+  // 06 at the lockers, docs/evidence/review-camera-2.md, fault 12: for the game he lies at once, his body takes half a second, and the lens looked at his belt.
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), world = town([[-9, 9, 0.9, 1.4]]);
+  for (let t = -1; t < 2; t += 1 / 60) {
+    const k = Math.max(0, Math.min(1, t / 0.7)), up = 1.58 - 1.28 * k * k; if (t >= 0) me.stance = 'downed'; view.down = { hips: [0, Math.max(0.2, up - 0.6), 0], head: [0, up, 0], falls: false } as never;
+    view.update(1 / 60, me, me.position, world, lens); if (t < -0.2) continue; const q = new Vector3(me.position[0], me.position[1] + up, me.position[2]).project(lens);
+    const under = me.position[1] + up - lens.position.y; assert.ok(under < 0.35, `${t.toFixed(2)} s after it the lens is ${under.toFixed(2)} m under his head`);
+    assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && q.z < 1, `${t.toFixed(2)} s after it his head is at ${q.x.toFixed(2)} ${q.y.toFixed(2)}`);
+  }
+});
+test('he aims in a gap between two walls: the picture comes nearer and does not open, and the view stays where the hand left it', () => {
+  // 16, the gap beside the house, docs/evidence/review-camera-2.md, fault 5: 92 degrees at rest, 100 as he aimed; and the cross held on to the wall before his nose, until he looked at his feet.
+  for (const [half, back] of [[0.5, 0.45], [0.6, 0.45], [0.5, 9]]) for (const face of [0, 0.6, 1.2, Math.PI / 2, -0.8, -Math.PI / 2, Math.PI]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), gap = town([[-half - 0.3, -half, -9, 9], [half, half + 0.3, -9, 9], [-9, 9, back, back + 0.3]]), at = `gap ${half * 2} m, wall ${back} m behind, facing ${face.toFixed(1)}`; view.yaw = face; view.pitch = -0.05; view.down = { hips: [0, 0.95, 0], head: [-Math.sin(face) * 0.08, 1.6, -Math.cos(face) * 0.08], falls: false };
+    for (let i = 0; i < 90; i++) view.update(1 / 60, me, me.position, gap, lens); const rest = lens.fov; me.aiming = true; let turned = 0;
+    for (let i = 0; i < 120; i++) { view.update(1 / 60, me, me.position, gap, lens); turned = Math.max(turned, Math.hypot(view.yaw - face, view.pitch + 0.05)); if (i > 20) assert.ok(lens.fov < Math.max(57, rest), `${at}: ${rest.toFixed(0)} degrees at rest, ${lens.fov.toFixed(0)} aiming`); }
+    assert.ok(turned < 0.15, `${at}: the view turned ${(turned * 57.3).toFixed(0)} degrees by itself`);
+  }
+});
+test('with his back at the wall his head hangs to a hand\'s breadth from the lens, and is in the picture all the same', () => {
+  // 10, backing into a wall at -161.2, 648.3: his head stood just outside the widest picture for more than a second.
+  for (const off of [0.13, 0.15]) for (const side of [-1, 1]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at = new Vector3(), list: Box[] = [[-9, 9, 0.33, 0.6], side > 0 ? [0.43, 0.7, -9, 9] : [-0.7, -0.43, -9, 9]]; view.down = { hips: [0, 0.95, 0], head: [0, 1.5, off], falls: false };
+    for (let i = 0; i < 120; i++) view.update(1 / 60, me, me.position, town(list), lens); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); at.set(0, 1.5 + 0.07, off).project(lens);
+    assert.ok(at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1, `head ${off} m back, wall at side ${side}: ${at.x.toFixed(2)} ${at.y.toFixed(2)}, lens ${lens.position.toArray().map((v) => v.toFixed(2))} fov ${lens.fov.toFixed(0)}`);
+  }
+});
+test('it goes further aside only where that does not push it at him', () => {
+  // The stairs of Arba: 16 cm aside a wall stood behind it, and it came half a metre nearer in four pictures. Here a wall beside him ends, and behind the place it may go to then stands a post.
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), list: Box[] = [[0.45, 0.6, -9, 0], [0.46, 0.8, 1.2, 1.5]]; let most = 0, was = 0;
+  for (let i = 0; i < 240; i++) { me.velocity = i > 60 && i < 200 ? [0, 0, -1.5] : [0, 0, 0]; me.position[2] += me.velocity[2] / 60; const w = town(i < 100 ? list : [list[1]].map(([a, b, c, d]) => [a, b, c + me.position[2], d + me.position[2]] as Box)); view.update(1 / 60, me, me.position, w, lens); const far = lens.position.z - me.position[2]; if (i > 30) most = Math.max(most, was - far); was = far; }
+  assert.ok(most < 0.1, `it came ${(most * 100).toFixed(0)} cm nearer in one picture`);
 });

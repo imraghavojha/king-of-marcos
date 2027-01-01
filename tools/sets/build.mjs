@@ -189,6 +189,8 @@ export async function gather(id, only = () => true, change = (f) => f) {
       shut = s.bodies.filter((b) => !tied.some((p) => !p.active && b.key.startsWith(p.id + '/'))).concat(doors);
     // What a piece leaves behind is compared with where that piece has got to: some pieces are drawn by the score, and their body falls with them.
     if (r.from?.cue.startsWith(PIECE)) shut.push(...landed(o.g, r.from.cue.slice(PIECE.length)));
+    // What is put on a moving piece has its body there, as a piece that rides along: the bales on the lift of mission 9. One that stays behind would hang in the shaft.
+    else if (r.from) shut.push(...aboard(o.g));
     const bodies = drawn
       ? [...shut, ...city.bodies].filter((b) => b.bounds.clone().expandByScalar(0.1).intersectsBox(drawn.bounds))
       : shut.filter((b) => b.bounds.distanceToPoint(v.set(x, y + 1, z)) < 0.4);
@@ -208,6 +210,12 @@ export async function gather(id, only = () => true, change = (f) => f) {
     out.push({ ...row, boxes });
   }
   return out;
+}
+/** The bodies of the pieces that ride on another one and are only there from some signal on. */
+function aboard(g) {
+  const c = g.world.course,
+    riders = (c?.def.pieces ?? []).filter((p) => p.on !== undefined && p.late && !p.keys.length);
+  return riders.flatMap((p) => landed(g, p.id).filter((b) => b.key.startsWith('course/' + p.id + '/')));
 }
 const falls = new WeakMap();
 /** The bodies of the course long after this piece has begun to move. */

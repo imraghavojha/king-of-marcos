@@ -295,9 +295,16 @@ export class Frame {
     const position = this.at(mark);
     if (Number.isFinite(position[0])) this.notes.push({ key, model: opts.gives ? model : (PLAIN[model] ?? model), position, yaw: 0, ...opts });
   }
-  /** A thing that moves in the hands of whoever uses it, and not by itself: core/uses.ts. */
+  /** A thing that moves in the hands of whoever uses it, and not by itself: core/uses.ts. Where it is now, for what hangs on it. */
   handled(key: string, model: Model, how: Handled, opts: Options = {}) {
-    this.put(key, model, [0, 0, 0], { ...opts, ...uses.tell(key, how) });
+    const at = uses.tell(key, how);
+    this.put(key, model, [0, 0, 0], { ...opts, ...at });
+    return at;
+  }
+  /** The same for a thing that is his from then on: when he has it, it is no longer drawn. */
+  taken(key: string, model: Model, how: Handled, opts: Options = {}) {
+    const at = uses.tell(key, how);
+    if (!how.done || !uses.over(key)) this.put(key, model, [0, 0, 0], { ...opts, ...at });
   }
   actor(key: string, role: string, mark: Mark, pose: Pose = 'wait', yaw = 0, opts: Options = {}) {
     // A car has knocked him down (sim/cars.ts): whatever his scene has him do, he falls, lies, and gets up.

@@ -6,7 +6,7 @@ import { ChaseCamera, CLIMBS } from './camera.ts';
 import { follow } from './fallen.ts';
 import { newMotion } from '../../shared/movement.ts';
 
-for (const aiming of [false,true]) test(`on a tipped climb the head and hips stay in the middle 80 percent, aiming=${aiming}`, async () => {
+for (const aiming of [false,true]) test(`on a tipped climb his head stays in the middle 80 percent, his body in the picture and the cross in its middle, aiming=${aiming}`, async () => {
   const { World } = await import('../../sim/world.ts'), { Course, toWorld } = await import('../../shared/course.ts');
   const { course: flyover } = await import('../../../content/missions/02-toll-road/flyover.ts');
   const world = new World(), course = new Course(flyover);
@@ -37,18 +37,23 @@ for (const aiming of [false,true]) test(`on a tipped climb the head and hips sta
     chase.guide = {at:toWorld(course.poseAt(span,tick),[0,0.8,-4.5]), pull:0.9, wider:7, back:0.8};
     [chase.yaw,chase.pitch] = look;
     chase.strikes(course,tick,player.position,1/60);
-    chase.update(1/60,player,player.position,world,eye);
+    // As in the game: the lens is told where he is drawn, a metre up the slab from where he stands for the simulation, and half a second passes between two of these moments.
+    const from = (at: readonly number[]) => at.map((v, i) => v - feet[i]) as [number, number, number];
+    chase.down = { head: from(points[0]), hips: from(points[1]), falls: false } as never;
+    for (let i = 0; i < 30; i++) chase.update(1/60,player,player.position,world,eye);
     if (aim) {
       const { aimPoint, climbAim, direction } = await import('./aim.ts'), { eyeHeight } = await import('../../shared/movement.ts');
       const hit = aimPoint(world,undefined,0,chase.position,direction(chase.yaw+chase.glance,chase.pitch-chase.tip),
         [feet[0],feet[1]+eyeHeight(player)-0.09,feet[2]]);
       const target = new Vector3(...hit).project(eye);
-      assert.deepEqual(climbAim.get(eye),hit);
-      assert.ok(Math.max(Math.abs(target.x),Math.abs(target.y)) < 1, 'the crosshair left the frame');
+      // The old lens turned away from where the hand pointed to show all of him, and the cross wandered to the edge. Now the hand owns the view here as everywhere.
+      assert.equal(climbAim.get(eye),undefined);
+      assert.ok(Math.max(Math.abs(target.x),Math.abs(target.y)) < 0.02, `the cross left the middle: ${target.x}, ${target.y}`);
     }
-    for (const point of points) {
+    // With the slab right behind the lens his hips may come to the edge: turning the view or standing in the slab are the only other ways. Aiming it is as on his feet: his head is there, the rest need not be.
+    for (const [n, point] of (aim ? points.slice(0, 1) : points).entries()) {
       const v = new Vector3(...point).project(eye);
-      assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y)) <= 0.8 && Math.abs(v.z) <= 1,
+      assert.ok(Math.max(Math.abs(v.x),Math.abs(v.y)) <= (n ? 1 : 0.8) && Math.abs(v.z) <= 1,
         `tick ${tick}: ${v.x},${v.y},${v.z}`);
     }
   }
@@ -308,7 +313,7 @@ for (const mission of [13, 16]) test(`mission ${mission}: the catch keeps the sa
     const draw = () => chase.update(1/60,p,p.position,world,cam);
     for (let i=0;i<20;i++) draw();
     const n = lifted ? 45 : 30;
-    let min = Infinity;
+    let min = Infinity, feet = Infinity;
     for (let i = -90; i < 2*n; i++) {
       const old = cam.position.clone();
       if (i === -90) p.stunt = { kind:'hang', on:0, u, t:0, n:0, face:normal };
@@ -322,16 +327,21 @@ for (const mission of [13, 16]) test(`mission ${mission}: the catch keeps the sa
       min = Math.min(range,min);
       assert.ok(range >= 0.8, `${p.stunt.kind} crosses the jacket at ${i}`);
       if (i < -66) continue;
-      assert.ok(range >= 2.5 && range <= 3.001, `range ${range} at ${i}`);
+      assert.ok(range >= 2.5 && range <= 3.2, `range ${range} at ${i}`); // 3.08 m behind him is its full length, as under the sky anywhere.
       assert.ok(side*(e.oz*dx-e.ox*dz)>0.6, 'changed sides');
-      assert.ok(cam.position.y-old.y <= 1.5/60+1e-6, 'rose faster than the lift');
-      assert.ok(cam.position.y <= y+0.501, 'above the lip');
-      if (i >= 0) for (const pos of [at(-0.4,1),at(0,0),at(0.34,p.position[1]-y+0.5)]) {
+      // The lens stays over his shoulder and goes up with him. The old one waited below the lip and left him to climb out of its picture, then leapt after him.
+      // No leap of its own: 5 cm a picture is what it may make up besides.
+      if (i > 0) assert.ok(cam.position.y-old.y <= Math.max(0, p.position[1]-feet)+0.05, `rose ${(cam.position.y-old.y).toFixed(3)} m in a picture at ${i}, he ${(p.position[1]-feet).toFixed(3)}`);
+      feet = p.position[1];
+      assert.ok(cam.position.y-p.position[1] > 1 && cam.position.y-p.position[1] < 2.2, `the lens ${(cam.position.y-p.position[1]).toFixed(2)} m over his feet at ${i}`);
+      // His hands hold the lip until he has his feet half a metre below it. Then he stands up, and the lip is under him.
+      const grips = p.position[1]-y < -0.5;
+      if (i >= 0) for (const pos of grips ? [at(-0.4,1),at(0,0),at(0.34,p.position[1]-y+0.5)] : [at(-0.4,1)]) {
         const q = new Vector3(...pos).project(cam);
         assert.ok(Math.abs(q.x)<1 && Math.abs(q.y)<1 && Math.abs(q.z)<1, `helper, hand or knee cropped at ${i}`);
       }
     }
-    assert.ok(min >= 0.8 && Math.abs(cam.position.y-y-0.5)<0.02);
+    assert.ok(min >= 0.8);
   }
 });
 
