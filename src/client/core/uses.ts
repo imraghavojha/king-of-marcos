@@ -33,7 +33,7 @@ export interface Using { at: readonly Vec3[]; round: Vec3; under: boolean }
 /** Metres from his middle to the place at which an arm and his back reach it, and how many seconds the thing waits at most for him to walk up to it (shared/nears.ts). */ const REACHES = 0.75, WAITS = 1.1;
 /** Metres between two hands on a rail. */ const APART = 0.5;
 /** Metres he may go while the thing still moves: then he has let go of it. */ const LEAVES = 0.7;
-/** Seconds a hand needs to touch something and to let go of it, standing and on his knee; and metres he may go meanwhile. */ const TOUCHES = ARRIVES + 0.14, STOOPS = KNEELS + 0.5, GOES = 0.3;
+/** Seconds a hand needs to touch something and to let go of it, standing and on his knee; and metres he may go meanwhile. */ const TOUCHES = ARRIVES + 0.14, STOOPS = KNEELS + 0.14, GOES = 0.3;
 /** Seconds after which a thing nobody draws any more is forgotten. */ const FORGOTTEN = 1;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -130,6 +130,12 @@ export class Uses {
   }
   /** What he has his hands on. */
   of(id: number): Using | null { return this.held.get(id) ?? null; }
+}
+/** Metres from his shoulder towards a place until something solid is in the way: a wall, a table, or the ground. What a mission puts on a lawn often lies a hand's breadth under it, and only its picture stands on top. */
+export function reachable(world: { ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number): number; distance: number; groundHeight(x: number, z: number, maxY?: number): number } | undefined, a: Vec3, b: Vec3): number {
+  const d = b.map((v, i) => v - a[i]), far = Math.hypot(d[0], d[1], d[2]) || 1; if (!world) return far;
+  const hit = world.ray(a[0], a[1], a[2], d[0] / far, d[1] / far, d[2] / far, far) >= 0 ? world.distance : far, floor = world.groundHeight(b[0], b[2], a[1]);
+  return floor > b[1] ? Math.min(hit, (far * (a[1] - floor)) / (a[1] - b[1])) : hit;
 }
 /** One game on a page, one of these. */
 export const uses = new Uses();

@@ -6,7 +6,7 @@ import { B } from '../players/data.ts';
 import { rotate } from '../players/maths.ts';
 import { newMotion } from '../../../shared/movement.ts';
 import { Button, type PlayerState, type Snapshot, type Vec3 } from '../../../shared/types.ts';
-import { placed, Uses, type Handled, type Pose } from '../../core/uses.ts';
+import { placed, reachable, Uses, type Handled, type Pose } from '../../core/uses.ts';
 import { Body } from './player.ts';
 import { on } from './switch.ts';
 
@@ -70,6 +70,10 @@ test('one press, and no thing that moves: his free hand goes there and comes bac
   } finally { on.hands = was; }
   assert.ok(at && gap(at, [0, high, 0]) > short - 0.01, 'into the middle of it'); assert.ok(Math.min(...near) < 0.03, `${high} m up: ${(Math.min(...near) * 100).toFixed(1)} cm short of it`); assert.equal(phases.at(-1), 'free'); assert.ok(jump < 0.13, `a leap of ${(jump * 100).toFixed(1)} cm`);
 } });
+test('the hand stops at a wall, and at the ground over what lies under it', () => {
+  const world = (floor: number, hit = -1) => ({ ray: () => (hit < 0 ? -1 : 0), distance: hit, groundHeight: () => floor }), from: Vec3 = [0, 1.35, 0], to: Vec3 = [0, -0.25, -0.6], far = gap(from, to);
+  const k = reachable(world(0), from, to) / far; assert.ok(Math.abs(from[1] + (to[1] - from[1]) * k) < 1e-9, 'into the ground'); assert.ok(Math.abs(reachable(world(-1), from, to) - far) < 1e-9); assert.equal(reachable(world(-1, 0.4), from, to), 0.4); assert.equal(reachable(undefined, from, to), far);
+});
 test('out of reach no hand goes and no arm grows, and the thing still does what the simulation says', clips, async () => {
   for (const [spec, work] of [[BAR, 1.6], [DOOR, 0.6]] as const) { const all = await film(spec, 1.5, work); assert.ok(all.every((p) => p.phases === 'free free'), 'a hand went'); assert.equal(all.at(-1)!.k, 1); }
 });
