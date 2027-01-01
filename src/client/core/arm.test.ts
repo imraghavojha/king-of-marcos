@@ -50,9 +50,14 @@ test('shot down he looks round as far as his hand turns', () => {
   const me = man({ stance: 'downed', health: 30 }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); view.down = { hips: [0, 0.4, 0], head: [0, 0.7, -0.3], falls: false };
   for (let i = 0; i < 150; i++) { if (i > 60) view.turn(0.035, 0); view.update(1 / 60, me, me.position, town([]), lens); if (i > 60) assert.ok(Math.abs(Math.atan2(Math.sin(lens.rotation.y - view.yaw), Math.cos(lens.rotation.y - view.yaw))) < 1e-6, `picture ${i}`); }
 });
-test('a scene shows itself, and a hand that turns away from it keeps the view until there is another one', () => {
-  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at: Vec3 = [-20, 1.6, 0], go = (secs: number, turn = 0) => { for (let t = 0; t < secs; t += 1 / 60) { view.guide = { at, pull: 0.9, wider: 0, back: 0 }; view.turn(turn / 60, 0); view.update(1 / 60, me, me.position, town([]), lens); } return view.yaw; };
-  assert.ok(Math.abs(go(4) - Math.PI / 2) < 0.2, `it turns to it: ${view.yaw}`); const away = go(1, -1.5); assert.ok(Math.abs(go(4) - away) < 0.01, `it took the view back: ${view.yaw} after ${away}`);
+test('a scene shows itself; the hand wins as long as it moves and for a moment after, whoever aims is left alone, and a hand that rests is drawn back softly', () => {
+  // Until 1 January a hand that had turned away kept the view for the whole scene, and nobody saw why the building fell (tests/lab/moments.test.ts: 0 % of it in sight). Before that the view went back 107 degrees within a second.
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at: Vec3 = [-20, 1.6, 0]; let fastest = 0, against = 0;
+  const go = (secs: number, turn = 0) => { for (let t = 0; t < secs - 1e-6; t += 1 / 60) { view.guide = { at, pull: 0.9, wider: 0, back: 0 }; view.turn(turn / 60, 0); const was = view.yaw; view.update(1 / 60, me, me.position, town([]), lens); const by = Math.abs(view.yaw - was) * 60; fastest = Math.max(fastest, by); if (turn) against = Math.max(against, by); } return view.yaw; };
+  assert.ok(Math.abs(go(4) - Math.PI / 2) < 0.2, `it turns to it: ${view.yaw}`); fastest = against = 0;
+  const away = go(1, -2.6); assert.ok(against < 0.3, `it pulls against the hand, ${against.toFixed(2)} a second`); assert.ok(Math.abs(go(0.5) - away) < 0.01, `no moment for himself: ${view.yaw} after ${away}`);
+  me.aiming = true; assert.ok(Math.abs(go(3) - away) < 0.01, `he aims elsewhere: ${view.yaw} after ${away}`); me.aiming = false;
+  fastest = 0; assert.ok(Math.abs(go(4) - Math.PI / 2) < 0.2, `he does not see it again: ${view.yaw}`); assert.ok(fastest < 1.75, `back at ${fastest.toFixed(2)} a second`);
   at[0] = 20; assert.ok(go(5) < -1.2, `the next one is shown: ${view.yaw}`);
 });
 test('beside a doorway the lens stands in air, never in the frame', () => {

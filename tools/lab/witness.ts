@@ -28,7 +28,7 @@ export const SHOCK = new Set(['mouth', 'head', 'despair', 'huddle', 'sitMouth', 
 /** Both hands are somebody else's or busy, or the body does not obey: shock.ts moves the eyes only. tests/lab/witness.test.ts compares this list with it. */
 export const HANDS = new Set(['hug', 'hugged', 'comfort', 'support', 'tend', 'clutch', 'lead', 'led', 'shake', 'despair', 'vest', 'start', 'push', 'bread', 'case', 'limp', 'carry']);
 /** They cannot, or somebody else decides for them. */
-export const UNABLE = new Set(['asleep', 'lie', 'hauled', 'swim', 'afloat']);
+export const UNABLE = new Set(['asleep', 'lie', 'hauled', 'swim', 'afloat', /* Run over: he lies, rolls over and gets up. */ 'felled', 'rises']);
 
 export type Did = 'runs' | 'ducks' | 'looks' | 'nothing';
 export interface Bang { what: 'explosion' | 'killing'; act: string; tick: number; at: Vec3; people: { who: string; at: Vec3; far: number; did: Did; pose: string; /** Head and eyes only, on purpose. */ eyes?: boolean }[] }

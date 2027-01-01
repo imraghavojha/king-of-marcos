@@ -63,9 +63,21 @@ The last column and `a8f8215ce` were counted in 16 parts (`reports/lens6/aim.sh`
 - `inside.test.ts` for 2, 12, arba and one part of `wheel.test.ts`: red before.
 - `steps.test.ts`, both: red in the movement list before this repair. They were not run on `a8f8215ce`.
 
+**The big moments and the hand, my own fault of `e20e29613`.** *Seen:* whoever looked away from a scene saw 0 to 2 % of "warning", "fall", "look back" (`tests/lab/moments.test.ts`). *Cause:* once the hand had turned 0.2 rad away, that scene never asked again. *Not the cause:* the pace, all reds are the same with and without the old fixture. *Now:* the hand wins while it moves and for 0.6 s after; whoever aims, or shot within half a second, is left alone; then the view goes back softly, 97 degrees a second at most (up to 195 before `e20e29613`). Six of the eight are green. My own test in `arm.test.ts` demanded the lock and is rewritten to this rule: somebody else should check it. Film 9 `lean` (`reports/lens5/king-of-marcos-play/n1/0004.mp4`, `reports/lens6/nine.sh`): hand 150 degrees away, 0.6 s nothing, back in about 2 s, he sees the floor go; in the second turn nothing pulls against the hand.
+
+**Two stay red and are for the camera reviewer to decide**, "ran past it, but not far" and "whoever looks away, runs back or shoots elsewhere". Their missions have no scene that asks for the view. They pass only with `?lens=ours`, which swings low and up to 130 degrees round by itself to whatever falls (`BlowLens`): the first review refused just that. The first demands the swing (42 % of the tower in sight, half is asked). The second demands that he who runs back misses the tower; with the walking lens he sees it with his own eyes, 54 %. Same question as `strikes.test.ts`.
+
+`witness.test.ts`: the poses `felled` and `rises` (run over, `25d73f724`) were not known to the list. He lies and gets up, he cannot run: in `UNABLE` now (`tools/lab/witness.ts`).
+
+Seen on the way, for physics: in 09 `lean` the game reports "Broken body: soldier 195, his physical body was lost and is made again: 1.7 m away from him".
+
 **Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near.
 
-**Next, in this order:** 0. `tests/lab/moments.test.ts`, eight reds (`:79`, `:80`, `:96`, `:145`, `:157`), and `witness.test.ts:66`: a scene must draw the view back softly once the hand has rested, never while it moves, aims or shoots. Suspect `e20e29613`; first show whether only the pace is to blame. 1. fault 9, the slide in 09 `lean`, and every other stunt that still gets the old lens (`walks()` in `camera.ts`). 2. Faults 11 and 12, landing and falling. 3. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 4. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 5. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 6. Fault 8, the shelves of 12. 7. Walls near the lens, and 05, 3.0 s without him.
+**Next, in this order:** 1. fault 9, the slide in 09 `lean`, and every other stunt that still gets the old lens (`walks()` in `camera.ts`). 2. Faults 11 and 12, landing and falling. 3. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 4. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 5. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 6. Fault 8, the shelves of 12. 7. Walls near the lens, and 05, 3.0 s without him. 8. Weights of 6 (`set --at 607.2,-36.11,123,135`, a full turn): at the end the lens is so close behind him that only his arms are in the picture (film of the scenery helper).
+
+**For the camera reviewer, worse since the repair of fault 2:** the longest stretch without him, `wall` 0.27 to 0.33 s and `backed` 0.07 to 0.20 s; jumps, `wall` 81 to 95 and `backed` 64 to 81; walls near the lens 6.9 to 7.8 %.
+
+**Before every handover:** `aims`, and all of `src/client/core` and `tests/core`, once in the ordinary line.
 
 ### The first round
 
