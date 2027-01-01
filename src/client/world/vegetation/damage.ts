@@ -117,7 +117,7 @@ export class Damage {
     nearTrunks(this.trunks, point[0], point[2], 0.3, (i) => {
       if (done || point[1] > this.trunks.data[i * 6 + 1] + this.trunks.data[i * 6 + 4] * 0.6) return; done = true;
       const r = this.row(i), n = Math.min(4 + energy / 260, 22) | 0; this.particles.chips(point, normal, n, 0.06); this.particles.scar(point, normal, 0.05 + Math.min(energy / 60000, 0.09)); this.shake(i, Math.min(2 + energy / 500, 26) | 0); void r;
-    });
+    }, point[1]);
     if (!done && !wood) this.particles.leaves(point, 0.4, 7, null);
   }
 

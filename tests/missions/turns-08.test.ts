@@ -116,7 +116,8 @@ test('nobody waits with his hands down: he threatens, holds himself ready and sh
       assert.notEqual(v.anim[i], idle, `${n} stands there with his hands down after ${t} ticks`);
       seen.add(ANIMS[v.anim[i]]);
       went[n] += Math.hypot(v.x[i] - from[n][0], v.z[i] - from[n][2]);
-      assert.ok(Math.abs(v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4)) < 0.3 || a.vy[i], 'he stands in the air');
+      // Whoever climbs over the winch is between two floors for a moment. Since the scaffold is solid one of them shifts his ground towards it with this seed.
+      assert.ok(Math.abs(v.y[i] - g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4)) < 0.3 || a.vy[i] || v.anim[i] === ANIMS.indexOf('climb'), 'he stands in the air');
     });
   }
   assert.ok(seen.has('brace') && seen.has('point') && seen.has('cheer') && seen.has('walk'), [...seen].join());

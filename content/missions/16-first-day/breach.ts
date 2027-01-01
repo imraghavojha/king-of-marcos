@@ -261,6 +261,9 @@ function goes(c: C, i: number, x: number, z: number, top: number, most: number, 
     if (how === anim.run && real < 2.4) how = real > 0.7 ? (ahead ? anim.walk : anim.stagger) : i % 3 ? anim.shove : anim.brace;
     else if (how === anim.walk && real < 0.35) how = i % 3 ? anim.idle : anim.brace;
     else if ((how === anim.shove || how === anim.brace || how === anim.idle || how === anim.shieldWall) && real > 1) how = !ahead ? anim.stagger : real > 2.6 ? anim.run : anim.walk;
+  } else if (c.counters[key + '/x'] !== undefined) {
+    // Whoever took a few light steps in between had the speed of long before when his weight came back, and it threw him into the lane of the lens.
+    c.counters[key + '/x'] = Math.round((v.x[i] - was[0]) * 30 * 64) / 64; c.counters[key + '/z'] = Math.round((v.z[i] - was[1]) * 30 * 64) / 64;
   }
   const y = g.world.groundHeight(v.x[i], v.z[i], top), rise = y - v.y[i];
   v.y[i] += Math.max(-0.24, Math.min(0.12, rise));

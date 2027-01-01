@@ -79,7 +79,7 @@ function pans(f: Frame) {
 
 // ---- Casks at the head of both stairs, and the one that falls
 function casks(f: Frame, side: 'west' | 'east') {
-  const { well, stand } = STAIRS[side], [x, , z] = well, age = f.age('hall/cask/' + side), [sx, , sz] = stand[side === 'west' ? 5 : 6];
+  const { well, stack } = STAIRS[side], [x, , z] = well, age = f.age('hall/cask/' + side), [sx, , sz] = stack;
   // Three by the wall, which is the plan. Enough for one evening.
   for (const [k, [u, v, up]] of ([[0, 0, 0], [0.6, 0.12, 0], [0.3, 0.06, 0.75]] as const).entries()) f.put(`hall/stack/${side}${k}`, 'keg', [sx + u, TOP + up, sz + v], { yaw: k, far: 40 });
   if (age < 0 || age > 9) return;

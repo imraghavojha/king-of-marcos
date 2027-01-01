@@ -48,6 +48,12 @@ function guards(ctx: MissionContext, guests: PlayerState[]) {
   }
 }
 
+export function releaseGaze(ctx: MissionContext) {
+  if (ctx.counters['king/gaze'] === undefined) return;
+  ctx.act({ gaze: null });
+  delete ctx.counters['king/gaze'];
+}
+
 /** Runs every tick until the evening breaks. */
 export function audience(ctx: MissionContext) {
   const c = ctx.counters,
@@ -64,8 +70,7 @@ export function audience(ctx: MissionContext) {
   guards(ctx, ended ? [] : guests);
   if (ended) return;
   if (!guests.length) {
-    if (c['king/gaze'] !== undefined) ctx.act({ gaze: null });
-    delete c['king/gaze'];
+    releaseGaze(ctx);
     delete c['king/met'];
     hush(ctx, 0);
     return;
@@ -86,7 +91,7 @@ export function audience(ctx: MissionContext) {
   cue(ctx, struck ? 'king/struck' : 'king/nods');
   if (struck) c['ch/now'] = 1;
   hush(ctx, 0);
-  ctx.act({ gaze: null });
+  releaseGaze(ctx);
   please(ctx, 'insult', 0.4);
   for (let k = 0; k < 7; k++) c['up/' + k] = ctx.tick + 210;
 }

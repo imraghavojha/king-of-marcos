@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, climb, downstairs, upstairs, volley } from './crowd.ts';
+import { ahead, board, called, calm, coach, everybody, people, pickup, place, queued, ride, climb, downstairs, upstairs, volley } from './crowd.ts';
 import { COMES, aboard, bridge, course, down, edge, errand, posts, rolled, rolling, tower, AFTER, LADDERS, NEARER, OVER, SIGN, STANDS } from './bridge.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines, voices } from './lines.ts';
@@ -273,7 +273,7 @@ export default {
       quiet: true,
       // The spectators come to see the wreck. During queue the tower is
       // still rolling up the very road on which they gather.
-      beats: [...towerParts, alive('gawkers', gawk), alive('climb', climb), alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
+      beats: [...towerParts, alive('gawkers', gawk), alive('climb', climb), alive('life', life), { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '' && ids.every(id => queued(c, id)), actions: [lines.full] }],
       big: bridge,
       nudge: () => [lines.idleTower],
       done: (c) => c.id === 'tower' && c.big === 'over',
@@ -314,8 +314,7 @@ export default {
         alive('life', life),
         { id: 'aboard', when: () => true, actions: [cue('bus/doors')] },
         { id: 'sit', when: (c) => c.elapsed > 1 && (ids.every((id) => queued(c, id)) || !ids.some((id) => called(c, id))) && (c.elapsed > 25 || (!!coach(c) && !!c.near(coach(c)!.position, 12))), actions: [lines.go] },
-        // Whoever begins the game here has them all on board.
-        { id: 'van', when: (c) => c.elapsed > 1 && ids.some((id) => !queued(c, id)) && ids.some((id) => called(c, id)), actions: [lines.late] },
+        alive('van', pickup),
         { id: 'gone', when: (c) => (c.elapsed > 1.2 && board(c)), actions: [] },
         { id: 'horses', when: (c) => !!c.near('driveWest', 40), actions: [{ send: ['cavalry', 'cavalry'], from: 'driveNorth', contingent: 'orsola', horn: true }] },
         { id: 'more', when: (c) => !!c.near('mccoy', 40), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'comanche', contingent: 'orsola' }] },
@@ -328,17 +327,11 @@ export default {
       nudge: (c) => c.counters['bus/moving'] === undefined && mark(c, 'said/pedal') ? [lines.idleOut, cue('bus/horn')] : [],
       // The bus is home. Or there is no bus left in the world, and somebody walked.
       done: (c) => {
-        const bus = coach(c);
         if (c.id !== 'out') return false;
-        if (bus) {
-          if (Math.hypot(bus.position[0] + 420, bus.position[2] - 221) < 24 && c.near(bus.position, 34)) return true;
-          // A player who made the whole journey on foot does not have to
-          // run back across town because the driver met a stalled vehicle.
-          if (bus.occupants.length || !c.inside('lobby')) { delete c.counters['hall/arrived']; return false; }
-          mark(c, 'hall/arrived');
-          return since(c, 'hall/arrived') > 12;
-        }
-        return c.elapsed > 4 && c.inside('lobby');
+        const bus = coach(c);
+        if (!bus) return !!c.vehicle('second') && c.elapsed > 4 && c.inside('lobby');
+        return Math.hypot(bus.position[0] + 420, bus.position[2] - 221) < 24 &&
+          (!!c.near(bus.position, 34) || c.inside('lobby'));
       },
     },
     {

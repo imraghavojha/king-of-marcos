@@ -1,7 +1,7 @@
 import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bars, building, gaps, rooms, seats, start, structures } from './places.ts';
-import { bus, readyToLeave, cast, marks, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
+import { aboard, bus, readyToLeave, cast, marks, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
 import { passed, queueUp } from './call.ts';
@@ -83,8 +83,8 @@ export default {
     ...['weight', 'spot', 'mark', 'mark2', 'bolt', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
     // One small box behind each flat, one beside the west trap and
-    // one below the boards. Open from the start, even if the play goes on.
-    { reward: 'ammo', at: [141.5, -33.67, 257] }, { reward: 'ammo', at: [137, -35.29, 257] },
+    // one below the boards, before the rail with the ropes. Open from the start, even if the play goes on.
+    { reward: 'ammo', at: [141.5, -33.67, 257] }, { reward: 'ammo', at: [138.1, -35.29, 257.35] },
     { reward: 'ammo', at: [148, -33.67, 254] }, { reward: 'ammo', at: [143, -33.67, 254] },
     // Both sides of the last doors, before anybody commits to the causeway.
     { reward: 'ammo', at: [140.14, -35.29, 275.3] }, { reward: 'ammo', at: [148, -35.29, 274] },
@@ -260,8 +260,8 @@ export default {
       arrive: [{ director: false }, cue('film/page')],
       beats: [
         { id: 'goes', when: (c) => (depart(c), false), actions: [] },
-        { id: 'last', when: (c) => c.elapsed > 7.4, actions: [lines.last] },
-        { id: 'torn', when: (c) => c.elapsed > 10.2, actions: [lines.torn] },
+        { id: 'last', when: (c) => aboard(c, 1) && c.elapsed > 7.4, actions: [lines.last] },
+        { id: 'torn', when: (c) => aboard(c, 1) && c.elapsed > 10.2, actions: [lines.torn] },
       ],
       done: (c) => c.id === 'page' && c.elapsed > 14,
     },

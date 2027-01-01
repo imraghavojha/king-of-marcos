@@ -6,8 +6,15 @@ export interface Trunks {
   count: number;
   /** Per trunk: x, ground y, z, radius, height, strength (1 is a typical hardwood). */
   data: Float32Array;
+  /**
+   * Per tree: how far its middle is from its place at the height of the ground, x and z, and how far it moves with every metre upwards, x and z. Live oaks and elms grow at a slant, and upright for the rules they stood half a metre
+   * beside their own bark: people walked into it on one side and into air on the other. Not there: all upright. Posts have none.
+   */
+  lean?: Float32Array;
 }
-const STRIDE = 6;
+const STRIDE = 6, LEAN = 4;
+/** So high the slant goes, metres over the ground. There the trunk ends in its limbs, and from there on the post goes straight up. */
+export const BEND = 2.4;
 /** Strength in place.py of a palm, whose stem is as thick when it is young, and of a live oak, which is low and carries a crown of fourteen metres. */
 const PALM = 0.7, OAK = 1.35;
 /**
@@ -17,13 +24,21 @@ const PALM = 0.7, OAK = 1.35;
 export const slender = (height: number, strength = 1) => (Math.abs(strength - PALM) < 0.01 ? Infinity : height * (strength > OAK - 0.01 ? 0.04 : 0.0225) * Math.max(1, (height / 6.5) ** 2));
 
 export function trunkRows(buffer: ArrayBufferLike): Trunks {
-  const [magic, count, stride] = new Uint32Array(buffer, 0, 4);
+  const [magic, count, stride, leans] = new Uint32Array(buffer, 0, 4);
   if (magic !== 0x54474556 || stride !== STRIDE) throw new Error('Not a trunk file');
   const data = new Float32Array(buffer, 16, count * STRIDE);
   // Said twice it changes nothing: solo, prediction and picture may share these bytes.
   clearSteps(data, STRIDE);
   for (let o = 0; o < data.length; o += STRIDE) data[o + 3] = Math.min(data[o + 3], slender(data[o + 4], data[o + 5]));
-  return { count, data };
+  // Behind the rows, where a file without them ends.
+  return leans === LEAN ? { count, data, lean: new Float32Array(buffer, 16 + count * STRIDE * 4, count * LEAN) } : { count, data };
+}
+
+/** How far the middle of this tree is from its place at this height of the world, x and z. */
+export function leansAt({ data, lean }: Trunks, i: number, y: number): [number, number] {
+  if (!lean || i * LEAN >= lean.length) return [0, 0];
+  const h = Math.max(-FOOT, Math.min(BEND, y - data[i * STRIDE + 1])), k = i * LEAN;
+  return [lean[k] + lean[k + 2] * h, lean[k + 1] + lean[k + 3] * h];
 }
 
 export const PROPS_PATH = 'city/ground/props.bin';
@@ -40,7 +55,7 @@ export function roundThings(trunks: ArrayBufferLike, props?: ArrayBufferLike): T
     const [r, h, breaks] = POSTS[from[i * 8 + 5]] ?? [-1, 0, 0];
     data.set([from[i * 8], from[i * 8 + 1], from[i * 8 + 2], r, h, breaks / breakEnergy(Math.abs(r), 1)], (trees.count + i) * STRIDE);
   }
-  return { count: trees.count + n, data, trees: trees.count };
+  return { count: trees.count + n, data, trees: trees.count, lean: trees.lean };
 }
 
 /** Energy in joules that snaps a trunk. Grows with the cube of its width, as bending strength does. */
@@ -57,7 +72,8 @@ const CELL = 4,
   SKIRT = 0.6;
 /** Below the branches it is a post. Its foot goes on a little under the ground, for whoever stands lower on a slope. */
 const POST = 0.6,
-  FOOT = 0.5;
+  FOOT = 0.5,
+  HEAD = 1.7;
 
 export class Trees {
   readonly count: number;
@@ -80,10 +96,18 @@ export class Trees {
   private readonly gone = new Set<number>();
   /** Trunks without a body, for everybody, until the scripted way through them is bent. See sim/ghost-trunks.ts. */
   readonly ghosts = new Set<number>();
+  private readonly lean?: Float32Array;
+  /** 1: it does not stand upright. */
+  private readonly slant: Uint8Array;
+  /** The farthest that the middle of any trunk gets from its place. 0: all of them are upright. */
+  readonly leans: number = 0;
   /** Answers of ray() and nearest(). */
   distance = Infinity;
   nx = 0;
   nz = 0;
+  /** Answer of gap() and axis(): the middle of the trunk there. */
+  ax = 0;
+  az = 0;
 
   /** `gone`: places of trees that a mission has taken away (`felled` in sim/mission.ts), each the nearest within half a metre, as the picture leaves them out. */
   constructor(file: Trunks & { trees?: number }, gone: readonly (readonly [number, number])[] = []) {
@@ -91,6 +115,12 @@ export class Trees {
     this.trees = file.trees ?? count;
     this.count = count;
     this.data = data;
+    const lean = (this.lean = file.lean), slant = (this.slant = new Uint8Array(count));
+    if (lean) for (let i = 0, k = 0; i < this.trees; i++, k += LEAN) {
+      if (lean[k] === 0 && lean[k + 1] === 0 && lean[k + 2] === 0 && lean[k + 3] === 0) continue;
+      slant[i] = 1;
+      for (const h of [-FOOT, BEND]) this.leans = Math.max(this.leans, Math.hypot(lean[k] + lean[k + 2] * h, lean[k + 1] + lean[k + 3] * h));
+    }
     this.down = new Uint8Array(count);
     for (const [x, z] of gone) {
       let best = -1, near = 0.5;
@@ -117,14 +147,53 @@ export class Trees {
     for (let i = 0, o = 0; i < this.count; i++, o += STRIDE) {
       // No size: no post, or a tree that was taken out of the town.
       if (d[o + 3] <= 0 || this.gone.has(i)) continue;
-      const e = d[o + 3] + SKIRT,
-        a1 = Math.floor((d[o] + e) / CELL), b1 = Math.floor((d[o + 2] + e) / CELL);
-      for (let b = Math.floor((d[o + 2] - e) / CELL); b <= b1; b++)
-        for (let a = Math.floor((d[o] - e) / CELL); a <= a1; a++) {
+      const e = d[o + 3] + SKIRT, [xl, xh] = this.span(i, 0), [zl, zh] = this.span(i, 1),
+        a1 = Math.floor((xh + e) / CELL), b1 = Math.floor((zh + e) / CELL);
+      for (let b = Math.floor((zl - e) / CELL); b <= b1; b++)
+        for (let a = Math.floor((xl - e) / CELL); a <= a1; a++) {
           const u = a - this.x0, v = b - this.z0;
           if (u >= 0 && v >= 0 && u < this.w && v < this.h) visit(u + v * this.w, i);
         }
     }
+  }
+  /** It does not stand upright. */
+  slants(i: number) {
+    return this.slant[i] === 1;
+  }
+  /** The middle of the trunk at this height of the world, in ax and az. */
+  axis(i: number, y: number) {
+    const o = i * STRIDE, d = this.data;
+    this.ax = d[o];
+    this.az = d[o + 2];
+    if (!this.slants(i)) return;
+    const l = this.lean!, k = i * LEAN, h = Math.max(-FOOT, Math.min(BEND, y - d[o + 1]));
+    this.ax += l[k] + l[k + 2] * h;
+    this.az += l[k + 1] + l[k + 3] * h;
+  }
+  /** From where to where its middle goes, along x (0) or z (1). */
+  private span(i: number, side: 0 | 1): [number, number] {
+    const at = this.data[i * STRIDE + side * 2];
+    if (!this.slants(i)) return [at, at];
+    const k = i * LEAN + side, a = at + this.lean![k] - this.lean![k + 2] * FOOT, b = at + this.lean![k] + this.lean![k + 2] * BEND;
+    return a < b ? [a, b] : [b, a];
+  }
+  /** From this place to the bark, for an upright body from `low` to `high`, heights of the world. The place in the middle of the trunk nearest to it is in ax and az. */
+  gap(i: number, x: number, z: number, low: number, high: number) {
+    this.axis(i, low);
+    if (this.slants(i)) {
+      const a = this.ax, b = this.az;
+      this.axis(i, high);
+      const u = this.ax - a, v = this.az - b, l2 = u * u + v * v, t = l2 ? Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / l2)) : 0;
+      this.ax = a + u * t;
+      this.az = b + v * t;
+    }
+    return Math.sqrt((x - this.ax) ** 2 + (z - this.az) ** 2) - this.data[i * STRIDE + 3];
+  }
+  /** For who looks for a way past: a circle round all of it up to the height of a head. The middle is in ax and az, this is the radius. */
+  round(i: number) {
+    const r = this.data[i * STRIDE + 3];
+    this.axis(i, this.data[i * STRIDE + 1] + HEAD / 2);
+    return this.slants(i) ? r + Math.sqrt(this.lean![i * LEAN + 2] ** 2 + this.lean![i * LEAN + 3] ** 2) * (HEAD / 2) : r;
   }
   /** Neither fallen nor taken away by the mission. */
   there(i: number) {
@@ -137,7 +206,7 @@ export class Trees {
   solid(i: number) {
     return this.data[i * STRIDE + 3] > 0 && this.there(i) && !this.ghosts.has(i);
   }
-  /** Everything whose middle is in this square. */
+  /** Everything whose place is in this square. One that stands at a slant reaches out of it: see reaches(). */
   *near(x0: number, z0: number, x1: number, z1: number) {
     const { data: d, start, list, w } = this;
     for (let b = Math.max(0, Math.floor(z0 / CELL) - this.z0); b <= Math.min(this.h - 1, Math.floor(z1 / CELL) - this.z0); b++)
@@ -147,6 +216,12 @@ export class Trees {
           // A trunk is listed in every cell it reaches. Only the one with its middle counts.
           if (x >= x0 && x < x1 && z >= z0 && z < z1 && Math.floor(x / CELL) - this.x0 === a && Math.floor(z / CELL) - this.z0 === b) yield i;
         }
+  }
+
+  /** Is its middle anywhere in this square? */
+  reaches(i: number, x0: number, z0: number, x1: number, z1: number) {
+    const [a, b] = this.span(i, 0), [c, d] = this.span(i, 1);
+    return b >= x0 && a < x1 && d >= z0 && c < z1;
   }
 
   /** The trunk that an upright round body of this radius and height would stand in, or -1. Exact and round. */
@@ -159,7 +234,8 @@ export class Trees {
         const k = a + b * w;
         for (let j = start[k], end = start[k + 1]; j < end; j++) {
           const i = list[j], o = i * STRIDE, dx = x - d[o], dz = z - d[o + 2], R = r + d[o + 3];
-          if (dx * dx + dz * dz < R * R && y + height > d[o + 1] - FOOT && y < d[o + 1] + d[o + 4] * POST && this.stands(i)) return i;
+          if (y + height <= d[o + 1] - FOOT || y >= d[o + 1] + d[o + 4] * POST) continue;
+          if ((this.slants(i) ? this.gap(i, x, z, y, y + height) < r : dx * dx + dz * dz < R * R) && this.stands(i)) return i;
         }
       }
     return -1;
@@ -171,19 +247,21 @@ export class Trees {
     this.distance = reach;
     this.around(x, z, reach, (i, gap) => {
       const o = i * STRIDE;
+      if (this.slants(i)) gap = this.gap(i, x, z, y, y + height);
       if (gap >= this.distance || y + height <= this.data[o + 1] - FOOT || y >= this.data[o + 1] + this.data[o + 4] * POST) return;
       this.distance = gap;
       best = i;
     });
     if (best >= 0) {
-      const dx = x - this.data[best * STRIDE], dz = z - this.data[best * STRIDE + 2], l = Math.sqrt(dx * dx + dz * dz) || 1;
+      this.gap(best, x, z, y, y + height);
+      const dx = x - this.ax, dz = z - this.az, l = Math.sqrt(dx * dx + dz * dz) || 1;
       this.nx = dx / l;
       this.nz = dz / l;
     }
     return best;
   }
 
-  /** Every standing trunk whose bark is less than `reach` away, once each, in a fixed order. */
+  /** Every standing trunk whose bark is less than `reach` away at any height, once each, in a fixed order. */
   around(x: number, z: number, reach: number, visit: (trunk: number, gap: number) => void) {
     const { data: d, start, list, w } = this;
     const a0 = Math.max(0, Math.floor((x - reach) / CELL) - this.x0), a1 = Math.min(w - 1, Math.floor((x + reach) / CELL) - this.x0),
@@ -194,10 +272,10 @@ export class Trees {
         for (let j = start[k], end = start[k + 1]; j < end; j++) {
           const i = list[j], o = i * STRIDE;
           // Listed in several cells it counts in the first one that is looked at.
-          const e = d[o + 3] + SKIRT;
-          if (a !== Math.max(a0, Math.floor((d[o] - e) / CELL) - this.x0) || b !== Math.max(b0, Math.floor((d[o + 2] - e) / CELL) - this.z0)) continue;
+          const e = d[o + 3] + SKIRT, slants = this.slants(i), x0 = slants ? this.span(i, 0)[0] : d[o], z0 = slants ? this.span(i, 1)[0] : d[o + 2];
+          if (a !== Math.max(a0, Math.floor((x0 - e) / CELL) - this.x0) || b !== Math.max(b0, Math.floor((z0 - e) / CELL) - this.z0)) continue;
           if (!this.stands(i)) continue;
-          const gap = Math.sqrt((x - d[o]) ** 2 + (z - d[o + 2]) ** 2) - d[o + 3];
+          const gap = this.gap(i, x, z, -Infinity, Infinity);
           if (gap < reach) visit(i, gap);
         }
       }
@@ -211,7 +289,7 @@ export class Trees {
     for (let b = b0; b <= b1; b++)
       for (let k = a0 + b * w, last = a1 + b * w; k <= last; k++)
         for (let j = start[k], end = start[k + 1]; j < end; j++) {
-          const o = list[j] * STRIDE, px = d[o] - x, pz = d[o + 2] - z, along = px * ux + pz * uz, need = d[o + 3] + body, off = px * uz - pz * ux;
+          const o = list[j] * STRIDE, r = this.round(list[j]), px = this.ax - x, pz = this.az - z, along = px * ux + pz * uz, need = r + body, off = px * uz - pz * ux;
           if (along > 0 && along < ahead + need && off < need && off > -need && Math.abs(d[o + 1] - y) <= 2.5 && this.stands(list[j])) return true;
         }
     return false;
@@ -230,16 +308,13 @@ export class Trees {
     for (let t = 0; t <= this.distance; ) {
       if (u >= 0 && v >= 0 && u < w && v < this.h)
         for (let k = u + v * w, j = start[k], end = start[k + 1]; j < end; j++) {
-          const i = list[j], o = i * STRIDE, px = d[o] - x, pz = d[o + 2] - z, R = d[o + 3], cross = px * dz - pz * dx;
-          if (cross * cross >= R * R * flat || i === hit) continue;
-          const at = (px * dx + pz * dz - Math.sqrt(R * R * flat - cross * cross)) / flat;
-          if (at < 0 || at >= this.distance) continue;
-          const Y = y + dy * at;
-          if (Y < d[o + 1] - FOOT || Y > d[o + 1] + d[o + 4] * POST || !this.stands(i)) continue;
-          hit = i;
-          this.distance = at;
-          this.nx = (dx * at - px) / R;
-          this.nz = (dz * at - pz) / R;
+          const i = list[j];
+          if (i === hit) continue;
+          if (!this.slants(i)) { if (this.bark(i, d[i * STRIDE] - x, d[i * STRIDE + 2] - z, dx, dz, y, dy, -Infinity, Infinity)) hit = i; continue; }
+          // Seen from a trunk at a slant the line is slanted the other way. Above the bend it is a post like the others.
+          const l = this.lean!, k = i * LEAN, h = y - d[i * STRIDE + 1], X = d[i * STRIDE] + l[k] - x, Z = d[i * STRIDE + 2] + l[k + 1] - z, sx = l[k + 2], sz = l[k + 3];
+          if (this.bark(i, X + sx * h, Z + sz * h, dx - sx * dy, dz - sz * dy, y, dy, -Infinity, BEND)) hit = i;
+          if (this.bark(i, X + sx * BEND, Z + sz * BEND, dx, dz, y, dy, BEND, Infinity)) hit = i;
         }
       // Past the edge of the town nothing more comes.
       if ((u < 0 && right < 0) || (u >= w && right > 0) || (v < 0 && below < 0) || (v >= this.h && below > 0)) break;
@@ -249,12 +324,24 @@ export class Trees {
     return hit;
   }
 
+  /** Does the line meet the bark of this one before `distance`, between these heights over its ground? px, pz: from the line's beginning to the middle. Then distance, nx and nz are of there. */
+  private bark(i: number, px: number, pz: number, dx: number, dz: number, y: number, dy: number, from: number, to: number) {
+    const d = this.data, o = i * STRIDE, R = d[o + 3], flat = dx * dx + dz * dz, cross = px * dz - pz * dx;
+    if (flat < 1e-8 || cross * cross >= R * R * flat) return false;
+    const at = (px * dx + pz * dz - Math.sqrt(R * R * flat - cross * cross)) / flat, high = y + dy * at - d[o + 1];
+    if (at < 0 || at >= this.distance || high < -FOOT || high > d[o + 4] * POST || high < from || high > to || !this.stands(i)) return false;
+    this.distance = at;
+    this.nx = (dx * at - px) / R;
+    this.nz = (dz * at - pz) / R;
+    return true;
+  }
+
   /** Does somebody of this radius who goes straight from here to there run through a trunk? For steps longer than a trunk is wide. */
   crosses(x: number, y: number, z: number, X: number, Z: number, r: number) {
     const dx = X - x, dz = Z - z, l2 = dx * dx + dz * dz, half = Math.sqrt(l2) / 2;
     let hit = false;
     this.around((x + X) / 2, (z + Z) / 2, half + r, (i) => {
-      const o = i * STRIDE, px = this.data[o] - x, pz = this.data[o + 2] - z, t = l2 ? Math.max(0, Math.min(1, (px * dx + pz * dz) / l2)) : 0, R = r + this.data[o + 3];
+      const o = i * STRIDE, R = r + this.round(i), px = this.ax - x, pz = this.az - z, t = l2 ? Math.max(0, Math.min(1, (px * dx + pz * dz) / l2)) : 0;
       // Whoever stands in one already may go out of it.
       if ((px - dx * t) ** 2 + (pz - dz * t) ** 2 < R * R && (t > 0 || px * px + pz * pz >= R * R) && Math.abs(this.data[o + 1] - y) < 2.5) hit = true;
     });
@@ -273,7 +360,8 @@ export class Trees {
   touching(x: number, y: number, z: number, dx: number, dz: number, length: number, width: number, visit: (id: number, radius: number, energy: number) => void) {
     const met: number[] = [];
     this.around(x, z, Math.sqrt(length * length + width * width), (i) => {
-      const o = i * STRIDE, u = this.data[o] - x, w = this.data[o + 2] - z, r = this.data[o + 3];
+      this.gap(i, x, z, y, y + 1.5);
+      const o = i * STRIDE, u = this.ax - x, w = this.az - z, r = this.data[o + 3];
       if (y + 1.5 <= this.data[o + 1] - FOOT || y >= this.data[o + 1] + this.data[o + 4] * POST) return;
       if (Math.max(0, Math.abs(u * dx + w * dz) - length) ** 2 + Math.max(0, Math.abs(w * dx - u * dz) - width) ** 2 < r * r) met.push(i);
     });
@@ -284,7 +372,8 @@ export class Trees {
   inside(x: number, y: number, z: number, dx: number, dz: number, length: number, width: number) {
     let deep = 0;
     this.around(x, z, Math.sqrt(length * length + width * width), (i) => {
-      const o = i * STRIDE, u = this.data[o] - x, w = this.data[o + 2] - z;
+      this.gap(i, x, z, y, y + 1.5);
+      const o = i * STRIDE, u = this.ax - x, w = this.az - z;
       if (y + 1.5 <= this.data[o + 1] - FOOT || y >= this.data[o + 1] + this.data[o + 4] * POST) return;
       const far = Math.abs(u * dx + w * dz) - length, over = Math.abs(w * dx - u * dz) - width;
       deep = Math.max(deep, this.data[o + 3] - (far > 0 || over > 0 ? Math.sqrt(Math.max(0, far) ** 2 + Math.max(0, over) ** 2) : Math.max(far, over)));
@@ -344,7 +433,7 @@ export function roundTrunks(t: Trees, x: number, y: number, z: number, dx: numbe
   if (!t.ahead(x, y, z, ux, uz, body, ahead)) return bent;
   seen.length = 0;
   t.around(x + ux * ahead * 0.5, z + uz * ahead * 0.5, ahead * 0.5 + body, (i) => {
-    const o = i * STRIDE, px = t.data[o] - x, pz = t.data[o + 2] - z, along = px * ux + pz * uz, off = px * uz - pz * ux, r = t.data[o + 3];
+    const o = i * STRIDE, r = t.round(i), px = t.ax - x, pz = t.az - z, along = px * ux + pz * uz, off = px * uz - pz * ux;
     const far = Math.sqrt(px * px + pz * pz);
     if (far < 1e-6 || far - r - body > ahead || Math.abs(t.data[o + 1] - y) > 2.5) return;
     const at = Math.atan2(off, along), wide = far <= r + body ? Math.PI / 2 : Math.asin((r + body) / far), tight = far <= r + narrow ? Math.PI / 2 : Math.asin((r + narrow) / far);

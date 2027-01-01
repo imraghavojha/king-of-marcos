@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 import { CITY_TILE } from '../../../src/shared/city.ts';
+import { barkOf, trunksOf } from './trunks.mjs';
 import { FLOOR, TOO_MUCH, own, readRooms, readShapes, share, tall } from './rooms.mjs';
 
 const shared = fileURLToPath(new URL('../../../assets/built/', import.meta.url)), out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? `${shared}vegetation`, built = existsSync(`${out}/../city/buildings/tiles`) ? `${out}/../` : shared, HEROES = new URL('../../city/heroes/', import.meta.url);
@@ -65,7 +66,7 @@ for (const slug of beds ? readdirSync(HEROES).sort() : []) {
     if (!mine(x, z)) { const y_ = height.get(`${row[0]},${row[2]},${row[6]}`); if (y_ === undefined) continue; row[1] = y_; } // elsewhere it stays as the last full look left it
     else row[1] = Math.max(row[1], rooms.deck(x, z)); // a bed on a deck, given with the height of the soil under it
     if (mine(x, z) && wrong(row, tree)) { refused.push(`${slug}: ${name} at ${x.toFixed(1)}, ${z.toFixed(1)}`); continue; }
-    added[tree ? 0 : 1].push({ panel, house: panel < 0 ? -1 : houseOf(slug), row, pole: tree ? Float32Array.of(x, y, z, variants[v].trunk * wide, variants[v].height * high, TOUGH[variants[v].name] ?? 1) : null });
+    added[tree ? 0 : 1].push({ panel, house: panel < 0 ? -1 : houseOf(slug), row, pole: tree ? Float32Array.of(x, y, z, barkOf(variants[v].trunk, wide, high), variants[v].height * high, TOUGH[variants[v].name] ?? 1) : null });
   }
 }
 const chance = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -120,4 +121,6 @@ const files = { 'instances.bin': gzipSync(Buffer.concat([head(magic, kept.length
 files['cover.bin'] = gzipSync(Buffer.from(cover), { level: 6 });
 writeFileSync(`${notes}/floors.bin`, gzipSync(Buffer.from(Int32Array.from(was).buffer), { level: 6 })); writeFileSync(`${notes}/planted.json`, JSON.stringify(asked));
 for (const [name, data] of Object.entries(files)) writeFileSync(`${out}/${name}.part`, data); for (const name in files) renameSync(`${out}/${name}.part`, `${out}/${name}`);
+// At what slant each of them stands, now that every one has its row.
+if (existsSync(`${out}/plants.bin`)) writeFileSync(`${out}/trunks.bin`, trunksOf(out).data);
 const many = Object.keys(said).length; console.log({ ...(many > 12 ? { houses: many, 'plants they asked for': Object.values(said).reduce((a, b) => a + b, 0) } : said), 'taken out first': taken, 'given another variant': spread, 'square metres of floor': was.length / 2, 'bushes moved out of rooms': slid, 'bushes dropped': pulled, 'bushes alone on a lawn dropped': lonely, 'trees moved out of rooms': moved_, 'of these made smaller': smaller, 'trees dropped': felled, ...(refused.length ? { refused } : {}), trees: [trees, low], all: [count, kept.length] });

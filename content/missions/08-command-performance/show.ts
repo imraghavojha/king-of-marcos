@@ -15,7 +15,7 @@ import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
 import { restless, turns } from './turns.ts';
 import { dresses, gone, hands, loud, manners, off as goOff, part, played, shown } from './wardrobe.ts';
-import { approachBus, areas, BOARD_RUN, building, DRIVER_SEAT, rooms, SEATS, traps } from './places.ts';
+import { approachBus, areas, BOARD_RUN, boardingCue, building, DRIVER_SEAT, rooms, SEATS, traps } from './places.ts';
 import { corner } from './walk.ts';
 import { lines } from './lines.ts';
 import { overTrap } from './sets.ts';
@@ -126,10 +126,11 @@ function perform(c: C) {
 
 /** Doors that open under people. Anyone of the four who is over one is gone. */
 function trapdoors(c: C) {
-  const w = host(c).world, base = w.panelBase(106);
+  const w = host(c).world, base = w.panelBase(building);
   if (base === undefined) return;
   for (const [n, area] of [[1, 'trapEast'], [0, 'trapWest']] as const) if (w.hp[base + traps[n]] <= 0 && mark(c, 'trap/' + n)) {
     c.counters['trap/open' + n] = c.tick;
+    if (n === 1) c.act({ signal: 'trap/open' });
     const [x, , z] = areas[area].center;
     if (!stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2)) mishap(c);
     caught(c, 'trap', x, z, 1.9);
@@ -191,10 +192,12 @@ function herald(c: C) {
 export const ties = ['tie/0', 'tie/1', 'tie/2'] as const;
 /** True on the tick after somebody has pulled it. */
 function pulled(c: C, id: string) {
-  const at = host(c).s.told.find((t) => t.id === id)?.at, m = c.counters;
+  // Either the handle or a knife starts the bridge. Use the same clock as the stage.
+  const signal = id === 'rig/swing' ? 'rig/swung' : id;
+  const at = host(c).s.told.find((t) => t.id === signal)?.at, m = c.counters;
   if (at === undefined || at <= (m['told/' + id] ?? -1)) return false;
   m['told/' + id] = at;
-  m[id] = c.tick;
+  m[id] = id === 'rig/swing' ? at : c.tick;
   return true;
 }
 const rested = (c: C, id: string) => (c.counters[id] === undefined ? 99 : since(c, id));
@@ -206,20 +209,26 @@ function machines(c: C) {
     // The floor is held shut by a counterweight. It opens under somebody, and under nobody it only knocks.
     if (now && by === 'trap') {
       const [x, , z] = areas.trapEast.center, four = !stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2);
-      if (four || onIt(c, [x, STAGE, z], 1.7)) { c.act({ collapse: building, panels: [traps[1]] }); c.act({ signal: 'trap/open' }); } else c.act({ signal: 'trap/knocks' });
+      if (four || onIt(c, [x, STAGE, z], 1.7)) c.act({ collapse: building, panels: [traps[1]] }); else c.act({ signal: 'trap/knocks' });
     }
     // In a scene there is only one rope that spoils it, and it has the lamp.
-    if (sceneOf(c) || c.id === 'death' || c.id === 'fall') { const on = (lamp(c) === by || real(c)) && rested(c, prop) > PAUSE[by]; if (!!c.prop(prop)?.active !== on) c.act({ setProp: prop, active: on }); } else if (!fighting(c) && !c.prop(prop)?.active && since(c, prop) > PAUSE[by] && (by !== 'trap' || base === undefined || w.hp[base + traps[1]] > 0)) c.act({ setProp: prop, active: true });
+    if (by === 'trap' && base !== undefined && w.hp[base + traps[1]] <= 0) {
+      if (c.prop(prop)?.active) c.act({ setProp: prop, active: false });
+    } else if (sceneOf(c) || c.id === 'death' || c.id === 'fall') {
+      const on = (lamp(c) === by || real(c)) && rested(c, prop) > PAUSE[by];
+      if (!!c.prop(prop)?.active !== on) c.act({ setProp: prop, active: on });
+    } else if (!fighting(c) && !c.prop(prop)?.active && since(c, prop) > PAUSE[by]) c.act({ setProp: prop, active: true });
   }
-  const him = c.boss('herald')?.health ? host(c).s.army.view : null, i = him ? him.id.indexOf(c.boss('herald')!.id) : -1, [u, v] = i >= 0 ? across(him!.x[i], him!.z[i]) : [99, 99];
-  if (swing(c, Math.abs(v - SWING.lane) < 1.5 ? u : undefined)) caught(c, 'swing', him!.x[i], him!.z[i], 1);
+  const boss = c.boss('herald'), army = host(c).s.army.view, i = boss?.health ? army.id.indexOf(boss.id) : -1;
+  const here = i >= 0 ? across(army.x[i], army.z[i]) : null;
+  if (swing(c, here && Math.abs(here[1] - SWING.lane) < 1.5 ? here[0] : undefined)) caught(c, 'swing', army.x[i], army.z[i], 1);
   // The four are quicker off a moving stage than anybody.
   if (!stopped(c) && (since(c, 'rig/swing') >= 0 && since(c, 'rig/swing') < SWING.seconds || since(c, 'rig/deck') >= 0 && since(c, 'rig/deck') < 1)) mishap(c);
   spin(c);
   if (since(c, 'rig/deck') > 0.6 && since(c, 'rig/deck') < SPIN.seconds) caught(c, 'deck', X, Z, 2.3);
   for (const n of [0, 1, 2]) if (c.used('fly/' + n) && mark(c, 'fell/' + n)) { m['fell/at' + n] = c.tick; mishap(c); }
   for (const [n, area] of [[0, 'fly0'], [1, 'fly1'], [2, 'fly2']] as const) if (since(c, 'fell/at' + n) > 0.4 && since(c, 'fell/at' + n) < 0.9) caught(c, 'flats', areas[area].center[0], areas[area].center[2], 3.1);
-  if (ties.every((id) => c.used(id)) && mark(c, 'curtain')) { c.act({ signal: 'curtain/fall' }); mishap(c); if (v > 0.8) caught(c, 'curtain', him!.x[i], him!.z[i], 1); }
+  if (ties.every((id) => c.used(id)) && mark(c, 'curtain')) { c.act({ signal: 'curtain/fall' }); mishap(c); if (here && here[1] > 0.8) caught(c, 'curtain', army.x[i], army.z[i], 1); }
   const down = land(c, 0.8, 1.7, 165, 30);
   if (down) caught(c, 'weight', down[0], down[1], 1.9);
   // Until he writes with it, the follow spot belongs to the play.
@@ -300,14 +309,24 @@ function escape(c: C) {
     g.s.retry = true;
     return;
   }
-  const atBus = !!bus(c) && !!c.near(to, 14);
+  const coach = bus(c);
+  if (!coach) {
+    // The cast is still on the bank. The spare has its own door, queue and count.
+    for (const key of ['bus/wait', 'bus/nearer', 'bus/nextStep', 'counted', 'counted/at']) delete m[key];
+    for (const i of cast.keys()) {
+      delete m['aboard/' + i];
+      delete m['bus/left/' + i];
+      delete m['way/' + i];
+    }
+    return;
+  }
+  const atBus = !!c.near(to, 14);
   if (atBus) mark(c, 'bus/wait');
   else delete m['bus/wait'];
   const o = g.s.objective;
   if (o?.id === 'bridge') o.goal = atBus ? 'Cover the bus' : 'Reach the bus';
   const called = atBus || m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 5 : 2);
   if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
-  const coach = bus(c);
   let first = -1, shortest = Infinity;
   for (const [i, id] of cast.entries()) {
     const h = c.person(id);
@@ -324,7 +343,7 @@ function escape(c: C) {
     // is further along it is in front, however near the bus looks from there.
     const left = (at: Vec3) => (at[2] < 287 || (at[2] < 324 && Math.abs(at[0] - 154) < 3.5) ? 1000 - at[2] : flat(at, to)), mine = left(h.position);
     const before = cast.filter((other, k) => { const o = c.person(other); return o && k !== i && !aboard(c, k) && (left(o.position) < mine || (left(o.position) === mine && k < i)); });
-    if (coach && distance < 8.5 + 0.8 * before.length) {
+    if (distance < 8.5 + 0.8 * before.length) {
       c.act({ person: id, mode: 'wait' });
       // Admit the nearest first. Starting a longer run early sends
       // that actor through the people waiting ahead of them.
@@ -372,7 +391,7 @@ function escape(c: C) {
     mark(c, 'aboard/' + first);
     mark(c, 'out/' + first);
     c.act({ signal: 'bus/aboard' + cast.filter((_, k) => aboard(c, k)).length });
-    c.act({ signal: 'bus/in/' + first });
+    c.act({ signal: boardingCue(first, coach.tag === 'second') });
   }
   // The driver counts one after the other. Two got in within half a second, and he said "Four. Get in!" and after it "Three. Who's missing?".
   const n = cast.filter((_, k) => aboard(c, k)).length;

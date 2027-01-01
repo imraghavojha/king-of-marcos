@@ -192,7 +192,10 @@ export function bigRaise(g: Game, i: number) {
 }
 
 /** Its act does not end before it is over, whatever else is true and wherever somebody walks. */
-export const bigHolds = (g: Game) => !!bigOf(g) && !bigOf(g)!.pass && !g.s.acts.big?.over;
+export function bigHolds(g: Game) {
+  const big = bigOf(g);
+  return !!big && (big.pass ? !!big.holds?.(g.runtime) : !g.s.acts.big?.over);
+}
 /** The act has been left all the same, by an order of the author. */
 export function bigLeave(g: Game) {
   const { s } = g;
@@ -214,6 +217,11 @@ export function bigTick(g: Game) {
   if (!big) return;
   const b: BigState = (s.acts.big ??= { step: -1, since: 0, faced: 0, over: false, save: false, director: true, reaching: {}, play: null });
   if (b.over) return;
+  if (big.available && !big.available(g.runtime)) {
+    if (b.step >= 0) return enter(g, big.steps.length);
+    if (b.since) bigLeave(g);
+    return;
+  }
   const crew = s.players.filter(alive), course = g.world.course!;
   if (b.step < 0) {
     const at = spot(g, big.steps[0].matters.on ? { on: big.steps[0].matters.on, at: big.steps[0].matters.at as Vec3 } : big.steps[0].matters.at), here = crew.filter((p) => there(g, p, big.place));

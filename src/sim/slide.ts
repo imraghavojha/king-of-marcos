@@ -14,7 +14,7 @@ function free(w: World, x: number, y: number, z: number, wide: number, tall: num
 }
 /** The step from x, z to X, Z was stopped by trunk or post `post`, which is round: he stays at the bark and goes on along it. False if there is no room beside it either. */
 export function slideTrunk(w: World, post: number, x: number, y: number, z: number, X: number, Z: number, wide: number, tall: number) {
-  const t = w.trees!, cx = t.data[post * 6], cz = t.data[post * 6 + 2], R = t.data[post * 6 + 3] + wide + 0.002;
+  const t = w.trees!, cx = (t.gap(post, X, Z, y, y + tall), t.ax), cz = t.az, R = t.data[post * 6 + 3] + wide + 0.002;
   let ux = X - cx, uz = Z - cz, l = Math.sqrt(ux * ux + uz * uz);
   if (l < 1e-4) { ux = x - cx; uz = z - cz; l = Math.sqrt(ux * ux + uz * uz) || 1; }
   const px = cx + (ux / l) * R, pz = cz + (uz / l) * R, h = w.groundHeight(px, pz, y + 0.42);

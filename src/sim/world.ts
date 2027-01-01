@@ -48,6 +48,7 @@ const HAND = 0.035;
 /** Side of the cells rays are traced through, and numbers kept per box. */
 const CELL = 4;
 const cell = (x: number, z: number) => Math.floor(x / 8) + 65536 * Math.floor(z / 8);
+const footCell = (x: number, z: number) => Math.floor(x * 0.5) + 65536 * Math.floor(z * 0.5);
 const empty: number[] = [];
 /** Lists that have stopped growing, as long as they are. An array that is filled one by one keeps room for sixteen more: with the 315,000 panels of mission 11 that was 80 MB of nothing. */
 export const slim = (lists: Map<number, number[]>) => { for (const [k, list] of lists) lists.set(k, list.slice()); };
@@ -161,6 +162,7 @@ export class World implements MovementWorld {
   private buckets = new Map<number, number[]>();
   private entries = new Map<number, number[]>();
   private feet = new Map<number, number[]>();
+  private sills = new Map<number, number[]>();
   private decks = new Map<number, number[]>();
   private offsets = new Map<number, number>();
   private queue: number[] = [];
@@ -239,7 +241,7 @@ export class World implements MovementWorld {
       }
     }
     for (const b of this.boxes) if (b.above.length > 1) b.above = b.above.slice();
-    for (const lists of [this.feet, this.buckets, this.decks, this.entries]) slim(lists);
+    for (const lists of [this.feet, this.buckets, this.decks, this.entries, this.sills]) slim(lists);
     if (this.boxes.some((b) => b.panel.kind === 'stair' || b.panel.kind === 'floor')) this.columns = new Columns();
     this.hp = Float32Array.from(this.boxes, (b) => b.panel.health);
     this.bounds = new Float64Array(this.boxes.length * STRIDE);
@@ -305,6 +307,13 @@ export class World implements MovementWorld {
         let list = this.feet.get(key);
         if (!list) this.feet.set(key, (list = []));
         list.push(i);
+        // The second floor pass needs only openings tall enough to stand in.
+        // Preserve the same cell padding and panel order as the full foot list.
+        if (p.kind === 'wall' && p.opening && p.opening[3] - p.opening[1] >= 1.75) {
+          const sills = this.sills.get(key);
+          if (sills) sills.push(i);
+          else this.sills.set(key, [i]);
+        }
         // Keep the climb query cheap for crowds under tall buildings.
         if (p.kind === 'floor' && p.pitch === 0 && h >= 0.35 && w <= 1.6 && d <= 1.6) {
           let deck = this.decks.get(key);
@@ -360,7 +369,7 @@ export class World implements MovementWorld {
     if (!changed.length) return;
     this.revision++;
     for (const i of changed) {
-      const x = t.data[i * 6], z = t.data[i * 6 + 2], r = t.data[i * 6 + 3] + 0.4;
+      const x = t.data[i * 6], z = t.data[i * 6 + 2], r = t.data[i * 6 + 3] + 0.4 + t.leans;
       this.columns?.forget(this, x, z, r);
       if (this.land) { this.land.columns.forget(this, x, z, r); this.stale.push([x - r, z - r, x + r, z + r]); }
     }
@@ -452,7 +461,7 @@ export class World implements MovementWorld {
     return h;
   }
   underfoot(x: number, z: number) {
-    return this.feet.get(Math.floor(x * 0.5) + 65536 * Math.floor(z * 0.5)) ?? empty;
+    return this.feet.get(footCell(x, z)) ?? empty;
   }
   nearby(x: number, z: number) {
     return this.buckets.get(cell(x, z)) ?? empty;
@@ -631,9 +640,8 @@ export class World implements MovementWorld {
     // A broken window still has a sill. Support a crossing until the
     // capsule clears the wall. Unlike a doorway, there is no ramp up to it.
     // It carries him however deep it is outside and wherever the floor ends: he used to come down inside the wall of an upper floor.
-    if (Number.isFinite(maxY)) for (const i of list) {
-      const { panel: p, c, s } = this.boxes[i], hole = p.opening;
-      if (!hole || p.kind !== 'wall' || hole[3] - hole[1] < 1.75) continue;
+    if (list.length && Number.isFinite(maxY)) for (const i of this.sills.get(footCell(x, z)) ?? empty) {
+      const { panel: p, c, s } = this.boxes[i], hole = p.opening!;
       const sill = p.center[1] + hole[1];
       if (sill <= base || sill > maxY || maxY - sill > 0.45 || !this.standing(i)) continue;
       const dx = x - p.center[0], dz = z - p.center[2], side = dx * c - dz * s;

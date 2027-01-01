@@ -1,6 +1,20 @@
 # Physics, driving, getting in and out
 
-By the lead until 31 December, 11:45, since then by the one helper for physics and driving: **developer tested. The first [independent review](../evidence/review-driving-1.md) of 37c4b1f2c refused it on 31 December;** what was repaired since stands under "Refused". **The [second](../evidence/review-driving-2.md) refused `463728cca` too;** its points 1 to 5 are repaired since and wait for the third. Last change 31 December, 15:00. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
+By the lead until 31 December, 11:45, since then by the one helper for physics and driving: **developer tested. The first [independent review](../evidence/review-driving-1.md) of 37c4b1f2c refused it on 31 December;** what was repaired since stands under "Refused". **The [second](../evidence/review-driving-2.md) refused `463728cca` too;** its points 1 to 5 are repaired since and wait for the third. Last change 1 January, 16:15. Rules of contact: [CONTACT.md](../CONTACT.md). Numbers of the cars: [CAR.md](../../src/shared/CAR.md).
+
+## If I wanted to refuse it, I would look here first
+
+Written for the fourth reviewer by the one who built it. Nothing in this list is verified, most of it is only tested.
+
+1. **Crashes of several cars.** Two cars against a third that is parked, a wall or a slope behind them, and other kinds than the pickup and the sedan: bus, war wagon, golf cart. Measured are 25 crashes at one place of mission 11 (5 cm in each other at the worst, 23 before) and filmed is one. Every earlier repair of this was right in the arena and wrong in the town.
+2. **Horses that meet at a gallop** (15 `field`): seen in one film, on Low. Look at who was thrown, whether his legs lie under his horse, and at an enemy rider who goes down: nobody has watched him get up.
+3. **Getting in where the car does not stand as planned:** on its side one steps through its roof (29); on a slope, between two cars, with somebody at the other door.
+4. **Trees** (23): walk, drive and shoot at leaning oaks from the side they lean to. Filmed is one man at one oak. A car at a leaning oak is only tested in the arena. Junipers and crepe myrtles have several stems and are still one upright post, the foot of a cypress is wider than what stops people.
+5. **Shots and eyes through a door frame at a slant** (`World.ray`): not looked at.
+6. **11, road over the hill** (30): two parked cars ten metres apart behind a bend.
+7. **The boat of 5 and 7:** its roof and the glass in its floor against banks, piers and swimmers; the edge of the broken bridge in 7.
+8. **Two machines with a slow line:** what the rules put right is measured up to 150 ms and not beyond.
+9. Bushes stand in the bed of a pickup that drives through them (26), cases and lanterns on the road of 2 have no body (25).
 
 ## What was wrong and what was changed
 
@@ -143,6 +157,15 @@ What the 125 tiles cost in memory, `chase` on Low, footprint of the browser proc
 So the houses cost 147 MB, of which the lists gave back 72. The graphics process holds 487 MB in all three. Under the 200 MB the lead named, so the 200 m stay. One game in Node: 516 MB, now 420. `set-11.test.ts` did not die of the town but of the survey (`tools/sets/build.mjs`), which kept the whole world of each of the nine acts until the end: one after the other it takes 2.9 GB and 59 s.
 
 
+### Trees are solid where they are drawn (1 January)
+
+| What one saw | Cause | Now | Check that was red before |
+|---|---|---|---|
+| Whoever walked up to an oak from the side it leans to stood in its bark up to the shoulders, on the other side against air; shots and cars the same | The models of live oaks and elms grow at a slant, the rules had an upright post over the foot. And the post was as thick as the crown is wide, up to 30 cm too much | `trunks.bin` has the slant of each tree behind its rows, where older code does not look. People, cars, shots, soldiers and the picture read it from one place (`src/shared/trunks.ts`, body in `src/physics/space.ts`). Nobody ducks for a trunk, he stops at it (`hangs` in `src/shared/movement.ts`) | `tests/sim/driving/trunks-drawn.test.ts`, whole town, bark outside the post, half / nine of ten: live oak 63/102 cm, now 9/15; elm 24/48, now 3/5; pecan 21/23, now 7/16; red oak 19/29, now 3/5. Film: mission 3, oak at 2716.0, -452.1, he stood 36 cm in the bark and now walks round it (`reports/driving-4/03-oak-before.mp4`, `-after.mp4`) |
+
+To exchange: `node tools/models/vegetation/trunks.mjs <out file>` reads `assets/built/vegetation` and writes the new `trunks.bin` (2,679,216 bytes); mine is `reports/trunks/trunks.bin`. Until then `trunks-drawn` and `young-trees` are red, and the older `young-trees` in other worktrees is red after it. `planted.mjs` writes the slant by itself from now on. 809 thin trees more than before give way to a car, and 4,491 no longer count as full cover.
+**Why not a cylinder of Rapier laid at a slant:** its level slices are ellipses, the rules count circles, and the two would differ by up to a quarter of the radius. So it is a hull of sixteen sides from Rapier, and the post above it a cylinder as before.
+
 ## Looked at in films by me
 
 | Vehicle | Where | In | Drive | Out | Seen and still open |
@@ -188,7 +211,7 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 21. Newly red in the full run on `83c21f343`, not looked at yet: `tests/sim/truck.test.ts:34` (the lorry with a brick on the pedal is too fast at the end) and `tests/missions/water-chair.test.ts:42` (7: at 32 s the door with the angler is in the bank at 452.9, -41.5, 190.6).
 22. A suburban driven badly between planters can get 9.1 cm into one. Seen once, in `hull.test.ts`, when its engine was counted a little differently; that is taken back and the test is green, but the hole is there. Belongs to the wedged cars.
     The reviewer's careless driver (`free.ts`), sixteen drives with suburban, pickup, sedan (11) and bus (13): before 137 crashes, five cars held for 16 s by every key. Now, in 119 crashes, one: a pickup that lies on its side three metres down a ditch (-605, -8, -225). One more was counted, and was a wreck he had left.
-23. Wide trees: nine of ten trunks are counted less than 8.5 cm fatter than they are drawn, the worst 30 cm, because the picture thins the limbs of a wide crown and `trunks.bin` does not. The list would have to be made again (`place.py`, `planted.mjs`); it is a shared file outside the repository, so that is a decision of the lead.
+23. Trees: solid where they are drawn since `4a5049235`, **as soon as `trunks.bin` is exchanged** (row "Trees" under "Since 11:45"). Rest: a live oak has up to 24 cm of bark outside (half of them 9, nine of ten 15) and a few have 41 cm of air, because its cross section is no circle. Junipers, crepe myrtles and the feet of cypresses are as before, see the top of this page. Above 2.4 m the post goes straight up while the limbs part.
 24. Mission 9, red on `46b678af7` already, for the team of 1 5 9 13: `lean-guard-09.test.ts` "runs to the boards and drops over the edge" (he stands across the crack on something 0.80 m above the eighth floor and his scene waits for ever), `ledge-09.test.ts:32`. Mission 2, red there as well: `ines-02.test.ts` "goes round it" (empty car, turned 0.7), `tests/stage/stands.test.ts` 02 (the light on the propane is 0.48 m too low). Also red there: `src/client/stage/waiting-mounts.test.ts`, the herd in the stable.
 25. Cases and lanterns on sticks that stand in the road of mission 2 have no body: the car drives through them (seen in `02-queue.mp4`).
 26. Bushes go through the bed of a pickup that drives through them (11 `chase`, seen on both settings). They are soft in the rules and do not bend for a car in the picture.
@@ -197,7 +220,8 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 29. Whoever gets into a car that lies on its side steps through its roof into the seat (seen in `11-rock-it-over.mp4`, first second): the way in is planned for a car that stands.
 30. 11, road over the hill: two parked cars stand on opposite sides ten metres apart just behind a bend (1102 and 3239, points 208 and 218). There is a way of 2.6 m between them; a driver of the story at 72 km/h loses about 50 of 350 there.
 31. 11, river road, point 708: no bump. It is the single haywain the enemy has left across one half of the street (117.5, -173.9), drawn and 4.6 m long; the driver of the story brushes its corner. One sees it, nothing to repair.
-32. An enemy on horseback who charges a player's horse that stands does not throw it: only who runs into somebody on his own horse falls. Measured nowhere else yet.
+32. An enemy on horseback who charges a player's horse that stands does not throw it, and by the rule he should not: measured in 15 `field`, three seeds, one and six riders, 20 seconds each, they reach it at 5 to 6.3 m/s, and below 8 m/s (`FALLS` in `src/sim/tumble.ts`) nobody falls. A single rider stayed 27.7 m away. Whether they should ride faster is a question of the fight, not of the fall.
+33. Red on `ddf3ddd16` already and not from here: `way-14.test.ts` "a late joiner sees the same chalk and the same match" (fewer than 21 things drawn). Red as well: `tests/client/indoors.test.ts` (branches in houses, elm at -1900.4, -1378.3 and others); it reads the list of plants, which nothing here has changed. For whoever owns the scenes of 14 and the houses.
 
 **Looked for and no fault:** the exit of the yard in mission 1 (3545.19, -31.86, -283.81) is an ordinary corner, the door is 1.3 m wide and its edge 29 cm to the right of him; square on he goes through. People of the story under falling pieces: all 16 missions, nobody stands where one comes down in play.
 

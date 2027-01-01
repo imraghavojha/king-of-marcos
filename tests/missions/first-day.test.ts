@@ -210,6 +210,7 @@ test('a distant player cannot hold the rope for a friend who let go', () => {
   const events = run(g, 0.1, areas.rope.center);
   assert.ok((far.motion!.buttons & Button.use) !== 0);
   assert.equal(heard(events, 'sky/closes'), 1);
+  assert.ok(g.s.weaponsLowered && !g.s.allowRaise);
 });
 
 test('the crew takes over after a short choice, and a tap starts the crossing', () => {

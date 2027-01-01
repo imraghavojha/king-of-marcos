@@ -34,6 +34,8 @@ interface Leaving {
   was: number[];
   /** Where each of them stood when he last got on, and when that was. Only the first of them was asked: behind him one ran against the frame of a door for good. */
   still?: [x: number, z: number, at: number][];
+  /** There was no time left to look for their way in that tick. It is looked for in the next round. */
+  again?: true;
 }
 /** Made when the first one leaves. Plain data in g.s, so it is saved and restored with everything else. */
 const leaving = (g: Game): Leaving[] => ((g.s as State & { leaving?: Leaving[] }).leaving ??= []);
@@ -44,7 +46,9 @@ export function watched(g: Game, x: number, y: number, z: number) {
 }
 // Each restored state begins a new search budget, even when the tick number repeats.
 const searches = new WeakMap<State, { at: number; n: number; found: { key: string; to: number }[] }>();
-/** The nearest square on foot from here that no player sees, or -1. The way there is land.route() of it, until the next spread. */
+/** Not looked for: enough for this tick. That is another answer than "there is none". */
+const LATER = -2;
+/** The nearest square on foot from here that no player sees, or less than 0. The way there is land.route() of it, until the next spread. */
 function cover(g: Game, x: number, y: number, z: number, exit = false, /** A horse needs more room, and between two places of the land there are two metres and perhaps a thin leaf. */ wide = false, allows?: (i: number) => boolean): number {
   const { land, s } = g;
   let last = searches.get(s);
@@ -61,7 +65,7 @@ function cover(g: Game, x: number, y: number, z: number, exit = false, /** A hor
     if (known.to >= 0) land.spread(start, REACH + 8, known.to, wide);
     return known.to >= 0 && land.cost(known.to) >= 0 ? known.to : -1;
   }
-  if (last.n++ >= SEARCHES) return -1;
+  if (last.n++ >= SEARCHES) return LATER;
   const n = land.spread(start, REACH, -1, wide),
     every = Math.ceil(n / TRIES),
     // The land does not know what moves: a gate that has come down, a board across a tunnel. Where he stands himself does not count.
@@ -197,7 +201,7 @@ function goes(g: Game, i: number, from?: Leaving, seen = g.s.time): boolean {
   if (!l) {
     const to = cover(g, v.x[i], v.y[i], v.z[i], true, (v.flags[i] & 8) > 0),
       way = to < 0 ? undefined : g.land.route(to);
-    l = { group: free(g), last: [], since: s.time, x: v.x[i], z: v.z[i], ids: [], was: [] };
+    l = { group: free(g), last: [], since: s.time, x: v.x[i], z: v.z[i], ids: [], was: [], ...(to === LATER && { again: true as const }) };
     list.push(l);
     if (way) s.herds.push({ group: l.group, press: false, pace: PACE, width: 1.6, way: way.filter((_, k) => k % 3 !== 1) });
   }
@@ -320,6 +324,15 @@ export function leaveTick(g: Game) {
           }
         }
         there = false;
+      }
+    }
+    // Nobody has found them a way yet. A company that left in one tick stood where it was, all but three of them, with the order to run.
+    if (left && !herd && (l.again || s.time - l.since > 45)) {
+      const to = cover(g, v.x[first], v.y[first], v.z[first], true, (v.flags[first] & 8) > 0), way = to < 0 ? undefined : g.land.route(to);
+      if (to !== LATER) { delete l.again; [l.since, l.x, l.z] = [s.time, v.x[first], v.z[first]]; }
+      if (way) {
+        s.herds.push({ group: l.group, press: false, pace: PACE, width: Math.min(3.6, 1.3 + 0.3 * l.ids.length), way: way.filter((_, k) => k % 3 !== 1) });
+        for (const id of l.ids) { const j = v.id.indexOf(id); if (j >= 0 && a.group[j] === l.group && a.exiting[j] === 1) a.herd[j] = 1; }
       }
     }
     if (!left) s.herds = s.herds.filter((h) => h.group !== l.group);

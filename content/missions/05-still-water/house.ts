@@ -111,7 +111,7 @@ function hook(c: C) {
   if (t > 2.2 && t < 6) for (const p of there) prod(c, p, 10);
   // And again while somebody has the iron in the grate. Whoever rings the bell overhead has them all on their way to it, and what else hears it as well.
   const hers = up(c).filter((p) => boxOf(p) === 2), rung = since(c, 'rang/2');
-  if (!hers.length || !c.prop('grate')?.active || k['house/sinks'] !== undefined || (rung >= 0 && rung < 9) || c.alive('over0') + c.alive('over1') === 0) return;
+  if (!hers.length || !c.prop('grate')?.active || k['house/attack'] !== undefined || (rung >= 0 && rung < 9) || c.alive('over0') + c.alive('over1') === 0) return;
   const h = since(c, 'house/hook');
   if (h < 0 || h > 6) { k['house/hook'] = c.tick; cue(c, 'house/pole'); }
   if (h > 0.6 && c.prop('pull2')?.active) say(c, 'rope', { fresh: 99 });
@@ -217,11 +217,11 @@ export function knocks(c: C) {
   const s = since(c, 'house/boat');
   for (const at of [1.1, 2.1]) if (s > at && mark(c, 'house/boat/' + at)) cue(c, 'deep/bumps');
   // It waits until somebody is on his way over the stage again and sees it.
-  if (s > 3 && (up(c).some((p) => p.under && inHouse(p.position)[2] > PIT[1]) || (there && s > 8)) && mark(c, 'house/sinks')) sinks(c);
+  if (s > 3 && (up(c).some((p) => p.under && inHouse(p.position)[2] > PIT[1]) || (there && s > 8)) && mark(c, 'house/attack')) sinks(c);
   if (there && since(c, 'house/sinks') > 4 && k['house/free'] === undefined) say(c, 'ours', { fresh: 8 });
   if (c.used('grate') && mark(c, 'house/free')) {
     cue(c, 'house/free');
-    if (goal) delete goal.goal;
+    if (goal) goal.goal = '';
   }
   if (k['house/free'] !== undefined && k['house/current'] === undefined && (k['say/ours'] === undefined || told(c, 'ours'))) say(c, 'turns', { fresh: 5, shout: true });
   const f = since(c, 'house/free');
@@ -231,12 +231,13 @@ export function knocks(c: C) {
 /** Their own boat comes down through the light and sets itself on the stage. */
 function sinks(c: C) {
   const v = c.vehicle('glass');
-  cue(c, 'house/sinks');
   // And one of those with the lamps. The other one has seen it, and now they look for whoever has called it: faster, until she is free.
   take(c, 'over0');
   c.act({ patrol: 'over1', route: [...OVER[1].slice(1), OVER[1][0]], speed: 2.8 });
   if (!v || !(v.health > 0) || v.occupants.length) return;
   founder(c, 'glass');
+  mark(c, 'house/sinks');
+  cue(c, 'house/sinks');
 }
 function out(c: C) {
   if (!mark(c, 'house/current')) return;

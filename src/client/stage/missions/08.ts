@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { approachBus, BOARD_RUN, DRIVER_SEAT, SEATS } from '../../../../content/missions/08-command-performance/places.ts';
+import { approachBus, BOARD_RUN, boardingCue, DRIVER_SEAT, SEATS } from '../../../../content/missions/08-command-performance/places.ts';
 import { STAGE, SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { LASTS, SCENES, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
 import { HANDS, TABLE, scenes, tables, sewing } from '../../../../content/missions/08-command-performance/life.ts';
@@ -23,7 +23,8 @@ export function carriage(f: Frame) {
   const all = f.s.vehicles.filter((v) => v.kind === 'bus' && v.health > 0), bus = all.at(-1);
   if (!bus) return null;
   const [x, y, z, w] = bus.rotation, yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
-  return { yaw, at: (dx: number, dy: number, dz: number) => f.at(bus.position, dx, dy, dz, yaw), position: bus.position };
+  const spare = f.s.vehicles.find((v) => v.kind === 'bus') !== bus;
+  return { yaw, at: (dx: number, dy: number, dz: number) => f.at(bus.position, dx, dy, dz, yaw), position: bus.position, spare };
 }
 
 type Carriage = NonNullable<ReturnType<typeof carriage>>;
@@ -63,12 +64,12 @@ function theFour(f: Frame) {
       note.pitch = 1.56 * drop * drop;
       note.fall = drop;
       note.position = f.at(note.position, 0, 0.12 * drop);
-    } else if (bus && f.is('page', 'complete') && f.has('bus/in/' + i)) {
+    } else if (bus && f.is('page', 'complete') && f.has(boardingCue(i, bus.spare))) {
       note.position = bus.at(...SEATS[i]);
       note.pose = 'sit';
       note.yaw = bus.yaw;
-    } else if (bus && f.is('bridge') && f.has('bus/in/' + i)) {
-      const on = boards(bus, person.position, SEATS[i], f.age('bus/in/' + i));
+    } else if (bus && f.is('bridge') && f.has(boardingCue(i, bus.spare))) {
+      const on = boards(bus, person.position, SEATS[i], f.age(boardingCue(i, bus.spare)));
       note.position = on.at;
       note.pose = on.pose;
       note.yaw = on.yaw;
@@ -465,15 +466,17 @@ function theBus(f: Frame) {
   }
   f.light('busStrip', bus.at(0, 2.45, -2.2), f.is('page') ? 85 : called ? 480 : 120, 5, 0xffe2b4);
   if (f.is('page')) {
-    // Across the aisle, with her hands in her lap.
-    f.actor('prompterRides', 'elder', bus.at(-0.93, 0.63, -3.08), 'sit', bus.yaw);
+    // If the reader missed the bus, the prompter turns the page in silence in the empty seat.
+    const reading = f.has(boardingCue(1, bus.spare));
+    f.actor('prompterRides', 'elder', reading ? bus.at(-0.93, 0.63, -3.08) : bus.at(...SEATS[1]), 'sit', bus.yaw);
     // She has the script on her knees, and turns the last leaf.
-    const turned = clamp((f.elapsed - 6.2) / 0.9), page = bus.at(0.93, 1.27, -2.72);
-    f.put('page', 'lastPage', page, { yaw: bus.yaw + Math.PI, pitch: -0.62, size: 0.72 });
-    if (turned < 1) f.put('leaf', 'paper', f.at(page, 0, 0.02), { yaw: bus.yaw + Math.PI, pitch: -0.62, roll: 2.7 * turned });
+    const turned = clamp((f.elapsed - 6.2) / 0.9), page = reading ? bus.at(0.93, 1.27, -2.72) : bus.at(0.93, 1.64, -2.62);
+    const pitch = reading ? -0.62 : -0.3;
+    f.put(reading ? 'page' : 'prompterScript', 'lastPage', page, { yaw: bus.yaw + Math.PI, pitch, size: 0.72 });
+    if (turned < 1) f.put('leaf', 'paper', f.at(page, 0, 0.02), { yaw: bus.yaw + Math.PI, pitch, roll: 2.7 * turned });
     f.light('pageLight', bus.at(0.5, 2.0, -2.8), 60, 1.8, GOLD);
-    const reader = f.notes.find((n) => n.key === 'person:cast1');
-    if (reader) { reader.leftHand = bus.at(0.79, 1.24, -2.66); reader.rightHand = bus.at(1.07, 1.24, -2.66); }
+    const reader = f.notes.find((n) => n.key === (reading ? 'person:cast1' : 'prompterRides'));
+    if (reader) { reader.leftHand = f.at(page, -0.14, -0.03, 0.06, bus.yaw); reader.rightHand = f.at(page, 0.14, -0.03, 0.06, bus.yaw); }
   }
 }
 

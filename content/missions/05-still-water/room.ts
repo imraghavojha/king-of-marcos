@@ -348,7 +348,11 @@ function underneath(c: C) {
 export function building(c: C) {
   const t = c.piece('room'), g = host(c);
   settle(g.world, g.mission.structures, g.s.props);
-  if (c.big === 'listen' && mark(c, 'room/heeds')) c.act(LETS_GO.heed);
+  if (c.big === 'listen' && mark(c, 'room/heeds')) {
+    // Reaching the stand starts the collapse even without Use. Take the key while it is still here.
+    if (!c.used('key')) g.runtime.activate(g.s.props.findIndex(p => p.id === 'key'));
+    c.act(LETS_GO.heed);
+  }
   // Who is under it hears it first, and runs.
   if ((c.big === 'listen' || t > 0) && mark(c, 'lobby/runs')) underneath(c);
   if (t <= 0) return;
