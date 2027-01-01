@@ -1,8 +1,16 @@
+// What these tests are about, and what not. `BlowLens`, the lens that swings round so that he and what comes down are in one picture, belongs to the old lens (`?lens=ours`), and here it is
+// tried by itself. Whoever is on his feet has the walking lens, and that never asks it: nothing but the hand turns his view, see arm.ts and the last test here. `Strikes`, which finds
+// what comes down, serves both: near.ts clears the dust before it. When the old lens goes, `BlowLens` and its tests go with it.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Course } from '../../shared/course.ts';
 import type { Blow } from '../../shared/blow.ts';
 import type { Vec3 } from '../../shared/types.ts';
+import { PerspectiveCamera } from 'three/webgpu';
+import { newMotion } from '../../shared/movement.ts';
+import type { PlayerState } from '../../shared/types.ts';
+import type { World } from '../../sim/world.ts';
+import { ChaseCamera, LENS } from './camera.ts';
 import { BlowLens, ENOUGH, GOES, large, Strikes, TURNS, type His, type Sees, type Strike } from './strikes.ts';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), CHEST: Vec3 = [0, 1.3, 0];
@@ -54,4 +62,12 @@ test('what a mission calls scenery in its moment the lens leaves alone, and the 
   const course = new Course({ pieces: [{ id: 'walk', at: [0, 9, -8], blocks: [{ at: [0, 0, 0], half: [3, 1, 3] }], keys: [{ t: 0.6, move: [0, 0, 0] }, { t: 1.4, move: [0, -8, 0], ease: 'fall' }], cues: [{ t: 1.4, what: 'hit', at: [0, 0, 0], energy: 1 }] }] }); course.state.starts[0] = 100; course.now = 130;
   const finds = (mission: string) => { const s = new Strikes(); s.mission = mission; return s.find(course, 130, [0, 0, 0], 1 / 60)?.piece ?? -1; };
   assert.equal(finds('01-quiet-hours'), 0); assert.equal(finds('16-first-day'), -1);
+});
+test('the walking lens does not ask it: a tower comes down behind him, and his view stays where his hand left it; the old lens swings round', () => {
+  const open = { distance: Infinity, blocked: () => false, groundHeight: () => 0, terrainRay: () => Infinity, ray() {} } as unknown as World;
+  const turned = (way: 'arm' | 'ours') => {
+    const was = LENS.way, view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 500), me: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 1, reserve: 1, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() }; let most = 0;
+    LENS.way = way; try { for (let t = -2.5; t < 2; t += 1 / 60) { view.strike = t > -1.7 ? tower([0, 0, 8], -t) : null; view.update(1 / 60, me, me.position, open, lens); most = Math.max(most, Math.abs(wrap(lens.rotation.y))); } } finally { LENS.way = was; } return most;
+  };
+  assert.ok(turned('arm') < 1e-6, `the walking lens turned ${turned('arm').toFixed(2)}`); assert.ok(turned('ours') > 1, `the old one turned only ${turned('ours').toFixed(2)}`);
 });

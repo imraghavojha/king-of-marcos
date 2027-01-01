@@ -149,3 +149,26 @@ test('shot down he falls in the picture: the lens goes down with his head, not b
     assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && q.z < 1, `${t.toFixed(2)} s after it his head is at ${q.x.toFixed(2)} ${q.y.toFixed(2)}`);
   }
 });
+test('he aims in a gap between two walls: the picture comes nearer and does not open, and the view stays where the hand left it', () => {
+  // 16, the gap beside the house, docs/evidence/review-camera-2.md, fault 5: 92 degrees at rest, 100 as he aimed; and the cross held on to the wall before his nose, until he looked at his feet.
+  for (const [half, back] of [[0.5, 0.45], [0.6, 0.45], [0.5, 9]]) for (const face of [0, 0.6, 1.2, Math.PI / 2, -0.8, -Math.PI / 2, Math.PI]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), gap = town([[-half - 0.3, -half, -9, 9], [half, half + 0.3, -9, 9], [-9, 9, back, back + 0.3]]), at = `gap ${half * 2} m, wall ${back} m behind, facing ${face.toFixed(1)}`; view.yaw = face; view.pitch = -0.05; view.down = { hips: [0, 0.95, 0], head: [-Math.sin(face) * 0.08, 1.6, -Math.cos(face) * 0.08], falls: false };
+    for (let i = 0; i < 90; i++) view.update(1 / 60, me, me.position, gap, lens); const rest = lens.fov; me.aiming = true; let turned = 0;
+    for (let i = 0; i < 120; i++) { view.update(1 / 60, me, me.position, gap, lens); turned = Math.max(turned, Math.hypot(view.yaw - face, view.pitch + 0.05)); if (i > 20) assert.ok(lens.fov < Math.max(57, rest), `${at}: ${rest.toFixed(0)} degrees at rest, ${lens.fov.toFixed(0)} aiming`); }
+    assert.ok(turned < 0.15, `${at}: the view turned ${(turned * 57.3).toFixed(0)} degrees by itself`);
+  }
+});
+test('with his back at the wall his head hangs to a hand\'s breadth from the lens, and is in the picture all the same', () => {
+  // 10, backing into a wall at -161.2, 648.3: his head stood just outside the widest picture for more than a second.
+  for (const off of [0.13, 0.15]) for (const side of [-1, 1]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at = new Vector3(), list: Box[] = [[-9, 9, 0.33, 0.6], side > 0 ? [0.43, 0.7, -9, 9] : [-0.7, -0.43, -9, 9]]; view.down = { hips: [0, 0.95, 0], head: [0, 1.5, off], falls: false };
+    for (let i = 0; i < 120; i++) view.update(1 / 60, me, me.position, town(list), lens); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); at.set(0, 1.5 + 0.07, off).project(lens);
+    assert.ok(at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1, `head ${off} m back, wall at side ${side}: ${at.x.toFixed(2)} ${at.y.toFixed(2)}, lens ${lens.position.toArray().map((v) => v.toFixed(2))} fov ${lens.fov.toFixed(0)}`);
+  }
+});
+test('it goes further aside only where that does not push it at him', () => {
+  // The stairs of Arba: 16 cm aside a wall stood behind it, and it came half a metre nearer in four pictures. Here a wall beside him ends, and behind the place it may go to then stands a post.
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), list: Box[] = [[0.45, 0.6, -9, 0], [0.46, 0.8, 1.2, 1.5]]; let most = 0, was = 0;
+  for (let i = 0; i < 240; i++) { me.velocity = i > 60 && i < 200 ? [0, 0, -1.5] : [0, 0, 0]; me.position[2] += me.velocity[2] / 60; const w = town(i < 100 ? list : [list[1]].map(([a, b, c, d]) => [a, b, c + me.position[2], d + me.position[2]] as Box)); view.update(1 / 60, me, me.position, w, lens); const far = lens.position.z - me.position[2]; if (i > 30) most = Math.max(most, was - far); was = far; }
+  assert.ok(most < 0.1, `it came ${(most * 100).toFixed(0)} cm nearer in one picture`);
+});
