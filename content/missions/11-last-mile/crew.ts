@@ -5,6 +5,7 @@ import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
+import { pressed } from '../06-home-court/small.ts';
 import { may } from './alone.ts';
 import { aboard, BEAT, board, driven, DUCKS, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
 import { CREW, HALVES, homeward, roads, TRUCK, type RoadId } from './places.ts';
@@ -61,10 +62,28 @@ export function locked(c: C) {
     if (p.vehicle === null) [counters[k + '/x'], counters[k + '/y'], counters[k + '/z']] = p.position;
   }
 }
+/** The work under the bonnet also puts a wreck back in running order.
+ * Another hit during the run to the cab needs another turn of the key. */
+export function engine(c: C) {
+  if (!c.used('bonnet') || !mark(c, 'engine')) return;
+  const car = truck(c);
+  if (car && car.health <= 0) car.health = handling[car.kind].hp * 0.6;
+}
 /** The engine starts, and for one moment nobody is at the wheel. */
 export function theft(c: C) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, t = since(c, 'engine'), car = truck(c);
-  if (t < 0.5 || !car || counters.stolen !== undefined) return;
+  if (t < 0 || !car || counters.stolen !== undefined) return;
+  if (car.health <= 0) {
+    delete car.held;
+    delete counters.engine;
+    delete counters['crew/up'];
+    if (c.id === 'load') {
+      pressed(c, 'bonnet');
+      c.act({ setProp: 'bonnet', active: true });
+    } else g.s.retry = true;
+    return;
+  }
+  if (t < 0.5) return;
   if (mark(c, 'crew/up')) {
     // Whoever has shot them on the kerb finds out that there were more.
     for (let n = members(c, 'crew').length; n < 3; n++) c.act({ spawn: { unit: 'manAtArms', at: CREW[n].at, group: 'crew', contingent: 'redBoar', pose: 'guard', fixed: true } });
@@ -76,6 +95,12 @@ export function theft(c: C) {
     car.held = 0;
   }
   const men = members(c, 'crew'), u = Math.min(1, (t - 0.5) / RUN);
+  if (!men.length) {
+    // A replacement has to make the run himself, from the kerb.
+    delete counters['crew/up'];
+    counters.engine = c.tick;
+    return;
+  }
   men.slice(0, 3).forEach((i, n) => {
     const x = counters['run/' + v.id[i] + '/x'], z = counters['run/' + v.id[i] + '/z'], to = point(car, [n ? 1.6 : -1.6, n > 1 ? -2 : 0.2, 0]);
     own(g, i);
@@ -91,6 +116,9 @@ export function theft(c: C) {
   if (u < 1) return;
   delete car.held;
   men.slice(0, 3).forEach((i, n) => board(c, i, car, n));
+  // The cab protects its driver from the moment he gets in, including
+  // the second before the chase starts ticking.
+  a.hp[men[0]] = TOUGH;
   counters.stolen = c.tick;
   counters['truck/at'] = 0;
   car.speed = 7;
