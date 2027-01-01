@@ -69,7 +69,7 @@ Local filenames below belong to `content/missions/13-bus-loop` or `14-office-hou
 
 ## Placement against the city and stage collision
 
-22. *repaired (`8db64406e`)* **14 store approach, proven, “city” and “heal”.** Stand injured under the heal at (−722, 12.6, 122). The floor is 9.72. Stage placement returns 12.628 because the gap exceeds its 2.5 m correction. Pickup reach fails and health stays 45. Put the heal within standing reach. `index.ts:99`, `places.ts:85`, `sim/world.ts:649–651`, `sim/offers.ts:184–186`, `client/stage/common.ts:196–203`.
+22. *repaired (`8db64406e`, `6c844b20c`)* **14 store approach, proven, “city” and “heal”.** Stand injured under the heal at (−722, 12.6, 122). The floor is 9.72. Stage placement returns 12.628 because the gap exceeds its 2.5 m correction. Pickup reach fails and health stays 45. Put the heal within standing reach. `index.ts:99`, `places.ts:85`, `sim/world.ts:649–651`, `sim/offers.ts:184–186`, `client/stage/common.ts:196–203`.
 
 23. *repaired (`8db64406e`)* **14 site and forge, proven coordinates, consequences read.** Check the ammo at (−646.7, 4.83, 219.4) in class3. A 4 cm radius probe from 5 cm to 17 cm above it overlaps furnishing 76357, a partition body at (−646.43, 5.06, 219.49). The slope brick and ammo share (−690, 7.5, 178), 72 cm above ground. Stage separates the second prop by 75 cm, both pickup tests use the same elevated point. Align the pickup locations and their props. `index.ts:87,92–94`, `places.ts:75,87`, `client/stage/common.ts:195–204`, `sim/offers.ts:184–190`. No claim these three are unreachable.
 
@@ -83,4 +83,4 @@ Local filenames below belong to `content/missions/13-bus-loop` or `14-office-hou
 
 ## Office Hours repair checks
 
-Developer tested on the changes through `0fbd97ec7`. The original findings above describe the pre-repair build. [The regression tests](../../../tests/missions/office-split.test.ts) exercise the saved signals, client line filter, stage notes, real moving deck, pickups and student navigation. On `8e9000083` all 26 fault cases failed. With the repairs those and a full route check passed. The route check advances the student's errands on the open city map, without intervening combat. The room and film still need independent play. [Handoff](../../audit/office-hours-repair.md).
+Developer tested on the changes through `6c844b20c`. The original findings above describe the pre-repair build. [The regression tests](../../../tests/missions/office-split.test.ts) exercise the saved signals, client line filter, stage notes, real moving deck, pickups and student navigation. On `8e9000083` all 26 fault cases failed. With the repairs those and a full route check passed. The route check advances the student's errands on the open city map, without intervening combat. The room and film still need independent play. [Handoff](../../audit/office-hours-repair.md).
