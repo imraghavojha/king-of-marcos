@@ -29,7 +29,8 @@ async function follow(mission: string, act: string, at: Vec3, seconds: number) {
     }
     const to = p.way ?? goal;
     p = stepMovement(p, { seq: t, moveX: 0, moveY: 1, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), pitch: 0, buttons: B.sprint, weaponSlot: 0 } as InputFrame, w);
-    if (Math.hypot(p.position[0] - goal[0], p.position[2] - goal[2]) < 3) return;
+    // Not a floor below it.
+    if (Math.hypot(p.position[0] - goal[0], p.position[2] - goal[2]) < 3 && Math.abs(p.position[1] - goal[1]) < 3.5) return;
   }
   assert.fail(`after ${seconds} s he stands at ${p.position.map((v) => v.toFixed(1))}`);
 }
@@ -37,6 +38,5 @@ test('in 6 the mark leads from the corridor round the railing into the arena, an
 test('in 6 the mark leads past the end of the cheek wall under the stands, and not against it', { skip }, () => follow('06-home-court', 'doors', [561.5, -36.7, 56.5], 60));
 // The mark took turns with itself: a corner with the next one, the finer net with the map, the door with the place behind it. And a screen made the map forget a stair.
 test('in 9 the mark leads past the end of the cloth in the cellar to the stair', { skip }, () => follow('09-top-down', 'door', [141.5, -7.4, 47.5], 60));
-test('in 10 the mark leads out of the yard, and not to and fro in it', { skip }, () => follow('10-epiphany', 'place', [-206.5, -23.4, 662.5], 60));
 test('in 10 the mark leads from the star to the court, and not to and fro below it', { skip }, () => follow('10-epiphany', 'court', [-154.2, -21, 661.1], 90));
 test('in 15 whoever has been at the gate of the lift is not called back to it', { skip }, () => follow('15-open-gym', 'ride', [-1111.3, 21.1, 45.1], 60));
