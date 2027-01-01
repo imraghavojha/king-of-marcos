@@ -690,6 +690,8 @@ export class Game implements Sim {
     if (this.world.lot) snap.parked = s.parked;
     if (s.felled.length) snap.felled = s.felled;
     else delete snap.felled;
+    if (s.tipped?.length) snap.tipped = s.tipped;
+    else delete snap.tipped;
     this.safe('approach', (g) => { snap.objective = approach(g); });
     if (snap.objective) snap.objective.startTick = s.since;
     snap.pickups = s.pickups;

@@ -13,6 +13,7 @@ import type { Game } from './index.ts';
 import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
 import { ram } from './ram.ts';
+import { tip } from './stage-set.ts';
 import { rolled, runaway } from './truck.ts';
 import { halt, hasTyres, heft, shoved, slowed, willGo } from '../shared/car.ts';
 import { UNITS } from '../shared/constants.ts';
@@ -504,7 +505,7 @@ export function drive(g: Game) {
       v,
       step,
       W,
-      (body, _dx, _dz, vx, vz, panels) => ram(W, body, panels, (j, force) => breaks(g, j, force, [vx, 2, vz], hasTyres(v.kind))),
+      (body, _dx, _dz, vx, vz, panels) => ram(W, body, panels, (j, force) => breaks(g, j, force, [vx, 2, vz], hasTyres(v.kind), p)),
       (id, vx, vz, speed) => {
         // A glancing hit pushes the wreck off the road instead of dragging it
         // indefinitely straight ahead of the bumper.
@@ -649,8 +650,9 @@ function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: n
 
 /** A window whose wall is gone is coming down already and takes no more damage, but it is solid until it lies there. A car does not wait
  * for that, and its driver's own machine does not either. */
-function breaks(g: Game, j: number, force: number, impulse: Vec3, through: boolean) {
+function breaks(g: Game, j: number, force: number, impulse: Vec3, through: boolean, at: Readonly<Vec3>) {
   const W = g.world, own = W.boxes[W.boxes[j].owner].panel.furnishing ? W.boxes[j].owner : j, hp = W.hp[own];
+  if (W.boxes[own].panel.tips) return through && tip(g, own, impulse[0], impulse[2], [at[0], at[2]]);
   if (W.damage(g, j, force, impulse, W.boxes[j].panel.center)) return true;
   if (!through || !(hp > 0) || W.hp[own] !== hp || force < hp) return false;
   W.settle(g, W.boxes[own].b, [W.boxes[own].id], g.random());

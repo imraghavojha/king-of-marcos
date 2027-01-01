@@ -1,3 +1,5 @@
+import { tipped, type Tip } from '../../shared/stage-set.ts';
+import { fallen } from './tipped.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
 import type { Mission, Action } from '../../sim/mission.ts';
 import type { Pose } from './people.ts';
@@ -261,6 +263,7 @@ export class Frame {
     this.id = id;
     this.elapsed = elapsed;
     this.t = s.tick / 30;
+    this.tips = tipped(m.set, s.tipped, s.tick);
     this.step = id === 'complete' ? m.objectives.length : m.objectives.findIndex((x) => x.id === id);
   }
   is(...ids: string[]) {
@@ -270,6 +273,8 @@ export class Frame {
     const k = this.m.objectives.findIndex((o) => o.id === id);
     return k >= 0 && this.step >= k;
   }
+  /** What a car has knocked over, as it is in this picture. */
+  readonly tips: readonly Tip[];
   has(cue: string) {
     return this.cues.has(cue);
   }
@@ -293,7 +298,9 @@ export class Frame {
   }
   put(key: string, model: Model, mark: Mark, opts: Options = {}) {
     const position = this.at(mark);
-    if (Number.isFinite(position[0])) this.notes.push({ key, model: opts.gives ? model : (PLAIN[model] ?? model), position, yaw: 0, ...opts });
+    if (!Number.isFinite(position[0])) return;
+    const note: Note = { key, model: opts.gives ? model : (PLAIN[model] ?? model), position, yaw: 0, ...opts };
+    this.notes.push(this.tips.length ? fallen(note, this.tips) : note);
   }
   /** A thing that moves in the hands of whoever uses it, and not by itself: core/uses.ts. */
   handled(key: string, model: Model, how: Handled, opts: Options = {}) {

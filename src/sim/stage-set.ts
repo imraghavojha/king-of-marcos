@@ -1,4 +1,4 @@
-import { PIECE, SET_ID, stands, type SetState, type SetThing } from '../shared/stage-set.ts';
+import { footOf, PIECE, SET_ID, stands, TIPPED, type SetState, type SetThing } from '../shared/stage-set.ts';
 import { outline } from '../shared/vehicle.ts';
 import type { Game } from './index.ts';
 import type { Mission } from './mission.ts';
@@ -88,7 +88,7 @@ export function setTick(g: Game) {
   if (base === undefined || !things) return;
   const state = stateOf(g), gone: number[] = [], back: number[] = [];
   for (let i = 0; i < things.length; i++) {
-    const want = stands(things[i], state);
+    const want = stands(things[i], state) && !lies(g, i);
     if (want === w.hp[base + i] > 0 || (want && taken(g, things[i]))) continue;
     w.setPanel(base + i, want);
     (want ? back : gone).push(i);
@@ -96,6 +96,18 @@ export function setTick(g: Game) {
   if (!gone.length && !back.length) return;
   for (const i of gone) comeDown(g, things[i]);
   g.events.push({ type: 'walls', building: SET_ID, gone, back });
+}
+const lies = (g: Game, i: number) => { const l = g.s.tipped ?? []; for (let k = 0; k < l.length; k += TIPPED) if (l[k] === i) return true; return false; };
+/** A car at so many metres a second knocks this panel of the stage over: it falls and slides ahead of the car and to the side on which it was met, out of its way, and is a wall for nobody from now on. The picture reads the same list. */
+export function tip(g: Game, panel: number, vx: number, vz: number, at?: readonly [number, number]): boolean {
+  const { world: w, s } = g, base = w.panelBase(SET_ID), i = base === undefined ? -1 : panel - base, t = g.mission.set?.things[i], fast = Math.hypot(vx, vz);
+  if (!t || !(w.hp[panel] > 0) || lies(g, i)) return false;
+  const { foot: [x, y, z] } = footOf(t), from = at ?? [x - vx, z - vz], side = (x - from[0]) * vz - (z - from[1]) * vx, way = Math.atan2(vx, vz) + (side >= 0 ? 0.5 : -0.5), far = Math.min(7, 0.5 + fast * 0.35),
+    down = w.groundHeight(x + Math.sin(way) * far, z + Math.cos(way) * far, y + 0.6, false, 0.4, SET_ID) - y;
+  (s.tipped ??= []).push(i, Math.round(way * 100), s.time, Math.round(far * 100), Math.round(Math.max(-3, Math.min(1, down)) * 100));
+  w.setPanel(panel, false);
+  comeDown(g, t);
+  return true;
 }
 /** After a checkpoint the map is the one from the beginning again. Whatever has come or gone since is looked at anew. */
 export function remapSet(g: Game) {

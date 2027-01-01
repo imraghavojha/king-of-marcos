@@ -40,6 +40,37 @@ export const SET_ID = 30990;
 /** Nobody shoots a cart to pieces that the score goes on drawing. What breaks says so with a signal of its mission, and then the score draws the wreck. */
 const LASTS = 1e6;
 
+/**
+ * What stands on the stage and gives way to a car, in kilograms. Everything else there holds, as it did: what a mission hides behind, sits on for its scene or loses by a signal of its own. A sign on two thin posts took a pickup
+ * from 34 to 3 km/h (mission 1, seen by the third reviewer).
+ */
+const TIPS: Readonly<Record<string, number>> = {
+  turnBoard: 110, post: 25, linePost: 25, rail: 25, tollRail: 60, tollPicket: 50, crossingPost: 30, crossingSign: 8, workLampPole: 15, barStand: 12, parkLamp: 90, costumeStand: 10, valve: 15,
+  chair: 6, table: 25, tollDesk: 70, slatBench: 30, mess: 60, crate: 25, bookChest: 30, tollChest: 35, hamper: 15, cooler: 12, tollLuggage: 30, tollSorted: 25, caseDuffel: 8, caseTrolley: 10, caseLeather: 8, caseViolin: 3, pram: 15, wheelchair: 18,
+  keg: 60, cask: 60, oakCask: 60, chemDrum: 40, drum: 20, tollDrum: 20, spool: 25, bucket: 3, wheelRim: 15, battery: 18, generator: 70, greyToolbox: 12,
+  fireBasket: 25, fireCan: 15, tollBrazier: 35, tollPot: 30, watchBasket: 35, snowman: 90, walkPile: 60,
+};
+/** Numbers of one thing in the list `tipped`: which, the way it falls in hundredths of a radian, the tick, how far it slides in centimetres, and how much higher it comes to lie, also in centimetres. */
+export const TIPPED = 5;
+/** Seconds until it lies, and until it lies still. */
+const FALLS = 0.55, SLIDES = 1.1;
+export interface Tip { thing: SetThing; /** Middle of its foot, where it stood. */ foot: Vec3; /** Metres round its middle and over its foot in which all belongs to it that is drawn there: its lamps, its flame. */ wide: number; high: number; /** Which way, and how far over, 0 to a right angle. */ toward: number; over: number; /** Where its foot is by now, measured from where it was. */ move: Vec3 }
+export const footOf = (t: SetThing): { foot: Vec3; wide: number; high: number } => {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, y, z, hx, hy, hz, yaw] of t.boxes) { const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), u = hx * c + hz * s, w = hx * s + hz * c; x0 = Math.min(x0, x - u); x1 = Math.max(x1, x + u); y0 = Math.min(y0, y - hy); y1 = Math.max(y1, y + hy); z0 = Math.min(z0, z - w); z1 = Math.max(z1, z + w); }
+  return { foot: [(x0 + x1) / 2, y0, (z0 + z1) / 2], wide: Math.hypot(x1 - x0, z1 - z0) / 2, high: y1 - y0 };
+};
+/** All that lies or is falling, as it is at this moment. `tick` may lie between two. */
+export function tipped(set: StageSet | undefined, list: readonly number[] | undefined, tick: number): Tip[] {
+  const out: Tip[] = [];
+  for (let k = 0; set && list && k + TIPPED <= list.length; k += TIPPED) {
+    const thing = set.things[list[k]]; if (!thing) continue;
+    const age = Math.max(0, (tick - list[k + 2]) / 30), f = Math.min(1, age / FALLS), m = Math.min(1, age / SLIDES), gone = 1 - (1 - m) ** 2, way = list[k + 1] / 100, far = (list[k + 3] / 100) * gone;
+    out.push({ thing, ...footOf(thing), toward: way, over: (Math.PI / 2) * f * f, move: [Math.sin(way) * far, (list[k + 4] / 100) * gone, Math.cos(way) * far] });
+  }
+  return out;
+}
+
 const part = (b: SetBox, surface: SurfaceId): Furniture => ({ center: [b[0], b[1], b[2]], half: [b[3], b[4], b[5]], yaw: b[6], pitch: b[7] ?? 0, surface });
 export function setBuilding(set: StageSet): CompiledBuilding {
   const low: Vec3 = [Infinity, Infinity, Infinity], high: Vec3 = [-Infinity, -Infinity, -Infinity];
@@ -52,7 +83,7 @@ export function setBuilding(set: StageSet): CompiledBuilding {
     const [first, ...rest] = t.boxes.map((b) => part(b, t.surface)) as [Furniture, ...Furniture[]];
     return {
       ...first, pitch: first.pitch ?? 0, kind: 'partition', build: t.surface === 'metal' ? 'metalSheet' : 'woodPost', furnishing: true, furniture: rest,
-      storey: 0, health: LASTS, mass: 60, supports: [], need: 0, outline: null, opening: null,
+      storey: 0, health: LASTS, mass: TIPS[t.model] ?? 60, ...(TIPS[t.model] ? { tips: true as const } : {}), supports: [], need: 0, outline: null, opening: null,
     };
   });
   return { id: SET_ID, name: 'Set', hero: false, enterable: false, min: low, max: high, panels };
