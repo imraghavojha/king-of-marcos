@@ -70,6 +70,7 @@ export class Mover {
     ((window as Window & { __kom?: { rootRecoveries?: number } }).__kom ??= { rootRecoveries: 0 });
   private falling = 0; private prone = false; private fallYaw = 0; /** Ticks he still lies, running with the picture and not from tick to tick. */ private lies = 0;
   private handoff = 0;
+  /** He stands with his feet apart for a shock that is coming, and for how long he has been about it, seconds. */ private braced = 0; private braces = 1;
   get transferring() { return this.handoff > 0; }
   private kneel = 0;
   recovering = false;
@@ -172,7 +173,9 @@ export class Mover {
     if (!kneeling) this.kneel = down ? .84 : 0;
     // Support belongs to locomotion even while the hands are occupied.
     // A body on a seat, rope, vehicle deck or in a stunt has its own supports.
-    const use = !kneeling && !reserved && !s.seat && !s.recovering && !p.stunt && !p.swimming &&
+    // Who helps a friend up does it on one knee, and that is his whole body. With the legs of his stance under it he stood upright and waved his hands over him.
+    const helps = s.helping && !gesture && !fall && p.carrying === undefined && p.dragging === undefined && Math.hypot(p.velocity[0],p.velocity[2]) < .6;
+    const use = !kneeling && !helps && !reserved && !s.seat && !s.recovering && !p.stunt && !p.swimming &&
       (!p.floored || !!fall) && p.vehicle === null && p.draggedBy === undefined &&
       (!!fall || p.stance === 'stand' || p.stance === 'crouch' || p.stance === 'air');
     this.falling = use && fall ? this.falling + dt : 0;
@@ -181,6 +184,9 @@ export class Mover {
     const tilt = this.tilt;
     this.tilt = null;
     if ((changed || bridge || tilt) && !this.fresh) this.handoff = .2;
+    // Out of the air into the catch of a fall: the ground does not wait for a fade. Over a fifth of a second, at the speed of somebody who kneels down, he was
+    // half way down when the catch was over, on his toes and with his palm half a metre over the floor.
+    const lands = !use && a.drop.catching; if (lands && changed && !this.fresh) this.handoff = .1;
     const crossing = !this.fresh && (kneeling || this.handoff > 0 || p.stance === 'mantle' || p.stance === 'slide');
     if (crossing || this.falling) this.outgoing.copy(a.pose);
     if (changed && use && !this.fresh) this.outgoing.q.set(a.pose.q);
@@ -290,7 +296,7 @@ export class Mover {
       }
     }
     if (a.vaults.on && p.stance !== 'mantle') a.vaults.end();
-    if (!use && crossing && !a.vaults.on) this.transfer(a.pose, oldYaw-a.yaw, h);
+    if (!use && crossing && !a.vaults.on) this.transfer(a.pose, oldYaw-a.yaw, h, lands ? 3 : 1);
     if (kneeling && this.kneel === .84) this.handoff = .2+h;
     this.nurses = ease(this.nurses, kneeling && (tries || !down && this.nurses > .01 && this.kneel > .2) ? 1 : 0, tries ? 6 : 9, dt);
     if (this.nurses > .01 && !use) this.nurse(a.pose, this.nurses); else if (use) this.nurses = 0;
@@ -319,7 +325,7 @@ export class Mover {
     // Keep the same joint envelope throughout an on-foot vault. Ending it
     // halfway up a wall would expose the old wrist rotation in one frame.
     if (!a.scripted && !a.deck.on)
-      this.limits.solve(this.rig, a.pose, a.yaw, limitDt, !!p.aiming, s.seat && s.seat.pose !== 'stand' ? 61 : 0, a.rolls);
+      this.limits.solve(this.rig, a.pose, a.yaw, limitDt, !!p.aiming, s.seat && s.seat.pose !== 'stand' || p.stunt?.kind === 'hang' ? 61 : 0, a.rolls);
     else this.rig.solve(a.pose);
     if (use && !this.masked && !crossing && this.upperWeight <= .001 && gun)
       this.arms.seat(a.pose,a.mountQuaternion);
@@ -389,7 +395,7 @@ export class Mover {
   // Blend from the last *drawn* pose, in the incoming actor's frame.
   // Keep a single clock for legs, arms and pelvis. A standing-to-prone
   // change needs longer than a reload, even with the same nominal fade.
-  private transfer(pose: Pose, turn: number, dt: number) {
+  private transfer(pose: Pose, turn: number, dt: number, pace = 1) {
     const { root, local } = this.outgoing, q = pose.local, p = pose.root;
     const c = Math.cos(turn), sn = Math.sin(turn), x = root[0], z = root[2];
     root[0] = c*x+sn*z; root[2] = c*z-sn*x;
@@ -397,11 +403,11 @@ export class Mover {
     qaxis(r,0,0,1,0,turn); qmul(local,0,r,0,local,0);
     const d = Math.hypot(root[0]-p[0],root[1]-p[1],root[2]-p[2]);
     const dot = Math.abs(local[0]*q[0]+local[1]*q[1]+local[2]*q[2]+local[3]*q[3]);
-    const angle = Math.acos(Math.min(1,dot)), limit = Math.min(.129,dt*3.85);
+    const angle = Math.acos(Math.min(1,dot)), limit = pace*Math.min(.129,dt*3.85);
     const step = angle > limit ? Math.sin(limit)/(Math.sin(limit)+Math.sin(angle-limit)) : 1;
     const left = this.handoff;
     const fraction = left <= dt ? 1 : 1-smooth(0,.2,left-dt)/smooth(0,.2,left);
-    const t = Math.min(fraction,step,Math.min(.049,1.47*dt)/Math.max(.0001,d));
+    const t = Math.min(fraction,step,pace*Math.min(.049,1.47*dt)/Math.max(.0001,d));
     this.rises = this.active && !this.falling && t < 1 && (this.rises || p[1]-root[1] > .25);
     if (t >= 1) return;
     if (left <= dt) this.handoff = 2*dt;
@@ -486,7 +492,9 @@ export class Mover {
     this.rested = stationary && !this.stairs.on ? this.rested+dt : 0;
     if (stationary && this.handoff <= 0 && (this.stepping.active || this.rested > (aiming ? 0 : .22))) this.stepping.advance(dt,this.yaw,s.yaw,a.pose);
     else this.stepping.reset();
-    const desired = this.falling ? this.fallYaw : (pushed || yields) && !aiming ? this.yaw : stationary ? (this.stepping.active ? s.yaw : this.yaw) : aiming ? s.yaw : speed > .32 ? Math.atan2(-vx,-vz) :
+    // From what comes down before him he goes one step back with his eyes on it. Running he turns.
+    const backs = a.reaction.fears && speed < 1.7 && vx*Math.sin(this.yaw)+vz*Math.cos(this.yaw) > .5*speed;
+    const desired = this.falling ? this.fallYaw : (pushed || yields || backs) && !aiming ? this.yaw : stationary ? (this.stepping.active ? s.yaw : this.yaw) : aiming ? s.yaw : speed > .32 ? Math.atan2(-vx,-vz) :
       wants > .05 && speed > .04 ? Math.atan2(-wish.x,-wish.z) : this.yaw;
     let by = wrap(desired-this.yaw);
     const prev = this.jogging ? db.clips.Jog_Loop : db.take[Math.floor(this.locomotionFrame)];
@@ -812,7 +820,9 @@ export class Mover {
       upright || aiming || !(this.slows > 0) ? 0 : this.slows*Math.max(0,Math.cos(wrap(Math.atan2(-vx,-vz)-this.yaw))));
     this.sprint.step(dt,rig,pose,action === 'Sprint_Loop' && !this.masked && !this.stairs.on && !this.kick.on);
     this.arms.way = speed > .4 && !aiming && !this.falling && p.stance === 'stand' ? by : 0;
+    a.recovers(dt,s,p.stance !== 'air'); this.arms.hangs = p.aiming || p.reloading ? 0 : a.droops;
     if (!this.masked) this.arms.update(dt, rig, pose, s, this.yaw, a.shotAge, this.line, a.mountPosition, a.mountQuaternion, gun, world);
+    if (!this.masked) a.reaches(dt,s,world,pose);
     // It gathers and dies away like any movement of a body. An exponential began at full speed:
     // more than half of a throw in the first picture of a slow machine, his head 6 cm aside.
     // The arm of a blow is there at once, his trunk goes after it.
@@ -912,6 +922,14 @@ export class Mover {
       const driving = action === 'Sprint_Loop' && speed > 4.6 && wants > 4 && Math.abs(by) < .4;
       // Out of a roll his shoes are led from where they were drawn. Lengthened again in every picture they ran away before him.
       const long = this.rises ? 1 : this.stride, way = this.rises ? 0 : this.way;
+      // Before a floor that jerks under him he sets his feet apart, one after the other, and together again when it is over.
+      const wide = a.reaction.balance > (this.braced ? .12 : .3) && stationary && !this.stepping.active && !stairs.on ? 1 : 0;
+      if (wide !== this.braced) { this.braced = wide; this.braces = 0; }
+      if (this.braces < .5) {
+        const was = this.braces; this.braces += dt;
+        for (const [foot,sign,when] of [[this.right,1,0],[this.left,-1,.17]] as const)
+          if (was <= when && this.braces > when && foot.apart !== sign*.11*wide) { foot.apart = sign*.11*wide; foot.steps = true; }
+      }
       const l = stairs.on ? stairs.solve(rig,pose,s.position,this.yaw,dt,false) : this.left.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 1) && (!landing || pose.p[70]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.right.firm, low, way, driving, this.jogging);
       const r = stairs.on ? 0 : this.right.update(dt, rig, pose, s.position, c, sn, world, !!(contacts & 2) && (!landing || pose.p[82]-raised < .048), inAir, long, this.space.lift, raised, slow && !this.left.firm, !low, way, driving, this.jogging);
       this.lower = ease(this.lower, Math.min(.13, Math.max(l,r)), 32, dt);

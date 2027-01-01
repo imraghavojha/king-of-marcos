@@ -82,6 +82,21 @@ export class Arms {
     if (over > 0) at[1] -= over*(1-smooth(.1,.2,beside))*(1-smooth(.15,.3,over));
   }
 
+  /** The fore-end is further away than his other arm is long: the stock stays at his shoulder and the muzzle comes up and across to that hand. Drawn back as a whole instead, as far as
+   * the hand needed, a shotgun stood 6 cm deep in his chest whenever he set off to the side. */
+  private nears(at: Flat, gun: Flat, t: Flat | readonly number[], fore: readonly number[], joints: Flat, off: number, far: number, k: number) {
+    rotate(v,0,gun,0,0,0,STOCK); base.fromArray(at).add(collar.fromArray(v));
+    rotate(v,0,gun,0,t[0],t[1]+fore[0],t[2]+fore[1]); reach.fromArray(at).add(collar.fromArray(v)).sub(base);
+    collar.fromArray(joints,off).sub(base);
+    const L = reach.length(), D = collar.length(), most = Math.acos(clamp((L*L+D*D-far*far)/(2*L*D),-1,1)), by = Math.min(.45,reach.angleTo(collar)-most)*k;
+    if (!(by > .0005)) return;
+    collar.crossVectors(reach,collar).normalize();
+    pull.setFromAxisAngle(collar,by).toArray(q); qmul(gun,0,q,0,gun,0);
+    // About the butt: that stays where it is.
+    rotate(v,0,gun,0,0,0,STOCK); at[0] = base.x-v[0]; at[1] = base.y-v[1]; at[2] = base.z-v[2];
+  }
+
+  /** 0 to 1, see Animator.droops. */ hangs = 0;
   update(dt: number, rig: Rig, pose: Pose, s: Shown, yaw: number, shotAge: number, line: FireLine,
     at: Flat, gun: Flat, motion: GunMotion | null, world: World | null) {
     const { state: p } = s, { local, p: joints } = pose, side = s.shoulder;
@@ -205,6 +220,9 @@ export class Arms {
         at[1] = mix(at[1],joints[main+1]+v[1]-.02,k);
         at[2] = mix(at[2],joints[main+2]+v[2]+side*.03*n-far*c,k);
       }
+      // He has just got up, or something comes down: the gun hangs, its muzzle aside, and comes back when his hands are free of it.
+      const hangs = this.hangs*(1-aim)*(1-s.zoom);
+      if (hangs > .001) { at[1] -= hangs*.168; qaxis(q,0,0,1,0,-.23*side*hangs); qmul(gun,0,q,0,gun,0); }
       const c = Math.cos(yaw), sn = Math.sin(yaw);
       const [x,y,z] = s.position, bore = SOCKETS[p.weapon].muzzle;
       origin[0] = x+c*at[0]+sn*at[2]; origin[1] = y+at[1]+bore[1]; origin[2] = z+c*at[2]-sn*at[0];
@@ -232,6 +250,7 @@ export class Arms {
       at[1] += this.props;
       if (this.tips > .002) Clear.tip(gun,-v[2]/h,v[0]/h,this.tips);
       if (stocked) this.before(at,gun,joints,main,off);
+      if (stocked && aim < 1 && held.support && !hand) this.nears(at,gun,held.support[side===1 ? 'L' : 'R'].p,fore,joints,off,rig.length[side===1 ? 'upperL' : 'upperR']+rig.length[side===1 ? 'foreL' : 'foreR']+.01,1-aim);
       if (motion) {
         qmul(gripQ, 0, gun, 0, motion.quaternion, 0);
         // Absorb translation together. Both wrists still see the full

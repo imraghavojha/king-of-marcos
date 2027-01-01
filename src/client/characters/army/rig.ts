@@ -17,6 +17,8 @@ const root = new Vector3(),
   second = new Vector3(),
   temp = new Vector3();
 const matrix = new Matrix4();
+/** The seats at which the hands are free. */ const LAYS = new Set([1, 2, 5, 6, 8, 10]);
+/** A shaft along the ground, and a pavise upright on its foot. */ const FLAT = new Quaternion().setFromUnitVectors(new Vector3(-0.38009, 0.4492, -0.80855).normalize(), z), STANDS = new Quaternion(-0.069, 0.7213, -0.5156, -0.4573).normalize();
 export const vectors = () => Array.from({ length: BONES }, () => new Vector3());
 export const quaternions = () => Array.from({ length: BONES }, () => new Quaternion());
 
@@ -145,6 +147,15 @@ export class Rig {
         q[30 + i].slerp(k.rotation, t);
       }
     }
+    // As in the shader: what he carried lies beside his seat. A pavise, as high as he is when he sits, stands on its foot: behind a seat, and before him when he stands.
+    const face = other.setFromAxisAngle(up, m.yaw), put = (i: number, r: Quaternion, w: number, k: number, X: number, Y: number, Z: number) => {
+      q[i].slerp(arm.copy(face).multiply(r), w); temp.set(X, Y, Z).multiplyScalar(k).applyQuaternion(face);
+      temp.x += m.position[0] + m.seatX; temp.y += m.position[1] + m.seatY; temp.z += m.position[2] + m.seatZ; p[i].lerp(temp, w);
+    }, pavise = m.outfit.look.shield === 'pavise';
+    if (!m.boarding && LAYS.has(seat)) {
+      put(30, FLAT, 1, 1, 0.35, 0.09, 0.08);
+      if (pavise) put(31, STANDS, 1, h, 0, 0.905, 0.47); else put(31, local.identity(), 1, 1, -0.36, 0.38, 0.1);
+    } else if (!m.boarding && pavise && m.planted > 0) put(31, STANDS, m.planted, h, -0.145, 0.905, -0.615);
     if (m.boarding) board(this, m);
     else if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
   }

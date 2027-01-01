@@ -11,7 +11,7 @@ export const on: Record<Part, boolean> = {
   /** Getting up takes over from the pose on the floor in half a second instead of a fifth. */
   rise: false,
   /** Who helps a friend up has the left hand on them, if they are near enough. */
-  hands: false,
+  hands: true,
   /** Horses that players ride, that run loose or stand in a scene: hooves that stand, a trunk that lies on them. */
   horse: false,
   /** Soldiers near by: feet that stand. The only part that changes the shader of the army. Measured with that shader on the processor, tools/characters/contact/play.ts. */

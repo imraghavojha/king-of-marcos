@@ -441,6 +441,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     // Put carried weapons at rest next to the seat. The audience keeps its hands free.
     P[30]=place+qrot(face,vec3f(.35,.09,.08));G[30]=qmul(face,between(shaftR,Z));
     P[31]=place+qrot(face,vec3f(-.36,.38,.1));G[31]=face;
+    // A pavise is as high as he is when he sits: laid down like the others it lay across him and his neighbour. It stands on its foot behind his seat.
+    if(planted>0.0){P[31]=place+qrot(face,vec3f(0.,.905,.47)*tall);G[31]=qmul(face,normalize(vec4f(-.069,.7213,-.5156,-.4573)));}
   }
   if(drop>0.0) {
     for(var b=30u;b<=31u;b++) {
