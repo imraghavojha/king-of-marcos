@@ -32,6 +32,8 @@ export const POSES = [
   'lead', 'led', 'clutch', 'case', 'start', 'push', 'lines', 'shake', 'bread', 'asleep', 'hark',
   'sitShake', 'sitHold',
   'startle', 'frozen', 'trip', 'haul', 'hauled', 'urge', 'against',
+  // Run over: from his feet onto his back. And up again by himself: over onto his knees, then onto his feet.
+  'felled', 'rises',
   // On a seat: bent over the knees with the arms over the head, a hand before the mouth, both hands on the head.
   'sitDuck', 'sitMouth', 'sitHead',
 ] as const;
@@ -43,18 +45,18 @@ const PLAIN: Partial<Record<Pose, string>> = {
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
   swim: 'swim', afloat: 'afloat', vest: 'vest', lead: 'restR', led: 'restL', clutch: 'restR', case: 'case', start: 'start', push: 'push', lines: 'lines', shake: 'cold', bread: 'bread', asleep: 'asleep', hark: 'restR', sitShake: 'chair', sitHold: 'chair',
   sitDuck: 'chair', sitMouth: 'chair', sitHead: 'chair',
-  startle: 'duck', frozen: 'frozen', trip: 'trip', haul: 'haul', hauled: 'hauled', urge: 'waveOn', against: 'against',
+  startle: 'duck', frozen: 'frozen', trip: 'trip', haul: 'haul', hauled: 'hauled', urge: 'waveOn', against: 'against', felled: 'lie', rises: 'hauled',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
 const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'carry', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case', lines: 'lines', shake: 'cold' };
 /** Several clips that say the same thing. People change from one to another after a while, so nothing is seen to repeat. */
 const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHead'], floor: ['floor', 'floorHug'], huddle: ['kerbWrap', 'kerbWrap', 'kerb'], head: ['handsHead', 'mouth', 'handsHead'], mouth: ['mouth', 'mouth', 'holdSelf'], film: ['phoneFilm', 'phoneFilm', 'phoneFilm', 'mouth'], cough: ['cough', 'knees'], breathless: ['knees', 'cough', 'knees'], listen: ['listen', 'bang'], bang: ['bang', 'bang', 'listen'], shawl: ['wrap', 'wrap', 'holdSelf'] };
 /** Seconds the parts of a fright take, for whoever plans one: how long at most until somebody starts, the duck, from the stumble to the hands and knees, the whole fall, being pulled up. */
-export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6 } as const;
+export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6, over: 0.55 } as const;
 /** Time from the first startle to standing, including the individual delay. */
 export const startledFor = (own: number) => 1.95 + 1.1 * own;
 /** These happen where they happen, also while the body still slides along. */
-const FALLS = new Set<Pose>(['trip', 'haul', 'hauled']);
+const FALLS = new Set<Pose>(['trip', 'haul', 'hauled', 'felled', 'rises']);
 /** Both hands flat against the back of a car that rolls, as far ahead of the feet as in the clip where it does not. */
 const PUSHES = { L: [-0.21, 1.04, -0.62], R: [0.21, 1.04, -0.62] } as const;
 /** Nobody's shoes on the feet. */
@@ -145,9 +147,9 @@ export class Mind {
               ? 0.3 + 0.3 * (t - enter) / (leave - enter) : 1 - (end - t) / FRIGHT.duck;
           } else wish.clip = chance(key + '!') < 0.66 ? 'frozen' : 'mouth';
         }
-      } else wish.clip = pose === 'trip' && t > FRIGHT.trip ? 'fallen' : PLAIN[pose]!;
+      } else wish.clip = (pose === 'trip' && t > FRIGHT.trip) || (pose === 'rises' && t < FRIGHT.over) ? 'fallen' : PLAIN[pose]!;
       if (t >= late) wish.arms = null;
-      wish.fade = wish.clip === 'duck' ? 0.1 : wish.clip === 'mouth' ? 0.5 : 0.16;
+      wish.fade = pose === 'felled' ? 0.42 : pose === 'rises' && t < FRIGHT.over ? FRIGHT.over : wish.clip === 'duck' ? 0.1 : wish.clip === 'mouth' ? 0.5 : 0.16;
       doing.set(key, wish.clip);
     } else {
       if (fresh || now > this.until || now < this.until - 60) {
@@ -177,7 +179,7 @@ export class Mind {
     if (pose === 'help' || pose === 'flee' || wish.clip === 'waveHelp') m[FACE.shout] = 0.35;
     if (pose === 'urge') m[FACE.shout] = 0.7;
     if (pose === 'startle' || pose === 'frozen' || pose === 'against' || around.struck.has(key)) m[FACE.wide] = 0.8;
-    if (pose === 'trip' || pose === 'hauled') m[FACE.pain] = 0.5;
+    if (pose === 'trip' || pose === 'hauled' || pose === 'felled' || pose === 'rises') m[FACE.pain] = 0.5;
     void who;
     return wish;
   }

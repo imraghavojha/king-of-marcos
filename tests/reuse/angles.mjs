@@ -1,25 +1,12 @@
 // Repeat contacts without animation or steering. Compare against the known
 // plane, with a thin wall at world and city coordinates and several speeds.
-import RAPIER from '../../src/physics/rapier.ts';
 import { building, wall } from '../sim/arenas.ts';
 import { World } from '../../src/sim/world.ts';
-import { trials } from '../../src/physics/trials.ts';
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import { Button } from '../../src/shared/types.ts';
 
-// Sweep Rapier's two separation parameters in this process only.
-const create = RAPIER.World.prototype.createCharacterController;
-const settings = process.argv.includes('--tune') ? [.0001,.0005,.001,.002,.004].flatMap(nudge=>[.005,.01,.015].map(offset=>[offset,nudge])) : [[.005,.002]];
 const clear = new World();
-for (const [offset,nudge] of settings) for (const mode of ['game', 'rapier']) {
-  if (mode==='game' && (offset!==.005||nudge!==.002)) continue;
-  if (process.argv.includes('--tune')) RAPIER.World.prototype.createCharacterController = function() {
-    const controller = create.call(this,offset);
-    controller.setNormalNudgeFactor(nudge);
-    controller.setNormalNudgeFactor = () => {};
-    return controller;
-  };
-  trials.walker = mode;
+{
   for (const city of [0, 3500]) {
     let worst = 0, stuck = 0, through = 0, n = 0, ratio = 1, caseAt, slowest, slow = 0;
     for (const yaw of [0,.18,.63,1,1.57,2.14,2.8]) {
@@ -50,7 +37,7 @@ for (const [offset,nudge] of settings) for (const mode of ['game', 'rapier']) {
       }
       world.rest();
     }
-    console.log(JSON.stringify({mode,city,...(mode==="rapier" ? {offset,nudge} : {}),n,worst,caseAt,stuck,through,ratio,slow,slowest}));
+    console.log(JSON.stringify({city,n,worst,caseAt,stuck,through,ratio,slow,slowest}));
   }
 }
 clear.rest();

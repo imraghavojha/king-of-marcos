@@ -4,7 +4,7 @@ import { strike } from '../shared/movement.ts';
 import { Button as B, type Vec3 } from '../shared/types.ts';
 import { contactPlayer } from './body.ts';
 import { bruise, hurt } from './combat.ts';
-import { fell } from './felled.ts';
+import { bails, fell, RUNS } from './felled.ts';
 import type { Game } from './index.ts';
 import { counter, type Car } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -28,8 +28,8 @@ const TELL = 26;
 /** After a car has moved. `was` is how fast it went before, `steps` how many steps of its driver this tick had. */
 export function riders(g: Game, v: Car, was: Vec3, steps: number) {
   const lost = blow(g, v, was, steps);
-  if (v.kind === 'dirtBike') { overTheBars(g, v, was, lost); return; }
-  if (v.kind !== 'horse') jolted(g, v, was, lost);
+  if (v.kind === 'dirtBike') { overTheBars(g, v, lost); return; }
+  if (v.kind !== 'horse') jolted(g, v, lost);
   const c = v.chassis;
   if (!c) return;
   // It comes down hard: the springs take four metres a second, the rest goes into the frame.
@@ -90,46 +90,73 @@ function thrown(g: Game, v: Car, k: number, way: Vec3) {
 
 /** What brakes and a hard bend take in a step at most, metres a second: 1.3 g. Only what goes beyond that is a blow. */
 const BRAKES = 0.43;
-/** A blow is over when so much of it has been forgotten: a fifth of a second after the last of it. The tyres and the bodywork hand one crash over in three to five steps. */
-const FORGETS = 1.5;
 /**
- * Metres a second this crash has cost so far. One crash comes in over several steps, and no single one of them says how hard it was: a bike that
- * lost 31 km/h within five steps kept its rider. In the state of the game, so a saved game and a replay go on with it.
+ * How hard this crash is, metres a second. `from`: how fast it went before it. That follows how fast it goes now, but no faster than brakes and bends could do it, and the blow is what lies
+ * between the two: at its greatest, once. Every change of speed used to be added up. What a car pushes ahead of it judders, 27, 19 and 27 km/h again, and so a pickup with a parked bike before
+ * it paid thirty times over, until its driver had one health left. A dip of a single tick is none either: the engine takes the speed from a car as it meets another, and gives it back
+ * with that one's turn. On a bike nothing holds him, and there it counts at once. In the state of the game, so a saved game and a replay go on with it.
  */
-function blow(g: Game, v: Car, was: Vec3, steps: number) {
-  const n = g.s.counters, key = 'blow/' + v.id, old = n[key] ?? 0;
-  if (!v.occupants.length) { if (old) delete n[key]; return { now: 0, old: 0 }; }
-  const down = Math.max(0, v.velocity[1] - was[1] - 4), more = Math.hypot(was[0] - v.velocity[0], was[2] - v.velocity[2], down) - BRAKES * Math.max(1, steps);
-  const now = more > 0 ? old + more : Math.max(0, old - FORGETS);
-  if (now > 0) n[key] = now; else if (old) delete n[key];
-  return { now, old };
+export interface Blow { now: number; old: number; from: [x: number, z: number] }
+function blow(g: Game, v: Car, was: Vec3, steps: number): Blow {
+  const n = g.s.counters, key = 'blow/' + v.id, over = n[key] !== undefined, old = n[key] ?? 0, from: [number, number] = over ? [n[key + '/x'], n[key + '/z']] : [was[0], was[2]], ends = () => { if (over) for (const k of ['', '/x', '/z', '/off']) delete n[key + k]; };
+  if (!v.occupants.length) { ends(); return { now: 0, old: 0, from }; }
+  const takes = BRAKES * Math.max(1, steps), [x, y, z] = v.velocity;
+  let dx = from[0] - x, dz = from[1] - z, off = Math.hypot(dx, dz);
+  // It has got over it as far as it goes on at that pace.
+  const k = off > takes ? 1 - takes / off : 0;
+  dx *= k; dz *= k; off *= k;
+  // Down on its wheels from high up: that is over in one tick.
+  const down = Math.max(0, y - was[1] - 4), felt = v.health && v.kind !== 'dirtBike' ? Math.min(off, over ? n[key + '/off'] : 0) : off, now = Math.max(old - takes, Math.hypot(felt, down));
+  if (off > 0 || now > 0) { n[key] = Math.max(0, now); n[key + '/x'] = x + dx; n[key + '/z'] = z + dz; n[key + '/off'] = off; } else ends();
+  return { now, old, from };
 }
 /** What a body in a seat takes without harm: 32 km/h lost at once. And health for every metre a second beyond that. A wall at 51 km/h costs 12, at 80 it is 30. */
 const BELTED = 9, BREAKS = 2.3;
 /** The crash reaches whoever sits in it: once for all of it, as it comes in, and it never takes his life. The picture jolts with it, as with everything that hurts him. */
-function jolted(g: Game, v: Car, was: Vec3, lost: { now: number; old: number }) {
-  const costs = (k: number) => Math.round(Math.max(0, k - BELTED) * BREAKS), more = costs(lost.now) - costs(lost.old), speed = Math.hypot(was[0], was[2]) || 1;
+function jolted(g: Game, v: Car, lost: Blow) {
+  const costs = (k: number) => Math.round(Math.max(0, k - BELTED) * BREAKS), more = costs(lost.now) - costs(lost.old), [x, z] = lost.from, speed = Math.hypot(x, z) || 1;
   if (more <= 0) return;
   for (const id of v.occupants) {
     const p = g.s.players[g.playerIndex(id)];
     // From where it met something, not from the car.
-    if (p && p.health > 1) bruise(g, p, Math.min(p.health - 1, more), [v.position[0] + (was[0] / speed) * 3, v.position[1] + 1, v.position[2] + (was[2] / speed) * 3]);
+    if (p && p.health > 1) bruise(g, p, Math.min(p.health - 1, more), [v.position[0] + (x / speed) * 3, v.position[1] + 1, v.position[2] + (z / speed) * 3]);
   }
   counter(g.s, 'crash/felt');
+}
+
+/** Ticks after which it is hot in a car that burns, and from then on: ticks between two burns, and health for each. He has about eight seconds. */
+const HEATS = 60, SCORCHES = 15, BURNS = 8;
+/**
+ * It is broken. Whoever sat in a car was set on his feet beside it in that tick, unhurt, at 0 km/h, while it rolled on for 30 m. He stays where he is, it rolls out with him in it and burns, and
+ * he gets out when he wants to: by the key, and at speed that is a fall (felled.ts). Who only sat on it, on a bike or a horse, goes on as fast as it went, and falls.
+ */
+export function broken(g: Game, v: Car, was: Vec3) {
+  const n = g.s.counters, key = 'burns/' + v.id;
+  if (!v.occupants.length) { delete n[key]; return; }
+  const pit = g.world.course?.def.pit;
+  // On the water, down in the depths, or where a mission holds it: out, as before.
+  if (v.kind === 'glassBoat' || pit !== undefined && v.position[1] < pit) { for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) exit(g, p); } return; }
+  if (v.kind === 'horse' || v.kind === 'dirtBike') {
+    const fast = Math.hypot(was[0], was[2]) > Math.hypot(v.velocity[0], v.velocity[2]) ? was : v.velocity;
+    for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (!p) continue; exit(g, p); if (Math.hypot(fast[0], fast[2]) > RUNS) bails(g, p, fast[0], fast[2], [...v.position]); }
+    return;
+  }
+  const since = g.s.time - (n[key] ??= g.s.time);
+  if (since < HEATS || (since - HEATS) % SCORCHES) return;
+  for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) hurt(g, p, BURNS, [v.position[0] - Math.sin(v.yaw) * 1.5, v.position[1] + 1, v.position[2] - Math.cos(v.yaw) * 1.5]); }
 }
 
 /** Metres per second in one blow that nobody holds on to a handlebar against: 25 km/h. */
 const HOLDS_ON = 7;
 /** A bike that stops dead does not stop its rider. He goes on the way it went, and lies: by the one rule for falls (felled.ts), so not through what stopped it. It costs him, but never his life. */
-function overTheBars(g: Game, v: Car, was: Vec3, blow: { now: number }) {
-  const lost = blow.now;
+function overTheBars(g: Game, v: Car, { now: lost, from }: Blow) {
   if (lost < HOLDS_ON || !v.occupants.length) return;
   // The way it went, and not only shoved from the side at a standstill.
-  let x = was[0] - v.velocity[0], z = was[2] - v.velocity[2];
+  let x = from[0] - v.velocity[0], z = from[1] - v.velocity[2];
   const l = Math.hypot(x, z) || 1;
   x *= lost / l; z *= lost / l;
-  if (Math.hypot(was[0], was[2]) + lost < HOLDS_ON * 1.5) return;
-  delete g.s.counters['blow/' + v.id];
+  if (Math.hypot(...from) + lost < HOLDS_ON * 1.5) return;
+  for (const k of ['', '/x', '/z', '/off']) delete g.s.counters['blow/' + v.id + k];
   for (const id of [...v.occupants]) {
     const p = g.s.players[g.playerIndex(id)];
     if (!p) continue;

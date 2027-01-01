@@ -4,7 +4,6 @@
 import assert from 'node:assert/strict';
 import { Session } from '../../src/lab/session.ts';
 import { levelFor } from '../../tools/lab/level.ts';
-import { trials } from '../../src/physics/trials.ts';
 import { stepMovement, newMotion } from '../../src/shared/movement.ts';
 import { PACE } from '../../src/shared/gait.ts';
 import { Button } from '../../src/shared/types.ts';
@@ -21,9 +20,7 @@ const doors = [
   ['bed4-near',3516.544,-288.632,-1,.65],
 ];
 const template=structuredClone(session.game.s.players[0]);
-for(const mode of ['game','rapier']) {
-  trials.walker=mode;
-  world.rest();
+{
   for(const [name,x,z,sign,distance=1] of doors) {
     const panel=panels.find(p=>Math.hypot(x-p.center[0],z-p.center[2])<.005);
     assert.ok(panel, name);
@@ -47,7 +44,7 @@ for(const mode of ['game','rapier']) {
         line.push(result);
       }
       const span=(dir,ok='o')=>{let i=30;while(ok.includes(line[i])) i+=dir;return 2*(Math.abs(i-30)-1);};
-      console.log(mode,name,approach,Math.round(100*(high-low)),line[30]==='o'?[span(-1),span(1)]:'centre failed',line[30]==='X'?'obstructed':[span(-1,'o+'),span(1,'o+')],line.join(''));
+      console.log(name,approach,Math.round(100*(high-low)),line[30]==='o'?[span(-1),span(1)]:'centre failed',line[30]==='X'?'obstructed':[span(-1,'o+'),span(1,'o+')],line.join(''));
     }
   }
 }

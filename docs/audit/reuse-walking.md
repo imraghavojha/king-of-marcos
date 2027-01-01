@@ -1,5 +1,7 @@
 # Walking comparison
 
+Decided on 31 December: ours stays, the switch is gone ([why](../REUSE.md)). `KOM_WALKER` and the scripts below work at `463728cca`.
+
 ## Needs fixed before running
 
 [Acceptance](../ACCEPTANCE.md) requires visible response within 100 ms, no catching, passing through or hanging. Provisional checks at 30 Hz follow. Reach running pace by tick 9, stop within 8 ticks. A centred adult passes 0.85 m, stops at 0.55 m. Cross a 0.40 m step without jumping (game limit 0.41), stop at 0.45. Climb 20°, reject 55°. Along a wall retain at least 9/10 of the unobstructed parallel displacement, clear a free corner, lose no more than 3 cm through a barrier or relative to a carrying floor. No crossing a stationary friend. Escape contact on release and retreat within 0.25 s. Observe stairs, crowds, jumps and moving support. A tick with four walkers must fit within 33.33 ms for the entire simulation. Report cost with 1,500 soldiers and estimate applying the controller to hundreds separately. Zero bit differences on repeats, fresh-world restore and across Node/browser required for adoption. Same inputs, world, gait, stances and vault policy. No requirement for identical trajectories between different controllers.

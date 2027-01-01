@@ -298,10 +298,13 @@ test('a boat above him is a roof, and with a friend across the shoulders nobody 
   const boat = { id: 0, kind: 'glassBoat', position: [0, LEVEL, 0] as Vec3, rotation: [0, 0, 0, 1], velocity: [0, 0, 0], health: 300, occupants: [] };
   const w = world();
   (w as unknown as { boats: unknown[] }).boats = [boat];
-  const p = swim(under([0, 5, 0], { under: true }), w, 120, { buttons: B.jump });
-  assert.ok(p.under && p.position[1] < LEVEL - 1.1, String(p.position));
-  const side = swim(p, w, 120, { moveX: 1, buttons: B.jump });
+  // He used to wait under it with his head and chest in its hull until he swam to the side himself. Now he glides there, and is never in it (tests/sim/driving/boat-over.test.ts).
+  const p = swim(under([0, 5, 0], { under: true }), w, 120, { buttons: B.jump }, (q) => assert.ok(Math.abs(q.position[0]) > 1.7 || (q.under && q.position[1] < LEVEL - 2.1), String(q.position)));
+  const side = swim(p, w, 120, { buttons: B.jump });
   assert.ok(!side.under, `he comes up beside it: ${side.position}`);
+  // And still where he swims to himself.
+  const own = swim(under([0, 5, 0], { under: true }), w, 240, { moveX: 1, buttons: B.jump });
+  assert.ok(!own.under && own.position[0] > 1.7, `he comes up where he swims to: ${own.position}`);
   assert.ok(!swim(under([20, LEVEL - 1.24, 0], { carrying: 'mo' }), w, 60, { buttons: B.crouch }).under);
 });
 

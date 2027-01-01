@@ -2,6 +2,7 @@ import { CLIMB, edge, over } from './over.ts';
 import { TICK_DT as dt } from './constants.ts';
 import { freePosition, type MovementWorld } from './movement.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleState } from './types.ts';
+import { outline } from './vehicle.ts';
 
 // Under water. Everything that moves somebody there is here, because his own machine runs it before the server answers. See src/sim/UNDER.md.
 // A mission without `under` never gets past the question whether there is a `world.under`.
@@ -98,16 +99,61 @@ export function lensDip(w: MovementWorld, head: Readonly<Vec3>, lens: Readonly<V
 export const breathOf = (p: PlayerState, m: Waters = {}) => (p.air === undefined ? 1 : p.air / Math.round(30 * (m.breath ?? BREATH)));
 
 const support = (w: MovementWorld, x: number, z: number, limit: number) => Math.max(w.groundHeight(x, z, limit), w.vehicleTop?.(x, z, limit) ?? -Infinity);
-/** Underside of a boat above him. One with people in it is no obstacle for walkers, and for him it is a roof all the same. */
-const DRAUGHT = 0.35;
-function hull(w: MovementWorld, x: number, y: number, z: number) {
+/** While he treads water he is drawn upright, and that tall he is under a boat. Measured with TALL his head and chest were in its hull. */
+const DRAWN = 1.75, /** So much has to be free above his feet for his head to be out in the air. */ HEAD = 1.6, BOAT = outline.glassBoat, /** Metres of its bow that run to a point (ship() in src/physics/space.ts). */ POINT = 1.6;
+/** Where a place is in the frame of a boat, to its right and ahead, and half its width there. */
+function beam(v: VehicleState, x: number, z: number) {
+  const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2], ahead = -dx * s - dz * c, point = ahead > BOAT.front - POINT;
+  return { s, c, right: dx * c - dz * s, ahead, wide: point ? Math.max(0.05, (BOAT.wide * (BOAT.front - ahead)) / POINT) : BOAT.wide, slant: point ? Math.hypot(1, BOAT.wide / POINT) : 1 };
+}
+/** The boat whose hull he would be in, as he is drawn. One with people in it is no obstacle for walkers, and for him it is a roof all the same. */
+function hull(w: MovementWorld, x: number, y: number, z: number): VehicleState | undefined {
   const { boats } = w as { boats?: readonly VehicleState[] };
   if (boats) for (const v of boats) {
-    if (v.kind !== 'glassBoat' || !(v.health > 0) || v.position[1] < y) continue;
-    const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2];
-    if (Math.abs(dx * c - dz * s) < 1.36 + R && Math.abs(dx * s + dz * c) < 3.2 + R && y + TALL > v.position[1] - DRAUGHT) return true;
+    if (v.kind !== 'glassBoat' || !(v.health > 0) || v.position[1] < y || y + DRAWN <= v.position[1] + BOAT.low || (v.position[0] - x) ** 2 + (v.position[2] - z) ** 2 > 36) continue;
+    const { right, ahead, wide, slant } = beam(v, x, z), room = R - 0.02;
+    if (Math.abs(right) < wide + room * slant && ahead < BOAT.front + room && -ahead < BOAT.back + room) return v;
   }
-  return false;
+}
+/** The nearest side of a boat where he can come up: which way, and how far. Not where the next boat lies, or a wall. */
+function outFrom(w: MovementWorld, v: VehicleState, x: number, y: number, z: number): readonly [x: number, z: number, far: number] | undefined {
+  const { s, c, right, ahead, wide, slant } = beam(v, x, z), room = R + 0.02, out = wide + room * slant, up = v.position[1] - FLOAT;
+  const ways = [[c, -s, out - right], [-c, s, out + right], [s, c, BOAT.back + room + ahead], [-s, -c, BOAT.front + room - ahead]] as const;
+  let best: (typeof ways)[number] | undefined;
+  for (const way of ways) {
+    const X = x + way[0] * way[2], Z = z + way[1] * way[2];
+    // Down here and at the surface: a buoy half a metre beside it leaves no room for him.
+    if ((!best || way[2] < best[2]) && !hull(w, X, up, Z) && !w.blocked?.(X, up, Z, R, HEAD) && !(y < up && w.blocked?.(X, y, Z, R, TALL))) best = way;
+  }
+  return best;
+}
+/**
+ * A boat has come over a swimmer, or he was put there: he sinks from under its boards and glides out to its nearest side. Pushed out of it downwards and lifted by the
+ * water again he stayed in it for good. One that only touches him pushes him aside like everything else.
+ */
+export function outOfHull(p: PlayerState, w: MovementWorld): boolean {
+  if (!p.swimming || p.stance === 'dead') return false;
+  const pos = p.position, [x, y, z] = pos, v = hull(w, x, y, z);
+  if (!v) return false;
+  const way = outFrom(w, v, x, y, z);
+  if (!way || (!p.under && way[2] < 0.35 && y > v.position[1] - FLOAT - 0.1)) return false;
+  const go = Math.min(way[2], SPEEDS.swim * dt), X = x + way[0] * go, Z = z + way[1] * go;
+  if (!w.blocked?.(X, y, Z, R, TALL) || w.blocked(x, y, z, R, TALL)) { pos[0] = X; pos[2] = Z; }
+  pos[1] = Math.min(y, Math.max(y - 0.15, support(w, pos[0], pos[2], y + STEP), v.position[1] + BOAT.low - DRAWN - 0.005));
+  p.velocity[0] = way[0] * SPEEDS.swim; p.velocity[1] = 0; p.velocity[2] = way[1] * SPEEDS.swim;
+  p.motion!.ticks = p.motion!.buffered = p.motion!.grace = 0;
+  p.motion!.action = '';
+  return true;
+}
+/** Does the straight way from one place to another go through the bottom of a boat? From the water beside it one reaches over its side. */
+export function throughHull(w: MovementWorld, x: number, y: number, z: number, to: Readonly<Vec3>) {
+  const { boats } = w as { boats?: readonly VehicleState[] };
+  return !!boats?.some((v) => {
+    const low = v.position[1] + BOAT.low;
+    if (v.kind !== 'glassBoat' || !(v.health > 0) || y >= v.position[1] || to[1] <= low) return false;
+    const t = Math.max(0, (low - y) / (to[1] - y)), { right, ahead, wide } = beam(v, x + (to[0] - x) * t, z + (to[2] - z) * t);
+    return Math.abs(right) < wide && ahead < BOAT.front && -ahead < BOAT.back;
+  });
 }
 /**
  * How far a piece of the course that moves reaches into him from above. The host measures everybody as if he crouched, 1.29 m, when it
@@ -123,7 +169,7 @@ export function goesUnder(p: PlayerState, w: MovementWorld, low: boolean) {
   const [x, y, z] = p.position, level = w.waterHeight(x, z, chest(y));
   return mayGoUnder(w.under, x, y + 0.45, z) && ((low && p.stance !== 'downed' && !p.netTicks && p.hooked === undefined && p.carrying === undefined && level - support(w, x, z, y + STEP) > SHALLOW) || p.velocity[1] < PLUNGE || level - y > FLOAT + 0.45);
 }
-const shut = (w: MovementWorld, x: number, y: number, z: number) => !!w.blocked?.(x, y, z, R, TALL) || hull(w, x, y, z);
+const shut = (w: MovementWorld, x: number, y: number, z: number) => !!w.blocked?.(x, y, z, R, TALL) || !!hull(w, x, y, z);
 
 /**
  * One step of somebody in the water of a mission with `under`. False: he is not under it, and walks and swims as everywhere.
@@ -203,16 +249,22 @@ export function stepUnder(p: PlayerState, input: InputFrame, b: number, fresh: n
   if (!across) v[2] = 0;
 
   const floor = support(w, pos[0], pos[2], pos[1] + STEP), next = pos[1] + v[1] * dt;
+  // Who only lets himself rise hangs upright in the water, and comes to rest with his head under what is above him. Stretched out he gets on where there is less room.
+  const rises = v[1] > 0 && Math.hypot(X, Z) < 0.1, tall = rises && !w.blocked?.(pos[0], pos[1], pos[2], R, HEAD) ? HEAD : TALL;
+  const closed = (x: number, z: number) => shut(w, x, next, z) || (tall > TALL && !!w.blocked?.(x, next, z, R, tall));
   if (next <= floor) {
     pos[1] = floor;
     if (v[1] < 0) v[1] = 0;
-  } else if (!shut(w, pos[0], next, pos[2])) {
+  } else if (!closed(pos[0], pos[2])) {
     if (v[1] > 0 && pressed(w, pos[0], next, pos[2])) v[1] = 0;
     else pos[1] = next;
   }
   else {
+    // Under a boat he glides out to its side, unless he swims somewhere himself.
+    const roof = rises ? hull(w, pos[0], next, pos[2]) : undefined, way = roof && outFrom(w, roof, ...pos);
+    if (way) for (const [i, d] of [[0, way[0]], [2, way[1]]] as const) v[i] += (d * SPEEDS.swim - v[i]) * 0.4;
     // The rim of a hole. He slips round it if there is room beside.
-    const free = RIM.find(([dx, dz]) => !shut(w, pos[0] + dx, next, pos[2] + dz) && !shut(w, pos[0] + dx, pos[1], pos[2] + dz) && support(w, pos[0] + dx, pos[2] + dz, pos[1] + STEP) <= Math.max(next, pos[1]));
+    const free = RIM.find(([dx, dz]) => !closed(pos[0] + dx, pos[2] + dz) && !shut(w, pos[0] + dx, pos[1], pos[2] + dz) && support(w, pos[0] + dx, pos[2] + dz, pos[1] + STEP) <= Math.max(next, pos[1]));
     if (free) {
       pos[0] += free[0];
       pos[1] = next;
@@ -222,7 +274,7 @@ export function stepUnder(p: PlayerState, input: InputFrame, b: number, fresh: n
   const top = w.waterHeight!(pos[0], pos[2], chest(pos[1])) - FLOAT;
   if (pos[1] >= top && v[1] >= 0) {
     // Air is only where a head fits.
-    if (w.blocked?.(pos[0], top, pos[2], R, 1.6) || hull(w, pos[0], top, pos[2])) pos[1] = Math.min(pos[1], Math.max(top, floor) + 0.25);
+    if (w.blocked?.(pos[0], top, pos[2], R, HEAD) || hull(w, pos[0], top, pos[2])) pos[1] = Math.min(pos[1], Math.max(top, floor) + 0.25);
     else {
       pos[1] = Math.max(top, floor);
       v[1] = 0;

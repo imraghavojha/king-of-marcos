@@ -49,7 +49,17 @@ Every new substantial system gets a line here before it is written.
 
 Not compared: feet on stairs, getting in, vaults, passengers. Carried over by the owner of movement and animation.
 
-**Walking** (experiment A). Keep ours; **take Rapier's controller for the slide along walls** if it passes the two checks below. Both walkers do the same on doors, steps, stairs, friends, crowds and a platform, to the centimetre. Along walls Rapier's loses less: of 252 runs at an angle 15 lost more than a tenth of their way, ours 22, and in the worst corner he comes 2.78 m far, with ours 1.13. It would replace the seven casts in a row and the flank of the horse. What stays ours, because its controller has no place for it: gait, feet on steps, ways through a crowd, clearances, moving pieces, vaults, and the survey's heights where there is no floor to touch. First: an independent look at corners and furniture, and the correction on a slow line. Doors catch him with either: that is a matter of how a door is approached, not of the slide.
+**Walking** (experiment A; the slide decided on 31 December on that day's code). Keep ours. Both walkers do the same on doors, steps, stairs, friends, crowds and a platform, to the centimetre, and gait, feet on steps, ways through a crowd, clearances, moving pieces and vaults have no place in Rapier's controller. What it could have replaced was the slide along walls: seven casts in a row and the flank of a horse, some fifty lines. It ran in the game behind a switch, and the condition was that the 123 files of tests about walking pass as well as with ours. They do not:
+
+| | Ours | Rapier's KinematicCharacterController |
+|---|---|---|
+| Oblique runs along walls that lose more than a tenth, of 252 | 20, worst 0.79 of the way | 17, worst 0.76 |
+| Doorway of 0.8 m, he comes 0.45 m beside its middle, at a run and at a sprint | goes through | stands at its post for good |
+| Pulled on a rope along the side of a car | is drawn past it | hangs on it |
+| Carried by a fleeing crowd | his own machine foresees every tick to the last digit | not with the gap of 5 mm, only with 6.5 mm |
+| Cost | the same | the same |
+
+Tried in good faith to cure it: the same wall named only once, gaps of 5, 6.5, 8 and 10 mm. The doorway and the rope stayed red with all four, the crowd with three. Why it stands at the post was not found: asked directly, both give the same slide there. The other reds of those files (`trees`, `kick`, the time of `herd`) are the same with ours. The line of 150 ms and the films of corners were not compared any more, because the first condition had failed. The adapter and the scripts of the comparison are in git at `463728cca`; `tests/reuse/angles.mjs` and `doors.mjs` go on measuring ours.
 
 **Vehicles** (experiment A). Keep ours. On the road Rapier's controller meets nearly the same numbers (60 km/h in 3.6 s, ours 4.1; stop in 13.9 m, ours 15.0). Against it: it replaces only the loop of springs and tyres, and asks for a second physics step, a rebuilt piece of ground and a second set of masses for it. Its wheels have no speed of their own, so no spinning, locking or engine; its body leans 1.2 degrees where a pickup leans 7; on a slope of ten degrees it creeps 8 cm in five seconds, ours 0.4. The sweep of the hull, damage, breaking walls and prediction would stay ours in any case. The comparison found a fault of ours, now repaired: the driver's machine and the host read a car's heading with a different last digit.
 

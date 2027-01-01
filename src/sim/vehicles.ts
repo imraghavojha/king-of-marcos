@@ -5,8 +5,8 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, ROLLS, sits, TIGHT, walkToDoor, wayRound } from '../shared/boards.ts';
-import { floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { AFT, BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, ROLLS, sits, THERE, TIGHT, toSeat, walkToDoor, wayRound } from '../shared/boards.ts';
+import { AFLOAT, floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -18,7 +18,7 @@ import { halt, hasTyres, heft, shoved, slowed, willGo } from '../shared/car.ts';
 import { UNITS } from '../shared/constants.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
-import { leaveSeat, punctures, riders } from './bed.ts';
+import { broken, leaveSeat, punctures, riders } from './bed.ts';
 import { bails, RUNS } from './felled.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
@@ -100,6 +100,8 @@ function besideHull(v: Car, p: PlayerState, r: number) {
   const [x, , z] = hull(v, p.position);
   return Math.hypot(p.position[0] - x, p.position[2] - z) < r;
 }
+/** As high as the deck of this boat: on it, or on a jetty beside it. */
+const onTop = (v: Car, p: PlayerState) => p.position[1] > v.position[1] + 0.3;
 /** The vehicle he can get into from here, the nearest one. */
 function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
   if (p.vehicle !== null || !p.health) return;
@@ -127,6 +129,8 @@ function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
   }
   return selected;
 }
+/** Somebody stands before his place on a boat: from so far he takes it all the same, metres. */
+const BESIDE_IT = 1;
 /** Steps after which he gives it up. */
 const GIVES_UP = 180;
 /**
@@ -135,10 +139,12 @@ const GIVES_UP = 180;
  */
 export function board(g: Game, p: PlayerState, apply = true, only?: Car) {
   const v = inReach(g, p, only);
-  if (!v || !apply) return !!v;
-  if (!startWalk(g, p, v)) getIn(g, p, v);
+  if (!v || !apply) return !!v && hasWay(g, p, v);
+  if (!startWalk(g, p, v)) { if (!hasWay(g, p, v)) return false; getIn(g, p, v); }
   return true;
 }
+/** Into a boat the way leads over its side. Under its hull and beside one that glides past there is none: there the key took him to the helm in one tick. A mission that seats somebody asks enter(). */
+const hasWay = (g: Game, p: PlayerState, v: Car) => v.kind !== 'glassBoat' || onTop(v, p) || !!walkToDoor(g.world, p, v);
 /** Only the walk can begin in the middle of a batch of late steps, never a seat change. */
 export function startWalk(g: Game, p: PlayerState, v: Car) {
   const route = walkToDoor(g.world, p, v);
@@ -155,24 +161,29 @@ function getIn(g: Game, p: PlayerState, v: Car) {
 /** After his step. Whoever turns away, wants his hands or is hit lets it be. */
 export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number) {
   const b = p.boards!, v = g.s.vehicles[b.car], since = g.s.time - (g.s.counters[`boards/${p.id}`] ?? 0), key = `boards/${p.id}/far`, came = `boards/${p.id}/way`;
-  const stops = () => { delete p.boards; for (const k of [`boards/${p.id}`, key, came]) delete g.s.counters[k]; };
+  const stops = () => { delete p.boards; for (const k of [`boards/${p.id}`, key, came, deck]) delete g.s.counters[k]; };
+  const aboard = v?.kind === 'glassBoat' && isAboard(p, v), deck = `boards/${p.id}/deck`;
   if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || (p.swimming && v.kind !== 'glassBoat') || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
-    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || Math.hypot(v.velocity[0], v.velocity[2]) > CATCH + 1 || since > GIVES_UP ||
+    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || (!aboard && Math.hypot(v.velocity[0], v.velocity[2]) > CATCH + 1) || since > GIVES_UP ||
     // Another press of the same key comes from impatience and is no change of mind: that he walks away is one.
     pressed & (B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
-  const { x, z, far } = wayRound(v, p.position[0], p.position[2], b.side, b.fore, b.tight);
+  const { x, z, far } = aboard ? toSeat(p, v) : wayRound(v, p.position[0], p.position[2], b.side, b.fore, b.tight);
+  // Over the side: from here the way is another one, and it begins when he has come down from the rail.
+  if (aboard && !g.s.counters[deck]) { delete g.s.counters[key]; if (p.deck === v.id) g.s.counters[deck] = since; }
   if (v.kind === 'glassBoat' && p.motion?.ticks && p.motion.action === 'climb') return;
-  if (v.kind === 'glassBoat' ? isAboard(p, v) : far < holds(v.kind) + Math.hypot(v.velocity[0], v.velocity[2]) * 0.1) { stops(); getIn(g, p, v); return; }
+  if (v.kind === 'glassBoat' ? aboard && far < THERE : far < holds(v.kind) + Math.hypot(v.velocity[0], v.velocity[2]) * 0.1) { stops(); getIn(g, p, v); return; }
   const s = Math.sin(f.yaw), c = Math.cos(f.yaw), wx = f.moveX * c - f.moveY * s, wz = -f.moveX * s - f.moveY * c;
   // The key he came with is still down for a while, and it points at the car. Any other that leads away from the door is a change of mind.
   const asks = Math.hypot(wx, wz) > 0.5;
   if (since <= 5) g.s.counters[came] = asks ? Math.atan2(wx, wz) : 9;
   else if (asks && wx * (x - p.position[0]) + wz * (z - p.position[2]) < 0) {
     const first = g.s.counters[came] ?? 9, off = Math.atan2(wx, wz) - first;
-    if (first > 8 || Math.cos(off) < 0.6 || wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
+    if (first > 8 || Math.cos(off) < 0.6 || (!aboard && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0)) return stops();
   }
   // Something stands in the way round it. From here he gets in as well as he can.
-  if (since % 10 === 9) { if ((g.s.counters[key] ?? Infinity) - far < 0.15) { stops(); if (inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
+  if (aboard ? g.s.counters[deck] && (since - g.s.counters[deck]) % 10 === 9 : since % 10 === 9) { const was = g.s.counters[key] ?? Infinity;
+    // Further than before: a friend has sat down where he was going, and his way is to another place now.
+    if (was - far < 0.15 && far < was + 0.5) { stops(); if ((v.kind !== 'glassBoat' || (aboard && far < BESIDE_IT)) && inReach(g, p, v)) getIn(g, p, v); return; } g.s.counters[key] = far; }
 }
 export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   const v = inReach(g, p, only), selected = v ? v.id : -1;
@@ -180,6 +191,7 @@ export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   if (apply) {
     p.vehicle = selected;
     g.s.vehicles[p.vehicle].occupants.push(p.id);
+    delete g.s.vehicles[p.vehicle].fell;
     if (g.s.vehicles[p.vehicle].runaway) {
       delete g.s.vehicles[p.vehicle].runaway;
       p.holding ??= 'brick';
@@ -198,11 +210,8 @@ export function enter(g: Game, p: PlayerState, apply = true, only?: Car) {
   }
   return true;
 }
-// Foot positions under the glass boat seats, in deck metres. The last
-// passenger stands just inside the stern edge of the walkable deck.
-const boatSeats = [[-0.55, -2.55], [-1.05, -0.8], [1.05, -0.8], [0, 3]] as const;
 function onBoat(v: Car, p: PlayerState, seat: number) {
-  const [x, z] = boatSeats[seat] ?? boatSeats[0], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+  const [x, z] = AFT[seat] ?? AFT[0], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
   p.position[0] = v.position[0] + x * c + z * s;
   p.position[1] = v.position[1] + 0.45;
   p.position[2] = v.position[2] + z * c - x * s;
@@ -211,9 +220,9 @@ function onBoat(v: Car, p: PlayerState, seat: number) {
 /**
  * Where he stands when he has got out: at his own door. All seats had one place, left of the middle, and four who got out stood in each other.
  * If somebody is there already, or a wall, a parked car or a drop, he takes the next door, on his own side first. Any place without a wall is
- * the last way out, as it always was. Null: there is none.
+ * the last way out, as it always was, but for whoever only wants to (`asks`): he stays where he sits. Null: there is none.
  */
-function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
+function beside(g: Game, p: PlayerState, v: Car, seat: number, asks = false): Vec3 | null {
   const h = handling[v.kind], W = g.world, sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), [vx, vy, vz] = v.position;
   // His own door first, or a step further along, then the one on the other side.
   const more = v.kind === 'bus' ? [0, 0.7, -0.7] : h.length > 1.3 ? [0, -0.8, 0.8, -1.6] : [0, -0.7], ways: (readonly [number, number])[] = [];
@@ -242,19 +251,31 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number): Vec3 | null {
   // Never inside it and never through a wall: then he is on its roof.
   const roof = vy + vehicleHeight[v.kind];
   if (v.kind !== 'horse' && v.kind !== 'dirtBike' && !W.blocked(vx, roof + 0.03, vz, 0.31, 1.2)) return [vx, roof, vz];
-  for (const [side, fore] of ways) { const to = at(side, fore); if (to[1] > -Infinity && !W.blocked(...to, 0.31, 1.75)) return to; }
+  if (asks && v.health > 0) return null;
+  // Never to the other side of a wall. Off a bike with one on every side he stood behind it.
+  for (const [side, fore] of ways) { const to = at(side, fore); if (to[1] > -Infinity && !W.blocked(...to, 0.31, 1.75) && !W.covered(vx - fore * sin, vy + 1, vz - fore * cos, to[0], to[1] + 1, to[2])) return to; }
   return null;
 }
+/** What a bike with its rider, 200 kg, has left of its speed after a man on foot, and after a horse with somebody on it: by their weight. It went through cavalry and lost 8 km/h, and what throws its
+ * rider off (bed.ts) asks how much it has lost. */
+const ON_FOOT = 0.8, HORSED = 0.26;
+/** Metres a second at which he can still put a bike on its stand as he gets off, and from which a blow knocks one off it. */
+const STANDS_BY = 1.5;
 export function exit(g: Game, p: PlayerState, voluntary = false) {
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
     h = handling[v.kind];
   const index = v.occupants.indexOf(p.id),
-    { moves } = g.s.kit[g.s.players.indexOf(p)] ?? {};
+    { moves } = g.s.kit[g.s.players.indexOf(p)] ?? {},
+    place = () => beside(g, p, v, Math.max(0, index), voluntary);
+  // Walls on every side: he can only drive out.
+  if (voluntary && v.health > 0 && v.kind !== 'glassBoat' && !place()) return;
   if (index === 0 && moves) v.owes = moves.length;
   if (index >= 0) {
     leaveSeat(v, index);
     v.occupants.splice(index, 1);
+    // On its stand it stands only if he has put it there. It stayed upright by itself at 70 km/h, without the rider it had thrown.
+    if (v.kind === 'dirtBike' && !v.occupants.length && (!voluntary || Math.hypot(v.velocity[0], v.velocity[2]) > STANDS_BY)) v.fell = true;
     if (!index) delete v.settles;
   }
   clearFootprint(g, v);
@@ -266,7 +287,8 @@ export function exit(g: Game, p: PlayerState, voluntary = false) {
     p.velocity = [0, 0, 0];
     return;
   }
-  const ground = beside(g, p, v, Math.max(0, index));
+  // Once more, now that whoever stood in it has made room.
+  const ground = place();
   p.position = ground ?? p.position;
   p.vehicle = null;
   p.stance = 'stand';
@@ -513,9 +535,9 @@ export function drive(g: Game) {
         b.z[i] = tz;
         b.y[i] = p[1] + Math.min(0.42, 0.085 * load++);
       }
-    const tyres = hasTyres(v.kind), mass = tyres ? heft(v) : 1;
+    const tyres = hasTyres(v.kind), mass = tyres ? heft(v) : boat ? AFLOAT : 1;
     // Whoever is dragged along scrapes over the road: six tenths of his weight.
-    if (tyres) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), (load * 85 * 0.6 * 9.81 * steps.length) / mass / 30);
+    if (tyres || boat) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), (load * 85 * 0.6 * 9.81 * steps.length) / mass / 30);
     else v.speed *= Math.max(0.9, 1 - 0.006 * load);
 
     // A car that slides sideways sweeps up as much as one that drives.
@@ -543,12 +565,12 @@ export function drive(g: Game) {
           break;
         }
         if (!a.hp[i]) {
-          costs(tyres ? mass / (mass + 60) : 0.94);
+          costs(tyres || boat ? mass / (mass + 60) : 0.94);
           a.pile[i] = 0;
           continue;
         }
         if (b.unit[i] === unit.pavise && b.shield[i]) {
-          costs(tyres ? mass / (mass + 700) : 0.68);
+          costs(tyres || boat ? mass / (mass + 700) : 0.68);
           v.health = Math.max(0, v.health - 28);
           b.shield[i] = 0;
           b.flags[i] &= ~1;
@@ -564,8 +586,9 @@ export function drive(g: Game) {
             load++;
           }
         }
-        if (tyres) costs(mass / (mass + weights[b.unit[i]] * UNDER));
-        else pace *= v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
+        // A boat of four tons lost an eighth of its way with every man under its bow.
+        if (tyres || boat) costs(mass / (mass + weights[b.unit[i]] * UNDER));
+        else pace *= v.kind === 'dirtBike' ? (b.flags[i] & 8 ? HORSED : ON_FOOT) : v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
         if (Math.abs(pace) + Math.abs(aside) < 3) break;
       }
     }
@@ -573,13 +596,10 @@ export function drive(g: Game) {
     if (v.runaway || s.tanks.length) rolled(g, v, before, tyres ? willGo(v)[0] : v.speed);
     v.driveSpeed = v.speed;
     riders(g, v, was, steps.length);
+    if (!v.health) broken(g, v, was);
     for (let j = v.occupants.length - 1; j >= 0; j--) {
       const rider = s.players[g.playerIndex(v.occupants[j])];
       if (!rider) continue;
-      if (!v.health) {
-        exit(g, rider);
-        continue;
-      }
       const seat = CARS[v.kind]?.seats[j], side = seat ? seat[1] : h.width * (j % 2 ? 1 : -1) * 0.48,
         fore = seat ? seat[0] : j > 1 ? -0.7 : 0.4;
       if (boat) onBoat(v, rider, j);
@@ -608,6 +628,7 @@ function burden(g: Game, v: Car, chassis: number[]) {
 function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: number) {
   const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
   if (!v.occupants.length && !v.route?.length && Math.hypot(v.velocity[0], v.velocity[2]) < 1) v.parks = true;
+  if (v.kind === 'dirtBike' && !v.occupants.length && !v.route?.length && blow > STANDS_BY) v.fell = true;
   // Its driver's own machine knows nothing of the other one, so it comes in over a few steps.
   if (hasTyres(v.kind)) shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
   else {

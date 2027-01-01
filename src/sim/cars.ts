@@ -8,6 +8,7 @@ import { cars, STANDS, CAR_BODY as BODY, PUSH_AHEAD as AHEAD } from '../shared/s
 import { contact, contactPlayer } from './body.ts';
 import { helpless, resting } from './control.ts';
 import { fell } from './felled.ts';
+import { hurt } from './combat.ts';
 import { topple } from './kick.ts';
 import { pushed } from './pressure.ts';
 import { behindBy } from './space.ts';
@@ -15,7 +16,7 @@ import { counter } from './state.ts';
 import { carMeets } from './vehicles.ts';
 
 // A car is solid and heavy for players on foot. Slowly it pushes them aside, faster they stumble, fast it knocks them
-// down and throws them along. It costs him no health: a friend may be at the wheel. The host decides. A player's own machine
+// down, throws them along and hurts them by its speed, though it takes nobody's life: a friend may be at the wheel. The host decides. A player's own machine
 // learns it through what it obeys anyway: `swept` moves him, `floored` lays him down, strike() is the blow. The car's side of it,
 // its brakes, dents and what it pays, is in vehicles.ts, which says in every tick whom it touches: carMeets(). With tyres it asks bump().
 
@@ -112,7 +113,7 @@ export function meetCars(g: Game) {
         // As fast as the car's side says it came, before it paid for him.
         blow = met ? met.speed : head ? speed - (p.floored ? 0 : own) : speed * GRAZE,
         // Before it has been on its way for two seconds nobody can have seen it coming, and one with nobody in it that hardly rolls hurts nobody: they push him aside.
-        soft = young(g, v) || v.kind === 'horse' || (!v.occupants.length && !v.route?.length && speed < ROLLS),
+        soft = young(g, v) || (v.kind === 'horse' && !v.occupants.length) || (!v.occupants.length && !v.route?.length && speed < ROLLS),
         clear = (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) || p.stance === 'air',
         last = s.counters[`car/hit/${p.id}`] ?? -AGAIN;
       if (blow >= STUMBLE && (met || front > 0) && !clear && s.time - last >= AGAIN && p.health > 0 && p.stance !== 'downed' && !p.carrying && !helpless(g, p) && !resting(g, p)) {
@@ -209,6 +210,8 @@ function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, o
   pushed(g, p);
   if (!soft && speed > DOWN && blow >= DOWN && fell(g, p, { x: to[0] * along + out[0] * aside, z: to[2] * along + out[2] * aside, up: Math.min(4, 2.4 + (blow - DOWN) * 0.2), cause: 'vehicle', at }, 'car')) {
     pays(g, v, 0.12);
+    // At 60 km/h it is 28. He stood up after fourteen metres without a scratch.
+    hurt(g, p, Math.max(0, Math.min(p.health - 1, Math.round((blow - DOWN) * BRUISES))), at);
     return;
   }
   // Slowly, or because he has only just been thrown: he keeps his feet and is out of its way.
@@ -217,6 +220,51 @@ function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, o
   contactPlayer(g, p, { what: 'stagger', part: 'torso', cause: 'vehicle', at, push, ticks: 11, metres: Math.hypot(push[0], push[2]) * 0.1 });
   pays(g, v, 0.08);
   counter(s, 'car/stumble');
+}
+/** Health for each metre a second above that at which he goes down. */
+const BRUISES = 2.2;
+/** Ticks somebody of the story is on the ground, and how many of them he needs to get up: as the picture has it (client/stage/score.ts). */
+const FLAT = 112;
+/**
+ * People of the story. The engine only pushes them (authority.ts), and so a car had the father of mission 1 before its bumper at 31 km/h, on his feet, and a prisoner for 31 m at 60 km/h.
+ * Whoever is hit is thrown off to the side he is on, lies there and gets up again. He has no health to lose, for the story still needs him. Below 15 km/h he steps aside.
+ */
+export function meetFolk(g: Game) {
+  const s = g.s, n = s.counters, w = g.world;
+  for (const h of s.people) {
+    const key = `folk/${h.id}`, pos = h.position, ends = () => { delete h.down; delete h.toward; for (const k of ['x', 'y', 'z', 'vx', 'vz']) delete n[`${key}/${k}`]; };
+    const held = h.mode === 'carry' || h.mode === 'drag' || h.kind === 'wounded' || !!h.hang || h.grip !== undefined || h.health === 0 || s.climbs.has(h.id) || pos[1] < -800;
+    if (h.down && (held || !--h.down)) ends();
+    if (held || s.softCars) continue;
+    // His mission has put him somewhere else meanwhile.
+    if (h.down && Math.hypot(pos[0] - n[`${key}/x`], pos[2] - n[`${key}/z`]) > 2.5) ends();
+    for (const v of s.vehicles) {
+      const [vx, , vz] = v.velocity, speed = Math.hypot(vx, vz);
+      if (v.kind === 'glassBoat' || v.held !== undefined || speed < STANDS) continue;
+      const ox = pos[0] - v.position[0], oz = pos[2] - v.position[2];
+      if (ox * ox + oz * oz > 100 || pos[1] > v.position[1] + vehicleHeight[v.kind] - 0.35 || pos[1] < v.position[1] - 1.2) continue;
+      const back = -Math.sin(v.yaw) * vx - Math.cos(v.yaw) * vz < 0 ? -1 : 1, fx = -Math.sin(v.yaw) * back, fz = -Math.cos(v.yaw) * back, along = ox * fx + oz * fz, side = -ox * fz + oz * fx,
+        front = reach(v.kind, back) + BODY - along, wide = outline[v.kind].wide, flank = wide + BODY - Math.abs(side);
+      // As far as it comes in the next tick: by then he has to be on his way.
+      if (front < -Math.max(AHEAD, speed / 30) || flank <= 0 || along < -reach(v.kind, -back) - BODY) continue;
+      // Deep inside it already: he rides in it, and it did not run into him.
+      if (Math.min(front, flank) > Math.max(0.35, speed / 30) + 0.15 || (Math.min(front, flank) > 0.3 && pos[1] > v.position[1] + 0.3)) continue;
+      const right = side === 0 ? (h.id.length & 1 ? 1 : -1) : Math.sign(side), sx = -fz * right, sz = fx * right;
+      if (h.down) { n[`${key}/vx`] += sx * 0.8; n[`${key}/vz`] += sz * 0.8; continue; }
+      if (speed < DOWN || front > flank + 0.5) { if (front < flank + 0.5) { const x = pos[0] + sx * ASIDE, z = pos[2] + sz * ASIDE; if (!w.blocked(x, pos[1], z, BODY - 0.03, 1.5, true)) { pos[0] = x; pos[2] = z; } } continue; }
+      const off = Math.min(1, Math.abs(side) / wide), blow = Math.min(speed, 16), go = blow * (0.75 - 0.25 * off), out = 2 + 2 * off + blow * 0.3;
+      h.down = FLAT; n[`${key}/x`] = pos[0]; n[`${key}/y`] = pos[1]; n[`${key}/z`] = pos[2]; n[`${key}/vx`] = fx * go + sx * out; n[`${key}/vz`] = fz * go + sz * out;
+      h.toward = Math.atan2(n[`${key}/vx`], n[`${key}/vz`]); // On his back, his feet to the car.
+      pays(g, v, 0.12); counter(s, 'car/folk');
+    }
+    if (!h.down) continue;
+    // Whatever his scene would have him do meanwhile: he slides to a stop, and before a wall.
+    let x = n[`${key}/x`], y = n[`${key}/y`], z = n[`${key}/z`]; const vx = n[`${key}/vx`], vz = n[`${key}/vz`], free = (X: number, Z: number) => !w.blocked(X, w.groundHeight(X, Z, y + 0.42), Z, BODY - 0.03, 0.8, true) && y - w.groundHeight(X, Z, y + 0.42) < 1;
+    if (free(x + vx / 30, z + vz / 30)) { x += vx / 30; z += vz / 30; } else if (free(x + vx / 30, z)) x += vx / 30; else if (free(x, z + vz / 30)) z += vz / 30;
+    y += Math.max(-0.2, Math.min(0.2, w.groundHeight(x, z, y + 0.42) - y));
+    n[`${key}/x`] = pos[0] = x; n[`${key}/y`] = pos[1] = y; n[`${key}/z`] = pos[2] = z;
+    n[`${key}/vx`] = vx * 0.88; n[`${key}/vz`] = vz * 0.88;
+  }
 }
 /** Soldiers, after everybody has moved: thrown above 15 km/h if they live, pushed aside below, and nobody stands in a car that a player drives. */
 export function meetMen(g: Game) {

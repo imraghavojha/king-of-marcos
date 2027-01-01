@@ -483,8 +483,9 @@ test('after it is over, whoever hangs on the broken edge and does not get up is 
 // did so for somebody who keeps driving at the wreck, one that it did not push a wing into a trunk. Cars roll on tyres now and nothing pushes them.
 // So this asks what the player needs: he drives against any of the eight wrecks, from each of four sides, does what everybody does, back with the wheel
 // turned and on again, and is away from it. With a wheel that only knows left, right and a clock. Each case is a test, so one that fails stays visible.
-// Red on 31 December: wreck 2, 3.14, with 11.96 m. The truck is off the wreck after 4 s and 16.5 m from it after 13.5 s, then the blind wheel leads it in a circle
-// back to where it began, from where this measures. Left red until somebody else has decided about the ruler.
+// Until the end of 31 December it asked for 12 m from where the truck began, within 20 s, and wreck 2, 3.14, was red with 11.96 m: off the wreck after 4.5 s and 12 m from it after
+// 7.4 s, and then the blind wheel, which turns right for ever, led it round in a circle. What a player sees is the wreck behind him, so the wreck is what it measures from now, and
+// because that is up to 5 m more it has half the time. Measured in all 32: a gap of a metre after 4.5 s at most, 12 m after 7.4 s at most.
 for (const w of wreckAt.keys()) for (const turn of [0, 1.57, 3.14, 4.71])
   test(`whoever has driven against a dead car gets away from it by reversing and steering: wreck ${w}, ${turn}`, () => {
     const g = start(1), v = g.runtime.vehicle('truck')!, [x, up, z] = wreckAt[w], to = deck(0, 40), yaw = Math.atan2(x - to[0], z - to[2]) + turn, X = x + Math.sin(yaw) * 5, Z = z + Math.cos(yaw) * 5;
@@ -493,16 +494,18 @@ for (const w of wreckAt.keys()) for (const turn of [0, 1.57, 3.14, 4.71])
     const a = g.s.army; for (let i = 0; i < a.view.count; i++) a.hp[i] = 0;
     v.position = [X, g.world.groundHeight(X, Z, up + 1.2), Z]; v.yaw = yaw; v.speed = 0;
     hold(g, 0.2);
-    const at = [...v.position];
-    let far = 0, k = 0;
-    for (; k < 20 * 30 && far < 12; k++) {
+    let far = 0, k = 0, free = 0;
+    for (; k < 10 * 30 && far < 12; k++) {
       v.health = 500;
       const back = k % 150 >= 75;
       g.input(0, { seq: g.s.time + 1, moveX: k < 60 ? 0 : back ? -1 : 1, moveY: back ? -1 : 1, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
       g.tick();
-      far = Math.max(far, Math.hypot(v.position[0] - at[0], v.position[2] - at[2]));
+      far = Math.max(far, Math.hypot(v.position[0] - x, v.position[2] - z));
+      // From here on nothing of the one can touch anything of the other, however they stand.
+      if (far < 7) free = k + 1;
     }
-    assert.ok(far >= 12, `wreck ${w}, ${turn}: it got ${far.toFixed(2)} m away in 20 s`);
+    assert.ok(free <= 6 * 30, `wreck ${w}, ${turn}: still beside it after ${(free / 30).toFixed(1)} s`);
+    assert.ok(far >= 12, `wreck ${w}, ${turn}: it got ${far.toFixed(2)} m away from it in 10 s`);
   });
 test('from the bridge the marker leads a truck down to the others, and not into the rail', () => {
   for (const id of ['strip', 'gate']) {

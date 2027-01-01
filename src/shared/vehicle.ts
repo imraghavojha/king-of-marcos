@@ -48,11 +48,13 @@ export const outline: Record<VehicleId, { wide: number; front: number; back: num
   glassBoat: { wide: 1.5, front: 4.7, back: 4.7, low: -0.4, top: 1.2 },
   horse: { wide: 0.35, front: 1.58, back: 1.2, low: 0.55, top: 1.65 },
 };
-/** A dirt bike that is broken lies on its side: as the picture has it, about its middle. */
+/** A dirt bike that is broken, or whose rider has been thrown, lies on its side: as the picture has it, about its middle. */
 const LYING = { wide: 0.56, front: 1.05, back: 1.05, low: 0.1, top: 0.5 };
-export const lies = (v: Pick<VehicleState, 'kind' | 'health' | 'held'>) => v.kind === 'dirtBike' && !(v.health > 0) && v.held === undefined;
+export const lies = (v: Pick<VehicleState, 'kind' | 'health' | 'held' | 'fell'>) => v.kind === 'dirtBike' && (!!v.fell || !(v.health > 0)) && v.held === undefined;
+/** Metres a second in each second that a bike on its side loses to the road. */
+const DRAGS = 6;
 /** What one sees of this one, as it is now. */
-export const shapeOf = (v: Pick<VehicleState, 'kind' | 'health' | 'held'>) => (lies(v) ? LYING : outline[v.kind]);
+export const shapeOf = (v: Pick<VehicleState, 'kind' | 'health' | 'held' | 'fell'>) => (lies(v) ? LYING : outline[v.kind]);
 /** Metres from its middle to the end that goes ahead: forwards, or backwards below 0. */
 /** Where something on a vehicle goes when that goes from one place to the other: with it and round with it. */
 export function movedWith(from: Pick<VehicleState, 'position' | 'rotation'>, to: Pick<VehicleState, 'position' | 'rotation'>, at: Readonly<Vec3>): Vec3 {
@@ -81,10 +83,10 @@ export function floorOf(v: Pick<VehicleState, 'kind' | 'position' | 'rotation' |
   return v.position[1] + near(-dx * s - dz * c, -o.back, o.front) * up(nose) + near(dx * c - dz * s, -o.wide, o.wide) * up(side);
 }
 /** The place on its hull that is nearest to somebody, at the height of a handle. Its middle is three metres away from whoever stands at the rear light. */
-export function hull(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>, [x, , z]: readonly [number, number, number]): [number, number, number] {
-  const o = outline[v.kind], s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2],
+export function hull(v: Pick<VehicleState, 'kind' | 'position' | 'rotation' | 'health' | 'held'>, [x, , z]: readonly [number, number, number]): [number, number, number] {
+  const o = shapeOf(v), s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2],
     side = Math.max(-o.wide, Math.min(o.wide, dx * c - dz * s)), end = Math.max(-o.front, Math.min(o.back, dx * s + dz * c));
-  return [v.position[0] + side * c + end * s, v.position[1] + Math.min(1.1, vehicleHeight[v.kind] * 0.6), v.position[2] - side * s + end * c];
+  return [v.position[0] + side * c + end * s, v.position[1] + Math.min(1.1, (o === LYING ? o.top : vehicleHeight[v.kind]) * 0.6), v.position[2] - side * s + end * c];
 }
 
 export function withinVehicle(
@@ -115,7 +117,9 @@ export type VehicleWorld = MovementWorld & {
   /** 0 to 1: how wet the roads are. */
   rain?: number;
   /** The engine's step for the body of a vehicle, src/physics/driver.ts. Null: nothing was in its way. A plain in a test has none, and nothing on it either. */
-  drive?(v: VehicleState, at: Motion, mass: number, inertia: number, ahead?: number, strikes?: (panels: readonly number[]) => boolean): Meeting | null;
+  drive?(v: VehicleState, at: Motion, mass: number, inertia: number, ahead?: number, strikes?: (panels: readonly number[], stems: readonly number[]) => boolean): Meeting | null;
+  /** What stands there round and upright. The first `trees` of them are trees, the rest lamps and signs. */
+  trees?: { trees: number; gives(i: number): boolean; energy(i: number): number; fell(i: number, vx: number, vz: number): void };
   /** All cars that somebody can drive, himself included. */
   boats?: readonly VehicleState[];
 };
@@ -181,6 +185,22 @@ function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
 const SCRAPES = 0.27;
 /** From this speed on a blow between two cars costs health, metres per second, and how much for each one above it. As with parked cars. */
 const DENTS = 4, COSTS = 0.85, ROOMS = 1.2, ASIDE = 3;
+/** Health for each metre per second that a stem takes from it, as with a wall. */
+const SPLINTERS = 3;
+/** Young trees: what it brings along is enough to break the stem, or that stands and stops it. Host and driver both reckon this, and the list of what lies puts right who was wrong. A lamp
+ * stops it: the picture cannot lay one down. So does every stem a horse. */
+function snaps(v: DrivingState, W: VehicleWorld, at: Motion, mass: number, stems: readonly number[]) {
+  const t = W.trees;
+  if (!t || v.kind === 'horse') return;
+  for (const i of stems) {
+    const was = Math.abs(v.speed), rest = was * was - (2 * t.energy(i)) / mass;
+    if (i >= t.trees || !t.gives(i) || !(rest > 0)) continue;
+    const left = Math.sqrt(rest);
+    t.fell(i, at.vx, at.vz);
+    v.health = Math.max(0, v.health - (was - left) * SPLINTERS);
+    v.slip = (v.slip ?? 0) * (left / was); v.speed = Math.sign(v.speed) * left;
+  }
+}
 /**
  * The body of a vehicle goes where its wheels have pointed it, and the engine says where that is. Whoever is hit is told, by weight, and what cannot
  * hold it breaks first.
@@ -188,9 +208,10 @@ const DENTS = 4, COSTS = 0.85, ROOMS = 1.2, ASIDE = 3;
 export function rides<T extends DrivingState>(v: T, W: VehicleWorld, at: Motion, mass: number, inertia: number, ahead: number, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove): Meeting | null {
   if (!W.drive) { at.x += at.vx / 30; at.z += at.vz / 30; at.yaw += at.turn / 30; return null; }
   const empty = !v.occupants.length, led = empty && !!(v as { route?: unknown[] }).route?.length;
-  const met = W.drive(v, at, mass, inertia, ahead, impact && Math.abs(v.speed) > 4 ? (panels) => {
+  const met = W.drive(v, at, mass, inertia, ahead, impact && Math.abs(v.speed) > 4 ? (panels, stems) => {
     const was = v.speed;
-    impact(v, -Math.sin(at.yaw), -Math.cos(at.yaw), at.vx, at.vz, panels);
+    if (panels.length) impact(v, -Math.sin(at.yaw), -Math.cos(at.yaw), at.vx, at.vz, panels);
+    if (stems.length) snaps(v, W, at, mass, stems);
     if (v.speed === was) return false;
     const left = v.speed / was;
     at.vx *= left; at.vz *= left;
@@ -271,6 +292,8 @@ function shies(W: VehicleWorld, v: DrivingState) {
 }
 /** The share of its turning that a horse has where it stands. A car needs way on it for that. */
 const WHEELS = 0.6;
+/** What a boat weighs, with everything in it: kilograms. */
+export const AFLOAT = 4000;
 /** Metres a second that a boat loses in every second with its screw astern. */
 const ASTERN = 5;
 const FROM = 35 / 3.6, SLIDES = 26, RUBS = 0.37, CAUGHT = 0.6;
@@ -288,7 +311,7 @@ export function integrateVehicle<T extends DrivingState>(
 ) {
   // He is still sitting down: a foot on the brake and no hand on the wheel yet.
   if (v.settles) { if (!--v.settles) delete v.settles; f = f && { ...f, moveX: 0, moveY: 0, buttons: 0 }; }
-  if (hasTyres(v.kind)) return rollCar(v, f, W, impact, bump, shove);
+  if (hasTyres(v.kind)) return rollCar(v, f, W, impact, bump, shove, person);
   const h = handling[v.kind],
     p = v.position,
     boat = v.kind === 'glassBoat',
@@ -307,7 +330,9 @@ export function integrateVehicle<T extends DrivingState>(
   // Those two turn on the spot: their slide costs what it always did, or it would be over sooner.
   if (legs) {
     const holds = v.kind === 'horse' ? 1 : gripOn(W, p), was = v.speed, fast = Math.abs(was);
-    if (brake || v.speed * gas < 0) v.speed -= Math.sign(v.speed) * Math.min(fast, ((drift ? 0.35 : brake ? 1 : Math.abs(gas)) * legs.stops * holds) / 30);
+    // On its side it scrapes along, and no wheel steers it.
+    if (lies(v)) { v.speed -= Math.sign(v.speed) * Math.min(fast, DRAGS / 30); v.steer = 0; }
+    else if (brake || v.speed * gas < 0) v.speed -= Math.sign(v.speed) * Math.min(fast, ((drift ? 0.35 : brake ? 1 : Math.abs(gas)) * legs.stops * holds) / 30);
     else if (gas) v.speed += (gas * legs.pull * Math.max(0, 1 - (fast / (h.max * 1.06)) ** 2) * (gas < 0 ? 0.4 : 1)) / 30;
     else v.speed -= Math.sign(v.speed) * Math.min(fast, (legs.rolls * (0.6 + fast / h.max)) / 30);
     // Whoever drags it back by hand holds it back when he pushes it off as well.
@@ -367,7 +392,7 @@ export function integrateVehicle<T extends DrivingState>(
   // Uphill its nose is up, and it goes over what its wheels go over.
   const long = h.length * 0.68, tilt = (k: number) => W.groundHeight(p[0] + dx * long * k, p[2] + dz * long * k, p[1] + 0.64 + long * 0.3, true),
     at: Motion = { x: p[0], y: p[1], z: p[2], yaw: oldYaw, pitch: boat || !W.drive ? 0 : slope(tilt(1), tilt(-1), p[1], long), roll: 0, vx: dx * v.speed - dz * v.slip, vz: dz * v.speed + dx * v.slip, turn: turn * 30 }, fast0 = Math.hypot(v.speed, v.slip);
-  const met = v.held === undefined ? rides(v, W, at, boat ? 4000 : v.kind === 'horse' ? 500 : heft(v), (boat ? 4000 : v.kind === 'horse' ? 500 : heft(v)) * (h.length * h.length + 1) / 3, 0, impact, bump, shove) : null;
+  const met = v.held === undefined ? rides(v, W, at, boat ? AFLOAT : v.kind === 'horse' ? 500 : heft(v), (boat ? AFLOAT : v.kind === 'horse' ? 500 : heft(v)) * (h.length * h.length + 1) / 3, 0, impact, bump, shove) : null;
   const { x, z } = at;
   const water = W.waterHeight?.(x, z) ?? -Infinity,
     floor = Math.max(W.groundHeight(x, z, p[1] + 0.64, true), course ? course.top(x, z, p[1] + 0.64) : -Infinity);

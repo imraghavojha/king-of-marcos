@@ -251,14 +251,14 @@ export class Car {
       if (jumped) { this.heave.at = high; this.heave.speed = 0; this.pitch.at = Math.atan((2 * nose) / span); this.roll.at = hub.length > 2 ? Math.atan((2 * tilt) / track) : 0; this.pitch.speed = this.roll.speed = 0; }
       this.heave.step(flying ? 0 : high - sunk - this.laden - (this.occupied ? 0.012 : 0), hz, damping, dt); this.pitch.step(flying ? -0.05 : Math.atan((2 * nose) / span + this.laden * 0.7), hz * 1.5, damping * 1.4, dt); this.roll.step(flying || hub.length < 3 ? 0 : Math.atan((2 * tilt) / track), hz * 1.5, damping * 1.4, dt);
       this.dive.step(clamp(along, -14, 12) * dip, hz, damping, dt); // Without a rider a bike comes down onto its stand, in half a second and not in one picture.
-      if (hub.length < 3 && !this.occupied) { const to = this.wrecked ? LIES : STAND; this.lateral.step(to, 1.1, 0.9, dt); if (jumped) { this.lateral.at = to; this.lateral.speed = 0; } }
+      if (hub.length < 3 && !this.occupied) { const lean = this.wrecked || to.fell ? LIES : STAND; this.lateral.step(lean, 1.1, 0.9, dt); if (jumped) { this.lateral.at = lean; this.lateral.speed = 0; } }
       else this.lateral.step(hub.length < 3 ? clamp(Math.atan(across / -9.81), -0.75, 0.75) : clamp(across, -12, 12) * lean, hub.length < 3 ? 1.6 : hz, hub.length < 3 ? 0.9 : damping, dt);
     }
     this.stood = base;
     // Nose up is a positive turn about x, right side up a positive turn about z.
     this.jarred = Math.max(0, this.jarred - dt); this.aloft = jumped ? 0 : ease(this.aloft, this.grounded ? 0 : 1, 10, dt);
     const gives = to.held === undefined && this.kind !== 'glassBoat' && hub.length > 2 ? this.reach(hub) : 1;
-    const pitch = clamp(this.pitch.at + this.dive.at * gives, -0.8, 0.8), down = hub.length === 2 && this.wrecked && to.held === undefined, roll = clamp(this.roll.at + this.lateral.at * gives, -0.9, down ? 1.4 : 0.9);
+    const pitch = clamp(this.pitch.at + this.dive.at * gives, -0.8, 0.8), down = hub.length === 2 && (this.wrecked || !!to.fell) && to.held === undefined, roll = clamp(this.roll.at + this.lateral.at * gives, -0.9, down ? 1.4 : 0.9);
     q.setFromAxisAngle(X, pitch); r.setFromAxisAngle(v.set(0, 0, 1), roll); q.multiply(r).premultiply(this.spin);
     const aside = down ? ASIDE * clamp((roll - STAND) / (LIES - STAND), 0, 1) : 0, up = down ? Math.max(0, ...REST.map(([x, y]) => -x * Math.sin(roll) - y * Math.cos(roll))) : 0;
     this.body.compose(w.set(position.x + side.x * aside, base + up + clamp(this.heave.at, -0.8, 0.8), position.z + side.z * aside), q, ONE);
@@ -403,7 +403,7 @@ export class Car {
     this.turned[k] += change * Math.min(1, dt * 30);
     // Keep the tyre on the ground as far as the suspension lets it.
     v.fromArray(p.pivot).applyMatrix4(this.body);
-    const free = to.held === undefined && this.wheels.length > 2, lift = this.tyres && this.leaning > 0.6 ? -hub.travel * 0.4 : this.wrecked && this.wheels.length === 2 && to.held === undefined ? 0 : clamp(base + this.drop[k] + hub.radius - this.flat[k] * 0.085 * hub.radius / 0.35 - v.y, -hub.travel * (free ? PLAY + 0.05 : 0.55), this.tyres ? Math.max(0.12, hub.travel * 0.5) : hub.travel * (free ? PLAY : 0.5));
+    const free = to.held === undefined && this.wheels.length > 2, lift = this.tyres && this.leaning > 0.6 ? -hub.travel * 0.4 : (this.wrecked || to.fell) && this.wheels.length === 2 && to.held === undefined ? 0 : clamp(base + this.drop[k] + hub.radius - this.flat[k] * 0.085 * hub.radius / 0.35 - v.y, -hub.travel * (free ? PLAY + 0.05 : 0.55), this.tyres ? Math.max(0.12, hub.travel * 0.5) : hub.travel * (free ? PLAY : 0.5));
     if (fork >= 0) { out.copy(this.parts[fork]).multiply(m.makeTranslation(p.pivot[0], p.pivot[1] + lift * 0.4, p.pivot[2])); }
     else { out.copy(this.body).multiply(m.makeTranslation(p.pivot[0], p.pivot[1] + lift, p.pivot[2])); if (hub.steers) out.multiply(m.makeRotationAxis(Y, -lock)); }
     out.multiply(m.makeRotationX(this.turned[k])).multiply(m.makeTranslation(-p.pivot[0], -p.pivot[1], -p.pivot[2]));

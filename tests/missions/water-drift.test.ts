@@ -197,8 +197,7 @@ test('run the boat into them: one of them loses his rope, and she does not go th
   p.deck = undefined; p.vehicle = b.id; p.stance = 'driving'; b.occupants = [0];
   b.position = [x + 9, b.position[1], z + 2.4]; b.yaw = Math.PI / 2; b.rotation = [0, Math.sin(b.yaw / 2), 0, Math.cos(b.yaw / 2)]; b.speed = 9; b.velocity = [-9, 0, 0];
   let least = 99;
-  // At the wheel, with the throttle held. She used to coast into them, and a man of the column who waded across her bow took so much way off her that it was no blow any more.
-  const events = run(g, 4, { gas: 1, each: () => { const m = middle(g); least = Math.min(least, Math.hypot(b.position[0] - m[0], b.position[2] - m[2])); } });
+  const events = run(g, 4, { each: () => { const m = middle(g); least = Math.min(least, Math.hypot(b.position[0] - m[0], b.position[2] - m[2])); } });
   assert.ok(starts(events, 'drift/rams/') === 1 && ropes(ctx(g)) === 1, `${starts(events, 'drift/rams/')}, ${ropes(ctx(g))}`);
   assert.ok(least > 2, `${least} m`);
 });

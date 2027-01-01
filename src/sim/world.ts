@@ -348,7 +348,7 @@ export class World implements MovementWorld {
   clear(p: PlayerState, r: number, h: number) { return (this.walker ??= new Walker(this)).clear(p, r, h); }
   private driver?: Driver;
   /** One step of the body of a vehicle, past everything that is solid. */
-  drive(v: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[]) => boolean) {
+  drive(v: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[], stems: readonly number[]) => boolean) {
     return (this.driver ??= new Driver((this.walker ??= new Walker(this)).space)).go(v, at, mass, inertia, ahead, strikes);
   }
   /** One tick of a parked car that has been run into. */
@@ -378,6 +378,13 @@ export class World implements MovementWorld {
   }
   deckHeight(id: number) {
     return (this.boats?.[id]?.position[1] ?? -Infinity) + 0.45;
+  }
+  overDeck(id: number, x: number, z: number) {
+    const v = this.boats?.[id];
+    return !!v && v.health > 0 && onDeck(v, x, z);
+  }
+  deckSpeed(id: number) {
+    return this.boats?.[id]?.velocity;
   }
   wavePush(x: number, y: number, z: number) {
     return this.ground?.wavePush(x, y, z) ?? 0;

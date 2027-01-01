@@ -164,6 +164,8 @@ export interface VehicleState {
   /** What a car with tyres remembers besides, as whole numbers in the order of FIELDS in car-grid.ts. Only there while car.ts moves it. */
   chassis?: number[];
   throttleLocked?: boolean;
+  /** A dirt bike lies on its side: nobody held it when it went over. Whoever gets on picks it up. */
+  fell?: boolean;
   /** Nobody drives, a brick lies on the pedal. Until this tick at the latest. It moves off 240 ticks before that. */
   runaway?: number;
   id: EntityId;
@@ -190,7 +192,9 @@ export interface Snapshot {
     /** Hangs from this edge of the course and needs a hand. */
     hang?:string;
     /** Metres a second at which he falls: the floor he stood on is gone. */
-    falls?:number}[];
+    falls?:number;
+    /** A car or a horse has knocked him down: ticks until he stands again, and which way he looks, radians: against the way he flies. */
+    down?:number;toward?:number}[];
   /** Which big pieces have begun to move, and what is shut. Where they are follows from course.ts. */
   course?: import('./course.ts').CourseState;
   ladders?: number[];

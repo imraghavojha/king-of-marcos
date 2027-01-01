@@ -22,6 +22,8 @@ test('a boat beside a bell: he gets what he looks at, whichever stands first in 
     turn(g, yaw);
     assert.deepEqual([p.use, p.on], look === 'bell' ? ['work', ['prop', 0]] : ['drive', ['car', 0]], look);
     turn(g, yaw, B.use);
+    // He walks along the deck to the wheel.
+    for (let i = 0; i < 15 && look === 'boat'; i++) turn(g, yaw);
     assert.equal(p.vehicle, look === 'bell' ? null : 0);
     assert.equal(g.runtime.used('bell'), look === 'bell');
   }

@@ -49,12 +49,13 @@ test('slowly a car pushes him along or aside, and does him no harm', () => {
     assert.ok(Math.max(...r.bumps) > 0 && Math.max(...r.bumps) < 0.1);
   }
 });
-test('from 2.5 m/s he stumbles, from 15 km/h he goes down for 1.2 to 2.6 s and is thrown along, and it costs him no health', () => {
+test('from 2.5 m/s he stumbles, from 15 km/h he goes down for 1.2 to 2.6 s and is thrown along, and it hurts him by its speed', () => {
   const slow = pass(3.6, { seconds: 6 }), fast = pass(12, { seconds: 3 }), mad = pass(30, { from: 30, seconds: 2 });
   assert.equal(slow.hurt, 0);
   assert.equal(slow.downFor, 0);
   assert.ok(slow.told.some((e) => e.what === 'stagger' && e.cause === 'vehicle'));
-  assert.equal(fast.hurt + mad.hurt, 0);
+  // The second review of driving: a friend flew fourteen metres and had not a scratch.
+  assert.ok(fast.hurt > 10 && fast.hurt < 25 && mad.hurt > fast.hurt + 20 && mad.hurt < 65 && fast.blows === 1 && mad.blows === 1, `${fast.hurt} and ${mad.hurt}`);
   assert.ok(fast.downFor >= 36 && fast.downFor <= 80, `${fast.downFor}`);
   assert.ok(fast.told.some((e) => e.what === 'fall'));
   if (process.env.SAY) console.log(fast.at, mad.at);
@@ -68,9 +69,9 @@ test('nobody drives through him, however fast', () => {
     assert.ok(r.inside <= 7, `${speed} m/s, ${x} m off the middle: ${r.inside} ticks inside`);
   }
 });
-test('it takes nothing even from somebody who has six left, and throws him at most once in eight seconds', () => {
+test('it kills nobody, not even somebody who has six left, and throws him at most once in eight seconds', () => {
   const r = pass(14, { prepare: (g) => { g.s.players[0].health = 6; } });
-  assert.equal(r.game.s.players[0].health, 6);
+  assert.equal(r.game.s.players[0].health, 1);
   // To and fro over the same man.
   const g = new Game(config(3), { mission: arena({ setup: [{ vehicle: 'pickup', at: [0, 0, 8], tag: 'car' }] as never }) }), p = g.s.players[0], v = g.s.vehicles[0];
   g.tick(); v.occupants = [9]; longOff(g);
@@ -120,7 +121,7 @@ test('the mission can switch it off, and it needs no tyres', () => {
   cars.on = false;
   const r = pass(12);
   cars.on = true;
-  assert.equal(r.hurt, 0);
+  assert.ok(r.hurt > 10 && r.hurt < 25, `${r.hurt}`);
   assert.ok(r.downFor > 30 && r.inside <= 2, `${r.downFor} ${r.inside}`);
 });
 test('what a car owes belongs to the save, so the same save goes on the same way', () => {

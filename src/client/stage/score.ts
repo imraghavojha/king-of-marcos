@@ -143,6 +143,8 @@ function anchor(triggers: NonNullable<Mission['objectives'][number]['triggers']>
   return latest;
 }
 
+/** Ticks before he stands again at which somebody who was knocked down begins to get up: as long as that takes (FRIGHT.over and FRIGHT.haul in folk/mind.ts). */
+const GETS_UP = 64;
 /** Only observed signals are latched. At a join we can also restore the
  * current start actions, phase and unconditional time triggers with a clock. */
 export class Timeline {
@@ -285,6 +287,10 @@ export class Frame {
     if (Number.isFinite(position[0])) this.notes.push({ key, model, position, yaw: 0, ...opts });
   }
   actor(key: string, role: string, mark: Mark, pose: Pose = 'wait', yaw = 0, opts: Options = {}) {
+    // A car has knocked him down (sim/cars.ts): whatever his scene has him do, he falls, lies, and gets up.
+    const h = key.startsWith('person:') ? this.s.people?.find((p) => p.down && 'person:' + p.id === key) : undefined;
+    // Where his scene draws him between two ticks, as long as that is where he is.
+    if (h) { const at = this.at(mark), near = Math.hypot(at[0] - h.position[0], at[2] - h.position[2]) < 1; this.put(key, 'actor', near ? [at[0], h.position[1], at[2]] : h.position, { role, pose: h.down! > GETS_UP ? 'felled' : 'rises', yaw: h.toward ?? yaw, ground: true }); return; }
     this.put(key, 'actor', mark, { role, pose, yaw, ...opts });
   }
   route(key: string, role: string, a: Mark, b: Mark, progress: number, pose: Pose = 'walk', up = 0) {

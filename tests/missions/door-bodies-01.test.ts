@@ -11,13 +11,16 @@ test('a locked sedan, a horseman and the hedge horse stop a player in the actual
   const s = new Session({ mission, seed: 1, act: 'armed', players: [{id: 0, name: '', character: 'raghav'}] }, (await levelFor(mission))());
   const g = s.game, p = g.s.players[0];
   s.do({do: 'freeze', on: true});
-  function approach(from: Vec3, to: Vec3, clearance: number) {
+  // `long`: how far the thing reaches before and behind its middle in the direction `faces`. A horse was measured from its saddle alone, 1.1 m: true at its rump, but whoever bumps into
+  // that slides round it now and goes on along the flank, 0.72 m from the saddle and nowhere inside the horse. So it is the whole horse, from breast to croup.
+  function approach(from: Vec3, to: Vec3, clearance: number, long = 0, faces = 0) {
     s.do({do: 'teleport', player: p.id, to: from});
     const yaw = Math.atan2(from[0] - to[0], from[2] - to[2]);
     let closest = Infinity;
     for (let k = 0; k < 145; k++) {
       s.step([{seq: k + 1, moveX: 0, moveY: k < 110 ? 1 : 0, pitch: 0, yaw: k < 110 ? yaw : yaw + Math.PI, weaponSlot: 0, buttons: 0}]);
-      closest = Math.min(closest, Math.hypot(p.position[0]-to[0],p.position[2]-to[2]));
+      const dx = p.position[0]-to[0], dz = p.position[2]-to[2], sin = Math.sin(faces), cos = Math.cos(faces), along = Math.max(-long, Math.min(long, -dx*sin - dz*cos));
+      closest = Math.min(closest, Math.hypot(dx + sin*along, dz + cos*along));
     }
     assert.ok(closest > clearance && closest < 2.5, 'closest approach ' + closest + ' at ' + to);
   }
@@ -31,6 +34,6 @@ test('a locked sedan, a horseman and the hedge horse stop a player in the actual
   approach([x + 5 * Math.cos(v.yaw[j]), y, z - 5 * Math.sin(v.yaw[j])], [x,y,z], 0.55);
   assert.ok(a.hp[j] > 0);
   const horse = g.runtime.vehicle('grazer')!;
-  approach([3501.2, -32.6, -311], [...horse.position], 1.1);
+  approach([3501.2, -32.6, -311], [...horse.position], 0.65, 0.9, horse.yaw);
   assert.ok(g.runtime.vehicle('grazer')?.health);
 });

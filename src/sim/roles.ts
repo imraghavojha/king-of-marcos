@@ -109,8 +109,8 @@ export function peopleTick(g: Game) {
         continue;
       }
     }
-    // drag.ts moves him.
-    if (h.mode === 'wait' || h.mode === 'drag') continue;
+    // drag.ts moves him. And whoever has been knocked down lies there (cars.ts).
+    if (h.mode === 'wait' || h.mode === 'drag' || h.down) continue;
     const player = p?.health ? p : (nearest(g, pos) ?? seen(g, pos));
     // A closed flow cell at the bottom of a trap can make all players
     // unreachable. A companion can climb first and choose a route above.

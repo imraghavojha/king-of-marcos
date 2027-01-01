@@ -76,7 +76,8 @@ for (const ping of ([80, 150] as const).filter((n) => !only || +only === n)) {
       const mine = pulls.filter((p) => p.who === n && p.metres > 0.15);
       assert.ok(mine.length <= 4 && mine.slice(1).every((p) => p.metres < 1.3), mine.map((p) => p.line).join('\n'));
     }
-    assert.equal(seen.least, 100, 'it costs nobody health');
+    // As the second review of driving asks: he is hurt by its speed, though a friend at the wheel kills nobody.
+    assert.ok(seen.least < 95 && seen.least > 55, `the worst off has ${seen.least} left`);
   });
   test(`pushed along slowly at ${ping} ms nobody is hurt or pulled about`, async () => {
     const { e, seen, v } = await road(ping, seed ?? 6, (speed) => (speed < 1.2 ? 0.4 : 0), 12, undefined, 6);
