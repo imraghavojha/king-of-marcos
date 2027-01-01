@@ -311,3 +311,23 @@ for (const [side, what] of [[-1, 'his own door'], [1, 'the door on the other sid
   const [free] = climbs(false), [high, most] = climbs(true);
   assert.ok(high < .8 && Math.abs(high-free) < .001 && most < .2, `hips ${high.toFixed(2)} m up inside, ${free.toFixed(2)} without the post, ${most.toFixed(2)} m in one picture`);
 });
+
+for (const kind of ['bus','sedan','golfCart'] as const) test(`out of a ${kind} his rifle stays at his wrist as he is drawn, and does not wait for him where he will stand`, () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose(), spec = SPECS[kind], [side,fore] = doorsOf(kind,0)[0];
+  const car = { id:96, kind, spec, model:{ parts:[] }, occupants:[], velocity:[0,0,0], body:new Matrix4(), speed:0, has:()=>true, part:()=>-1, opens() {}, passes() {} }, ctx = { snapshot:{ vehicles:[car] }, alpha:1 };
+  const s = { state:{ id:0, vehicle:96 as number|null, position:[side*(outline[kind].wide+BESIDE),0,-fore], stance:'stand' }, simple:true }, rig = { solve(draw:Pose) { draw.p.set(pose.root); }, reach() {}, place() {} }, hips = new Vector3(), at = new Vector3(), wrist = new Float64Array(3);
+  pose.root.set([0,.92,0]); rig.solve(pose); vehicles.cars.set(car.id,car as never);
+  try {
+    group.position.fromArray(spec.seats[0].hip).sub(new Vector3(0,.92,0)); board.before(ctx as never,s as never,group,pose);
+    s.state.vehicle = null; let seen = 0, most = 0;
+    for (let i=0; i<150; i++) {
+      // What the animator gives in every picture: the gun in front of his hips, where he stands for the game.
+      board.before(ctx as never,s as never,group,pose); group.position.fromArray(s.state.position); group.quaternion.identity(); wrist.set([s.state.position[0]+.1,1.2,s.state.position[2]-.35]);
+      mount.position.fromArray(wrist); mount.quaternion.identity(); mount.userData.socket = { weapon:'carbine', grip:[0,0,0], wrist };
+      const drawn = board.show(1/60,s as never,rig as never,pose,group,mount); hips.fromArray(drawn.p).applyQuaternion(group.quaternion).add(group.position); at.fromArray(wrist);
+      assert.ok(at.distanceTo(mount.position) < 1e-4, `picture ${i}: the wrist ${at.distanceTo(mount.position).toFixed(2)} m from its gun`);
+      if (!board.handless) { seen++; most = Math.max(most,Math.abs(at.distanceTo(hips)-Math.hypot(.1,.28,.35))); }
+    }
+    assert.ok(seen > 60 && most < .12, `up to ${most.toFixed(2)} m from where his hands are`);
+  } finally { vehicles.cars.delete(car.id); }
+});

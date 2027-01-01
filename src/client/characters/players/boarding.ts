@@ -12,6 +12,12 @@ const local = new Matrix4(), shift = new Matrix4(), spin = new Quaternion(), q =
 const hip = new Vector3(), point = new Vector3(), axis = new Vector3(), target = new Vector3();
 const bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1, 1), old = new Quaternion();
 
+/** His gun goes where he is drawn, by `shift`. The wrist it is set into last (combat/grip.ts) as well: that one stayed where he would stand in the end, and the rifle hung there in the air, a metre outside the bus. */
+function carry(mount: Object3D) {
+  mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
+  const wrist = mount.userData.socket?.weapon ? mount.userData.socket.wrist as Float64Array : undefined; if (wrist) point.fromArray(wrist).applyMatrix4(shift).toArray(wrist);
+}
+
 /** Metres a second at which he runs round to a door or up to a saddle. */
 const RUNS = 5.4;
 /** Metres from the door that are no way round anything. */
@@ -355,7 +361,7 @@ export class Boarding {
     this.face(group,smooth(0,1,u));
     group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
     group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
-    mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
+    carry(mount);
     return draw;
   }
 
@@ -423,7 +429,7 @@ export class Boarding {
     climb.way(d,hip); hip.y = mix(climb.from.y,HIP-0.05*ends,begins); hip.applyMatrix4(frame);
     group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
     group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
-    mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
+    carry(mount);
     local.copy(group.matrix).invert();
     for (const n of [0,1] as const) {
       const S = sides[n], foot = B[`foot${S}`], side = n ? 1 : -1;
@@ -468,7 +474,7 @@ export class Boarding {
     this.face(group,smooth(0,climb.horse && this.entering ? 0.6 : 1,u));
     group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
     group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
-    mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
+    carry(mount);
     local.copy(group.matrix).invert();
     for (const n of [0,1] as const) {
       const S = sides[n], foot = B[`foot${S}`], side = n ? 1 : -1, first = side === climb.side;
@@ -546,7 +552,7 @@ export class Boarding {
     }
     group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
     group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
-    mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
+    carry(mount);
     local.copy(group.matrix).invert();
     if (!s.simple && this.door >= 0 && k < 0.89 && car.has(car.model.parts[this.door].name)) {
       this.pushes(rig,draw,car,route.side < 0 ? 'L' : 'R',route.side,smooth(0.89,0.54,k)*smooth(0,0.1,u)*smooth(1,0.85,u));
