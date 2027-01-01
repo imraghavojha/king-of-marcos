@@ -10,6 +10,8 @@ import { environment as shared, frame } from '../render/uniforms.ts';
 import { CORE, Hearths } from '../render/fires.ts';
 import { notes } from './gl.ts';
 import { Bridge } from './bridge.ts';
+import { Posts } from './posts.ts';
+import { PROPS_PATH } from '../../shared/trunks.ts';
 import { LeanBuildings } from './buildings.ts';
 import { LeanCrowd } from './crowd.ts';
 import { leanFiles } from './files.ts';
@@ -36,7 +38,7 @@ export async function crowd(_ctx: ClientContext, data: MotionData): Promise<Lean
 
 /** Takes the place of `render`, `terrain`, `buildings` and `vegetation`. Everything else runs as always and puts its things into the scene. */
 class Lean implements ClientModule {
-  readonly name = 'render'; lean!: LeanRenderer; buildings!: LeanBuildings; hours!: Hours; private time = 0; private frames = 0; private slow = 0; private readonly lamps: Lamp[] = []; private readonly spots = new Float32Array(1100 * 4); private frame!: LeanFrame; private readonly centre = [0, 0, 0]; private weather = ''; private cuts = 0;
+  readonly name = 'render'; lean!: LeanRenderer; buildings!: LeanBuildings; posts!: Posts; hours!: Hours; private time = 0; private frames = 0; private slow = 0; private readonly lamps: Lamp[] = []; private readonly spots = new Float32Array(1100 * 4); private frame!: LeanFrame; private readonly centre = [0, 0, 0]; private weather = ''; private cuts = 0;
   readonly rows: number[][] = []; /** For the tools. */ readonly notes = notes; private last = 0; private paced = 0; private gaps = 0;
   /**
    * Draws a smaller picture when a fight is more than the chip can do, and goes back when it is over. The chip's own clock decides; a machine
@@ -52,7 +54,8 @@ class Lean implements ClientModule {
   async init(ctx: ClientContext): Promise<void> {
     const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first', 'near', 'split', 'film', 'ahead'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
     const lean = this.lean = renderer = new LeanRenderer(ctx.renderer.domElement, knobs), { gl } = lean, height = ctx.level?.world.ground, start = ctx.level?.mission.start ?? [0, 0, 0], none = GROUND[0], around = Array.from({ length: 24 }, (_, i) => height?.heightAt(start[0] + Math.cos(i * 2.4) * (12 + i * 2), start[2] + Math.sin(i * 2.4) * (12 + i * 2), 'terrain') ?? 0).sort((a, b) => a - b); lean.bridge = new Bridge(gl); { const stand = ctx.renderer as unknown as StandIn; stand.ready = (t) => lean.bridge.prepare(t); for (const t of stand.waiting.splice(0)) stand.ready(t); }
-    const [index, hours, buildings] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, around[6] ?? start[1]), LeanBuildings.open(gl, ctx), lean.load(files, ctx.level?.mission.felled)]);
+    const [index, hours, buildings, props] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, around[6] ?? start[1]), LeanBuildings.open(gl, ctx), ctx.assets.buffer(PROPS_PATH), lean.load(files, ctx.level?.mission.felled)]);
+    this.posts = new Posts(new Float32Array(props));
     const mission = ctx.params.get('mission') ?? ctx.level?.mission.id; if (mission && GRADES[mission.slice(0, 2)]) render.setGrade(mission.slice(0, 2));
     this.fixed = Number(ctx.params.get('share') ?? 0); this.hours = hours; this.buildings = buildings; lean.town = buildings.town; lean.town.changed = (x, z) => lean.dirty(x, z);
     lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, water: (x, z) => height?.waterLevel(x, z) ?? -1e5, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); lean.finish();
@@ -97,7 +100,7 @@ class Lean implements ClientModule {
   private met = false;
   update(dt: number, ctx: ClientContext): void {
     if (!this.met && ctx.snapshot) { this.met = true; render.snap = true; }
-    this.time += dt; this.light(ctx, dt, render.snap || this.frames < 30); render.snap = false; this.weather = ctx.environment.weather; this.buildings.update(dt); this.dt = dt; frame.time.value = this.time;
+    this.time += dt; this.light(ctx, dt, render.snap || this.frames < 30); render.snap = false; this.weather = ctx.environment.weather; this.buildings.update(dt); this.posts.update(ctx, dt); this.dt = dt; frame.time.value = this.time;
   }
   private dt = 0; private readonly falling = new Falling();
   /** For the tools: what the meter says in nits, what the eye is used to in powers of two, how open the sky is, how much of the picture lies under a roof, and whether that makes it a room. */

@@ -5,7 +5,8 @@ import * as THREE from 'three/webgpu';
 import type { ClientContext } from '../../src/client/core/context.ts';
 import { render } from '../../src/client/render/api.ts';
 import { configure, type Scans } from '../../src/client/world/terrain/finish.ts';
-import { Batch, Streets } from '../../src/client/world/terrain/geometry.ts';
+import { Batch } from '../../src/client/world/terrain/batch.ts';
+import { Streets } from '../../src/client/world/terrain/geometry.ts';
 import { cutGround } from '../../src/shared/city-load.ts';
 import { GROUND_PATH, loadHeight } from '../../src/shared/height.ts';
 
@@ -80,7 +81,7 @@ test('the glass of a lamp asks for the same place as its light', () => {
   const { frame } = street(), lights = frame();
   for (const p of lamps) {
     if (Math.hypot(props[p] - X, props[p + 2] - Z) > 100) continue;
-    const batch = new Batch(); batch.props(props, p, ground);
+    const batch = new Batch(); batch.props(props, p);
     const heads = new Set<string>();
     batch.finishes.forEach((kind, i) => { if (kind === 5) heads.add(batch.joint.slice(i * 2, i * 2 + 2).join()); });
     assert.equal(heads.size, 1, 'one lamp, one place');
