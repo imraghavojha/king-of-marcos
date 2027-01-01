@@ -28,7 +28,8 @@ export interface Recipe {
 export type Command =
   /** `alone`: nobody of the army and none of the people is there, for looking at one thing in peace. */
   | { do: 'god' | 'ammo' | 'freeze' | 'alone'; on: boolean }
-  | { do: 'spawn'; units: UnitId[]; at: Vec3 }
+  /** `here`: right there, also where a player would see him appear, and he only stands. Otherwise the game finds him a place out of sight. */
+  | { do: 'spawn'; units: UnitId[]; at: Vec3; here?: true }
   | { do: 'teleport'; player: number; to: Vec3 }
   /** Knocked out at once, for finding out what somebody on the ground gets to see. */
   | { do: 'down'; player: number }
@@ -37,7 +38,9 @@ export type Command =
   /** Broken for good, for looking at what is left of it. */
   | { do: 'wreck'; vehicle: number }
   /** Lays a car with tyres on its right side. */
-  | { do: 'lay'; vehicle: number };
+  | { do: 'lay'; vehicle: number }
+  /** Sets a car down somewhere else, standing: for a crash in a place of one's choice. */
+  | { do: 'park'; vehicle: number; to: Vec3; yaw: number };
 
 export interface Recording {
   v: 1;
@@ -147,10 +150,13 @@ export class Session {
     } else if (command.do === 'holds') s.players[game.playerIndex(command.player)].holding = command.what;
     else if (command.do === 'wreck') s.vehicles[command.vehicle].health = 0;
     else if (command.do === 'lay') { const v = s.vehicles[command.vehicle]; if (v.chassis) { v.position[1] += 1; v.chassis = leant(v.chassis, 1.5); } }
+    else if (command.do === 'park') { const v = s.vehicles[command.vehicle], yaw = Math.atan2(Math.sin(command.yaw), Math.cos(command.yaw)); v.position = [...command.to]; v.yaw = yaw; v.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]; if (v.chassis) v.chassis[0] = Math.round(yaw * 16384); }
     else if ('to' in command) place(game, game.playerIndex(command.player), command.to);
     else for (const [i, unit] of command.units.entries()) {
       const across = (i % 4 - 1.5) * 1.6, back = Math.floor(i / 4) * 1.8;
-      game.runtime.act({ spawn: { unit, at: [command.at[0] + across, command.at[1], command.at[2] + back], fixed: true, group: 'lab' } });
+      const { view } = s.army, n = view.count, at: Vec3 = [command.at[0] + across, command.at[1], command.at[2] + back];
+      game.runtime.act({ spawn: { unit, at, fixed: true, group: 'lab', ...(command.here && { passive: true }) } });
+      if (command.here && view.count > n) [view.x[n], view.y[n], view.z[n]] = at;
     }
   }
 

@@ -119,95 +119,100 @@ function horses(mission, act) {
 /** Rows of this mission as they come from the survey, with what is known only while its world is there: `y`, `covered`, `boxes`. */
 export async function gather(id, only = () => true, change = (f) => f) {
   const o = await open(id, change),
-    worlds = new Map(),
     out = [];
   const solid = (n) => !why(n.model) && !String(n.key).startsWith('pickup') && geometryOf(n);
-  const { rows } = survey(o, solid, (act, index, base, g) => worlds.set(index, { ...seen(g), then: g.copy() }), only);
-  for (const [index, act] of o.g.mission.acts.entries())
-    if (only(index))
-      for (const h of others(id, act.id, o.g.world))
-        rows.push({
-          index,
-          act: act.id,
-          props: [],
-          cars: false,
-          moves: false,
-          from: undefined,
-          ...h,
-        });
-  let now;
-  for (const r of rows) {
-    const s = worlds.get(r.index);
+  // One act after the other, and nothing of it is kept: what is asked about an act holds on to the whole world of that act. All nine of mission 11 at once
+  // were 4 GB, and the test died of it.
+  for (const [index, act] of o.g.mission.acts.entries()) {
+    if (!only(index)) continue;
+    let s;
+    const { rows } = survey(
+      o,
+      solid,
+      (_, n, base, g) => (s = { ...seen(g), then: g.copy() }),
+      (n) => n === index,
+    );
+    for (const h of others(id, act.id, o.g.world))
+      rows.push({
+        index,
+        act: act.id,
+        props: [],
+        cars: false,
+        moves: false,
+        from: undefined,
+        ...h,
+      });
     // Its own act, and not the last one that was looked at: there the lake may have risen or a floor may be gone.
-    if (now !== r.index) o.g.restore(s.then);
-    now = r.index;
-    const drawn = MADE.has(r.note.model) ? null : stageItem(r.note, o.g.world);
-    if (drawn && !bulky(drawn.bounds)) continue;
-    const y = drawn ? drawn.matrix.elements[13] : r.note.position[1],
-      row = {
-        act: r.act,
-        index: r.index,
-        key: r.note.key,
-        model: r.note.model,
-        until: r.until,
-        ends: r.ends,
-        with: r.with,
-        from: r.from,
-        props: r.props,
-        y,
-        ground: r.note.ground,
-      };
-    const low = drawn?.bounds.min.y ?? y,
-      high = drawn?.bounds.max.y ?? y + 1.7;
-    const [x, , z] = r.note.position;
-    if (!s.near(x, z, low, high)) continue;
-    row.at = r.note.position.map(mm);
-    if (FLOATS.has(r.note.model) && s.water(x, z) > low + 0.4) {
-      out.push({ ...row, why: 'floats' });
-      continue;
-    }
-    // Never at rest, however long one waits.
-    if (r.from?.after >= OVER) {
-      out.push({ ...row, why: 'moves' });
-      continue;
-    }
-    if (r.cars || r.moves) {
-      const sways = SHAPES[r.note.model]?.sways;
-      if (!sways || r.cars) {
-        out.push({
-          ...row,
-          why: r.cars ? 'goes with a car or a person' : 'moves',
-        });
+    o.g.restore(s.then);
+    for (const r of rows) {
+      const drawn = MADE.has(r.note.model) ? null : stageItem(r.note, o.g.world);
+      if (drawn && !bulky(drawn.bounds)) continue;
+      const y = drawn ? drawn.matrix.elements[13] : r.note.position[1],
+        row = {
+          act: r.act,
+          index: r.index,
+          key: r.note.key,
+          model: r.note.model,
+          until: r.until,
+          ends: r.ends,
+          with: r.with,
+          from: r.from,
+          props: r.props,
+          y,
+          ground: r.note.ground,
+        };
+      const low = drawn?.bounds.min.y ?? y,
+        high = drawn?.bounds.max.y ?? y + 1.7;
+      const [x, , z] = r.note.position;
+      if (!s.near(x, z, low, high)) continue;
+      row.at = r.note.position.map(mm);
+      if (FLOATS.has(r.note.model) && s.water(x, z) > low + 0.4) {
+        out.push({ ...row, why: 'floats' });
         continue;
       }
+      // Never at rest, however long one waits.
+      if (r.from?.after >= OVER) {
+        out.push({ ...row, why: 'moves' });
+        continue;
+      }
+      if (r.cars || r.moves) {
+        const sways = SHAPES[r.note.model]?.sways;
+        if (!sways || r.cars) {
+          out.push({
+            ...row,
+            why: r.cars ? 'goes with a car or a person' : 'moves',
+          });
+          continue;
+        }
+      }
+      const city = { items: drawn ? [drawn] : [], bodies: [] };
+      support(o.g, city);
+      // A door that is solid while its prop is active: `settle` of 06-home-court/solid.ts goes by the name, and so does this.
+      const tied = r.props.filter((p) => p.id),
+        doors = tied.filter((p) => p.active).flatMap((p) => s.door(p.id)),
+        shut = s.bodies.filter((b) => !tied.some((p) => !p.active && b.key.startsWith(p.id + '/'))).concat(doors);
+      // What a piece leaves behind is compared with where that piece has got to: some pieces are drawn by the score, and their body falls with them.
+      if (r.from?.cue.startsWith(PIECE)) shut.push(...landed(o.g, r.from.cue.slice(PIECE.length)));
+      // What is put on a moving piece has its body there, as a piece that rides along: the bales on the lift of mission 9. One that stays behind would hang in the shaft.
+      else if (r.from) shut.push(...aboard(o.g));
+      const bodies = drawn
+        ? [...shut, ...city.bodies].filter((b) => b.bounds.clone().expandByScalar(0.1).intersectsBox(drawn.bounds))
+        : shut.filter((b) => b.bounds.distanceToPoint(v.set(x, y + 1, z)) < 0.4);
+      if (drawn && bodies.length && !difference(drawn, bodies)) {
+        out.push({ ...row, why: 'has a body' });
+        continue;
+      }
+      const whole = place(r.note, y),
+        boxes = whole.filter((b) => !inside(b, bodies, drawn ? PAD : ANIMAL));
+      // Nothing in it is as long as a hand: a net of wire, a bunch of keys.
+      if (!whole.length) continue;
+      // Or there is so little left over beside that body that it is a handle or a rim.
+      if (boxes.length < whole.length && boxes.reduce((sum, b) => sum + 8 * b[3] * b[4] * b[5], 0) < 0.012) {
+        out.push({ ...row, why: 'has a body' });
+        continue;
+      }
+      out.push({ ...row, boxes });
     }
-    const city = { items: drawn ? [drawn] : [], bodies: [] };
-    support(o.g, city);
-    // A door that is solid while its prop is active: `settle` of 06-home-court/solid.ts goes by the name, and so does this.
-    const tied = r.props.filter((p) => p.id),
-      doors = tied.filter((p) => p.active).flatMap((p) => s.door(p.id)),
-      shut = s.bodies.filter((b) => !tied.some((p) => !p.active && b.key.startsWith(p.id + '/'))).concat(doors);
-    // What a piece leaves behind is compared with where that piece has got to: some pieces are drawn by the score, and their body falls with them.
-    if (r.from?.cue.startsWith(PIECE)) shut.push(...landed(o.g, r.from.cue.slice(PIECE.length)));
-    // What is put on a moving piece has its body there, as a piece that rides along: the bales on the lift of mission 9. One that stays behind would hang in the shaft.
-    else if (r.from) shut.push(...aboard(o.g));
-    const bodies = drawn
-      ? [...shut, ...city.bodies].filter((b) => b.bounds.clone().expandByScalar(0.1).intersectsBox(drawn.bounds))
-      : shut.filter((b) => b.bounds.distanceToPoint(v.set(x, y + 1, z)) < 0.4);
-    if (drawn && bodies.length && !difference(drawn, bodies)) {
-      out.push({ ...row, why: 'has a body' });
-      continue;
-    }
-    const whole = place(r.note, y),
-      boxes = whole.filter((b) => !inside(b, bodies, drawn ? PAD : ANIMAL));
-    // Nothing in it is as long as a hand: a net of wire, a bunch of keys.
-    if (!whole.length) continue;
-    // Or there is so little left over beside that body that it is a handle or a rim.
-    if (boxes.length < whole.length && boxes.reduce((sum, b) => sum + 8 * b[3] * b[4] * b[5], 0) < 0.012) {
-      out.push({ ...row, why: 'has a body' });
-      continue;
-    }
-    out.push({ ...row, boxes });
   }
   return out;
 }

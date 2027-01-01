@@ -185,12 +185,16 @@ function depth(f: Frame) {
   return from + (FAR - from) * clamp((f.s.tick - cut) / 51) ** 2;
 }
 function lift(f: Frame) {
-  if (f.has('kellam/fall/5')) return;
+  // Five comes down a good ten seconds after they have left it, and they ride for another fifty. The car, what lies on it and everything they
+  // pass stay until six takes them out of the building (tower.ts). Without a ride it all goes with five.
+  const five = f.has('kellam/fall/5');
+  if (f.has('kellam/fall/6') || (five && !f.has('lift/go'))) return;
   const d = depth(f), roof = (x: number, y: number, up = 0) => spot(5, SHAFT.x + x, y, up - d), front = (SHAFT.front + SHAFT.middle) / 2, back = (SHAFT.middle + SHAFT.back) / 2;
   const moves = f.has('lift/go') && !f.has('lift/down'), sways = moves ? 0.02 * Math.sin(f.t * 2.3) : 0;
   // Two ropes over one beam: they on the one, the stones on the other.
   const beam = 3.35, basket = spot(2, SHAFT.x, back, 1.5 + d);
-  for (const s of [-1, 1]) {
+  // The beam and its ropes are needed until they are down.
+  if (!five || !f.has('lift/down')) for (const s of [-1, 1]) {
     f.put('liftBeam' + s, 'propTimber', spot(5, SHAFT.x + s, (front + back) / 2, beam), { yaw: TO.engines, size: 1.9 });
     if (!f.has('lift/cut')) rope(f, 'liftRope' + s, spot(5, SHAFT.x + s, front, beam), roof(s + sways, front, 0.02));
     if (!f.has('lift/cut')) rope(f, 'stoneRope' + s, spot(5, SHAFT.x + s, back, beam), [basket[0], basket[1], basket[2]]);
@@ -202,6 +206,7 @@ function lift(f: Frame) {
   // Bales out of the store: where somebody has pulled them, or the house has let them slide. What has been carried on lies on the grating.
   for (const [k, [x, y]] of BALES.entries()) {
     const done = f.has('lift/load' + k), prop = f.s.props?.find((q) => q.id === 'load' + k), at = done ? roof(k ? 1.25 : -1.25, front - 1, 0.02) : prop ? prop.position : spot(5, x, y, 0.02);
+    if (five && !done) continue;
     if (prop?.active) f.light('load' + k, f.at(at, 0, 1.5), 340, 4, WARM);
     f.put('bale' + k, 'hamper', at, { yaw: TO.engines + (done ? 0.1 * k : 0.3 - 0.5 * k), size: 1.15 });
     for (const s of [-1, 1]) f.put(`baleRoll${k}/${s}`, 'spool', f.at(at, 0.3 * s, 0.78, 0, TO.engines), { yaw: TO.engines, size: 1.35 });

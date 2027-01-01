@@ -6,6 +6,7 @@ import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { handful } from '../../../src/shared/supplies.ts';
 import { host } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { IN, NOOK } from './crowd.ts';
 import { DOOR, truckAt } from './places.ts';
 
 // A friend instead of a marker. Two of twenty games stood still where nobody would have known where to go: in the hall of
@@ -384,7 +385,9 @@ export function guide(c: C) {
   // A shot from the far side of the lot crosses the doorway before
   // anybody raises a rifle. Keep low during the charge, including reloads.
   if (c.elapsed < 22 && c.players.some(p => p.health > 0 && busy(c, p.position, 32))) {
-    const h = c.person(leader(c));
+    const h = c.person(leader(c)), way = h && host(c).s.errands[h.id]?.way, z = way && way[way.length - 1], x = way && way[way.length - 3];
+    // Not half way in: there he lay in the passage itself, before the rifle of whoever went past.
+    if (x !== undefined && z !== undefined && [NOOK, IN.runner0].some((q) => flat([x, 0, z], q) < 2.5)) return;
     if (h && h.mode !== 'hide' && h.mode !== 'carry') c.act({ person: h.id, mode: 'hide' });
     return;
   }

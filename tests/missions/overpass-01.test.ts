@@ -46,7 +46,9 @@ test('a driver sees a solid left turn board above the bonnet before entering the
   const sign = new Stage(quietHours).read(s.game, snapshot, []).notes.find(n => n.key === 'gate/board');
   assert.ok(sign, 'no board across the T');
   const [x, y, z] = sign.position, w = s.game.world;
-  assert.ok(w.course!.overlap(x, y + 1.5, z, 0.29, 1.7) > 0);
+  // Since it tips over it is no piece of the course any more but a panel with a weight, and that is what a car runs into (src/shared/stage-set.ts, TIPS).
+  assert.ok(w.blocked(x, y + 1.5, z, 0.29, 1.7), 'nothing is there');
+  assert.ok(w.boxes.some((b) => w.boxes[b.owner].panel.tips && w.hp[b.owner] > 0 && Math.hypot(b.panel.center[0] - x, b.panel.center[2] - z) < 1 && b.maxY > y + 1.5), 'a car would drive through it');
   for (const distance of [0, 10, 17]) {
     const { at: [a, b, c] } = on(START + distance);
     assert.ok(!w.covered(a, b + 2.5, c, x + Math.sin(sign.yaw) * 0.4, y + 2.4, z + Math.cos(sign.yaw) * 0.4));
