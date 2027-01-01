@@ -23,7 +23,7 @@
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1 merged; now a slab with straight edges in its sky, then three parts unseen on film, then the end of 9 (hands that hold nothing, light, dust, rubble) |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1 merged, the slab in the sky gone everywhere; now three parts unseen on film, then the end of 9 (hands that hold nothing, light, dust, rubble) |
 | Missions 2 6 10 14, ways of soldiers | `missions-2-6-10-14-…` | **pause**, two files not committed |
 
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md): 34 goals still lie in something, with the missions' teams.
