@@ -5,6 +5,7 @@ import { Game } from '../../src/sim/index.ts';
 import { hidden } from '../../src/sim/director.ts';
 import { problems } from '../../src/sim/population.ts';
 import { guideOf, led, startAt } from '../../src/lab/adapter.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import { toLocal, toWorld } from '../../src/shared/course.ts';
 import { inTheWay, Lens, sight } from '../../tools/lab/view.ts';
 import { PACE } from '../../src/shared/gait.ts';
@@ -104,7 +105,8 @@ test('what they left in the stands lies on the stands, and goes in and out with 
       const at: Vec3 = [n.position[0] + p.getX(i) * c + p.getZ(i) * z, n.position[1] + p.getY(i), n.position[2] - p.getX(i) * z + p.getZ(i) * c], [x, y, along] = inHall(at);
       // The cloth hangs over the rail at the end.
       if (Math.abs(along) > 15) continue;
-      const under = at[1] - g.world.groundHeight(at[0], at[2], at[1] + 0.6);
+      // Under it, without what the stage puts there: since 31 December the heap has a body of its own, and would lie on itself.
+      const under = at[1] - g.world.groundHeight(at[0], at[2], at[1] + 0.6, false, 0.4, SET_ID);
       assert.ok(under > -0.15 && under < 1.25, `${n.key}: ${under.toFixed(2)} over what is under it, at ${x.toFixed(1)}, ${y.toFixed(1)}, ${along.toFixed(1)}`);
     }
   }

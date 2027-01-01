@@ -202,7 +202,8 @@ export default {
       enter: 'done',
       beacon: (c) => { const s = nextPen(c); return s ? `gate${s}` : null; },
       quiet: true,
-      arrive: [{ reward: 'heal', at: 'scorer' }, { reward: 'ammo', at: 'footSE' }, { reward: 'ammo', at: 'footNW' }],
+      // Beside the scorer's desk, on the side of the court: under it nobody could reach it.
+      arrive: [{ reward: 'heal', at: court(5.8, 0, 1.3) }, { reward: 'ammo', at: 'footSE' }, { reward: 'ammo', at: 'footNW' }],
       beats: [
         // Nobody opens an iron gate without being heard. The first one is still a surprise.
         alive('pens', names, ...life, keys, approach, once('pens/shut', (c) => { for (const s of sides) if (!c.used('cell/' + s)) c.act({ setProp: 'cell/' + s, active: true }); }), loud, pens, strays, ranks, answered, atFour, gone, dusk(15.8), (c) => { if (opened(c)) wake(c); }),

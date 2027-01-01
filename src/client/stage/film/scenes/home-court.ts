@@ -45,7 +45,7 @@ function lastOne(): SetPiece {
     staged(f, t) {
       // The game has them at the star already. Here they are still on their way.
       f.notes = f.notes.filter((n) => !n.key.startsWith('person:') && !(t > OFF[1] && n.key === 'hallLight'));
-      if (t < CUT) ([['nurse', 'held5', -0.9, 3.4], ['walker', 'held2', -2.6, 4.2], ['coach', 'held0', -4.4, 3], ['student', 'student', 1, 2]] as const).forEach(([key, role, x, z]) => leaves(f, 'out:' + key, role, court(x, 0, z), court(12, 0, 0.2), t));
+      if (t < CUT) ([['nurse', 'held5', -0.9, 2.9], ['walker', 'held2', -2.6, 4.2], ['coach', 'held0', -4.4, 3], ['student', 'student', 1, 2]] as const).forEach(([key, role, x, z]) => leaves(f, 'out:' + key, role, court(x, 0, z), court(12, 0, 0.2), t));
       if (t < STOPS) leaves(f, 'out:janitor', 'held4', court(13.8, 0, 0.3), SWITCH, t - 0.2, 1.36);
       else if (t < GOES) f.actor('out:janitor', 'held4', SWITCH, t > OFF[0] - 0.7 && t < OFF[1] + 0.3 ? 'pull' : 'wait', t < TURNS || t > OFF[0] - 0.8 ? face(court(24, 0, -0.55), court(27, 0, -1.2)) : face(SWITCH, boardAt));
       else leaves(f, 'out:janitor', 'held4', SWITCH, court(29.6, 0, -1.4), t - GOES);

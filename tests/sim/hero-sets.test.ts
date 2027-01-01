@@ -6,6 +6,9 @@ import { SnapshotEncoder, SnapshotDecoder, WorldFrame } from '../../src/shared/c
 import { shoot, launch } from '../../src/sim/combat.ts';
 import { arena, config, building, wall } from './arenas.ts';
 import { Flow } from '../../src/sim/navigation.ts';
+import { applyHeroSets } from '../../src/sim/hero-sets.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
+import type { World } from '../../src/sim/world.ts';
 import { packTile } from '../../tools/city/buildings/pack.ts';
 
 const hall = building(
@@ -80,6 +83,12 @@ test('snapshot and checkpoint restore set visibility for a new member and for a 
   assert.deepEqual(decoder.decode(bytes)!.world.heroSets, snapshot.heroSets);
   g.runtime.act({ heroSets: { hall: { stands: true } } });
   assert.ok(g.world.hp[1] > 0);
+});
+test('without the list of the city a building is a mistake, and what the stage puts on an empty plain is not', () => {
+  const state: HeroSets = {};
+  applyHeroSets({ boxes: [{ b: SET_ID }] } as unknown as World, undefined, state, { hall: { desks: false } });
+  assert.deepEqual(state, { hall: { desks: false } });
+  assert.throws(() => applyHeroSets(game().world, undefined, {}, { hall: { desks: false } }), /cityIndex/);
 });
 test('unknown set fails before any half of a swap is applied', () => {
   const g = game();

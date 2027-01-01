@@ -32,6 +32,8 @@ interface Leaving {
   ids: number[];
   /** The group each of them belonged to. */
   was: number[];
+  /** Where each of them stood when he last got on, and when that was. Only the first of them was asked: behind him one ran against the frame of a door for good. */
+  still?: [x: number, z: number, at: number][];
 }
 /** Made when the first one leaves. Plain data in g.s, so it is saved and restored with everything else. */
 const leaving = (g: Game): Leaving[] => ((g.s as State & { leaving?: Leaving[] }).leaving ??= []);
@@ -180,13 +182,15 @@ export function leads(g: Game, i: number): boolean {
   if (a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || a.aboard[i] || v.anim[i] === anim.death) return false;
   return goes(g, i);
 }
-function goes(g: Game, i: number): boolean {
+/** `from`: the group he has just left because he got no further in it, and when he could last be seen there. He does not join that one again. */
+function goes(g: Game, i: number, from?: Leaving, seen = g.s.time): boolean {
   const s = g.s,
     a = s.army,
     v = a.view,
     list = leaving(g);
   // Whoever leaves the same place at the same time takes the same way.
   let l = list.find((o) => {
+    if (o === from) return false;
     const k = v.id.indexOf(o.ids[0]);
     return s.time - o.since < 20 && k >= 0 && a.hp[k] > 0 && Math.hypot(v.x[k] - v.x[i], v.z[k] - v.z[i]) < 6 && Math.abs(v.y[k] - v.y[i]) < 1.5;
   });
@@ -197,7 +201,7 @@ function goes(g: Game, i: number): boolean {
     list.push(l);
     if (way) s.herds.push({ group: l.group, press: false, pace: PACE, width: 1.6, way: way.filter((_, k) => k % 3 !== 1) });
   }
-  l.last.push(s.time);
+  l.last.push(seen);
   l.ids.push(v.id[i]);
   l.was.push(a.group[i]);
   // The more there are the wider they run, or they would run in each other.
@@ -260,6 +264,7 @@ export function leaveTick(g: Game) {
     if (a.hp[i] > 0) goes(g, i);
   }
   if (!s.leaving?.length) return;
+  const astray: { i: number; id: number; from: Leaving; seen: number }[] = [];
   s.leaving = s.leaving.filter((l) => {
     const herd = s.herds.find((h) => h.group === l.group);
     let left = 0,
@@ -277,6 +282,15 @@ export function leaveTick(g: Game) {
       if (!outside(g, v.x[i], v.y[i], v.z[i], DEPARTURE)) l.last[k] = s.time;
       else if (s.time - l.last[k] >= 30 * 30) {
         rest(g, i);
+        continue;
+      }
+      const still = (l.still ??= [])[k];
+      if (!still || Math.hypot(v.x[i] - still[0], v.z[i] - still[1]) > 1 || a.stun[i] || a.thrown[i]) l.still[k] = [v.x[i], v.z[i], s.time];
+      else if (first >= 0 && herd && !(a.herd[i] >= herd.way.length / 2 - 1 && v.anim[i] === anim.idle) && s.time - still[2] > 45) {
+        // The others are on their way and he is not: he gets one of his own, from where he stands. Whoever has come to the end of the way only waits there.
+        astray.push({ i, id, from: l, seen: l.last[k] });
+        a.group[i] = l.was[k];
+        a.exiting[i] = a.herd[i] = 0;
         continue;
       }
       left++;
@@ -311,4 +325,10 @@ export function leaveTick(g: Game) {
     if (!left) s.herds = s.herds.filter((h) => h.group !== l.group);
     return left > 0;
   });
+  for (const { i, id, from, seen } of astray) {
+    // Out of the old list first. He stood in it once more with every new way, and the lists grew until the memory was full.
+    const k = from.ids.indexOf(id);
+    for (const row of [from.ids, from.was, from.last, from.still!]) row.splice(k, 1);
+    goes(g, i, from, seen);
+  }
 }

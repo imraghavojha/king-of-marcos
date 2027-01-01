@@ -19,7 +19,7 @@ function heavyHeld(g: Game, p: PlayerState) {
 const heavyIndex = (g: Game, id: string) => g.mission.props?.findIndex((def) => def.heavy && def.id === id) ?? -1;
 
 /** After his own step, instead of haul() in drag.ts. True while it is a thing and not a person he holds. */
-const ROUND = [0, 0.35, -0.35, 0.75, -0.75, 1.15, -1.15, 1.4, -1.4];
+const ROUND = [0, 0.35, -0.35, 0.75, -0.75, 1.15, -1.15, 1.4, -1.4, 1.5, -1.5];
 export function carry(g: Game, p: PlayerState, k: Inventory) {
   const i = heavyHeld(g, p);
   if (i < 0) return false;
@@ -57,6 +57,7 @@ export function carry(g: Game, p: PlayerState, k: Inventory) {
   const against = lead !== p && dx * (lead.position[0] - at[0]) + dz * (lead.position[2] - at[2]) < 0;
   const step = against ? 0 : Math.min(pull(hands.length) / 30, Math.max(0, d - ARM));
   // It comes round what it touches, as a thing on a rope does, and slower for it. It went along x and along z only: the corner of a chair held it by two centimetres, for good (10, the generator).
+  // Nearly across the pull as well: along the side of a post it had eight centimetres to go and hung there until he let go.
   if (step) for (const turn of ROUND) {
     const c = Math.cos(turn) * Math.cos(turn), n = Math.cos(turn) * Math.sin(turn),
       x = at[0] + ((dx * c - dz * n) / d) * step,

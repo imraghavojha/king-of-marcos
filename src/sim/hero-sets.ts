@@ -1,5 +1,6 @@
 import type { CityIndex, HeroSets } from '../shared/city.ts';
 import { heroId, placePanels, setPanels } from '../shared/city-load.ts';
+import { SET_ID } from '../shared/stage-set.ts';
 import type { World } from './world.ts';
 
 // The campaign used this schedule for staging. The host now decides it
@@ -36,8 +37,8 @@ export function initialSets(index: CityIndex, mission: string) {
 // can still have state even when the mission never loads its collision tile.
 export function applyHeroSets(world: World, index: CityIndex | undefined, state: HeroSets, edit: HeroSets) {
   if (!index) {
-    // A test on an empty plain has nothing to show or hide. With buildings it is a mistake.
-    if (world.boxes.length) throw Error('Hero sets require SimOptions.cityIndex');
+    // A test on an empty plain has nothing to show or hide, and what the stage puts there is no building. With buildings it is a mistake.
+    if (world.boxes.some((b) => b.b !== SET_ID)) throw Error('Hero sets require SimOptions.cityIndex');
     for (const [slug, sets] of Object.entries(edit)) Object.assign((state[slug] ??= {}), sets);
     return;
   }

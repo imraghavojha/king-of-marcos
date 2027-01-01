@@ -5,6 +5,7 @@ import type { Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { Ways } from './navigation.ts';
 import { gather } from './legs.ts';
+import { offSeat } from './stage-set.ts';
 
 // Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
 // and look, find nothing, and walk back the way they came. Nobody wakes from it: a noise alone is no fight.
@@ -186,6 +187,13 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
       dx = f.tx(j) - x;
       dz = f.tz(j) - z;
     }
+  }
+  // Up from a chair first: it has a body, and in there every step is shut.
+  const up = w.inThing(to[0], y + 0.1, to[2]) ? undefined : offSeat(g, [x, y, z], dx, dz, pace * 30);
+  if (up) {
+    [b.x[i], b.y[i], b.z[i]] = up;
+    turnTo(g, i, Math.atan2(x - up[0], z - up[2]), 0.22);
+    return far;
   }
   const step = Math.min(1, gather(g, i, dx, dz, pace * 30, far) / 30 / Math.max(0.001, Math.hypot(dx, dz)));
   for (let k = -1; k < tangent.length; k++) {
