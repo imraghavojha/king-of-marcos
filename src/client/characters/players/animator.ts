@@ -1,3 +1,4 @@
+import type { Using } from '../../core/uses.ts';
 import { Leans } from './leans.ts';
 import { atTrim } from '../../core/trims.ts';
 import { Mover } from '../mover/index.ts';
@@ -65,6 +66,8 @@ export interface Shown {
   seat: { hands: [Vec3, Vec3]; feet: [Vec3, Vec3]; pose: 'sit' | 'ride' | 'stand'; drives: boolean; /** He may shoot from here, see canUseWeaponInSeat. */ gunner: boolean; /** Which side the window is on: -1 left, 1 right, 0 in the open. */ window: number; /** Backrest, radians. */ recline: number; /** Metres from the hips to the inside of the roof. Left out: no roof. */ room?: number } | null;
   /** Bent over a friend, getting them up. */
   helping: boolean;
+  /** What he has his hands on, in the world, see core/uses.ts. */
+  uses?: Using | null;
   /** A truce: guns away, arms down. */
   lowered: boolean;
   /** Nobody dangerous is near. */
@@ -1323,7 +1326,8 @@ export class Animator {
       rig.reach(pose, ua, f, i, 'arm', S, r.x, r.y, r.z, mix(px / l, sgn * 0.43, k), mix(py / l, -0.68, k), mix(pz / l, -0.7, k)); rig.place(pose, i, q1, 0); rig.joint(pose, i);
       for (let j = 0; j < 15; j++) { const b = FINGERS[S][j] * 4; q2.fill(0); q2[3] = 1; rest(rig, S, j, q2, 1, r.fist, 0, 0); qblend(pose.local, b, pose.local, b, q2, 0, r.loose); }
     }
-    if (S === 'L') this.drop.holds(rig, pose, s, world, c, n, this.handWas);
+    if (S === 'L' && !s.uses) this.drop.holds(rig, pose, s, world, c, n, this.handWas);
+    this.own?.hands(dt, s);
   }
 
   /** Where the gun hangs behind the movement of the chest, metres in the body frame: right, up, back. Heavy ones come later and go further. */

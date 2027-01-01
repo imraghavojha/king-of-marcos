@@ -2,6 +2,7 @@ import { Button as B, type PlayerState, type Thing, type UseAction, type Vec3 } 
 import { eyeHeight } from '../shared/movement.ts';
 import { handling, hull } from '../shared/vehicle.ts';
 import { isJunk } from '../shared/toss.ts';
+import { NEAR as STANDS } from '../shared/nears.ts';
 import { throughHull } from '../shared/under.ts';
 import { fainted } from './burden.ts';
 import { canReach } from './drag.ts';
@@ -326,6 +327,25 @@ export function placeOf(g: Game, [kind, id]: Thing): Vec3 | undefined {
   return (kind === 'prop' ? s.props[id] : kind === 'pickup' ? s.pickups[id] : kind === 'person' ? s.people[id] : kind === 'player' ? s.players[g.playerIndex(id)] : undefined)?.position;
 }
 
+/** Further than this he does not walk by himself: such a thing is meant from where he stands. */ const WALKS = 2.8;
+/** Ticks without coming nearer after which he stays where he is. */ const STUCK_AT = 6;
+/** While he works at a thing that his hands do not reach from here he walks up to it, see shared/nears.ts. Never over an edge, a step or into water, and never to what he drags or holds open. */
+function walksUp(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
+  const on = o?.held && o.use === 'work' && o.on?.[0] === 'prop' && k.frame.buttons & B.use && p.health > 0 && p.stance === 'stand' && p.vehicle === null && !p.boards && !p.stunt && !p.floored && !p.swimming && !p.carrying && p.dragging === undefined ? o.on[1] : -1;
+  const def = on < 0 ? undefined : g.mission.props?.[on], at = g.s.props[on]?.position;
+  if (!def?.work || def.heavy || def.hold || !at) { delete p.nears; delete k.nears; return; }
+  const dx = at[0] - p.position[0], dz = at[2] - p.position[2], far = Math.sqrt(dx * dx + dz * dz), was = k.nears;
+  if (!was) {
+    if (far < STANDS + 0.1 || far > WALKS || Math.abs(at[1] - p.position[1]) > 2.2) return;
+    // The floor is the same all the way, or he stays.
+    let y = p.position[1]; for (let d = 0.25; d < far - STANDS; d += 0.25) { const floor = g.world.groundHeight(p.position[0] + (dx / far) * d, p.position[2] + (dz / far) * d, y + 0.5); if (Math.abs(floor - y) > 0.25) return void (k.nears = [0, STUCK_AT]); y = floor; }
+    k.nears = [far, 0]; p.nears = [at[0], at[2]]; return;
+  }
+  // A drum that rolls, a cart that is pulled: he goes after it.
+  if (p.nears) p.nears = [at[0], at[2]];
+  if (far < was[0] - 0.01) { was[0] = far; was[1] = 0; } else if (++was[1] >= STUCK_AT) delete p.nears;
+}
+
 /** At the end of a tick: what everybody is told about his own hands. */
 export function tellOffer(g: Game, i: number) {
   const p = g.s.players[i], k = g.s.kit[i], o = offer(g, p, k);
@@ -336,6 +356,7 @@ export function tellOffer(g: Game, i: number) {
   const on = now?.on ?? null;
   if (on) k.on = p.on = on; else { delete k.on; delete p.on; }
   if (now?.held) p.holds = true; else delete p.holds;
+  walksUp(g, p, k, now);
   const far = Math.min(1, done(g, p, k, now));
   if (far > 0) p.done = far; else delete p.done;
   // How long he still has, alone only as long as he can help himself. The simulation leaves him no more than that alone (actTick() in acts.ts).

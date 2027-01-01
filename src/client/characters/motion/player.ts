@@ -2,18 +2,21 @@
 // With every switch off there is no Body at all, and the animator goes the way it always went.
 import { drive } from '../../../shared/gait.ts';
 import type { Animator, Shown } from '../players/animator.ts';
-import { B, type Clip } from '../players/data.ts';
-import { clamp, ease, mix, rotate, smooth, wrap, qblend } from '../players/maths.ts';
+import { ARRIVES } from '../../core/uses.ts';
+import { B, FINGERS, type Clip } from '../players/data.ts';
+import { rest } from '../players/hands.ts';
+import { Leans } from '../players/leans.ts';
+import { clamp, ease, mix, qturn, rotate, smooth, wrap, qblend, qinvmul, qmul } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { carry, Feet, going, shoe, SOLE } from './feet.ts';
 import type { Deck } from './deck.ts';
 import type { Ride } from '../players/ride.ts';
 import { SHOES, STEP, type Gives } from './gives.ts';
 import { Balance, Hips } from './mass.ts';
-import { Reach } from './reach.ts';
+import { ARM, Reach } from './reach.ts';
 import { on } from './switch.ts';
 
-const V: [number, number, number] = [0, 0, 0];
+const V: [number, number, number] = [0, 0, 0], WRIST_ITSELF = [0, 0, 0] as const;
 type World = NonNullable<Parameters<Animator['update']>[2]>;
 
 /** What is read of the animator, by the names it has there. They are private, so the compiler does not see when one goes: switch.test.ts does. */
@@ -28,6 +31,9 @@ const q1 = new Float32Array(4), q2 = new Float32Array(4), v0 = new Float32Array(
 /** The clip's way from hip to ankle, left and right. */
 const wasX = new Float32Array(2), wasY = new Float32Array(2), wasZ = new Float32Array(2);
 
+/** What his back adds to his arms, metres, when he bends to a thing (players/leans.ts). */ const STOOPS = 0.23;
+/** The cosine of half the angle a hand may have to its forearm, 105 degrees in mover/limits.ts, and a little less. */ const WRIST = Math.cos((102 * Math.PI) / 360);
+const SIDES = ['L', 'R'] as const, GOALS = { L: new Float32Array(3), R: new Float32Array(3) }, /** Where a wrist goes, how it is turned, and how much of it is meant. */ wrists = { L: new Float32Array(8), R: new Float32Array(8) };
 /** Thigh, calf, foot and toe of both legs, and a place to keep them. */
 const LEGS = [B.thighL, B.calfL, B.footL, B.toeL, B.thighR, B.calfR, B.footR, B.toeR], clip = new Float32Array(32);
 
@@ -56,7 +62,7 @@ export class Body {
   /** For whoever takes the legs over: metres his hips ride above the place the game has him, and how far a short leg pulls them down. */
   rides(y: number) { return this.set ? clamp(this.feet.level - y, -0.4, 0.4) : 0; } get sinks() { return this.set ? this.lower : 0; }
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
-  forget() { this.mass.forget(); this.balance.forget(); this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = this.squat = 0; this.set = false; this.takes = 1; }
+  forget() { this.mass.forget(); this.balance.forget(); this.feet.forget(); this.hand.reset(); this.right.reset(); this.bent = 0; this.lower = this.lowerV = this.climb = this.squat = 0; this.set = false; this.takes = 1; }
   /** Somebody else has drawn the legs until now, see walk.ts: go on from there. One in the air finishes its step. */
   adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number }; down?: boolean; since?: number; vx?: number; vz?: number }[], p: readonly number[], /** Where his hips ride now, metres above the place the game has him, and how far a short leg pulls them down. What this body knew of it is from before the run. */ rides = 0, lower = 0, /** He came to a stand behind his gun, from the side or backwards. */ faces = false) {
     this.lower = lower; this.lowerV = 0;
@@ -156,16 +162,65 @@ export class Body {
     const to = short > 0 ? this.lower + short * 1.15 : 0, w = short > 0 ? 22 : 8, h = Math.min(dt, 1 / 30); this.lowerV += ((to - this.lower) * w * w - 2 * w * this.lowerV) * h; this.lower = clamp(this.lower + this.lowerV * h, 0, 0.35);
   }
 
-  /** After the arms: the left hand of someone who helps a friend up lies on the friend, the right one goes on working. Too far away, the clip keeps both. */
+  /** The other hand, and the back that brings both of them nearer. */ readonly right = new Reach(); private readonly leans = new Leans(); private bent = 0;
+  /** After the arms: his hands go to what he uses, see core/uses.ts, or the left one lies on the friend he helps up. What is further away than arm and back reach stays untouched. */
   hands(dt: number, s: Shown) {
-    if (!on.hands) return; const h = this.hand, a = this.a, f = s.helping && a.mode === 'revive' ? s.friend : null; if (!f && h.phase === 'free') return;
-    const { rig, pose } = a, c = Math.cos(a.yaw), n = Math.sin(a.yaw), p = s.position, u = B.upperarmL * 3, e = B.forearmL * 3, w = B.handL * 3, sx = pose.p[u], sy = pose.p[u + 1], sz = pose.p[u + 2], hx = pose.p[w], hy = pose.p[w + 1], hz = pose.p[w + 2];
-    // `friend` is the top of the head over the middle of the body. The hand goes to the side that is nearer, a hand's breadth under it.
-    const X = p[0] + sx * c + sz * n, Y = p[1] + sy, Z = p[2] - sx * n + sz * c; if (f) { const dx = X - f[0], dz = Z - f[2], l = Math.hypot(dx, dz) || 1, k = Math.min(0.17, l) / l; v1[0] = f[0] + dx * k; v1[1] = f[1] - 0.12; v1[2] = f[2] + dz * k; } else { v1[0] = h.x; v1[1] = h.y; v1[2] = h.z; }
-    if (f && h.phase === 'free') { if (Math.hypot(v1[0] - X, v1[1] - Y, v1[2] - Z) > 0.58) return; h.take(p[0] + hx * c + hz * n, p[1] + hy, p[2] - hx * n + hz * c, v1[0], v1[1], v1[2]); } else if (!f) h.drop();
-    h.step(dt, v1[0], v1[1], v1[2], X, Y, Z); const k = h.weight; if (k <= 0) return; const dx = h.x - p[0], dz = h.z - p[2];
-    q1.set(pose.q.subarray(B.handL * 4, B.handL * 4 + 4)); rig.reach(pose, B.upperarmL, B.forearmL, B.handL, 'arm', 'L', mix(hx, dx * c - dz * n, k), mix(hy, h.y - p[1], k), mix(hz, dx * n + dz * c, k), pose.p[e] - (sx + hx) / 2, pose.p[e + 1] - (sy + hy) / 2, pose.p[e + 2] - (sz + hz) / 2); rig.place(pose, B.handL, q1, 0); rig.joint(pose, B.handL);
+    this.holds(dt, s);
+    // Where his palms were drawn: from there they set out next time. The gun goes to his back in the same picture, and then the clip already has both hands at his sides.
+    const { pose, rig } = this.a; for (const S of SIDES) { const h = B[`hand${S}`], [x, y, z] = rig.grip[S], o = this.palms[S]; rotate(v0, 0, pose.q, h * 4, x, y, z); for (let k = 0; k < 3; k++) o[k] = pose.p[h * 3 + k] + v0[k]; }
   }
+  private readonly palms = { L: new Float32Array(3), R: new Float32Array(3) };
+  private holds(dt: number, s: Shown) {
+    if (!on.hands) return; const a = this.a, u = s.uses ?? null, f = !u && s.helping && a.mode === 'revive' ? s.friend : null, L = this.hand, R = this.right;
+    if (!u && !f && L.phase === 'free' && R.phase === 'free' && this.bent <= 0) return;
+    const { rig, pose } = a, c = Math.cos(a.yaw), n = Math.sin(a.yaw), p = s.position, spare = s.shoulder === 1 ? 'L' : 'R';
+    // Two places: the one further to his left is for his left hand, from whichever side he came.
+    const across = (v: ArrayLike<number>) => (v[0] - p[0]) * c - (v[2] - p[2]) * n, swaps = !!u && u.at.length > 1 && across(u.at[0]) > across(u.at[1]);
+    const ready = { L: false, R: false };
+    for (const S of SIDES) {
+      const h = S === 'L' ? L : R, hand = B[`hand${S}`], w = hand * 3, o = (hand - 2) * 3, /* On a friend it is the wrist that is led, as it was seen and judged; on a thing the middle of the fist. */ grip = u || !f && this.used ? rig.grip[S] : WRIST_ITSELF; rotate(v0, 0, pose.q, hand * 4, grip[0], grip[1], grip[2]);
+      const sx = pose.p[o], sy = pose.p[o + 1], sz = pose.p[o + 2], X = p[0] + sx * c + sz * n, Y = p[1] + sy, Z = p[2] - sx * n + sz * c, hx = pose.p[w] + v0[0], hy = pose.p[w + 1] + v0[1], hz = pose.p[w + 2] + v0[2];
+      const at = u ? (u.at.length > 1 ? u.at[(S === 'L') === swaps ? 1 : 0] : S === spare ? u.at[0] : null) : null, goal = GOALS[S];
+      if (at) { goal[0] = at[0]; goal[1] = at[1]; goal[2] = at[2]; }
+      // `friend` is the top of the head over the middle of the body. The hand goes to the side that is nearer, a hand's breadth under it.
+      else if (f && S === 'L') { const dx = X - f[0], dz = Z - f[2], l = Math.hypot(dx, dz) || 1, k = Math.min(0.17, l) / l; goal[0] = f[0] + dx * k; goal[1] = f[1] - 0.12; goal[2] = f[2] + dz * k; }
+      else { goal[0] = h.x; goal[1] = h.y; goal[2] = h.z; h.drop(); }
+      // Bent as far as it goes the back brings the shoulder STOOPS forwards and nearly as much down, and never up: what is over his head he has to reach with the arm.
+      const gx = goal[0] - X, gy = goal[1] - Y, gz = goal[2] - Z, far = Math.hypot(gx, gy, gz) || 1, back = at ? STOOPS * Math.max(0, (-gx * n - gz * c - gy * 0.87) / far) : 0;
+      if (h.phase === 'goes' || h.phase === 'holds') h.way = Math.hypot(h.x - p[0] - hx * c - hz * n, h.y - p[1] - hy, h.z - p[2] + hx * n - hz * c);
+      if ((at || f && S === 'L') && (h.phase === 'free' || h.phase === 'leaves')) { if (far < ARM * 0.97 + back) { const [x, y, z] = at ? this.palms[S] : [hx, hy, hz]; h.take(p[0] + x * c + z * n, p[1] + y, p[2] - x * n + z * c, goal[0], goal[1], goal[2], at ? ARRIVES : 1); } }
+      h.step(dt, goal[0], goal[1], goal[2], X, Y, Z, 1, back); const k = h.weight, q = wrists[S]; ready[S] = k > 0;
+      if (k <= 0) { q[0] = pose.p[w]; q[1] = pose.p[w + 1]; q[2] = pose.p[w + 2]; q[7] = 0; continue; }
+      // How the hand lies on it: round what it holds, its back towards him, or from underneath. Let go, it is still turned as it was.
+      const dx = h.x - p[0], dz = h.z - p[2], bx = dx * c - dz * n, by = h.y - p[1], bz = dx * n + dz * c, Q = this.turns[S];
+      if (at) {
+        let rx = u!.round[0] * c - u!.round[2] * n, ry = u!.round[1], rz = u!.round[0] * n + u!.round[2] * c; const out = S === 'L' ? -1 : 1, upright = Math.abs(ry) > 0.7, sign = upright ? Math.sign(ry) : Math.sign(rx || 1) * (u!.under ? out : -out); rx *= sign; ry *= sign; rz *= sign;
+        // Along the arm, flattened, square to what he holds.
+        let ax = (bx - sx) * 0.35, ay = u!.under ? 0.25 : upright ? 0 : -0.25, az = Math.min(-0.2, bz - sz); const d = ax * rx + ay * ry + az * rz; ax -= rx * d; ay -= ry * d; az -= rz * d; qturn(Q, 0, rig.forward[S], rig.fist[S], ax, ay, az, rx, ry, rz);
+      }
+      const flat = !at && !u && S === 'L' && (f || !this.used);
+      if (flat) q1.set(pose.q.subarray(hand * 4, hand * 4 + 4)); else qblend(q1, 0, pose.q, hand * 4, Q, 0, k * (h.phase === 'goes' ? smooth(0, 1, h.part) : 1));
+      rotate(v1, 0, q1, 0, grip[0], grip[1], grip[2]); for (let j = 0; j < 4; j++) q[3 + j] = q1[j];
+      q[0] = mix(pose.p[w], bx - v1[0], k); q[1] = mix(pose.p[w + 1], by - v1[1], k); q[2] = mix(pose.p[w + 2], bz - v1[2], k); q[7] = flat ? 0 : k;
+    }
+    if (u) { this.used = true; this.bent = 1; } else if (f) this.used = false; else this.bent = Math.max(0, this.bent - dt);
+    if (this.used && (ready.L || ready.R || this.bent > 0)) this.leans.step(dt, rig, pose, wrists); else this.leans.step(dt, rig, pose, null);
+    for (const S of SIDES) {
+      if (!ready[S]) continue; const hand = B[`hand${S}`], w = hand * 3, e = w - 3, o = w - 6, q = wrists[S], k = this.used ? q[7] : 0, out = S === 'L' ? -1 : 1;
+      const px = pose.p[e] - (pose.p[o] + pose.p[w]) / 2, py = pose.p[e + 1] - (pose.p[o + 1] + pose.p[w + 1]) / 2, pz = pose.p[e + 2] - (pose.p[o + 2] + pose.p[w + 2]) / 2, l = Math.hypot(px, py, pz) || 1;
+      for (let j = 0; j < 4; j++) q1[j] = q[3 + j];
+      rig.reach(pose, hand - 2, hand - 1, hand, 'arm', S, q[0], q[1], q[2], mix(px / l, out * 0.5, k), mix(py / l, -0.8, k), mix(pz / l, 0.2, k));
+      // No wrist turns further than mover/limits.ts lets it, which comes after this and would take the hand off its place with it: so it is turned no further here, and the arm goes to where the palm still lies on the place.
+      for (let n = 0; n < 2 && k > 0; n++) {
+        qinvmul(q2, 0, pose.q, (hand - 1) * 4, q1, 0); const w1 = Math.min(1, Math.abs(q2[3])); if (w1 >= WRIST) break; const sign = q2[3] < 0 ? -1 : 1, by = Math.sqrt((1 - WRIST * WRIST) / (1 - w1 * w1)) * sign, [u, v, t] = rig.grip[S];
+        rotate(v0, 0, q1, 0, u, v, t); q2[0] *= by; q2[1] *= by; q2[2] *= by; q2[3] = WRIST; qmul(q1, 0, pose.q, (hand - 1) * 4, q2, 0); rotate(v1, 0, q1, 0, u, v, t); for (let j = 0; j < 3; j++) q[j] += v0[j] - v1[j];
+        rig.reach(pose, hand - 2, hand - 1, hand, 'arm', S, q[0], q[1], q[2], mix(px / l, out * 0.5, k), mix(py / l, -0.8, k), mix(pz / l, 0.2, k));
+      }
+      rig.place(pose, hand, q1, 0); rig.joint(pose, hand);
+      if (k > 0) { const closes = (S === 'L' ? L : R).phase === 'holds' ? 0.8 : 0.25; this.fist[S] += (closes - this.fist[S]) * (1 - Math.exp(-14 * dt)); for (let j = 0; j < 15; j++) { const b = FINGERS[S][j] * 4; q2.fill(0); q2[3] = 1; rest(rig, S, j, q2, 1, this.fist[S], 0, 0); qblend(pose.local, b, pose.local, b, q2, 0, k); } }
+    }
+  }
+  private readonly turns = { L: Float32Array.of(0, 0, 0, 1), R: Float32Array.of(0, 0, 0, 1) }; private used = false; private readonly fist = { L: 0, R: 0 };
 }
 /** One for each player, or none while all switches of the players are off. */
 export const bodyOf = (animator: object): Body | null => (on.feet || on.rise || on.hands ? new Body(animator) : null);

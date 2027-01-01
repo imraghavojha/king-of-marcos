@@ -10,6 +10,7 @@ node tools/play/play.mjs start me --mission 04-new-year --act "The bowl" --besid
 node tools/play/play.mjs start me --mission 02-toll-road --act strip --beside prop:bar:1.8   # the same before a thing one uses: metres, and after another : the degrees round it
 node tools/play/play.mjs beside me prop:life/receipt              # on to the next thing in the same session (only one begun with --act or --beside)
 node tools/play/play.mjs beside me unhurt                       # only to look at a thing in peace: nothing hurts him from now on. Never for judging how a place plays
+node tools/play/play.mjs beside me alone                        # the same for a picture of one thing: no army and no people in the way
 node tools/play/play.mjs do anna "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1"
 node tools/play/play.mjs facts anna --last 40                     # only for whoever checks a session
 node tools/play/play.mjs stop anna

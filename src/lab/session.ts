@@ -25,7 +25,8 @@ export interface Recipe {
 }
 
 export type Command =
-  | { do: 'god' | 'ammo' | 'freeze'; on: boolean }
+  /** `alone`: nobody of the army and none of the people is there, for looking at one thing in peace. */
+  | { do: 'god' | 'ammo' | 'freeze' | 'alone'; on: boolean }
   | { do: 'spawn'; units: UnitId[]; at: Vec3 }
   | { do: 'teleport'; player: number; to: Vec3 }
   /** Knocked out at once, for finding out what somebody on the ground gets to see. */
@@ -112,6 +113,7 @@ export class Session {
   god = false;
   ammo = false;
   freeze = false;
+  alone = false;
   private held: Float32Array | null = null;
 
   /** Steps between two fingerprints. */
@@ -156,11 +158,13 @@ export class Session {
     if (this.god) for (const p of players) if (p.health > 0) p.health = FEVER;
     if (this.ammo) game.s.players.forEach((p, i) => { p.reserve = startingReserve(p.weapon); const k = game.s.kit[i]; k.grenades = 3; k.guns.forEach((g, j) => { if (k.clips[j] >= 0) k.spare[j] = startingReserve(g); }); });
     if (this.freeze) this.still();
+    if (this.alone) { const { army } = game.s, v = army.view; for (let i = v.count - 1; i >= 0; i--) if (army.hp[i] > 0) game.runtime.retire(v.id[i]); }
     const out = game.tick();
     if (this.freeze) this.keepStill();
     // A retry puts the health from before the cheat back, and a snapshot must never show the trick.
     for (const p of game.s.players) if (p.health > 100) p.health = 100;
     if (this.god) for (const p of game.s.players) if (p.health > 0) p.health = 100;
+    if (this.alone) out.snapshot.people = [];
     this.dress();
     out.snapshot.weather = game.s.weather; out.snapshot.hour = game.s.hour;
     this.tick++;
