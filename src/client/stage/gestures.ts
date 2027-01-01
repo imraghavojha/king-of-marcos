@@ -347,6 +347,8 @@ export class Things {
   }
   /** Keys on the stage of the people who carry something. people.ts asks for each of its people whether this has them. */
   readonly bearers = new Map<string, string>();
+  /** Ids of soldiers who have something of the stage in their hands in this frame: then the thing that belongs to their gesture is not there. Said anew in every frame. */
+  readonly bare = new Set<number>();
   private bowls = new Map<string, T.Mesh>();
   private scene?: T.Object3D;
   private people(ctx: ClientContext, people: ReadonlyArray<{ id: string; holds?: string }> | undefined) {
@@ -417,6 +419,10 @@ export class Things {
       if (!seat) continue;
       const id = view.id[i];
       let list = this.items.get(id);
+      if (this.bare.has(id)) {
+        if (list) this.drop(id);
+        continue;
+      }
       const own = things[seat] ?? (seat === MORE.letGo && !list ? this.weapon(ctx, id) : undefined);
       if (!own && !list) continue;
       if (!this.kit) {
@@ -474,6 +480,7 @@ export class Things {
           if (!g[i]) this.lay(item, { position: [view.x[i], view.y[i], view.z[i]], yaw: view.yaw[i] });
         }
       }
+    this.bare.clear();
     if (this.items.size || this.lit) this.burn(ctx);
   }
   private fires?: import('./bowl/fires.ts').Fires;

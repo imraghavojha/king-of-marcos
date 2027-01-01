@@ -407,6 +407,8 @@ const YOKE = 'stand_pole_c';
 const fighting = (anim: number) => (anim >= 2 && anim <= 13) || anim === 15 || anim >= REACTIONS;
 /** Everything after the original list is a reaction. -1 while the simulation does not know a name yet. */
 const REACTIONS = 23;
+/** Metres in two steps with a load: HAUL * TURN in tools/characters/army/gestures.py. */
+const HAUL = 0.585;
 /** Who gives up looks at the one who has the gun. */
 const PLEADS = new Set<number>([MORE.letGo, MORE.beg, MORE.handsUp]);
 /** Talk that nobody hears: a few words, and a pause in which the other one has his turn. */
@@ -506,6 +508,8 @@ export function pose(
   else if (m.alive && m.beast?.riding) m.cycle = m.beast.cycle;
   else if (clip.stride) m.cycle += (m.marks ? 1.3 * dt : m.travel) / (Math.abs(clip.stride) * l.height);
   else if (clip.unit && clip.hit !== undefined && !clip.loop) m.cycle = m.phase * clip.hit;
+  // Hauling something heavy his feet go as far as he does. Held up he puts the foot down and stands: on the spot he went on treading.
+  else if (seat === MORE.drag || seat === MORE.push) m.cycle += m.travel > 0.0005 ? m.travel / HAUL : (((m.cycle % 0.5) + 0.5) % 0.5 > 0.12 ? dt / clip.seconds : 0);
   else if (clip.beat) m.cycle = time / clip.seconds;
   else if (clip.loop) {
     if (!m.freeze) m.cycle += dt / clip.seconds;

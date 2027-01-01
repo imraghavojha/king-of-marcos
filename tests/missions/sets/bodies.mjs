@@ -231,6 +231,29 @@ test('who stands on it in a pose comes down when it is taken away', async () => 
   assert.ok(b.y[i] - floor < 0.06, `he hangs ${(b.y[i] - floor).toFixed(2)} m over the ground`);
 });
 
+test('what hangs on a part of the town goes when that part goes', async () => {
+  // The room that slides into the lake takes one tour boat with it and pushes the other away. At the mooring nothing is drawn after that, and a player in the
+  // room was carried through a boat that only his body met.
+  const id = '05-still-water',
+    g = new Game({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(id))()),
+    w = g.world;
+  startAt(g, 'hall');
+  g.tick();
+  for (const [key, piece] of [
+    ['boat/east', 'barge'],
+    ['boat/west', 'adrift'],
+  ]) {
+    const [x, y, z] = g.mission.set.things.find((t) => t.key === key).boxes[0],
+      n = w.course.piece(piece),
+      stops = () => w.blocked(x, y - 0.2, z, 0.3, 1.2, false);
+    assert.ok(stops(), `${key} lies there and stops nobody`);
+    g.runtime.act({ piece, do: 'start' });
+    for (let k = 0; k < 90 && !(w.course.state.starts[n] > 0 && g.s.time > w.course.state.starts[n] + 1); k++) g.tick();
+    assert.ok(w.course.begun(n), `${piece} has not begun`);
+    assert.ok(!stops(), `${key} has gone and still stops people`);
+  }
+});
+
 test('whoever begins at a later act stands beside its things and not in them', async () => {
   const id = '10-epiphany',
     g = new Game({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(id))()),

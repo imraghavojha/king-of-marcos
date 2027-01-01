@@ -112,3 +112,26 @@ test('a stopped whole panel joins the resting shadow layer and releases it on re
   update(0);
   assert.ok(part.layers.isEnabled(Layer.dynamic));
 });
+
+// Mission 9: in the picture in which the tower began to fall its front turned half as bright again, because it was no longer in the map from which a wall knows how much sky it sees.
+test('a part of a house stays a roof and a wall to the sky while it moves, and the map follows it until it rests or is gone', async () => {
+  const { Layer } = await import('../../src/client/render/shadows.ts'), { render } = await import('../../src/client/render/api.ts');
+  const { course, part, update, draw } = await scene();
+  let drawn = 0;
+  render.staticListener = (_box, casts) => { if (!casts) drawn++; };
+  try {
+    const during = (from: number, to: number) => { drawn = 0; for (let tick = from; tick < to; tick += 0.5) { update(tick); assert.ok(part.layers.isEnabled(Layer.roof), 'at ' + tick); } return drawn; };
+    assert.equal(during(90, 100), 0, 'the house itself is in the map until then');
+    course.state.starts[0] = 100;
+    update(100); draw();
+    const moving = during(100.5, 130);
+    assert.ok(moving >= 6 && moving <= 12, `ten times in this second: ${moving}`);
+    during(130, 145);
+    assert.equal(during(145, 200), 0, 'at rest nothing is drawn again');
+    assert.ok(part.layers.isEnabled(Layer.settled));
+    drawn = 0;
+    course.state.gone.push(0);
+    update(200);
+    assert.equal(drawn, 1, 'and once more without it');
+  } finally { render.staticListener = null; }
+});

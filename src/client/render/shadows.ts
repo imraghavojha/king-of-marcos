@@ -8,7 +8,10 @@ import { environment } from './uniforms.ts';
 
 const { Fn, If, Loop, uniform, renderGroup, screenCoordinate, texture, textureLoad, vec2, vec3, vec4, float, int, ivec2, mix, smoothstep } = tsl;
 
-export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2, settled: 3 } as const;
+/** `roof` comes on top of one of the others: a part of a house that moves, and is a roof and a wall to what lies under and beside it all the same. */
+export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2, settled: 3, roof: 4 } as const;
+/** To another layer, and what is a roof stays one. */
+export const toLayer = (o: THREE.Object3D, layer: number): void => { const roof = o.layers.isEnabled(Layer.roof); o.layers.set(layer); if (roof) o.layers.enable(Layer.roof); };
 
 /** Shadow and height maps both look along one axis at the scene and keep a copy of what never moves. */
 const REACH = 900;
@@ -270,7 +273,7 @@ export class Shadows {
   })();
 }
 
-/** Looks straight down on everything that never moves: what is under a roof, how deep a street is, where water pools. */
+/** Looks straight down on everything that never moves and on the parts of houses that do (`Layer.roof`): what is under a roof, how deep a street is, where water pools. */
 export class Cover {
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 800);
   private readonly rt: THREE.RenderTarget; private readonly material = new THREE.NodeMaterial();
@@ -287,7 +290,7 @@ export class Cover {
     depth.name = 'Cover'; depth.minFilter = depth.magFilter = THREE.NearestFilter;
     this.rt = new THREE.RenderTarget(this.size, this.size, { count: 0, depthTexture: depth, generateMipmaps: false });
     const c = this.camera;
-    c.left = c.bottom = -this.half; c.right = c.top = this.half; c.layers.mask = 1 << Layer.fixed;
+    c.left = c.bottom = -this.half; c.right = c.top = this.half; c.layers.mask = 1 << Layer.fixed | 1 << Layer.roof;
     c.up.set(0, 0, -1);
     this.material.colorNode = tsl.vec4(0, 0, 0, 1);
     this.material.name = 'Cover';

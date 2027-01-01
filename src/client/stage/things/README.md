@@ -115,6 +115,7 @@ the place of `07`. A patch that is in is deleted here.
 | `plumbLine` | The bob on 2.94 m of line | 0.042 × 2.985 × 0.042 | 364 | the hand | swings: `roll`, `pitch` | the nail |
 | `plumbNail` | The nail, in a block wedged under the ceiling | 0.18 × 0.11 × 0.08 | 262 | the hand |  | the nail |
 | `laidCloak` | A soldier's cloak under somebody who lies, another in green and yellow over him, his kettle helmet beside his head | 1.02 × 0.38 × 2.33 | 2008 | standing | one corner goes over an edge, for whoever pulls at it | the floor, under his middle, head towards +z |
+| `cloakCorner` | The corner of it that somebody holds, gathered and taut from the edge down to two fists | 0.9 × 0.1 × 0.9 | 336 | standing | grows from 0.45 while it is picked up | where it lifts off `laidCloak` |
 | `chalkTick` | 12 cm of chalk, does not shine | 0.12 × 0.002 × 0.013 | 12 | the hand |  | its middle, lying |
 | `windowCradle` | Window cleaner's cradle: deck, rails, two stirrups with blocks | 2.62 × 1.52 × 0.68 | 3128 | standing | goes up and down | middle of the deck, open side towards -z |
 | `cradleRopes` | Its two ropes with upper blocks and hooks | 2.574 × 3.782 × 0.426 | 1004 | standing | goes with it | the cradle's own |
