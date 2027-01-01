@@ -65,7 +65,19 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 
 `tests/missions/ways-hold.test.ts`: walks, runs and jumps at it without the key, from both sides, then uses it and walks through.
 
-@@WAYS@@
+| Mission | Use | Before the key | After it |
+|---|---|---|---|
+| 02 | `bar` "Lift bar" | **was open**, now two rails hold | open |
+| 02 | `windlass` | holds | open after 8 s |
+| 04 | `back`, `farBars`, `grilleA` and the other bars, `mouth` | holds | open; `mouth` only later in the act |
+| 05 | `knock` | holds | they let him in |
+| 06 | the four cells | holds | open |
+| 06 | `bar` | a beam at the belt: stops who walks or runs, and he can jump over it, as it looks | open |
+| 09 | `door` | holds | open |
+| 10 | `waiting` | holds | open |
+| 12 | `exit`, `breakIn` | holds | open |
+| 15 | `gateFront`, `gateCourt`, `gateHall` | holds | open |
+| 16 | `bar` | holds | open |
 
 Not ways, although they sound like it: 03 `breakerPin`, `pullChain`, `cutCords`, `keys`; 08 `lever`, `bolt`; 09 `bar` (a tool), `pile6`, `cleaner`, `beam`; 11 `pin`; 13 `soup`; 14 `chain`; 15 `winch`; 01 `life/door` (he holds it for others).
 

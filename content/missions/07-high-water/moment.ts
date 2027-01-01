@@ -173,7 +173,7 @@ export function moment(c: C) {
   // Nor does anybody hold on to a length that goes under. The river has him again, and takes him to the bank.
   for (const id of ['landing', 'middle', 'adrift'] as const) if (c.piece(id) > GONE[id] - 1.5 && m['lip/' + id] === undefined) { m['lip/' + id] = c.tick; c.act({ course: 'lip/' + id, open: false }); }
   // The pin is out: from here on nobody is told to pull it. While he ran from the wave it stood there again, with a mark towards the bridge.
-  if (((step && step !== 'pin') || pulled(c)) && s.objective?.id === 'water' && s.objective.goal) s.objective.goal = undefined;
+  if (((step && step !== 'pin') || pulled(c)) && s.objective?.id === 'water' && s.objective.goal) s.objective.goal = '';
   if (!step || step === 'over') return;
   if (c.tick % 30 === 7) unstack(c);
   // It hurts, and it does not kill. Nobody lies on the ground during the one thing everybody has to see.

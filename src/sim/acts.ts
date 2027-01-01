@@ -65,7 +65,8 @@ function guidance(g: Game) {
   if (authored) {
     // A temporary instruction may be cleared between two steps of a
     // set piece. Tab can still show the purpose of the whole act.
-    objective.goal ||= authored;
+    // An empty one means: that is done, and until the next act there is nothing to tell him.
+    if (objective.goal !== '') objective.goal ||= authored;
     return;
   }
   const key = 'guidance/' + g.s.step;

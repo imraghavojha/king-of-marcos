@@ -16,7 +16,9 @@ export const open = (c: C) => c.counters['door/open'] !== undefined;
 export function knock(c: C) {
   const k = c.counters;
   if (open(c)) { on(c, 'knock', false); on(c, 'door', false); return; }
-  if (c.big !== '' || c.inside('ballroom')) { mark(c, 'door/open'); return; }
+  // Somebody is in there already. The circle of the room reaches out through the door, and whoever stood before it found it open without a knock.
+  const within = c.inside('ballroom') && up(c).some((p) => { const [x, y, z] = inHall(p.position); return y > FLOOR - 1 && Math.abs(x) < 20 && z < 5.8; });
+  if (c.big !== '' || within) { mark(c, 'door/open'); return; }
   const t = since(c, 'door/knock');
   if (pressed(c, 'knock')) {
     const who = [...up(c)].sort((a, b) => Math.hypot(a.position[0] - DOOR[0], a.position[2] - DOOR[2]) - Math.hypot(b.position[0] - DOOR[0], b.position[2] - DOOR[2]))[0];

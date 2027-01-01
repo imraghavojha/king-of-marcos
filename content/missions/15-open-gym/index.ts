@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
 import { nobodyOut, passes, ridden } from './passes.ts';
-import { banner, drawUp, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
+import { banner, drawUp, frontBar, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { course, ride, stands, theRide } from './ride.ts';
 import { handrails, housePieces } from './stairs.ts';
@@ -53,7 +53,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, set: set as unknown as Mission['set'], structures: [...timber, handrails],
+  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, set: set as unknown as Mission['set'], structures: [...timber, handrails, frontBar],
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
