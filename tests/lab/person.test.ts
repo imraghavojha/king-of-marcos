@@ -106,7 +106,8 @@ test('he hits a close man with the lens away from its usual place, in three of f
   const id = '14-office-hours', level = await levelFor(id), missed: string[] = [];
   const lens = { position: { fromArray() {} }, rotation: { set() {} }, fov: 56, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
   // Indoors: by the printers, in the second lab, in the lounge, in the lobby of Sima Hall. Where he stands, which way he faces in sixteenths of a turn, how far the man is.
-  const places: [Vec3, number, number][] = [[[-648.63, -5.07, 216.13], 8, 3.5], [[-677.4, 0.03, 227.1], 12, 3.5], [[-625.25, 0.03, 198.9], 6, 3.5], [[-793.3, -1.4, 285.7], 13, 4]];
+  // The first place was 0.7 m from here and faced 8 until 1 January 2027: the walking lens keeps his right shoulder there, so it tried nothing. This is the nearest place where the lens does leave it, chosen before the blow was tried.
+  const places: [Vec3, number, number][] = [[[-648.13, -5.07, 215.63], 12, 3.5], [[-677.4, 0.03, 227.1], 12, 3.5], [[-625.25, 0.03, 198.9], 6, 3.5], [[-793.3, -1.4, 285.7], 13, 4]];
   for (const [at, sixteenth, far] of places) {
     const session = new Session({ mission: id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, level()), { game } = session, w = game.world, army = game.s.army, me = game.s.players[0], who = person(game, 1);
     const yaw = sixteenth * Math.PI / 8, ahead = [-Math.sin(yaw), -Math.cos(yaw)];

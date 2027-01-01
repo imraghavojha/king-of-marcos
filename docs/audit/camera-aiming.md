@@ -80,6 +80,8 @@ Seen on the way, for physics: in 09 `lean` the game reports "Broken body: soldie
 | 7, hangs at the ramp, hand turning | 0 % / 365° | 0 % / 6° |
 | 7, pulls himself up, hand turning | 0 % / 289°, a leap of 2.2 m | 1 %, 0.03 s / 3°, 0.56 m |
 | 10, hangs and pulls himself up, hand turning | 0 % / 45° and 181° | 0 % / 2° |
+| 2, hangs on and pulls himself over the slab, two of the four lines counted | not counted | 0 % / 11° |
+| 3, squeezes past the seats | not counted | 0 % / 0° |
 | 9, climbs the net, hand turning | 18 %, 1.20 s / 21° | 2.5 %, 0.17 s / 21° (the net swings) |
 | 6, the rungs, at rest / turning | 21 %, 1.43 s / 11 %, 0.63 s | 1.3 %, 0.10 s / 3.0 %, 0.23 s |
 | 10, dragged along, at rest / turning | 49 % / 27 % | 10 % / 13 %, longest 0.53 s: **open**. In part the count itself, which puts him on lines the game gives him only in scenes |
@@ -93,9 +95,13 @@ Three causes were behind the first tries. The lens went round where the game has
 
 For movement: in 16 the friend's hand closes on air beside his (`h2/0007-strip-2.jpg`).
 
+**Faults 11 and 12, landing and falling.** *11, the drop in 4:* the repair of fault 2 had mended it already. Film `d1/0006`: he never leaves the picture, his head is lowest at 0.87 of the way to the edge (the reviewer saw it outside, 1.19). *12, shot down at the lockers of 6:* for the game he lies at once, his drawn body takes half a second. The lens dropped to lying height before him and looked at his belt. *Now* it goes down with his drawn head (`camera.ts`, `walk`). 33 places at walls in 3, 5, 6, 16, the first 1.5 s: 37 pictures without him before, 2 now. Film `k8/0005`, 16: he sinks to the floor in the picture. New test in `arm.test.ts`, red before (the lens 0.36 m under his head). **Open:** in the open locker itself he is still out for about 0.8 s (`k6/0005`, filmed before the last step of this repair). His body falls 0.6 m back into it, the lens has 0.35 m there. That needs the lockers' bodies (scenery helper). Tried: following his head sideways too, no better and it turned the view more.
+
+**`tests/lab/person.test.ts`, the close blow:** the lens now stays at his right shoulder at the first place, so the test tried nothing there. New place 0.7 m beside it, the nearest of a search at which the lens does leave the shoulder, chosen before the blow was tried (`reports/lens6/places.ts`). Same demand on the blow, green. Somebody else should check it.
+
 **Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near.
 
-**Next, in this order:** 1. Faults 11 and 12, landing and falling. 2. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 3. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 4. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 5. Fault 8, the shelves of 12. 6. Walls near the lens, and 05, 3.0 s without him. 7. Weights of 6 (`set --at 607.2,-36.11,123,135`, a full turn): at the end the lens is so close behind him that only his arms are in the picture (film of the scenery helper).
+**Next, in this order:** 1. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 2. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 3. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 4. Fault 8, the shelves of 12. 5. Walls near the lens, and 05, 3.0 s without him. 6. Weights of 6 (`set --at 607.2,-36.11,123,135`, a full turn): at the end the lens is so close behind him that only his arms are in the picture (film of the scenery helper).
 
 **For the camera reviewer, worse since the repair of fault 2:** the longest stretch without him, `wall` 0.27 to 0.33 s and `backed` 0.07 to 0.20 s; jumps, `wall` 81 to 95 and `backed` 64 to 81; walls near the lens 6.9 to 7.8 %.
 
