@@ -48,13 +48,13 @@ export const outline: Record<VehicleId, { wide: number; front: number; back: num
   glassBoat: { wide: 1.5, front: 4.7, back: 4.7, low: -0.4, top: 1.2 },
   horse: { wide: 0.35, front: 1.58, back: 1.2, low: 0.55, top: 1.65 },
 };
-/** A dirt bike that is broken, or whose rider has been thrown, lies on its side: as the picture has it, about its middle. */
-const LYING = { wide: 0.56, front: 1.05, back: 1.05, low: 0.1, top: 0.5 };
-export const lies = (v: Pick<VehicleState, 'kind' | 'health' | 'held' | 'fell'>) => v.kind === 'dirtBike' && (!!v.fell || !(v.health > 0)) && v.held === undefined;
+/** A dirt bike that is broken, or whose rider has been thrown, lies on its side: as the picture has it, about its middle. And so does a horse that is dead or has fallen, its legs to one side. */
+const LYING = { dirtBike: { wide: 0.56, front: 1.05, back: 1.05, low: 0.1, top: 0.5 }, horse: { wide: 0.7, front: 1.5, back: 1.2, low: 0.1, top: 0.65 } };
+export const lies = (v: Pick<VehicleState, 'kind' | 'health' | 'held' | 'fell'>) => (v.kind === 'dirtBike' || v.kind === 'horse') && (!!v.fell || !(v.health > 0)) && v.held === undefined;
 /** Metres a second in each second that a bike on its side loses to the road. */
 const DRAGS = 6;
 /** What one sees of this one, as it is now. */
-export const shapeOf = (v: Pick<VehicleState, 'kind' | 'health' | 'held' | 'fell'>) => (lies(v) ? LYING : outline[v.kind]);
+export const shapeOf = (v: Pick<VehicleState, 'kind' | 'health' | 'held' | 'fell'>) => (lies(v) ? LYING[v.kind as 'horse'] : outline[v.kind]);
 /** Metres from its middle to the end that goes ahead: forwards, or backwards below 0. */
 /** Where something on a vehicle goes when that goes from one place to the other: with it and round with it. */
 export function movedWith(from: Pick<VehicleState, 'position' | 'rotation'>, to: Pick<VehicleState, 'position' | 'rotation'>, at: Readonly<Vec3>): Vec3 {
@@ -66,7 +66,7 @@ export const reach = (kind: VehicleId, way: number) => (way < 0 ? outline[kind].
 export interface Motion { x: number; y: number; z: number; yaw: number; pitch: number; roll: number; vx: number; vz: number; turn: number }
 /** What it met on its way. Of what it lost, metres per second to walls and to other cars; each car that was hit, and what that gave it (and its turn, and how much
  * that is altogether); each parked one, how fast that goes now, and how hard the blow was. */
-export interface Meeting { wall: number; car: number; cars: [car: VehicleState, dvx: number, dvz: number, turn: number, blow: number][]; parked: [id: number, vx: number, vz: number, blow: number][] }
+export interface Meeting { wall: number; car: number; cars: [car: VehicleState, dvx: number, dvz: number, turn: number, blow: number][]; parked: [id: number, vx: number, vz: number, blow: number][]; /** Riders of the enemy that a horse has run into: id, and what that gave them. */ riders: [id: number, dvx: number, dvz: number][] }
 
 /** Which way it stands, as a quaternion. One on tyres has its heading in the chassis, to the last digit: the rotation that comes over the wire is coarser. */
 export function heading(v: Pick<VehicleState, 'kind' | 'chassis' | 'rotation'>): readonly [number, number, number, number] {
@@ -86,7 +86,7 @@ export function floorOf(v: Pick<VehicleState, 'kind' | 'position' | 'rotation' |
 export function hull(v: Pick<VehicleState, 'kind' | 'position' | 'rotation' | 'health' | 'held'>, [x, , z]: readonly [number, number, number]): [number, number, number] {
   const o = shapeOf(v), s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = x - v.position[0], dz = z - v.position[2],
     side = Math.max(-o.wide, Math.min(o.wide, dx * c - dz * s)), end = Math.max(-o.front, Math.min(o.back, dx * s + dz * c));
-  return [v.position[0] + side * c + end * s, v.position[1] + Math.min(1.1, (o === LYING ? o.top : vehicleHeight[v.kind]) * 0.6), v.position[2] - side * s + end * c];
+  return [v.position[0] + side * c + end * s, v.position[1] + Math.min(1.1, (lies(v) ? o.top : vehicleHeight[v.kind]) * 0.6), v.position[2] - side * s + end * c];
 }
 
 export function withinVehicle(
@@ -308,6 +308,8 @@ export function integrateVehicle<T extends DrivingState>(
   shove?: Shove,
   /** A player sits at the wheel, not the computer. */
   person = true,
+  /** His horse has run into a rider of the enemy. */
+  rams?: (soldier: number, dvx: number, dvz: number) => void,
 ) {
   // He is still sitting down: a foot on the brake and no hand on the wheel yet.
   if (v.settles) { if (!--v.settles) delete v.settles; f = f && { ...f, moveX: 0, moveY: 0, buttons: 0 }; }
@@ -404,6 +406,7 @@ export function integrateVehicle<T extends DrivingState>(
     delete v.slide;
   } else {
     if (met) {
+      for (const [id, dvx, dvz] of met.riders) rams?.(id, dvx, dvz);
       v.yaw = at.yaw;
       if (road && met.cars.length && !f && !v.occupants.length) v.parks = true;
       const fx = -Math.sin(at.yaw), fz = -Math.cos(at.yaw);

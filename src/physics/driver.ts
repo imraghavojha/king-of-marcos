@@ -57,7 +57,7 @@ function bow(w: number, h: number, l: number) {
 export class Driver {
   readonly space: Space;
   private readonly hulls = new Map<string, Hulk>();
-  private readonly met: Meeting = { wall: 0, car: 0, cars: [], parked: [] };
+  private readonly met: Meeting = { wall: 0, car: 0, cars: [], parked: [], riders: [] };
   private readonly others: Other[] = [];
   private readonly touched = new Set<number>();
   /** What it rolls over in this tick. */
@@ -113,7 +113,7 @@ export class Driver {
 
     if (own.kind !== 'glassBoat') { const { p, q } = placed(at.x, at.z, at.yaw); this.rolls(p, q, shape, climbs); this.within(p, q, shape); }
     if (own.kind !== 'glassBoat') this.part(own, at, placed, shape);
-    met.wall = met.car = 0; met.cars.length = met.parked.length = 0;
+    met.wall = met.car = 0; met.cars.length = met.parked.length = met.riders.length = 0;
     const body = this.stand(at.x, at.y, at.z, spun(at.yaw, at.pitch, at.roll), at.vx, at.vz, mass, inertia, 0.6, -ahead), firm = own.kind === 'glassBoat' ? FAST & ~Kind.floor : FAST,
       collider = engine.createCollider(this.bulk(own.kind, firm).setActiveHooks(RAPIER.ActiveHooks.FILTER_CONTACT_PAIRS), body),
       hulls = own.kind === 'glassBoat' ? [collider, engine.createCollider(this.column(wide, AWNING, 0).setRestitution(BOUNCE), body)] : [collider];
@@ -392,7 +392,8 @@ export class Driver {
       // What the engine says it has gone is no room with a wall at its back: it was pressed 22 cm into it, and whoever had hit it stood that deep in it in the picture.
       if (o.car && !this.cornered(o.body)) { o.gx = t.x - o.car.position[0]; o.gz = t.z - o.car.position[2]; }
       engine.removeRigidBody(o.body);
-      if (o.rider || !hit || Math.hypot(dx, dz) < 1e-4) continue;
+      if (!hit || Math.hypot(dx, dz) < 1e-4) continue;
+      if (o.rider) { met.riders.push([o.id, dx, dz]); continue; }
       if (o.car) met.cars.push([o.car, dx, dz, spin, Math.hypot(dx, dz)]);
       else met.parked.push([o.id, v.x, v.z, Math.max(0, met.car - SLOW)]);
     }

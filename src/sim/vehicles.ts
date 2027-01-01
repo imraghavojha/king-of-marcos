@@ -6,7 +6,7 @@ import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
 import { AFT, BESIDE, CATCH, doorsOf, floorAt, hasDoor, holds, isAboard, onFoot, ROLLS, sits, THERE, TIGHT, toSeat, walkToDoor } from '../shared/boards.ts';
-import { AFLOAT, floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
+import { AFLOAT, floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, shapeOf, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
@@ -20,6 +20,7 @@ import { UNITS } from '../shared/constants.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
 import { broken, leaveSeat, punctures, riders } from './bed.ts';
+import { rises, tumbles, type Ram } from './tumble.ts';
 import { bails, RUNS } from './felled.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
@@ -236,7 +237,7 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number, asks = false): Ve
   for (const [side, fore] of doors) for (const off of more) ways.push([side, fore + off]);
   // A bus that lies against something on that side lets them out on the other, by the window of the driver.
   if (v.kind === 'bus') for (const fore of [4.4, 0]) ways.push([-1, fore]);
-  const o = outline[v.kind], at = (side: number, fore: number, out = BESIDE): Vec3 => {
+  const o = shapeOf(v), at = (side: number, fore: number, out = BESIDE): Vec3 => {
     const x = vx + side * (o.wide + out) * cos - fore * sin, z = vz - side * (o.wide + out) * sin - fore * cos;
     return [x, floorAt(W, v, x, z, fore, 1.2, 0.41), z];
   };
@@ -496,6 +497,7 @@ export function drive(g: Game) {
   for (const v of s.vehicles) {
     if (v.held !== undefined) continue;
     if (v.occupants.length || v.route?.length) delete v.parks;
+    if (v.fell && v.kind === 'horse') rises(g, v);
     if (W.course) {
       // Into the depths with it.
       if (W.course.def.pit !== undefined && v.position[1] < W.course.def.pit) v.health = 0;
@@ -518,6 +520,7 @@ export function drive(g: Game) {
     const met = hasTyres(v.kind) ? bump(g, v) : 0;
     if (met >= 1) halt(v); else if (met > 0) slowed(v, 1 - met);
     if (v.chassis) burden(g, v, v.chassis);
+    let crash: Ram | undefined;
     steps.forEach((step) => {
     // Counted like the steps of whoever drives.
     if (W.course) v.clock = ownTick(v.clock, s.time, W.course, p);
@@ -536,6 +539,7 @@ export function drive(g: Game) {
       },
       (other, dvx, dvz, turn, blow) => struck(g, other as Car, dvx, dvz, turn, blow),
       driver >= 0 && !self,
+      (soldier, x, z) => { if (x * x + z * z > (crash ? crash.x * crash.x + crash.z * crash.z : 1)) crash = { soldier, x, z }; },
     );
     });
     const dx = -Math.sin(v.yaw),
@@ -619,6 +623,7 @@ export function drive(g: Game) {
     if (!tyres) v.speed = pace; else if (keeps < 1) slowed(v, keeps);
     if (v.runaway || s.tanks.length) rolled(g, v, before, tyres ? willGo(v)[0] : v.speed);
     v.driveSpeed = v.speed;
+    if (crash) tumbles(g, v, crash, was);
     riders(g, v, was, steps.length);
     if (!v.health) broken(g, v, was);
     for (let j = v.occupants.length - 1; j >= 0; j--) {
