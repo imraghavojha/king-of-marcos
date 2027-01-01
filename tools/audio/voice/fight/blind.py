@@ -40,6 +40,7 @@ def reels(paths, out, current, first=0, end=None):
         for k in groups:
             groups[k].append(SOUND / 'now/voice' / catalog[k]['file'])
     mapping = {}
+    samples = {f: read(f) for names in groups.values() for f in names}
     for i in (1, 2):
         order = list(groups)
         random.SystemRandom().shuffle(order)
@@ -48,7 +49,7 @@ def reels(paths, out, current, first=0, end=None):
             random.SystemRandom().shuffle(groups[key])
             for f in groups[key]:
                 answers.append(str(f.relative_to(SOUND)))
-                parts.extend([read(f), np.zeros(round(.36*RATE))])
+                parts.extend([samples[f], np.zeros(round(.36*RATE))])
             parts.append(np.zeros(round(.36*RATE)))
             if sum(map(len, parts)) >= RATE*32 or key == order[-1]:
                 name = f'{i}-{count:02}'
