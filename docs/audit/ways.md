@@ -116,6 +116,14 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 **Now** (`toll-board.ts`, `wrecks` in `road.ts`): they stay to 95 m. Out of a wreck they climb and run, back along the road while the gate stands, else on to the motel.
 **Proof:** `tests/stage/toll-seats-02.test.ts`, four, all red without it. No whole game of the bot and no film yet.
 
+## Two faults of mine, in `db1962b14` and repaired after it
+- **14, room 2203:** a shot, and the two with the professor no longer fetched their crossbows: they stood in the door for six seconds. It lies aslant between the squares of the map, they saw their place, only a shoulder caught, and since the repair of the seats the map then led them back into the room. Where the map would send him a long way round and his place is in sight, he now looks on the fine net first (`stepTo` in `lure.ts`). `life-14.test.ts:374` green again, the seats still 4 wrong of 1,164.
+- **6, `board`:** my box of cartridges on the walkway could be reached from six sides, eight are asked. It lies on the landing now. `home-court.test.ts:1644`.
+
+## The cart of 2, the door of 10
+- **2:** the two at the other end of the cart started up to 90 m away: with seeds 1 and 6 of fifteen the cart was home before them, and the seed of the tests tipped with every merge. A mission can now say how close its quick ones start (`quick` in `send`, metres). Seventeen seeds: they pull after 10 to 13 s. `tug.test.ts`, one new test with the two seeds, red without it.
+- **10:** a third soldier who squeezed past shoved the man at the door into his friend, without my commits as well. Whoever a mission stands at his work now keeps his place (`atWork` in `authority.ts`), as whoever sits or kneels did already. `tests/sim/at-work.test.ts` (0.50 m without it), `epiphany-door.test.ts:9`. The price: where only one fits through, somebody at work blocks the passage.
+
 ## What it costs
 | Mission 6 | before | now |
 |---|---|---|
@@ -155,7 +163,7 @@ Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, 
 **The trees:** every count and test here, before and now, ran with the release files of the builder. The integrated branch has newer ones (`~/.t3/king-of-marcos-assets/built-2`), in which trunks stand elsewhere. Not counted with those.
 
 ## Next
-0. `tug.test.ts` (3) and `epiphany-door.test.ts:9`, then the railing of 2 (all in [waiting](waiting.md)).
+0. The railing of 2 ([waiting](waiting.md)).
 1. `way-14` (3) is in my missions. With them the trench and the wall of 14.
 2. Starts that want a jump (10, [-212.9, -24.8, 701.8]): either the way goes round or the picture says "jump".
 3. The map knows one height of step for all, 47 cm. A player takes 41.
