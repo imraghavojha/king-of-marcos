@@ -31,3 +31,9 @@ Ten worst voice takes, in priority order by row in that table, are Raghav 110, A
 Five worst cues are stair, stageFall, flight, herald and sunRun. All five make a serious situation sound comic. Keep away, candle, handhold, homeSide, library and trade. Preserve the pluck and bend at the start of theme and the space around the first dread figure even if replacing those cues.
 
 Reviewed mono listening copies, including tails. The full-layer files include release beyond the listed loop length. No separate stems, gameplay masking, stereo image, transition or next-day recall verdict. Tools and listening records live under tools/audio/listen/judge.py and the shared sound/judge folder. No pack edits.
+
+## Follow-up checks
+
+After two labelled examples per friend I heard ten other shared lines twice each. A fresh shuffle hid the four identities per line. Forced assignment got Mohit 10/10, Aadin 9/10, Raghav 4/10 and Dhruv 3/10. Only three complete sets correct. See identify.json and identify-calls.json in sound/judge. Overpass gives the four opening player alternatives 1.5 seconds each. Their decoded files run 1.90–3.66 seconds. Aadin leaves two long gaps. This is a timing risk, not evidence of an in-game cutoff. The three phone fragments have deliberate sentence breaks.
+
+The missed control classes were recoverable instrumentally. Matching aligned sample windows found duplicates 2, 3 and 6. Peak deltas found +3 dB at 2, 4 and 6. Final word versus middle word measured +12.04 dB for the first three corrections and −12.04 for the last three. Evidence in controls.json. The artificial accent check covers loudness only.

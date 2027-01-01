@@ -171,7 +171,7 @@ def retained(tag):
     groups = []
     for manifest in sorted((ROOT / 'directors').glob('*/manifest.json')):
         for row in json.loads(manifest.read_text())['lines']:
-            if not row.get('current') or row['current'].get('decision') != 'keep':
+            if row.get('status') == 'deferred' or (row.get('current') or {}).get('decision') != 'keep':
                 continue
             item = inventory[row['key']]
             path = 'now/voice/' + item['file']
