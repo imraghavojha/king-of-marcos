@@ -111,6 +111,11 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 **Broken, everywhere:** whoever was on an errand stood at the height his route was drawn at: in the floor of a piece that had risen, in the air over one that had sunk. The height now comes from the floor under his own feet (`errandTick`).
 **Proof:** `ines-02.test.ts` 5 of 5, its `:52` was red. `tests/sim/errand-floor.test.ts`, three; the risen platform is red without the repair. 74 other tests around errands. No whole game of the bot since, and no film.
 
+## Seats of the travellers' cars (2)
+**Broken:** the ten sat in their two cars only while a player was within 60 m of them: whoever left a car behind saw it empty itself (`gate`, `out`, `motel`). Out of a wreck all four were gone in one step.
+**Now** (`toll-board.ts`, `wrecks` in `road.ts`): they stay to 95 m. Out of a wreck they climb and run, back along the road while the gate stands, else on to the motel.
+**Proof:** `tests/stage/toll-seats-02.test.ts`, four, all red without it. No whole game of the bot and no film yet.
+
 ## What it costs
 | Mission 6 | before | now |
 |---|---|---|
@@ -150,6 +155,7 @@ Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, 
 **The trees:** every count and test here, before and now, ran with the release files of the builder. The integrated branch has newer ones (`~/.t3/king-of-marcos-assets/built-2`), in which trunks stand elsewhere. Not counted with those.
 
 ## Next
-1. `way-14` (3) and `epiphany-door` (1), `ines-02` (1) are in my missions; the other three are not. With them the trench and the wall of 14.
+0. `tug.test.ts` (3) and `epiphany-door.test.ts:9`, then the railing of 2 (all in [waiting](waiting.md)).
+1. `way-14` (3) is in my missions. With them the trench and the wall of 14.
 2. Starts that want a jump (10, [-212.9, -24.8, 701.8]): either the way goes round or the picture says "jump".
 3. The map knows one height of step for all, 47 cm. A player takes 41.
