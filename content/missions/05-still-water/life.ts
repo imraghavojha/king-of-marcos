@@ -1,4 +1,5 @@
-import type { Vec3 } from '../../../src/shared/types.ts';
+import { Button, type Vec3 } from '../../../src/shared/types.ts';
+import { offer } from '../../../src/sim/offers.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
@@ -118,7 +119,14 @@ export function cloakroom(c: C) {
     does(c, 'clerk', stranger || served || since(c, 'coat/number') < 3 && since(c, 'coat/number') >= 0 ? 'talk' : 'work');
   }
   if (pressed(c, 'cowl')) {
-    const who = nearest(c, RACK, up(c).filter((p) => !wears(c, p.id)));
+    const g = host(c), rack = g.s.props.findIndex(p => p.id === 'cowl');
+    // Only hands using this rack count. A second press in a coat cannot dress an idle friend.
+    const who = nearest(c, RACK, up(c).filter(p => {
+      const kit = g.s.kit[g.playerIndex(p.id)];
+      if (wears(c, p.id) || !(kit.frame.buttons & Button.use)) return false;
+      const hand = offer(g, p, kit)?.on;
+      return hand?.[0] === 'prop' && hand[1] === rack;
+    }));
     if (who) { k['cowl/' + who.id] = c.tick; k['coat/number'] = c.tick; cue(c, 'coat/taken/' + who.id); }
   }
   on(c, 'cowl', (clerk !== undefined || k['clerk/runs'] !== undefined) && c.big === '' && up(c).some((p) => !wears(c, p.id)));

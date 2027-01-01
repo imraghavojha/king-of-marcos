@@ -168,3 +168,23 @@ test('an act-only theatre restart wakes the sleeper at the first air box', () =>
   assert.ok(Number.isFinite(c.counters['deep/x']));
   assert.ok(c.prop('pipe0')!.active);
 });
+
+test('a second press at the rack cannot dress a distant friend', () => {
+  start('coats');
+  put(0, hall(14.8, 0.23, 0));
+  put(1, hall(7, 0.23, -2));
+  g.tick();
+  const rack = c.prop('cowl')!.position;
+  for (const b of [Button.use, 0, Button.use]) press(0, b, rack);
+  assert.ok(c.counters['cowl/0'] !== undefined);
+  assert.equal(c.counters['cowl/1'], undefined);
+});
+test('the hand that reaches for a coat gets it even beside a closer friend', () => {
+  start('coats');
+  put(0, hall(14.8, 0.23, 0.7));
+  put(1, hall(15.7, 0.23, 0));
+  g.tick();
+  press(1, Button.use, c.prop('cowl')!.position);
+  assert.ok(c.counters['cowl/1'] !== undefined);
+  assert.equal(c.counters['cowl/0'], undefined);
+});

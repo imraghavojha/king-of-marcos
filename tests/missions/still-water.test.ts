@@ -1337,7 +1337,7 @@ test('the stage follows a whole game: every thing somewhere, once, and the lamps
   const look = (q: Game, seconds: number, at: Vec3) => { for (let i = 0; i < seconds * 5; i++) { events.push(...run(q, 0.2, { at })); const f = time.read(q.mission, shown(q), events), keys = (events = [], common(f, null, 1), stillWater(f), f.notes.map((n) => n.key)); assert.equal(new Set(keys).size, keys.length); for (const n of f.notes) { assert.ok([...n.position, n.yaw, n.size ?? 1].every(Number.isFinite), n.key); if (n.model === 'actor') assert.ok(roles.includes(n.role!), n.role); } keys.forEach((k) => seen.add(k)); [most, lights] = [Math.max(most, keys.length), Math.max(lights, f.notes.filter((n) => n.model === 'light').length)]; } };
   look(h, 31, [880, -37.6, -516]);
   seenAll('ticketShutter', 'shoe15', 'fled25', 'secondCup', 'waiterLamp', 'poured', 'bird4');
-  use(h, 'cowl');
+  events.push(...press(h, beside(RACK, 0.6, -0.8)));
   look(h, 2, hall(10, 0.3, 0));
   seenAll('coatRail', 'lineDown', 'crust');
   // The coat is on the player himself, and only until he shoots.
