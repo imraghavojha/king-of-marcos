@@ -9,6 +9,7 @@ import { loadScore } from '../../src/client/stage/missions.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { Timeline, type Note } from '../../src/client/stage/score.ts';
 import { placed, uses } from '../../src/client/core/uses.ts';
+import { bowl } from '../../content/missions/04-new-year/places.ts';
 import { Button, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
 interface Bar {
@@ -19,11 +20,16 @@ interface Bar {
   /** So far from the middle of the doorway it is out of everybody's way and out of the picture of whoever walks through, metres. */ clear?: number;
 }
 const plank = (prop: string, from: [number, number]): Bar => ({ mission: '15-open-gym', act: 'ready', prop, key: prop + 'Bar', ends: [[0, 0, -1.39], [0, 0, 1.39]], thick: 0.05, from, gone: ['door', 'partition'], clear: 2.1 });
+/** Along the axes of the stadium of 4. */ const bowlWay = (x: number, z: number): [number, number] => { const [a, b] = [bowl(0, 0), bowl(x, z)]; return [b[0] - a[0], b[2] - a[2]]; };
 const BARS: Bar[] = [
   { mission: '02-toll-road', act: 'strip', prop: 'bar', key: 'barAcross', ends: [[-0.94, 0.95, 0], [0.94, 0.95, 0]], thick: 0.05, from: [0.7, 1.35], gone: ['partition'] },
   { mission: '02-toll-road', act: 'strip', prop: 'bar', key: 'barAbove', ends: [[-0.94, 0.95, 0], [0.94, 0.95, 0]], thick: 0.05, from: [0.7, 1.35], gone: ['partition'] },
   plank('gateFront', [-1.05, 1.07]), plank('gateCourt', [-1.06, 1.06]), plank('gateEast', [-1.22, -0.86]),
   { mission: '16-first-day', act: 'quad', prop: 'bar', key: 'gateBar', ends: [[-0.86, 0, 0], [0.86, 0, 0]], thick: 0.05, from: [-1.5, 0], gone: ['wall', 'partition'] },
+  // Its lowest rail: the rest goes up into the ceiling of the tunnel.
+  { mission: '04-new-year', act: 'The bowl', prop: 'grilleA', key: 'grilleA', ends: [[-1.4, 0.12, 0], [1.4, 0.12, 0]], thick: 0.04, from: bowlWay(-1.3, 0.3), gone: ['rail'] },
+  { mission: '04-new-year', act: 'The bowl', prop: 'grilleB', key: 'grilleB', ends: [[-1.4, 0.12, 0], [1.4, 0.12, 0]], thick: 0.04, from: bowlWay(-1.3, 0.3), gone: ['rail'] },
+  { mission: '04-new-year', act: 'The bowl', prop: 'grilleS', key: 'grilleS', ends: [[-3, 0.12, 0], [3, 0.12, 0]], thick: 0.04, from: bowlWay(0.3, -1.3), gone: ['rail'] },
 ];
 const d3 = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), LONG = 120_000;
 for (const bar of BARS) test(`${bar.mission.slice(0, 2)} ${bar.key}: it goes with his hands and stays where they leave it`, { timeout: LONG }, async () => {

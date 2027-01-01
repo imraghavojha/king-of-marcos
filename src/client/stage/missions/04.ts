@@ -8,6 +8,7 @@ import { DOWN as STAYS, WALKS } from '../../../../content/missions/04-new-year/k
 import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
 import { torches } from '../bowl/lanes.ts';
 import { clamp, face, mix, shift, type Frame, type Score } from '../score.ts';
+import { SWITCH, WHEEL } from '../levers.ts';
 import { concourse } from '../bowl/concourse.ts';
 import { life } from './04-life.ts';
 import { road } from './04-road.ts';
@@ -60,7 +61,12 @@ function under(f: Frame) {
   // the evening stands in the mouth for him, and goes when the last of them has come out.
   if (f.is('The tower') && f.s.players.some((p) => { const [x, y, z] = local(p.position); return p.health > 0 && x > 39.5 && x < 60 && y < 3 && z > 38 && z < 50; }))
     f.light('mouthCall', bowl(38.9, 46, 2.1), 620 + 60 * Math.sin(f.t * 7.3), 9, 0xff7a2e);
-  for (const [id, x, z, turn] of [['grilleA', 42.4, -6, west], ['grilleB', 42.4, 46, west], ['grilleS', 0, 88.4, north]] as const) if (f.active(id)) f.put(id, id === 'grilleS' ? 'grilleWide' : 'cageDoor', bowl(x, z, 0.2), { yaw: turn });
+  // The grilles come down out of the ceiling, and whoever lifts one shoves it back up there, over his head.
+  for (const [id, x, z, turn] of [['grilleA', 42.4, -6, west], ['grilleB', 42.4, 46, west], ['grilleS', 0, 88.4, north]] as const) {
+    const cue = 'grille/' + id.slice(-1).toLowerCase(), up = f.has(cue), wide = id === 'grilleS'; if (!f.active(id) && !up) continue;
+    const falls = up || !f.has('grille/falls') ? 0 : 1 - clamp(f.age('grille/falls') / 0.35) ** 2;
+    f.handled(id, wide ? 'grilleWide' : 'cageDoor', { use: id, done: up, hold: [[wide ? -3 : -1.4, 1.2, -0.05], [wide ? 3 : 1.4, 1.2, -0.05]], rail: true, round: [1, 0, 0], under: true, part: 0.24, seconds: 0.9, pose: (k) => ({ position: bowl(x, z, 0.2 + 2.3 * Math.max(k, falls)), yaw: turn }) });
+  }
   // The next ones, in the pens by the other tunnel.
   if (!f.is('Out') && !f.has('stadium/salvo'))
     for (const [i, [x, z]] of ([[31.6, 2], [32.4, 4.4], [33.8, 1.6], [34.6, 3.8], [33.2, 3.1], [31.8, -9.4], [33.4, -7.6], [34.6, -9.2]] as const).entries())
@@ -89,12 +95,12 @@ function under(f: Frame) {
     const t = f.age('mouth/wait');
     for (const [k, from] of [[0, 5], [1, 14]] as const) if (t > from && t < from + 6) f.route('stalker', 'soldier', bowl(37.6, k ? 49.6 : 42.4), bowl(37.6, k ? 42.4 : 49.6), (t - from) / 6);
   }
-  if (f.active('breaker')) {
-    // Against its wall, and it looks at whoever comes in.
-    const p = f.at('breaker', 0, -0.94, -1.2, north);
+  {
+    // Against its wall, and it looks at whoever comes in. It stays there with its lever down, until their lanterns burn and somebody has put it up again.
+    const p = f.at('breaker', 0, -1.18, -0.336, north);
     f.put('breakerBox', 'switchGear', p, { yaw: south });
-    f.put('breakerLever', 'switchLever', f.at(p, 0, 1.18, -0.186, south), { yaw: south, pitch: 0.9 });
-    if (!f.is('The road')) f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
+    f.handled('breakerLever', 'switchLever', { use: 'breaker', done: f.has('breaker/pulled') && !f.active('breaker'), ...SWITCH, pose: (k) => ({ position: f.at(p, 0, 1.18, -0.186, south), yaw: south, pitch: 0.9 - 1.8 * k }) });
+    if (f.active('breaker') && !f.is('The road')) f.light('breakerLamp', f.at('breaker', 0, 0.26, 1.26, north), 60, 4, 0xffb45e);
   }
   concourse(f);
 }
@@ -205,8 +211,10 @@ function furniture(f: Frame) {
     for (let i = 0; i < 3; i++) f.put('shirt' + i, 'shirt', arc(bowl(28.6, 31, 1.3), bowl(-50, 24 + i * 11, 6), t, 13), { roll: 9 * t + i, yaw: i });
   }
   for (const [name, x, z, turn] of [['a', 35.4, -2, 0.35], ['b', 35.4, 62, -0.35]] as const) {
+    const open = f.recent('sprinkler/' + name, 7);
     f.put('valve' + name, 'valve', bowl(x, z, 0.95), { yaw: west });
-    if (!f.recent('sprinkler/' + name, 7)) continue;
+    f.handled('wheel' + name, 'valveWheel', { ...WHEEL, use: name === 'a' ? 'valveA' : 'valveB', done: open, pose: (k) => ({ position: bowl(x, z, 0.95), yaw: west, roll: WHEEL.turn * k }) });
+    if (!open) continue;
     const swell = clamp(f.age('sprinkler/' + name) * 2) * clamp((7 - f.age('sprinkler/' + name)) * 1.5);
     for (let i = 0; i < 5; i++)
       f.put('jet' + name + i, 'waterJet', bowl(i % 2 ? 24 : 9, z + (name === 'a' ? 1 : -1) * (i * 9 - 2), 0.15), { yaw: yaw + f.t * 0.9 + i * 1.3 + turn, size: 0.2 + 0.8 * swell });

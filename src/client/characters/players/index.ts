@@ -493,7 +493,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         const crew = Promise.allSettled(crewOf(ctx).map((id) => person(ctx, id)));
         shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); await crew; if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, crewOf(ctx)[0], wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); outfits.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
-    events(events) { for (const e of events) if (e.type === 'touch') uses.touch(e.player, e.at); for (const e of events) for (const body of bodies.values()) part('player event ' + e.type, () => body.event(e)); },
+    events(events, ctx) { for (const e of events) if (e.type === 'touch') uses.touch(e.player, e.at, ctx.level?.mission.props?.[e.prop]?.id); for (const e of events) for (const body of bodies.values()) part('player event ' + e.type, () => body.event(e)); },
     update(dt, ctx) {
       const now = ctx.snapshot; if (!ready || !now) return; seen.clear(); outfits.follow(ctx);
       // Every few frames is often enough to know whether anyone dangerous is about.

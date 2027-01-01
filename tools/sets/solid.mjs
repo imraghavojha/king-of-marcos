@@ -31,7 +31,7 @@ export const YIELDS = {
     bulbCord bulbLit can candle charge chargePanel chestStrap chestStrapCut coldBulb doorBar drumBeater dumbbell festive flask gaolKeys glove goatBell
     hallBroom headlamp helmet hornStake junkBottle junkBrick kayakPaddle keys knife lamp lance lampHood laidArmour lever longBar mallet mask
     oxHorn phone pin pistol pole prompterLamp quill radioHandset rifle rod roofBox scorerBox segment segmentShort shield shopGun shotgun
-    shutterLamp skyLeverArm snowHelmet spade staff switchLever stageCrown tollFob tollLantern tollShield tollFlare torchPole tray trident tube
+    shutterLamp skyLeverArm snowHelmet spade staff switchLever valveWheel stageCrown tollFob tollLantern tollShield tollFlare torchPole tray trident tube
     ammo riderBoot workLampHead wreckingBar plumbNail winchCrank hatPost tollBuns tollCrook propTimber plank rack roofLights roofLightsDead keyCrook
     stewPotSpilt litter wainPin tollWedding`),
   flat: names(`wallCrack tollFallen tollLeaf tollScrap tollWicket`),

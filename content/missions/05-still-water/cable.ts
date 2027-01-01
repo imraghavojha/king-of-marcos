@@ -126,7 +126,7 @@ export function rides(c: C) {
   const k = c.counters;
   on(c, 'lever', k['cable/goes'] === undefined && k['keeper/gone'] === undefined && up(c).some(p => aboard(c, p)));
   // It only goes with somebody in it. That is all that is wrong with it.
-  if (pressed(c, 'lever') && k['cable/goes'] === undefined && up(c).some((p) => aboard(c, p))) mark(c, 'cable/pulled');
+  if (pressed(c, 'lever') && k['cable/goes'] === undefined && up(c).some((p) => aboard(c, p))) { mark(c, 'cable/pulled'); cue(c, 'cable/pulled'); }
   const pulled = since(c, 'cable/pulled');
   if (pulled >= 0 && k['cable/goes'] === undefined) {
     const seats = up(c).filter((p) => inside(c, p)).length;

@@ -154,10 +154,13 @@ export const street = {
         );
     }
   },
+  /** The pipe and the spindle. Its wheel is a thing of its own, at the same place; it turns in `roll`. */
   valve(p: Part) {
-    p.ring(red, [0, 0, 0], 0.36);
     p.rod(steel, [0, 0, 0], [0, 0, -0.229], 0.069);
     p.rod(steel, [0, -1, -0.21], [0, 0.35, -0.21], 0.098);
+  },
+  valveWheel(p: Part) {
+    p.ring(red, [0, 0, 0], 0.36);
     for (let i = 0; i < 5; i++)
       p.rod(red, [0, 0, 0], [0.18 * Math.cos(1.257 * i), 0.18 * Math.sin(1.257 * i), 0], 0.025);
   },

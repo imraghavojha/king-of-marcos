@@ -911,6 +911,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | flap | The hand on the hood of the last lamp, while somebody still steers by it. |
 | ferry | Where the skipper's boat is, coming home out of the fog. |
 | others | A boat of theirs behind its bell. One sees a lamp and hears where it is. |
+| cable/pulled | Somebody has pulled the lever of the brake over. It clicks into its notch and stays there. |
 | cable/goes | The brake comes off. A wheel turns that has not turned for years. |
 | cable/slips | The rope slips and catches. Two cabins hang side by side, an arm’s length apart, and swing. |
 | deep/whole | It passes under them, slowly, and for the first time one sees all of it: longer than the rope is high, with every lamp in it that it has ever taken. |

@@ -691,7 +691,7 @@ function cableway(f: Frame) {
         f.light('cab/brake', toWorld({ r, p }, [0, 1.1, LEVER_Z]), 180, 2, FLAME);
       }
       f.put('skyLever', 'skyLever', toWorld({ r, p }, [0, 0, LEVER_Z]), { yaw: turned + Math.PI });
-      f.put('skyLeverArm', 'skyLeverArm', toWorld({ r, p }, [0, 0.66, LEVER_Z]), { yaw: turned + Math.PI, pitch: f.has('cable/goes') ? -0.35 + clamp(f.age('cable/goes') * 3) : -0.35 });
+      f.handled('skyLeverArm', 'skyLeverArm', { use: 'lever', done: f.has('cable/pulled') || f.has('cable/goes'), hold: [[0, 0.46, 0]], round: [0, 1, 0], seconds: 0.45, pose: (k) => ({ position: toWorld({ r, p }, [0, 0.66, LEVER_Z]), yaw: turned + Math.PI, pitch: -0.35 + k }) });
     }
   }
   for (const [i, z] of [1, -2.5 - SPAN].entries()) { const p = f.at(TOWER, 0, HIGH + 3.1, z, ROPE); if (close(f, p, 150)) f.put('wheel' + i, 'ropeWheel', p, { yaw: ROPE + (f.recent('cable/goes', 60) ? f.t * 0.6 : 0), far: 150 }); }

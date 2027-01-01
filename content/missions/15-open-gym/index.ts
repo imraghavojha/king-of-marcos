@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
 import { nobodyOut, passes, ridden } from './passes.ts';
-import { banner, drawUp, frontBar, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
+import { banner, drawUp, frontBar, gates, herd, job, JOBS, leaves, left, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { course, ride, stands, theRide } from './ride.ts';
 import { handrails, housePieces } from './stairs.ts';
@@ -53,7 +53,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, set: set as unknown as Mission['set'], structures: [...timber, handrails, frontBar],
+  course: { ...course, pieces: [...course.pieces!, ...housePieces, ...leaves] }, set: set as unknown as Mission['set'], structures: [...timber, handrails, frontBar],
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -85,7 +85,7 @@ export default {
     { id: 'gateEast', at: [-1059.51, 22.1, 122.78], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
     { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.4, says: 'Pull the fire alarm', actions: [] },
     { id: 'saddles', at: [-1140, 21, 45.5], via: 'use', radius: 2.6, work: 1.5, says: 'Take the saddles', actions: [cue('job/saddles')] },
-    { id: 'winch', says: 'Let the ramp down', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp')] },
+    { id: 'winch', says: 'Let the ramp down', at: [-1183.46, 21.85, 76.85], via: 'use', radius: 3, work: 2.8, actions: [cue('job/ramp')] },
     { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, says: 'Take their horn', actions: [cue('job/horn')] },
     { id: 'board', at: 'board', via: 'shot', radius: 1.3, actions: [] },
     { id: 'rope', at: [-1326.6, 33.2, 212.6], via: 'use', radius: 2.6, work: 3.5, says: 'Cut the banner down', actions: [cue('rope/cut')] },

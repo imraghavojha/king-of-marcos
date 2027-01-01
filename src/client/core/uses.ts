@@ -34,6 +34,7 @@ export interface Using { at: readonly Vec3[]; round: Vec3; under: boolean }
 /** Metres between two hands on a rail. */ const APART = 0.5;
 /** Metres he may go while the thing still moves: then he has let go of it. */ const LEAVES = 0.7;
 /** Seconds a hand needs to touch something and to let go of it, standing and on his knee; and metres he may go meanwhile. */ const TOUCHES = ARRIVES + 0.14, STOOPS = KNEELS + 0.14, GOES = 0.3;
+/** Seconds the word that something is done may come after the key has done it. */ const LATE = 0.3;
 /** Seconds after which a thing nobody draws any more is forgotten. */ const FORGOTTEN = 1;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -47,7 +48,7 @@ export function placed(p: Pose, [x, y, z]: Vec3, turnOnly = false): Vec3 {
 class Thing {
   spec: Handled; k: number; pose: Pose; unseen = 0;
   /** Who has his hands on it, for how long, and where he stood when it was done. */
-  by: number | null = null; since = 0; private late = 0; private from = 0; private begun = 0; private goes: number; private stood: Vec3 = [0, 0, 0]; private places: readonly Vec3[] = [];
+  by: number | null = null; since = 0; private late = 0; private lost = 0; private from = 0; private begun = 0; private goes: number; private stood: Vec3 = [0, 0, 0]; private places: readonly Vec3[] = [];
   constructor(spec: Handled) { this.spec = spec; this.goes = spec.done ? 1 : -1; this.k = spec.done ? 1 : 0; this.pose = spec.pose(this.k); }
   private takes(p: PlayerState) {
     this.by = p.id; this.since = this.late = 0; this.begun = p.done ?? 0; this.finds(p);
@@ -60,9 +61,10 @@ class Thing {
     this.places = [on(u - half), on(u + half)];
   }
   private reaches(p: PlayerState) { return this.places.some((q) => { const at = placed(this.pose, q); return Math.hypot(at[0] - p.position[0], at[2] - p.position[2]) < REACHES; }); }
-  step(dt: number, user: PlayerState | undefined, was: PlayerState | undefined, pressed?: PlayerState) {
+  /** `gone`: the prop cannot be used any more, and for a moment the word that it is done may still be on its way. */
+  step(dt: number, user: PlayerState | undefined, was: PlayerState | undefined, pressed?: PlayerState, gone = false) {
     const { spec } = this, part = spec.part ?? 0;
-    if (pressed && spec.done && this.goes < 0 && this.by === null) { if (free(pressed)) this.takes(pressed); if (this.by !== null && this.reaches(pressed)) was = pressed; else { this.by = null; this.goes = 1; } }
+    if (pressed && spec.done && this.goes < 0 && this.by === null) { if (free(pressed)) this.takes(pressed); if (this.by !== null && this.reaches(pressed)) was = pressed; else { this.by = null; if (spec.by !== undefined) this.goes = 1; } }
     if (user && this.by !== user.id && !spec.done) this.takes(user);
     // Before he is there his hands have nothing to do, and on a rail he takes hold where he comes to stand.
     const he = this.by === null ? undefined : user ?? was;
@@ -74,7 +76,8 @@ class Thing {
       if (this.goes >= 1 || !was || !free(was) || Math.hypot(was.position[0] - this.stood[0], was.position[2] - this.stood[2]) > LEAVES) { this.by = null; if (spec.by !== undefined) this.goes = 1; }
       if (this.goes >= 1) this.k = 1;
     } else {
-      this.goes = -1; if (!user) this.by = null;
+      this.goes = -1; if (user) this.lost = 0; else if (!gone || (this.lost += dt) > LATE) this.by = null;
+      if (user && this.since <= ARRIVES) this.begun = user.done ?? 0;
       // What has been done already stays done when he takes hold again, and the thing comes up to there.
       const begun = Math.min(this.begun, 0.5), far = user && this.since > ARRIVES ? ease(clamp(((user.done ?? 0) - begun) / (1 - begun))) : 0, to = part * far;
       this.k += (to - this.k) * (1 - Math.exp(-(user ? 16 : 9) * dt));
@@ -95,10 +98,10 @@ const free = (p: PlayerState) => p.health > 0 && !p.aiming && !((p.motion?.butto
 export class Uses {
   private things = new Map<string, Thing>(); private held = new Map<number, Using>();
   /** The palm of the hand that has no gun, in the world, as it was drawn last: motion/player.ts. */ readonly palms = new Map<number, Vec3>();
-  private touches = new Map<number, { at: Vec3; t: number; stood?: Vec3 }>();
+  private touches = new Map<number, { at: Vec3; t: number; use?: string; stood?: Vec3 }>();
   reset() { this.things.clear(); this.held.clear(); this.palms.clear(); this.touches.clear(); }
-  /** One press was enough, and it is done (the event of the simulation): his free hand goes there and comes back. */
-  touch(id: number, at: Vec3) { this.touches.set(id, { at, t: 0 }); }
+  /** One press was enough, and it is done (the event of the simulation): his free hand goes there and comes back. If the thing has a handle, `use`, it goes to that, and the thing moves with it. */
+  touch(id: number, at: Vec3, use?: string) { this.touches.set(id, { at, t: 0, use }); }
   /** The stage, in every picture in which the thing is there. Where it is now. */
   tell(key: string, spec: Handled): Pose {
     const t = this.things.get(key); if (!t) { const n = new Thing(spec); this.things.set(key, n); return n.pose; }
@@ -112,7 +115,8 @@ export class Uses {
     for (const [key, t] of this.things) {
       if ((t.unseen += dt) > FORGOTTEN) { this.things.delete(key); continue; }
       const user = s.players.find((p) => p.on?.[0] === 'prop' && s.props?.[p.on[1]]?.id === t.spec.use && free(p) && !!((state(p).motion?.buttons ?? 0) & Button.use));
-      t.step(dt, user, t.by === null ? undefined : s.players.find((p) => p.id === t.by), t.spec.by === undefined ? undefined : s.players.find((p) => p.id === t.spec.by));
+      let one = t.spec.by; if (one === undefined) for (const [id, h] of this.touches) if (h.use === t.spec.use) one = id;
+      t.step(dt, user, t.by === null ? undefined : s.players.find((p) => p.id === t.by), one === undefined ? undefined : s.players.find((p) => p.id === one), !s.props?.some((q) => q.active && q.id === t.spec.use));
       if (t.by !== null && !t.carried) this.held.set(t.by, t.hold());
     }
     for (const q of s.players) {

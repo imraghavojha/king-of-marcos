@@ -5,6 +5,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { inWing } from '../../../../content/missions/12-quiet-floor/door.ts';
 import { areas, BROTHERS, COPYISTS, low, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
+import { SWITCH } from '../levers.ts';
 import { fire } from './12-fire.ts';
 import { life } from './12-life.ts';
 import { COPY_DESKS, HOUSE, rooms } from './12-rooms.ts';
@@ -198,11 +199,10 @@ function door(f: Frame) {
   if (f.active('cable')) {
     f.light('cableLed', f.at('cable', 0, 0.02, -0.15, -1.57), 5, 2, 0x4dff8a);
   }
-  if (f.active('switch')) {
-    const base = f.at('switch', 0, -1);
-    f.put('switchBox', 'switchGear', base);
-    f.put('switchHandle', 'switchLever', f.at(base, 0, 1.18, -0.186), { pitch: 0.9 });
-  }
+  // It hangs there before anybody asks for it and after it, with its lever where a hand has left it.
+  const base = f.at('switch', 0, -1);
+  f.put('switchBox', 'switchGear', base);
+  f.handled('switchHandle', 'switchLever', { use: 'switch', done: f.has('door/off'), ...SWITCH, pose: (k) => ({ position: f.at(base, 0, 1.18, -0.186), pitch: 0.9 - 1.8 * k }) });
   if (f.active('switch')) f.light('switchRed', f.at('switch', 0, 0.4), 60 * (0.6 + 0.4 * Math.sin(f.t * 9)), 6, 0xff2a18);
 }
 
