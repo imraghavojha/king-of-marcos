@@ -221,7 +221,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const { mass: m, h, ahead, right, Iz, Iy, Ix } = all;
 
   // ---- Hands and feet
-  const x = f && alive ? wheel(f.moveX) : 0, y = f && alive ? pedal(f.moveY) : 0, hand = !!(f && f.buttons & B.crouch), fast = Math.abs(u);
+  const x = f ? wheel(f.moveX) : 0, y = f ? pedal(f.moveY) : 0, hand = !!(f && f.buttons & B.crouch), fast = Math.abs(u);
   // Back to the middle and across it quickly, outwards with some patience, and with more of it the faster the car goes.
   const out = x * c.steer >= 0 && Math.abs(x) > Math.abs(c.steer), pace = (out ? 5.2 / (1 + fast * 0.035) : 8.5) * STEP;
   c.steer += clamp(x - c.steer, -pace, pace);
@@ -231,6 +231,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   if (gas && y < 0 && c.gear !== -1) { c.gear = -1; c.shift = 0; } else if ((y > 0 || u > 1.5) && c.gear < 1) { c.gear = 1; c.shift = 0; }
   // Whoever leaves the wheel leaves it in gear with the brake half on. That holds on every ramp, and lets go when the ground tips to more than twenty degrees. And nobody rolls backwards down a hill because he let go of the keys.
   if (!f) brake = Math.abs(c.pitch) > 0.36 ? 0.1 : !alive || fast < CREEPS || Math.abs(c.brake - PARKED) < 0.01 ? PARKED : Math.abs(c.pitch) < LEVEL ? EMPTY : HOLDS; else if (!y) brake = fast < 0.7 ? 0.5 : LIFTS;
+  // A broken car has no engine any more, but a wheel and a brake, and whoever sits in it wants to get out: his foot is on it. It rolled on for eight seconds and burned him, whatever he pressed.
+  if (f && !alive) brake = Math.max(brake, BROKEN);
   if (hand && !y) brake = Math.max(brake, Math.abs(x) < 0.15 ? 0.75 : 0);
   c.gas += clamp(gas - c.gas, -10 * STEP, 5.5 * STEP); c.brake += clamp(brake - c.brake, -12 * STEP, 9 * STEP);
 
@@ -240,7 +242,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const vx0 = -s0 * u + c0 * w, vz0 = -c0 * u - s0 * w, nx = cx + vx0 * STEP, nz = cz + vz0 * STEP, { course } = W, sp0 = sine(c.pitch), sr0 = Math.abs(c.roll) < 1 ? sine(c.roll) : 0, middle = y0 + 0.64;
   // On a slope the wheels stand closer together, seen from above.
   const near = Math.max(0.5, cosine(c.pitch)), beside = Math.max(0.5, Math.abs(c.roll) < 1 ? cosine(c.roll) : 1);
-  let grounded = false, cliff = 0;
+  let grounded = false, cliff = 0, soft = 0;
   const wet = c.wet;
   for (let i = 0; i < 4; i++) {
     A[i] = (i < 2 ? s.base : -s.base) - ahead; Bs[i] = (i % 2 ? s.track : -s.track) - right;
@@ -256,6 +258,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     g1[i] = top - flat * 0.07;
     grip[i] = (i < 2 ? s.front : s.rear) * on[0] * (1 - (on[1] * wet) / 15) * (flat ? 0.62 : 1);
     still[i] = on[2] + flat * 0.1;
+    if (i > 1) soft = Math.max(soft, clamp((on[2] - 0.02) * 100, 0, 1));
     tread[i] = c[TREAD[i]]; press[i] = c[SPRING[i]];
   }
   const floor = W.groundHeight(nx, nz, middle, true), under = Math.min(middle, course ? Math.max(floor, course.top(nx, nz, middle)) : floor);
@@ -303,8 +306,11 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     if (c.gear < s.gears.length && turns > s.red * (0.5 + 0.42 * c.gas)) { c.gear++; c.shift = 7; }
     else if (c.gear > 1 && turns * (ratio(s, c.gear - 1) / gearRatio) < s.red * (0.32 + 0.42 * c.gas)) { c.gear--; c.shift = 5; }
   }
+  // On soft ground and slowly the axle in front is driven as well, as whoever sits in a pickup would put it in. From behind alone, in the rain, it stood on a grass bank of a fifth
+  // with howling wheels, and a ditch held it. On a road, at speed and with the handbrake it stays what it is.
+  const four = s.awd + (0.5 - s.awd) * (hand ? 0 : soft * (1 - clamp((fast - CRAWLS) / CRAWLS, 0, 1)));
   // Wheels that spin take the engine with them, up to where it cuts out. Counted from the road alone they would run away.
-  const spun = s.awd ? (tread[0] + tread[1] + tread[2] + tread[3]) / 4 : (tread[2] + tread[3]) / 2, spin = (Math.abs(spun) / s.radius) * gearRatio * (60 / TURN);
+  const spun = four ? (tread[0] + tread[1] + tread[2] + tread[3]) / 4 : (tread[2] + tread[3]) / 2, spin = (Math.abs(spun) / s.radius) * gearRatio * (60 / TURN);
   const stall = s.red * 0.34, rpm = Math.max(stall, turns, spin), off = (rpm - s.best) / (s.red * 0.92), most2 = c.gear < 0 ? s.back : s.most;
   // The converter pulls harder while it slips. Near the top speed the foot comes off by itself.
   let pull = rpm > s.red * 1.04 ? 0 : s.torque * (1 - off * off) * (1 + 0.5 * (1 - Math.min(1, turns / stall))) * c.gas;
@@ -338,7 +344,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     }
     grounded = false; slipping = 0;
     for (let i = 0; i < 4; i++) {
-      const front = i < 2, a = A[i], b = Bs[i] * cr + h * sr, driven = front ? s.awd * 0.5 : (1 - s.awd) * 0.5;
+      const front = i < 2, a = A[i], b = Bs[i] * cr + h * sr, driven = front ? four * 0.5 : (1 - four) * 0.5;
       const N = cr > 0.4 ? clamp(load[i], 0, m * G * 2.2) : 0;
       load[i] = N;
       // Wheel and engine turn together, so the wheel takes its share of what the engine weighs.
@@ -433,6 +439,10 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   finish(v, c, x0, y0, z0, ex, ez, u, w, up);
 }
 
+/** How hard somebody brakes in a car that has broken, of all it has. */
+const BROKEN = 0.6;
+/** Metres a second up to which all four wheels pull on soft ground. At twice that only its own do. */
+const CRAWLS = 6;
 /** Of the speed at which it runs into a slope of earth, so much is left backwards. */
 const BOUNCE = 0.12;
 const at: Motion = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vz: 0, turn: 0 };

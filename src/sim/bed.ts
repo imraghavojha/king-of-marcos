@@ -126,9 +126,13 @@ function jolted(g: Game, v: Car, lost: Blow) {
 
 /** Ticks after which it is hot in a car that burns, and from then on: ticks between two burns, and health for each. He has about eight seconds. */
 const HEATS = 60, SCORCHES = 15, BURNS = 8;
+/** Ticks after it broke, and metres a second, at which whoever sits in it climbs out without being told. */
+const CLIMBS_OUT = 40, STANDS = 0.6;
 /**
  * It is broken. Whoever sat in a car was set on his feet beside it in that tick, unhurt, at 0 km/h, while it rolled on for 30 m. He stays where he is, it rolls out with him in it and burns, and
  * he gets out when he wants to: by the key, and at speed that is a fall (felled.ts). Who only sat on it, on a bike or a horse, goes on as fast as it went, and falls.
+ * Once it stands he climbs out by himself: there is nothing left to do in it. He sat there and burned to death without a word, and every mission that waits for a wreck to be left waited for him
+ * (mission 3). The one rule for all of them: a wreck that stands is empty.
  */
 export function broken(g: Game, v: Car, was: Vec3) {
   const n = g.s.counters, key = 'burns/' + v.id;
@@ -142,6 +146,7 @@ export function broken(g: Game, v: Car, was: Vec3) {
     return;
   }
   const since = g.s.time - (n[key] ??= g.s.time);
+  if (since >= CLIMBS_OUT && Math.hypot(v.velocity[0], v.velocity[2]) < STANDS) { for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) exit(g, p, true); } if (!v.occupants.length) delete n[key]; return; }
   if (since < HEATS || (since - HEATS) % SCORCHES) return;
   for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) hurt(g, p, BURNS, [v.position[0] - Math.sin(v.yaw) * 1.5, v.position[1] + 1, v.position[2] - Math.cos(v.yaw) * 1.5]); }
 }

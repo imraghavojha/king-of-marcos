@@ -76,7 +76,7 @@ A column on the bridge, forty-two and an officer, that never gets across.
 | let go, or do nothing at all while they hang | the next jolt pushes them on, and somebody pulls them up |
 | stay under the new bridge | the marker leads to the workmen's stair, or with a car out to the road first |
 | turn their back on it out on the span | it waits twelve seconds in all, groans, and then it goes |
-| try to drive out of town | spikes: the car stops, and it still drives back |
+| try to drive out of town | he can, and back |
 | get the truck stuck between dead cars | after ten seconds with the foot down it slides free |
 
 ## One, two, three, four

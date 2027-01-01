@@ -9,7 +9,6 @@ export const lines = {
   over: say('player', 'Is everybody still in the truck?'),
   walked: say('player', 'Okay. So we walk.'),
   idleLine: say('player', 'We can’t sit here. Through them or down the bank.'),
-  tires: say('player', 'Spikes. All over the road. Turn around.'),
   volley: say('sergeant', 'Open! Loose! Close up!'),
   gap: say('player', 'They open up to shoot. That’s when we go.'),
   // Harold
