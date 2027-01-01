@@ -97,4 +97,10 @@ What a navmesh would do better is the last metre: on slanted stairs our squares 
 ## What proves it
 `tests/sim/shut-doors.test.ts` (5) and `tests/missions/marks.test.ts` (5: two places in 6, one each in 9, 10, 15). Each was red on the state that had the fault: 6 and the doors before the repair, 9 and 10 on `b7c77d77e`, 15 on `b11f694e5`, the last two states being my own. The yard of 10 has no test: whether he is caught there is chance. `tests/sim/way.test.ts` 6 of 6, `tests/sim/land-railings.test.ts`: no way over a railing in 10.
 **Film, the real game, same start and same keys** (he turns to the mark twice a second and runs): `reports/ways/06-keys-cheek-before.mp4` (build `132f1ab08`: nine seconds at the plank wall under the stands, 19 to 21 m from the goal all the time) and `06-keys-cheek-after.mp4` (`eb38d6f84` and the map's faster look: round its end, from 33 m to 5). `reports/ways/02-walt-cart.mp4` (`b11f694e5` and later): Walt takes the battery cart and pulls it past the player. Not filmed: somebody of the story before a shut door, two players with different marks, 1 with the sedan.
-<!-- tests -->
+**26 test files about ways, doors, guides and lanes, on `fc4db0351`:** 187 tests pass, eight are red, and the same eight were red on `132f1ab08`: `epiphany-door` (1), `ines-02` (1), `under-walk-16` (1), `top-down-way` (2: the bales, the lift with four), `way-14` (3, one fewer than before). Around the two repairs in 2 and 6: `tug` 8 of 8, the nineteen of `home-court` about horn, keys and gates all green. **Not run:** the whole suite, and every mission's own tests beyond these; the map is asked by everybody, so that run is the lead's.
+Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, `people-…`).
+
+## Next
+1. `way-14` (3) and `epiphany-door` (1), `ines-02` (1) are in my missions; the other three are not. With them the trench and the wall of 14.
+2. Starts that want a jump (10, [-212.9, -24.8, 701.8]): either the way goes round or the picture says "jump".
+3. The map knows one height of step for all, 47 cm. A player takes 41.
