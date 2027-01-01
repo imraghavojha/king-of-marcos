@@ -59,7 +59,9 @@ export function stairs(c: C) {
   // reached five, a late strike can open the lift independently of the
   // volleys. Leave occupied flights and their landings completely intact.
   const occupied = living(c).some(onStairs);
-  if (c.id === 'cloth' && since(c, 'five/seen') > 55 && (occupied || times < LAST - 1)) {
+  // A game can begin with the lift, without one volley before it: then nobody waits for two that never came, with a goal that offers nothing.
+  const floors = living(c).map(floorOf), begun = c.id === 'lift' && !occupied && floors.includes(5) && !floors.includes(4);
+  if ((begun || (c.id === 'cloth' && since(c, 'five/seen') > 55)) && (occupied || times < LAST - 1)) {
     if (mark(c, 'lift/strike')) c.act({ signal: 'stone/loose' });
     if (since(c, 'lift/strike') > 2.6 && mark(c, 'stairs/gone')) {
       mark(c, 'said/stairs');

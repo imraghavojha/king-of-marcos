@@ -272,7 +272,7 @@ export const quietHours: Score = (f) => {
   // The parcel box by the north door. The light on it is green for as long as somebody upstairs keeps a hand on the buzzer.
   if (act === 0) {
     const open = f.active('box') || f.has('home/box');
-    f.put('buzzer', 'control', BUZZER, { yaw: 0.8 });
+    f.put('buzzer', 'control', f.at(BUZZER, 0, -0.1, 0), { yaw: -2.343, size: 0.33 });
     f.put('parcelBox', 'crate', f.at(BOX, 0, -0.9, 0), { yaw: 0.8 });
     f.put('parcelLed', 'led', f.at(BOX, 0, -0.3, 0), { size: 0.5 });
     f.light('parcelLight', f.at(BOX, 0, 0.1, 0), open ? 26 : 7, 3, open ? 0x58ff7a : 0xff4a32);

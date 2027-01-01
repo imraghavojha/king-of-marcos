@@ -53,7 +53,7 @@ export class Mirror {
     this.drive = new DrivePredictor(world, (car, _dx, _dz, _vx, _vz, panels) => ram(world, car, panels, (hit, force) => {
       // Furniture falls as a whole.
       const panel = world.boxes[world.boxes[hit].owner].panel.furnishing ? world.boxes[hit].owner : hit;
-      if (!(world.hp[panel] > 0) || world.hp[panel] > force) return false;
+      if (!(world.hp[panel] > 0) || (world.hp[panel] > force && !world.boxes[panel].panel.tips)) return false;
       this.expected.set(panel, { hp: world.hp[panel], steps: 45, seq: this.at });
       world.hp[panel] = 0;
       world.revision++;

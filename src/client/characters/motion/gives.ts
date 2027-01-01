@@ -20,6 +20,8 @@ const MADE: Record<Answer, Partial<Record<Answer, number>>> = { duck: { duck: 0.
 const HURRY = 1.7; export const SHOES = [0.06, 0.24] as const, STEP = 0.19;
 /** Behind his gun the lens looks over his shoulder at what he aims at, and a man who leaves the picture there has lost his sights: share of the way, metres at most, and share of the depth. */
 const AIMS = [0.45, 0.2, 0.4] as const;
+/** With something solid close by there is nowhere to give ground to: metres from his place at which it takes all of the step, and none. What then is left of the bend of his back. */
+const NARROW = [0.5, 1.6] as const, BENDS = 0.45;
 /** Radians his chest leans away from it on top of the take. */
 const AWAY: Record<Answer, number> = { duck: 0.14, slip: 0.1, cover: 0.05, fend: 0.2 };
 /** Seconds after the last blow until he goes back to his place. */
@@ -42,17 +44,18 @@ export class Gives {
   /** Turns of pelvis, chest and head, axis times angle in his own frame, and metres his hips go down. */ readonly turns = new Float32Array(9); drop = 0;
   /** The free hand against its shoulder, in the frame of his chest, and how it is turned; 0 to 1 how much of the hand it has. */ readonly hand = new Float32Array(3); readonly palm = Float32Array.of(0, 0, 0, 1); arm = 0;
   /** Men near him, x and z against his place: he does not step into one of them. */ readonly men: number[] = [];
+  /** 0 to 1: how much room there is round him, from the nearest solid thing. */ private room = 1; /** That nearest thing, metres from his place. */ set near(d: number) { this.room = smooth(NARROW[0], NARROW[1], d); } private bends = 1;
   private aims = 0; private t = 9; private fromX = 0; private fromZ = 0; private toX = 0; private toZ = 0; private back = false; private side = 1; private lean = 0; private size = 1; private rests = 0; private clock = 0; private readonly had: number[] = [];
   private readonly old = new Float32Array(SUM); private readonly now = new Float32Array(SUM); private readonly oldHand = new Float32Array(8); private turn = 0;
   /** He stands in a step or is not where the game has him. */ get on() { return this.t < TIMES[2] || Math.abs(this.x) + Math.abs(this.z) > 0.004; }
   /** He has answered a moment ago. */ get fresh() { return this.t < NEXT; }
-  forget() { this.x = this.z = this.dx = this.dz = this.leftX = this.leftZ = this.much = this.drop = this.arm = 0; this.t = this.since = 9; this.turns.fill(0); this.old.fill(0); this.answer = null; this.had.length = 0; this.men.length = 0; this.back = false; }
+  forget() { this.x = this.z = this.dx = this.dz = this.leftX = this.leftZ = this.much = this.drop = this.arm = 0; this.t = this.since = 9; this.turns.fill(0); this.old.fill(0); this.answer = null; this.had.length = 0; this.men.length = 0; this.back = false; this.room = this.bends = 1; }
   /** A blow. `at`: where it comes from, radians against where his hips face, left positive. `above`: from over his head. `yaw`: where his hips face. `free`: may he stand there, x and z against his place. */
   blow(at: number, above: boolean, yaw: number, free: (x: number, z: number) => boolean = () => true, size = 1) {
     if (this.fresh) return false;
     while (this.had.length && this.clock - this.had[0] > MANY[1]) this.had.shift(); this.had.push(this.clock); const many = this.had.length >= MANY[0]; if (many) this.had.length = 0;
     // Away from it, or a little to one side of that: wherever there is most room and he really gets away.
-    const from = yaw + at, goes = GOES[many ? 1 : 0] * size * (1 - (1 - AIMS[0]) * this.aims), room = mix(ROOM[many ? 1 : 0], AIMS[1], this.aims); let best = -Infinity, X = this.x, Z = this.z;
+    const from = yaw + at, goes = Math.max(0.02, GOES[many ? 1 : 0] * size * (1 - (1 - AIMS[0]) * this.aims) * this.room), room = mix(ROOM[many ? 1 : 0], AIMS[1], this.aims) * this.room; let best = -Infinity, X = this.x, Z = this.z;
     for (const by of [0.35, -0.35, 0.8, -0.8, 1.3, -1.3]) {
       const a = from + by * (this.side || 1), ux = Math.sin(a), uz = Math.cos(a); let x = this.x + ux * goes, z = this.z + uz * goes; const l = Math.hypot(x, z); if (l > room) { x *= room / l; z *= room / l; }
       for (let k = 1; k > 0.3 && !(free(x, z) && free((x + this.x) / 2, (z + this.z) / 2)); k -= 0.25) { x = this.x + (x - this.x) * 0.7; z = this.z + (z - this.z) * 0.7; }
@@ -76,11 +79,13 @@ export class Gives {
   }
   /** `walks`: he is on his way and his strides take him back to his place. `aims`, 0 to 1: the gun stays where it is, and legs and hips do it. */
   step(dt: number, yaw: number, walks: boolean, aims: number) {
-    this.aims = aims; const wasX = this.x, wasZ = this.z; this.clock += dt; this.t += dt; this.since += dt;
+    this.aims = aims; this.bends += (mix(BENDS, 1, this.room) - this.bends) * (1 - Math.exp(-10 * dt)); const wasX = this.x, wasZ = this.z; this.clock += dt; this.t += dt; this.since += dt;
     if (walks) { const e = Math.exp(-3.2 * dt); this.x *= e; this.z *= e; this.toX = this.x; this.toZ = this.z; this.since = 9; this.leftX = this.leftZ = 0; }
     else {
       // He takes the gun up while he is half a metre off: one step brings him to where the lens looks over his shoulder.
       { const l = Math.hypot(this.toX, this.toZ); if (aims > 0.5 && l > AIMS[1] + 0.03 && this.since > 0.3) this.goto(this.toX * AIMS[1] / l, this.toZ * AIMS[1] / l, yaw, true); }
+      // The same when he has come to a wall with it.
+      { const l = Math.hypot(this.toX, this.toZ), most = ROOM[1] * this.room; if (l > most + 0.05 && this.since > 0.3) this.goto(this.toX * most / l, this.toZ * most / l, yaw, true); }
       const k = way(this.since * (this.back ? 0.75 : 1)); this.x = this.fromX + (this.toX - this.fromX) * k; this.z = this.fromZ + (this.toZ - this.fromZ) * k; this.leftX = this.toX - this.x; this.leftZ = this.toZ - this.z;
       if (this.since > 0.8 && this.t > TIMES[2]) { this.rests += dt; const l = Math.hypot(this.x, this.z); if (l > 0.004 && this.rests > STAYS) { this.rests = 0; this.goto(0, 0, yaw, true); } } else this.rests = 0;
     }
@@ -98,9 +103,9 @@ export class Gives {
       }
     }
     // And away from the blow with the trunk, where the man of the take only went down: he had nobody before him. Ducking he bows forwards, and with the blow behind him that is away already.
-    if (this.answer && t < over) { const k = AWAY[this.answer] * (this.answer === 'duck' ? Math.max(0, Math.cos(this.lean)) : 1) * this.size * smooth(0, 0.18, t) * (1 - smooth(up, over, t)), x = Math.cos(this.lean) * k, z = -Math.sin(this.lean) * k; o[1] += x * 0.4; o[3] += z * 0.4; o[4] += x; o[6] += z; o[7] += x * 0.5; o[9] += z * 0.5; }
+    if (this.answer && t < over) { const k = AWAY[this.answer] * (this.answer === 'duck' ? Math.max(0, Math.cos(this.lean)) : 1) * this.size * this.room * smooth(0, 0.18, t) * (1 - smooth(up, over, t)), x = Math.cos(this.lean) * k, z = -Math.sin(this.lean) * k; o[1] += x * 0.4; o[3] += z * 0.4; o[4] += x; o[6] += z; o[7] += x * 0.5; o[9] += z * 0.5; }
     { const left = 1 - smooth(0, 0.2, t); if (left > 0) { for (let i = 0; i < SUM; i++) o[i] += this.old[i] * left; const h = this.oldHand; if (h[7] > 0.01) { const k = 1 - left; for (let i = 0; i < 3; i++) this.hand[i] = h[i] + (this.hand[i] - h[i]) * k; qblend(this.palm, 0, h, 3, this.palm, 0, k); this.arm = Math.max(this.arm, h[7] * left); } } }
-    this.drop = -o[0] * (1 - (1 - AIMS[2]) * aims); const free = 1 - 0.6 * aims; for (let i = 0; i < 9; i++) this.turns[i] = o[1 + i] * (i < 3 ? 1 - 0.4 * aims : free); this.arm *= 1 - aims;
+    this.drop = -o[0] * (1 - (1 - AIMS[2]) * aims); const free = (1 - 0.6 * aims) * this.bends; for (let i = 0; i < 9; i++) this.turns[i] = o[1 + i] * (i < 3 ? (1 - 0.4 * aims) * this.bends : free); this.arm *= 1 - aims;
   }
 }
 /** Tells one blow from the next, for those who only see men with an arm drawn back: once for every blow, when it is so far that nobody would wait any longer. */

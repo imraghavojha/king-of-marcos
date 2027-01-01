@@ -296,7 +296,8 @@ test('whoever wins the truck and walks away from it is sent back to it, and the 
   // What the thieves had in mind is still written on it.
   truck.route = [[0, 0, 0]];
   const p = g.s.players[0];
-  truck.speed = 0;
+  // It stands. Its velocity as well: out of one that drives he goes after its door is open.
+  truck.speed = 0; truck.velocity = [0, 0, 0];
   run(g, 0.2, () => ({ buttons: g.s.time % 2 ? Button.use : 0 }));
   if (p.vehicle !== null) run(g, 0.1, () => ({ buttons: g.s.time % 2 ? Button.use : 0 }));
   assert.equal(p.vehicle, null);

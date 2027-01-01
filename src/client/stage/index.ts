@@ -13,8 +13,7 @@ import { reach } from './reach.ts';
 import { beamPose, shoulderPose, slungPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
-import { painted, piece } from './kit.ts';
-import type { stoppedCars } from './missions/toll-queue.ts';
+import { piece } from './kit.ts';
 import { ladder, models } from './props.ts';
 import { spring } from './spring.ts';
 import { crossing } from './crossing.ts';
@@ -176,7 +175,6 @@ export function create(): ClientModule & { film(id: string): void } {
   const speech = new Map<string, number>(),
     speaking = new Speaking();
   let soldierPose: typeof import('../characters/army/index.ts').soldierPose | undefined, leaving: typeof import('../characters/army/index.ts').leaving | undefined;
-  let queue: ReturnType<typeof stoppedCars> = [];
   const holdDoor = (id: number, door: string) => vehicles.car(id)?.opens(door, 0.15);
   let openTrunk: number | undefined;
   let hatch = 'trunk';
@@ -232,8 +230,6 @@ export function create(): ClientModule & { film(id: string): void } {
       }
   }
   function present(n: Note, ctx: ClientContext, time: number) {
-    const car = n.queueCar === undefined ? undefined : queue[n.queueCar];
-    if (car?.index !== undefined && !ctx.level?.world.active(car.index)) return;
     const eye = ctx.camera.position,
       [x, y, z] = n.position;
     // The combat effects own fire. It burns for as long as somebody keeps asking for it.
@@ -281,9 +277,7 @@ export function create(): ClientModule & { film(id: string): void } {
       }
       const from = performance.now();
       if (item) { shadows.drop(item.object); drop(item); }
-      item = car && n.model === 'sedan'
-        ? { signature, seen: 0, object: painted(n.key, car.geometry) }
-        : make(n, signature);
+      item = make(n, signature);
       making += performance.now() - from;
       items.set(n.key, item);
       if (item.object) {
@@ -292,12 +286,12 @@ export function create(): ClientModule & { film(id: string): void } {
       }
     }
     item.seen = serial;
-    if (item.light) item.light.set({ position: car ? [x, y + car.offset, z] : n.position, candela: n.cd, color: n.color, radius: n.radius, ...(n.dir && { direction: n.dir, angle: n.angle ?? 0.5, softness: 0.85 }) });
+    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius, ...(n.dir && { direction: n.dir, angle: n.angle ?? 0.5, softness: 0.85 }) });
     const obj = item.object;
     if (!obj) return;
     if (n.model === 'flag') obj.visible = (x - eye.x) ** 2 + (z - eye.z) ** 2 > 2.4 ** 2 || Math.abs(eye.y - y) > 3.62;
     if (item.rigid) {
-      if (n.carrier === undefined && !n.ground && !car && !n.clear) {
+      if (n.carrier === undefined && !n.ground && !n.clear) {
         propPose(obj, n);
         if (obj.userData.shape) small.fit(obj, n.model, Math.hypot(eye.x - x, eye.y - y, eye.z - z));
         return;
@@ -305,7 +299,7 @@ export function create(): ClientModule & { film(id: string): void } {
       // A carried prop may return to the stage under the same key.
       obj.matrixAutoUpdate = true;
     }
-    obj.position.set(x, y + (car?.offset ?? 0), z);
+    obj.position.set(x, y, z);
     if (n.clear) obj.visible = (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 > n.clear ** 2;
     // Survey heights on the open road may sit below the current terrain pack.
     if (ctx.level && n.ground) obj.position.y = ctx.level.world.thingFloor(x, y, z);
@@ -368,7 +362,6 @@ export function create(): ClientModule & { film(id: string): void } {
       ctx.scene.add(group);
       const day = Number(ctx.level.mission.id.slice(0, 2));
       const car = day === 1 || day === 2 ? 'sedan' : null;
-      if (day === 2) queue = (await import('./missions/toll-queue.ts')).stoppedCars(ctx.level.world, ctx.tier === 'low');
       // What a mission puts down stands in no scene until its moment comes. One of each kind is shown behind the title card, or its shader is written in that moment.
       const props = [piece('latch', models.latch), build('backpack')].flatMap((m) =>
         [true, false].map((casts) => {
@@ -462,6 +455,7 @@ export function create(): ClientModule & { film(id: string): void } {
       part('venues before', () => venues.prepare(f));
       common(f, ctx.previous, ctx.alpha);
       f.weapon = weapon;
+      f.lot = ctx.level.world.lot; f.before = ctx.previous; f.alpha = ctx.alpha;
       f.holdDoor = holdDoor;
       if (weapon) f.beam = (player, glass) => torch.direction(player, glass, ctx, dt);
       f.low = ctx.tier === 'low';

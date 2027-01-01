@@ -128,3 +128,5 @@ export function reel(v: [number, number, number], wantX: number, wantZ: number, 
 export const reels = (speed: number, steps: number) => (speed * (steps - 1)) / 60;
 /** All numbers that decide where a step ends. Part of what a page and a server compare before they play together, see PROTOCOL. */
 export const FEEL = JSON.stringify([PACE, SIDEWAYS, BACKWARDS, PUSH, THROWN, REEL, CLIMB, DESCEND, gait.on]);
+/** The speed of what carried him, in one whole number: `rode` in his motion. In 64ths of a metre per second, up to 32 each way: coarser, he would drift against the rail beside him while he is in the air. */
+export const packRode = (x: number, z: number) => { const n = (q: number) => Math.max(1, Math.min(4095, Math.round(q * 64) + 2048)); return n(x) * 4096 + n(z); };

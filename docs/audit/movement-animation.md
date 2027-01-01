@@ -407,6 +407,36 @@ The yellow cloak in the lower left corner when the truck hits the ranks does not
 
 **Seen in the game's own picture, before and after:** the bed of 7, the column of 2, the blocks of 9. In 7 and 2 one sees at once that each stands for himself; in 9 it is one or two men, one has to look for it.
 
+## 1 January 2027: the body one sees stays before the wall
+
+Found by the camera's reviewer and by the builder of the stage bodies: whoever is struck or shot down before something solid is drawn inside of it, and no lens can help that.
+Measured with `tools/characters/against.ts` (real game, real `Body`): lockers, weights and a partition of 6, the bedroom of 1, the corridor of 12; back, face and both sides to the wall. Metres behind the face of the wall, seconds the head is in.
+
+| | before | after |
+|---|---|---|
+| shot down, back or side to the partition of 6 (the lockers' wall) | head 0.44 m, 2.8 to 3.0 s | 0 |
+| shot down, side to it | head 0.43 m, 0.4 to 0.7 s | 0 |
+| shot down in the bedroom of 1 | head 0.77 m, 2.0 s; chest 0.36 m | 0 |
+| arms and legs, at worst on his way down | 0.69 m | 0.32 m |
+| arms and legs as he lies | up to 0.36 m | 0; in the bedroom of 1 a calf 0.14 and 0.22 m |
+| struck and standing: head off his feet before a wall | 0.70 to 1.27 m | 0.19 to 0.29 m; facing the wall in the bedroom of 1 the edge of his head 6 cm in for 0.23 s |
+| a soldier shot with his fists in a partition | all of him through it, 1.47 m in 0.3 s | stays on his side |
+| the turn among the weights (`turn6`, eight seeds): out of the picture | 5.9 %, 0.77 s at a stretch | 1.1 %, 0.20 s |
+| `scuffle-backed`: without him | 0.27 s | 0.10 s |
+
+Four causes:
+
+1. **Shot down he has no simulated body.** `downed` is a recorded fall (`deathKnees`) and then a recorded crawl, and recordings know no walls. New is `physical/room.ts`: while he goes down he turns to the nearest way in which there is room before and behind him, and lies along the wall. Who aims or has just fired is not turned.
+2. **The lying pass knew only walls he could look over.** `physical/rests.ts` read a wall from the height of the floor. Now it asks for walls by themselves and always frees him to the side on which the game has him; arms and legs swing aside for them as they did for the edge of a step.
+3. **A blow moved his picture up to 0.85 m whatever stood there.** `motion/gives.ts` only asked whether the place he steps to is free, not whether there is room round him. Now step, lean and bend become as small as the place is narrow: all of it from 1.6 m on, no step at 0.5 m. In the open nothing has changed.
+4. **Out of a wall by the nearest side.** `physical/body.ts`, when he lets go of his balance: with a fist through a thin wall the nearest side was the far one. A railing had the right rule already, and now a wall has it too. It holds for players, friends and soldiers. And a wall on the other side of a seam of the world's 8 m grid was not asked for at all (`hook.ts`).
+
+Soldiers, near with a simulated body or far with `army/falls.ts`, already kept out of walls except for cause 4. A first measurement of mine said otherwise; there the ruler had not told the army of the death.
+
+Films, his own view with three attackers who were set beside him, before and after the same: `/tmp/mvanim/show/13-wall/before` and `after`, each with `lockers.mp4`, `weights.mp4`, `corner.mp4`.
+
+Open: the calf in the bedroom of 1. Whoever is shot down while he stands on something narrow half a metre high, there a piece of furniture in the bedroom, ends head down with his legs in the air; that was so before (`13-wall/open-on-furniture`). And `scuffle-backed` is red at its next clause, "only his cap", in fight 11: 0.125, the limit is 0.1. It was 0.129 before, hidden behind the first clause, and it is 0.125 as well when he answers no blow at all. So that is the lens, not his body.
+
 ## After every change of `compute.ts`
 
 `node tools/characters/there.mjs --out folder`: one picture each of 1, 10 and 16 on High, Medium and Low, and the same instant without soldiers. It fails when nobody is there or the page reports an error. Tried with the shader that the chip refuses: it says so. With `--at` it puts the lens on one place at one second, with `--cost` it measures a recording.

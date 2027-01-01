@@ -2,7 +2,7 @@
 // his feet; on a plinth, over a kerb or on stairs his hips and legs were gone in the stone. Here the floor is asked under his trunk, his head, both arms and both legs. An
 // arm or a leg that is too deep turns up at its own joint, or aside when it lies in the side of something; what that cannot do for his trunk and his legs lifts all of him. Within a tenth of a second, and never by a jump.
 import { clamp, qmul, rotate } from '../players/maths.ts';
-import type { Ground } from './ground.ts';
+import { closest, newThing, type Ground, type Thing } from './ground.ts';
 import { BONES, J, type Bones, type Pose } from './parts.ts';
 
 /** Turning joint, the bone that is lifted with it, how thick he is there (metres from the joint to the floor), and the most it turns, radians. Children after their parents. */
@@ -19,6 +19,8 @@ const LIMBS: readonly (readonly [first: number, ...joints: number[]])[] = [[2, J
 const REACH = 0.5;
 /** What is so much higher than the game has his feet, metres, and as much higher than the floor right beside it, is a wall: nobody is lifted on to that because his head leans over it. Stairs are none. He goes away from it, so far at most, and keeps so much air. */
 const WALL = 0.36, AWAY = 0.5, AIR = 0.09, TRUNK = [J.pelvis, J.spine1, J.chest, J.head];
+/** A wall whose top is out of his reach is no floor, so it is asked for by itself. Half as thick is what of his trunk does not go in, metres, and so far at most he is moved for it. The head is a ball before its joint. */
+const THICK = [0.1, 0.1, 0.1, 0.12], MOVED = 0.7, NEAR = Array.from({ length: 6 }, newThing);
 /** Times a second: up within two pictures (34, a tenth of a second, left the shoe of somebody whom a car throws on the road 6 cm in it while he struck it), to another place where the floor has changed under him, and down again without hurry. */
 const UP = 90, /** All of him together: somebody who crouches is not raised by a hand in one picture. */ LIFTS = 34, OVER = 18, DOWN = 9, PAST = 70;
 /** Whoever is thrown on a stair had his foot in the edge of a step already while he walked: in his first moments off his feet, seconds, it comes out so slowly, radians a second, or his shin leaps up in one picture. */
@@ -31,14 +33,15 @@ const v = new Float32Array(3), turn = new Float32Array(4), IN: boolean[][] = [];
 
 export class Rests {
   private readonly bones: Bones; size = 1; /** Metres all of him is lifted now, and how each joint is turned: a turn about a level axis, axis times angle, x and z. */ lift = 0; readonly tips = new Float32Array(N * 2); private readonly swings = new Float32Array(4); private readonly aside = new Float32Array(4); /** Seconds each limb still counts as one that turning alone did not get out. */ private readonly stuck = new Float32Array(4); /** Whether a limb was still in the floor in the last picture. */ private readonly late = new Uint8Array(4);
-  private readonly work: Pose = { p: new Float32Array(BONES * 3), q: new Float32Array(BONES * 4) }; private readonly goal = new Float32Array(N * 2); private sure = false; /** Seconds he has been off his feet. */ private lain = 0; private walls = Infinity; /** Metres he is moved away from a wall. */ private awayX = 0; private awayZ = 0;
+  private readonly work: Pose = { p: new Float32Array(BONES * 3), q: new Float32Array(BONES * 4) }; private readonly goal = new Float32Array(N * 2); private sure = false; /** Seconds he has been off his feet. */ private lain = 0; private walls = Infinity; private atX = NaN; private atZ = NaN; /** Metres he is moved away from a wall. */ private awayX = 0; private awayZ = 0;
   constructor(bones: Bones, size = 1) { this.bones = bones; this.size = size; if (!IN.length) for (const [at] of TURNS) { const row = Array.from({ length: BONES }, (_, i) => i === at); for (let i = 0; i < BONES; i++) if (bones.parent[i] >= 0 && row[bones.parent[i]]) row[i] = true; IN.push(row); } }
   /** Nothing of it is left. */
   clear() { this.lain = this.lift = this.awayX = this.awayZ = 0; this.tips.fill(0); this.swings.fill(0); this.aside.fill(0); this.stuck.fill(0); this.late.fill(0); this.sure = false; }
   get on() { return this.sure; }
 
   /** Changes `o`, in the world, in place. `lies` is whether he is on the floor at all; `still` keeps his arms where they are, for they hold a gun that aims. */
-  step(dt: number, o: Pose, ground: Ground, lies: boolean, still = false, /** Height of his feet in the game. */ feet = Infinity) {
+  step(dt: number, o: Pose, ground: Ground, lies: boolean, still = false, /** Height of his feet in the game, and where he stands there. */ feet = Infinity, atX = NaN, atZ = NaN) {
+    this.atX = atX; this.atZ = atZ;
     this.lain = lies ? this.lain + dt : 0; if (!lies && !this.sure) return false; const { goal, tips, work } = this; let lift = 0; goal.fill(0); this.walls = feet + WALL; const far = this.clears(dt, o.p, ground, lies);
     if (!lies) this.aside.fill(0); else {
       lift = Math.max(0, this.deep(ground, o.p, 0, HIPS)); // where his weight is
@@ -53,11 +56,31 @@ export class Rests {
     // On its way from one turn to another a limb may pass through an edge that neither of them touches. Then it goes there without delay.
     for (let k = 0; k < 4; k++) this.late[k] = lies && this.deepest(ground, o.p, k, 0) > 0.025 ? 1 : 0; return true;
   }
+  /** How many of NEAR there are in this picture, and the way out of the one that was asked for last. */ private nears = 0; private readonly out = new Float32Array(2);
+  /** Metres a point with so much round it is behind the face of a thing that the game's man has before him, or 0. Beside its end or over it he is past it and not in it. */
+  private behind(t: Thing, X: number, y: number, Z: number, thick: number) {
+    if (y > t.y + t.hy || y < t.y - t.hy) return 0; const w = closest(t, this.atX, y, this.atZ), { nx, nz } = w; if (w.d < 0 || Math.abs(w.ny) > 0.3) return 0;
+    const by = thick - (X - w.x) * nx - (Z - w.z) * nz; if (by <= 0) return 0; const c = Math.cos(t.yaw), s = Math.sin(t.yaw);
+    if ((Math.abs(nx * c - nz * s) > 0.7 ? Math.abs((X - t.x) * s + (Z - t.z) * c) - t.hz : Math.abs((X - t.x) * c - (Z - t.z) * s) - t.hx) > 0) return 0; this.out[0] = nx; this.out[1] = nz; return by;
+  }
+  /** The same for a place on an arm or a leg, and all of them. On to what is low it is lifted instead (`rises`). */
+  private walled(x: number, y: number, z: number) { let d = 0; for (let i = 0; i < this.nears; i++) { const t = NEAR[i]; if (t.kind !== 'man' && !t.horse && t.y + t.hy > y + REACH) d = Math.max(d, this.behind(t, x, y, z, 0.03)); } return d; }
   /** His trunk is never inside of a wall: all of him moves out of it by the shortest way. Returns how far he is moved. */
   private clears(dt: number, p: Float32Array, ground: Ground, lies: boolean) {
-    let x = 0, z = 0, most = 0; if (lies && this.walls < Infinity) for (const j of TRUNK) {
+    this.nears = 0; let x = 0, z = 0, most = 0; if (lies && this.walls < Infinity) for (const j of TRUNK) {
       const X = p[j * 3], y = p[j * 3 + 1], Z = p[j * 3 + 2]; if (!this.wall(ground, X, y, Z)) continue;
       search: for (let r = 0.04; r <= AWAY; r += 0.04) for (let k = 0; k < 8; k++) { const a = Math.sin(k * Math.PI / 4), b = Math.cos(k * Math.PI / 4); if (ground.floor(X + a * r, Z + b * r, y + 1) > Math.max(this.walls, y)) continue; const far = r + AIR; if (far > most) { most = far; x = a * far; z = b * far; } break search; }
+    }
+    // Always out on the side on which the game has him. Once through a thin wall, the nearest way out was the other one.
+    if (lies && !Number.isNaN(this.atX) && this.walls < Infinity) {
+      const n = (this.nears = ground.near(this.atX, this.walls + 0.3, this.atZ, 1.5, NEAR));
+      for (let i = 0; i < n; i++) {
+        const t = NEAR[i]; if (t.kind === 'man' || t.horse) continue;
+        for (let j = 0; j < TRUNK.length; j++) {
+          const a = TRUNK[j] * 3, by = this.behind(t, p[a] + x, p[a + 1], p[a + 2] + z, THICK[j] * this.size); if (by > 0) { x += this.out[0] * by; z += this.out[1] * by; most = Math.max(most, by); }
+        }
+      }
+      const l = Math.hypot(x, z); if (l > MOVED) { x *= MOVED / l; z *= MOVED / l; }
     }
     const k = 1 - Math.exp(-dt * (most ? UP : DOWN)); this.awayX += (x - this.awayX) * k; this.awayZ += (z - this.awayZ) * k; const far = Math.hypot(this.awayX, this.awayZ); if (far > 5e-4) for (let i = 0; i < BONES; i++) { p[i * 3] += this.awayX; p[i * 3 + 2] += this.awayZ; } return far;
   }
@@ -88,7 +111,7 @@ export class Rests {
   }
   private deepest(ground: Ground, p: Float32Array, k: number, s: number) {
     const L = LIMBS[k], a = L[1] * 3, c = Math.cos(s), n = Math.sin(s); let d = 0, X = p[a], Y = p[a + 1], Z = p[a + 2];
-    for (let i = 2; i < L.length; i++) { const e = L[i] * 3, x = p[e] - p[a], z = p[e + 2] - p[a + 2], U = p[a] + x * c + z * n, W = p[a + 2] + z * c - x * n, V = p[e + 1]; d = Math.max(d, this.deepAt(ground, (X + U) / 2, (Y + V) / 2, (Z + W) / 2, 0), this.deepAt(ground, U, V, W, 0)); X = U; Y = V; Z = W; } return d;
+    for (let i = 2; i < L.length; i++) { const e = L[i] * 3, x = p[e] - p[a], z = p[e + 2] - p[a + 2], U = p[a] + x * c + z * n, W = p[a + 2] + z * c - x * n, V = p[e + 1]; d = Math.max(d, this.deepAt(ground, (X + U) / 2, (Y + V) / 2, (Z + W) / 2, 0), this.deepAt(ground, U, V, W, 0), this.walled(U, V, W)); X = U; Y = V; Z = W; } return d;
   }
   /** By what angle a limb has to turn up to be out of the floor, asked at its end and twice on the way there: an edge may lie between two joints. 0: it is out. */
   private rises(ground: Ground, p: Float32Array, a: number, x: number, y: number, z: number, l: number, thick: number, walls: number) {

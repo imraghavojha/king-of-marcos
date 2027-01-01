@@ -31,7 +31,7 @@ export function ram(W: World, v: DrivingState, panels: readonly number[], gives:
     }
     // Everything its front meets, one after the other, as long as it breaks. What that costs is what it weighs and how strong it was: planks hardly anything, a brick
     // wall a third of the speed of a pickup, concrete all of it. Twice the weight does not break twice as much, it breaks a little more.
-    const strong = Math.max(0, Math.min(1e5, W.hp[own]));
+    const strong = panel.tips ? panel.mass : Math.max(0, Math.min(1e5, W.hp[own]));
     if (!gives(j, FRONT * v.speed * v.speed * Math.sqrt(m / 2050))) continue;
     const left = Math.sqrt(Math.max(0, before * before - (2 * strong * TOUGH) / m)) * (m / (m + SHARE * Math.min(3000, panel.mass || 20)));
     v.health = Math.max(0, v.health - (before - left) * (panel.surface === 'glass' ? 1 : 3));

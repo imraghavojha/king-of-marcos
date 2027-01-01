@@ -1,3 +1,4 @@
+import { leant } from '../shared/car-grid.ts';
 import { startingReserve } from '../shared/weapons.ts';
 import type { CharacterId, InputFrame, SimEvent, Snapshot, UnitId, Vec3, WeaponId, WeatherId } from '../shared/types.ts';
 import type { Campaign } from '../../content/missions/campaign.ts';
@@ -34,7 +35,9 @@ export type Command =
   /** Something off the street in his hand, for trying the throw where nobody disturbs it. */
   | { do: 'holds'; player: number; what: Junk }
   /** Broken for good, for looking at what is left of it. */
-  | { do: 'wreck'; vehicle: number };
+  | { do: 'wreck'; vehicle: number }
+  /** Lays a car with tyres on its right side. */
+  | { do: 'lay'; vehicle: number };
 
 export interface Recording {
   v: 1;
@@ -143,6 +146,7 @@ export class Session {
       if (p?.health > 0) hurt(game, p, 1e4, [p.position[0] + 1, p.position[1] + 1, p.position[2]]);
     } else if (command.do === 'holds') s.players[game.playerIndex(command.player)].holding = command.what;
     else if (command.do === 'wreck') s.vehicles[command.vehicle].health = 0;
+    else if (command.do === 'lay') { const v = s.vehicles[command.vehicle]; if (v.chassis) { v.position[1] += 1; v.chassis = leant(v.chassis, 1.5); } }
     else if ('to' in command) place(game, game.playerIndex(command.player), command.to);
     else for (const [i, unit] of command.units.entries()) {
       const across = (i % 4 - 1.5) * 1.6, back = Math.floor(i / 4) * 1.8;

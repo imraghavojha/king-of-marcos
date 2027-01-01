@@ -10,12 +10,13 @@ test('the guard gets his feet above the eighth-floor lip before he crosses it', 
   crownless(t);
   g.s.players.forEach((p, i) => t.put(p, spot(8, -5.6, 3.8 + i * 0.75)));
   const guard = g.runtime.person('guard')!;
-  n['guard/follows'] = g.s.time;
   const stage = new Stage(topDown, null);
   let caught = false, braced = false, slipped = false;
   for (let k = 0; k < 30 * 24 && n['lean/guard/over'] === undefined; k++) {
     if (!caught && g.runtime.piece('half') >= 7.86) {
       caught = true;
+      // He comes too late for the boards, and has slid down to seven. In time he now crosses on his own feet, before the edge comes up (24e0d49d3).
+      n['guard/follows'] = g.s.time;
       guard.mode = 'wait';
       delete g.s.errands.guard;
       guard.position = [140.46, -8.76, 63.8];

@@ -5,7 +5,7 @@ import { overSide, toDoor } from './boards.ts';
 import { toThing } from './nears.ts';
 import { vehicleHeight, withinVehicle } from './vehicle.ts';
 import { ANIMS, TICK_DT as dt, UNITS } from './constants.ts';
-import { drive, facing, gait, PACE, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
+import { drive, facing, gait, PACE, packRode, packWish, REEL, reel, reeling, stagger, steepness } from './gait.ts';
 import { Button as B, type InputFrame, type PlayerState, type Snapshot, type Vec3 } from './types.ts';
 import { CHEST, CLIMB, edge, over, STEP, VAULT } from './over.ts';
 
@@ -103,8 +103,7 @@ export const flatWorld: MovementWorld = { groundHeight: () => 0 };
 export const JUMPS = 18, LEAPS = 21;
 /** How fast a floor may go from him, m/s, that his legs still run along with when he comes down on it. */
 const LEGS = 6;
-/** In 64ths of a metre per second, up to 32 each way: coarser, he would drift against the rail beside him while he is in the air. */
-const packRode = (x: number, z: number) => { const n = (q: number) => Math.max(1, Math.min(4095, Math.round(q * 64) + 2048)); return n(x) * 4096 + n(z); };
+/** The way back from packRode() in gait.ts. */
 const rodeX = (r: number) => ((r >> 12) - 2048) / 64, rodeZ = (r: number) => ((r & 4095) - 2048) / 64;
 export const newMotion = (): Motion => ({
   buttons: 0,

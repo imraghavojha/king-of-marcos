@@ -342,6 +342,14 @@ for (const [when, tick] of [['at once', 0], ['exactly when its start would be 0'
     assert.equal(floorOf(p), 3);
   });
 
+test('a game that begins with the lift offers the rolls within seconds', built, async () => {
+  const t = await tower(1, 3), { g } = t;
+  startAt(g, 'lift');
+  for (let k = 0; k < 10 * 30 && g.s.counters['stairs/gone'] === undefined; k++) { g.s.army.hp.fill(0); t.step(); }
+  assert.ok(g.s.counters['stairs/gone'] !== undefined, 'the stairs still stand, and the rolls wait for them');
+  assert.equal(floorOf(g.s.players[0]), 5, 'and he stands where they are');
+});
+
 test('the third hit takes the stairs, or some time without a third; never while somebody comes up the last steps', built, async () => {
   for (const how of ['third', 'nobody', 'on the steps'] as const) {
     const t = await later('cloth', spot(5, 6, 3, 0.05)), { g, n, quiet } = t, gone = () => n['stairs/gone'] !== undefined;

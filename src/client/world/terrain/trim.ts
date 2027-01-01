@@ -1,4 +1,4 @@
-import type { Batch } from './geometry.ts';
+import type { Batch } from './batch.ts';
 import type { HeightField } from '../../../shared/height.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 

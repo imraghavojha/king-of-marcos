@@ -2,7 +2,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { hides, type Cover } from '../../core/surface.ts';
 import { clamp, type Frame, type Model } from '../score.ts';
 import { floors as light } from '../../../../content/missions/09-top-down/floors.ts';
-import { HALF, RACKS, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
+import { HALF, RACKS, SHAFT, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
 import data from './09-floors.json' with { type: 'json' };
 
 /** Spots beside walls, open places to hang things over, and every window, from tests/missions/b-floors.ts. */
@@ -16,6 +16,8 @@ type Piece = [model: Model, x: number, y: number, up?: number, turn?: number, si
  */
 export const WALLED: Record<number, number[]> = { 3: [5, 14], 5: [2, 8] };
 const HUNG = new Set<Model>(['curtain', 'sheet']);
+/** The list of spots was made when the lift had no shaft yet: on four and five some of them are in it or reach into it, and whoever rode down came to hang on the crates there. */
+const inShaft = (n: number, p: Vec3) => { const [x, y] = inTower(p[0], p[2]); return (n === 4 || n === 5) && Math.abs(x - SHAFT.x) < SHAFT.half + 0.7 && y < SHAFT.front + 0.7 && y > SHAFT.back - 0.7; };
 /** From the floor up to where a cord goes through the tiles of the ceiling. */
 const CEILING = 3.55;
 /** A cord from up there down to something that hangs. */
@@ -267,10 +269,12 @@ function dress(f: Frame, n: number) {
       // This corridor already has fitted drapes. Its generic wall spots would
       // add a second row through them and put a flag in the doorway.
       if (n === 5 && Math.abs(inTower(x, z)[1] - WALL) < 0.4) continue;
-      for (const [k, [model, side, up, out, turn = 0, size = 1, tilt = 0]] of look.walls[i % look.walls.length].entries()) {
+      const things = look.walls[i % look.walls.length], put = (side: number, up: number, out: number) => f.at([x, h, z], side, up, 0.42 - out, yaw);
+      if (things.some(([, side, up, out]) => inShaft(n, put(side, up, out)))) continue;
+      for (const [k, [model, side, up, out, turn = 0, size = 1, tilt = 0]] of things.entries()) {
         if (HUNG.has(model) && !WALLED[n]?.includes(i)) continue;
         // The spot is standing room. Its things go half a metre back, against the wall.
-        f.put('floor' + n + '/' + i + '/' + k, model, f.at([x, h, z], side, up, 0.42 - out, yaw), { yaw: yaw + turn, size, pitch: tilt });
+        f.put('floor' + n + '/' + i + '/' + k, model, put(side, up, out), { yaw: yaw + turn, size, pitch: tilt });
       }
     }
     // Once the floor above has gone there is nothing left to hang it on.

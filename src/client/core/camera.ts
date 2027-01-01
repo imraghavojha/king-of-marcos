@@ -700,7 +700,9 @@ export class ChaseCamera {
     const wide = driving ? Math.max(this.wider, speedField) + Math.min(0, this.wider) : this.wider * (1 - z);
     const field = (degrees: number) => Math.tan(degrees * Math.PI / 360);
     const framing = seat[0] * 1.12 * field(settings.fov) / field(settings.fov + Math.max(0,wide));
-    const chase = Math.min(framing, seat[0] + this.further + (road?.back ?? 0));
+    // That bound is for whoever sits in the open, where the rider is what one sees. A car falls back at speed, as it does in every driving game: there it only keeps a scene from adding to that.
+    const outside = vehicle === 'dirtBike' || vehicle === 'horse', speeds = seat[0] + (road?.back ?? 0);
+    const chase = Math.min(outside ? framing : Math.max(framing, speeds), speeds + this.further);
     let want = driving ? Math.max(seat[0] * 0.6, chase) : far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open) + 0.9 * this.under + 0.5 * this.crush) * (1 - z);
     // Out of a car and aiming at once: the lens comes in from eight metres in half a second, and not from one picture to the next.
     if (shoulderView) {

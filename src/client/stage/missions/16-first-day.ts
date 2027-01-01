@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { FirstDay } from '../../../../content/missions/16-first-day/index.ts';
 import { placed } from '../../core/uses.ts';
-import { beckon, FRIENDS, HEAP, helpers, here, REFUGE, runs, stands, WAYS } from '../../../../content/missions/16-first-day/friends.ts';
+import { beckon, FRIENDS, HEAP, helpers, here, REFUGE, CORNERED, runs, stands, WAYS } from '../../../../content/missions/16-first-day/friends.ts';
 import { areas, bays, BRIDGES, CLASS, CLIMBS, CREST, CROSSING, LADDERS, LANDINGS, LAYS, ROOF_SEAT, SHAFT_YAW, towerWays } from '../../../../content/missions/16-first-day/places.ts';
 import { STRIKES, POT_FLIES, POTS, RUN } from '../../../../content/missions/16-first-day/breach.ts';
 import { tilt, tips } from '../../../../content/missions/16-first-day/ladders.ts';
@@ -46,6 +46,8 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
   const ages = WAYS.map((_, i) => (f.has('friends/' + (i + 1)) ? f.age('friends/' + (i + 1)) : -1)), fighting = f.has('quad/lamps');
   // In the breach: off the wall with everybody, among the others in the yard, and up on the heap.
   const heap = !step && f.has('breach/hand'), thrown = !step && f.has('wall/blown') ? f.age('wall/blown') : -1, busy = helpers(saved.freed).filter((_, n) => f.s.people?.some((p) => p.id === 'breach/' + n)).map((one) => one.id), crowd = crowdOf(f);
+  // Begun again in the middle of it: whoever belongs on the heap by now is up there. For one picture they all stood in the yard, and in the next one on the heap, up to 35 m away.
+  if (!step && crowd.late === undefined) { crowd.late = Math.max(0, thrown); if (thrown > 1 && heap) for (const one of FRIENDS) crowd.up.add(one.id); else if (thrown > 1) for (const id of busy) crowd.up.add(id); }
   for (const [k, one] of FRIENDS.entries()) {
     if (!here(one, saved.freed)) continue;
     // These two now cross from their original marks as simulation actors.
@@ -58,8 +60,12 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
     if (thrown >= 0 && !crowd.up.has(one.id)) { const at = below(f, k, one.role, 'friend/' + one.id, one, thrown, saved.freed?.court !== false); if (!(heap || busy.includes(one.id)) || (at && pictured(f, at))) continue; crowd.up.add(one.id); crowd.all.delete('friend/' + one.id); if (!busy.includes(one.id)) crowd.climbs.set(one.id, f.s.tick + 9 * k); continue; }
     if (busy.includes(one.id)) continue;
     if (heap && crowd.climbs.has(one.id)) {
-      const since = (f.s.tick - crowd.climbs.get(one.id)!) / 30, to = stands(one, HEAP), foot: Vec3 = [-308.1, 0, to[2] < 40 ? 38.3 : Math.min(45.2, to[2])], edge: Vec3 = to[2] < 40 ? [to[0], 0, 38.3] : to, first = Math.hypot(edge[0] - foot[0], edge[2] - foot[2]), rest = Math.hypot(to[0] - edge[0], to[2] - edge[2]), way = since * 3.4;
+      const since = (f.s.tick - crowd.climbs.get(one.id)!) / 30, to = stands(one, HEAP), foot: Vec3 = [-308.1, 0, to[2] < 40 ? 38.3 : Math.min(45.2, to[2])], edge: Vec3 = to[2] < 40 ? [to[0], 0, 38.3] : to, first = Math.hypot(edge[0] - foot[0], edge[2] - foot[2]), rest = Math.hypot(to[0] - edge[0], to[2] - edge[2]);
       if (since < 0) continue;
+      // Round the corner of Derrick and along the far side of the heap first.
+      let way = since * 4.2, from = CORNERED[0], on: Vec3 | undefined;
+      for (const next of [...CORNERED.slice(1), foot]) { const long = Math.hypot(next[0] - from[0], next[2] - from[2]); if (way < long) { on = next; break; } way -= long; from = next; }
+      if (on) { const at = mix(from, on, way / Math.hypot(on[0] - from[0], on[2] - from[2])); at[1] = -7.8; f.actor('friend/' + one.id, one.role, at, 'run', face(from, on), { ground: true }); continue; }
       if (way < first + rest) {
         const flat = way < first, at = flat ? mix(foot, edge, way / first) : mix(edge, to, (way - first) / rest);
         at[1] = flat ? slope(at[0]) + 0.15 : slope(edge[0]) + ((to[1] - slope(edge[0])) * (way - first)) / rest + 0.15;
@@ -213,6 +219,8 @@ const LANDS: Record<string, [number, number, number?]> = { guard: [-321.1, 40.7]
 function below(f: Frame, k: number, role: string, key: string, one: (typeof FRIENDS)[number], age: number, court: boolean): Vec3 | undefined {
   const from = onWalk(f, one, age), lands = LANDS[one.id], crowd = crowdOf(f), others = taken(f);
   if (!lands) {
+    // These two had gone round the corner long ago when it began again.
+    if ((crowd.late ?? 0) > 6 && (one.id === 'cook' || one.id === 'groundsman')) return undefined;
     if (one.id !== 'cook' && one.id !== 'groundsman') { f.actor(key, role, from, 'hide', face(from, areas.stockade.center), { ground: true }); return from; }
     // Help the forward on the landing. Come from the terrace on foot,
     // away from the stairs that the crew use to get back to the breach.

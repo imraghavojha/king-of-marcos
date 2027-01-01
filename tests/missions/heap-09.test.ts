@@ -1,4 +1,4 @@
-// The rows beside the lane run off in the last film. They were sent in an order that put the next row, or a parked car, before the first of them: those went down where they stood, up to
+// The rows beside the lane run off in the last film. They were sent off with the next row, a parked car or the house before them: those went down where they stood, up to
 // seven of them in each other, and stayed like that beside the white car (the blind player's pictures 0453 to 0456).
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -24,15 +24,22 @@ test('the rows run off without heaping up', built, async () => {
   }
   if (t.act() !== 'look') c.act({ goto: 'look' });
   t.put(p, [CARTS[0] - 2, g.world.groundHeight(CARTS[0] - 2, CARTS[1], -33), CARTS[1]]);
-  const low = new Map<number, number>(), heaped = new Map<number, number>(), rows = ['front', 'ranks'].map((id) => a.groups.indexOf(id));
-  let ran = 0, stay = 0;
+  const low = new Map<number, number>(), heaped = new Map<number, number>(), rows = ['front', 'ranks'].map((id) => a.groups.indexOf(id)), all = new Set<number>(), was = new Map<number, [number, number][]>();
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && rows.includes(a.group[i])) all.add(v.id[i]);
+  const ran = new Set<number>();
+  let stay = 0;
   for (let k = 0; k < 30 * 14; k++) {
     t.step();
     const down: number[] = [];
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && rows.includes(a.group[i])) {
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && all.has(v.id[i])) {
       if (v.pose[i] !== 7) { if (k === 30 * 14 - 1) stay++; continue; }
-      if (k === 210) ran++;
-      if (!a.coast[i] && a.attempt[i] >= 3) down.push(i);
+      ran.add(v.id[i]);
+      const at = was.get(v.id[i]) ?? [];
+      was.set(v.id[i], at);
+      at.push([v.x[i], v.z[i]]);
+      // He has gone to the ground, or he runs and has not got a step further for a second.
+      const [x, z] = at[at.length - 31] ?? [Infinity, 0];
+      if ((!a.herd[i] && !a.coast[i] && a.attempt[i] >= 3) || Math.hypot(v.x[i] - x, v.z[i] - z) < 0.4) down.push(i);
     }
     for (const i of down) {
       low.set(v.id[i], (low.get(v.id[i]) ?? 0) + 1);
@@ -40,8 +47,8 @@ test('the rows run off without heaping up', built, async () => {
     }
   }
   const long = (m: Map<number, number>, s: number) => [...m.values()].filter((k) => k > s * 30).length, sum = [...low.values()].reduce((q, r) => q + r, 0) / 30;
-  console.log(`ran ${ran}, stay ${stay}, down over 2 s ${long(low, 2)}, heaped over 2 s ${long(heaped, 2)}, seconds down ${sum.toFixed(0)}`);
-  // Sent off as before: 180 ran, 31 of them down for longer than two seconds, 144 seconds of it in all. Now 13 and 48; those are caught between parked cars.
+  console.log(`ran ${ran.size} of ${all.size}, stay ${stay}, down over 2 s ${long(low, 2)}, heaped over 2 s ${long(heaped, 2)}, seconds down ${sum.toFixed(0)}`);
+  // Away from the player they ran against the wall of the house and crouched there, or before a parked car: 17 for more than two seconds, 70 seconds in all, since the ranks stand 80 cm apart. Round the house: 1 and 6.
   assert.equal(stay, 0, 'some never run');
   assert.ok(long(low, 2) <= 16, `${long(low, 2)} go down for more than two seconds instead of running`);
   assert.ok(sum <= 72, `${sum.toFixed(0)} seconds of crouching`);

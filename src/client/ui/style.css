@@ -45,6 +45,9 @@
 .use svg { display: none; position: absolute; inset: -7px; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke: rgb(255 255 255 / .38); stroke-width: 4; filter: drop-shadow(0 0 2px rgb(0 0 0 / .9)); }
 .use .fill { stroke: var(--paper); stroke-width: 4; } .use.runs .fill { stroke: #ff7a57; }
 .use.holds svg { display: block; } .use.holds { gap: 15px; }
+/* A car on its side: both keys, or the left stick, above the place of the use key. */
+.use.rocks { top: 66%; } .use.rocks:not(.there) { transform: translateX(-65px); } .rocks kbd + kbd { margin-left: -4px; } .rocks .stick { position: relative; display: none; margin: 0 14px; border-radius: 50%; } .rocks.pad .keyed { display: none; } .rocks.pad .stick { display: block; }
+.rocks .stick::before, .rocks .stick::after { content: '‹'; position: absolute; top: -2px; left: -14px; color: var(--paper); font-size: 24px; } .rocks .stick::after { content: '›'; left: auto; right: -14px; }
 .no { position: absolute; left: 50%; top: 67%; transform: translateX(-50%); font-size: 20px; font-weight: 700; }
 .health { width: 132px; height: 6px; border-radius: 3px; background: rgb(12 13 15 / .6); overflow: hidden; opacity: 0; transition: opacity .4s; }
 .health i { display: block; height: 100%; background: var(--paper); transition: width .15s; }

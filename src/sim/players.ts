@@ -19,7 +19,7 @@ import { tend } from './burden.ts';
 import { pocket, tossing } from './toss.ts';
 import { jamming } from './truck.ts';
 import { isJunk } from '../shared/toss.ts';
-import { board, boarding, exit, handling, startWalk } from './vehicles.ts';
+import { board, boarding, getsOut, handling, leaving, startWalk } from './vehicles.ts';
 import { takeGun, backToGun, nextGun, slotOf, swapGun } from './guns.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
@@ -207,7 +207,7 @@ function picks(g: Game, p: PlayerState, k: Inventory, i: number) {
 }
 /** Does what offer() has said, and nothing else. What wants to be held goes on by itself as long as he has hold of it: work, heavy things, a friend on the ground. */
 function act(g: Game, p: PlayerState, k: Inventory, { use, on, held }: Offer) {
-  if (use === 'drive') return void (on ? board(g, p, true, g.s.vehicles.find((v) => v.id === on[1])) : exit(g, p, true));
+  if (use === 'drive') return void (on ? board(g, p, true, g.s.vehicles.find((v) => v.id === on[1])) : getsOut(g, p));
   if (use === 'drop') return void (p.carrying && g.runtime.act({ person: p.carrying, mode: 'drop' }));
   if (held || !on) return;
   const [kind, id] = on;
@@ -417,6 +417,7 @@ export function playerTick(g: Game, i: number) {
   // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
   if (p.floored && !lay && p.vehicle === null) thrown(g, p);
   if (world.course) stuntChanged(g, p, before);
+  if (p.leaves) leaving(g, p);
   const pressing = !!(pressed & B.use), due = arrives(g, p, k, pressing), found = grasp(g, p, k, pressing);
   // A second press on the way is the same wish again, and not another one.
   const hand = due && found?.on?.[0] === due[0] && (due[0] === 'pickup' || found.on[1] === due[1]) ? null : found;
