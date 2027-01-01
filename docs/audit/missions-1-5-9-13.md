@@ -146,7 +146,9 @@ For physics: "Broken body: soldier 30" comes in mission 11, act garage, started 
 
 The dying man through the door of the van (0432, 0459) was repaired with the end of 9 and is right in the new film of the real drive.
 
-Still there: about four men of the ranks, who stand half a metre apart beside the lane, crouch touching each other between parked cars. Three shots at the rope pullers without effect (0398): not looked at. The flames of 0460 burn on a car far off, not in the air.
+The list of bodies was built again on the merge with `c59831eeb` (`0673ef3c9`): only the door and the plasterboard on six and the windlass differ. set-09, set-bodies, hung-09, heap-09, lift-guard-09, top-down-life, van-09 and brothers-09: 38 green. Walked into with keys: he slides along the boards on six (now-bump6.mp4) and stops at the windlass (now-bumpw.mp4).
+
+Still there: the taut rope of the windlass goes through whoever stands beside it, and its two men crank on while somebody stands between them (now-bumpw.mp4). The van on the hill road (`out`) has the new lamps too, but was not filmed. About four men of the ranks, who stand half a metre apart beside the lane, crouch touching each other between parked cars. Three shots at the rope pullers without effect (0398): not looked at. The flames of 0460 burn on a car far off, not in the air.
 
 **For whoever owns `src/client/world/buildings/debris.ts`:** the lump beside the torn edge (0184) is loose rubble that `held()` lets hang. It says yes when any one of the cells under a piece remembers 24 pieces or more, and when a piece beside it reaches as high as its underside (`reaches` measures the distance of the middles, not whether it lies under it). Counted after 60 and 90 s beside the lift: 52 and 56 pieces over 0.3 m with nothing under them (62 and 66 before this change), of 0.7 to 1.5 m, with up to 3 m of air, half of them `held`, the others still waiting for the sweep. Tool: `reports/r6/list-09/look.mjs` with `AIR=1`.
 
