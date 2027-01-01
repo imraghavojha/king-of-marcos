@@ -11,7 +11,7 @@ import { models } from './props.ts';
  * of it than of him.
  */
 const SITS = 1, EATS = 2, /** The pose of the stands, and it sits as well. Under a roof there are seats the world does not know of. In the open there is nothing: 111 men along the road of mission 3 sat on air. */ WATCHES = 6, MOST = 220, NEAR = 70, FORGETS = 90, /** Shares of the crate of the stage: 0.52 by 0.38 by 0.37 m. */ SIZE = [0.6, 0.8, 0.62] as const;
-export interface Seat { x: number; y: number; z: number; yaw: number; /** There is a bench here, or he sits on something else. */ none: boolean; /** Somebody sits on it. */ taken?: boolean; /** 0 under him, 1 pushed back behind him: nobody gets up through his box. */ back: number }
+export interface Seat { x: number; y: number; z: number; yaw: number; /** There is a bench here, or he sits on something else. */ none: boolean; /** Somebody sits on it. */ taken?: boolean; /** 0 under him, 1 pushed back behind him: nobody gets up through his box. */ back: number; /** Height of its lid, as it is drawn. */ top?: number }
 /** Metres it goes back, and seconds that takes. */
 const BACK = 0.52, PUSHES = 0.3;
 const seats = new Map<number, Seat>();
@@ -20,6 +20,11 @@ const seats = new Map<number, Seat>();
 export function boxed(id: number, x: number, z: number): boolean {
   const s = seats.get(id);
   return !!s && !s.none && Math.hypot(s.x - x, s.z - z) < 0.3;
+}
+
+/** Height of the lid of his own box, and nothing while there is none: he sits on it, not in it (army/seated.ts). */
+export function lid(id: number, x: number, z: number): number | undefined {
+  return boxed(id, x, z) ? seats.get(id)!.top : undefined;
 }
 
 /** Nothing solid under his hips, and his feet on the ground. */
@@ -58,7 +63,7 @@ export class Boxes {
       if (!all.size) return;
       const one = piece('crate', models.crate);
       this.mesh = new T.InstancedMesh(one.geometry, one.material as T.Material, MOST);
-      this.mesh.name = 'Boxes to sit on';
+      this.mesh.name = 'Boxes to sit on'; one.geometry.computeBoundingBox();
       this.mesh.frustumCulled = false;
       this.mesh.castShadow = this.mesh.receiveShadow = true;
       scene.add(this.mesh);
@@ -71,6 +76,7 @@ export class Boxes {
       const floor = world.groundHeight(x, z, s.y + 0.3);
       // The floor it stood on has gone, and it goes with it: six of them hung in the sky over the fallen house of mission 9.
       if (floor < s.y - 0.6 && world.groundHeight(s.x, s.z, s.y + 0.3) < s.y - 0.6) { all.delete(id); continue; }
+      s.top = floor - 0.01 + this.mesh.geometry.boundingBox!.max.y * SIZE[1];
       this.mesh.setMatrixAt(n++, this.m.compose(this.at.set(x, floor - 0.01, z), this.q.setFromAxisAngle(T.Object3D.DEFAULT_UP, s.yaw + (((id * 7) % 5) - 2) * 0.12), this.size.set(SIZE[0] * k, SIZE[1], SIZE[2] * k)));
     }
     this.mesh.count = n;

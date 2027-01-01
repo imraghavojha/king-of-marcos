@@ -21,17 +21,22 @@ const LOW = .15, HIGH = .75, FEET = .42, STEP = .35;
 export class Seated {
   /** The seat and the floor under his feet against his own ground, metres of a man of height 1. */
   seat = SEAT; foot = 0;
-  private x = NaN; private y = 0; private z = 0; private yaw = 0;
+  private x = NaN; private y = 0; private z = 0; private yaw = 0; private lid?: number;
 
-  /** `camps`: he is one who sits down where he is. A spectator has a place, also when nobody has told the world of it. */
-  fit(world: Floors | undefined, m: Sitter, camps = false) {
+  /**
+   * `camps`: he is one who sits down where he is. A spectator has a place, also when nobody has told the world of it.
+   * `lid`: the height of the box the stage has put under him, and the world does not know of it. Two repairs had met here: one sat him on the
+   * ground because there was nothing, the other gave him a box for the same reason, and he sat in it to the belt.
+   */
+  fit(world: Floors | undefined, m: Sitter, camps = false, lid?: number) {
     const [x, y, z] = [m.position[0], m.position[1], m.position[2]], { yaw } = m, h = m.outfit.look.height;
-    if (!world?.floorBelow || Math.abs(x - this.x) + Math.abs(y - this.y) + Math.abs(z - this.z) < .02 && Math.abs(yaw - this.yaw) < .03) return;
-    this.x = x; this.y = y; this.z = z; this.yaw = yaw;
+    if (!world?.floorBelow || Math.abs(x - this.x) + Math.abs(y - this.y) + Math.abs(z - this.z) < .02 && Math.abs(yaw - this.yaw) < .03 && lid === this.lid) return;
+    this.lid = lid; this.x = x; this.y = y; this.z = z; this.yaw = yaw;
     const s = Math.sin(yaw), c = Math.cos(yaw), over = (by: number, most: number) => world.floorBelow!(x - s * by, z - c * by, y + most) - y;
     let seat = Infinity;
     // Some sit at the front edge of it.
-    for (const by of [0, -.12]) { const top = over(by, HIGH + .05); if (top > LOW && top < HIGH) seat = Math.min(seat, top); }
+    if (lid !== undefined && lid - y > LOW && lid - y < HIGH) seat = lid - y;
+    else for (const by of [0, -.12]) { const top = over(by, HIGH + .05); if (top > LOW && top < HIGH) seat = Math.min(seat, top); }
     const floor = over(FEET * h, STEP);
     this.foot = floor > -STEP && floor < STEP ? floor / h : 0;
     // Under a roof it is a chair the world does not know of, and over a hole a cart.
