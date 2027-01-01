@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readdirSync } from 'node:fs';
 import { Game } from '../../src/sim/index.ts';
 import { offSeat } from '../../src/sim/stage-set.ts';
 import { stepTo } from '../../src/sim/lure.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
-import { levelFor } from '../../tools/lab/level.ts';
+import { tread as leads } from '../../src/sim/tread.ts';
+import { startAt } from '../../src/sim/start-at.ts';
+import { levelFor, ROOT } from '../../tools/lab/level.ts';
 import { mode, who } from '../../content/missions/10-epiphany/captain.ts';
 import { towards, tread } from '../../content/missions/10-epiphany/cast.ts';
 import { barAt, middle } from '../../content/missions/10-epiphany/places.ts';
@@ -88,4 +91,61 @@ test('of those who leave a house by one door nobody stays behind at its frame', 
   for (const id of ids) g.runtime.retire(id);
   run(g, 6, middle.saloon);
   for (const id of ids) { const i = v.id.indexOf(id); assert.ok(i < 0 || a.hp[i] <= 0 || barAt([v.x[i], v.y[i], v.z[i]]) !== 0, `he is still inside: ${v.x[i]}, ${v.z[i]}`); }
+});
+
+// Every seat that stands on a stage, of all missions: what is called one, and every low crate or log. Out of it is not enough: a man of 3 was out of his chair after 0.3 s
+// and then stood at its edge for 26.
+const SEAT = /chair|stool|bench|seat|sofa|pew/i, LOW = /crate|log$/i;
+for (const id of readdirSync(ROOT + 'content/missions').filter((d) => /^\d\d-/.test(d)).sort()) test(`${id}: whoever gets up from a seat is out of it at once, and walking a second later`, async (t) => {
+  const level = await levelFor(id), { mission } = level(), wrong: string[] = [], left = new Map((mission.set?.things ?? []).flatMap((q) => {
+    // What he sits on: the widest part between knee and hip over its lowest edge.
+    const floor = Math.min(...q.boxes.map((b) => b[1] - b[4])), tops = q.boxes.filter((b) => b[1] + b[4] - floor > 0.3 && b[1] + b[4] - floor < 0.6).sort((a, b) => b[3] * b[5] - a[3] * a[5]);
+    return tops.length && (SEAT.test(q.model) || LOW.test(q.model)) ? [[q.key, { at: [tops[0][0], floor, tops[0][2]] as Vec3, acts: new Set(q.when.flatMap((w) => [...w.acts])) }]] : [];
+  }));
+  let asked = 0, tries = 0, closed = 0;
+  for (const [n, act] of (mission.acts ?? []).entries()) {
+    if (![...left.values()].some((q) => q.acts.has(n))) continue;
+    const g = new Game({ seed: 3, mission: id, players: [{ id: 0, name: '', character: 'raghav' }] }, level()), { land, world: w } = g, a = g.s.army, v = a.view;
+    startAt(g, act.id);
+    for (let k = 0; k < 3; k++) { g.s.players[0].health = 100; g.tick(); }
+    // One man for all of them, and nobody else in his way: this is about the seat.
+    const i = [...Array(v.count).keys()].find((j) => a.hp[j] > 0 && !v.engine[j] && !a.boss[j]) ?? g.runtime.act({ spawn: { unit: 'levy', at: [...g.s.players[0].position], fixed: true } }) ?? v.count - 1;
+    for (let j = 0; j < v.count; j++) if (j !== i) a.hp[j] = 0;
+    for (const p of [...g.s.people, ...g.s.players]) p.position = [p.position[0], p.position[1] + 300, p.position[2]];
+    const clear = () => { for (const key of Object.keys(g.s.counters)) if (key.startsWith('tread/up')) delete g.s.counters[key]; };
+    for (const [key, { at: [x, low, z], acts }] of left) {
+      if (!acts.has(n)) continue;
+      // With his feet on the floor: a bench may hang on a wall or stand over a step.
+      const y = w.groundHeight(x, z, low + 0.2), was: Vec3 = [x, y, z];
+      // It may come later in this act, or be gone already.
+      if (!w.inThing(x, y + 0.1, z) || !w.blocked(x, y + 0.03, z, 0.24, 1.5)) continue;
+      left.delete(key); asked++;
+      const from = land.near(was, 2), near = from < 0 ? 0 : land.spread(from, 6), goals: Vec3[] = [];
+      for (let k = 0; k < 8; k++) {
+        const turn = (k * Math.PI) / 4, X = x + Math.sin(turn) * 4, Z = z + Math.cos(turn) * 4;
+        let best = -1, d = 1.2;
+        for (let m = 0; m < near; m++) { const j = land.reached[m], e = Math.hypot(land.x[j] - X, land.z[j] - Z); if (e < d && !w.blocked(land.x[j], land.y[j], land.z[j], 0.3, 1.6)) [best, d] = [j, e]; }
+        if (best >= 0) goals.push(land.point(best));
+      }
+      if (!goals.length) { closed++; continue; }
+      const walks: Record<string, (to: Vec3) => void> = {
+        lure: (to) => { stepTo(g, i, to, 0.045, i); },
+        leads: (to) => { [v.x[i], v.z[i]] = leads(g, { key: 'up', at: [v.x[i], v.y[i], v.z[i]], man: i }, to, 0.045); v.y[i] = w.groundHeight(v.x[i], v.z[i], v.y[i] + 0.25); },
+      };
+      for (const [how, walk] of Object.entries(walks)) for (const to of goals) {
+        [v.x[i], v.y[i], v.z[i], v.pose[i]] = [...was, 1];
+        clear();
+        let out = -1, at = [0, 0];
+        for (let k = 0; k < 90 && (out < 0 || k < out + 30); k++) {
+          walk(to);
+          if (out < 0 && !w.blocked(v.x[i], v.y[i] + 0.03, v.z[i], 0.24, 1.5)) { out = k; at = [v.x[i], v.z[i]]; }
+        }
+        tries++;
+        const gone = Math.hypot(v.x[i] - at[0], v.z[i] - at[1]), there = Math.hypot(v.x[i] - to[0], v.z[i] - to[2]) < 0.6;
+        if (out < 0 || (gone < 0.5 && !there)) wrong.push(`${act.id} ${key}, ${how} to ${to.map((q) => q.toFixed(1)).join(' ')}: ${out < 0 ? 'never out' : `out after ${out}, then ${gone.toFixed(2)} m`}`);
+      }
+    }
+  }
+  t.diagnostic(`${asked} seats asked, ${closed} of them with no floor round them, ${left.size} never stood there; ${tries} ways up, ${wrong.length} wrong`);
+  assert.deepEqual(wrong.slice(0, 12), [], `${wrong.length} of ${tries}`);
 });

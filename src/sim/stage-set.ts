@@ -128,25 +128,34 @@ export function ontoSeat(g: Game, i: number, at: ArrayLike<number>, pace: number
 }
 
 /** How he may turn while he gets up, in radians beside the way he wants to go, and the metres he looks at on the way out. */
-const OUTS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.4, -2.4, 2.8, -2.8, Math.PI],
-  LOOK = 0.15,
-  FAR = 1.35;
+const OUTS = Array.from({ length: 32 }, (_, k) => ((k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 16),
+  LOOK = 0.1,
+  FAR = 1.35,
+  /** The same once his middle is out of it, and only what is round him still touches it: then it is a matter of centimetres. */
+  EDGE = 0.05;
 /**
  * The counterpart of ontoSeat: up from a chair, on the side where neither its back nor a table is, with his feet on the floor and never over the seat.
  * `dx, dz`: where he wants to go. One step of it, or nothing when he is in no chair or all sides are shut, and then he walks on as he would.
+ * `wide`: how much room whoever leads him asks for at the end of a step. He is let go only where that next step is allowed: with his middle out and 24 centimetres of room a man
+ * of 3 stood for 26 seconds at the edge of his chair, because every step asked for 28.
  */
-export function offSeat(g: Pick<Game, 'world'>, at: ArrayLike<number>, dx: number, dz: number, pace: number): [x: number, y: number, z: number] | undefined {
+export function offSeat(g: Pick<Game, 'world'>, at: ArrayLike<number>, dx: number, dz: number, pace: number, wide = 0.24): [x: number, y: number, z: number] | undefined {
   const { world: w } = g, [x, y, z] = [at[0], at[1], at[2]];
   // Between the feet of a rail or under a cloth he is in nothing that holds him.
-  if (!w.blocked(x, y + 0.03, z, 0.24, 1.5) || !w.inThing(x, y + 0.1, z)) return;
+  if (!w.blocked(x, y + 0.03, z, Math.max(0.24, wide), 1.6)) return;
+  const inside = w.inThing(x, y + 0.1, z), look = inside ? LOOK : EDGE, room = Math.max(0.24, wide + 0.01);
+  // Out of it he may still touch it, or the table beside it, a wall or a post.
+  if (!inside && !w.blocked(x, y + 0.03, z, wide, 1.6)) return;
   const want = Math.atan2(dx, dz);
   for (const turn of OUTS) {
     const ux = Math.sin(want + turn), uz = Math.cos(want + turn);
-    for (let d = LOOK; d <= FAR; d += LOOK) {
+    for (let d = look; d <= FAR; d += look) {
       const X = x + ux * d, Z = z + uz * d, floor = w.groundHeight(X, Z, y + 0.2);
       // Over the seat only his hips and what is above them pass: the back of the chair and a table stop those.
       if (Math.abs(floor - y) > 0.3 || w.blocked(X, y + 0.62, Z, 0.12, 0.9)) break;
-      if (w.inThing(X, y + 0.1, Z) || w.blocked(X, Math.max(floor, y) + 0.03, Z, 0.24, 1.5)) continue;
+      // Whoever is out of it, or only walks by, goes away from it and never across.
+      if (!inside && w.blocked(X, y + 0.1, Z, 0.03, 1.5)) break;
+      if (w.blocked(X, Math.max(floor, y) + 0.03, Z, room, 1.6)) continue;
       // He does not linger in it.
       const go = Math.min(d, Math.max(pace, 1.8) / 30), h = w.groundHeight(x + ux * go, z + uz * go, y + 0.2);
       return [x + ux * go, y + Math.max(-0.12, Math.min(0.12, h - y)), z + uz * go];

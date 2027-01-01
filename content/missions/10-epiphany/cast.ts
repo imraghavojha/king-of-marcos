@@ -52,7 +52,8 @@ export function tread(g: Game, i: number, ux: number, uz: number, step: number, 
   const { world: w } = g, v = g.s.army.view, x = v.x[i], y = v.y[i], z = v.z[i];
   // Whoever is in something already, because it fell on his place, may leave it.
   const caught = w.blocked(x, y + 0.03, z, 0.1, 1.5);
-  const up = offSeat(g, [x, y, z], ux, uz, step * 30);
+  const up = offSeat(g, [x, y, z], ux, uz, step * 30, 0.13);
+  // placed: the step offSeat() has tried, up from a chair or away from its edge.
   if (up && !taken?.(up[0], up[2], 0.36)) { [v.x[i], v.y[i], v.z[i]] = up; return true; }
   for (const [wide, room] of taken ? [[0.24, 0.58], [0.24, 0.45], [0.24, 0.36], [0.13, 0.36]] : [[0.24, 0], [0.13, 0]])
     for (const a of TURNS) {

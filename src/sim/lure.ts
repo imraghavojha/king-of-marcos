@@ -7,6 +7,7 @@ import { Ways } from './navigation.ts';
 import { gather } from './legs.ts';
 import { inHand } from './hand.ts';
 import { offSeat } from './stage-set.ts';
+import { shutOn } from './tread.ts';
 
 // Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
 // and look, find nothing, and walk back the way they came. Nobody wakes from it: a noise alone is no fight.
@@ -21,6 +22,12 @@ const SPECTATOR = 6,
   WALKING = 8,
   GUARD = 3,
   PACE = 1.5 / 30,
+  /** The room he asks for at the end of a step, and until he has it he is still getting up. */
+  BODY = 0.28,
+  /** Metres over the floor at which he looks for what stands in his way: the seat of a chair, and the top of a table. */
+  LOOKS = [0.45, 0.72],
+  /** So many metres of the straight way must have room for him, or he takes the way round. With one metre he walked into the dead end between two chairs, turned, and walked into it again. */
+  AHEAD = 6,
   LOOK = 150,
   /** Of that he looks down at the pieces for so long, and once left and right takes him ROUND. */
   DOWN = 40,
@@ -178,7 +185,12 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
   let dx = to[0] - x,
     dz = to[2] - z;
   const far = Math.hypot(dx, dz);
-  if ((w.boxes.length || w.lot) && (Math.abs(to[1] - y) > 0.9 || w.covered(x, y + 0.5, z, to[0], to[1] + 0.5, to[2]))) {
+  // At the height of a seat and of a table, and with his shoulders. At half a metre he saw over every chair, and past the next one he saw the place he wanted and had
+  // no room to get there: one step to the left of it, one to the right, and so for ever.
+  if (
+    (w.boxes.length || w.lot) &&
+    (Math.abs(to[1] - y) > 0.9 || LOOKS.some((h) => w.covered(x, y + h, z, to[0], to[1] + h, to[2])) || shutOn(g, [x, y, z], to, Math.min(AHEAD, far - 0.3), BODY) !== undefined)
+  ) {
     let own = flows.get(g.crowd);
     if (!own) flows.set(g.crowd, (own = new Ways(4)));
     const f = own.flows[lane & 3];
@@ -190,7 +202,7 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
     }
   }
   // Up from a chair first: it has a body, and in there every step is shut.
-  const up = w.inThing(to[0], y + 0.1, to[2]) ? undefined : offSeat(g, [x, y, z], dx, dz, pace * 30);
+  const up = w.inThing(to[0], y + 0.1, to[2]) ? undefined : offSeat(g, [x, y, z], dx, dz, pace * 30, BODY);
   if (up) {
     [b.x[i], b.y[i], b.z[i]] = up;
     turnTo(g, i, Math.atan2(x - up[0], z - up[2]), 0.22);
@@ -203,7 +215,7 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
       X = x + (dx * c - dz * s) * step,
       Z = z + (dx * s + dz * c) * step,
       Y = w.groundHeight(X, Z, y + 0.42);
-    if (Math.abs(Y - y) > 0.55 || w.blocked(X, Y, Z, 0.28, 1.6) || !roomFor(g, i, X, Z)) continue;
+    if (Math.abs(Y - y) > 0.55 || w.blocked(X, Y, Z, BODY, 1.6) || !roomFor(g, i, X, Z)) continue;
     b.x[i] = X;
     b.y[i] = Y;
     b.z[i] = Z;
