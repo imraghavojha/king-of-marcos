@@ -38,6 +38,8 @@ export interface WorldQuery {
 
 /** This machine's own player, predicted ahead of the snapshot. Draw this one from here, everyone else from the snapshot. */
 export interface LocalPlayer {
+  /** The lens is that of core/arm.ts: it stands beside his head where there is no room, and people between the two let it look through. */
+  atHim?: boolean; /** How far he himself has gone from the picture, 0 to 1, for whoever measures. */ gone?: number;
   state: PlayerState;
   /** 0..1 between his own last two steps. Online they do not fall together with the snapshots, and `alpha` below belongs to those. Missing: they do. */
   phase?: number;

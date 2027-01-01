@@ -32,6 +32,8 @@ export class Steady {
   get holding() { return this.left > 0 && !this.catching; }
   release() { this.left = this.catchTime = this.closeUp = 0; }
   remember(eye: Vec3) { this.last = [...eye]; }
+  /** Another lens has him, see arm.ts: from there this one goes on, not from where it last stood. */
+  follows(eye: Vec3, foot: Vec3, yaw: number, pitch: number) { this.last = [...eye]; this.previous = [...foot]; this.yaw = yaw; this.pitch = Math.max(-Math.PI / 4, Math.min(Math.PI / 4, pitch)); this.release(); this.catching = false; }
 
   frame(dt: number, foot: Vec3, body: Down | null, falling: boolean, eye: Vec3, yaw: number, pitch: number,
     turn: number, tilt: number, free: Free, reset: boolean, impending: boolean, grip?: {lip: Vec3; normal: number; slide?: boolean}, shoulder = false, crowded = false, guided = false, star = false): [number, number] {

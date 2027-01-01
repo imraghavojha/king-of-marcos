@@ -33,8 +33,8 @@ export function holds(man: Readonly<Vec3>, it: Pick<Asked, 'mesh' | 'long'>): bo
 
 /** What a mission puts down clears on contact with the lens using the shared fade: a handlebar, a bench, a crate. What stands on it goes and comes back with it, or a flame hangs in the air where its basket was. What somebody holds goes with him. Its shadow stays. What somebody carries stays, and so does whatever is large. */
 export class Aside {
-  private readonly gone = new Gone<T.Mesh>(); private readonly own = new Map<T.Mesh, { material: T.Material; layers: number }>(); private readonly asked: Asked[] = []; private men: readonly { position: Readonly<Vec3>; veil: number }[] = []; private on = false; private readonly me: Vec3 = [0, 0, 0]; private tall = 1; private blow: Vec3[] = [];
-  begin(ctx: ClientContext, men: Aside['men'] = []) { this.asked.length = 0; this.men = men; const me = ctx.local; share.value = 0; this.on = !!me && !ctx.film?.active && me.state.vehicle === null; if (!me) return; ctx.camera.position.toArray(eye); for (let i = 0; i < 3; i++) this.me[i] = me.seen[i]; this.blow = me.blow ?? []; this.tall = me.state.stance === 'crouch' ? 0.65 : 1; }
+  private readonly gone = new Gone<T.Mesh>(); private readonly own = new Map<T.Mesh, { material: T.Material; layers: number }>(); private readonly asked: Asked[] = []; private men: readonly { position: Readonly<Vec3>; veil: number }[] = []; private on = false; /** The lens of arm.ts makes no way for what is only between it and him: that is seen through. */ private beside = false; private readonly me: Vec3 = [0, 0, 0]; private tall = 1; private blow: Vec3[] = [];
+  begin(ctx: ClientContext, men: Aside['men'] = []) { this.asked.length = 0; this.men = men; const me = ctx.local; share.value = 0; this.on = !!me && !ctx.film?.active && me.state.vehicle === null; if (!me) return; this.beside = !!me.atHim; ctx.camera.position.toArray(eye); for (let i = 0; i < 3; i++) this.me[i] = me.seen[i]; this.blow = me.blow ?? []; this.tall = me.state.stance === 'crouch' ? 0.65 : 1; }
   /** Everything that may go is asked first, and `settle` decides for all of them. */
   ask(mesh: T.Mesh, closeOnly = false) {
     if (!this.on || Math.hypot(mesh.position.x - eye[0], mesh.position.z - eye[2]) > 5 + LARGE || !(mesh.material instanceof T.Material)) { if (this.own.size) this.back(mesh); return; }
@@ -47,7 +47,7 @@ export class Aside {
     this.asked.push({ mesh, low, high, long, share: 0, ...hit });
   }
   settle(dt: number) {
-    let any = this.men.length > 0; for (const a of this.asked) { a.share = this.gone.ask(a.mesh, a.far, dt); any ||= a.share > 0; } if (!any) { if (this.own.size) for (const a of this.asked) this.back(a.mesh); return; }
+    let any = this.men.length > 0; for (const a of this.asked) { a.share = this.gone.ask(a.mesh, a.far, dt, 1, this.beside && a.hides); any ||= a.share > 0; } if (!any) { if (this.own.size) for (const a of this.asked) this.back(a.mesh); return; }
     // The largest first: the flame goes with the candle, and the candle with the table.
     this.asked.sort((a, b) => b.long - a.long); const going: Asked[] = [];
     for (const a of this.asked) { for (const b of going) if (b.share > a.share && belongs(a, b)) a.share = b.share; for (const m of this.men) if (m.veil > a.share && holds(m.position, a)) a.share = m.veil; if (a.share) { going.push(a); this.wear(a.mesh, a.share); } else if (this.own.size) this.back(a.mesh, false); }

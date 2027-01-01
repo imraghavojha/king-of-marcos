@@ -1,3 +1,4 @@
+import { before } from '../fixtures/old-lens.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
@@ -87,10 +88,12 @@ test('at 30 and 60 Hz the cross stays on a two metre mark through aim and should
   }
 });
 
-test('numbers, wheel and pack navigation do not leak actions into play', () => {
+test('numbers, wheel and pack navigation do not leak actions into play', (t) => {
   const handlers = new Map<string, (e: unknown) => void>();
   const canvas = { addEventListener(name: string, callback: (e: unknown) => void) { handlers.set(name, callback); } };
   Object.assign(globalThis, { window: canvas, document: { ...canvas, pointerLockElement: canvas } });
+  // Not beyond this test: Rapier takes a page's clock where it finds a window, and stops when that has none.
+  t.after(() => { delete (globalThis as { window?: unknown }).window; delete (globalThis as { document?: unknown }).document; });
   const keys = new Input(canvas as never);
   const press = (code: string) => handlers.get('keydown')!({ code, preventDefault() {} });
   const wheel = (deltaY: number) => handlers.get('wheel')!({ deltaY, timeStamp: 100 });
@@ -136,7 +139,7 @@ test('a downed player beside a doorway still has a clear line through the frame'
   w.rest();
 });
 
-test('one person stepping into a short orbit cannot occupy the lens, even without a crowd', async () => {
+before('one person stepping into a short orbit cannot occupy the lens, even without a crowd', async () => {
   const { emptySoldiers } = await import('../../src/sim/index.ts');
   const w = room([[[0,1.5,1.5],[4,1.5,0.1]], [[0,2.4,0],[4,0.1,4]]]);
   const p = player(), c = new ChaseCamera(), lens = new PerspectiveCamera(56,16/9,0.08,100);
