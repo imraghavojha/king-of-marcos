@@ -58,7 +58,9 @@ test('after the duel the fire lights the mast and the safe opening through the c
   assert.equal(c.big, 'castle');
   const opening = stagePoint(GATE.u, GATE.foot + (GATE.low + GATE.high) / 2, 0.05);
   assert.deepEqual(c.prop('mark')!.position, opening);
-  assert.ok(picture().notes.some((n) => n.key === 'cross1'));
+  const f = picture();
+  assert.ok(f.notes.some((n) => n.key === 'cross1'));
+  assert.ok(f.notes.some((n) => n.key === 'markFloor' && (n.cd ?? 0) > 0));
 });
 
 test('even after the timeout the third blade only floors players on the boards', () => {
@@ -71,7 +73,7 @@ test('even after the timeout the third blade only floors players on the boards',
   c.players[3].position = stagePoint(2, 3);
   m['blade/cut'] = c.tick - 94;
   tick();
-  assert.deepEqual(c.players.map((p) => p.floored), [0, 0, 0, 66]);
+  assert.deepEqual(c.players.map((p) => p.floored), [undefined, undefined, undefined, 66]);
 });
 
 test('the last curtain tie can break after the Herald dies', () => {
@@ -88,12 +90,14 @@ test('a trap opened before the duel cannot call the Herald or offer a second dro
   const m = begin('herald');
   c.act({ collapse: building, panels: [traps[1]] });
   m.fight = c.tick - 300;
+  for (const p of c.players.slice(1)) p.position = stagePoint(p.id - 2, 0);
   c.players[0].position = [150.65, -33.67, 253.4];
   tick(2);
   assert.ok(m['trap/1'] !== undefined);
   assert.notDeepEqual(g.s.objective!.target, areas.lever.center);
   assert.equal(c.prop('mark')!.active, false);
   assert.equal(c.prop('lever')!.active, false);
+  assert.ok(!picture().notes.some((n) => n.key === 'trapGlow'));
 });
 
 test('cutting the rope before the play starts the same swing as the handle', () => {
@@ -176,6 +180,7 @@ test('the inspector finishes a request without shoving an actor who has left', (
   c.players[0].position = [84.88, -34.7, 269.23];
   tick();
   assert.ok(!g.s.told.some((e) => e.id === 'call/shoves'));
+  assert.ok(m['call/seen0'] !== undefined);
   for (const p of c.players) p.position = [84.88 + p.id, -34.7, 269.23];
   m['call/came'] = c.tick - 1201;
   tick();
@@ -198,10 +203,12 @@ test('the spare needs its own boarding run and count, even in a fresh stage snap
   assert.ok(!m.counted);
   assert.deepEqual(actor.position, c.person('cast0')!.position);
   assert.ok(g.s.errands.cast0);
+  assert.ok(Math.abs(g.s.errands.cast0.to![0] - areas.spare.center[0]) < 0.1);
   c.person('cast0')!.position = [118, -36, 318];
   tick(2);
   assert.ok(m['aboard/0'] !== undefined);
   assert.equal(m.counted, 1);
+  assert.equal(picture().notes.find((n) => n.key === 'person:cast0')?.pose, 'run');
 });
 
 test('when the bus leaves without the reader the closing shot does not use the actor back on stage', () => {

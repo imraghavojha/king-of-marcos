@@ -316,6 +316,7 @@ function escape(c: C) {
     for (const i of cast.keys()) {
       delete m['aboard/' + i];
       delete m['bus/left/' + i];
+      delete m['way/' + i];
     }
     return;
   }
