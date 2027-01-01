@@ -471,7 +471,8 @@ export function together(c: C, all: boolean) {
     if (!all) {
       continue;
     }
-    if (car.occupants.length >= handling[car.kind].seats) continue;
+    const guest = counters.her === 1 && counters['her/car'] === car.id;
+    if (car.occupants.length + Number(guest) >= handling[car.kind].seats) continue;
     counters[k] = 0;
     if (p.vehicle !== null) exit(g, p);
     p.position = [car.position[0], car.position[1] + 0.2, car.position[2]];

@@ -8,6 +8,7 @@ import { COVER, PIN, WHEEL } from '../../content/missions/11-last-mile/wagons.ts
 import { SPECS } from '../../src/client/vehicles/specs.ts';
 import { handling } from '../../src/shared/vehicle.ts';
 import { riders } from '../../src/sim/bed.ts';
+import { enter } from '../../src/sim/vehicles.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
 import { Game } from '../../src/sim/index.ts';
 import { resumeWhole } from '../../src/sim/start-at.ts';
@@ -149,4 +150,50 @@ test('a full Continue keeps foot travel and the passenger where they were', () =
   assert.ok(g.s.players.every(p => p.vehicle === null));
   assert.ok(Math.abs(g.s.players[0].position[0] + 583) < 1);
   assert.equal(g.s.counters['her/car'], truck.id);
+});
+
+test('no petting prompt or reunion for a dog killed on the Square', () => {
+  const g = start();
+  kill(g, 'life/dog');
+  tick(g, 2);
+  assert.equal(g.runtime.prop('life/dog')?.active, false);
+  g.s.next = 'porch';
+  g.s.players[0].position = [...areas.porch.center];
+  tick(g, 3);
+  assert.equal(g.runtime.alive('life/home'), 0);
+});
+
+function walking() {
+  const g = start('run', 2);
+  Object.assign(g.s.counters, { her: HER.road, lid: 1, 'her/down': g.s.time });
+  g.runtime.act({ person: 'ybarra', kind: 'neighbour', at: [-171, 0, 693] });
+  g.runtime.act({ person: 'ybarra', mode: 'follow', player: 0 });
+  return g;
+}
+test('the guide who stays with her takes over from one who runs away', () => {
+  const g = walking();
+  g.s.players[0].position = [-270, 0, 693];
+  g.s.players[1].position = [-170, 0, 693];
+  guest(g.runtime);
+  assert.equal(g.runtime.person('ybarra')?.player, 1);
+});
+
+test('a full bike has no place for her', () => {
+  const g = walking(), bike = g.runtime.vehicle('bike')!;
+  bike.position = [-169, 0, 693];
+  for (const p of g.s.players) { p.vehicle = bike.id; bike.occupants.push(p.id); }
+  guest(g.runtime);
+  assert.equal(g.s.counters.her, HER.road);
+  assert.ok(g.runtime.person('ybarra'));
+});
+
+test('a driver can take her on a bike, reserving its only passenger place', () => {
+  const g = walking(), bike = g.runtime.vehicle('bike')!;
+  bike.position = [-169, 0, 693];
+  g.s.players[0].vehicle = bike.id;
+  bike.occupants.push(0);
+  guest(g.runtime);
+  assert.equal(g.s.counters['her/car'], bike.id);
+  g.s.players[1].position = [...bike.position];
+  assert.equal(enter(g, g.s.players[1], false, bike), false);
 });
