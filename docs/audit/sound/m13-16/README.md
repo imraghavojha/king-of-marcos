@@ -27,14 +27,16 @@ Each row has the exact line, intended listener, action, lead-in, next beat and a
 
 **First batch complete.** The casting renderer produced 147 dry mono WAVs for 49 priority cues, three per cue, using VoxCPM2 8-bit and invented references. I heard all 147 twice in random order alongside the current take. I then replayed the candidates in character groups and the three closing exchanges at cue time. That disqualified seven student takes and one driver take. The student suddenly sounds much younger at the table and on “There were twelve.” The roof call sounds unlike the driver at the bus.
 
-| Result | Count |
+| First round | Cues |
 |---|---:|
-| New candidates for independent review | 15 |
-| Current preferred | 4 |
-| No acceptable choice | 30 |
+| Independent listener and director both chose the replacement | 9 |
+| Independent listener liked the replacement alone, director held it in sequence | 5 |
+| No common replacement, including six independent refusals from the shortlist | 35 |
 | Active cues without new takes | 190 |
 | No caller found | 3 |
 
-The 15 candidates include both halves of the driver’s count, Dhruv’s gap and classroom replies, and the whispered gun instruction. There are three for mission 13, four for 14, two for 15 and six for 16. The missing surgeon recording remains missing. In particular the workshop needs one consistent adult voice and the stampede needs a real shout. The king and master are still uncast. Do not install a partial character from the shortlist without comparing the surrounding lines.
+**Nine audio picks.** In mission 14, Mohit’s snapped cable, Raghav’s gun on the right and Dhruv’s gap. In 15, Raghav’s admission on horseback. In 16, Raghav’s torch carrier and rope, Mohit’s wall warning, Dhruv’s horse and “No. Go ahead.” None has been checked in play. These are the only replacement files in `candidates.json` and the `selected` list in `manifest.json`.
 
-**Evidence and next step.** In the working folder, `manifest.json` lists every key, each file’s generation details and the listening decisions. Its `selected` list gives the only replacement candidates. `verify.py` checked every WAV’s length and channel count, reference path, review coverage, and applicable film windows. The per-render manifest is `round1a/manifest.json`. A further 25 scene cues with revised directions are queued as `round2a.json` through the shared lane. If interrupted, check the queue and the corresponding render manifest before resuming. The rest of the active cues, including the separate jailer, still need recording. Independent listening, timing in play and integration remain open.
+**Still open.** No replacement cleared both passes in mission 13. The independent listener heard an even count and a jump to a younger voice at eighteen. The student’s school question and thanks exceed the nominal bench intervals by 0.61 and 0.27 s. Her wolves and twelve lines change age against the existing scene. The driver’s roof call also changes age. All five stay on hold despite good individual readings. The missing surgeon recording remains missing. The king and master are uncast. The stampede needs a real shout.
+
+**Evidence and next step.** In the working folder, `manifest.json` records the 147 performances and rejection reasons, including independent decisions from `judge/accepted.json` and `judge/refused.json` at 17:24. The keep column above records first impressions only. `verify.py` checked every WAV’s length and channel count, reference path, review coverage, and applicable film windows. The per-render manifest is `round1a/manifest.json`. The second pass is queued as `round2a.json`, now 32 cues with three deliveries each including the count and the reader’s feedback. Check the queue and render manifest before resuming. Record remaining voices, including the former jailer, then check timing and identity in play before integration.
