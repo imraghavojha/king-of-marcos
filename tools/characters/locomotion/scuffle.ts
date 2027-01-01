@@ -24,6 +24,8 @@ export const SCENES: Record<string, Scene> = {
   wall: { mission: '06-home-court', at: [619.87, -36.11, 144], yaw: 1.14 + Math.PI, units: three, from: [[-2.4, -1.4], [-2.2, 0.2], [-1, -2.6]], keys: CORNERED },
   /** As filmed on 31 December: he backs into the wall, and the lens rose over them until he was a cap at the lower edge. */
   backed: { mission: '06-home-court', at: [619.87, -36.11, 144], yaw: 4.28, units: ['sergeant', 'levy', 'levy'], from: [[-2.4, -1.4], [-2.2, 0.2], [-1, -2.6]], keys: [[0, 0, 0, 1.5], [0, -1, 0, 1], [0, 0, 0, 0.6], [1, 0, 0, 0.8], [0, 0, 0, 0.5, 90], [-1, 0, 0, 0.8], [0, 0, 0, 0.4, -180], [0, 0, 0, 0.8], [0, 0, AIM, 1], [0, 0, 0, 0.8]] },
+  /** Among the weights, as the second review filmed it: he backs in between the racks, they come after him, and the hand turns once round while he is struck and pushed. */
+  weights: { mission: '06-home-court', at: [607.2, -36.11, 123], yaw: (135 * Math.PI) / 180, units: three, from: [[-2, -1], [-1.5, 1], [-3, -2.5]], keys: [[0, 0, 0, 0.5], [0, -1, 0, 1.6], [0, 0, 0, 0.6], [0, 0, 0, 3, 360], [0, 0, 0, 0.5], [0, 0, 0, 3, -360], [0, 0, 0, 0.5], [0, 0, 0, 3, 360], [0, 0, 0, 0.4]] },
   gap: { mission: '05-still-water', act: 'coats', at: [856, -39.96, -525], yaw: 1.5, units: three, from: [[-1.6, 1.4], [1.8, 1.4], [0.2, -2.4]], keys: CORNERED },
   corridor: { mission: '12-quiet-floor', at: [NaN, 0, 0], yaw: 0, units: three, from: [[0.3, -2.4], [-0.4, -3.4], [0.2, 2.8]], keys: CORNERED },
   open: { mission: '04-new-year', act: 'The bowl', at: [NaN, 0, 0], yaw: 0, units: [...three, 'levy', 'spearman'] as UnitId[], from: [[2.2, 1.4], [2.6, -0.6], [-1.8, 2.6], [-2.4, -0.4], [0.4, -2.6]], keys: CORNERED },
