@@ -1194,7 +1194,7 @@ export class ChaseCamera {
     const back = Math.min(steep, far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z)), wet = !!world?.under && depthAt(world, ...shown) > -0.3, under = !!player.under, level = wet ? head[1] + depthAt(world!, ...head) : 0;
     // The surface is a floor to somebody whose head is above it, and a ceiling to somebody under it: the lens stays with him.
     const free = (o: Vec3, d: Vec3, l: number) => { const far = this.untilFrame(world, o, d, l); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
-    if (fresh) this.ducks_ = 0; head[1] -= this.ducks_;
+    if (fresh) this.ducks_ = 0; /* Aiming he lays his head down to the gun himself. Gone down with it, the lens had it on the cross. */ this.ducks_ *= 1 - z; head[1] -= this.ducks_;
     if (wet && !under) head[1] = Math.max(head[1], level + LENS_GAP + 0.02);
     const h = this.down?.head, l = fresh ? 1 : 1 - Math.exp(-14 * dt); for (const i of [0, 1]) this.inclines[i] += (Math.max(-TILTS, Math.min(TILTS, h ? h[i * 2] : -(i ? Math.cos(yaw) : Math.sin(yaw)) * LEANS)) - this.inclines[i]) * l;
     // Pushed aside he is drawn up to half a metre from where he stands for the game: the lens goes with his head, or he is pushed into it. What his head does at every step it leaves to him, and from further behind all of it: there it would only be carried behind the next pillar.

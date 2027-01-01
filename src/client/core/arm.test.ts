@@ -69,6 +69,12 @@ test('his head laid to the gun does not lie on the crosshair', () => {
   for (const lean of [0.1, 0.18, 0.28]) { const me = man({ aiming: true }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), head = new Vector3(lean, 1.6, -0.15), to = new Vector3(), ahead = new Vector3(); view.down = { hips: [0, 0.95, 0], head: head.toArray() as Vec3, falls: false };
     for (let i = 0; i < 120; i++) view.update(1 / 60, me, me.position, town(walls), lens); lens.updateMatrixWorld(); lens.getWorldDirection(ahead); to.copy(head).sub(lens.position); const off = to.clone().sub(ahead.multiplyScalar(to.dot(ahead))).length(); assert.ok(off > 0.2, `head ${lean} m aside: the cross passes ${off.toFixed(2)} m from its middle`); }
 });
+test('his head laid down to the gun does not pull the lens down with it, towards the crosshair', () => {
+  // `aims.test.ts`: 25 pictures with his head on the cross, 104 once the lens went down with his head after a blow. Aiming he lowers it himself. In this nook the cross passed 0.25 m from its middle then.
+  const nook: Box[] = [[0.4, 0.6, -9, 9], [-0.6, -0.4, -9, 9], [-9, 9, 0.45, 0.65]];
+  for (const low of [0.1, 0.2]) for (const pitch of [0, -0.2, 0.12]) { const me = man({ aiming: true, pitch }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), head = new Vector3(0.05, 1.6 - low, -0.15), to = new Vector3(), ahead = new Vector3(); view.pitch = pitch; view.down = { hips: [0, 0.95, 0], head: head.toArray() as Vec3, falls: false };
+    for (let i = 0; i < 120; i++) view.update(1 / 60, me, me.position, town(nook), lens); lens.updateMatrixWorld(); lens.getWorldDirection(ahead); to.copy(head).sub(lens.position); const off = to.clone().sub(ahead.multiplyScalar(to.dot(ahead))).length(); assert.ok(off > 0.33, `head ${low} m lower, view ${pitch}: the cross passes ${off.toFixed(2)} m from its middle`); }
+});
 test('a blow bends him and pushes him aside before a wall: the lens goes with his head as it is drawn, never into it, and it stays in the picture', () => {
   // Weight room, docs/evidence/review-camera-2.md, fault 2: his head went down to 1.16 m and the lens looked level over it. And what he is pushed aside the lens was not told.
   for (const [name, list] of Object.entries({ wall: WALL, back: [[-9, 9, 0.7, 0.9]] as Box[], open: [] as Box[] })) for (const side of [-1, 1]) {
@@ -79,6 +85,17 @@ test('a blow bends him and pushes him aside before a wall: the lens goes with hi
       near = Math.min(near, at.set(down.head[0], down.head[1] + 0.06, down.head[2]).distanceTo(lens.position)); at.project(lens); if (at.z > 1 || Math.abs(at.x) > 1 || Math.abs(at.y) > 0.9) out++; if (was) step = Math.max(step, was.distanceTo(lens.position)); was = lens.position.clone();
     }
     assert.ok(near > 0.27, `${name} ${side}: the lens is ${near.toFixed(2)} m from the middle of his head`); assert.equal(out, 0, `${name} ${side}: ${out} pictures without his head`); assert.ok(step < 0.15, `${name} ${side}: ${step.toFixed(2)} m in one picture`);
+  }
+});
+test('thrown aside before a wall while the hand turns: the lens goes past his head while there is still room behind him, not when there is none left', () => {
+  // Weight room, three men on him (`scuffle.ts weights`): it set off for the better shoulder when the wall was 25 cm behind it, had to climb over his head, and he was out of the picture for a third of a second. Before the repair it came to 0.54 m here.
+  for (const turn of [2.1, -2.1]) for (const side of [-1, 1]) for (const both of [false, true]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at = new Vector3(), down = { hips: [0, 0.95, 0] as Vec3, head: [0, 1.56, -0.08] as Vec3, falls: false }, list: Box[] = [[-9, 9, 0.8, 1], ...(both ? [[-9, 9, -1.2, -1] as Box] : [])]; view.down = down; let near = 9, out = 0;
+    for (let t = 0; t < 3.5; t += 1 / 60) {
+      const k = Math.max(0, Math.min(1, (t - 1) / 0.15, (2 - t) / 0.3)), c = Math.cos(view.yaw), n = Math.sin(view.yaw), aside = side * 0.6 * k, back = 0.05 * k - 0.06; down.head = [c * aside + n * back, 1.56 - 0.15 * k, c * back - n * aside]; if (t > 0.5 && t < 3) view.turn(turn / 60, 0);
+      view.update(1 / 60, me, me.position, town(list), lens); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); if (t < 0.5) continue; near = Math.min(near, at.set(...down.head).distanceTo(lens.position)); at.project(lens); if (at.z > 1 || Math.abs(at.x) > 1 || Math.abs(at.y) > 1) out++;
+    }
+    assert.ok(near > 0.65, `turn ${turn}, side ${side}: ${near.toFixed(2)} m from his head`); assert.equal(out, 0, `turn ${turn}, side ${side}: ${out} pictures without his head`);
   }
 });
 test('the picture opens for him in one movement and closes in one, however often he is struck meanwhile', () => {

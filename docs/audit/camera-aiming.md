@@ -24,17 +24,48 @@ Developer tested. The [second review](../evidence/review-camera-2.md) keeps it a
 
 "Before" is `ca77453e1`. 12 missions turned in full and parts of 01, 06, 07 (the rest ran into the time limit): 2.66 % without him, longest 3.0 s in 05.
 
-**On film** (`reports/lens5/king-of-marcos-play/a3`, `a4`, the reviewer's orders, build `160a0fad9`):
-- Fault 3, `wall` 3: three blows, he stays drawn. His head leaves the picture for 3 ticks. Gone only for 3 ticks right after the tool has set him down.
-- **Fault 2, weight room: smaller, not repaired.** In `a3` three blows, he stays in the picture but for some 0.2 s. In `a4` he is out of it for 0.6 s (tick 478-495): pushed 0.57 m aside while the hand turns, the lens goes over his head to the other shoulder and has 6 cm of depth to it. Then his head is at or just past the edge for another 0.3 s (tick 500-509). Before that the plates hide him.
-- Fault 5: the width goes out and back once, 9 degrees a tick at most in play (17 once, after being set down). **His face still fills a third of the picture at the concourse for about a second.** Not repaired.
-- Fault 8 (`12`, shelves): not filmed again.
+**On film** before this repair (`a3`, `a4`, build `160a0fad9`): fault 3 repaired, three blows and he stays drawn. Fault 5: the width goes out and back once.
 
-**Tests:** three new in `arm.test.ts`, one in `players/told.test.ts`, each red on the state before. **Red:** `scuffle.test.ts` (fight 7: 8.2 % where 5 are allowed, 0.27 s where 0.1), now that it counts honestly; no limit touched. `careless.test.ts` in two parts and `wheel.test.ts` in one were red before. `aims` and `through` were not run again. `steps` was ended by the time limit, no result.
+**Fault 2, the crossing over his head** (`8e349060d`). *Seen:* weight room, he is pushed while the hand turns, and is out of the picture for up to 0.6 s. *Cause:* the lens chose its place from where he would stand unhurt, and set off for the better shoulder only when the wall was 25 cm behind it. With no depth left it had to climb over his head. At four of five such moments a lens elsewhere would have shown him (`reports/lens6/could.mjs` tries every place). *Changed in `arm.ts`:* the place is reckoned from his head as it is drawn, and little depth before the lens costs a place from 0.95 m on, so it goes past him while there is room. A brake on the way aside is gone.
 
-**Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room.
+| Same fights and rooms | before (`a8f8215ce`) | now |
+|---|---|---|
+| New scene `weights`, 12 fights: without him, mean / worst / longest | 2.97 / 6.6 % / 0.37 s | 1.74 / 5.3 % / 0.37 s |
+| `wall` | 1.7 / 8.2 % / 0.27 s | 0.97 / 7.5 % / **0.33 s** |
+| `backed` | 0.9 / 2.6 % / 0.07 s | 0.86 / 2.6 % / **0.20 s** |
+| jumps `weights` / `wall` / `backed` | 60 / 81 / 64 | 63 / **95** / **81** |
+| `gap`, `corridor`, `lockers`: without him | not counted | 0 |
+| Turning in 03, 05, 09, 11, 14: without him / jumps | 4.97 % / 142 | 4.26 % / 135 |
+| walls near the lens there | 6.85 % | **7.83 %**, worse |
 
-**Next:** the crossing over his head while he is pushed (fault 2, and fight 7 is the same place: wall behind him, head thrown back beside the lens); the face at the concourse; fault 8; why walls stand nearer now; 05, 3.0 s.
+On film (`reports/lens5/king-of-marcos-play/a5`, the reviewer's orders): weight room twice, his head outside for 1 tick of 368 (`a4`: 29 of 184 in one). `wall` 3: none of 334. The plates of the rack, which have no body, hide him for about 0.3 s in the first weight room film and 0.1 s in the second. The concourse is not repaired: 0.37 s without his head, his face large (fault 5).
+
+What is left in the fights: in fight 7 of `wall` his head is thrown back against a slanting wall, 20 cm before the lens and 60 beside it. No place shows him there or only the very edge does.
+
+**Walls near the lens.** 3,466 pictures compared one by one, `ca77453e1` against now (four places, `turns.ts --trace`): 224 have a near wall that had none. In 81 of them he was out of the picture before: that is the trade. In the other 143 he was in it before too, so **it is not all the trade**: in 14 the lens stands 10 to 16 cm further from him and the picture is 14 to 24 degrees narrower, in 03 it stands within 5 cm of where it stood and the picture is 5 to 19 degrees wider. Why the wall comes in by that is not known. Open.
+
+**Two stands of the aiming survey** (`aims.json`, 16 and 06) had got a body since the scenery has some, and the test stopped there. Moved by 0.2 and 0.4 m to the nearest free spot; all 200 are free now (`reports/lens6/stands.ts`). Somebody else should check that.
+
+**His head on the crosshair, my own fault of the last handover** (`2033120f2`). `aims` had 25 pictures of 105,600 with his head on the cross at `9b4ceb370`. The merged state had 104, because `aims` was not run again then, and the repair above made it 178. *Cause:* after a blow the lens goes down with his head; aiming he lowers it to the gun himself, and the lens went down with that too. And the new price for little depth sent it across the cross to the other shoulder. Both are off while he aims.
+
+| Aiming survey, 200 places, 105,600 pictures | `9b4ceb370` | merged `a8f8215ce` | `8e349060d` | now |
+|---|---|---|---|---|
+| over the cross (must be 0) | 25 | 104 | 178 | **22**, 20 of them in the cupboard of place 197 |
+| inside the circle (limit 105) | 59 | 1,066 | 1,331 | **425**, still over the limit: 382 of them his hand, why is not found |
+| to the other shoulder | 262 | 244 | 487 | 249 |
+
+The last column and `a8f8215ce` were counted in 16 parts (`reports/lens6/aim.sh`), with the two moved stands. The twelve-fight numbers above did not change by it, 707 pictures of them aiming. Film `a6`: weight room and `wall` again, his head outside for 2 ticks of 765, the cross clear of him while he aims.
+
+**Tests**, all of `src/client/core` and `tests/core`, `steps`, `aims`, `through`, once in the ordinary line on `2033120f2` (`reports/lens6/core-*.log`, `aims2.log`, `through2.log`). New in `arm.test.ts`: two, each red on `a8f8215ce`. No limit touched. Red:
+- `scuffle.test.ts`: fight 7, 7.5 % where 5 are allowed, 0.30 s where 0.1.
+- `aims.test.ts`: the table above.
+- `through.test.ts`, 7 of 11, the same seven as on `a8f8215ce` with the reviewer's new demand. Too near with room behind him: 9 1.40 → 1.38 s, 12 2.42 → 2.07, `run20` 2.72 → 2.17, `run16` 5.75 → 5.55, arba 1.60 → 1.63. New in `run20`: the lens in him for 0.07 s; his head cut by the edge there 0.57 → 0 s.
+- `inside.test.ts` for 2, 12, arba and one part of `wheel.test.ts`: red before.
+- `steps.test.ts`, both: red in the movement list before this repair. They were not run on `a8f8215ce`.
+
+**Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near.
+
+**Next, in this order:** 0. `tests/lab/moments.test.ts`, eight reds (`:79`, `:80`, `:96`, `:145`, `:157`), and `witness.test.ts:66`: a scene must draw the view back softly once the hand has rested, never while it moves, aims or shoots. Suspect `e20e29613`; first show whether only the pace is to blame. 1. fault 9, the slide in 09 `lean`, and every other stunt that still gets the old lens (`walks()` in `camera.ts`). 2. Faults 11 and 12, landing and falling. 3. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 4. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 5. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 6. Fault 8, the shelves of 12. 7. Walls near the lens, and 05, 3.0 s without him.
 
 ### The first round
 
