@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const HOME = join(process.env.PLAY_HOME ?? tmpdir(), 'king-of-marcos-play'), [order, name, ...rest] = process.argv.slice(2);
 const option = (key, or) => { const i = rest.indexOf(`--${key}`); return i < 0 ? or : rest[i + 1]?.startsWith('--') || rest[i + 1] === undefined ? 'true' : rest[i + 1]; };
-if (!['start', 'do', 'facts', 'stop', 'serve'].includes(order) || !/^[\w-]{1,24}$/.test(name ?? '')) { console.error('start | do | facts | stop, and a short name. See the top of tools/play/play.mjs'); process.exit(2); }
+if (!['start', 'do', 'beside', 'facts', 'stop', 'serve'].includes(order) || !/^[\w-]{1,24}$/.test(name ?? '')) { console.error('start | do | facts | stop, and a short name. See the top of tools/play/play.mjs'); process.exit(2); }
 const dir = join(HOME, name), socket = join(HOME, `${name}.sock`), log = join(dir, 'log.jsonl');
 
 const ask = (message) => new Promise((resolve, reject) => {
@@ -36,6 +36,7 @@ if (order === 'start') {
   }
   console.log(JSON.stringify(await ask({ say: 'wait 0.1' }), null, 1));
 } else if (order === 'do') console.log(JSON.stringify(await ask({ say: rest[0] ?? 'wait 0.1', every: Number(option('every', 0.5)), film: option('film') === 'true' }).catch((error) => ({ error: `No session called ${name}: ${error.message}` })), null, 1));
+else if (order === 'beside') console.log(JSON.stringify(await ask({ beside: rest[0] }).catch((error) => ({ error: `No session called ${name}: ${error.message}` }))));
 else if (order === 'facts') console.log(readFileSync(log, 'utf8').trim().split('\n').slice(-Number(option('last', 20))).join('\n'));
 else if (order === 'stop') { await ask({ stop: true }).catch(() => {}); rmSync(socket, { force: true }); console.log(`Over. Pictures and log: ${dir}`); }
 else await serve().catch((error) => { console.error(error); writeFileSync(join(dir, 'failed'), ''); process.exit(1); });
@@ -47,6 +48,13 @@ async function serve() {
   const { KEYS, MOUSE, FRAME, IDLE, LONGEST, FILMED, PIXEL, before, read } = await import('./hands.mjs');
   const menu = option('menu') === 'true';
   const beside = option('beside'), query = menu ? '' : `${option('act') || beside ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
+  const standAt = (asked) => {
+    // Before a thing one uses: prop:<id>[:metres[:degrees round it]]. Without an angle from wherever there is a floor and nothing between.
+    const [, id, far = 1.6, round] = asked.split(':'), { ctx, view, lab } = window.__game, { world } = ctx.level, q = ctx.snapshot.props.find((o) => o.id === id); if (!q) throw new Error(`No ${id} here: ${ctx.snapshot.props.map((o) => o.id).join(' ')}`);
+    const [X, Y, Z] = q.position, stand = (a) => { const x = X + Math.sin(a) * far, z = Z + Math.cos(a) * far; return [x, world.groundHeight(x, z, Y + 0.3), z]; }, all = Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8);
+    const a = round === undefined ? all.find((b) => { const [x, y, z] = stand(b); return Y - y < 2 && !world.covered(x, y + 1, z, X, Y, Z) && !world.covered(x, y + 0.5, z, X, y + 0.5, Z); }) ?? 0 : (round * Math.PI) / 180, to = stand(a);
+    lab.command({ do: 'teleport', player: 0, to: [to[0], to[1] + 0.05, to[2]] }); view.yaw = a;
+  };
   const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
   const session = await turn(async () => {
     const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before });
@@ -55,13 +63,7 @@ async function serve() {
     await opened.page.evaluate(() => window.__game.pause(true));
     await opened.page.waitForFunction(() => window.__game.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => {});
     await opened.page.waitForTimeout(3000);
-    if (beside?.startsWith('prop:')) await opened.page.evaluate((asked) => {
-      // Before a thing one uses: prop:<id>[:metres[:degrees round it]]. Without an angle from wherever there is a floor and nothing between.
-      const [, id, far = 1.6, round] = asked.split(':'), { ctx, view, lab } = window.__game, { world } = ctx.level, q = ctx.snapshot.props.find((o) => o.id === id); if (!q) throw new Error(`No ${id} here: ${ctx.snapshot.props.map((o) => o.id).join(' ')}`);
-      const [X, Y, Z] = q.position, stand = (a) => { const x = X + Math.sin(a) * far, z = Z + Math.cos(a) * far; return [x, world.groundHeight(x, z, Y + 0.3), z]; }, all = Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8);
-      const a = round === undefined ? all.find((b) => { const [x, y, z] = stand(b); return Y - y < 2 && !world.covered(x, y + 1, z, X, Y, Z) && !world.covered(x, y + 0.5, z, X, y + 0.5, Z); }) ?? 0 : (round * Math.PI) / 180, to = stand(a);
-      lab.command({ do: 'teleport', player: 0, to: [to[0], to[1] + 0.05, to[2]] }); view.yaw = a;
-    }, beside);
+    if (beside?.startsWith('prop:')) await opened.page.evaluate(standAt, beside);
     else if (beside) await opened.page.evaluate((asked) => {
       const [named, where] = asked.split(':'), [want, nth = 1] = named.split('.'), { ctx, view, lab } = window.__game, v = ctx.snapshot.vehicles.filter((o) => o.kind === want)[nth - 1]; if (!v) throw new Error(`No ${want} here: ${ctx.snapshot.vehicles.map((o) => o.kind).join(' ')}`);
       const x = Math.cos(v.yaw), z = -Math.sin(v.yaw), [X, Y, Z] = v.position, floor = (a, c) => ctx.level.world.groundHeight(a, c, Y + 0.6);
@@ -139,7 +141,7 @@ async function serve() {
       text += d; if (!text.includes('\n')) return;
       const message = JSON.parse(text); last = Date.now();
       if (message.stop) { line.end('{}'); void over(); return; }
-      busy = busy.then(() => play(message.say, message.every, message.film)).then((answer) => line.end(JSON.stringify(answer)), (error) => line.end(JSON.stringify({ error: String(error.message ?? error) }))).then(() => { last = Date.now(); });
+      busy = busy.then(() => (message.beside ? page.evaluate(standAt, message.beside).then(() => play('wait 0.2')) : play(message.say, message.every, message.film))).then((answer) => line.end(JSON.stringify(answer)), (error) => line.end(JSON.stringify({ error: String(error.message ?? error) }))).then(() => { last = Date.now(); });
     });
   }).listen(socket);
   setInterval(() => { if (Date.now() - last > IDLE) void over(); }, 30_000);

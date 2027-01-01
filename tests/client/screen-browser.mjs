@@ -132,7 +132,7 @@ try {
   for (let i = 0; i < 8; i++) { await page.waitForTimeout(150); assert.equal((await text('.use span')).trim(), 'Light lamp', 'Hold, before he has pressed for it'); }
   // And where a sign may stand: never on what is said, on the goal or on the count, and wholly in the picture.
   const where = await page.evaluate(async () => {
-    const { snapshot, camera } = window.__ctx, prop = snapshot.props[0], was = [...prop.position], me = snapshot.players[0], out = [];
+    const { snapshot, camera } = window.__ctx, prop = snapshot.props[0], was = [...prop.position], me = snapshot.players[0], out = [], goal = snapshot.objective;
     const wait = (n) => new Promise((done) => { const f = () => (n-- ? requestAnimationFrame(f) : done()); f(); });
     window.__hud.events([{ type: 'line', id: 'Ofelia Trevino. An oven that speaks. And one more, so that it is a long one.' }], window.__ctx);
     snapshot.objective = { id: 'sign', goal: 'Load the truck', target: null }; me.ammo--; await wait(30);
@@ -145,7 +145,7 @@ try {
       const on = ['.line', '.goal', '.ammo', '.hud > .health'].filter((k) => { const n = document.querySelector(k), t = n.getBoundingClientRect(); return (n.classList.contains('on') || k === '.ammo') && u.right > t.left && u.left < t.right && u.bottom > t.top && u.top < t.bottom; });
       out.push({ q, along, there: s.classList.contains('there'), on, inside: u.right <= innerWidth && u.left >= 0 });
     }
-    prop.position = was; me.health = 100; return out;
+    prop.position = was; me.health = 100; snapshot.objective = goal; return out;
   });
   assert.ok(where.filter((w) => w.there).length >= 8, JSON.stringify(where)); assert.deepEqual(where.filter((w) => w.on.length || !w.inside), []);
   await page.waitForTimeout(5200);

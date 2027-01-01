@@ -30,6 +30,8 @@ for (const id of CAMPAIGN as readonly string[]) if (!only || only.some((o) => id
         const at: Vec3 = [prop.position[0] + 0.9, 0, prop.position[2]]; at[1] = g.world.groundHeight(at[0], at[2], prop.position[1] + 0.3);
         rest(1, at);
         const before = new Set(g.s.pickups);
+        // With full pockets the cartridges lie there for later, so his are empty.
+        const k = g.s.kit[0]; p.reserve = p.ammo = 0; k.spare = k.spare.map(() => 0); delete p.pack;
         g.runtime.activate(i); rest(12, at);
         for (const q of g.s.pickups) if (!before.has(q) && !q.loose && (q.reward === 'heal' || q.reward === 'ammo') && Math.hypot(q.position[0] - prop.position[0], q.position[2] - prop.position[2]) < 5 && !FINDS[`${id} ${prop.id}`]) wrong.push(`${act}: "${def.says ?? prop.id}" (${prop.id}) puts ${q.reward} on the ground`);
       }

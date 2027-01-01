@@ -43,6 +43,36 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 - "Throw" is not said while everybody keeps his hands down. At the start of mission 4 it stood there, and the key did nothing.
 - Wire format 16 (`way`, `far`).
 
+## After the first independent review (refused, 31 December)
+
+[The review](../evidence/review-interactions-1.md), its numbers. The hands (2) are the next piece.
+
+| # | Cause | Changed |
+|---|---|---|
+| 1 | 02: the rail was drawn 1.05 m too high and 1.4 m beside the doorway, and had no body | `DOORWAY` in `places.ts`; two rails close the opening while `bar` is active, and lean on the wall afterwards; bodies in `set.json` |
+| 3 | A use pushed a bag onto the ground where the mission had put it | `{ give, by, at }` in `src/sim/mission.ts`, `give()` in `players.ts`: it goes to whoever pressed. Only who has no room for cartridges finds them lying at `at`. 29 uses in 13 missions changed |
+| 3 | 08: "Kill lights" was only heard while they played | heard whenever it is pressed, half a minute dark |
+| 3 | 09: the lamp was drawn burning | it burns from the moment it is lit |
+| 4 | Every sign had its own rule, the key had none | `src/client/ui/room.ts`: what stands at a place in the world goes above what is said, the goal, the count, health, crew and throw, and stays in the picture |
+| 5 | The bar showed `done` before `bleeds` | the bar is his time, always; the ring is the help |
+| 6 | Out of reach was silent | "Too far" within 0.9 m more than the reach, if he faces it; a friend from 2.45 m (96 units, as in Left 4 Dead) |
+| 7 | A bag answered wherever he looked | only to who looks at it (0.6 rad) |
+| 8 | 07: the goal was taken away when the wave came, not when the pin was out | taken away with the pin |
+| 9 | The same key still down counted as a tap on the next thing | a press belongs to what stood there when it began, and a word stands 0.9 s before "Hold" takes its place |
+| 10 | Each page lit its first line | `light()` and `pages()` in `dom.ts`: what is chosen is lit, Back returns to the line he left by |
+
+### Does the way hold before the key opens it?
+
+`tests/missions/ways-hold.test.ts`: walks, runs and jumps at it without the key, from both sides, then uses it and walks through.
+
+@@WAYS@@
+
+Not ways, although they sound like it: 03 `breakerPin`, `pullChain`, `cutCords`, `keys`; 08 `lever`, `bolt`; 09 `bar` (a tool), `pile6`, `cleaner`, `beam`; 11 `pin`; 13 `soup`; 14 `chain`; 15 `winch`; 01 `life/door` (he holds it for others).
+
+### Word against picture
+
+@@WORDS@@
+
 ## Tests that stay
 
 | Test | Fails on |

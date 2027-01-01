@@ -250,6 +250,24 @@ test('a box that gives nothing says why to whoever tries the key at it, and to n
   p.reserve = 200; k.spare = k.spare.map(() => 200); box('ammo'); assert.equal(tries(), 'full');
   box('ammo', [0, 0, -6]); assert.equal(tries(), undefined);
 });
+test('half a step too far says so, a whole room further off does not, and with the half step it is over', () => {
+  const g = world({ props: [{ id: 'bell', via: 'use', at: bell, radius: 2, repeat: true, actions: [] }] }), p = g.s.players[0];
+  const tries = (z: number, yaw = 0) => { p.position = [0, 0, z]; p.velocity = [0, 0, 0]; delete g.s.kit[0].no; turn(g, yaw); turn(g, yaw, B.use); const said = p.no; for (let i = 0; i < 12; i++) turn(g, yaw); return said; };
+  assert.equal(tries(0.6), 'far'); assert.equal(tries(3), undefined); assert.equal(tries(0.6, 1.5), undefined, 'he looks past it');
+  p.position = [0, 0, 0.6]; turn(g, 0); turn(g, 0, B.use); turn(g, 0); assert.equal(p.no, 'far');
+  p.position = [0, 0, 0]; turn(g, 0); assert.ok(p.use && !p.no);
+  g.s.props[0].active = false; turn(g, 0); assert.equal(p.no, undefined, 'nothing is too far any more');
+});
+test('a friend two and a third metres off is helped, and the rifle beside him is not taken instead', () => {
+  const g = world({ setup: [{ reward: 'huntingRifle', at: [0.5, 0, -1.6] }] }, 2), [p, q] = g.s.players;
+  p.position = [0, 0, 0]; q.position = [0, 0, -2.33]; Object.assign(q, { health: 0, stance: 'downed' }); g.s.kit[1].bleed = 600;
+  turn(g, 0); assert.deepEqual([p.use, p.on], ['help', ['player', q.id]]);
+});
+test('a bag beside his foot answers only to who looks at it', () => {
+  const g = world({ setup: [{ reward: 'heal', at: [1, 0, 0] }] }), p = g.s.players[0];
+  p.position = [0, 0, 0]; turn(g, 0); turn(g, 0, B.use); turn(g, 0); assert.equal(p.no, undefined);
+  turn(g, to(p, [1, 0, 0])); turn(g, to(p, [1, 0, 0]), B.use); turn(g, to(p, [1, 0, 0])); assert.equal(p.no, 'well');
+});
 test('half a step too soon is soon enough: a press on the run counts a quarter of a second, and not a whole one', () => {
   for (const [ahead, gets] of [[0.25, true], [2.5, false]] as const) {
     const g = world({ props: [{ id: 'bell', via: 'use', at: [0, 1, -8], repeat: true, actions: [] }] }), p = g.s.players[0];

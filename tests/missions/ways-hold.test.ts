@@ -19,6 +19,8 @@ interface Way {
   opens: number | null;
   /** Used before it, so that it opens at once. */
   first?: string;
+  /** Only from this side: on the other one somebody is inside already, and the door stands open for him. */
+  from?: 1 | -1;
 }
 const WAYS: Record<string, Way[]> = {
   '02-toll-road': [{ act: 'strip', prop: 'bar', at: [2387.06, -28.1, -359.18, 0.48], half: 1, opens: 1 }, { act: 'gate', prop: 'windlass', at: [20001, 0], half: 1, opens: 8 }],
@@ -26,14 +28,14 @@ const WAYS: Record<string, Way[]> = {
     { act: 'Below', prop: 'back', at: [30042, 0], half: 1.4, opens: 1 }, { act: 'Below', prop: 'farBars', at: [30043, 0], half: 1.4, opens: 1 }, { act: 'Below', prop: 'grilleA', at: [30046, 0], half: 1.4, opens: 3 },
     { act: 'Below', prop: 'mouth', at: [30045, 0], half: 1.4, opens: null },
   ],
-  '05-still-water': [{ act: 'shore', prop: 'knock', at: [30006, 0], half: 0.9, opens: 10 }],
+  '05-still-water': [{ act: 'shore', prop: 'knock', at: [30006, 0], half: 0.9, opens: 10, from: -1 }],
   '06-home-court': [
-    { act: 'pens', prop: 'cell/NW', at: [597.4, -36, 74.7, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SW', at: [597.9, -36, 88, Math.PI / 2], half: 1, opens: 2 },
-    { act: 'pens', prop: 'cell/NE', at: [599.5, -36, 72.5, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SE', at: [600.1, -36, 89.9, Math.PI / 2], half: 1, opens: 2 },
+    { act: 'pens', prop: 'cell/NW', at: [596.15, -36, 74.7, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SW', at: [596.6, -36, 88, Math.PI / 2], half: 1, opens: 2 },
+    { act: 'pens', prop: 'cell/NE', at: [600.75, -36, 72.5, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SE', at: [601.35, -36, 89.9, Math.PI / 2], half: 1, opens: 2 },
     { act: 'out', prop: 'bar', at: [30017, 0], half: 2, opens: 3 },
   ],
-  '09-top-down': [{ act: 'door', prop: 'door', at: [90041, 0], half: 0.75, opens: 2 }],
-  '10-epiphany': [{ act: 'place', prop: 'waiting', at: [130010, 0], half: 0.55, opens: 2 }],
+  '09-top-down': [{ act: 'door', prop: 'door', at: [90041, 0], half: 0.75, opens: 2, from: 1 }],
+  '10-epiphany': [{ act: 'place', prop: 'waiting', at: [130010, 0], half: 0.55, opens: 2, from: 1 }],
   '12-quiet-floor': [{ act: 'candles', prop: 'exit', at: [120001, 0], half: 1.5, opens: 3, first: 'cable' }, { act: 'candles', prop: 'breakIn', at: [120001, 0], half: 1.5, opens: 3, first: 'cable' }],
   '15-open-gym': [{ act: 'ready', prop: 'gateFront', at: [-1110.89, 21.1, 42.41, -0.78], half: 0.5, opens: 1 }, { act: 'ready', prop: 'gateCourt', at: [-1088.5, 21.1, 69.8, 2.36], half: 0.5, opens: 1 }, { act: 'ready', prop: 'gateEast', at: [-1058.8, 21.1, 122, -0.78], half: 0.5, opens: 1 }],
   '16-first-day': [{ act: 'quad', prop: 'bar', at: [160003, 1], half: 1.4, opens: 2 }],
@@ -43,7 +45,7 @@ for (const [id, ways] of Object.entries(WAYS)) if (!only || only.some((o) => id.
   test(`${id}: what the key opens is shut until then, and open after it`, { skip }, async () => {
     const level = await levelFor(id), wrong: string[] = [];
     // Every side on a fresh game: in 9 a man inside puts his shoulder to the door after a while, and in 5 they look who it is.
-    for (const way of ways) for (const side of [1, -1]) {
+    for (const way of ways) for (const side of way.from ? [way.from] : [1, -1]) {
       const g = new Game({ mission: id, seed: 4, players: [{ id: 0, character: 'raghav', name: '' }] }, level());
       startAt(g, way.act);
       for (let t = 0; t < 5; t++) g.tick();
@@ -69,7 +71,7 @@ for (const [id, ways] of Object.entries(WAYS)) if (!only || only.some((o) => id.
       };
       for (const [how, along] of [['walks', 0], ['runs', way.half * 0.6], ['jumps', -way.half * 0.6]] as const)
         if (through(side, how, along)) wrong.push(`${way.prop}: shut, and he ${how} through from side ${side}, ${along.toFixed(1)} m beside the middle`);
-      if (way.opens === null || side < 0) continue;
+      if (way.opens === null || (side < 0 && !way.from)) continue;
       if (way.first) { const k = g.s.props.findIndex((q) => q.id === way.first); g.s.props[k].active = true; g.runtime.activate(k); }
       prop.active = true;
       assert.ok(g.runtime.activate(i), `${way.prop} can be used`);

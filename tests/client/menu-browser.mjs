@@ -37,6 +37,8 @@ try {
   assert.ok(await first.evaluate(() => { const c = document.querySelector('.controls').getBoundingClientRect(), b = [...document.querySelectorAll('button')].at(-1).getBoundingClientRect(); return c.top >= 0 && b.bottom <= innerHeight && c.right <= innerWidth; }), 'the whole table is on the screen');
   await press(first, 1);
   await first.getByRole('button', { name: 'Play alone' }).waitFor();
+  assert.equal(await first.evaluate(() => document.activeElement?.textContent), 'Controls', 'back to the line he came from');
+  for (let i = 0; i < 3; i++) await press(first, 12);
   await press(first, 0);
   await first.getByRole('button', { name: 'Start mission' }).waitFor();
   const start = await names(first);

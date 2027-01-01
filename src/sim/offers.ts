@@ -344,6 +344,8 @@ export function tellOffer(g: Game, i: number) {
   // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves.
   const v = p.vehicle === null ? undefined : g.s.vehicles.find((c) => c.id === p.vehicle);
   if (v?.throttleLocked && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
+  // He has taken the half step: what was said about it is over, also when the thing is done and gone.
+  if (p.use && k.no?.why === 'far') delete k.no;
   if (k.no && g.s.time < k.no.until && (v ? k.no.why === 'dead' && v.throttleLocked : !p.use)) p.no = k.no.why; else delete p.no;
   if ((g.s.time + p.id) % EVERY) return;
   const marks = around(g, p, k);
