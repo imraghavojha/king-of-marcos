@@ -37,8 +37,10 @@ export const openGym: Score = (f) => {
   }
   // Which doors can be opened, and what makes the noise.
   for (const [id, way, s, jamb] of BARS) {
-    if (f.active(id)) f.light(id + 'Light', f.at(id, 0, 0.9), 520, 5, 0xffd9a0);
-    const open = f.has('gate/' + way); if (!f.active(id) && (!open || f.is('officers', 'ridge', 'last', 'complete'))) continue;
+    // The lamp goes down slowly when it is done: in the dark nobody sees what he does with the bar.
+    const open = f.has('gate/' + way), lit = open ? 1 - clamp((f.age('gate/' + way) - 1.2) / 2.4) : +f.active(id);
+    if (lit > 0) f.light(id + 'Light', f.at(id, 0, 0.9), 520 * lit, 5, 0xffd9a0);
+    if (!f.active(id) && (!open || f.is('officers', 'ridge', 'last', 'complete'))) continue;
     const { at, yaw } = crack(id), along = yaw - Math.PI / 2, foot = jamb - 0.68;
     f.handled(id + 'Bar', 'plank', {
       use: id, done: open, hold: [[-0.1, 0, -1.2], [-0.1, 0, 1.2]], rail: true, round: [0, 0, 1], under: true, part: 0.2, seconds: 1.1,

@@ -540,8 +540,10 @@ function stockade(f: Frame) {
   if (!f.is('king')) {
     const west = Math.PI / 2, foot = f.at(areas.bar.center, 1.72, -0.88), fall = !open ? 0 : age < 0 ? 1 : clamp((age - 0.4) / 1.5) ** 2;
     f.put('gate', 'stockadeGate', f.at(foot, 0, -fall * 0.9), { yaw: west, pitch: 1.46 * fall });
-    if (!open && f.active('bar')) f.light('gateHandle', f.at(foot, -1.15, 1.48), 830 * flicker(f.t), 6, 0xffca79);
-    // Lifted out of its hooks, towards whoever lifts it, and set down at his feet. If the engine breaks the gate, the bar goes down in its hooks with it.
+    // It went out in the picture in which the bar came free, and nobody saw what he did with it.
+    const lit = !open ? +f.active('bar') : age < 0 ? 0 : 1 - clamp((age - 1.6) / 2.4);
+    if (lit > 0) f.light('gateHandle', f.at(foot, -1.15, 1.48), 830 * lit * flicker(f.t), 6, 0xffca79);
+    // Lifted out of its hooks, towards whoever lifts it, and from his hands to the ground before his feet. If the engine breaks the gate, the bar goes down in its hooks with it.
     if (f.has('bar/lifted') || !open) f.handled('gateBar', 'doorBar', {
       use: 'bar', done: f.has('bar/lifted'), hold: [[-0.72, -0.075, 0], [0.72, -0.075, 0]], rail: true, round: [1, 0, 0], under: true, part: 0.2, seconds: 1.1,
       pose: (k) => { const up = clamp(k / 0.2), out = clamp((k - 0.15) / 0.35), down = clamp((k - 0.35) / 0.65), high = 0.98 + 0.14 * up; return { position: f.at(foot, 0.04 * down, high + (0.08 - high) * down * down, -0.06 - 0.36 * out, west), yaw: west + 0.09 * down }; },

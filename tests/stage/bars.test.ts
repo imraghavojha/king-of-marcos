@@ -32,7 +32,7 @@ for (const bar of BARS) test(`${bar.mission.slice(0, 2)} ${bar.key}: it goes wit
   if (!prop.active) g.runtime.act({ setProp: bar.prop, active: true });
   const p = g.s.players[0], at = prop.position, [X, Z] = [at[0] + bar.from[0], at[2] + bar.from[1]]; p.position = [X, w.groundHeight(X, Z, at[1]), Z]; p.velocity = [0, 0, 0]; p.vehicle = null;
   const yaw = Math.atan2(-(at[0] - X), -(at[2] - Z));
-  let was: Note | undefined, goes = -1, held = 0, seq = g.s.time;
+  let was: Note | undefined, bright = -1, goes = -1, held = 0, seq = g.s.time;
   const points = (n: Note, count: number) => Array.from({ length: count }, (_, i) => { const t = i / (count - 1); return placed(n, [0, 1, 2].map((k) => bar.ends[0][k] + (bar.ends[1][k] - bar.ends[0][k]) * t) as Vec3); });
   for (let t = 0; t < 30 * 7; t++) {
     p.health = 100;
@@ -51,6 +51,8 @@ for (const bar of BARS) test(`${bar.mission.slice(0, 2)} ${bar.key}: it goes wit
         }
       }
     }
+    // Whatever lights the place while he works is still there while the thing moves: in 16 it went dark in the picture in which the bar came free.
+    const lamp = f.notes.filter((q) => q.model === 'light' && Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) < 2.5).length; if (t > 20 && goes < 0) bright = lamp; if (goes >= 0 && t - goes < 24) assert.ok(lamp >= bright, `${bright} lamps before, ${lamp} while it moves`);
     const u = uses.of(0); if (u && u.at.every((q) => Math.hypot(q[0] - p.position[0], q[2] - p.position[2]) < 0.85 && q[1] < p.position[1] + 1.9)) held++;
     was = n;
   }
