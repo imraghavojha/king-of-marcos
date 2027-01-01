@@ -6,8 +6,10 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { clamp, ease, mix, qaxis, qmul, rotate, smooth, wrap, type Flat } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { tread, type Went } from './treads.ts';
+import type { Limits } from './limits.ts';
 
-const q = new Float32Array(4), v = new Float32Array(3);
+const q = new Float32Array(4), v = new Float32Array(3), knee = new Float32Array(3);
+/** Radians a second by which a knee turns about the line from hip to ankle: half of what the thigh can do, for it swings as well. */ const KNEES = 9.4;
 /** From the ball of the foot to the tip of the shoe and to the back of the heel. */
 const TIP = .085, HEEL = .185, SOLE = .012, /** Two shoes side by side, middle to middle. */ BESIDE = .215;
 /** Seconds his hips are behind what the legs ask for (the two filters in index.ts). */
@@ -49,7 +51,8 @@ export class Stairs {
   /** How fast the shoe came along that he was drawn swinging, and since when: it does not stop in the air. */
   private fling = new Float32Array(3); private flung = 9; private aloft = false;
 
-  reset() { this.on = false; this.need = 0; }
+  /** How far the shoe that carries him is drawn from where it stands: over a wall it comes down a few pictures late. */ missed = 0;
+  reset() { this.on = false; this.need = this.missed = 0; }
 
   /** The floor took everything he stands on and steps to along. */
   goesWith(y: number, at: Went) {
@@ -148,7 +151,8 @@ export class Stairs {
     f.to[0] = X; f.to[1] = (Number.isFinite(y) && y > at[1]-.7 ? y : at[1])+SOLE; f.to[2] = Z; f.turned = yaw;
     // How high he has to lift it over what lies in between.
     let need = .055;
-    const over = f.to[1]+.3;
+    // And what it is over already: a ledge that stops him, or the shoe came back to him through it.
+    const over = Math.max(f.to[1],f.from[1],f.at[1])+.3;
     const hx = -Math.sin(yaw), hz = -Math.cos(yaw);
     if (world) for (let i = 1; i < 12; i++) {
       const t = i/12, s = this.pace(f,t), px = mix(f.from[0],X,s), pz = mix(f.from[2],Z,s);
@@ -284,7 +288,7 @@ export class Stairs {
       const S = (o.at[0]-hx)*dx+(o.at[2]-hz)*dz;
       const left = moves ? this.left(f,o,hx,hz,speed) : 0;
       // Late in the step only when he stopped or turned and it leads nowhere.
-      const lost = Math.hypot(f.to[0]-hx-dx*speed*left,f.to[2]-hz-dz*speed*left) > (this.treads ? .5 : .64);
+      const lost = Math.hypot(f.to[0]-hx-dx*speed*left,f.to[2]-hz-dz*speed*left) > (this.treads ? .5 : .64) || f.to[1]-at[1] > .5;
       // He has let go or wants back while this leg was still going forward:
       // it does not finish the long step, it comes down where it is and he
       // pushes off from there.
@@ -304,7 +308,8 @@ export class Stairs {
     // Sideways on a flight too: he turns round on the treads, and it stood half a metre out.
     const out = this.treads ? (o.at[0]-hx)*Math.cos(yaw)-(o.at[2]-hz)*Math.sin(yaw) : 0, away = Math.abs(out);
     // Nor does it stay up there while he goes two treads down.
-    const above = this.treads && back > .42 && o.at[1]-at[1] > .3;
+    // Nor, off a heap or a ledge, half a metre over the floor he is on by now: that knee was drawn up to his chest.
+    const high = o.at[1]-at[1], above = high > .3 && back > .42 && this.treads || high > .5;
     if (this.stepping && moves && (back > .54 || away > .34 || above || (this.tight > .05 && speed > 1.6 && back > .3 && this.phase > .75) || !o.down)) {
       o.down = false;
       const go = Math.max(0,speed*(back > .3 || away > .34 ? 1 : .5)*dt);
@@ -316,7 +321,7 @@ export class Stairs {
       const floor = !world ? at[1] : above ? Math.max(edge(.1),edge(0),edge(-.13)) : edge(.1);
       // Going down it sinks with him.
       const rise = at[1]+.2-o.at[1];
-      o.at[1] = Math.max(o.at[1]+(rise > 0 ? Math.min((1.1+.35*speed)*dt,rise) : this.treads ? Math.max(rise,-2.6*dt) : 0),Number.isFinite(floor) ? Math.min(floor+SOLE,o.at[1]+6*dt) : -Infinity);
+      o.at[1] = Math.max(o.at[1]+(rise > 0 ? Math.min((1.1+.35*speed)*dt,rise) : this.treads ? Math.max(rise,-2.6*dt) : above ? Math.max(rise,-6*dt) : 0),Number.isFinite(floor) ? Math.min(floor+SOLE,o.at[1]+6*dt) : -Infinity);
       o.pitch = ease(o.pitch,-.6,14,dt);
     }
     // Taken over in the air, it comes to rest on the ground, not through it.
@@ -393,8 +398,8 @@ export class Stairs {
   /** Slowly, both shoes carry him for so much of a step before one leaves. */
   private both(moves: boolean, speed: number) { return moves ? .14*clamp((2-speed)/1.2) : 0; }
   /** How far the shoe that carries him is from the recorded one. */
-  apart(p: Flat, at: Vec3, yaw: number) {
-    const o = this.leg^1, b = o ? 81 : 69, f = this.shoes[o].at, c = Math.cos(yaw), s = Math.sin(yaw);
+  apart(p: Flat, at: Vec3, yaw: number, swings = false) {
+    const o = swings ? this.leg : this.leg^1, b = o ? 81 : 69, f = this.shoes[o].at, c = Math.cos(yaw), s = Math.sin(yaw);
     return Math.hypot(at[0]+c*p[b]+s*p[b+2]-f[0],at[2]+c*p[b+2]-s*p[b]-f[2]);
   }
   private left(f: Shoe, o: Shoe, hx: number, hz: number, speed: number) {
@@ -413,8 +418,17 @@ export class Stairs {
     return clamp((speed-Math.sqrt(speed*speed-2*a*mid))/a,.001,.4);
   }
 
+  /** The shoe that has just come down stands where it was really drawn: out of a sprint the thigh does not swing as fast as it was planned, and from then on the shoe
+   *  was pulled 10 cm along the ground to its place. Not on a flight: there its place is a tread. */
+  plant(pose: Pose, at: Vec3, yaw: number) {
+    if (!this.on) return;
+    const i = this.leg^1, f = this.shoes[i], b = i ? 81 : 69, { p } = pose, c = Math.cos(yaw), s = Math.sin(yaw);
+    const X = at[0]+c*p[b]+s*p[b+2], Z = at[2]+c*p[b+2]-s*p[b];
+    if (this.touched && !this.treads && f.down && Math.hypot(X-f.at[0],Z-f.at[2]) < .2) { f.at[0] = X; f.at[2] = Z; }
+    this.missed = Math.hypot(X-f.at[0],at[1]+p[b+1]-f.at[1],Z-f.at[2]);
+  }
   /** The legs for these shoes. Returns how far short they fall of them. */
-  solve(rig: Rig, pose: Pose, at: Vec3, yaw: number, dt: number, draw: boolean): number {
+  solve(rig: Rig, pose: Pose, at: Vec3, yaw: number, dt: number, draw: boolean, limits?: Limits): number {
     const c = Math.cos(yaw), s = Math.sin(yaw), { p } = pose;
     let short = 0;
     for (let i = 0; i < 2; i++) {
@@ -427,6 +441,8 @@ export class Stairs {
         // Heel up: about the ball of the foot, across the shoe.
         qaxis(q,0,Math.cos(turn),0,-Math.sin(turn),t);
         qmul(this.foot,0,q,0,this.foot,0);
+        // The ball stays where it is planned, with the foot as far round as it gets: out of a sprint it came down with the sole still up.
+        limits?.reaches(this.foot,0,j,yaw,dt);
         rotate(v,0,this.foot,0,rig.offset[b],rig.offset[b+1],rig.offset[b+2]);
         d = Math.hypot(x-v[0]-p[h],y-v[1]-p[h+1],z-v[2]-p[h+2])-reach;
       };
@@ -455,7 +471,22 @@ export class Stairs {
         short = Math.max(short,h*smooth(.3,.9,this.phase));
       }
       if (!draw) continue;
-      rig.reach(pose,leg,leg+1,j,'leg',side,x-v[0],y-v[1],z-v[2],-.35*Math.sin(turn)+(i ? .06 : -.06),.25,-1);
+      // Taken over from a recording, the knee comes round by degrees. At once, the hip did not follow and pulled the shoe away that stood.
+      const a = x-v[0]-p[h], e = y-v[1]-p[h+1], g = z-v[2]-p[h+2], n = Math.hypot(a,e,g) || 1;
+      let X1 = -.35*Math.sin(turn)+(i ? .06 : -.06), Y1 = .25, Z1 = -1;
+      if (limits?.front(knee,leg,yaw)) {
+        const A = a/n, E = e/n, G = g/n, off = (k: number, x: number, y: number, z: number) => { const o = x*A+y*E+z*G; return k ? k === 1 ? y-o*E : z-o*G : x-o*A; };
+        const x0 = off(0,knee[0],knee[1],knee[2]), y0 = off(1,knee[0],knee[1],knee[2]), z0 = off(2,knee[0],knee[1],knee[2]), l0 = Math.hypot(x0,y0,z0);
+        const x1 = off(0,X1,Y1,Z1), y1 = off(1,X1,Y1,Z1), z1 = off(2,X1,Y1,Z1), l1 = Math.hypot(x1,y1,z1);
+        if (l0 > .1 && l1 > .1) {
+          const angle = Math.atan2(A*(y0*z1-z0*y1)+E*(z0*x1-x0*z1)+G*(x0*y1-y0*x1),x0*x1+y0*y1+z0*z1), most = KNEES*dt;
+          if (Math.abs(angle) > most) {
+            const t = Math.sign(angle)*most, C = Math.cos(t), S = Math.sin(t);
+            X1 = x0*C+(E*z0-G*y0)*S; Y1 = y0*C+(G*x0-A*z0)*S; Z1 = z0*C+(A*y0-E*x0)*S;
+          }
+        }
+      }
+      rig.reach(pose,leg,leg+1,j,'leg',side,x-v[0],y-v[1],z-v[2],X1,Y1,Z1);
       rig.place(pose,j,this.foot,0);
       // The toes stay flat while the heel is up.
       const up = f.down ? clamp(-pitch,0,.8) : .3*clamp(-pitch,0,.8);
