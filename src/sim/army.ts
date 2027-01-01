@@ -246,7 +246,7 @@ export function spawn(g: Game, spec: Spawn) {
           const nx = ox + radius * Math.sin(angle),
             nz = oz + radius * Math.cos(angle),
             ny = g.world.groundHeight(nx, nz, oy + 0.41);
-          if (Math.abs(ny - oy) > 0.65 || !free(nx, ny, nz, elbows) || g.world.blocked(nx, ny, nz, 0.28, 1.66)) continue;
+          if (Math.abs(ny - oy) > (step < 0.4 ? 0.3 : 0.65) || !free(nx, ny, nz, elbows) || g.world.blocked(nx, ny, nz, 0.28, 1.66)) continue;
           v.x[i] = nx;
           v.z[i] = nz;
           v.y[i] = ny;
@@ -254,6 +254,7 @@ export function spawn(g: Game, spec: Spawn) {
         }
         return false;
       };
+      // By as little as will do, and never up a step for it: on the stairs of 10 one who was put on the lowest step walked past them.
       if (walled || !free(ox, oy, oz)) if (!(rank && settle(true, 0.2, 12)) && (walled || !free(ox, oy, oz, false))) settle(false, 0.48, 8);
     }
     v.shield[i] = u === U.manAtArms || u === U.porter || engine === 5 ? 15 : 0;

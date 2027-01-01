@@ -403,6 +403,8 @@ The yellow cloak in the lower left corner when the truck hits the ranks does not
 
 **Test:** `tests/characters/ranks.test.ts`, six places, all red before and green now.
 
+**Found by the tests of 10:** a first version of the rule moved somebody onto the lowest step of a stair, and he walked past it. Now nobody is put up a step for it. And one test is red with the rule, `epiphany` "the front door: two of them shut it", 39 s instead of at most 32: one of the judge's guards stands in the exit and holds the load up. That is an older fault of the place. Without the rule, the same guard put 30 cm elsewhere at the start, it happens in two of eight cases (38 s). Named for who has mission 10; the test is as it was.
+
 **Seen in the game's own picture, before and after:** the bed of 7, the column of 2, the blocks of 9.
 
 ## After every change of `compute.ts`
