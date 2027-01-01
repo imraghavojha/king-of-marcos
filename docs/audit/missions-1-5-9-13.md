@@ -117,6 +117,19 @@ Counted again on High while a part moves: 9 in 18 of 107 pictures (before 70), 1
 
 For physics: "Broken body: soldier 30" comes in mission 11, act garage, started there with `--act garage`, snapshot tick 756 (24.9 s), the same in three runs on High and one on Medium.
 
+### The blind player's list
+
+**The night man in the wall and in the air (0187 to 0221).** Gone in the picture, at the same place from the same start: `reports/r6/night-09/before-after.jpg`, films n-old-after, n-new-after (he is put behind the stairs when it has begun, as in that game) and n-new-self (nobody puts him anywhere). `night.mjs` makes them.
+
+- **What one saw:** from the tipping of eight until the end of the act he stood in the wall of the stairs and, from outside, in the air beside it, 2.2 to 2.7 m under the floor.
+- **Cause:** at the split lean.ts sent him across over the map of ways, and that knows only level floors. The floor under him was rising. He sank through it, came up again 2.5 m higher in one tick, and if he had stood behind the stairs he was pressed into their wall and stayed. With the old script three sets of starts (24, 12 and 3) showed it again and again: through the floor, 2.5 m up in one tick, or in the wall for good.
+- **Change:** `across` in content/missions/09-top-down/lean.ts. He runs to the boards when the stone has struck, takes his own steps on the floor that moves from the split on, and drops over the edge like everybody else, where neither the wall nor the crates stand in the way. Whoever is too late climbs over the lip from seven, as before.
+- **Proof:** new test lean-guard-09 (three starts). A sweep of 24 starts: 22 ran to the end and in all of them he stands on eight, two were cut off by the minute of the quick lane (the version before the last change; that one only makes him start later). Green: lean-guard-09 (3), ledge-09, lift-guard-09, van-09 (2), all of top-down (27) and top-down-life (11). With the old script all three of lean-guard-09 are red. Played with keys beside him, n-keys: he is over at 4.7 s and waits; the player jumps short, climbs, and is across at 8.9 s. Developer tested.
+- **Ruled out:** to cross at y -1.4: there he lands on the crates at the foot of the stairs.
+- **For physics** (authority.ts, `lost`): a person who walks over an edge by himself does not fall. In the tick in which he moves he is let off, and after that he is no longer among those who stood, so nobody looks again. He stood in the air for good. Here the mission starts his fall (`falls`).
+- **For physics or ways** (errands.ts, `errandTick`): somebody on an errand gets the height of his way, not of the floor under him. On anything that moves he sinks or jumps.
+- **Never tried:** several players, who cross one after another; a checkpoint loaded in the middle of it.
+
 ## 13 Bus Loop
 
 Earlier boarding reached the door on foot but the camera cut away from the seat. Video in round4/king-of-marcos-play/bus13/0005.mp4. Driving and camera owners have that transition. The waiter at 7425, soldier 293 at 14452 and the whole bus drive need fresh play.
@@ -139,6 +152,6 @@ Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 
 
 ## Next
 
-1. The blind player's list for 9 (waiting.md, row "Missions 1 5 9 13"): first the night man in the wall and in the air (0187 to 0221), then raiders on nothing and on laps, the rope pullers, things in the air.
+1. The blind player's list for 9 (waiting.md, row "Missions 1 5 9 13"). The night man is done. Next: raiders on nothing and on laps (0424, 0453 to 0456), things in the air, the rope pullers, the bulbs at the van and the dying man through its door. `set-09` and `set-bodies` once in the ordinary line before that is handed over.
 2. The rest of 9: `top-down-crate.test.ts:47` is red, and was before; `top-down.test.ts:187` is green since the merge of 31 December. Then the lead's list, and "For the team of mission 9" in interactions-screen.md.
 3. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`.
