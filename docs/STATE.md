@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 19:50. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+31 December 2026, 20:27. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -16,9 +16,9 @@
 | Third review of driving | none | working since 18:20 |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance; its rulers measure the drawn body since `444604cd3`: 34 honest reds. A repair counts when one sees it on film |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; hands over next |
-| First review of the camera, aiming, selection | none | first stage done (6, 12, 1, 5); **pause** until the repairs are in |
+| Second look at the camera | `independent-review-of-camera-…` | working since 20:27 |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | repairs what [its first review](evidence/review-camera-1.md) refused; [audit](audit/camera-aiming.md) |
+| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | a new walking lens, merged; the old was [refused](evidence/review-camera-1.md); **pauses** meanwhile; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | merged, **pauses** while its first [review](audit/interactions-review.md) runs, since 19:25 |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
@@ -35,7 +35,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
-2. The camera: with his back to a wall the player vanishes or an empty room is seen; it cuts while he turns beside things.
+2. The camera's new lens, seen by nobody independent: by count he is missing in 0.3 % of the pictures, before in 7 %. A parked car still hides him for 1.45 s.
 3. Contacts left in the count: 2 (10), 9 (10), 7 (9).
 4. Shoes that slide at a sprint, when he reverses and in 4, less beside a friend since `e10072f00`; boots that slide into the standing pose (13).
 5. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
@@ -51,6 +51,6 @@ Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks und
 
 ## Next
 1. Both lines short; the merged build's tests green.
-2. The camera's repairs and second look.
-3. Reviews of camera and movement; then wake the paused teams, one for each that ends.
+2. The scenery's bodies; then a whole test run.
+3. Review of movement; then wake the paused teams, one for each that ends.
 4. Count all 16 missions again, bodies and picture.
