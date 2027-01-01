@@ -103,7 +103,7 @@ export default {
     // without entering the store. Keep a second box beyond the doorway.
     { reward: 'ammo', at: [-705, 8.94, 154] },
     { reward: 'ammo', at: [-720, 10.17, 146] },
-    { reward: 'heal', at: [-722.9, 9.72, 122] },
+    { reward: 'heal', at: [-720.6, 10.17, 122] },
   ],
   props: [
     { id: 'chain', at: [-650, -4, 220.4], via: 'use', radius: 2.4, says: 'Hold: break the chain', work: 1.2, actions: [cue('chain/off')] },

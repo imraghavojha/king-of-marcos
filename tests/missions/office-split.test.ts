@@ -287,6 +287,8 @@ for (const [area, reward] of [['supple','heal'], ['class3','ammo'], ['slope','br
     const p = g.s.pickups.find(p => p.reward === reward && Math.hypot(p.position[0]-X,p.position[2]-Z) < 3)!;
     const [x,y,z] = p.position, floor = w.groundHeight(x,z,y+0.6);
     assert.ok(Math.abs(y-floor) < 0.08, String(floor));
+    // At the edge of Supple the survey is below the drawn classroom slab.
+    if (area === 'supple') assert.ok(Math.abs(floor - 10.17) < 0.08);
     assert.ok(!w.blocked(x,y+0.05,z,0.04,0.12));
     assert.ok(!w.blocked(x,floor+0.05,z,0.35,1.6));
     assert.ok(g.s.pickups.every(q => q === p || Math.hypot(q.position[0]-x,q.position[2]-z)>0.7));
