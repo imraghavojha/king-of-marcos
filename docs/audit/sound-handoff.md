@@ -6,12 +6,12 @@
 
 ## Voices
 
-- **Casting.** See opening-winners.json. 13/16 have a choice including five current recordings. All five retake groups produced a winner. Keep Aadin’s four lower takes together. Redo Mohit’s kitchen direction and refusal, and Raghav’s greeting. Seven of 36 new references passed. None of the four shout references holds up beside the new speech. Retest who is who with the names hidden.
+- **Casting.** See opening-winners.json. 13/16 have a choice including five current recordings. All five retake groups produced a winner. Keep Aadin’s four lower takes together. Redo Mohit’s kitchen direction and refusal, and Raghav’s greeting. Seven of 36 new references passed. None of the four shout references holds up beside the new speech. I matched 16/16 shuffled opening clips after repeated exposure, including three original stand-ins. Retest with fresh ears.
 - **01–04.** The filtered call works as breathe1, breathe2, slot3 together, starting at 3.466, 5.851 and 7.956 seconds. Move the pickup in picture or hold the set. Keep the neighbour’s little hesitations.
 - **05–08.** Keep the breath in the driver’s first three counts and the Herald’s stage projection. The prompter changes voice between directions. Retake those in one quiet register.
 - **09–12.** Okafor’s names and short refusals land. Let the invoice argument move faster. Keep the driver’s alarm about her brother without the high bark on the roof call.
 - **13–16.** Match the last four numbers to the driver’s earlier count. Let the second pool call escape in surprise. Keep the student’s hesitation about school.
-- **Fight voices.** Keep 27 of 45. Cleaning tails helped but did not repair hollow speech. Retake the injury calls without the monster growl. **Army.** All twelve Ogg calls matched their shuffled WAV counterparts in isolation. Six passed. Vary the breath in the low horns and stagger the sung responses.
+- **Fight voices.** Keep 50 of 82. Cleaning tails helped but did not repair hollow speech. Retake the injury calls without the monster growl. **Army.** All twelve Ogg calls matched their shuffled WAV counterparts in isolation. Six passed. Vary the breath in the low horns and stagger the sung responses.
 
 ## Score
 
