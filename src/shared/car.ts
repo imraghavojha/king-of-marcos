@@ -34,6 +34,9 @@ const ALONG = 0.11, ACROSS = 0.14;
 const BACKWARDS = 0.75;
 /** But up a bank. There he gives it all, and reverse pulls like first gear: who had gone down one against a tree stood there with the foot down and the wheels did not even turn. From this slope on. */
 const BANK = 0.12;
+/** Help no real car gives: hung up on its belly, on a garden wall or the edge of a porch, it drags itself along slowly with this share of what lies on the belly. Its wheels hung in the air and spun, and no key
+ * brought it off again. */
+const HAULS = 0.6;
 /** Share of the g at which it would go over that a turned wheel may ask for. */
 const UPRIGHT = 0.68;
 /** What a foot on the brake uses of the grip there is: 50 km/h is gone after ten metres, as in GTA V. */
@@ -380,6 +383,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     // not turn a car over. Kerbs, ramps, ditches and blows still do.
     Mp += Mu * h * cr; Mr += Mw * h * cr * (1 - SHORT * clamp((Math.abs(roll) - 0.16) / 0.14, 0, 1));
     // The belly, and when it lies on its side or its roof, the edges of the body.
+    let hung = 0;
     if (under > up + s.belly - 0.02 || roll > 0.75 || roll < -0.75 || pitch > 0.35 || pitch < -0.35) {
       for (let j = 0; j < 9; j++) {
         const a = j === 8 ? 0 : (j < 4 ? s.long : -s.long) * 0.9 - ahead, b0 = j === 8 ? 0 : (j % 2 ? s.wide : -s.wide) * (j % 4 > 1 ? 0.82 : 1) - right, e = (j < 8 && j % 4 > 1 ? s.tall : s.belly) - h;
@@ -387,9 +391,11 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
         const at = j === 8 ? under : ground + slopeF * a + slopeR * lat, deep = at - (up + h + high);
         if (deep <= 0) continue;
         const rate = vy + a * vp + lat * vr, N = clamp(deep * m * 260 - rate * m * 9, 0, m * G * 3), px = u + r * lat, pw = w - r * a, sl = Math.sqrt(px * px + pw * pw), drag = (N * 0.5) / Math.max(sl, 1.2);
+        if (j === 8 || j % 4 < 2) hung += N;
         Fy += N; Fu -= drag * px; Fw -= drag * pw; Mz += a * drag * pw - lat * drag * px; Mp += a * N - drag * px * (h + high) * 0.3; Mr += lat * N - drag * pw * (up + h - at) * 0.5; grounded = true;
       }
     }
+    if (hung && c.gas && !hand && Math.abs(roll) < 0.6) Fu += (c.gear < 0 ? -1 : 1) * c.gas * HAULS * Math.min(hung, m * G) * (1 - clamp((fast - CRAWLS) / CRAWLS, 0, 1));
     const du = (Fu - air) / m + -w * r, dw = Fw / m + u * r;
     u += du * dt; w += dw * dt;
     r += (Mz / Iz - r * (grounded ? calm : 0.05)) * dt;
