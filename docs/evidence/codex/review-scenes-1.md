@@ -17,7 +17,8 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |11 load|key|-171.2,-24.15,685.56|10.5|L 14|broken|At [1.5](review-scenes-1/key.jpg), 2.25 and 3 the key turns by itself and its red tag swings clear of the ring. Show a hand and keep the tag attached. The truck is easy to find at 11.|
 |12 candles|pen|-404.68,26.99,12.53|14|L 18|broken|6.5 ink pools at nib. [7–9.25](review-scenes-1/pen.jpg) new angle shows a bare book and the right hand moving below its stand. Keep the pen and marked page through the cut. The lit approach reads well at 14.|
 |15 stable|broom|-1102.94,21.5,80.68|14.4|L 18|broken|1.5–3 right palm passes through handle, lower fingers spread clear, front boot skates along line. Repeat at 4. Keep both hands closed on shaft and plant the foot. Three Vite 504s.|
-|01 home|wake|3517.84,-25.36,-294.47|12.7|S 16|repair|[4.5](review-scenes-1/wake.jpg)–5.5 skin comes through chest and sleeve as the elbow rises. Keep cloth outside skin. At 13 the monitor is central and the exit is unclear.|
+|16 class|lesson@swords|-16.6,6.02,-16.22|15.5|L 37|broken|Same film, take seat at 18. At 25.5 blue jacket snaps upright onto chair. [25.9–26.25](review-scenes-1/lesson.jpg) he sits in midair above seat, as do classmates. 26.5–33 knees pierce purple skirt. Seat hips on cushions and keep knees covered.|
+|01 home|wake|3517.84,-25.36,-294.47|12.7|S 16|repair|4.5–5.5 skin comes through chest and sleeve as the elbow rises. Keep cloth outside skin. At 13 the monitor is central and the exit is unclear.|
 |02 line|hazard|2736.38,-27.7,-631.11|11.4|L 15|repair|Vehicle 0 throughout at (2738.33,−27.48,−629.83). 4.5–7 a solid black oval interrupts the hood below the windshield. Keep paint continuous. Grip and road return read well. Four Vite 504s, cause uncertain.|
 |03 among|soup|2737,-32.2,-400|11.6|L 15|repair|0–3.5 a detached lump of steam hangs above the cart. 4.4–6.4 three lengths of rope end against sky above the violet sign. No pullers visible. Show the connection that sets up supper.|
 |05 shore|still|907,-36,-480|11|L 15|repair|1.5–4 a black bracket hangs clear of both overhead beam and hull beside the lamp. 7.6–8.5 underwater distortion persists over dry land. At 13 “Try the boat by the dock” faces a bush. Clear the lens on cut and show the route.|
@@ -28,6 +29,7 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |06 yard|court|638,-36.1,150|12|L 16|good|3–4 zero holds into the wide shot. 9–12 a man crosses directly into the open passage ahead. Clear handoff.|
 |13 rain|rain|-592.9,14.6,-44.9|9.2|L 13|good|0–3 bus clear. 3.6–4.6 fingers meet the brim. The ramp is visible left on return at 9.5. Horn heard clearly in m13rain at 0–3, 5 and 7–9.|
 |16 wall|siege|-347.4,-2.25,45.3|11|L 15|good|Worker approaches and bends at 4.25. Fire and pointing guard lead the eye to the gate at 9. Clear basket instruction by 13.|
+|16 class|swords|6.6,-1,10.5|14.2|L 37|good|0–7.3 overhead ranks give way to equipment. Hallway resolves at 11.5, people and open arch in view at 14. Class entry omits how they assembled.|
 |02 motel|tray|2750,-31,-450|14.25|— —|unseen|Steward crosses with lamp and tray|
 |03 home|caught|around player|7.7|— —|unseen|Net, captors and drag|
 |05 lamp|lamp|559,-38,-170|8.65|— —|unseen|Light under water|
@@ -44,8 +46,6 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |15 last|holland|-1472,26.3,-186.5|17.85|— —|unseen|Downhill on horseback|
 |16 king|beside|-8.82,24.27,-9.55|42|— —|unseen|Sit with king for procession|
 |16 king|absent|-11.4,24.24,-11.65|42|— —|unseen|Stay below, let men take rope|
-|16 class|swords|6.6,-1,10.5|14.2|— —|unseen|Fluorescents to classroom|
-|16 class|lesson|-16.6,6.02,-16.22|15.5|— —|unseen|Sit at desk|
 
 ## What happens at entry and skip
 
@@ -108,5 +108,6 @@ Use `node tests/stage/film.mjs --scene wake --seconds 16 --fps 12 --tier medium 
 A = same-build mission 7 capture from the 7–9 reviewer, `reports/seen/m7start.mp4`, 30 fps, build 1aebd74c-592cb6ca, wait 13 then W+Shift 7. I reviewed 0–15 s including its sound. A also marks other same-build captures with sound.
 Same-build checks from the mission reviewers, with local copies here. Sound on m8start, 10open and m13rain only checked around the cuts cited. Silent m4tower from the 4–6 reviewer starts at (1265.18,−36.07,−177.81). After 0.1 s, W+E 2, W 10, wait 30, turn 168° right and 8° down over 2, Shift+W 6, wait 4. See m4tower.jsonl. The clip ends before the last step.
 Title-live from the 1–3 reviewer, direct overpass entry and wait 30. Its JSON records both line starts. Compare `scenes/overpass.ts` and the engine beat in `01-quiet-hours/index.ts`. For lights-live, start at the star with `lab&act=star&at=645.63,-36.11,78.35`, discard first 6 seconds. Ignore the artificial start of lights.mp4 which cut out before completion.
+Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 
-**Films** · 3 good · 8 repair · 9 broken · 18 unseen. **During play** · 1 broken · 41 unseen.
+**Films** · 4 good · 8 repair · 10 broken · 16 unseen. **During play** · 1 broken · 41 unseen.
