@@ -58,7 +58,7 @@ const SEAT: Record<VehicleId, [back: number, height: number]> = {
 /** The glass boat has an awning over a hull as wide as a room. Under it roof and boards were most of the picture, over it he was hidden. So the lens hangs outside her rail, on his side: metres from her middle to there, so far that the line to his head passes between two posts of the roof, her bow from her origin, and metres a second it changes sides at most, through the open boat, when he looks across. */
 const RAIL = 2.9, BOW = 4.85, CROSSES = 5;
 /** Radians of the hand that are a no to a scene, and metres to what it shows from which it is another one. */
-const REFUSES = 0.2, ELSEWHERE = 6;
+const REFUSES = 0.2, ELSEWHERE = 6, /** After a no: seconds the hand has to rest before the scene asks again, radians a second it turns the view then at most (without a no it is twice that), and how fast that begins. */ QUIET = 0.6, SOFTLY = 1.7, BEGINS_ = 3;
 /** On foot: `arm` is the lens of arm.ts, `ours` the one before it, kept beside it until somebody independent has accepted the new one: `?lens=ours`, or KOM_LENS for the tools. See docs/audit/reuse-camera.md. */
 export const LENS = { way: ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.KOM_LENS ?? (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lens')) ?? 'arm') as 'arm' | 'ours' };
 /** Asked for less motion: nothing but the mouse moves the view. */
@@ -447,20 +447,20 @@ export class ChaseCamera {
     this.rolls ||= this.hulls.length > 0;
     const g = calm.matches ? null : this.guide;
     // Another scene, or another part of it: it may show him something again.
-    if (!g || !this.sceneAt || Math.hypot(g.at[0] - this.sceneAt[0], g.at[1] - this.sceneAt[1], g.at[2] - this.sceneAt[2]) > ELSEWHERE) this.refused = 0; this.sceneAt = g ? [...g.at] : null; const lets = LENS.way !== 'arm' || this.refused < REFUSES;
+    if (!g || !this.sceneAt || Math.hypot(g.at[0] - this.sceneAt[0], g.at[1] - this.sceneAt[1], g.at[2] - this.sceneAt[2]) > ELSEWHERE) this.refused = 0; this.sceneAt = g ? [...g.at] : null; const no = LENS.way === 'arm' && this.refused >= REFUSES, rests = this.sinceShot > 0.5 && this.idle > (no ? QUIET : 0.45);
     this.star = !!g && this.finds.mission === '10-epiphany' && g.pull >= 0.9 && g.at[1] - shown[1] > 16;
     this.idle += dt; const v = player.velocity, pace = Math.hypot(v[0], v[2]); this.rests = pace < 0.3 ? this.rests + dt : 0; this.runs = ease(this.runs, pace > 2.6 && player.vehicle === null ? 1 : 0, 5, dt);
     const stands = g?.stands ?? null; if (stands) this.spot = stands;
-    this.apart = ease(this.apart, stands && lets && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 && player.vehicle === null ? 1 : 0, stands ? 2.2 : 3, dt); if (this.apart < 0.002) this.apart = 0;
+    this.apart = ease(this.apart, stands && rests && !player.aiming && player.vehicle === null ? 1 : 0, stands ? 2.2 : 3, dt); if (this.apart < 0.002) this.apart = 0;
     // The scene is over: the view goes back behind him, the way he has been running.
     if (!stands && this.apart && this.bent && this.idle > 0.45) { const back = this.bent * (1 - Math.exp(-5 * dt)); this.yaw -= back; this.bent -= back; }
     if (pace < 0.4 || player.vehicle !== null) { if (this.apart < 0.3 || player.vehicle !== null) this.bent = 0; } else if (player.aiming || this.sinceShot < 0.5) this.bent = ease(this.bent, 0, 8, dt);
     this.wider = ease(this.wider, g && !player.aiming ? g.wider : 0, 1.6, dt);
     this.further = ease(this.further, g && !player.aiming ? g.back : 0, 1.6, dt);
     this.sunk = ease(this.sunk, g && !player.aiming ? (g.low ?? 0) : 0, 1.6, dt);
-    // The mouse always wins. Once it has turned away from a scene that scene turns nothing any more: in 9, while the building tips, it took the view back 107 degrees within a second, again and again.
-    const want = g && lets && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 ? g.pull : 0;
-    this.lean = ease(this.lean, want, want > this.lean ? 2 + 4 * this.missed : 14, dt);
+    // The mouse always wins. Half a second after it rests the pull comes back. Who has turned away from the scene is left alone longer and then drawn back slowly, or he feels the mouse taken from him: in 9, while the building tips, the view went back 107 degrees within a second, again and again. But never asked again he does not see why the building falls.
+    const want = g && rests && !player.aiming ? g.pull : 0;
+    this.lean = ease(this.lean, want, want > this.lean ? (no ? BEGINS_ : 2 + 4 * this.missed) : 14, dt);
     this.looked += dt;
     if (!g && this.tilted && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45) {
       // It is over: down again to where he had it, as softly as it went up.
@@ -480,7 +480,7 @@ export class ChaseCamera {
     // A few degrees off is close enough. Beyond that never faster than a person turns the head.
     // Far out of sight it is a hand on the shoulder: a second, whatever the pull.
     const lost = Math.max(0, Math.min(1, (Math.max(Math.abs(side), Math.abs(up) * 1.4) - 0.6) / 0.8)); this.missed = lost; const lean = this.lean / Math.max(0.05, g.pull) * (g.pull + (1 - g.pull) * lost);
-    const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, most * (1 + lost)) * lean * dt;
+    const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, no ? Math.min(most, SOFTLY) : most * (1 + lost)) * lean * dt;
     // Almost straight above or below there is no side to turn to: he runs beneath it, and the view would swing right round.
     const beneath = clamp((1.15 - Math.abs(sheer)) / 0.25) * clamp((flat - 0.8) / 0.8); let to = side;
     // In a house his way stays in the picture: a door he cannot see he runs past.
