@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 07:34. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 09:12. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open.
 
 ## Next
-1. Whole test run on `83c21f343` and `c90c1ff63`, 26 of 34 parts: 155 red, each with its helper or in the waiting list.
+1. Whole test run on `83c21f343` and `c90c1ff63`, 29 of 34 parts: 162 red, each with its helper or in the waiting list.
 2. Review of movement; then wake the paused teams, one for each that ends.
 3. Count all 16 missions again, bodies and picture.
