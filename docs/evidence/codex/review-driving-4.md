@@ -8,6 +8,13 @@ Attack review on `948060b03749fb449dcdf103aaaeab497b33446b`, seed 1. [Driving ba
 Local films in `reports/dr4/<name>/<four digits>.mp4`. Seconds from each film's start. Each folder has the keys in run.log, positions in log.jsonl and the input tape at each order in <number>.json.
 I used the game's key listeners and clock in a local copy of tools/play, batched the orders, saved lab tapes and logged the vehicles. No pilot. Films at 30 fps, 768 × 432. Positions below are player coordinates in metres unless marked car. Speeds are from the snapshots alongside the films. Feel is judged from motion at game speed, without a physical controller or an input latency measurement.
 
+### 5 Still Water, lake — lake, Low
+
+**The bank comes into the boat up to his waist.** [Sequence](driving-4/shore.jpg). Starting beside glassBoat at (873.8, −39.3, −518.7), play these three orders in succession.
+- `0002` Space 1.5, E, wait 1.5, W 5, W+D 2. `0003` W+A 3, W 1, S 5, W+D 2. `0004` W 2, E, wait 0.5, Space 0.3, wait 1.2, D+Space 0.8, wait 1, E, wait 4.
+- At 2 s in `0004` he stands up at the wheel at 37 km/h. At 2.30 s (827.6, −38.3, −518.1), earth fills the bow. By 2.43 s the steering console, lower body and much of the lifebuoy are buried. Already visible before the jump. By 4.05 s the helm has come back out. The boat should ground bow first and keep soil below the deck. Likely contributor, the shore check in [vehicle.ts](../../../src/shared/vehicle.ts#L398) samples the centre, even with 4.7 m of bow ahead.
+- **Improved** — W before reaching the helm works (`0002`, seated at 4.47 s). The first bank strike costs 14 health at 50 km/h, S frees it and the other boat passes on the left without swallowing the view (`0003`, 6–9 s). The view still crosses the canopy during turns. From 5.3 m aft along the centreline (877.4, −38.8, −520.4), E, wait 2, W 5, S 3 gets him in via the stern in 4.1 s but the roof hides him at 3 s (`0009`). From 5.3 m forward (868, −40, −515.6), E, wait 5, W 2, E, wait 2, he swims round and boards by 5.5 s, then stands on deck (`0014`).
+
 ### 11 Last Mile, chase — road, High
 
 1. **Two parked cars disappear in one shove.** [Six frames](driving-4/cars.jpg). Sedan, left side at (−189.64, −24.92, 682.13). E, wait 2.5. `0015` W+D 3, W 6, C+A 1.5, wait 1. `0016` W 9, wait 1.
@@ -24,3 +31,17 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 - **Good brake, reverse and moving exit.** Pickup, Space 1.5, wait 0.3, W 4.2, W+D 1, S 3.2, wait 1.4. In `0002` at 6 s it reaches 60 km/h in about 4.2 s under power (CAR.md 4.1 dry). It takes a wet bend, leans, straightens and reverses without snapping the view. Car positions 7–9 s (2702.06, −27.18, −589.58) to (2687.57, −26.90, −583.44), 60 to just backwards in 15.7 m straight-line distance (dry reference 15.6 m). One run, road sloping, no claim of equal grip.
 - `0003` W 8, E, wait 3. Down the bank at 4–6 s, it rolls with the slope and settles without tipping. At (2587.5, −31.3, −560.9), 85 km/h, door opens at 8.1 s, he comes out after it, rolls and loses 47 health. Truck keeps going. This addresses the door order and free exit in reviews 1–3 for this pickup.
 - `0011`, from rolling at 28 km/h, W 1, A+C 1.1, W+D 0.75, S 3.5, W 2, E. At (2727.4, −27.3, −616) and 41 km/h the tail steps out promptly, the nose turns left, the opposite input catches it without a spin (1–3 s). Less obvious body movement than the big steering change suggests. No unexplained rollover.
+
+### What I heard
+
+- `truck/brake` and `truck/bail` are `0002–3` with the offline stereo replay of the same inputs, aligned at ticks 6 and 355. All 689 ticks passed the replay check. Approximate chase microphone and fallback contacts per [REPLAY](../../../tools/audio/listen/REPLAY.md). Never through the speakers.
+- **Good in isolation.** On the wet road I hear cranking, a rising engine note, a dip then another rise, short squeal in the bend (brake 6–7 s), then the motor dies down as he slows. The event log has tire.skid at 6.33–7.40 s against steering at 6–7. On the bank the log changes from rolling to gravel (bail 5.1 s).
+- **Weak in the action.** At the bailout (8–9.5 s) I hear the shouted order then the player's calm tactical line over the fall. The engine recedes but the door, landing and loss of almost half his health are hard to pick out. Hurt and slide are in the log. A distinct impact should survive the dialogue. Excluded sedan `road/15.json` from sound judgement because the replay diverged at tick 210.
+
+- **Confusing second impact.** `lake/bank` is `lake/0003` with the matching replay from tick 310. I hear a thump and a high scraping sound at 0.33 s (log, car.crash), then a much louder clatter around 2 s while the boat is almost still against the bank at (821, −38, −513). The log puts two trunk.knock sounds at 2.03 and 2.38 s and a hull creak between them. I heard what sounded like another collision. I saw no corresponding second blow of that size. The motor is distinct as she backs away.
+
+### 15 Open Gym, field — horse, Low
+
+- Starts mounted at (−1258.1, 21.9, −7.8). `0002` wait 0.5, W 1, W+Shift 4, W+Shift+A 1.5, wait 0.5, S 2. `0003` W+Shift 5, wait 1, W 3 turning 180° right, W 2. Good at the yellow house. Stops short (−1275.4, 22.3, −24.8), turns in place, backs up and rides away. Review 1's fatal wedge did not recur.
+- **The same jump as on the bike.** Next `0004` W+Shift 2, W+Shift+Space 1, W+Shift+D 2, E, wait 3. At the huts (−1212.3, 21.9, 27.5) [5.033 s to 5.067 s](driving-4/saddle.jpg), mounted to a wide squat at ground level facing the camera. At 5.10 s he faces away again. Then he rolls, health 86. Keep the rider moving out of the saddle through the fall. At a gallop I saw no jump from Space on the flat.
+- **The dead horse says “Wrecked”.** Fresh field, wait 0.5, lab `spawn:cavalry*4:18`, W+Shift 5, wait 3, E. In `0008` he gets between the horses, stops at the house and the cavalry catch him. Mount health reaches zero and it falls. E at (−1276.7, 22.1, −22.9) gets the [motor vehicle refusal at 8.47 s](driving-4/wrecked.jpg). Use appropriate wording or let the dead animal speak for itself. No clean head-on hit here.
