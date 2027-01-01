@@ -6,7 +6,7 @@ export interface Trunks extends Rows { cells: Map<number, number[]> }
 /** As slender() wants it, by the numbers of place.py. */
 export const toughOf = (name: string) => (name === 'sabal' ? 0.7 : name === 'liveoak' ? 1.35 : 1);
 /** How much of its width the bark of this tree keeps, 1 for most: a low tree has no trunk like a grown one. See materials.ts. */
-export const slim = (v: Variant, wide: number, tall: number) => (v.tree && wide > 0 ? Math.min(1, slender(v.height * tall, toughOf(v.name)) / (v.trunk * wide)) : 1);
+export const slim = (v: Pick<Variant, 'tree' | 'name' | 'height' | 'trunk'>, wide: number, tall: number) => (v.tree && wide > 0 ? Math.min(1, slender(v.height * tall, toughOf(v.name)) / (v.trunk * wide)) : 1);
 /** Radius of its trunk as it is drawn, metres. */
 export const girthOf = (v: Variant, wide: number, tall: number) => v.trunk * Math.min(wide * slim(v, wide, tall), Math.sqrt(wide * tall));
 const CELL = 16;

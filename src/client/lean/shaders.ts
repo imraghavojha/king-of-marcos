@@ -339,7 +339,7 @@ void main() {
 
 /** Trees. Close ones are meshes, the rest are pictures of them that turn to the camera. */
 const plantVertex = `
-layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 aNormal; layout(location = 2) in vec2 aUv; layout(location = 3) in vec4 aInfo;
+layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 aNormal; layout(location = 2) in vec2 aUv; layout(location = 3) in vec4 aInfo; layout(location = 4) in float aGirth;
 uniform sampler2D uTable; uniform int uFirst; uniform float uTime, uWind;
 #ifdef DEPTH
 uniform mat4 uLight;
@@ -349,7 +349,12 @@ ${LIGHT}
 out vec2 vUv; flat out float vLayer;
 void main() {
   int row = uFirst + gl_InstanceID; vec4 a = texelFetch(uTable, ivec2(0, row), 0), b = texelFetch(uTable, ivec2(1, row), 0); float c = cos(a.w), s = sin(a.w);
-  vec3 p = aPos * vec3(b.x, b.y, b.x), n = normalize(aNormal.xyz); p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
+  vec3 p = aPos * vec3(b.x, b.y, b.x), n = normalize(aNormal.xyz);
+#ifndef LEAF
+  // As in the full material: a wide crown has no fat limbs, and a low tree no trunk like a grown one. The whole part of b.z says how much of it is left, see slim().
+  p += normalize(aNormal.xyz / vec3(b.x, b.y, b.x)) * aGirth * (min(sqrt(b.x * b.y), b.x * (b.z < 1. ? 1. : floor(b.z) / 255.)) - b.x);
+#endif
+  p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
   // Same walk clearance as the full vegetation material, also in the shadow pass.
   if (b.w > 0.) {
     float y = max(p.y, 0.), rise = 2.95 * max(0., 1. - y * b.w);
@@ -359,7 +364,7 @@ void main() {
     p.y += rise * clamp(y * 2., 0., 1.);
 #endif
   }
-  p.xz += uWind * vec2(.8, .5) * p.y * p.y * .0016 * (sin(uTime * 1.3 + b.z * 40.) + 1.); p += a.xyz; vUv = aUv * UVS; vLayer = floor(aInfo.x * 255. + .5) - FIRST;
+  p.xz += uWind * vec2(.8, .5) * p.y * p.y * .0016 * (sin(uTime * 1.3 + fract(b.z) * 40.) + 1.); p += a.xyz; vUv = aUv * UVS; vLayer = floor(aInfo.x * 255. + .5) - FIRST;
 #ifdef DEPTH
   gl_Position = uLight * vec4(p, 1.);
 #else
