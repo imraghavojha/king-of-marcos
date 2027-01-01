@@ -108,9 +108,9 @@ export const officeHours: Score = (f) => {
   // His table, two of them end to end. They stand on one side of it and he on the other.
   TABLE.forEach((at, i) => f.put('talkTable' + i, 'table', at)); f.put('proofTable', 'table', [PROOF[0], floor, PROOF[2]], { yaw: 2.29 });
   if (f.has('bench/laid')) f.put('shopGun', 'shopGun', [LAY[0], top, LAY[2]], { yaw: 0.9 });
-  else if (f.has('bench/taken')) {
+  else if (f.has('bench/taken') && !f.active('proof')) {
     // In both hands, held out a little, until it is put down.
-    const by = f.s.players[[0, 1, 2, 3].find((i) => f.has('bench/by/' + i)) ?? 0];
+    const by = f.s.players.find(p => f.age('bench/by/' + p.id) === f.age('bench/taken'));
     if (by && !ENDED.some((e) => f.has('bench/' + e))) f.put('shopGun', 'shopGun', f.at(by.position, 0.05, 1.08, -0.42, by.yaw), { yaw: by.yaw + 0.25, roll: 0.12 });
   } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
   if (talk) {

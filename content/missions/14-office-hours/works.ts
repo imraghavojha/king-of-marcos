@@ -65,15 +65,16 @@ export function bell(c: C) {
 export const FUSE = 7;
 export function boiler(c: C) {
   if (!c.used('chain')) return;
+  const fuse = c.counters['bn/short'] !== undefined ? 3 : FUSE;
   if (mark(c, 'boiler/opened')) {
     c.act({ signal: 'boiler/valve' });
     // The pressure builds where the boiler stands. The common blow list
     // exposes the last two seconds of the fuse to every nearby actor.
-    c.act({ blow: 'forge', out: areas.forge.center, in: FUSE + TICK_DT, radius: 7.5, force: 0.9, kind: 'wave', far: 35, speed: 60 });
+    c.act({ blow: 'forge', out: areas.forge.center, in: fuse + TICK_DT, radius: 7.5, force: 0.9, kind: 'wave', far: 35, speed: 60 });
     c.act({ person: 'classmate', to: 'courtDoor', pace: 'run' });
     scatter(c, areas.forge.center, 14, FUSE + 6);
   }
-  if (since(c, 'boiler/opened') > FUSE && mark(c, 'boiler/burst')) {
+  if (since(c, 'boiler/opened') > fuse && mark(c, 'boiler/burst')) {
     c.act({ signal: 'boiler/burst' });
     c.act({ blast: 'forge', radius: 7.5, damage: 130, kind: 'propane' });
   }
