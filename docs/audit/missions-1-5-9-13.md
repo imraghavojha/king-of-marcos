@@ -88,13 +88,30 @@ Third round, the lead's four points after those films. Films in time order from 
 | Seen | Cause | Change |
 | --- | --- | --- |
 | The puller's hands close on nothing, his cap in the tailgate | He had the clip of somebody who pushes, close under the tailgate. The clip that pulls brings a chest of its own, which lay on the cloth | He stands 3.85 m behind the middle of the van and pulls (`drag`). `cloakCorner` runs from the boot to his fists. `inHand.bare` in stage/gestures.ts leaves out the thing of a gesture for somebody who holds something of the stage. The second take stands further back, so that his hands are in it |
-| The front turns lighter when it begins to move | What a house gives to a moving piece left the map of heights, so its front stood in the open: 72 to 77 in the same place, from one picture to the next. Proved by putting it back while time stood still | Shared, for all missions: `Layer.roof` in render/shadows.ts, `roofs()` in stage/heave.ts. The pieces stay in the map and it follows them ten times a second. Now 48.3, 48.5, 49.1. Mission 11 has such pieces too and has not been filmed with it |
+| The front turns lighter when it begins to move | What a house gives to a moving piece left the map of heights, so its front stood in the open: 72 to 77 in the same place, from one picture to the next. Proved by putting it back while time stood still | Shared, for all missions: `Layer.roof` in render/shadows.ts, `roofs()` in stage/heave.ts. The pieces stay in the map and it follows them. Now 48.3, 48.5, 49.1. What that costs, and mission 11: next section |
 | The dust starts as a hard white dome | Eleven full clouds beside each other, one for each storey, and one more from the film | One front (`cloud` in places.ts) that starts low at the foot of the arches and runs out. Before it dust out of each storey that still stands (`air2` to `air10`; `wide` and `sinks` of `blows` in shared/course.ts) |
 | No heap afterwards | Every storey went to dust when it struck | The highest storey that still has floors breaks in five and comes to lie: the roof (`heap0` to `4`) where the tower was whole, storey five (`low0` to `4`) where the stones have taken what was above it |
 
 Ruled out: to judge the end from `--act look` alone. There the whole tower stands. In a game only two to five and the two shafts are left by then, and dust came out of storeys that were not there. To start the front further back (tower y 9): the wing holds it on every side.
 
 Seen and not repaired: looked at from above with a free camera, in a state made by hand, ladders and one body hang where the upper floors were. In the film of the real drive nothing of it is in view. To be looked at with "things in the air".
+
+### What the light repair costs, and mission 11 with it
+
+Measured on `295d0eaf2`, 1 January, nothing changed yet. Films and figures: `reports/r6/light-11` (`cost.mjs` is the tool, run from the root of the tree). In 11 the front of the garage keeps its light when it starts to fall, in the normal picture (High) and on Low. Low has a renderer of its own without this map: there the repair does nothing and costs nothing.
+
+"Ten times a second" was wrong. Every piece has its own clock, the clocks are not in step, and each of them has the whole map drawn again. Milliseconds, median, 120 pictures with and 120 without, by turns, at the same standstill:
+
+| | Main thread, whole picture, with / without | Difference in pairs | Graphics chip: map + returned light | Pictures with a redraw while a part moves |
+| --- | --- | --- | --- | --- |
+| 9 High | 17.8 / 15.8 | 1.9 | 1.05 + 1.01 | 70 of 107 |
+| 9 Medium | 15.3 / 13.5 | 1.6 | 0.87 + 1.01 | 84 of 107 |
+| 11 High | 13.4 / 11.6 | 1.7 | 0.77 + 0.16 | 290 of 495 |
+| 11 Medium | 13.5 / 11.3 | 2.0 | 0.81 + 0.20 | 322 of 495 |
+
+So it costs more than 1 ms in each picture that draws it. Not explained: the time of the whole picture on the graphics chip came out 0.4 to 2 ms lower with the redraw than without. That figure is not used; the two passes were timed by themselves. In 9 Medium ten of the 120 pictures "without" drew the map too, so its difference is a little too small.
+
+Proposed, waits for the lead: one clock for all pieces in `roofs()` of stage/heave.ts, five redraws a second at most, and one when the last piece rests. That makes the redraws rare, not cheaper: the picture that draws the map still pays about 2 ms on the main thread. The comment above `roofs()` still says ten times a second; it goes with that change.
 
 ## 13 Bus Loop
 
