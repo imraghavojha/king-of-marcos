@@ -1,0 +1,70 @@
+# Refused · Fights and the army · 1 January
+
+Build `948060b03749fb449dcdf103aaaeab497b33446b`. Independent review, solo.
+
+| Acceptance line | Verdict on this build |
+|---|---|
+| 6 Aiming, recoil and hits | **Refused.** Aimed hits can register accurately yet give too little immediate information. The mounted hit below is the clearest example. |
+| 7 Selection and reload | **Accepted in the filmed changes only.** Slots 1 → 2 interrupt three reloads and match the label, model and ammo. Lever reload interrupts on fire. Mounted, in-car and controller cases untested here. |
+| Throwing, 6 and 7 | **Refused.** Two presses lost during pumping. A successful throw leaves without a readable release. |
+| 1 Physics, 4 Animation, 5 Camera in combat | **Refused.** The Herald snaps back, a melee hit reads short and the camera loses the player at the court bench (10, 9.35, backing into the plant at −175.4, −25.34, 722.4). |
+| 2 Movement, 8 Interactions, 10 Progression in combat | **Refused for sign-off, incomplete.** The rig gives a timely prompt. No full route, death through restart or co-op rescue tested yet. |
+| Army, allies and bosses | **Refused.** The mounted warning can play entirely behind cover. See the individual judgments below. |
+| 3 Driving, 9 Cutscenes | Outside this combat review. |
+
+My comparison from memory, no reference clips measured. Left 4 Dead 2 lets me read a weapon change and a crowd breaking around bodies, both good here. I miss The Last of Us’ clear contact between a hand, a weapon and the person hit. Against Kingmakers the failure that matters is losing the one dangerous horse among scenery.
+
+## What I saw
+
+**16 quad, cart beside the tents (−259.78, −9.94, 21.29).** Second lost throw. Sprint while changing out of a rifle reload, fire the pump twice, let go and press G at 5.30, half a second after the second shot. Even holding it until 5.60, past the nominal pump interval, gets no throw, no click, no message and no projectile. The next paragraph gives the same test elsewhere.
+
+**10 court, beside the bench at (−175.39, −25.34, 722.45).** G can be lost. Shotgun at 8.20, release aim and trigger, G alone at 8.50 for 0.27. [His hand comes off the pump](fights/pump.jpg), a red shell spins up. I hear the rack. No grenade, refusal or delayed throw by 10.13. Measured no projectile event. Compare 08 after the pump has settled. Inferred from `src/sim/players.ts` fire and line 496, the press must fall outside the gun cooldown and is forgotten even with a grenade in inventory. Accept the command as soon as the hand is free or signal the refusal. The judge had yet to arrive. This is an extra weapon check, excluded from fight count.
+
+**16 quad, bin by the tree (−262.30, −9.94, 19.49).** Let a shield and a man in a broad hat close, advance and shoot. At 12.63 the shield bearer takes pellets and falls. At 12.70 the man to the right takes 17 health from me (83 → 66, same attacker 1419 as at 10.67). At [12.73](fights/swing.jpg) the red arc is already there, but his weapon is still over the falling man. The downswing crosses that body and finishes low. I cannot see it reach me. Make the impact read on the body it hurts. This is a visual judgment, not a measured collision gap.
+
+Good in 16 at (−264.36, −9.93, 21.82). The crowd is already running before the shot. At 0.97 the rifle hits the head at the sight point 8.65 m out. At 1.3–1.8 men fold into the lane, a shield tumbles and others run past. I hear a cry, the burst and a heavier collapse. At 12.63 the sight points between the two attackers well beyond them, the spread hits the nearer shield bearer at 1.92 m. No claim of a wrong ray from pellets.
+
+**15 duel, field at (−1270, 21.76, −12).** Turn right across the sheds and fire through the tree as the captain rides in. At [3.20–3.27](fights/arm.jpg) the sight point (−1307.62, 23.40, −40.52) agrees with a piercing arm hit (−1307.62, 23.32, −40.52), the only soldier hit in the clip. I see the muzzle lift. I hear a shot under the first line, cannot separate the hit from a miss. His legs keep moving under the leaves. Measured `hit.punch` at 3.24, but `rider/hurt` only at 8.70, after he rode behind the yellow house at 6.68. Inferred from `field.ts` captain, the boss update waits until after his approach and pause. Give an immediate distinct answer even during the entrance.
+
+**Same duel (−1274.8, 21.96, −15.53).** The horse lesson fires out of sight. `rider/rears` at 8.70, voice at 8.92. I hear the warning clearly. I cannot count four shotgun reports under it, though [ammo and flashes](fights/noise.jpg) show 10 → 6 at 9.27–10.07. Wood hits at the tree, no hit on him. A gun should retain a distinct attack under speech. `rider/first/pass` at 11.63 with no lance in sight. Require a visible or directionally clear first demonstration. This angle is a placed start.
+
+Good at 15, same field. At 4.27 R begins feeding the lever action one round at a time. 4 → 8, four insertions, aim works while loading. Firing interrupts at 6.23 and leaves seven. 2 at 7.50 brings up Auto Shotgun with ten, runs and fires.
+
+**08 herald, turntable at (144.17, −33.67, 260.38).** Shoot, reload, switch to the pump, sidestep left while swapping shoulders and shoot as he closes. At 3.99 the Herald’s red cloak is across my backpack. At [4.300](fights/staff.jpg) I see his staff and impact sparks but no head or torso. At [4.333](fights/return.jpg), one frame later, his head, torso, cape and open book are upright against the barrel. The cross is still over the exit. I cannot read a block versus a stagger from this. Keep him and the book together through the recoil. Cause unproved.
+
+**08 herald, stage edge (144.34, −33.67, 261.92).** Strafe right, G at 5.27. The pump flicks upright then down. At 5.30 a grenade is already behind his head, at [5.37](fights/grenade.jpg) it crosses the red post while the muzzle goes down toward the lights. No hand carries it through release. It flies toward the sight while he faces the audience. Show the arm and release in the direction of the throw.
+
+Good in 08 at (144.41, −33.67, 260.72). Pistol 15 → 11 in the first burst, visible lift and settle. R at 1.80, 2 + aim at 2.27. At 2.40 both the name and the gun say Pump Shotgun, seven shells, then six and five. No wait for the pistol reload.
+
+## Bosses across the sixteen missions
+
+Can I work it out without being told? Is it fair? These are inferences from the campaign rules unless a film is named. A fair rule still needs a visible warning. Paths below start at `content/missions/NN-*/`.
+
+| Mission and opponent | Readable unaided? | Fair? |
+|---|---|---|
+| 03 house · Quartermaster | Partly. The counter gives him cover and he comes out, but why reloading brings him out or why the dust ignites needs his counting and the warning. | Yes on paper. Walking in, waiting and dropping the cases also work. He pauses after swinging. See `boss.ts`, rise and HIDES through DUST. |
+| 04 The bowl · Champion | Partly. Dodge the lowered lance, hit him when spent. Nothing in the shield tells a second shooter whose angle counts. | No in co-op by inspection. In `champion.ts` blow, damage is restored and the exposed side is tested against the **nearest** standing player. With shield chosen and no other opening, leave one at his front, shoot from his bare side with the other farther away, then trade distances. The same angle can count differently. Needs two-player film. |
+| 08 herald · Herald | No. The diamond sat beside EXIT. The light drew him but the subtitle explained why. “Lure him into light” at 9.0 becomes “Use the rig now” and E, “Turn stage” at 9.6. | First opportunity seems fair, with a clear action when ready. The close clash above is unreadable. Later rigs unplayed. |
+| 10 court · Pilgrim captain | Partly. A sword raised slowly and a knee down invite a dodge then a grab. | First grab unfair by design. `captain.ts` belt removes the active key on the first sustained attempt and stands him up. Later attempts work, repeated exhaustion also ends it. |
+| 12 dark · Archivist | Probably yes for evasion. Make a sound away from the route, move quietly past him and take the names. | Likely fair in the open. He commits to a spot. Check behind shelving since the final radius check omits cover. The campaign runs `blind.ts` via `life.ts` called, not the book phases described in the boss README. |
+| 15 duel · Orsola captain | No from this side. His horse’s fear of noise is explained aloud while both are hidden. No obvious reason to stay by the loose horse. | First lesson unfair here. Alternatives look forgiving in `field.ts`, shoot him, keep his loose horse or survive until he leaves. No verdict on dodging the actual pass. |
+| 16 quad · Pilgrim, Red Boar, Guild and Orsola captains | For each, yes to going past. The stockade is the job. None has a separate defeat condition here. | Fair to bypass each. `index.ts` sends surviving captains as guards from cover, and `king.ts` calls a truce. Return after defeat is already on the waiting list. |
+| 16 king · King | His open hands suggest a truce. Rope versus bench needs the prompt. | Yes. No attack to dodge. Listening, sitting, helping and shooting all have a continuation in `king.ts`. |
+| 01, 02, 05, 06, 07, 09, 11, 13, 14 | No dedicated boss fight found in campaign spawns or act gates. | Not applicable. |
+
+
+## Repeat on the reviewed build
+
+Three fights so far (08, 15, 16), plus the empty court in 10. Direct act checks with human key sequences, no pilot or invulnerability. High, seed 1, 30 frames per game second. Local files in `reports/fights/`. Times start at each film’s first frame. These cannot establish wall-clock latency. Video Understanding frames, slow samples down to adjacent frames, audio separately. Photos link to details only.
+
+08 is silent `tools/play/play.mjs`, 960×540, first order after opening, `king-of-marcos-play/f08/0001.mp4`. Others are `NN.mp4` plus `NN.json` from the shared `film-with-sound/sound.mjs` with the play tool’s placement command, extra startup wait and per-frame snapshot and event logging in a local copy. Muted offline mix, 832×468. Ignore the setup jump in the opening frames of those placed starts. 16 reported two Vite 504 dependency errors, effect unknown. No such errors in the other completed clips.
+
+Use `--mission NN --act ACT` with the place below as `--at` in tools/play or `--place` in the local recorder. The following orders are in tools/play notation. Split at a semicolon if longer than its film limit.
+
+* 08 herald, default. `wait 0.6; rmb 0.5; rmb+lmb 0.7; r 0.45; 2+rmb 0.5; rmb+lmb 0.7; a+rmb+q 0.45; rmb+lmb 0.8 turn 6 -2; d 0.6; g 0.35; s 1.2; w+shift 1.1; f 0.4; s+rmb 1.3`
+* 10 court (-180.5,-25.34,720.5). `wait 0.45; w 0.65; rmb 0.45; rmb+lmb 0.6; s+rmb 0.45; r 0.5; 2+rmb 0.5; rmb+lmb 0.7; w+shift 0.85; a+x 0.65; f 0.3; e 1.2; s+rmb+lmb 1.1; g 0.25; s 1.4`
+* 15 duel (-1270,22,-12). `wait 0.35; wait 0.85 turn 121 1; rmb 0.6; rmb+lmb 0.9; rmb 0.45; rmb+lmb 1.05; r 1.55; rmb 0.4 turn 0 1; rmb+lmb 1.25; 2 0.45; w+shift 1.3; rmb+lmb 1; d+x 0.7; s 0.8`
+* 16 quad (-265,-9.96,22). `wait 0.4; w+rmb 0.55 turn 0 -2; rmb+lmb 0.85; d+rmb+lmb 0.6 turn 4 -2; r 0.35; w+shift+2 1.2; rmb+lmb 1.3; g 0.3; a 0.65; f 0.3; s 0.65; wait 2.9; e 2.5; w+rmb+lmb 1.5`
+
+
+Remaining checks include stick input, calibrated 2/8/30 m marks, firing over a sill, riding, enemy climbs, sustained pressure on stairs and doorways, allied obstruction, death and return, the later boss phases, first-time discovery and multiplayer. No mission verified.
