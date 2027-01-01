@@ -10,7 +10,7 @@ function orchestra(seed, mission = '08-x', added = [], tier = 'high') {
   const clock = { currentTime: 0 }, voices = Array.from({ length: 16 }, () => null), log = [], slots = [];
   const cue = (n) => Array.from({ length: n }, () => ({ bar: BAR, len: LEN })), bank = { manifest: { music: { ...Object.fromEntries(added.map((name) => [name, cue(1)])), dread: cue(6), approach: cue(5), combat: cue(12), seven: cue(5), theme: cue(3), victory: cue(2), defeat: cue(2) } }, section: async (c, i) => STEMS.map((stem) => ({ stem, slot: slots.push(`${c}/${i}/${stem}`) - 1, seconds: LEN + 1.2 })) };
   const core = { rate: 48000, say(op, v, ...a) {
-    if (op === OP.start) { voices[v] = { name: slots[a[0]], from: a[1] / 48000, to: a[1] / 48000 + LEN + 1.2, level: a[8] }; log.push(voices[v]); }
+    if (op === OP.start) { voices[v] = { name: slots[a[0]], from: a[1] / 48000, to: a[1] / 48000 + LEN + 1.2, level: a[8], attack: a[11] }; log.push(voices[v]); }
     if (op === OP.aim && voices[v]) voices[v].level = a[0];
     if (op === OP.stop && voices[v]) voices[v].to = Math.min(voices[v].to, (a[1] ? a[1] / 48000 : clock.currentTime) + a[0] * 3); } };
   const host = { threat: 0, strength: 0, boss: null, bossDistance: 1e9 }, fight = { heat: 0 };
@@ -258,6 +258,8 @@ test('five paired fight sections run for five minutes without a repeat, even thr
       await o.run(306);
       const pieces = () => ofStem(o.log, 'bed').map(v => v.name);
       assert.deepEqual(pieces(), Array.from({ length: 10 }, (_, i) => cue + '/' + i + '/bed'));
+      const leads = ofStem(o.log, 'lead');
+      assert.ok(leads[0].attack > 0 && leads.slice(1).every(v => v.attack === 0), 'no fade inside a phrase');
       await o.run(5);
       assert.equal(pieces()[10], cue + '/0/bed');
     } finally { o.done(); }

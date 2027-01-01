@@ -315,6 +315,8 @@ export class Music {
 
   private begin(n: Next, at: number) {
     const parts: Part[] = [];
+    // A note can cross the splice in a continuous performance. Only fade it in once.
+    const continuing = this.now?.cue === n.cue && this.bank.manifest.music?.[n.cue]?.[0]?.ordered;
     if (this.now?.cue !== n.cue) this.phraseBar = 0;
     this.now = { cue: n.cue, index: n.index, start: at, end: at + n.length, bar: n.bar, parts };
     this.played++;
@@ -326,7 +328,7 @@ export class Music {
       if (v < 0) continue;
       const level = this.level(mix[stem as keyof Mix]);
       this.inUse[v] = at + seconds + 0.1;
-      this.core.say(OP.start, this.first + v, slot, Math.round(at * this.core.rate), 1, 0, 0, 0, BUS.music, FLAT_MODE, level, 20000, 0, stem === 'lead' && !this.lifted && !QUIET.has(n.cue) ? STRINGS : 0);
+      this.core.say(OP.start, this.first + v, slot, Math.round(at * this.core.rate), 1, 0, 0, 0, BUS.music, FLAT_MODE, level, 20000, 0, stem === 'lead' && !continuing && !this.lifted && !QUIET.has(n.cue) ? STRINGS : 0);
       parts.push({ stem, voice: v, level });
     }
     this.olderIndex.set(n.cue, this.lastIndex.get(n.cue) ?? -1); this.lastIndex.set(n.cue, n.index);
