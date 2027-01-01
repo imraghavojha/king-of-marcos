@@ -12,7 +12,8 @@ import { nearest, track } from '../../content/missions/11-last-mile/wheel.ts';
 // On an empty plain, so that whatever stands there was put there by the test.
 const t = track(roads.home), FROM = 300;
 function chase(players: number, wood: CompiledBuilding[] = [], speed = 14) {
-  const mission = { ...mile, structures: wood, acts: mile.acts!.map((a) => ({ ...a, pressure: undefined })) };
+  // Without the scenery either, which has bodies since 31 December. None of it stands on this road; it only shifted the draw, and with this seed nobody got onto the bed.
+  const mission = { ...mile, structures: wood, set: undefined, acts: mile.acts!.map((a) => ({ ...a, pressure: undefined })) };
   const g = new Game({ seed: 5, mission: mission.id, players: [...Array(players).keys()].map((id) => ({ id, name: '', character: (['raghav', 'aadin', 'mohit', 'dhruv'] as const)[id] })) }, { mission, capacity: 600 });
   for (const v of g.s.vehicles) v.position[1] = 0;
   g.s.next = 'run';

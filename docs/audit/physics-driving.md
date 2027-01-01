@@ -62,6 +62,14 @@ With the camera's team: the lens under the roof of the boat, the picture that wh
 | Boat (lead): whoever jumps on her at 14 m/s comes down 9 m behind | The deck carried only whoever stood on it | He stays with her as long as he is over her boards, and over the stern he has her speed (`d173b85b5`, also in `src/shared/movement.ts`). Online the same, 80 and 150 ms | `boat-jump.test.ts`, 3 of 3; `tests/net/deck-jump.test.ts` | 5 `lake`, two jumps, he lands where he jumped, but she hardly moved any more: **at full speed only tested** |
 | Two press the key on deck together: one sits at the wheel, the other one stands before the well for good | His way to a passenger's place led through the friend at the wheel | Round behind the well (`117e80bfb`) | `boat-helm.test.ts`, 16 cases; `simulation.test.ts` 14 was red since `3ecddfcb5` | not filmed |
 
+## Refused by the third review, repaired since, not yet reviewed again
+
+| What the reviewer saw | Cause | Now | Check that was red before |
+|---|---|---|---|
+| 2 `line`: a shallow grass ditch held the pickup for three minutes, at 1 km/h with the foot down, and every restart put him back in | Not the ditch. Mission 2 took 18 % of a car's speed in every tick, and nine metres on all of it, as soon as it left a square round the town that nobody can see (`caltrops()`, "spikes", none drawn). The ditch lies across that line | The line is gone, with its words. Driven out on all four sides: real things stop a car there, the world goes on | `tests/missions/ditch-02.test.ts` |
+| From rest on banks of 16 to 24 % in 2 less than 3 m in 3 s, in 27 of 29 tries; in 11 and 1 hardly ever | Rain, grass and the rear wheels alone: 1.0 m up 20 %. In 11 it was dry and the suburban was measured, which drives some in front: 8.5 m | On soft ground all four wheels pull up to 22 km/h, less and less up to 43: 10.7 m, and 30 % in the rain too. All five kinds; roads, speed and handbrake as before | `tests/sim/driving/climb.test.ts`, numbers from `hill.ts` |
+| Mission 3 waited for ever for the wreck to be left; a burning golf cart killed him sitting still | Since drivers stay in a wreck nobody put them out | One rule for all missions: a wreck that stands is left by the doors, 1.3 s after it broke at the earliest, before the fire hurts. While it still rolls he stays, burns after 2 s, or jumps. Mission 3 no longer counts somebody in a wreck as driving | `tests/sim/driving/breaks.test.ts`, `tests/missions/dine-in.test.ts` |
+
 ## Since 11:45, not reviewed by anybody else
 
 | What one saw | Cause | Now | Check that was red before | Film |
