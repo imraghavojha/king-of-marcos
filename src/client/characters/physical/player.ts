@@ -172,7 +172,7 @@ export class PlayerBody {
   /** Nothing of him is inside of what he lies on, whoever made the pose: rests.ts. True when it changed something. */
   readonly rests: Rests; private readonly laid: Pose = newPose();
   bed(dt: number, pose: Drawn, x: number, y: number, z: number, yaw: number, ground: Ground, lies: boolean, still: boolean) {
-    if (!lies && !this.rests.on) return false; this.p[0] = x; this.p[1] = y; this.p[2] = z; this.yaw = yaw; this.into(pose, this.laid); if (!this.rests.step(dt, this.laid, ground, lies, still, y)) return false; this.back(this.laid, pose); return true;
+    if (!lies && !this.rests.on) return false; this.p[0] = x; this.p[1] = y; this.p[2] = z; this.yaw = yaw; this.into(pose, this.laid); if (!this.rests.step(dt, this.laid, ground, lies, still, y, x, z)) return false; this.back(this.laid, pose); return true;
   }
   private into(a: Drawn, o: Pose) { this.world(a, o, this.yaw, this.p[0], this.p[1], this.p[2]); }
   private world(a: Drawn, o: Pose, yaw: number, x: number, y: number, z: number) {

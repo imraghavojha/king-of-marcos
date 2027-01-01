@@ -24,6 +24,7 @@ import { HANG, OFF, type StuntKind } from '../../../shared/stunts.ts';
 import { bodyOf, type Body } from '../motion/player.ts';
 import { Walk } from '../motion/walk.ts';
 import { Blows, Gives } from '../motion/gives.ts';
+import { narrow, Room } from '../physical/room.ts';
 import { Bank } from '../motion/bank.ts';
 import { Water } from '../motion/water.ts';
 import { Drop } from '../motion/drop.ts';
@@ -126,7 +127,7 @@ const SHOE = [0.07, 0.09, 0.02] as const;
 const HEEL = 0.95;
 /** Metres from the middle of a knee to a wall or a floor it leans on. */
 const KNEECAP = 0.055;
-const CAN: Small[] = [], WISH = { x: 0, z: 0 }; const ONE = Float32Array.of(0, 0, 0, 1), before = new Float32Array(BONES * 4);
+const CAN: Small[] = [], PLACE: Vec3 = [0, 0, 0], WISH = { x: 0, z: 0 }; const ONE = Float32Array.of(0, 0, 0, 1), before = new Float32Array(BONES * 4);
 
 /** Seconds for one full cycle of two steps at a speed. Faster means longer strides first, then quicker feet. */
 const cadence = (v: number) => v < 1.3 ? 1.12 : v < 3.1 ? mix(1.12, 0.8, (v - 1.3) / 1.8) : v < 4.8 ? mix(0.8, 0.69, (v - 3.1) / 1.7) : mix(0.69, 0.56, clamp((v - 4.8) / 2.85));
@@ -213,11 +214,15 @@ export class Animator {
   }
   /** What the floor he stands on does with him, when it drives, see motion/deck.ts. Whoever draws him tells it. */ readonly deck = new Deck(); /** And what a kerb and a wall do. */ readonly ride = new Ride();
   /** Seconds the view has stood still beside him. */ private stares = 0;
+  /** Beside something solid he goes down where there is room for him. */ readonly room = new Room();
+  /** That, in this picture, for a yaw he would have without it. */
+  makesRoom(dt: number, s: Shown, world: World | null, yaw: number) { const p = s.state; if (p.stance === 'dead') return 0; /* as he lies he stays */ return this.room.step(dt, p.stance === 'downed' && !p.floored && !p.stunt && !s.seat && !p.swimming && p.draggedBy === undefined, p.aiming || this.sinceShot < 1.2, yaw, s.position, this.deck.on ? null : world, s.cars); }
   /** Under a blow he gives ground, see motion/gives.ts: what he does, whose blow it was, and whether his legs are busy with that alone. */ readonly yielded = new Gives(); readonly blows = new Blows(); private stays = false;
+  private cars_: Shown['cars'];
   /** Somebody strikes at him from there: radians in the world, and whether from over his head. False: he is not one who can step aside just now. `size`: 0 to 1. */
   struck(yaw: number, above: boolean, size = 1) {
     const g = this.yielded; if (this.mode !== 'ground' || !this.own || (this.mover?.active ? this.crouches : this.low > 0.5 || this.legs > 0.6 && !this.stays) || this.act && WHOLE.has(this.act.clip.name) || this.wants) return false;
-    const w = this.seen, p = this.last, x = p[0] - g.x, y = p[1], z = p[2] - g.z; return g.blow(wrap(yaw - this.yaw), above, this.yaw, (a, b) => this.deck.on ? Math.hypot(a, b) < BED && this.roomy(x + a, z + b) : !w || (!w.blocked?.(x + a, y + 0.05, z + b, 0.3, 1.6) && Math.abs(w.groundHeight(x + a, z + b, y + 0.4) - y) < 0.3), size);
+    const w = this.seen, p = this.last, x = p[0] - g.x, y = p[1], z = p[2] - g.z; PLACE[0] = x; PLACE[1] = y; PLACE[2] = z; g.near = this.deck.on ? 9 : narrow(w, this.cars_, PLACE, 1.6); return g.blow(wrap(yaw - this.yaw), above, this.yaw, (a, b) => this.deck.on ? Math.hypot(a, b) < BED && this.roomy(x + a, z + b) : !w || (!w.blocked?.(x + a, y + 0.05, z + b, 0.3, 1.6) && Math.abs(w.groundHeight(x + a, z + b, y + 0.4) - y) < 0.3), size);
   }
   /** He gets onto a floor that drives, or off it: from now on places are told in another frame. He himself goes on as he was. */
   private crossed = false;
@@ -433,8 +438,9 @@ export class Animator {
   /** What blows, blasts and falling things do with him while the Mover has his legs. Until 31 December 2026 only legacy() asked for any of it, so none of it was seen.
    * Where he gives ground to is told in `s.position`, like there; the Mover's own steps take him to it. */
   feels(dt: number, s: Shown, world: World | null) {
+    this.cars_ = s.cars;
     const p = s.state, away = this.yielded; wished(p.motion?.wish, WISH); const goes = this.wants = Math.hypot(WISH.x, WISH.z) > 0.1; this.seen = world; this.crouches = p.stance === 'crouch';
-    if (!away.on) away.dx = away.dz = 0; else if (this.mode !== 'ground' && this.mode !== '' || p.floored) away.forget(); else { away.step(dt, this.yaw, goes, s.zoom); s.position[0] += away.x; s.position[2] += away.z; }
+    if (!away.on) away.dx = away.dz = 0; else if (this.mode !== 'ground' && this.mode !== '' || p.floored) away.forget(); else { /* Where the game has him, before the step. */ away.near = this.deck.on ? 9 : narrow(world, s.cars, s.position, 1.6); away.step(dt, this.yaw, goes, s.zoom); s.position[0] += away.x; s.position[2] += away.z; }
     if (p.floored) this.sway.forget(); else this.sway.step(dt);
     this.peril.ward.yields = away.much; this.behind(dt, s, Math.hypot(p.velocity[0], p.velocity[2]));
   }
@@ -570,7 +576,7 @@ export class Animator {
     else if (kind) this.yaw += wrap((this.doing.booth?.yaw ?? slope?.yaw ?? st!.face) - this.yaw) * (1 - Math.exp(-(kind === 'leap' ? 9 : 16) * dt));
     // On the rungs he faces the ladder, wherever he looks: over his shoulder goes the head.
     else if (mode === 'ladder') { const l = world?.ladderAt?.(s.position[0], s.position[1], s.position[2]); this.yaw += wrap((l?.face ?? this.yaw) - this.yaw) * (1 - Math.exp(-14 * dt)); }
-    else if (!ground && mode !== 'air') this.yaw += wrap((speed > 1.5 && (mode === 'dive' || mode === 'roll' || mode === 'slide') ? Math.atan2(-this.vx, -this.vz) : s.yaw) - this.yaw) * (1 - Math.exp(-18 * dt));
+    else if (!ground && mode !== 'air') { this.makesRoom(dt, s, world, s.yaw); this.yaw += wrap((speed > 1.5 && (mode === 'dive' || mode === 'roll' || mode === 'slide') ? Math.atan2(-this.vx, -this.vz) : s.yaw + this.room.off) - this.yaw) * (1 - Math.exp(-18 * dt)); }
     else if (recorded) { this.swung = clamp(wrap(this.walk!.yaw - this.yaw) * inv, -11, 11); this.yaw = this.walk!.yaw; this.turning = false; this.angle = 0; this.back = false; }
     else if (speed > 0.35 && !this.stays || mode === 'air') {
       const want = s.yaw + mix(clamp(this.angle, -1.5, 1.5) * 0.5 * (1 - 0.8 * aside), this.angle, this.sprint); this.yaw += this.swings(wrap(want - this.yaw) * (1 - Math.exp(-13 * dt)), dt, p.aiming); this.turning = false;
