@@ -111,7 +111,11 @@ Measured on `295d0eaf2`, 1 January, nothing changed yet. Films and figures: `rep
 
 So it costs more than 1 ms in each picture that draws it. Not explained: the time of the whole picture on the graphics chip came out 0.4 to 2 ms lower with the redraw than without. That figure is not used; the two passes were timed by themselves. In 9 Medium ten of the 120 pictures "without" drew the map too, so its difference is a little too small.
 
-Proposed, waits for the lead: one clock for all pieces in `roofs()` of stage/heave.ts, five redraws a second at most, and one when the last piece rests. That makes the redraws rare, not cheaper: the picture that draws the map still pays about 2 ms on the main thread. The comment above `roofs()` still says ten times a second; it goes with that change.
+**Changed, on the lead's word:** one clock for everybody who asks for the map, five times a second at most, and the last change is always drawn. It sits in `Cover` (`update`, `EVERY` in render/shadows.ts) and not in `roofs()` of heave.ts, as first proposed. Tried there, the map was still drawn in 79 of 107 pictures of 9: panels that break (Buildings.update) asked five times as often as the pieces. So the repair of the light was only a part of this cost. Who comes to another part of the town, and a shader that came late, still get the map at once.
+
+Counted again on High while a part moves: 9 in 18 of 107 pictures (before 70), 11 in 81 of 495 (before 290). Filmed again at 30 pictures a second: 9-high-film-5, 11-high-film-5. No steps in the light: the front of 9 changes by 0.3 of 255 at most from one picture to the next until the dust comes; the jumps in 11 are the shake of the camera. Test: handover (7), which fails if the clock is taken out. Not looked at: Medium, and whether a wall broken by a shot gets its light 0.2 s late to the eye.
+
+For physics: "Broken body: soldier 30" comes in mission 11, act garage, started there with `--act garage`, snapshot tick 756 (24.9 s), the same in three runs on High and one on Medium.
 
 ## 13 Bus Loop
 

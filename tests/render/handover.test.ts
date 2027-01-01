@@ -124,8 +124,7 @@ test('a part of a house stays a roof and a wall to the sky while it moves, and t
     assert.equal(during(90, 100), 0, 'the house itself is in the map until then');
     course.state.starts[0] = 100;
     update(100); draw();
-    const moving = during(100.5, 130);
-    assert.ok(moving >= 6 && moving <= 12, `ten times in this second: ${moving}`);
+    assert.ok(during(100.5, 130) > 50, 'it says so whenever it has moved');
     during(130, 145);
     assert.equal(during(145, 200), 0, 'at rest nothing is drawn again');
     assert.ok(part.layers.isEnabled(Layer.settled));
@@ -134,4 +133,28 @@ test('a part of a house stays a roof and a wall to the sky while it moves, and t
     update(200);
     assert.equal(drawn, 1, 'and once more without it');
   } finally { render.staticListener = null; }
+});
+
+// Every piece that moved and every panel that broke had the whole map drawn again: in two of three pictures while a house fell, at 2 ms each.
+test('however many ask, the map of heights is drawn five times a second at most, and the last change is always in it', async (t) => {
+  const { Cover } = await import('../../src/client/render/shadows.ts');
+  let now = 1000, drawn: number[] = [];
+  t.mock.method(performance, 'now', () => now);
+  const renderer = { transparent: true, setRenderTarget() {}, render: () => drawn.push(now) };
+  const cover = new Cover({ webgpu: false, renderer, begin() {}, end() {} } as never, new T.Scene(), { coverSize: 512, coverTaps: [4, 0] } as never), eye = new T.Vector3(3, 2, 3);
+  const near = new T.Box3(new T.Vector3(0, 0, 0), new T.Vector3(4, 9, 4)), run = (seconds: number, asks: number) => { drawn = []; for (let k = 0; k < seconds * 30; k++) { now += 1000 / 30; for (let n = 0; n < asks; n++) cover.changed(near); cover.update(eye); } return drawn; };
+  cover.update(eye);
+  assert.equal(drawn.length, 1, 'the first picture has it');
+  assert.equal(run(1, 0).length, 0, 'nobody asks, nothing is drawn');
+  const busy = run(2, 7);
+  assert.ok(Math.abs(busy[0] - 2000 - 1000 / 30) < 0.01, 'the first change after a rest is in the next picture');
+  assert.equal(busy.length, 10);
+  for (let n = 1; n < busy.length; n++) assert.ok(busy[n] - busy[n - 1] > 199, `${busy}`);
+  cover.changed(near);
+  assert.equal(run(1, 0).length, 1, 'the last change too, and once');
+  cover.changed(near); cover.update(eye); drawn = [];
+  eye.x += 40; cover.update(eye);
+  assert.equal(drawn.length, 1, 'who comes to another place has its map at once');
+  cover.changed(undefined, true); cover.update(eye);
+  assert.equal(drawn.length, 2);
 });
