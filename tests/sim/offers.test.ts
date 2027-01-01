@@ -166,7 +166,8 @@ test('turning past a friend on the ground the prompt changes over once and does 
 });
 test('it all goes over the wire', () => {
   const g = world({ props: [{ id: 'crank', via: 'use', at: [0, 1, -1.5], work: 2, actions: [] }, { id: 'b', via: 'use', at: [0, 1, -6], actions: [] }] });
-  let snapshot!: Snapshot; for (let t = 0; t < 30; t++) ({ snapshot } = turn(g, 0, B.use));
+  let snapshot!: Snapshot; const sent = () => { const wire = new WorldFrame(); wire.update(snapshot); return new SnapshotDecoder(1).decode(new SnapshotEncoder(1).encode(wire, { budget: 8192, stamp: 0, events: [], ref: [0, 0, 0], echo: { held: 0, stamp: 0 }, tolerance: new Float32Array(0) }))!.players[0]; };
+  for (let t = 0; t < 30; t++) { ({ snapshot } = turn(g, 0, B.use)); if (t === 4) { assert.deepEqual(snapshot.players[0].nears, [0, -1.5]); assert.deepEqual(sent().nears, [0, -1.5], 'on his way to it, and his own machine knows'); } }
   const wire = new WorldFrame(); wire.update(snapshot);
   const back = new SnapshotDecoder(1).decode(new SnapshotEncoder(1).encode(wire, { budget: 8192, stamp: 0, events: [], ref: [0, 0, 0], echo: { held: 0, stamp: 0 }, tolerance: new Float32Array(0) }))!.players[0], p = snapshot.players[0];
   assert.deepEqual([back.on, back.holds, back.around], [p.on, true, p.around]); assert.ok(p.around!.length === 2 && Math.abs(back.done! - p.done!) < 0.02);
@@ -369,4 +370,22 @@ test('a vehicle that a mission keeps shut says why: locked, or that it does not 
     for (let t = 0; t < 40; t++) { shut(); turn(g, yaw); }
     assert.equal(p.no, undefined);
   }
+});
+test('with the key held he walks up to what he works at, until his hands reach it, and stands still there', () => {
+  const crate = { id: 'crate', via: 'use' as const, at: [0, 0.8, -2] as Vec3, radius: 2.4, work: 3, actions: [] }, far = (p: PlayerState) => Math.hypot(p.position[0], p.position[2] + 2);
+  for (const yaw of [0, 0.5, -0.5]) {
+    const g = world({ props: [crate] }), p = g.s.players[0]; turn(g, yaw); assert.deepEqual(p.on, ['prop', 0]);
+    let most = 0; for (let i = 0; i < 40; i++) { const was = far(p); turn(g, yaw, B.use); most = Math.max(most, was - far(p)); assert.ok(far(p) < was + 0.02, 'never away from it'); }
+    assert.ok(far(p) < 0.72 && far(p) > 0.5, `${yaw}: ${far(p).toFixed(2)} m from it after 1.3 s`); assert.ok(most < 0.09, `${(most * 30).toFixed(1)} m/s`);
+    const at = [...p.position]; for (let i = 0; i < 20; i++) turn(g, yaw, B.use); assert.ok(Math.hypot(at[0] - p.position[0], at[2] - p.position[2]) < 0.05, 'there he stands'); assert.ok(g.runtime.work('crate') > 0.5, 'and the work goes on all the while');
+  }
+});
+test('the stick, letting go, a drop, a wall or what is done with one press: none of them has him walk by himself', () => {
+  const crate = { id: 'crate', via: 'use' as const, at: [0, 0.8, -2] as Vec3, radius: 2.4, work: 3, actions: [] };
+  // Back with the stick, as he wants it.
+  let g = world({ props: [crate] }), p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 6; i++) turn(g, 0, B.use, 0, -1); assert.ok(p.position[2] > 0.1, `${p.position[2]}`);
+  g = world({ props: [crate] }); p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 8; i++) turn(g, 0, B.use); turn(g, 0); assert.equal(p.nears, undefined); const z = p.position[2]; for (let i = 0; i < 15; i++) turn(g, 0); assert.ok(z - p.position[2] < 0.15, 'he does not walk on');
+  g = world({ props: [{ ...crate, work: undefined }] }); p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 20; i++) turn(g, 0, B.use); assert.ok(Math.abs(p.position[2]) < 0.05);
+  // Against a low wall he stops trying, and goes on working over it.
+  g = world({ props: [{ ...crate, at: [0, 1.2, -2] }] }, 1, [wall([0, 0.4, -1], [2, 0.4, 0.1], { health: 1e9 })]); p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 60; i++) turn(g, 0, B.use); assert.equal(p.nears, undefined, 'he pushes against the wall for ever'); assert.ok(g.runtime.work('crate') > 0.5);
 });

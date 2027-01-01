@@ -306,6 +306,28 @@ Whoever has not arrived either hangs or has run out of time; the runner did not 
 
 **Seen in the picture:** mission 2 `strip`, followed to "Lift bar". Mission 13 `tower` with the rule before the last change only. **Not seen:** 14 `forge`, mission 1 in the apartment, a way over a stair, and nothing at all with the last change.
 
+## Hands on the things (first piece, 1 January)
+
+Before, nobody in the game touched what he used: the thing changed in one picture (the last bar of 06 by 6.52 m), and he stood there with his gun. Now there is one way for every use:
+
+| Step | Where |
+|---|---|
+| The key works from 2 m and more, an arm is 0.6 m long: only about an eighth of the ground from which a use is offered is within reach of a hand. So whoever holds the key walks up to the thing by himself, 0.62 m from its middle. The stick, letting go, aiming, a drop and a wall end it | `src/shared/nears.ts`, `walksUp()` in `src/sim/offers.ts`, one line in `src/shared/movement.ts` (both sides of the wire, like the way to a car's door) |
+| What the thing does in his hands: how it moves from 0 to 1, where one takes it, both hands or the free one | `handled()` in `src/client/stage/score.ts`, `src/client/core/uses.ts` |
+| He turns to it, kneels to what is low, his gun goes to his back when it takes both hands | `turnsTo()` in `players/index.ts` |
+| Hand to the place in 0.32 s, back bent if the arm is short, fist closed round it, palm within 3 cm. The thing waits for the hand, goes with it, and lets go of it when it gets too high | `Body.hands` in `motion/player.ts`, `motion/reach.ts` |
+
+Done with it so far: the last bar of 06 (it turns about its western post and stays up; on the floor people would have walked through it wherever it lay) and the locker of 06. Seen on film from the side: [bar](../evidence/review-interactions-1/after/06-bar-hands.jpg), [locker](../evidence/review-interactions-1/after/06-locker-hands.jpg); before: [bar](../evidence/review-interactions-1/after/06-bar.jpg).
+
+| Test | Fails on |
+|---|---|
+| `src/client/characters/motion/uses.test.ts` | a thing that moves before the hand is there, a palm further than 3 cm off, a hand that jumps, an arm that reaches for what is too far, a thing let go too early that stays up |
+| `tests/missions/home-court.test.ts`, "the bar of the last door" | a bar that is somewhere else in the next picture (red before: 6.52 m), on the floor or through the ceiling |
+| `tests/sim/offers.test.ts`, last two | not walking up, walking on after letting go, walking against the stick or a wall for ever |
+| `tests/missions/walks-up.test.ts` | a use lost by the walk, in all sixteen missions |
+
+Weak: what is done with one press (153 uses) has no walk, so his hand only goes if he stands near. At the bar most of its way happens after he has let go. The gun comes back into his hands within four pictures, up to 17 cm in one (`mover/arms.ts`, also at a truce): for the owner of movement. Hands at a use with four players over the wire were not seen.
+
 ## Weak in our own system
 
 For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means is a sum of weights set by hand (`answers()` in `src/sim/offers.ts`), and unlike things in one place have already beaten each other wrongly twice (hood and door, deck and swimmer). Reach is measured from his feet, so high things need wide radii. Sight is one ray to one point. Until the experiment has reported, nothing new of this kind is built here, faults are repaired.
@@ -314,7 +336,7 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 
 - Red before this work as well, with the same values on `353cabc18`: `life-14` "the fish: lend a hand" (one of the men from inside is 29 m away), `top-down-way` "the bales" (`load1 is at 1,3`) and "the lift with 4" (4 instead of 3), `life-13` "9 luggage". They belong to the teams of 14, 9 and 13.
 - `life-16` "on foot, quad": of its six places five are reached on both states, and `english` on neither (asked one by one, the search for a way is not done after a minute; whole, it ends in "Map maximum size exceeded"). Red before this work too; it belongs to the team of 16 or to the walking map.
-- Seen in the picture on 1 January, after the repair ([after](../evidence/review-interactions-1/after)): `04-bars` rattle and run aside; `05-crossbow` clear of what is said and of the count; `05-doors`; `06-bar` lifted, the way is free (it jumps to the floor from one picture to the next: the hands); `08-costume` (left the sign, right what is said after it. Both in the same moment did not happen there again; `05-crossbow` shows the same rule); `12-light` out, and the lamp stays; `14-bucket` half hidden by his arm, and a first aid bag appears beside the buckets out of nothing.
+- Seen in the picture on 1 January, after the repair ([after](../evidence/review-interactions-1/after)): `04-bars` rattle and run aside; `05-crossbow` clear of what is said and of the count; `05-doors`; `06-bar` lifted, the way is free (that it jumped to the floor is repaired, see the hands); `08-costume` (left the sign, right what is said after it. Both in the same moment did not happen there again; `05-crossbow` shows the same rule); `12-light` out, and the lamp stays; `14-bucket` half hidden by his arm, and a first aid bag appears beside the buckets out of nothing.
 - Not seen: the second and third door of 4 ("Force door", "Free prisoners") running aside; they go by the same lines as the bars.
 - The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
 - The horn of 6 after its repair, in the picture.

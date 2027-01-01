@@ -228,8 +228,8 @@ the place of `07`. A patch that is in is deleted here.
 | `hornCase` | Steel box with a lock, a cable going in at its side | 0.582 × 0.224 × 0.359 | 1302 | standing |  | ground, front −z |
 | `hornCaseOpen` | The same with its lid back: relay, coil, six wires | 0.582 × 0.499 × 0.489 | 2370 | standing | take the place of the shut one | the same |
 | `trophyCase` | Oak case with three shelves, its panes broken out, two cups left | 1.76 × 1.94 × 0.5 | 2528 | standing |  | ground, front −z |
-| `lowLocker` | Number twenty-two: louvres, a bent handle | 0.4 × 0.92 × 0.492 | 996 | standing |  | ground, front −z |
-| `lowLockerOpen` | Its door open: a towel, two books, an empty place in the dust | 0.519 × 0.92 × 0.788 | 1184 | standing | takes the place of the shut one | the same |
+| `lowLockerBox` | Number twenty-two without its door: a towel, two books, an empty place in the dust | 0.4 × 0.92 × 0.45 | 540 | standing |  | ground, front −z |
+| `lowLockerDoor` | Its door: louvres, a bent handle | 0.363 × 0.81 × 0.048 | 644 | the hand | opens: `yaw` up to 1.9 about its hinge at x 0 | its place in the box: −0.178, 0, −0.227 |
 | `plateStack` | Six plates off a barbell, none quite over the one below | 0.452 × 0.41 × 0.457 | 3888 | standing |  | ground; a dumbbell goes on top at 0.41 m |
 | `ballCage` | Cage on four wheels; the balls come from the mission | 1.488 × 1.052 × 0.87 | 2492 | standing |  | ground; floor of the cage at 0.12 m, its gate at +x |
 | `ballCageOpen` | The same, its gate down | 2.371 × 1.053 × 0.87 | 2600 | standing | takes the place of the shut one | the same |

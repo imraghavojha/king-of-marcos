@@ -16,6 +16,7 @@ import { bodies, wardrobe, type Look } from './api.ts';
 import { Breath } from './breath.ts';
 import { FACE, FACES, loadPerson, loadShared, type Person, type Shared } from './data.ts';
 import { personMaterials, type PersonMaterials } from './material.ts';
+import { uses } from '../../core/uses.ts';
 import { clamp, ease, smooth, wrap } from './maths.ts';
 import { outline } from './outline.ts';
 import { DirectSkeleton, Rig, type Pose } from './skeleton.ts';
@@ -42,6 +43,7 @@ import { B } from './data.ts';
 import { toWorld } from '../../../shared/course.ts';
 import type { World } from '../../../sim/world.ts';
 
+/** Metres over his feet under which he kneels down to a thing: bent as far as his back goes, his hands come to 0.75. */ const KNEELS = 0.72;
 /** The floor of the pickup's bed between its sides, the cab and the tailgate, as the boxes in vehicles/specs.ts have it: from and to on the right, from and to at the back. Every other floor is open. */
 const BOARDS = [-0.85, 0.85, 0.86, 2.75] as const, OPEN = [-Infinity, Infinity, -Infinity, Infinity] as const;
 const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
@@ -173,6 +175,13 @@ export class Body {
   private wards(ctx: ClientContext) {
     const s = this.shown, p = s.state, a = this.animator, e = ctx.snapshot?.soldiers, [x, y, z] = s.position; if (!e || !a.stands || (p.stance !== 'stand' && p.stance !== 'crouch') || p.floored || p.stunt || s.seat || p.netTicks || ctx.film?.active) return;
     for (let i = 0; i < e.count; i++) { const k = e.anim[i]; if (!BLOWS.includes(k)) continue; const dx = e.x[i] - x, dz = e.z[i] - z, far = Math.hypot(dx, dz); if (far < REACHES && Math.abs(e.y[i] - y) < 1.2) { if (a.blows.comes(e.id[i], e.phase[i])) { this.crowd(e, x, z, a); this.within(() => a.struck(Math.atan2(-dx, -dz) - this.heads, k === ABOVE)); } a.peril.ward.sees(far, wrap(Math.atan2(-dx, -dz) - a.yaw), e.phase[i], k === ABOVE); } }
+  }
+  private turned = 0; private turnedTo = 0;
+  /** He has his hands on something: he comes round to it, with both of them his gun is on his back, and to what is low he kneels down, as to a friend. */
+  turnsTo(u: Shown['uses'], dt: number) {
+    const s = this.shown, [x, y, z] = s.position; s.uses = u;
+    if (u) { const n = u.at.length, mid = [0, 1, 2].map((k) => u.at.reduce((sum, at) => sum + at[k], 0) / n); if (Math.hypot(mid[0] - x, mid[2] - z) > 0.15) this.turnedTo = Math.atan2(x - mid[0], z - mid[2]); if (n > 1) s.lowered = true; if (mid[1] - y < KNEELS) s.helping = s.state.stance === 'stand'; }
+    this.turned = clamp(this.turned + (u ? dt / 0.25 : -dt / 0.35)); if (this.turned > 0) s.yaw += wrap(this.turnedTo - s.yaw) * smooth(0, 1, this.turned);
   }
   /** What his gun gives way to besides walls: cars that are not parked, and friends who are not on the ground. */
   private readonly beside: Vec3[] = [];
@@ -424,11 +433,11 @@ export class Body {
     const s = this.shown, { position, yaw, pitch, threat, friend, other: at, state, alarm } = s, back = shift.copy(this.frame).invert(), here = (p: Vec3 | null | undefined): Vec3 | null => (p ? (from.fromArray(p).applyMatrix4(back).toArray() as Vec3) : null), t = here(threat), f = here(friend), o = here(at), burns = alarm && { ...alarm, fire: here(alarm.fire)!, chase: here(alarm.chase) };
     // Only the pose turns. The camera, stick and simulation keep their own yaw.
     const { brace, facing } = this.animator.reaction, look = yaw + wrap(facing - yaw) * brace;
-    direction.set(-Math.sin(look) * Math.cos(pitch), Math.sin(pitch), -Math.cos(look) * Math.cos(pitch)).transformDirection(back); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); s.position = this.place.toArray() as Vec3; s.threat = t; s.friend = f; s.other = o; s.alarm = burns;
+    direction.set(-Math.sin(look) * Math.cos(pitch), Math.sin(pitch), -Math.cos(look) * Math.cos(pitch)).transformDirection(back); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); s.position = this.place.toArray() as Vec3; s.threat = t; s.friend = f; s.other = o; s.alarm = burns; const held = s.uses; if (held) s.uses = { ...held, at: held.at.map((q) => here(q)!), round: direction.fromArray(held.round).transformDirection(back).toArray() as Vec3 };
     // Seated he has the speed of the vehicle, and that is not his. On a piece of the course he has his own, and it turns with the floor.
     const c = Math.cos(this.heads), n = Math.sin(this.heads), v = state.velocity, seat = !!s.seat; s.state = this.clung && !seat ? low(state) : { ...state, velocity: seat ? [0, 0, 0] : [v[0] * c - v[2] * n, v[1], v[0] * n + v[2] * c], motion: state.motion && { ...state.motion, wish: seat ? undefined : turnedWish(state.motion.wish, c, n) } } as PlayerState;
     /* His gun gives way there as well: the friends in his frame, the walls where the floor is at this tick. */ const { beside } = s, on = world?.course; if (!this.animator.clear.off && this.bed >= 0 && world && on) { const { r, p } = on.poseAt(this.bed, on.now); this.animator.clear.floor = { world, e: [r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, p[0], p[1], p[2], 1] }; if (beside) s.beside = beside.map((q) => here(q)!); }
-    /* Under a blow he steps aside there too. */ try { this.within(work); this.place.x = s.position[0]; this.place.z = s.position[2]; } finally { s.beside = beside; this.animator.clear.floor = null; s.position = position; s.yaw = yaw; s.pitch = pitch; s.threat = threat; s.friend = friend; s.other = at; s.state = state; s.alarm = alarm; }
+    /* Under a blow he steps aside there too. */ try { this.within(work); this.place.x = s.position[0]; this.place.z = s.position[2]; } finally { s.beside = beside; this.animator.clear.floor = null; s.position = position; s.yaw = yaw; s.pitch = pitch; s.threat = threat; s.friend = friend; s.other = at; s.state = state; s.alarm = alarm; s.uses = held; }
   }
   /** The seat he has in a car that is a piece of the course. -1: he is on the list of the car, or in none. */ sitsAt = -1;
   /** Finds the seat and works out where hands, feet and aim are from it. */
@@ -493,6 +502,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
       if (--look <= 0) { look = 12; danger = 99; const e = now.soldiers, m = now.players[0]; for (let i = 0; i < e.count; i++) { if (e.anim[i] === DEATH || !m) continue; const d = Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]); if (d < danger) danger = d; } }
       // In the last cut they are students again. Keep their clothes and shoes, leave the gear behind.
       const inClass = ctx.level?.mission.id === '16-first-day' && (now.objective?.id === 'class' || (!now.objective && !!now.weaponsLowered));
+      uses.step(dt, now, (p) => (ctx.local && p.id === ctx.transport.playerId ? ctx.local.state : p));
       for (const p of now.players) part('player', () => {
         const mine = ctx.local && p.id === ctx.transport.playerId, body = currentBody(ctx, p) ?? resting.back(ctx, p); seen.add(p.id);
         if (!body) { if (!waiting.has(p.id)) void want(ctx, p); return; }
@@ -514,6 +524,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         // Who is at the other end of the rope, or of the collar.
         s.other = null; if (p.hooked !== undefined) { const e = now.soldiers; for (let i = 0; i < e.count; i++) if (e.id[i] === p.hooked) { s.other = [e.x[i], e.y[i], e.z[i]]; break; } } else { const id = p.draggedBy ?? p.dragging; if (id !== undefined) s.other = typeof id === 'number' ? bodies.get(id)?.shown.position ?? null : now.people?.find((q) => q.id === id)?.position ?? null; }
         s.helping = p.stance === 'stand' && !!((p.motion?.buttons ?? 0) & Button.use) && now.players.some((q) => q.id !== p.id && q.stance === 'downed' && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 2.2);
+        body.turnsTo(uses.of(p.id), dt);
         if (body.inClass !== inClass) {
           const clothes = closet.get(`${body.character} ${body.look}`);
           if (clothes) { body.inClass = inClass; body.dress(clothes, body.look, ctx); }
