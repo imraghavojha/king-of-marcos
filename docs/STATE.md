@@ -12,10 +12,10 @@
 | Part | Branch `t3/…` | State |
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
-| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; its points 1 to 4 and 7 repaired and merged; now door, righting, cavalry, then a fourth |
+| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; points 1 to 4 and 7 repaired; now door, righting, cavalry, then a fourth |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks and ranks merged; now sliding shoes, the fall against a wall, then a review |
-| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, with pillar, lockers and weights of 6; now 2,448 parts of 80 buildings that are only drawn and in reach |
-| Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; waits |
+| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged; now 2,448 parts of 80 buildings, only drawn and in reach |
+| Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md); waits for the third |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | 05 repaired, and the key for the other shoulder; the corner of 9 and the concourse of 6 are not; third review after movement's repair; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; held uses and chests go with his hands, merged; now single presses, doors |
@@ -23,7 +23,7 @@
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
 | Missions 1 5 9 13 | `missions-1-5-9-13-…` | 9 merged: nobody sits on nothing; now its rows, lift and guard, then the car in the fallen wing of 1 |
-| Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) and the captain of 10 merged; now what the blind player found in 6 |
+| Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) merged; now what the blind player found in 6 |
 
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md).
 
