@@ -3,7 +3,7 @@ import { SOCKETS } from '../../combat/sockets.ts';
 import { WAYS } from '../../../../content/missions/12-quiet-floor/hold.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { inWing } from '../../../../content/missions/12-quiet-floor/door.ts';
-import { areas, BROTHERS, COPYISTS, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
+import { areas, BROTHERS, COPYISTS, low, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { fire } from './12-fire.ts';
 import { life } from './12-life.ts';
@@ -116,11 +116,11 @@ function house(f: Frame) {
       const wick = WICKS.find((w) => w.of === b.id);
       // Whoever walks carries his light with him. The engine draws that one.
       if (b.way || (wick ? !f.active(wick.id) : !b.lamp && i % 2)) continue;
-      const [x, y, z] = b.at, own = b.id === 'atlas', h = b.pose === 'guard' ? 0.02 : own ? 0.8 : 0.74;
+      const [x, y, z] = b.at, own = b.id === 'atlas', h = low(b) ? 0.02 : own ? 0.8 : 0.74;
       // Between the shelves no desk stands but the one he has brought. The others sit at those of the house.
       if (own) f.put('table' + b.id, 'table', [x - Math.sin(b.yaw) * 0.67, y, z - Math.cos(b.yaw) * 0.67], { yaw: b.yaw });
       candle(f, 'desk' + b.id, [x - Math.sin(b.yaw) * 0.8, y + h, z - Math.cos(b.yaw) * 0.8], b.lamp ? 46 : 26);
-      if (b.pose !== 'guard') f.put('page' + b.id, 'ledger', [x - Math.sin(b.yaw) * 0.62 + 0.3, y + h + 0.02, z - Math.cos(b.yaw) * 0.62], { yaw: b.yaw, size: 0.8 });
+      if (!low(b)) f.put('page' + b.id, 'ledger', [x - Math.sin(b.yaw) * 0.62 + 0.3, y + h + 0.02, z - Math.cos(b.yaw) * 0.62], { yaw: b.yaw, size: 0.8 });
     }
     // The stair is the only way that is lit all the way up.
     for (const [i, at] of ([[-399, 3.24, 19.6], [-399, 8.66, 20.4], [-394.4, 13.06, 21.4], [-406, 3.24, 31.8]] as Vec3[]).entries()) candle(f, 'step' + i, at, 22, 5);
