@@ -11,7 +11,7 @@ On `1ac4de4ea`, seed 3, four simulated players, the [escape](../../tests/mission
 
 Eight existing cases passed on the same build. [Contact](../../tests/missions/contact-04.test.ts) covers the horse route, box floor and tunnel ramp. [Gladiator](../../tests/missions/gladiator.test.ts) covers ladder availability, the beacon after closure, arena camera framing, shoulder contacts and the end of the rush. The combined run timed out after Contact, so Gladiator ran in two smaller groups.
 
-The silent game check is queued for the rebuilt runner path. No rendered result yet.
+No rendered result. The silent game check timed out waiting for a snapshot and settled buildings after pausing. I cancelled the retry in the graphics queue at the lead’s 88% cutoff. The runner measurements establish positions only.
 
 ## Open
 
