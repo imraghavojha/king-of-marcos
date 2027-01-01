@@ -7,7 +7,7 @@ Build `948060b03749fb449dcdf103aaaeab497b33446b` · 1 January 2027 · independen
 | Visible response by 0.10 s | Accepted on W at 01/1 and 06/1 |
 | Full speed by 0.30 s | Refused on sprint, 01/1 |
 | Standing by 0.25 s | Accepted for the sampled jog. Clear sprint stop pending |
-| Stance travel ≤3 cm | Inconclusive at the door, see below |
+| Stance travel ≤3 cm | Refused on recovery from the roll in 03/4 |
 | Frames, kerbs, stairs, corners, friends | Accepted for the sampled doorway and wheel stop. Stairs pending |
 | Vault exit | Untested. Ladder exit refused for visible loss of contact |
 | Hands, weight and continuity | Refused on tray carry and ladder |
@@ -20,7 +20,11 @@ Films are local under `reports/movement-1/king-of-marcos-play/mvNN/000K.mp4` (NN
 
 At 1.83–2.57 both arms hang down as he turns away. The steaming tray follows behind his shoulder. At 5.90–6.43, beside the stew pot (2661.58, −32.29, −324.11), both hands go to the floor, the feet come over his head and the tray stays level at the wall. At 6.63 he sits up under it. The bowl should travel with his hands or fall when released. Inferred reason to check with staging and movement together — `bringing` in `src/client/stage/missions/03.ts` places the tray from player position and facing.
 
-![Turning with hands empty, diving, both hands down away from tray, getting up under it](move1-tray.jpg)
+**Measured, same roll.** At (2661.41, −32.29, −324.28), W held, the right shoe skids **32.3 cm in 0.067 s** while the player moves less than 2 cm in the simulation. Bottom row below, 6.53, 6.57, 6.60 (ticks 847–849). The shoe tucks under him without a lifted step. The pistol also pops up beside his head at 6.57. A recovery needs a planted foot or a lifted step before the body comes up.
+
+Read the drawn skeleton and skin weights after each game step. For 47 right sole points (lowest per 3 cm square, bottom 2.5 cm of the rest mesh), the lowest point was +4, −1, −8 mm from the tile. The least horizontal travel of corresponding points within 2.5 cm of the floor in each pair was 19.1 then 13.2 cm, both towards +x. Right toe joint x 2660.836 → 2661.029 → 2661.160. The foot lock goes on, off, on. Counting only locked frames misses this. The pack partly hides the shoe, so the distance comes from the mesh.
+
+![Turning with hands empty, diving, both hands down away from tray, right shoe moving under the pack](move1-tray.jpg)
 
 **Door, 03/1.** Aadin at (2656.27, −32.29, −336.09), me at (2653.60, −32.38, −338.38), yaw −2.31. Shift+W 0.60–1.90 passes on his right, W+D 0.30 then W 0.70. Wait 0.50, S+C 1.40 and S 0.60 back to the jamb. Stop, press 2 and walk back in at 5.90. No sustained catch. Guns stay down in this act.
 
