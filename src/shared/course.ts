@@ -736,15 +736,26 @@ export class Course {
     }
     return deep;
   }
-  /** Every upright block within reach, as a box with a yaw: for bodies that lean on it or run into it. Blocks that have tipped are left out. */
+  /**
+   * Every upright block within reach, as a box with a yaw: for bodies that lean on it or run into it. Blocks that have tipped are left out. One that leans a little is the piece of it beside him, as high as it is there: a floor of
+   * twenty metres, level at the height of its middle, lay across the chest of whoever stood at its end (mission 9).
+   */
   around(x: number, y: number, z: number, reach: number, tick: number, give: (x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw: number) => void) {
     for (let i = 0; i < this.count; i++) {
       if (!this.here(i)) continue;
       const { min, max, solids } = this.placed(i, tick);
       if (x + reach < min[0] || x - reach > max[0] || z + reach < min[2] || z - reach > max[2] || y + 2 < min[1] || y > max[1]) continue;
       for (const { r, c, h, holds } of solids) {
-        if (holds || r[4] < 0.97 || c[1] + h[1] < y + 0.3 || c[1] - h[1] > y + 1.9) continue;
-        const X = x - c[0], Z = z - c[2], u = Math.abs(r[0] * X + r[2] * Z) - h[0], w = Math.abs(r[6] * X + r[8] * Z) - h[2];
+        if (holds || r[4] < 0.97) continue;
+        const X = x - c[0], Z = z - c[2];
+        if (Math.abs(r[1]) + Math.abs(r[7]) > 0.01) {
+          const a = r[0] * X + r[2] * Z, b = r[6] * X + r[8] * Z; if (Math.abs(a) - h[0] >= reach || Math.abs(b) - h[2] >= reach) continue;
+          const p = Math.min(0.3, h[0]), q = Math.min(0.3, h[2]), A = Math.max(p - h[0], Math.min(h[0] - p, a)), B = Math.max(q - h[2], Math.min(h[2] - q, b)), Y = c[1] + r[1] * A + r[7] * B, high = h[1] / r[4];
+          if (Y + high >= y + 0.3 && Y - high <= y + 1.9) give(c[0] + r[0] * A + r[6] * B, Y, c[2] + r[2] * A + r[8] * B, p, high, q, Math.atan2(r[6], r[8]));
+          continue;
+        }
+        if (c[1] + h[1] < y + 0.3 || c[1] - h[1] > y + 1.9) continue;
+        const u = Math.abs(r[0] * X + r[2] * Z) - h[0], w = Math.abs(r[6] * X + r[8] * Z) - h[2];
         if (u < reach && w < reach) give(c[0], c[1], c[2], h[0], h[1], h[2], Math.atan2(r[6], r[8]));
       }
     }
