@@ -78,8 +78,25 @@ function inside(b, bodies, pad = PAD) {
   });
 }
 /** What is drawn without a note: horses that the score draws as animals, and what the city hangs on its panels. */
-const others = (mission, act) => [...horses(mission, act), ...DRAWN.map((note) => ({ note, until: [] }))],
+const others = (mission, act, world) => [...horses(mission, act), ...DRAWN.map((note) => ({ note, until: leaves(note, world) }))],
   MADE = new Set(['horse', ...DRAWN.map((n) => n.model)]);
+/**
+ * What hangs on a panel of the city goes with it. A piece of the course may take the panel along: in mission 5 the room that slides into the lake takes one
+ * tour boat with it and pushes the other away. Their bodies stayed at the mooring, where nothing is drawn any more, and the room was carried through them.
+ */
+function leaves({ position }, world) {
+  const { course } = world;
+  return (course?.def.pieces ?? []).flatMap(({ id, from }, n) => {
+    const base = from && world.panelBase(from.building);
+    if (base === undefined) return [];
+    // The drawing board gives the upper edge of a hull, the panel its middle.
+    const on = course.taken[n].some((k) => {
+      const [x, y, z] = world.boxes[base + k].panel.center;
+      return Math.hypot(x - position[0], z - position[2]) < 0.05 && Math.abs(y - position[1]) < 0.5;
+    });
+    return on ? [PIECE + id] : [];
+  });
+}
 function horses(mission, act) {
   const note = (key, position, yaw) => ({
     key,
@@ -108,7 +125,7 @@ export async function gather(id, only = () => true, change = (f) => f) {
   const { rows } = survey(o, solid, (act, index, base, g) => worlds.set(index, { ...seen(g), then: g.copy() }), only);
   for (const [index, act] of o.g.mission.acts.entries())
     if (only(index))
-      for (const h of others(id, act.id))
+      for (const h of others(id, act.id, o.g.world))
         rows.push({
           index,
           act: act.id,
