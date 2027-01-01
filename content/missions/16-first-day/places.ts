@@ -285,7 +285,8 @@ export const LAMPS: Vec3[] = Array.from({ length: 46 }, (_, i) => {
 // On the open ground, on both sides of the railing at z 18. South of z 35 a house stands, and a third of them stood in it.
 /** Low walls and stakes among them, where nobody can stand. */
 export const inStakes = (x: number, z: number) => [[-263.7, 22.6], [-278.6, 39.1], [-276.4, 38.9]].some(([a, b]) => Math.hypot(x - a, z - b) < 1.3);
-export const mass: File[] = [[-256, 18.8, -256, 23.4, 7, 'pilgrims'], [-256, 29.05, -256, 30.2, 8, 'pilgrims'], [-257, 9.45, -257, 16.25, 14, 'pilgrims']];
+// The last block are as many as go through the gap in the breach (breach.ts, `called`): they come out of this host, and the two rushes after them find it as large as before.
+export const mass: File[] = [[-256, 18.8, -256, 23.4, 7, 'pilgrims'], [-256, 29.05, -256, 30.2, 8, 'pilgrims'], [-257, 9.45, -257, 16.25, 14, 'pilgrims'], [-250, 9.6, -250, 19.9, 4, 'pilgrims']];
 export const files: File[] = [
   // Both sides of the walk, facing it.
   [-117, 9.4, -62, 3.6, 7, 'pilgrims'],

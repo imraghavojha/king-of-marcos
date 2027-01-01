@@ -38,10 +38,12 @@ class Crowd {
   /** Since which step each of them comes up the far side of it. */
   readonly climbs = new Map<string, number>();
   tick = -1;
+  /** Seconds since the blast when the picture first saw them: after a restart or for somebody who joins they have long been where they are going. */
+  late?: number;
   /** Who stands in their way, and in which step that was. */
   round?: Taken[]; at = -1;
   begin(tick: number) {
-    if (tick < this.tick || tick - this.tick > 90) { this.all.clear(); if (tick < this.tick) { this.up.clear(); this.climbs.clear(); } }
+    if (tick < this.tick || tick - this.tick > 90) { this.all.clear(); if (tick < this.tick) { this.up.clear(); this.climbs.clear(); this.late = undefined; } }
     this.tick = tick;
   }
   /** One of them goes on towards his goal. Returns where he is and how fast he goes. */
