@@ -1,6 +1,7 @@
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, building, gates, held, seat, sides, start, type Side } from './places.ts';
+import { areas, held, seat, sides, start, type Side } from './places.ts';
+import { gatePiece, SLIDES } from './pens.ts';
 import { host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
 import { gather, rounds, toBench } from './lead.ts';
@@ -63,9 +64,10 @@ export function bag(c: C, reward: 'heal' | 'ammo', x: number, z: number) {
 /** Every tick of the acts in the hall. */
 export function pens(c: C) {
   for (const s of sides) {
+    // They find their way once there is one: asked while the gate still moved, two ran against the back of their pen.
+    if (since(c, 'pen/' + s) > SLIDES && mark(c, 'pen/out/' + s)) for (const id of held[s]) if (c.id === 'pens' || c.id === 'out') gather(c, id); else toBench(c, id);
     if (!open(c, s) || !mark(c, 'pen/' + s)) continue;
-    c.act({ collapse: building, panels: [gates[s]] });
-    for (const id of held[s]) if (c.id === 'pens') gather(c, id); else toBench(c, id);
+    c.act({ piece: gatePiece(s), do: 'start' });
     helps[s](c);
     // The last one calls nobody: the eight go out now, and whoever came would run into them in the passage.
     if (c.id === 'pens' && !sides.every((q) => open(c, q))) answers[s](c);

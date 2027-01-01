@@ -61,8 +61,17 @@ export const areas = {
 
 export type Side = 'NW' | 'SW' | 'NE' | 'SE';
 export const sides: Side[] = ['NW', 'SW', 'NE', 'SE'];
-/** Panels of the prison and the hall that the mission breaks. */
-export const gates: Record<Side, number> = { NW: 499, SW: 504, NE: 509, SE: 514 };
+/** The four pens, and in each the panel that is its gate. */
+export const pens = Array.from({ length: 20 }, (_, i) => 495 + i), gates: Record<Side, number> = { NW: 499, SW: 504, NE: 509, SE: 514 };
+/** West or east, and north or south of the middle of the court. */
+const where: Record<Side, [number, number]> = { NW: [-1, -1], SW: [-1, 1], NE: [1, -1], SE: [1, 1] };
+/** The front of a pen is 6.2 m long and its gate 4.14 m. Beside it was nothing: whoever was locked up could walk out. There is a fixed piece of fence now, half a hand further in, and the gate slides in front of it. */
+const FRONT = 2.3, MIDST = 7.7, GATE = 1.03;
+export const FENCE = 2.14;
+export const gateAt = (s: Side): Vec3 => court(FRONT * where[s][0], 1.29, MIDST * where[s][1] + GATE * where[s][0] * where[s][1]);
+export const fenceAt = (s: Side): Vec3 => court((FRONT + 0.27) * where[s][0], 0, MIDST * where[s][1] - 2.05 * where[s][0] * where[s][1]);
+/** So far and that way the gate slides, in metres of the world. */
+export const slide = (s: Side): Vec3 => { const d = -1.98 * where[s][0] * where[s][1]; return [d * sin, 0, d * cos]; };
 /** Their table, in the middle of the court. */
 export const mess = [531, 532, 533];
 /** Metres from the middle of the table to the middle of its benches, and from one of its three parts to the next. */

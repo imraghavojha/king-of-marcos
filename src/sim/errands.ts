@@ -60,7 +60,9 @@ const asked = new WeakMap<Errand, number>();
 /** From where he stands to the place, or to the door that is shut before it. */
 function wayTo(g: Game, h: { id: string; position: Vec3 }, to: Vec3): Pick<Errand, 'way' | 'to' | 'short'> {
   const { land } = g, from = land.near(h.position, 6), goal = from < 0 ? -1 : land.near(to, 10, land.part[from]);
-  if (from < 0) return { way: [...h.position, ...h.position], to: [...to], short: true };
+  // The map knows no ground that is shut in. A cell has been opened and it has not got there yet: the nearest square it has is behind a wall, and he ran against that.
+  const off = from >= 0 && Math.hypot(land.x[from] - h.position[0], land.z[from] - h.position[2]) > 1.1 && g.world.covered(h.position[0], h.position[1] + 1, h.position[2], land.x[from], land.y[from] + 1, land.z[from]);
+  if (from < 0 || off) return { way: [...h.position, ...h.position], to: [...to], short: true };
   const { steps, there } = land.toward(from, goal, to, 2000), route = land.corners(steps), end = route.slice(-3);
   route.push(...place(g, h.id, end));
   return { way: [...h.position, ...route], to: [...to], ...(!there && { short: true as const }) };

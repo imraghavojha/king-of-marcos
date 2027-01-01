@@ -349,6 +349,39 @@ function openPens(g: Game, order: Side[]) {
   for (const s of order) { clear(g); use(g, 'cell/' + s); events.push(...run(g, 5, { at: areas.guardSouth.center })); }
   return events;
 }
+test('a pen is shut all the way round until somebody opens it, and then its gate slides aside and nothing breaks', () => {
+  const g = from('pens'), w = g.world, c = ctx(g);
+  clear(g);
+  /** How far somebody gets who starts beside them in the pen: out on the court, or nowhere. */
+  const out = (s: Side) => {
+    const [x0, y, z0] = areas[`cell${s}`].center, seen = new Set(['0,0']), list = [[0, 0]], free = (x: number, z: number) => !w.blocked(x, y, z, 0.28, 1.6);
+    for (const [i, j] of list) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + u, b = j + v, x = x0 + a * 0.2, z = z0 + b * 0.2;
+      if (Math.hypot(a, b) > 24 && free(x, z)) return true;
+      if (!seen.has(a + ',' + b) && free(x, z)) { seen.add(a + ',' + b); list.push([a, b]); }
+    }
+    return false;
+  };
+  for (const s of sides) assert.ok(!out(s), `${s} has a hole in it`);
+  for (const s of sides) {
+    use(g, 'cell/' + s);
+    const events = run(g, 2, { at: areas.guardSouth.center, each: clear });
+    assert.ok(!events.some((e) => e.type === 'panelBreak' || e.type === 'collapse'), `${s} bursts`);
+    assert.ok(out(s), `${s} is open and nobody gets out`);
+  }
+  run(g, 6, { at: areas.guardSouth.center, each: clear });
+  for (const s of sides) for (const id of held[s]) { const at = c.person(id)!.position; assert.ok(flat(at, areas[`cell${s}`].center) > 4, `${id} is still in there, at ${at.map((v) => v.toFixed(1))}`); }
+});
+test('a few bullets of a pistol leave holes in a pen and in their table, and do not fell them', () => {
+  for (const [at, look] of [[court(-2.2, 0, 1.5), [593.94, -34.8, 76.85]], [court(0, 0, -3), [598.71, -35.5, 81.28]]] as [Vec3, Vec3][]) {
+    const g = from('pens');
+    clear(g);
+    const events = run(g, 3, { at, look, buttons: Button.fire | Button.aim, each: clear });
+    assert.ok(events.filter((e) => e.type === 'shot').length >= 3, 'he does not shoot');
+    assert.ok(events.some((e) => e.type === 'impact' && e.surface === 'wood'), 'he misses');
+    assert.ok(!events.some((e) => e.type === 'panelBreak'), 'it comes down');
+  }
+});
 test('whom to take first is a decision: who is out already changes what comes', () => {
   const dogs = from('pens'), first = openPens(dogs, ['NE']);
   assert.ok(said(first, 'dogs/loose') && alive(dogs, 'dogs') >= 3);

@@ -2,7 +2,7 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toLocal, toWorld, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { CABLES, CLOCK, course, F, T } from '../../../../content/missions/06-home-court/board.ts';
-import { areas, court, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
+import { areas, court, fenceAt, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/lead.ts';
 import { OVERLOOK, POST2 } from '../../../../content/missions/06-home-court/horn.ts';
@@ -78,10 +78,13 @@ function prison(f: Frame) {
       f.put(id, 'penLock', f.at(at, 0, 0, -0.03, yaw), { yaw: yaw + Math.PI });
       f.light(id + '-lamp', f.at(at, 0, 0.51, 0.43, yaw), 162, 3.2);
     } else if (f.has(`pen/${s.toLowerCase()}`)) {
-      f.put(id + '-link', 'chainLink', f.at(p, -0.9 * west, 0.03, 0.3), { yaw: west });
+      // It falls off the hasp before the gate moves, and lies there on its back. Whoever comes in later finds it so.
+      const u = clamp(f.age(`pen/${s.toLowerCase()}`) / 0.45), yaw = Math.PI / 2 + HALL + (west === 1 ? 0 : Math.PI);
+      if (f.is(...EARLY, 'out', 'missing', 'ready')) f.put(id + '-link', 'penLock', f.at(f.at(p, -1.08 * west, 1.13 - 1.1 * u * u, 0.036 * west), 0, 0, -0.03 - 0.3 * u, yaw), { yaw: yaw + Math.PI, pitch: (Math.PI / 2) * u * u });
       if (f.recent(`pen/${s.toLowerCase()}`, 2.5)) f.put(id + '-dust', 'dust', f.at(p, 0, 0.8), { size: 0.7 + f.age(`pen/${s.toLowerCase()}`) * 0.4 });
     }
   }
+  for (const s of sides) f.put('penFence' + s, 'penFence', fenceAt(s), { yaw: HALL + Math.PI / 2 });
   // Their bowls, for as long as they have a table.
   if (!(steel.state.starts[BOARD] > 0) && f.is(...EARLY, 'board')) for (const s of [-1, 1]) for (const [i, x] of [-2.72, -1, 0.9, 2.78].entries()) if (!steel.state.gone.includes(steel.piece('bench' + Math.round((s * x) / 2.6)))) f.put('soup' + s + i, i === 2 ? 'soupBowlEmpty' : 'soupBowl', court(s * x, 0.91, s * 0.41), { yaw: x, far: 40 });
   scorer(f);

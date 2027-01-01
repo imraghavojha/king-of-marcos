@@ -458,6 +458,8 @@ export interface Mission {
   /** Groups that a scene holds in a pose, and that are let go at the first warning of something large that comes down near them: from then on they run, fall and hold on by themselves (dread.ts), and do not kneel down again. */
   letsGo?: readonly string[];
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
+  /** Walls of a real building that are stouter in this story than houses are built: one bullet does not bring down what holds eight people. */
+  stout?: readonly { building: number; panels: readonly number[]; health: number }[];
   /** Cars that somebody has left standing, on a road, a bridge or a ramp. They are parked cars like those of the town, and the picture draws them by itself. See shared/parked.ts. */
   cars?: readonly import('../shared/parked.ts').OwnCar[];
   /** What the score draws and what is solid of it: `set.json`, written by tools/sets/build.mjs. Nobody edits it. See shared/stage-set.ts. */

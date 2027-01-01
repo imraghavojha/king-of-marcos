@@ -206,6 +206,11 @@ export class Game implements Sim {
       this.world.install(course);
       this.s.course = course.state;
     }
+    for (const { building, panels, health } of this.mission.stout ?? []) {
+      const base = this.world.panelBase(building);
+      // Isolated tests may leave the town out.
+      if (base !== undefined) for (const p of panels) this.world.hp[base + p] = health;
+    }
     this.cityIndex = opts.cityIndex;
     if (opts.cityIndex)
       applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, initialSets(opts.cityIndex, this.mission.id));
