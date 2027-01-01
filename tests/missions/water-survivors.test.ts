@@ -121,14 +121,19 @@ test('a wreck stays at the dam and the pontoon ropes follow the chase bus', () =
   assert.ok(Math.hypot(wreck.position[0] - x, wreck.position[2] - z) < 1);
   const chase = bus(c)!;
   assert.ok(chase.id !== wreck.id && chase.health > 0);
-  c.counters['lake/way'] = 95;
-  c.counters['lake/bus'] = c.tick - 12 * 30;
+  // Advance both the simulation and the stage from the horn, then let the hooks fly.
+  g.s.time += 12 * 30;
+  c.counters['lake/way'] = 21;
   const t = new Timeline();
-  for (const seconds of [0, 1]) {
-    g.s.time += seconds * 30;
-    const { snapshot, events } = g.tick(), f = t.read(g.mission, snapshot, events);
-    highWater(f);
-    if (seconds) assert.ok(f.notes.some(n => n.key.startsWith('hook0') && Math.hypot(n.position[0] - chase.position[0], n.position[2] - chase.position[2]) < 6.2));
+  // Let the tick that remembers each throw run at its own time.
+  for (let i = 0; i < 30; i++) g.tick();
+  const { snapshot, events } = g.tick(), f = t.read(g.mission, snapshot, events);
+  assert.ok(f.age('drift/throws/0') >= 1);
+  highWater(f);
+  for (const hook of ['hook0', 'hook1']) {
+    const ends = f.notes.filter(n => n.key.startsWith(hook));
+    const distance = Math.min(...ends.map(n => Math.hypot(n.position[0] - chase.position[0], n.position[2] - chase.position[2])));
+    assert.ok(distance < 6.2, `${hook} nearest segment ${distance} m from bus at ${chase.position}`);
   }
 });
 
