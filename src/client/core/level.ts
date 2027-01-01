@@ -4,6 +4,7 @@ import { cutGround, INDEX_PATH, loadCityTile, tilePath } from '../../shared/city
 import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
 import { Course } from '../../shared/course.ts';
+import { footing, newFooting } from '../../shared/footing.ts';
 import { foresee } from '../../shared/blow.ts';
 import { installUnder } from '../../shared/under.ts';
 import { PARKED_PATH, type ParkedFile } from '../../shared/parked.ts';
@@ -97,9 +98,11 @@ export function applyDamage(world: World, events: SimEvent[]) {
 }
 
 export function worldQuery(world: World): WorldQuery {
+  const under = newFooting();
   return {
     groundHeight: (x, z) => world.groundHeight(x, z),
     floorBelow: (x, z, maxY, bare) => world.groundHeight(x, z, maxY, bare),
+    drives: (x, y, z) => { const c = world.course; under.v[0] = under.v[1] = under.v[2] = 0; return c && footing(c, [x, y, z], c.now, under) && (under.v[0] || under.v[1] || under.v[2]) ? under.v : null; },
     bark: (o, d, far) => (world.trees && world.trees.ray(o[0], o[1], o[2], d[0], d[1], d[2], far) >= 0 ? world.trees.distance : far),
     raycast(origin, direction, maxDistance) {
       const hit = world.ray(...origin, ...direction, maxDistance), wall = world.distance, normal: Vec3 = [...world.normal];

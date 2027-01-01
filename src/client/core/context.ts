@@ -31,6 +31,8 @@ export interface WorldQuery {
   groundHeight(x: number, z: number): number;
   /** Highest support below a piece, using the local collision grid when available. `bare`: only ground and buildings, nothing that moves. */
   floorBelow?(x: number, z: number, maxY: number, bare?: boolean): number;
+  /** Speed of the floor under these feet, m/s, when it is one that moves: the bed of a truck in the course, the side of a house that goes over. Null: it stands still. The array is used again. */
+  drives?(x: number, y: number, z: number): ArrayLike<number> | null;
   raycast(origin: Vec3, direction: Vec3, maxDistance: number): Hit | null;
   /** How far to the bark of the first tree or post on a line, at most `maxDistance`. raycast() goes past them, because the lens does. */
   bark?(origin: Vec3, direction: Vec3, maxDistance: number): number;
