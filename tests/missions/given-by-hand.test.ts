@@ -13,6 +13,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 const FINDS: Record<string, string> = {
   '01-quiet-hours box': 'the parcel box is full of parcels', '04-new-year life/hidden': 'it lay under the wagon', '07-high-water life/rope': 'the rope pulls a chest out of the mud',
   '01-quiet-hours life/nurse': 'what she has for the second player',
+  '01-quiet-hours life/lamp': 'he has no gun in this act, so they lie there until he has one', '14-office-hours bell': 'the box of the man at the printer, five seconds after that was pressed',
 };
 const skip = existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh', only = process.env.ONLY?.split(',');
 for (const id of CAMPAIGN as readonly string[]) if (!only || only.some((o) => id.startsWith(o)))

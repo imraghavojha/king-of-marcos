@@ -95,6 +95,10 @@ Not ways, although they sound like it: 03 `breakerPin`, `pullChain`, `cutCords`,
 | `tests/sim/toss.test.ts` | a throw with bare hands (red without the repair) |
 | `tests/missions/use-key.test.ts` | all sixteen: from three distances and eight sides he gets the thing he looks at; nothing usable inside a wall (red: two controls, below) |
 | `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
+| `tests/missions/ways-hold.test.ts` | a way the key opens that is open already, or that stays shut after it (red on 02, 05, 06 and 15 before the repairs) |
+| `tests/missions/given-by-hand.test.ts` | a bag or a chest that appears beside what he has just used |
+| `tests/missions/words-true.test.ts` | the lights of 08, the lamp of 09, the last pin of 07 |
+| `tests/stage/sign-room.test.ts` | a sign on a word |
 | `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, no "Throw" during a truce, a key that does not outlive its thing, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
 
 ## Compared with others
@@ -111,7 +115,7 @@ Read as code: Valve, [baseplayer_shared.cpp](https://github.com/ValveSoftware/so
 
 ## Words at the things
 
-Every thing the key can be used on now has a word of at most three (`says`), in all 16 missions; `tests/missions/use-words.test.ts` is green. The words were read off the code of each mission and **not seen in the picture**: a mission's team that knows better changes its own. The doors, fire doors and gates of mission 1 that never open answer "Locked" (`tests/missions/shut-01.test.ts`); at a gate the key used to look through between the bars.
+Every thing the key can be used on now has a word of at most three (`says`), in all 16 missions; `tests/missions/use-words.test.ts` is green. The words were read off the code of each mission; what has since been compared with the picture stands under "Word against picture". The doors, fire doors and gates of mission 1 that never open answer "Locked" (`tests/missions/shut-01.test.ts`); at a gate the key used to look through between the bars.
 
 **Two controls that can never be used** (`tests/missions/use-key.test.ts` stays red until they are moved):
 
