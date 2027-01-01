@@ -23,3 +23,21 @@ export function onVoice(listener: Listener) {
 export function voiced(voice: Voiced) {
   for (const send of listeners) send(voice);
 }
+
+/** A caption lives on the same clock as a successfully scheduled recording.
+ * Reusing or stopping the source invalidates it, even before its first sample. */
+interface Caption { text: string; clock: BaseAudioContext; start: number; end: number; live: () => boolean }
+const captions: Caption[] = [];
+export function caption(text: string, clock: BaseAudioContext, start: number, end: number, live: () => boolean) {
+  captions.push({ text, clock, start, end, live });
+  if (captions.length > 16) captions.shift();
+}
+export function speaking() {
+  let last = '', start = -1;
+  for (let i = captions.length - 1; i >= 0; i--) {
+    const c = captions[i], now = c.clock.currentTime;
+    if (now >= c.end || !c.live()) { captions.splice(i, 1); continue; }
+    if (now >= c.start && c.start > start) { last = c.text; start = c.start; }
+  }
+  return last;
+}

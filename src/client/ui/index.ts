@@ -12,6 +12,7 @@ import { room } from './room.ts';
 import { prompts, THINGS } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { saysNothing } from '../../shared/goals.ts';
+import { speaking } from '../core/voices.ts';
 import { onStageCut } from '../stage/lines.ts';
 import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
@@ -31,7 +32,7 @@ export function create(): ClientModule {
   const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
   toss.append(bagHint);
   const life = el('i'), health = el('div', 'health', life), crew = el('div', 'crew');
-  const root = el('div', 'hud', hurt, hands.root, cross, ammo, health, mark, crew, goal, line, toss, pack.root);
+  const root = el('div', 'hud', hurt, hands.root, cross, ammo, health, mark, crew, goal, toss, pack.root);
   /** Red arcs around the centre: where the last blows came from. */
   const blows = Array.from({ length: 4 }, () => { const node = el('div', 'blow'); root.append(node); return { node, from: [0, 0], left: 0 }; });
   // Where was I going? Nothing on screen tells the player what to do unless they ask. Held it stays, and a tap is long enough to read it and to turn round.
@@ -81,7 +82,7 @@ export function create(): ClientModule {
   return {
     name: 'ui',
     init(ctx) {
-      if (ctx.level) ctx.ui.append(root);
+      if (ctx.level) ctx.ui.append(root, line);
       // Whoever dies in the middle of his sentence has said it.
       onStageCut((cut) => { if (cut && line.textContent === cut.id) lineUntil = 0; });
     },
@@ -216,7 +217,12 @@ export function create(): ClientModule {
       mark.classList.toggle('aside', spot?.[2] !== undefined);
       if (spot?.[2] !== undefined) mark.style.setProperty('--out', `${spot[2]}deg`);
       mark.dataset.way = spot?.[2] !== undefined ? '' : flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
-      if (now > lineUntil) line.classList.remove('on');
+      const audible = speaking();
+      if (audible) {
+        if (line.textContent !== audible) line.textContent = audible;
+        line.classList.toggle('on', !ctx.film?.active || ctx.ui.querySelector('.film .say.on')?.textContent !== audible);
+        lineUntil = now + 180;
+      } else if (now > lineUntil) line.classList.remove('on');
 
       // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.
       const own = snapshot.players.find((p) => p.id === me.id);

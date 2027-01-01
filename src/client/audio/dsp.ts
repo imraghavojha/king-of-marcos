@@ -6,7 +6,7 @@
 /** Doubles in one command. The first is what to do, the second usually the voice. */
 export const SIZE = 20;
 // Word 18 was reserved. Keep the ring size and reset the tag on every voice reuse.
-export const FOCUS = { crash: 1, request: 2, rescue: 3 } as const;
+export const FOCUS = { crash: 1, request: 2, rescue: 3, shot: 4, horn: 5, impact: 6 } as const;
 export const OP = { start: 1, aim: 2, move: 3, rate: 4, stop: 5, ear: 6, room: 7, set: 8, burst: 9 } as const;
 /** How a voice gets its place. flat: inside the head. pan: left and right. near: also the delay and the shadow of a head. */
 export const FLAT_MODE = 0, PAN_MODE = 1, NEAR_MODE = 2;
@@ -17,7 +17,7 @@ export interface CoreOptions { voices: number; lean: boolean; meter: boolean }
  * Buses: 0 guns and blasts, 1 everything else in the world, 2 music, 3 speech, 4 interface and whatever nothing may duck, 5 words that must be understood.
  */
 export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' | 'stop' | 'ear' | 'room' | 'set' | 'burst', number>, options: CoreOptions, send: (levels: Float32Array) => void) {
-  const N = 128, TAU = Math.PI * 2, BUSES = 6, ALL = 7, UNIT = 1 / 16384;
+  const N = 128, TAU = Math.PI * 2, BUSES = 6, ALL = 8, UNIT = 1 / 16384;
   const coefficient = (hz: number, rate = RATE) => 1 - Math.exp((-TAU * hz) / rate);
 
   interface Take { a: Int16Array; b: Int16Array | null; n: number }
@@ -31,7 +31,10 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     y1 = 0; y2 = 0; q1 = 0; q2 = 0; h1 = 0;
   }
   let request: Voice | undefined, rescue: Voice | undefined;
-  let crashGain = 1, crowdGain = 1;
+  let crashGain = 1, crowdGain = 1, shotGain = 1, lineGain = 1;
+  // The dry local attack has its own path past the speech EQ. It still goes
+  // through hearing loss, the master limiter, night mode and the FX slider.
+  const ATTACK = 7;
   const voices = Array.from({ length: options.voices }, () => new Voice());
   const takes = new Map<number, Take>();
   const L: Float32Array[] = [], R: Float32Array[] = [], used = new Uint8Array(ALL), wet = new Float32Array(N);
@@ -181,6 +184,14 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     if (used[2]) { const a = L[2], b = R[2]; for (let i = 0, v = m.music; i < N; i++, v += dm) { l[i] += a[i] * v; r[i] += b[i] * v; } }
     if (used[3]) { const a = L[3], b = R[3]; for (let i = 0, v = m.talk; i < N; i++, v += dt) { l[i] += a[i] * v; r[i] += b[i] * v; } }
     speak(l, r, time, near);
+    if (used[ATTACK]) {
+      const a = L[ATTACK], b = R[ATTACK];
+      for (let i = 0; i < N; i++) { l[i] += shave(a[i]); r[i] += shave(b[i]); }
+      if (meter) {
+        if (!used[0]) { L[0].fill(0); R[0].fill(0); used[0] = 1; }
+        for (let i = 0; i < N; i++) { L[0][i] += a[i]; R[0][i] += b[i]; }
+      }
+    }
     if (used[4]) { const a = L[4], b = R[4]; for (let i = 0; i < N; i++) { l[i] += a[i]; r[i] += b[i]; } }
     if (meter) { gains[1] = world; gains[2] = music; gains[3] = talk; measure(time); }
     m.world = world; m.music = music; m.talk = talk;
@@ -228,7 +239,12 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     // Where it is heard. A voice that moves is worked out once a block and drawn as a straight line between.
     v.level += (v.levelTo - v.level) * v.k; v.send += (v.sendTo - v.send) * v.k; v.cut += (v.cutTo - v.cut) * v.k; v.rate += (v.rateTo - v.rate) * 0.06;
     const close = v.focus === FOCUS.rescue;
-    const level = v.level * (v.focus === FOCUS.crash ? crashGain : v.bus === BUS.voice ? crowdGain : 1);
+    const shot = v.focus === FOCUS.shot;
+    const competing = v.focus === FOCUS.horn || v.focus === FOCUS.crash || v.focus === FOCUS.impact;
+    const focus = competing || v.bus === BUS.music ? shotGain * lineGain
+      : v.bus === BUS.world || v.bus === BUS.loud || v.bus === BUS.voice ? shotGain : 1;
+    const tail = shot ? Math.max(0.22, Math.min(1, 1 - (now - v.begin - RATE * .045) / (RATE * .06))) : 1;
+    const level = v.level * focus * tail * (v.focus === FOCUS.crash ? crashGain : v.bus === BUS.voice ? crowdGain : 1);
     let gl = level, gr = level, lag = 0, shade = 1;
     if (!flat) {
       v.x += (v.tx - v.x) * v.km; v.y += (v.ty - v.y) * v.km; v.z += (v.tz - v.z) * v.km;
@@ -243,9 +259,9 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     let p = v.p, cl = v.gl, cr = v.gr, cs = v.gs;
     v.gl = gl; v.gr = gr; v.gs = gs;
     const silent = cl < 1e-9 && cr < 1e-9 && gl < 1e-9 && gr < 1e-9;
-    const l = L[v.bus], r = R[v.bus], end = v.loopTo || take.n - 1, open = v.cut > 0.93, c = v.cut;
+    const bus = shot ? ATTACK : v.bus, l = L[bus], r = R[bus], end = v.loopTo || take.n - 1, open = v.cut > 0.93, c = v.cut;
     let { y1, y2, q1, q2, h1 } = v, i = from;
-    if (!silent) used[v.bus] = 1;
+    if (!silent) used[bus] = 1;
     const room = !silent && (cs > 1e-10 || gs > 1e-10); if (room) wetUsed = true;
     const lag0 = v.lag, dlag = (lag - lag0) / n, ha = v.ha + (shade - v.ha) * 0.3; v.lag = lag; v.ha = ha;
     while (i < to) {
@@ -306,6 +322,17 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
   let now = 0;
   function render(l: Float32Array, r: Float32Array, frame: number) {
     now = frame;
+    // Inspect the scheduled voices before mixing any of them. The order of
+    // channel allocation must not decide whether a horn beats the first word.
+    let attack = false, line = !!set.speaks && set.voices > 0;
+    for (let i = 0; i < voices.length; i++) {
+      const v = voices[i];
+      if (!v.on || v.stopping || v.levelTo <= 0 || v.begin > frame + N) continue;
+      if (v.focus === FOCUS.shot && frame < v.begin + .041 * RATE) attack = true;
+      if (v.bus === BUS.line && set.voices > 0) line = true;
+    }
+    shotGain += ((attack ? .29 : 1) - shotGain) * pace(attack ? .001 : .047);
+    lineGain += ((line ? .32 : 1) - lineGain) * pace(line ? .009 : .18);
     // Friends schedule calls 80 ms ahead. Ease ongoing impacts down 60 ms before the first vowel.
     const asking = set.voices > 0 && request?.on && !request.stopping && request.focus === FOCUS.request &&
       frame >= request.begin - RATE * 0.06 && frame < request.begin + RATE * 0.5;
@@ -317,6 +344,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     for (let i = 0; i < voices.length; i++) {
       const v = voices[i];
       if (!v.on || v.begin >= frame + N) continue;
+      if (line && v.fresh && v.focus === FOCUS.horn) { v.on = false; continue; }
       if (!v.take) {
         v.take = takes.get(v.slot) ?? null;
         // Its samples are still on their way from the other thread. Late is better than never, for a fifth of a second.
