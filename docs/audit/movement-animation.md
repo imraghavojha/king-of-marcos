@@ -195,7 +195,7 @@ Looked at in time order, same start and same keys.
 
 **New, seen in both films:**
 - Mission 3: the players climb over boxes on which soldiers sit, through the men (ticks 510 to 538, Raghav and Dhruv). Mine: `over.ts` asks the box, not who sits on it. **Wrong, see "the box of mission 3": nobody climbs there.**
-- Mission 2: a man thrown by the truck drags a cape or coat two to three times his length behind him (tick 512).
+- Mission 2: a man thrown by the truck drags a cape or coat two to three times his length behind him (tick 512). **The length was wrong, see "The cloak in the corner of the picture".**
 - Mission 3, meter, before and after alike: each of the four drags his left shoe 0.6 to 0.75 m over the ground once as he gets on or off a box (ticks 434, 465, 491, 531), and the pistol is drawn 35 cm beside the hand for 0.7 to 1.7 s at the same place. A seated soldier's arm and a player's shin go through each other there, 50 to 85 cm.
 
 ## 31 December, late: his own body, before (`edcb21cfb`) and after
@@ -356,3 +356,21 @@ Eight of the ten turned red in `edcb21cfb`, the commit that made these rulers me
 **Mission 2, ranks at 80 cm.** On `f0b3f17bc` `tug` 8 and `trap` 12 are green with it. In `toll-road` four are red (horses at the picket, the batteries, she on her way back, who joins late): **the same four, with the same words, without it.** They came with that merge.
 
 **Same pattern as in mission 8, `floor(t) % length`:** elsewhere it only chooses yes or no (missions 5, 6, 16). One takes a place in a list: `siege/index.ts:188`. Whether its clock can be below nought there I have not checked; named, not changed.
+
+## The cloak in the corner of the picture, mission 2
+
+The yellow cloak in the lower left corner when the truck hits the ranks does not belong to the man who is thrown. Somebody runs away bent over close to the lens. Three faults, two of them everybody's who wears a cloak.
+
+| What one saw | Why | Now |
+|---|---|---|
+| A tent over his bent back, a spike behind his hips, and then the cloth folded in under it | The cloak was kept behind "the back" straight from the neck to behind the knees, as if he stood upright. And the drag of the air was so strong that at a run its lower end rose above its upper one: in the replay, soldier 111 at tick 515, the lower end was at 1.42 m and began at 1.19 m | It lies on his back as it is and hangs behind his legs at the height where it hangs (`army/compute.ts`). Less drag, and it never rises above a slope. The back of every long coat keeps behind the legs by the same rule |
+| The skirt and cloak of a thrown or lying man turned with him like a board | Whoever has a body of his own is not drawn by the shader, and only the shader knew cloth | `army/cloth.ts`: weight, air, his thighs and the floor, for the physical bodies and for the older fall (`falls.ts`) |
+| "A cape two to three times his length" (written here on 31 December) | **Was wrong.** Measured on every thrown man of the scene, no point of his cloth is further than 0.65 m from him. He flies past close to the lens | |
+
+**Seen:** in the game's own picture, mission 2, before and after; mission 10 outdoors after, red cloaks standing and turning: closed, down the back. Mission 10 was not filmed before. There is no stronger wind anywhere: it blows with 1 m/s in every mission.
+
+**Weak:** the skirt of a man who lies with his knees up stays open like a pipe, before and after. It has four bones and cannot fold. A shoe can still come through the cloak of a man who lies. The lowest picture level has neither of the two rules: there cloaks ride on the back, and nobody has a body of his own.
+
+**What nearly went wrong:** with the first version the graphics chip refused the whole shader and mission 2 was empty of people, while every test was green: `&&` beside `||` without brackets, which the chip does not allow and our reader of shaders did. It refuses now what the chip refuses there (`tools/characters/contact/wgsl.ts`). It still is no proof that a shader runs: after every change of `compute.ts` one film.
+
+**For reviewers of the same scene:** the flight of the men the truck hits is different in every film, also on the old state. Only the simulation repeats, their drawn bodies do not.
