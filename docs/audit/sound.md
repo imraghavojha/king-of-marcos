@@ -27,7 +27,7 @@ Read this and your task. Skip the three pages CLAUDE.md names, except [the owner
 * Yours: `~/.t3/king-of-marcos-assets/sound/<your team>/`. At most 6 GB a team. Big files never into git. **Never write into `assets/built`:** everybody's tests read it. The lead exchanges the packs.
 
 ## The Mac
-* A model that computes: `tools/audio/lane.sh <command>`, one at a time for everybody, twenty minutes at most, many takes per loading. Weights go to the usual Hugging Face cache, once for all.
+* A model that computes: `tools/audio/lane.sh <command>`, one at a time for everybody, twenty minutes at most, many takes per loading. Weights go to the usual Hugging Face cache, once for all. The owner empties that cache when he needs space (1 January, 16:22): fetch only what you use, delete by name what lost, and keep nothing of your own there.
 * Other long computing: `tools/heavy.sh`. Downloads and listening need neither.
 * Stop only what you started, by its number. Delete only files you can name.
 
