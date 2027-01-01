@@ -1,4 +1,4 @@
-import { clamp, qaxis, qblend, qinvmul, qmul, wrap, type Flat } from '../players/maths.ts';
+import { clamp, qaxis, qblend, qinvmul, qmul, rotate, wrap, type Flat } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 
 // RIG's drawing limits in palette order. Angles are parent-relative,
@@ -49,6 +49,18 @@ export class Limits {
     for (let i=0;i<this.previous.length;i++) this.previous[i] = pose.q[i];
     this.ready = true;
     this.yaw = yaw;
+  }
+
+  /** As far towards `q` as joint `j` gets in this picture, and where the front of its bone was in the last one. For whoever plants a shoe: asked for more than
+   *  that, the joint is held back afterwards, and the shoe that stands is dragged along with it. */
+  reaches(q: Flat, i: number, j: number, yaw: number, dt: number) {
+    if (!this.ready) return;
+    qaxis(turn, 0, 0,1,0, this.yaw-yaw); qmul(from, 0, turn, 0, this.previous, 4*j);
+    constrain(q, i, from, halfRad*(j ? rates[j]*dt*.97 : Math.min(14.75,dt*440)*.99));
+  }
+  front(out: Flat, j: number, yaw: number) {
+    if (!this.ready) return false;
+    qaxis(turn, 0, 0,1,0, this.yaw-yaw); qmul(from, 0, turn, 0, this.previous, 4*j); rotate(out, 0, from, 0, 0, 0, -1); return true;
   }
 
   /** The whole body has been turned round at once, joints and all: none of them moved for it. */
