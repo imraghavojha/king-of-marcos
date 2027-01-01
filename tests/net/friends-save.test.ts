@@ -101,6 +101,10 @@ test('friends go on with their act when the checkpoint is of another version or 
   const onlyName = await open('b', true);
   assert.equal(onlyName.game().s.objective?.id, 'two');
   assert.deepEqual(journal(dir).load()!.told, [{ signal: 'stacks/lost', tick: 0 }]);
+  onlyName.game().mission.acts![1].beats = [{ id: 'count', when: () => true, actions: [{ signal: 'stacks/safe' }] }];
+  onlyName.game().s.next = 'complete';
+  onlyName.run(2);
+  assert.equal(journal(dir).load()!.campaign.freed?.binder, false, 'a replayed count overwrote the old loss');
   onlyName.room.close('room-closed');
   journal(dir).save({ ...saved, checkpoint: { ...saved.checkpoint!, state: { ...saved.checkpoint!.state, kit: undefined } as never } });
   const broken = await open('b', true);

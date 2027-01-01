@@ -1,6 +1,7 @@
 import type { Vec3 } from '../shared/types.ts';
 import { standingRoom } from './standing-room.ts';
 import { exit } from './vehicles.ts';
+import { continuations } from './continuations.ts';
 import { enterAct } from './acts.ts';
 import type { Checkpoint, Game } from './index.ts';
 import type { Mission } from './mission.ts';
@@ -125,10 +126,36 @@ export function resumeWhole(game: Game, point: Checkpoint) {
   } finally { game.forgiving = forgiving; }
 }
 
-/**
- * Goes on from a checkpoint. One of another version, or one that cannot be read, still says which act it was: then a fresh game begins there,
- * and nobody loses more than the act he was in. `make` builds that game, because a restore that failed halfway leaves nothing one could play.
- */
+/** A tester may request any act. A save may use only a checked entrance
+ * at or before the requested act. The opening is always a fresh game. */
+export function safeAct(mission: Mission, id: string): string | undefined {
+  const acts = mission.acts ?? mission.objectives;
+  const index = acts.findIndex(a => a.id === id);
+  if (index < 0) return;
+  const safe = continuations[mission.id];
+  // A custom scenario can use the same world with an unrelated set of acts.
+  if (!safe || !acts.some(a => safe.includes(a.id))) return id;
+  for (let i = index; i > 0; i--) if (safe.includes(acts[i].id)) return acts[i].id;
+  return acts[0].id;
+}
+
+export function startSavedAct(game: Game, id: string) {
+  const destination = safeAct(game.mission, id);
+  if (!destination || game.runtime.id === destination) return;
+  // Do not accept a partially reconstructed scene after a script error.
+  const { forgiving } = game;
+  game.forgiving = false;
+  try {
+    startAt(game, destination);
+    // Leave or retry before the first tick must also point to this act.
+    const arrival = game.events.slice();
+    game.resumeFrom(game.copy());
+    game.events.push(...arrival);
+  } finally { game.forgiving = forgiving; }
+}
+
+/** Restore an intact checkpoint exactly. A failed restore can leave a
+ * half-loaded game, so reconstruct on a fresh one. */
 export async function goOn(game: Game, make: () => Promise<Game>, saved: { point?: Checkpoint; retry?: Checkpoint; act?: string }): Promise<{ game: Game; whole: boolean }> {
   if (saved.point) try {
     if (saved.retry) {
@@ -143,10 +170,10 @@ export async function goOn(game: Game, make: () => Promise<Game>, saved: { point
     } else resumeWhole(game, saved.point);
     return { game, whole: true };
   } catch (error) {
-    console.error('This checkpoint cannot be used, its act begins again:', error);
+    console.error('This checkpoint cannot be used, looking for a safe entrance:', error);
     game = await make();
   }
-  if (saved.act) try { startAt(game, saved.act); } catch (error) {
+  if (saved.act) try { startSavedAct(game, saved.act); } catch (error) {
     console.error(`The act ${saved.act} cannot begin by itself, the mission does:`, error);
     game = await make();
   }
