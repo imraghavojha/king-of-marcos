@@ -13,7 +13,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 export const LOADS = ['doors', 'chest', 'gas'] as const;
 export type Load = (typeof LOADS)[number];
-export const stacks: Record<Load, Vec3> = { doors: [2398.4, -28.6, -380.4], chest: [2401.6, -28.7, -379.2], gas: [2404.8, -28.8, -378] };
+export const stacks: Record<Load, Vec3> = { doors: [2397.95, -28.6, -380.4], chest: [2403.2, -28.75, -377.2], gas: [2404.8, -28.8, -378] };
 const LOT = stacks.chest;
 export const props = [
   ...LOADS.map((id) => ({ id: 'load/' + id, at: stacks[id], via: 'use' as const, radius: 2, says: { doors: 'Armour the car', chest: 'Load the medicine', gas: 'Load the propane' }[id], work: 0.8, actions: [] as Action[] })),

@@ -80,7 +80,8 @@ export function flock(c: C) {
 export const COUNTER: Vec3 = hall(13, 0.23, 1.2), RACK: Vec3 = hall(14.8, 0.23, 1.4);
 export const GUEST: Vec3[] = [hall(13, 0.23, -0.2), hall(-2, 0.23, -3.2)];
 /** From his counter through the hall, in its own metres: to the west past the guests, and to the east. */
-const WEST = [[11.5, 0.6], [8.8, 0.9], [5.4, -1.1], [1, -2.1], [-2, -3.2]], EAST = [[16, 1.5], [21.7, 0.9], [30, 0]];
+// OUT: between his counter, which is solid, and the column.
+const OUT = [[11.75, 1], [11.9, 0.2]], WEST = [[11.5, 0.6], [8.8, 0.9], [5.4, -1.1], [1, -2.1], [-2, -3.2]], EAST = [[14.9, 0.2], [16, 1.5], [21.7, 0.9], [30, 0]];
 export const wears = (c: C, id: number) => c.counters['cowl/' + id] !== undefined;
 export function cloakroom(c: C) {
   const k = c.counters, clerk = calm(c, 'clerk'), guest = calm(c, 'guest');
@@ -101,7 +102,7 @@ export function cloakroom(c: C) {
       // Straight away from the gun was the wall behind him: after one step he crouched at the end of his bench for good. Now out by the end of the hall where the stranger is not.
       const here = inHall([clerk.at[0], clerk.at[1], clerk.at[2]])[0], east = !!stranger && inHall(stranger.position)[0] < here;
       c.act({ group: 'clerk', pose: 'flee' });
-      c.act({ herd: 'clerk', way: (east ? EAST : WEST).map(([x, z]) => hall(x, 0.23, z)), pace: 4.2, width: 1 });
+      c.act({ herd: 'clerk', way: [...OUT, ...(east ? EAST : WEST)].map(([x, z]) => hall(x, 0.23, z)), pace: 4.2, width: 1 });
     }
   }
   else if (clerk && guest && c.big === '') {

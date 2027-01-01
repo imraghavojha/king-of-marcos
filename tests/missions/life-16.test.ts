@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { startAt } from '../../src/lab/adapter.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { heroId } from '../../src/shared/city-load.ts';
@@ -19,7 +20,8 @@ const level = built.skip ? undefined! : await levelFor('16-first-day');
 const CAMP: Vec3 = [-343.4, -3.7, 47];
 /** Beside it, on the floor, near enough for a hand. */
 const HAND: Record<Id, Vec3> = {
-  shirts: [BOARD[0] + 1.1, -3.7, BOARD[2] - 1], laces: [BENCH[0] - 1, -3.7, BENCH[2] - 1], english: [DESK[0], -7.24, DESK[2] + 0.9], relief: [HINT[0] - 0.6, HINT[1], HINT[2] - 0.4], lesson: [FREE[0][0] + 0.3, -9.05, FREE[0][2] + 0.6],
+  // Beside the crate her lamp stands on, which is solid since 31 December. It used to be in the crate.
+  shirts: [BOARD[0] + 0.5, -3.7, BOARD[2] - 1.3], laces: [BENCH[0] - 1, -3.7, BENCH[2] - 1], english: [DESK[0], -7.24, DESK[2] + 0.9], relief: [HINT[0] - 0.6, HINT[1], HINT[2] - 0.4], lesson: [FREE[0][0] + 0.3, -9.05, FREE[0][2] + 0.6],
   chess: [GAME[0] - 1.1, -9.6, GAME[2]], receipts: [COUNTER[0] + 0.2, 0.02, COUNTER[2] - 1], birds: [BREAD[0], 18.1, BREAD[2] - 0.6], dog: [BESIDE[0][0] + 0.6, 4.97, BESIDE[0][2] + 0.4], phones: [FOUND[0] + 0.1, 4.97, FOUND[2] - 1],
 };
 /** Where somebody stands who has other things to do. */
@@ -77,16 +79,19 @@ function notes(g: Game, time: Timeline, events: SimEvent[], at?: Vec3) {
 
 test('life: nobody there, and all of it goes round, on the floor and through nothing', built, () => {
   for (const [where, seconds] of [['quad', 125], ['king', 60], ['class', 45]] as const) {
-    const g = start(where), last = new Map<number, Vec3>(), went = new Map<Id, number>(), { world } = g, ids = IDS.filter((id) => SOLDIERS[id] && act(id) === where);
+    const g = start(where), last = new Map<number, Vec3>(), off = new Map<number, number>(), went = new Map<Id, number>(), { world } = g, ids = IDS.filter((id) => SOLDIERS[id] && act(id) === where);
     let inside = 0, steps = 0;
     const events = run(g, seconds, { at: AWAY[where], each: () => {
       for (const id of ids) for (const i of men(g, id)) {
         const p = there(g, i), q = last.get(i), d = q ? flat(p, q) : 0;
         assert.ok(d < 0.35, `${id} jumps ${d}`);
-        assert.ok(Math.abs(p[1] - world.groundHeight(p[0], p[2], p[1] + 0.6)) < 0.35, `${id} is off the floor at ${p}`);
+        // The chairs have bodies now. Whoever sits on one is in it, and has his feet on the floor under it; getting up he steps over its seat, a third of a second.
+        const over = world.groundHeight(p[0], p[2], p[1] + 0.6) - p[1], sits = poses[g.s.army.view.pose[i]] !== 'patrol' && world.groundHeight(p[0], p[2], p[1] + 0.1) - p[1] > -0.35 && over > 0;
+        off.set(i, !sits && Math.abs(over) >= 0.35 ? (off.get(i) ?? 0) + 1 : 0);
+        assert.ok(off.get(i)! < 12, `${id} is off the floor at ${p}`);
         went.set(id, (went.get(id) ?? 0) + d);
         steps++;
-        if (world.blocked(p[0], p[1] + 0.25, p[2], 0.12, 1.2)) { inside++; if (process.env.WHERE) console.log(id, p.map((v) => v.toFixed(1)).join()); }
+        if (!sits && world.blocked(p[0], p[1] + 0.25, p[2], 0.12, 1.2)) { inside++; if (process.env.WHERE) console.log(id, p.map((v) => v.toFixed(1)).join()); }
         last.set(i, p);
       }
     } });

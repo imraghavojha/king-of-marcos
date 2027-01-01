@@ -1,6 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { crown } from './crown.ts';
 import { marooned } from './marooned.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
 import { across, AIDS, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
@@ -28,6 +29,11 @@ const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
 const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), crown(c), marooned(c), braces(c), gathers(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
 
+/**
+ * Between the hut and the bed, where the company with the cloth has always come from. Counted from the hut it depends on the sample of the map which place out of sight
+ * is the first, and with the tents solid it was one across the bridge, where he who carries the cloth stood at its railing.
+ */
+const HUT_LANE: Vec3 = [477, -41.1, 165];
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
   { id: 'carriers', contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
@@ -179,7 +185,7 @@ export default {
         { id: 'bridge', gap: 5, when: (c) => c.elapsed > 11, actions: [lines.bridge] },
         // Seen on the bank. A company comes up the big stairs behind its cloth, and somebody on the other side winds a crossbow.
         // They have seventy metres to go, so they set out as soon as he is seen: then the cloth is there when the first bolts have been shot.
-        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 3 : 6) && (c.seen || c.noise > 30) && !turned(c) && marches(c, 'cloth', ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], 'pilgrims', ['hut', 'campEast', 'stairs']), actions: [] },
+        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 3 : 6) && (c.seen || c.noise > 30) && !turned(c) && marches(c, 'cloth', ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], 'pilgrims', [HUT_LANE, 'hut', 'campEast', 'stairs']), actions: [] },
         { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 6 && (c.seen || c.noise > 30) && !turned(c) && marches(c, 'cloth2', ['bearer', 'manAtArms', 'levy', 'spearman', 'levy'], 'guild', ['campWest', 'tablesWest', 'stage']), actions: [] },
         // They wake where they stand. Otherwise they would go and look what the noise was, and be on the wrong bank.
         ...(['boltsWest', 'boltsEast'] as const).map((band): Beat => ({ id: band, gap: 0, when: (c) => !!c.near(band, 56) && (c.elapsed > 9 || c.seen), actions: [{ band, plan: 'bank', goal: 'hold' }, { group: band, pose: 'join' }] })),
