@@ -5,7 +5,7 @@
 // marks:  every act begins, and sixteen places in it run at the mark as a player would who does nothing else: the game's own movement, keys forward and sprint, the eyes
 //         on the mark, which is asked three times a second as in the game. Nobody jumps, nobody steers round anything. Who gets no nearer for four seconds stands.
 //         What stands between him and the mark then is judged in the real world of that moment, not on the map.
-// people: a whole game by the bot. Everybody of the story who is on the move is asked in every step whether his middle is in something solid, and how long his
+// people: a whole game by the bot. Every order to somebody of the story: does the way he is given lead through a door, a wall or the like that stands there at that moment? Whoever is on the move is asked in every step whether his middle is in something solid, and how long his
 //         way has waited for him; and once a second what each player on foot is shown.
 import { missionFor } from '../../content/missions/campaign.ts';
 import { CAMPAIGN } from '../../content/missions/index.ts';
@@ -106,8 +106,8 @@ async function marks() {
 async function people() {
   const { person } = await import('./person.ts'), crew = option('crew', 1), seed = option('seed', 1), who = CHARACTERS.slice(0, crew).map((character, n) => ({ id: n, character, name: '' }));
   const session = new Session({ mission, seed, players: who, ...(only[0] && { act: only[0] }) }, (await levelFor(mission))()), { game } = session, g = game.s, bots = who.map((_, i) => person(game, seed + i * 31, i));
-  const through = new Map<string, Tally>(), waits = new Map<string, Tally>(), shown = new Map<string, Tally>(), last = new Map<string, Vec3>();
-  let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, asked = 0, done = '', steps = 0;
+  const through = new Map<string, Tally>(), waits = new Map<string, Tally>(), shown = new Map<string, Tally>(), last = new Map<string, Vec3>(), sent = new Map<string, Tally>(), orders = new Map<string, string>();
+  let sends = 0, s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, asked = 0, done = '', steps = 0;
   while (session.tick < option('minutes', 20) * 1800 && !done) {
     try {
       const to = led(game, s), { snapshot, events } = session.step(bots.map((p) => p.play(to)), ...bots.map((p) => [...p.look] as [number, number]));
@@ -120,6 +120,15 @@ async function people() {
       const was = last.get(h.id), moved = was && Math.hypot(h.position[0] - was[0], h.position[2] - was[2]);
       last.set(h.id, [...h.position]);
       const e = g.errands[h.id];
+      // Every order once, along the whole way he was given, in the world as it is at that moment. What he may step over or squeeze past is no wall: only doors, walls and what is as good as one.
+      const order = e ? e.way.slice(-3).map((v) => v.toFixed(1)).join(' ') : '';
+      if (e && orders.get(h.id) !== order) {
+        sends++;
+        let p: Vec3 = [e.way[0], e.way[1], e.way[2]], why = '';
+        for (let k = 3; k < e.way.length && !why; k += 3) { const went = walk(w, p, [e.way[k], e.way[k + 1], e.way[k + 2]]); why = went.why; p = went.at; }
+        if (why && Math.hypot(p[0] - h.position[0], p[2] - h.position[2]) > 0.3 && !/vehicle|parked/.test(why)) tally(sent, `${h.id} is sent through ${why}, ${act}`, `${at} ${say(h.position)} to ${order}, at ${say(p)}`);
+      }
+      orders.set(h.id, order);
       // Carried, seated and played by a scene he goes where others put him.
       if (h.mode === 'carry' || h.mode === 'drag' || !(h.health! > 0 || h.health === undefined)) continue;
       if (moved! > 0.01 && moved! < 0.5) { steps++; const why = solid(w, h.position[0], h.position[1] + 0.05, h.position[2], 0.05); if (why) tally(through, `${h.id} (${e ? 'sent' : h.mode}) in ${why}, ${act}`, `${at} ${say(h.position)}`); }
@@ -133,7 +142,7 @@ async function people() {
     }
   }
   const all = (list: Map<string, Tally>) => [...list.values()].reduce((n, t) => n + t.n, 0);
-  console.log(`SUM ${mission} seed ${seed} ${crew} player(s), ${(session.tick / 1800).toFixed(1)} min, act ${g.objective?.id}, ${done || 'time is up'}: ticks of people in something solid ${all(through)} of ${steps}, ticks of waiting ${all(waits)}, seconds of a mark behind something ${all(shown)} of ${asked}`);
-  print('  through', through); print('  waits  ', waits); print('  mark   ', shown);
+  console.log(`SUM ${mission} seed ${seed} ${crew} player(s), ${(session.tick / 1800).toFixed(1)} min, act ${g.objective?.id}, ${done || 'time is up'}: orders through something solid ${all(sent)} of ${sends}, ticks of people in something solid ${all(through)} of ${steps}, ticks of waiting ${all(waits)}, seconds of a mark behind something ${all(shown)} of ${asked}`);
+  print('  sent   ', sent, 20); print('  through', through); print('  waits  ', waits); print('  mark   ', shown);
 }
 await (mode === 'people' ? people() : marks());
