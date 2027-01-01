@@ -66,6 +66,8 @@ async function marks() {
     if (actOf(g.snapshot?.() ?? g.s as never) !== act.id && g.s.objective?.id !== act.id) { console.log(mission, act.id, 'is over at once'); continue; }
     if (!target) { console.log(mission, act.id, 'has no mark'); continue; }
     sum.acts++;
+    // The world stands still here, and in it nobody steps aside: soldiers and people are no part of this question. Cars are.
+    w.soldiers = w.people = w.crew = undefined;
     const list = land.of[k], bad = new Map<string, Tally>(), from: Vec3[] = [[...real.position]];
     for (let n = 0; n < PLACES - 1 && list.length; n++) { const i = list[Math.floor(((n + 0.5) / (PLACES - 1)) * list.length)]; if (!land.gone(i) && !solid(w, ...land.point(i))) from.push(land.point(i)); }
     let arrive = 0, none = 0, hit = 0, late = 0;
