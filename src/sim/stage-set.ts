@@ -1,5 +1,6 @@
 import { PIECE, SET_ID, stands, type SetState, type SetThing } from '../shared/stage-set.ts';
 import { outline } from '../shared/vehicle.ts';
+import { leadsOn } from './fine.ts';
 import type { Game } from './index.ts';
 import type { Mission } from './mission.ts';
 import { anim } from './state.ts';
@@ -136,19 +137,23 @@ const OUTS = Array.from({ length: 32 }, (_, k) => ((k % 2 ? 1 : -1) * Math.ceil(
 /**
  * The counterpart of ontoSeat: up from a chair, on the side where neither its back nor a table is, with his feet on the floor and never over the seat.
  * `dx, dz`: where he wants to go. One step of it, or nothing when he is in no chair or all sides are shut, and then he walks on as he would.
+ * `gap`: he knows no way on from here. If it is a gap between chairs, hardly larger than he is, he is still getting up, and goes on to the side that is open.
  * `wide`: how much room whoever leads him asks for at the end of a step. He is let go only where that next step is allowed: with his middle out and 24 centimetres of room a man
  * of 3 stood for 26 seconds at the edge of his chair, because every step asked for 28.
  */
-export function offSeat(g: Pick<Game, 'world'>, at: ArrayLike<number>, dx: number, dz: number, pace: number, wide = 0.24): [x: number, y: number, z: number] | undefined {
+export function offSeat(g: Pick<Game, 'world'>, at: ArrayLike<number>, dx: number, dz: number, pace: number, wide = 0.24, gap = false): [x: number, y: number, z: number] | undefined {
   const { world: w } = g, [x, y, z] = [at[0], at[1], at[2]];
   // Between the feet of a rail or under a cloth he is in nothing that holds him.
   // From the floor, as the step asks: three centimetres higher a crate of 43 is one he could step on, and was no obstacle here and one there.
   const feet = w.groundHeight(x, z, y + 0.2);
-  if (!w.blocked(x, feet, z, Math.max(0.24, wide), 1.6)) return;
-  const inside = w.inThing(x, y + 0.1, z), look = inside ? LOOK : EDGE, room = Math.max(0.24, wide + 0.01);
+  const caught = gap && !leadsOn(w, x, feet, z, wide);
+  if (!caught && !w.blocked(x, feet, z, Math.max(0.24, wide), 1.6)) return;
+  const inside = caught || w.inThing(x, y + 0.1, z), look = inside ? LOOK : EDGE, room = Math.max(0.24, wide + 0.01);
   // Out of it he may still touch it, or the table beside it, a wall or a post.
   if (!inside && !w.blocked(x, feet, z, wide, 1.6)) return;
   const want = Math.atan2(dx, dz);
+  // The side on which it goes on from there. If there is none, the first on which he can stand.
+  let first: [number, number, number] | undefined;
   for (const turn of OUTS) {
     const ux = Math.sin(want + turn), uz = Math.cos(want + turn);
     for (let d = look; d <= FAR; d += look) {
@@ -160,8 +165,11 @@ export function offSeat(g: Pick<Game, 'world'>, at: ArrayLike<number>, dx: numbe
       if (w.blocked(X, floor, Z, room, 1.6)) continue;
       // He does not linger in it.
       const go = Math.min(d, Math.max(pace, 1.8) / 30), h = w.groundHeight(x + ux * go, z + uz * go, y + 0.2);
-      return [x + ux * go, y + Math.max(-0.12, Math.min(0.12, h - y)), z + uz * go];
+      const to: [number, number, number] = [x + ux * go, y + Math.max(-0.12, Math.min(0.12, h - y)), z + uz * go];
+      if (!inside || leadsOn(w, X, floor, Z, room)) return to;
+      first ??= to;
+      break;
     }
   }
-  return;
+  return first;
 }

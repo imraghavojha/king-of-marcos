@@ -64,6 +64,40 @@ Whole games by the bot, one player, seed 1. *Sent through*: orders whose way lea
 
 `?`: orders were not counted yet when that game was played. Now: `b11f694e5`. 3, 4, 5, 11, 13, 15 and 16 were counted only before, and there nobody stood in anything solid. One game each, and a bot that loses its way plays another game: single numbers say little, the whole column says something. **What is left:** in 1, 7 and 8 people stand in the car or boat that picks them up. In 9 the sister stands in the car and the guard, hiding, in a wall ([134.2, -22, 51.9], [143.6, -12.9, 51.7]); somebody who hides is put there and does not walk: owner of 9. The orders that still lead through something solid cross a curtain that gives way (1), or an edge or low wall he steps over (8, 9, 10); two in 14 go through wall 37/1719 at [-622.2, -5.5, 217.8] and one in 9 through a partition at [153.7, -3.7, 54.9]: not looked into.
 
+## Two hands on one man
+**Broken:** the army and a mission moved the same man in the same step. He ran from the players while the mission walked him off the stage (8), a noise called him back to where the mission had just walked him from (3), dogs pulled against their chain with every step (4).
+**Now** ([hand.ts](../../src/sim/hand.ts)): whom a mission's own code has walked in the last step is not moved by lures, flight, herds, jobs, answers, rounds of the population or his own legs in a fight. It lets go by no longer walking him, and the army has him again with the next step. He aims, strikes and defends himself as ever. Three limits, each from a test that turned red: under 2 cm is a nudge and no walk; over a metre he is put somewhere; a fighter who is moved only now and then is *corrected* (a chain, the edge of a raft) and keeps his own steps. `actTick` also holds the army's squad rounds, which do not count as the mission's. The local line in `08/wardrobe.ts` is gone; 3 had none any more.
+
+**Count**, whole games of the bot, seed 1, one player ([two-hands.ts](../../tools/lab/two-hands.ts)): steps in which both moved one man / in how many of them they pulled apart.
+
+| Mission | before | now | Mission | before | now |
+|---|---|---|---|---|---|
+| 1 | 5 / 1 | 2 / 0 | 9 | 65 / 58 | 51 / 45 |
+| 2 | 0 | 0 | 10 | 0 | 0 |
+| 3 | 1319 / 1115 | 174 / 35 | 11 | 524 / 493 | 186 / 44 |
+| 4 | 7025 / 7008 | 249 / 235 | 12 | 762 / 762 | 3 / 3 |
+| 5 | 3 / 1 | 3 / 1 | 13 | 0 | 0 |
+| 6 | 109 / 59 | 109 / 59 | 14 | 457 / 364 | 10 / 8 |
+| 7 | 30139 / 29335 | 29041 / 29021 | 15 | 597 / 0 | 0 |
+| 8 | 2938 / 2582 | 1000 / 970 | 16 | 6166 / 3384 | 998 / 862 |
+| | | | **Without 7** | **19970 / 15827** | **2785 / 2262** |
+
+One game each, and after the first difference another game is played. 2 (`out`) and 5 (`lake`) did not end within 20 minutes, in both states alike. **What is left** is nearly all fighters who are corrected. 7 is one group: the men at the lake (`holdouts`, `lake.ts`) fight, walk towards the players and are set back to their place in every step, 28,500 times. Nobody is torn to and fro by it, but the army should know their edge: owner of 7.
+
+## Up from a seat
+**Broken:** he was let go as soon as his middle was out of the chair with 24 cm of room, and every step asks for 28: the man with the toothache of 3 stood at its edge for 26 s. Asked of every seat, more came to light:
+| | How one sees it | Cause |
+|---|---|---|
+| 1 | He stands before a chair and sways (13, the chairs at the bus loop) | He looked for what is in his way half a metre up, over every seat, and along a line, without his shoulders: a step to the left, one to the right, for ever |
+| 2 | He never gets up from a crate (4, 3) | Getting up asked from 3 cm over the floor, the step from the floor: a crate of 43 cm was in the way of one and not of the other. And whoever had his goal under any table was not helped up |
+| 3 | He gets up into a gap between chairs and stays there (9) | Any side on which he could stand would do |
+| 4 | Between chairs he goes to and fro (9, 13) | The map has squares of a metre. Each new plan began at another one |
+
+**Now:** he is helped on until he has the room his next step asks for, away from a table, a wall or a post as well, and to a side from which it goes on (`offSeat` in `stage-set.ts`). The straight way must have room for his shoulders for six metres, else he takes the way round (`stepTo` in `lure.ts`). Where the squares are too coarse, the next two and a half metres are looked at once on a net of 25 cm, then of 12 ([fine.ts](../../src/sim/fine.ts)); he remembers the place and goes there. Whoever a mission leads does the same, and goes along an edge and not over its corner (`tread.ts`).
+**Proof:** `getting-up.test.ts` asks every seat and low crate of all missions that stands where somebody can sit, to eight sides, by both ways of walking: out of it, and half a metre further within the next second. 103 seats, 1,164 ways up, 4 wrong (before the repair 252 of 828 in 9 alone, 56 of 108 in 13). Developer tested; no film yet. 15 more stand so close to a wall or in such a stack that nobody can sit there, 28 never stood in the act that was asked.
+**Left, and red in the test:** 9 `room11/17` (freely, to two sides: 20 cm further after a second) and `room9/8` (led, to one side: he brushes two chairs in turn and stays), 14 `life/wait/chair2` (led, to one side: 32 cm; alone in the trace he walks on). Mine, not looked into further.
+**Changed in tests of others, please let somebody else look:** `water-drift.test.ts`, "run the boat into them": whoever flees into the river stood in her lane by chance, and she lost her way over three of them before she came to the pontoon. The lane is cleared now.
+
 ## What it costs
 | Mission 6 | before | now |
 |---|---|---|

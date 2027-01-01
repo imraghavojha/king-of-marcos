@@ -1,5 +1,6 @@
 import type { Game } from './index.ts';
 import { offSeat } from './stage-set.ts';
+import { finely } from './fine.ts';
 import { withinVehicle } from '../shared/vehicle.ts';
 
 // Whoever a mission leads on foot goes through nothing (docs/CONTACT.md, rule 1). A mission says where to, and how many metres in this tick; the
@@ -54,8 +55,9 @@ export function tread(g: Game, { key, at, man, person }: Walker, to: ArrayLike<n
   let X = to[0], Z = to[2];
   const inIt = shut(g, x, y, z), seat = left < THERE && shut(g, to[0], to[1], to[2]);
   // Up from a chair on the side that is open, and not through its back.
-  const up = inIt && !seat ? offSeat(g, here, to[0] - x, to[2] - z, step * 30) : undefined;
-  if (up) { forget('/x', '/z'); [X, Z] = [up[0], up[2]]; }
+  // Whoever has chosen a way round and brushes something on it keeps to that way.
+  const on = n[k + '/x'] !== undefined, up = inIt && !seat ? offSeat(g, here, (on ? n[k + '/x'] : to[0]) - x, (on ? n[k + '/z'] : to[2]) - z, step * 30) : undefined;
+  if (up) [X, Z] = [up[0], up[2]];
   else if (inIt || seat) forget('/x', '/z');
   else {
     if (n[k + '/x'] !== undefined && (Math.hypot(n[k + '/x'] - x, n[k + '/z'] - z) < 0.3 || (g.s.time % 15 === 0 && shutOn(g, here, to, 12) === undefined))) forget('/x', '/z');
@@ -117,5 +119,14 @@ function detour(g: Game, here: [number, number, number], to: ArrayLike<number>):
     if (best && shutOn(g, here, [way[i], way[i + 1], way[i + 2]], 14) !== undefined) break;
     best = [way[i], way[i + 2]];
   }
-  return best;
+  // Only from a square of his own: between two of them the plan began now at the one and now at the other, and led him to and fro.
+  if (best && land.at(here[0], here[1], here[2], 0.91) >= 0 && shutOn(g, here, [best[0], here[1], best[1]], 14) === undefined) return best;
+  // The very next square is one to which he has no room from here: between chairs. Once on the finer net, to the place from which it is least far. Counted from the goal: counted from
+  // him, each new plan began at another square, and he went to and fro between two ways round.
+  land.spread(goal, 60);
+  return finely(g, here, BODY, (X, Y, Z) => {
+    if (Math.hypot(X - to[0], Z - to[2]) < 0.3) return Math.abs(X - to[0]) + Math.abs(Z - to[2]);
+    const k = land.at(X, Y, Z, 0.91), far = land.cost(k);
+    return far >= 0 && Math.hypot(land.x[k] - X, land.z[k] - Z) < 0.36 ? far + Math.abs(land.x[k] - X) + Math.abs(land.z[k] - Z) : undefined;
+  }) ?? best;
 }

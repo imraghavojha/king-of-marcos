@@ -8,6 +8,7 @@ import { gather } from './legs.ts';
 import { inHand } from './hand.ts';
 import { offSeat } from './stage-set.ts';
 import { shutOn } from './tread.ts';
+import { finely } from './fine.ts';
 
 // Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
 // and look, find nothing, and walk back the way they came. Nobody wakes from it: a noise alone is no fight.
@@ -26,6 +27,8 @@ const SPECTATOR = 6,
   BODY = 0.28,
   /** Metres over the floor at which he looks for what stands in his way: the seat of a chair, and the top of a table. */
   LOOKS = [0.45, 0.72],
+  /** Metres to a seat from which on he is sitting down. */
+  NEAR = 1.35,
   /** So many metres of the straight way must have room for him, or he takes the way round. With one metre he walked into the dead end between two chairs, turned, and walked into it again. */
   AHEAD = 6,
   LOOK = 150,
@@ -184,7 +187,8 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
     z = b.z[i];
   let dx = to[0] - x,
     dz = to[2] - z;
-  const far = Math.hypot(dx, dz);
+  const far = Math.hypot(dx, dz), n = g.s.counters, key = 'step/' + b.id[i];
+  const forget = () => { for (const name of ['/x', '/z', '/no']) if (n[key + name] !== undefined) delete n[key + name]; return undefined; };
   // At the height of a seat and of a table, and with his shoulders. At half a metre he saw over every chair, and past the next one he saw the place he wanted and had
   // no room to get there: one step to the left of it, one to the right, and so for ever.
   if (
@@ -193,16 +197,32 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
   ) {
     let own = flows.get(g.crowd);
     if (!own) flows.set(g.crowd, (own = new Ways(4)));
-    const f = own.flows[lane & 3];
+    const f = own.flows[lane & 3], { land } = g;
+    let at: [number, number] | undefined = n[key + '/x'] === undefined ? undefined : [n[key + '/x'], n[key + '/z']];
+    if (at && (Math.hypot(at[0] - x, at[1] - z) < 0.12 || shutOn(g, [x, y, z], [at[0], y, at[1]], Infinity, BODY) !== undefined)) at = forget();
     f.update(w, ...to);
     const j = f.next(x, z, w, y);
     if (j >= 0) {
       dx = f.tx(j) - x;
       dz = f.tz(j) - z;
     }
-  }
+    // No square of the map beside him, or no room on the way to it: between chairs. Then once on the finer net, and to the place it names.
+    if (land && far > NEAR && (at || (!w.blocked(x, w.groundHeight(x, z, y + 0.2), z, BODY, 1.6) && (j < 0 || shutOn(g, [x, y, z], [x + dx, y, z + dz], Infinity, BODY) !== undefined)))) {
+      if (!at && !(n[key + '/no'] > g.s.time)) at = finely(g, [x, y, z], BODY, (X, Y, Z) => {
+        if (Math.hypot(X - to[0], Z - to[2]) < 0.3) return Math.abs(X - to[0]) + Math.abs(Z - to[2]);
+        const k = land.at(X, Y, Z, 0.91);
+        return k >= 0 && f.cost[k] >= 0 && Math.hypot(land.x[k] - X, land.z[k] - Z) < 0.36 ? f.cost[k] + Math.abs(land.x[k] - X) + Math.abs(land.z[k] - Z) : undefined;
+      });
+      if (at) {
+        [n[key + '/x'], n[key + '/z']] = at;
+        dx = at[0] - x;
+        dz = at[1] - z;
+      } else if (!(n[key + '/no'] > g.s.time)) n[key + '/no'] = g.s.time + 30;
+    }
+  } else forget();
   // Up from a chair first: it has a body, and in there every step is shut.
-  const up = w.inThing(to[0], y + 0.1, to[2]) ? undefined : offSeat(g, [x, y, z], dx, dz, pace * 30, BODY);
+  // Not when he is about to sit down. Somewhere else in the room his goal may well be under a table.
+  const up = far < NEAR && w.inThing(to[0], y + 0.1, to[2]) ? undefined : offSeat(g, [x, y, z], dx, dz, pace * 30, BODY, n[key + '/no'] > g.s.time);
   if (up) {
     [b.x[i], b.y[i], b.z[i]] = up;
     turnTo(g, i, Math.atan2(x - up[0], z - up[2]), 0.22);
