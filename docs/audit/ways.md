@@ -25,7 +25,25 @@ For whoever looks after `src/sim/land.ts`, `errands.ts` and `way.ts`. Developer 
 ## Count: whoever does nothing but run at the mark
 Every act begins, and from sixteen places he sprints at the mark. No jump, no step aside. Nobody else is about, because the world stands still in this count. *Stands*: no nearer for four seconds. *Late*: still on his way after 90 s.
 
-<!-- table -->
+| Mission | Starts | Arrive before (`132f1ab08`) | Arrive now (`aa4be6ad5`) | Now: stands | no way known | late |
+|---|---|---|---|---|---|---|
+| 1 | 64 | 39 | 48 | 1 | 5 | 10 |
+| 2 | 144 | 135 | 140 | 1 | 0 | 3 |
+| 3 | 128 | 124 | 127 | 0 | 1 | 0 |
+| 4 | 80 | 67 | 80 | 0 | 0 | 0 |
+| 5 | 176 | 96 | 99 | 25 | 24 | 28 |
+| 6 | 176 | 118 | 176 | 0 | 0 | 0 |
+| 7 | 144 | 99 | 107 | 25 | 7 | 5 |
+| 8 | 112 | 73 | 108 | 4 | 0 | 0 |
+| 9 | 185 | 176 | 181 | 3 | 1 | 0 |
+| 10 | 208 | 156 | 199 | 9 | 0 | 0 |
+| 11 | 128 | 98 | 109 | 4 | 15 | 0 |
+| 12 | 96 | 65 | 79 | 17 | 0 | 0 |
+| 13 | 64 | 49 | 60 | 3 | 0 | 1 |
+| 14 | 79 | 65 | 68 | 11 | 0 | 0 |
+| 15 | 94 | 74 | 88 | 0 | 0 | 6 |
+| 16 | 79 | 52 | 77 | 1 | 0 | 1 |
+| **All** | **1957** | **1486** | **1746** | **104** | **53** | **54** |
 
 A start that does not arrive is not always the mark's fault: some places lie across water or a climb (5 `reeds`, 7 `horse`), and there the map ends.
 
@@ -67,6 +85,14 @@ What a navmesh would do better is the last metre: on slanted stairs our squares 
 - **7, [461.3, -43.4, 46.9], `bed`:** seven starts. The goal is near and above, he is told to climb to it, two steps further to go round, and so to and fro. Whoever jumps gets up. Mine, next time.
 - Soldiers still go along the squares and not with their own bodies. Two sides in one door: nobody gives way.
 - Detours that missions carry because of the old map were left alone: `ROUND` in `06-home-court/lead.ts` and `10-epiphany/door.ts`, `detour` in `01-quiet-hours/guide.ts`. Each has to go with its own count.
+
+**The largest groups that do not arrive, from the last count** (not looked into unless it says so above):
+- 1: fifteen starts of one act end at [3362, -32, -295], where the map knows no way on or they walk about there (team of 1 5 9 13).
+- 5: ten end at the edge [711.8, -40, -248.6], the way goes through water; nine walk about at [722.6, -39.2, -464.1].
+- 7: eleven stand at wall 7384/17, [473, -40.3, 154.3], with the mark five metres above them.
+- 10: five stand before a low wall or an edge with the mark straight ahead: the mark expects a jump there. Mine.
+- 11: fifteen have no way at [-1037.7, 20.2, 60.6]. 12: ten stand at walls of building 26 with the mark 14 m behind.
+- The mark goes by what soldiers can climb (47 cm), a player takes 41 without a jump.
 
 ## What proves it
 `tests/sim/shut-doors.test.ts` (5) and `tests/missions/marks.test.ts` (5: two places in 6, one each in 9, 10, 15). Each was red on the state that had the fault: 6 and the doors before the repair, 9 and 10 on `b7c77d77e`, 15 on `b11f694e5`, the last two states being my own. The yard of 10 has no test: whether he is caught there is chance. `tests/sim/way.test.ts` 6 of 6, `tests/sim/land-railings.test.ts`: no way over a railing in 10.
