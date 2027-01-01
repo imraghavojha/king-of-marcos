@@ -242,7 +242,7 @@ export function banner(c: C) {
     if (warned(c, level > 9 ? 2 : 3) || c.near(spot(level, POST.x, POST.y), 7)) return;
     mark(c, 'banner/up');
     n['banner/level'] = level;
-    c.act({ spawn: { unit: 'bearer', at: spot(level, POST.x, POST.y), group: 'banner', fixed: true, pose: 'spectate', yaw: TO.hill } });
+    c.act({ spawn: { unit: 'bearer', at: spot(level, POST.x, POST.y), group: 'banner', fixed: true, pose: 'guard', yaw: TO.hill } });
     c.act({ signal: 'banner/up' });
     return;
   }
@@ -267,19 +267,33 @@ export const ON_FOOT = 8;
 export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
 }
+/**
+ * Some metres of room on his way out, which leads away from the nearest player (`runFrom` in army.ts), a little to the side if need be. The rows were sent off without looking: whoever
+ * had a parked car or the next row before him could not take a step, went down where he stood, and in the last film a dozen crouched in each other beside the cars.
+ */
+function room(c: C, i: number) {
+  const g = host(c), a = g.s.army, v = a.view, x = v.x[i], z = v.z[i], from = g.s.players.map((p) => p.position).sort((p, q) => Math.hypot(p[0] - x, p[2] - z) - Math.hypot(q[0] - x, q[2] - z))[0];
+  const away = Math.atan2(x - from[0], z - from[2]), beside: number[] = [];
+  for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.x[j] - x) < 4.2 && Math.abs(v.z[j] - z) < 4.2) beside.push(j);
+  return [0, 0.7, -0.7, 1.4, -1.4].some((turn) => [0.6, 1.2, 1.8].every((d) => {
+    const X = x + Math.sin(away + turn) * d, Z = z + Math.cos(away + turn) * d;
+    return beside.every((j) => Math.hypot(v.x[j] - X, v.z[j] - Z) > 0.5) && !g.world.blocked(X, g.world.groundHeight(X, Z, v.y[i] + 0.4), Z, 0.25, 1.6);
+  }));
+}
 export function runners(c: C) {
   const g = host(c), a = g.s.army, v = a.view, [ex, , ez] = areas.steps.center;
   for (const id in RUN) {
     if (since(c, 'run/' + id) < 0) continue;
     const code = a.groups.indexOf(id), want = Math.floor(((c.tick - c.counters['run/' + id]) + 1) / RUN[id]) - Math.floor((c.tick - c.counters['run/' + id]) / RUN[id]);
     for (let n = 0; n < want; n++) {
-      let next = -1, far = -1;
+      // In the rows whoever is farthest from the players goes first, so that nobody has the next row before him. Each is asked every seventh tick (the two rhythms of RUN repeat after eight and after six: then some would never be asked), and as long as he has no room he stands.
+      const rows = id === 'front' || id === 'ranks', list: number[] = [], from = g.s.players.map((p) => p.position), far = (i: number) => (rows ? Math.min(...from.map((p) => Math.hypot(v.x[i] - p[0], v.z[i] - p[2]))) : Math.hypot(v.x[i] - ex, v.z[i] - ez));
       for (let i = 0; i < v.count; i++) {
-        if (a.group[i] !== code || !(a.hp[i] > 0) || (id === 'climbers' && a.vy[i] <= FALLS) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]]) continue;
-        const d = Math.hypot(v.x[i] - ex, v.z[i] - ez);
-        if (d > far) [far, next] = [d, i];
+        if (a.group[i] !== code || !(a.hp[i] > 0) || (id === 'climbers' && a.vy[i] <= FALLS) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]] || (rows && (c.tick + i) % 7)) continue;
+        list.push(i);
       }
-      if (next < 0) break;
+      const next = list.sort((i, j) => far(j) - far(i) || i - j).find((i) => !rows || room(c, i));
+      if (next === undefined) break;
       c.counters['ran/' + v.id[next]] = 1;
       pose(g, next, 'flee');
     }

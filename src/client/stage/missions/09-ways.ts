@@ -283,7 +283,7 @@ function ward(f: Frame) {
 // ---- Two and the lawn. Three shores, three ropes out through the front, and one windlass.
 function archive(f: Frame) {
   if (!f.has('two/saws') && !f.is('saws')) return;
-  const winch = windlass(f.has('cloth/took/front')), out = spot(2, CAPSTAN[0], 12.3, 2.6);
+  const winch = windlass(), out = spot(2, CAPSTAN[0], 12.3, 2.6);
   f.put('winch', 'tollWinch', winch, { yaw: TO.engines, size: 1.1, far: 90 });
   ROPES.forEach(([x, y], k) => {
     const head = spot(2, x, y > 0 ? y - 1.5 : y + 1.4, 2.7), foot = spot(2, x, y, 0.05), eye = f.at('rope' + k, 0, -0.25), cut = f.has('two/rope/' + k), gives = f.has('two/gives/' + k);

@@ -200,7 +200,7 @@ export default {
     { reward: 'ammo', at: spot(4, -10, 3.4) }, { reward: 'ammo', at: spot(4, 4, 4) }, { reward: 'heal', at: spot(4, -3, 3.2) },
     { reward: 'heal', at: spot(3, 3.6, 3.8) }, { reward: 'heal', at: spot(3, -8, 3.6) },
     // The crew is already visible through the archive windows on the way down.
-    ...[-1, 1].map((side): Action => ({ spawn: { unit: 'engineer', at: windlass(false, 1.4 * side), group: 'windlass', fixed: true, passive: true, pose: 'work', yaw: TO.back } })),
+    ...[-1, 1].map((side): Action => ({ spawn: { unit: 'engineer', at: windlass(1.4 * side), group: 'windlass', fixed: true, passive: true, pose: 'work', yaw: TO.back } })),
     { reward: 'ammo', at: 'lobbyStair' }, { reward: 'heal', at: 'counter' },
   ],
   props: [
@@ -337,7 +337,7 @@ export default {
       beacon: clothGoal,
       arrive: [cue('five/glow')],
       population: [
-        { id: 'racks', kind: 'guard', at: spot(7, 4, -11), count: [3, 4, 5, 6], units: ['engineer', 'levy', 'levy'], pose: 'spectate', calm: true, yaw: TO.ponds },
+        { id: 'racks', kind: 'guard', at: spot(7, 4, -11), count: [3, 4, 5, 6], units: ['engineer', 'levy', 'levy'], pose: 'guard', calm: true, yaw: TO.ponds },
         { id: 'papers', kind: 'looters', pastime: true, at: spot(6, 7.6, 4.8), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'crossbowman'] },
         { id: 'sewers', kind: 'camp', at: spot(5, -3, 3.2), count: [6, 6, 7, 8], units: ['levy', 'engineer', 'levy', 'sergeant'], pose: 'work', calm: true },
         { id: 'stores', kind: 'guard', pastime: true, at: spot(4, -9, 3.6), count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman', 'levy'] },

@@ -94,7 +94,7 @@ Third round, the lead's four points after those films. Films in time order from 
 
 Ruled out: to judge the end from `--act look` alone. There the whole tower stands. In a game only two to five and the two shafts are left by then, and dust came out of storeys that were not there. To start the front further back (tower y 9): the wing holds it on every side.
 
-Seen and not repaired: looked at from above with a free camera, in a state made by hand, ladders and one body hang where the upper floors were. In the film of the real drive nothing of it is in view. To be looked at with "things in the air".
+Seen and not repaired: looked at from above with a free camera, in a state made by hand, ladders and one body hang where the upper floors were. In the film of the real drive nothing of it is in view. Looked at since: in a game each ladder goes with its floor (`gone` in tower.ts); by hand only the counters had been set. Nothing hangs over the tower in list21 and list22.
 
 ### What the light repair costs, and mission 11 with it
 
@@ -130,6 +130,24 @@ For physics: "Broken body: soldier 30" comes in mission 11, act garage, started 
 - **For physics or ways** (errands.ts, `errandTick`): somebody on an errand gets the height of his way, not of the floor under him. On anything that moves he sinks or jumps.
 - **Never tried:** several players, who cross one after another; a checkpoint loaded in the middle of it.
 
+**Raiders on nothing and on laps, things in the air, rope pullers, bulbs, the dying man (0184 to 0460).** Before and after from the same cameras in `reports/r6/list-09`. New tests: hung-09 (4), heap-09. Played with keys from `--act drive` to the menu: list21 to 23.mp4. Developer tested, alone.
+
+| Seen | Cause | Change |
+| --- | --- | --- |
+| Raiders sit on nothing: bridge, racks on seven, bearer of the banner, ten once its ceiling has gone | They had the pose of an onlooker (`spectate`), and he sits. Under a roof the picture takes it that he has a seat (`seats.ts`) | They stand: `guard`, or `patrol` with `ON_FOOT` where a script leads them |
+| A heap beside the white car in the last film, men crouching in each other (0453 to 0456) | The rows were sent off in an order that put the next row or a parked car before them, and who cannot take a step goes down | `runners` in people.ts: whoever is farthest from the players goes first, and only with room for three steps. Men down for more than two seconds 31, now 13; seconds of crouching 144, now 48. All 180 run, as before |
+| Red cloth and sheets hung in the middle of a room (0294, 0371) | The list of places is from an older plan; on most only the end of a wall is left behind them | `WALLED` in 09-floors.ts names the four with a whole wall. Elsewhere no cloth. Screens between the beds hang on a rod, sheets on ten on two cords, and they go with the floor above |
+| Thermos flasks in the air (0366) | They were meant as drips | Bottles on cords |
+| A door through the whiteboard on six | Placed at half its height | Door and plasterboard stand on the floor and lean |
+| Lumps of concrete beside the player all the way down the shaft (0342 to 0346) | They lay on the upper edge of the two grilles of the lift, which nobody sees | `holds` on both (places.ts): they hold bodies back, and nothing can lie on them. Shots pass now as well; before they stopped in the empty air. In my own runs no lump came to lie there, so this rests on the player's pictures (always the same place beside him, just over his head) and on the test |
+| Rope pullers crank at nothing (0396) | When the front is hit the stage drew the windlass out on the lawn, and the two stayed where they were | It stays with them (`windlass` in below.ts) |
+
+Bulbs at the van (0450, 0454) and the dying man through its door (0432, 0459) were repaired with the end of 9 and are gone in the new film of the real drive.
+
+Still there: about four men of the ranks, who stand half a metre apart beside the lane, crouch touching each other between parked cars. Three shots at the rope pullers without effect (0398): not looked at. The flames of 0460 burn on a car far off, not in the air.
+
+**For whoever owns `src/client/world/buildings/debris.ts`:** the lump beside the torn edge (0184) is loose rubble that `held()` lets hang. It says yes when any one of the cells under a piece remembers 24 pieces or more, and when a piece beside it reaches as high as its underside (`reaches` measures the distance of the middles, not whether it lies under it). Counted after 60 and 90 s beside the lift: 52 and 56 pieces over 0.3 m with nothing under them (62 and 66 before this change), of 0.7 to 1.5 m, with up to 3 m of air, half of them `held`, the others still waiting for the sweep. Tool: `reports/r6/list-09/look.mjs` with `AIR=1`.
+
 ## 13 Bus Loop
 
 Earlier boarding reached the door on foot but the camera cut away from the seat. Video in round4/king-of-marcos-play/bus13/0005.mp4. Driving and camera owners have that transition. The waiter at 7425, soldier 293 at 14452 and the whole bus drive need fresh play.
@@ -152,6 +170,8 @@ Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 
 
 ## Next
 
-1. The blind player's list for 9 (waiting.md, row "Missions 1 5 9 13"). The night man is done. Next: raiders on nothing and on laps (0424, 0453 to 0456), things in the air, the rope pullers, the bulbs at the van and the dying man through its door. `set-09` and `set-bodies` once in the ordinary line before that is handed over.
-2. The rest of 9: `top-down-crate.test.ts:47` is red, and was before; `top-down.test.ts:187` is green since the merge of 31 December. Then the lead's list, and "For the team of mission 9" in interactions-screen.md.
-3. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`.
+1. 01, `quiet-hours.test.ts:266`, "for two: when the first shot can fall, nobody of theirs is between them and the men": runner2 is in the way. Green on `cf40cf880`, red on `83c21f343`.
+2. 05 `lake`: two hunters appear out of nothing (`behind()` in quiet.ts, at 770, -464, with the boat out of the fog; three games of nine).
+3. 9, two reds from the lead on `e63d27fe5`: `top-down-way.test.ts:300`, "the lift with 4" (one of four stands on four and not on three when the lift is down), and `:256`, "the bales" ("1: load1 is at 1,3"). First find out whether the game or the test is wrong; for the first, film four people in that lift.
+4. The rest of 9: `top-down-crate.test.ts:47` is red, and was before; "For the team of mission 9" in interactions-screen.md.
+5. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`; 1, `pool-turn-01.test.ts:43`, `door-bodies-01.test.ts:9`, `use-key.test.ts:37`.
