@@ -309,3 +309,27 @@ Films: `/tmp/mvanim/show/2-box/` on this Mac. Before is `0a402ac25`, after is `a
 New test in `seated.test.ts`. Run: `seated`, `stage/seats`, types. Not looked at: mission 16, 8, 10, 15, and the moment the box appears at 70 m, where he rises by 28 cm with it.
 
 Films: `/tmp/mvanim/show/3-seats/before.mp4`, `after.mp4`, `close-before-over-after.jpg`.
+
+## 31 December, night: body in body in mission 2, sorted
+
+The 117 cases, by what the player sees: 66 begin before the truck arrives (8.4 s seen), 30 in the fight (0.5 s), 21 in the far crowd (0.9 s). 87 of the 117 are neighbours in one rank.
+
+**One cause carries most of it: the ranks of the blockade stand 62 cm apart, and a man is drawn 75 cm wide.** Braced they hardly touch. The deep cases come when they cheer, stagger or run while still 62 cm apart. Pairs of bodies in each other per picture (all / in clear sight / deeper than 15 cm in clear sight), same start:
+
+| | calm | the truck comes | the fight |
+|---|---|---|---|
+| as it is, 62 cm | 13.7 / 1.0 / 0.9 | 45.9 / 12.0 / 9.4 | 22.8 / 4.7 / 3.1 |
+| 80 cm, four deep instead of three | 2.8 / 0 / 0 | 19.8 / 3.3 / 2.1 | 12.9 / 2.5 / 1.5 |
+
+- **Not repaired: it stands in `content/missions/02-toll-road/places.ts` (`ranks`), which belongs to mission 2.** Three changed lines; the line of men stays nearly as wide (128 men instead of 126). In the picture one sees single men with air between them. The patch is not in this branch.
+- **Tried in the pose shader and left out:** everybody keeps elbow and hand on his own half. Body in body seen went from 8.8 to 7.4 s, but arms in the own trunk from 9.9 to 11.7 s, and to the eye nothing changed. A hand led round the own belly did not help that.
+- Same kind of fault, not looked at in pictures: mission 7, 200 men of the marching group `bed` nearer than 80 cm, the nearest 14 cm.
+
+### The boxes in 8, 10, 15 and 16, one look each
+- 10 (roof, act `houses`) and 16 (before Old Main, act `quad`): they sit on their boxes. Good.
+- 15 (act `stable`): two sit; their coats hide the box. Not judged.
+- 8 (acts `queue`, `herald`): not seen. At three metres nobody was sitting there, two guards stood. Why is not known.
+
+### Found on the way
+- **16, before Old Main: the cloaks of the seated stand out sideways like boards, longer than a metre, and stay so.** Also in `0a402ac25`, before the boxes. Next piece, with the cape of the man the truck throws. They all point one way; the wind is suspected, not proven.
+- **Stage, mission 8 (not ours):** the error `"stage" failed: draw is not a function` at the start of act `queue`. The note `set/early` comes without a model: `src/client/stage/missions/08-boards.ts:212` takes `Math.floor(f.t) % names.length`, which is probably negative before the film's zero.
