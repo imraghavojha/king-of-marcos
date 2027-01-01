@@ -18,7 +18,7 @@ const LEAST = 0.02, MOST = 1,
   FREE = 15;
 let x = new Float64Array(0), z = new Float64Array(0), id = new Float64Array(0);
 
-/** Runs the mission's part of a step, and writes down whom it has walked. */
+/** Runs the mission's own code of a step, and writes down whom it has walked. Nothing of the army may run in it: with the rounds of the squads inside, each squad held itself. */
 export function missionsHand(g: Game, run: (g: Game) => void) {
   const { s } = g, a = s.army, v = a.view, n = v.count;
   if (x.length < n) [x, z, id] = [new Float64Array(v.x.length), new Float64Array(v.x.length), new Float64Array(v.x.length)];

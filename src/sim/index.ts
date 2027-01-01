@@ -7,7 +7,6 @@ import { crewTick } from './crew.ts';
 import { voicesTick } from './voices.ts';
 import { jobTick } from './jobs.ts';
 import { leaveTick } from './entrance.ts';
-import { missionsHand } from './hand.ts';
 import { answersTick } from './answers.ts';
 import { habitsTick, recall, tell } from './habits.ts';
 import { initialSets, applyHeroSets } from './hero-sets.ts';
@@ -613,7 +612,7 @@ export class Game implements Sim {
         this.safe('reserves', reserves);
       }
     }
-    if (this.mission.acts) this.safe('actTick', (g) => missionsHand(g, actTick));
+    if (this.mission.acts) this.safe('actTick', actTick);
     else if (s.objective && !s.openingHold) this.safe('objective', (g) => g.runtime.advance());
     else if (s.openingHold) s.since = s.time;
     this.safe('dreadTick', dreadTick);

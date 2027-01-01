@@ -90,3 +90,20 @@ test('a nudge aside is no walk: he goes on with what he was about', () => {
   o.go(90); free.go(90);
   assert.ok(far(o) > far(free) - 2.5, `nudged he gets ${far(o).toFixed(1)} m away, else ${far(free).toFixed(1)}`);
 });
+test('a squad on its round is the army and no mission: it goes on, and a noise calls one of them', () => {
+  const g: Game = new Game(config(3, 1), {
+    mission: arena({ start: [0, 0, 60], areas, acts: [{ id: 'street', region: ['town'], beacon: 'gate', quiet: true, done: () => false,
+      population: [{ id: 'round', kind: 'patrol', groups: 1, count: 3, units: ['levy', 'levy', 'levy'], at: [-20, 0, -50], route: [[20, 0, -50], [-20, 0, -50]] }] }] }),
+    buildings: [building(...panels)], capacity: 200,
+  });
+  const a = g.s.army, v = a.view, tick = (n: number) => { for (let k = 0; k < n; k++) { const p = g.s.players[0]; p.health = 100; p.position = [0, 0, 60]; g.tick(); } };
+  tick(60);
+  const men = [...Array(v.count).keys()].filter((i) => a.groups[a.group[i]] === 'round');
+  assert.equal(men.length, 3);
+  const from = men.map((i) => v.x[i]);
+  tick(150);
+  men.forEach((i, k) => assert.ok(Math.abs(v.x[i] - from[k]) > 3, `man ${k} has gone ${Math.abs(v.x[i] - from[k]).toFixed(1)} m in five seconds`));
+  lure(g, [v.x[men[0]], 0, v.z[men[0]] - 9], 20);
+  tick(150);
+  assert.ok(g.s.lures.some((l) => l.goes && l.stage !== 'hear'), 'nobody goes and looks');
+});
