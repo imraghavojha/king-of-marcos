@@ -3,7 +3,7 @@ import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { solid } from './solid.ts';
 import { ways as climbs } from './ladder.ts';
-import { BENCH, building, court, HALL, LINE, PART, row, WALK, WIDE } from './places.ts';
+import { BENCH, building, court, HALL, LINE, PART, penGates, row, WALK, WIDE } from './places.ts';
 
 // Four tons of scoreboard on a hoist, the bridge beside it, and the stand it goes into. Hall metres, see places.ts.
 // The hoist hangs from a truss that runs from west to east, straight over the tunnel their army comes through.
@@ -294,7 +294,7 @@ const foundation: Piece = {
 /** Inside the outer wall by the pool the map has a crack, a hand wide and half a metre deep. A hurt man slid into it and stayed. */
 const sill: Piece = { id: 'sill', at: [593.1, -36.155, 162.62], yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [2.7, 0.045, 0.22], surface: 'concrete', look: 'none' }] };
 export const course: CourseDef = {
-  pieces: [foundation, sill, joint, ...cheeks, ...sides, ...stairs, ...ways, span, board, ...rows('South', 1.7, 7.5), ...rows('North', -6.4, -0.9), ...places, upper, hatch, ramp],
+  pieces: [foundation, sill, joint, ...cheeks, ...sides, ...stairs, ...ways, span, board, ...rows('South', 1.7, 7.5), ...rows('North', -6.4, -0.9), ...places, upper, hatch, ramp, ...penGates],
   lines: climbs,
 };
 /** For looking at it: middle of the board in hall metres after so many seconds. */

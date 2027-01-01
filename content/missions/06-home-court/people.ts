@@ -1,6 +1,6 @@
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, building, gates, held, seat, sides, start, type Side } from './places.ts';
+import { areas, held, seat, sides, start, type Side } from './places.ts';
 import { host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
 import { gather, rounds, toBench } from './lead.ts';
@@ -64,7 +64,7 @@ export function bag(c: C, reward: 'heal' | 'ammo', x: number, z: number) {
 export function pens(c: C) {
   for (const s of sides) {
     if (!open(c, s) || !mark(c, 'pen/' + s)) continue;
-    c.act({ collapse: building, panels: [gates[s]] });
+    c.act({ piece: 'pen' + s, do: 'start' });
     for (const id of held[s]) if (c.id === 'pens') gather(c, id); else toBench(c, id);
     helps[s](c);
     // The last one calls nobody: the eight go out now, and whoever came would run into them in the passage.

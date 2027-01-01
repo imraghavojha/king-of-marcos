@@ -73,13 +73,14 @@ function prison(f: Frame) {
   if (!trodden) for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
   for (const s of sides) {
     const id = 'cell/' + s, p = f.at(`gate${s}`), west = s.endsWith('W') ? 1 : -1;
+    const yaw = Math.PI / 2 + HALL + (west === 1 ? 0 : Math.PI), at = f.at(p, -1.08 * west, 1.13, 0.036 * west), slid = steel.piece('pen' + s);
     if (shut(f, s)) {
-      const yaw = Math.PI / 2 + HALL + (west === 1 ? 0 : Math.PI), at = f.at(p, -1.08 * west, 1.13, 0.036 * west);
       f.put(id, 'penLock', f.at(at, 0, 0, -0.03, yaw), { yaw: yaw + Math.PI });
       f.light(id + '-lamp', f.at(at, 0, 0.51, 0.43, yaw), 162, 3.2);
     } else if (f.has(`pen/${s.toLowerCase()}`)) {
+      // The lock hangs on its gate and goes along with it, and the chain falls down.
+      if (!steel.state.gone.includes(slid)) f.put(id + '-open', 'penLock', toWorld(steel.poseAt(slid, f.s.tick), toLocal(steel.pose(slid, 0), f.at(at, 0, 0, -0.03, yaw))), { yaw: yaw + Math.PI });
       f.put(id + '-link', 'chainLink', f.at(p, -0.9 * west, 0.03, 0.3), { yaw: west });
-      if (f.recent(`pen/${s.toLowerCase()}`, 2.5)) f.put(id + '-dust', 'dust', f.at(p, 0, 0.8), { size: 0.7 + f.age(`pen/${s.toLowerCase()}`) * 0.4 });
     }
   }
   // Their bowls, for as long as they have a table.

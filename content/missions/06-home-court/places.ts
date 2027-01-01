@@ -1,5 +1,6 @@
 import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { slides } from '../../../src/shared/doors.ts';
 import { polygon } from '../../../src/sim/region.ts';
 
 // c38384, the hall. Marks from tools/city/heroes/strahan/PLACES.md, and the rest measured in the compiled building.
@@ -61,8 +62,9 @@ export const areas = {
 
 export type Side = 'NW' | 'SW' | 'NE' | 'SE';
 export const sides: Side[] = ['NW', 'SW', 'NE', 'SE'];
-/** Panels of the prison and the hall that the mission breaks. */
-export const gates: Record<Side, number> = { NW: 499, SW: 504, NE: 509, SE: 514 };
+/** Opened, the gate of a pen slides along its bars, on the side of the hall. The south-west one stops before the table. */
+export const penGates = ([['NW', [596.16, -34.76, 74.7], 1, 1, 0.1], ['SW', [596.65, -34.76, 88.03], 1, 1, 0.4], ['NE', [600.69, -34.76, 72.47], -1, -1, 0.1], ['SE', [601.33, -34.76, 89.92], 1, -1, 0.1]] as [Side, Vec3, 1 | -1, 1 | -1, number][])
+  .map(([s, at, way, into, short]) => slides('pen' + s, { building, at, half: [2.07, 1.29, 0.08], yaw: 1.607 }, way, into, { short }));
 /** Their table, in the middle of the court. */
 export const mess = [531, 532, 533];
 /** Metres from the middle of the table to the middle of its benches, and from one of its three parts to the next. */
