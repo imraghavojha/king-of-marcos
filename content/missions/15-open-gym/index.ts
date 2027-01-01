@@ -79,9 +79,10 @@ export default {
     ...stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
   ],
   props: [
+    // Each on its bar: whoever holds the key walks up to this place, and his hands reach 60 cm.
     { id: 'gateFront', at: [-1109.9, 22.1, 43.65], via: 'use', radius: 2.4, work: 0.8, says: 'Lift the bar', actions: [] },
-    { id: 'gateCourt', at: [-1088.6, 22.1, 71.6], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
-    { id: 'gateEast', at: [-1061, 22.1, 122], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
+    { id: 'gateCourt', at: [-1087.74, 22.1, 70.74], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
+    { id: 'gateEast', at: [-1059.51, 22.1, 122.78], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
     { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.4, says: 'Pull the fire alarm', actions: [] },
     { id: 'saddles', at: [-1140, 21, 45.5], via: 'use', radius: 2.6, work: 1.5, says: 'Take the saddles', actions: [cue('job/saddles')] },
     { id: 'winch', says: 'Let the ramp down', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp')] },

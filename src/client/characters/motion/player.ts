@@ -1,6 +1,7 @@
 // Between animator.ts of the players and feet.ts. The animator keeps its own feet; this stands beside them and is asked instead when a switch says so.
 // With every switch off there is no Body at all, and the animator goes the way it always went.
 import { drive } from '../../../shared/gait.ts';
+import type { Vec3 } from '../../../shared/types.ts';
 import type { Animator, Shown } from '../players/animator.ts';
 import { ARRIVES } from '../../core/uses.ts';
 import { B, FINGERS, type Clip } from '../players/data.ts';
@@ -170,6 +171,11 @@ export class Body {
     const { pose, rig } = this.a; for (const S of SIDES) { const h = B[`hand${S}`], [x, y, z] = rig.grip[S], o = this.palms[S]; rotate(v0, 0, pose.q, h * 4, x, y, z); for (let k = 0; k < 3; k++) o[k] = pose.p[h * 3 + k] + v0[k]; }
   }
   private readonly palms = { L: new Float32Array(3), R: new Float32Array(3) };
+  /** Where the palm of his free hand is in the finished picture, in the world: what he takes with him hangs on it (core/uses.ts). */
+  palm(s: Shown, out: Map<number, Vec3>) {
+    const { pose, rig, yaw } = this.a, S = s.shoulder === 1 ? 'L' : 'R', h = B[`hand${S}`], [gx, gy, gz] = rig.grip[S], c = Math.cos(yaw), n = Math.sin(yaw), [px, py, pz] = s.position;
+    rotate(v0, 0, pose.q, h * 4, gx, gy, gz); const x = pose.p[h * 3] + v0[0], z = pose.p[h * 3 + 2] + v0[2]; out.set(s.state.id, [px + x * c + z * n, py + pose.p[h * 3 + 1] + v0[1], pz - x * n + z * c]);
+  }
   private holds(dt: number, s: Shown) {
     if (!on.hands) return; const a = this.a, u = s.uses ?? null, f = !u && s.helping && a.mode === 'revive' ? s.friend : null, L = this.hand, R = this.right;
     if (!u && !f && L.phase === 'free' && R.phase === 'free' && this.bent <= 0) return;

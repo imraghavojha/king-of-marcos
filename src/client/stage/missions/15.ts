@@ -12,6 +12,8 @@ const crack = (id: 'gateFront' | 'gateCourt' | 'gateEast') => {
   const [a, b] = GATE[({ gateFront: 'front', gateCourt: 'court', gateEast: 'east' } as const)[id]], x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz), [ix, , iz] = areas[id].center, side = Math.sign((ix - x) * dz - (iz - z) * dx) || 1;
   return { at: [x + (dz / d) * side * 0.13, 22.05, z - (dx / d) * side * 0.13] as Vec3, yaw: Math.atan2(dx, dz) };
 };
+/** Lifted, a bar stands on one end and leans in the corner of the opening: on the side on which no horse runs, `s`, at the jamb, metres from the crack. */
+const BARS = [['gateFront', 'front', 1, 2.07], ['gateCourt', 'court', 1, 2.35], ['gateEast', 'east', -1, 2.05]] as const, HALF = 1.397, FLOOR = 21.09;
 const WARM = 0xffb469, CAVALRY = UNITS.indexOf('cavalry'), CHARGES = ANIMS.indexOf('mountedCharge');
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
@@ -34,7 +36,18 @@ export const openGym: Score = (f) => {
     for (const [i, u] of [-12, 0, 12].entries()) f.light('fall' + i, hall(u, -24, 25), 2600, 15, WARM, 150);
   }
   // Which doors can be opened, and what makes the noise.
-  for (const id of ['gateFront', 'gateCourt', 'gateEast'] as const) if (f.active(id)) { f.light(id + 'Light', f.at(id, 0, 0.9), 520, 5, 0xffd9a0); f.put(id + 'Bar', 'plank', crack(id).at, { yaw: crack(id).yaw, roll: Math.PI / 2, size: 1.1 }); }
+  for (const [id, way, s, jamb] of BARS) {
+    if (f.active(id)) f.light(id + 'Light', f.at(id, 0, 0.9), 520, 5, 0xffd9a0);
+    const open = f.has('gate/' + way); if (!f.active(id) && (!open || f.is('officers', 'ridge', 'last', 'complete'))) continue;
+    const { at, yaw } = crack(id), along = yaw - Math.PI / 2, foot = jamb - 0.68;
+    f.handled(id + 'Bar', 'plank', {
+      use: id, done: open, hold: [[-0.1, 0, -1.2], [-0.1, 0, 1.2]], rail: true, round: [0, 0, 1], under: true, part: 0.2, seconds: 1.1,
+      pose: (k) => {
+        const a = (Math.PI / 2 + 0.2) * k, low = s * (HALF + (foot - HALF) * k);
+        return { position: f.at([at[0], FLOOR, at[2]], low - s * HALF * Math.cos(a), 0.96 - 0.92 * clamp(k / 0.85) + HALF * Math.sin(a), 0, along), yaw, pitch: s * a, roll: Math.PI / 2 };
+      },
+    }, { size: 1.1 });
+  }
   if (f.active('alarm')) { f.put('alarmBox', 'breaker', [-1124.59, 22.3, 70.32], { yaw: -2.36, size: 0.6 }); f.light('alarmLight', f.at('alarm', 0, 0.5), 260 + 120 * Math.sin(w * 3), 4, 0xff4a30); }
   if (f.active('board')) f.light('boardLight', f.at('board', 0, -0.6), 420, 6, 0xff5a3a);
   if (hush >= 0 && hush < 9) f.light('alarmFlash', hall(0, 0, 27), Math.sin(w * 9) > 0 ? 5200 : 300, 22, 0xff3a22, 120);
