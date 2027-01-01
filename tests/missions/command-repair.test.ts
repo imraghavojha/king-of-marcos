@@ -182,3 +182,62 @@ test('the inspector finishes a request without shoving an actor who has left', (
   assert.ok(m['call/done'] !== undefined);
   assert.ok(!g.events.some((e) => e.type === 'line' && e.id === lines.through.line));
 });
+
+test('the spare needs its own boarding run and count, even in a fresh stage snapshot', () => {
+  const m = begin('bridge');
+  c.person('cast0')!.position = [142, -36, 320];
+  c.players[0].position = [142, -36, 315];
+  tick();
+  assert.ok(m['aboard/0'] !== undefined);
+  c.vehicle('bus')!.health = 0;
+  g.s.since = c.tick - 60;
+  tick(2);
+  assert.ok(c.vehicle('second'));
+  const f = picture(), actor = f.notes.find((n) => n.key === 'person:cast0')!;
+  assert.equal(m['aboard/0'], undefined);
+  assert.ok(!m.counted);
+  assert.deepEqual(actor.position, c.person('cast0')!.position);
+  assert.ok(g.s.errands.cast0);
+  c.person('cast0')!.position = [118, -36, 318];
+  tick(2);
+  assert.ok(m['aboard/0'] !== undefined);
+  assert.equal(m.counted, 1);
+});
+
+test('when the bus leaves without the reader the closing shot does not use the actor back on stage', () => {
+  const m = begin('bridge');
+  c.players[3].position = [143, -36, 315];
+  tick();
+  m['bus/wait'] = c.tick - 36 * 30;
+  tick(2);
+  assert.equal(c.id, 'page');
+  assert.equal(m['aboard/1'], undefined);
+  g.s.since = c.tick - 225;
+  const f = picture();
+  assert.ok(!g.events.some((e) => e.type === 'line' && e.id === lines.last.line));
+  assert.ok(!f.notes.find((n) => n.key === 'person:cast1')?.leftHand);
+  assert.ok(f.notes.find((n) => n.key === 'prompterRides')?.leftHand);
+  g.s.since = c.tick - 310;
+  tick();
+  assert.ok(!g.events.some((e) => e.type === 'line' && e.id === lines.torn.line));
+});
+
+test('the reader who got in still turns the page and gets an answer', () => {
+  const m = begin('bridge');
+  c.players[3].position = [143, -36, 315];
+  m.called = c.tick - 120;
+  c.person('cast1')!.position = [142, -36, 320];
+  tick();
+  assert.ok(m['aboard/1'] !== undefined);
+  m['bus/wait'] = c.tick - 36 * 30;
+  g.s.time += 16 * 30;
+  tick(2);
+  assert.equal(c.id, 'page');
+  g.s.since = c.tick - 225;
+  const f = picture();
+  assert.ok(g.events.some((e) => e.type === 'line' && e.id === lines.last.line));
+  assert.ok(f.notes.find((n) => n.key === 'person:cast1')?.leftHand);
+  g.s.since = c.tick - 310;
+  tick();
+  assert.ok(g.events.some((e) => e.type === 'line' && e.id === lines.torn.line));
+});

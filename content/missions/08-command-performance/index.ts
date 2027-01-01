@@ -1,7 +1,7 @@
 import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bars, building, gaps, rooms, seats, start, structures } from './places.ts';
-import { bus, readyToLeave, cast, marks, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
+import { aboard, bus, readyToLeave, cast, marks, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
 import { passed, queueUp } from './call.ts';
@@ -260,8 +260,8 @@ export default {
       arrive: [{ director: false }, cue('film/page')],
       beats: [
         { id: 'goes', when: (c) => (depart(c), false), actions: [] },
-        { id: 'last', when: (c) => c.elapsed > 7.4, actions: [lines.last] },
-        { id: 'torn', when: (c) => c.elapsed > 10.2, actions: [lines.torn] },
+        { id: 'last', when: (c) => aboard(c, 1) && c.elapsed > 7.4, actions: [lines.last] },
+        { id: 'torn', when: (c) => aboard(c, 1) && c.elapsed > 10.2, actions: [lines.torn] },
       ],
       done: (c) => c.id === 'page' && c.elapsed > 14,
     },

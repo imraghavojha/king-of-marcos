@@ -15,7 +15,7 @@ import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
 import { restless, turns } from './turns.ts';
 import { dresses, gone, hands, loud, manners, off as goOff, part, played, shown } from './wardrobe.ts';
-import { approachBus, areas, BOARD_RUN, building, DRIVER_SEAT, rooms, SEATS, traps } from './places.ts';
+import { approachBus, areas, BOARD_RUN, boardingCue, building, DRIVER_SEAT, rooms, SEATS, traps } from './places.ts';
 import { corner } from './walk.ts';
 import { lines } from './lines.ts';
 import { overTrap } from './sets.ts';
@@ -309,14 +309,23 @@ function escape(c: C) {
     g.s.retry = true;
     return;
   }
-  const atBus = !!bus(c) && !!c.near(to, 14);
+  const coach = bus(c);
+  if (!coach) {
+    // The cast is still on the bank. The spare has its own door, queue and count.
+    for (const key of ['bus/wait', 'bus/nearer', 'bus/nextStep', 'counted', 'counted/at']) delete m[key];
+    for (const i of cast.keys()) {
+      delete m['aboard/' + i];
+      delete m['bus/left/' + i];
+    }
+    return;
+  }
+  const atBus = !!c.near(to, 14);
   if (atBus) mark(c, 'bus/wait');
   else delete m['bus/wait'];
   const o = g.s.objective;
   if (o?.id === 'bridge') o.goal = atBus ? 'Cover the bus' : 'Reach the bus';
   const called = atBus || m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 5 : 2);
   if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
-  const coach = bus(c);
   let first = -1, shortest = Infinity;
   for (const [i, id] of cast.entries()) {
     const h = c.person(id);
@@ -333,7 +342,7 @@ function escape(c: C) {
     // is further along it is in front, however near the bus looks from there.
     const left = (at: Vec3) => (at[2] < 287 || (at[2] < 324 && Math.abs(at[0] - 154) < 3.5) ? 1000 - at[2] : flat(at, to)), mine = left(h.position);
     const before = cast.filter((other, k) => { const o = c.person(other); return o && k !== i && !aboard(c, k) && (left(o.position) < mine || (left(o.position) === mine && k < i)); });
-    if (coach && distance < 8.5 + 0.8 * before.length) {
+    if (distance < 8.5 + 0.8 * before.length) {
       c.act({ person: id, mode: 'wait' });
       // Admit the nearest first. Starting a longer run early sends
       // that actor through the people waiting ahead of them.
@@ -381,7 +390,7 @@ function escape(c: C) {
     mark(c, 'aboard/' + first);
     mark(c, 'out/' + first);
     c.act({ signal: 'bus/aboard' + cast.filter((_, k) => aboard(c, k)).length });
-    c.act({ signal: 'bus/in/' + first });
+    c.act({ signal: boardingCue(first, coach.tag === 'second') });
   }
   // The driver counts one after the other. Two got in within half a second, and he said "Four. Get in!" and after it "Three. Who's missing?".
   const n = cast.filter((_, k) => aboard(c, k)).length;
