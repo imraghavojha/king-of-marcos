@@ -478,7 +478,10 @@ function prepared(f: Frame) {
   const [rack, chain, wax] = things.map((t) => t.at), done = (id: string) => f.has('ready/' + id);
   for (let i = 0; i < 5; i++) {
     // Against the leaves, and when those are forced they roll out of the way.
-    const gone = f.has('rack/gives') ? clamp(f.age('rack/gives') / 0.7) : 0, x = (i - 2) * 0.5, at = done('rack') ? f.at(rack, x * (1 + 1.5 * gone), -0.9, 0.95 - gone * (0.9 + 0.5 * Math.abs(Math.sin(i * 5))), HALL) : f.at(rack, -3.2 - i * 0.56, -0.9, 0.9, HALL);
+    const gone = f.has('rack/gives') ? clamp(f.age('rack/gives') / 0.7) : 0, x = (i - 2) * 0.5, side = -3.2 - i * 0.56;
+    // One after the other he shoves them over once the leaves have met. They go along the floor, a little before the leaves.
+    const over = done('rack') ? clamp((f.age('ready/rack') - SHUTS - 0.1 - i * 0.22) / 0.7) : 0, shoved = over * over * (3 - 2 * over), out = 0.95 - 0.12 * Math.sin(Math.PI * shoved);
+    const at = gone ? f.at(rack, x * (1 + 1.5 * gone), -0.9, 0.95 - gone * (0.9 + 0.5 * Math.abs(Math.sin(i * 5))), HALL) : f.at(rack, side + (x - side) * shoved, -0.9, shoved ? out : 0.9, HALL);
     f.put('weight' + i, 'plateStack', at, { yaw: HALL + i * 1.7 });
     f.put('dumbbell' + i, 'dumbbell', f.at(at, 0, 0.415), { yaw: HALL + 0.3 * Math.sin(i * 7) });
   }

@@ -7,7 +7,7 @@ import { court, HALL } from './places.ts';
 export type Gate = 'rack' | 'chain';
 interface Hole { /** The middle of it, and half its width. */ x: number; half: number; z: number; high: number }
 /** Measured in the compiled building. Both gates are on the side of the court, so whoever pushes from outside pushes against what stands before them. */
-export const HOLES: Record<Gate, Hole> = { chain: { x: 2.4, half: 2.4, z: -39.56, high: 4.28 }, rack: { x: 0.05, half: 1.16, z: 25.86, high: 2.62 } };
+export const HOLES: Record<Gate, Hole> = { chain: { x: 2.4, half: 2.4, z: -39.56, high: 4.28 }, /** Clear of the steel handles of the folded stand, which reach to 25.87. */ rack: { x: 0.05, half: 1.16, z: 25.79, high: 2.62 } };
 /** Seconds until the leaves are shut, and until they are open again when they are forced. */
 export const SHUTS = 1.4, FORCED = 1.1;
 const SKIN = 0.03, names = Object.keys(HOLES) as Gate[], ends = [-1, 1] as const;
