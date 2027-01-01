@@ -7,12 +7,13 @@ import { B, grips } from '../../src/client/characters/players/data.ts';
 import { qmul, rotate } from '../../src/client/characters/players/maths.ts';
 import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
 import type { World } from '../../src/sim/world.ts';
+import { played } from '../characters/locomotion/recorded.ts';
 const read = (name: string) => readFileSync(new URL('../../assets/built/characters/players/' + name, import.meta.url));
 const json = (name: string) => JSON.parse(read(name).toString());
 const ints = (name: string) => { const b = read(name); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 export function rig() {
   const info = json('motion.json');
-  return new Rig({ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'),
+  return new Rig({ ...played(), frames: ints('motion.bin'),
     clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents,
     rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
 }

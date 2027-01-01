@@ -273,7 +273,7 @@ function planes(c: C) {
 }
 
 // ---- 8. Room 2203. The professor has office hours, and has them for everybody. Weapons stay outside the door.
-export const PROF: Vec3 = [-653, 0.03, 212.8], CLOCK: Vec3 = [-649.1, 0.03, 209.7], BOWS: Vec3 = [-646.7, 0.03, 212.9], GUESTS: Vec3[] = [[-651.2, 0.03, 213], [-649.9, 0.03, 211.1]];
+export const PROF: Vec3 = [-653, 0.03, 212.8], CLOCK: Vec3 = [-649.1, 0.03, 209.7], BOWS: Vec3 = [-646.7, 0.03, 212.9], GUESTS: Vec3[] = [[-651.2, 0.03, 213], [-649.9, 0.03, 211.1]], IN_DOOR: Vec3 = [-649.5, 0.03, 212.3];
 const LESSON = 40, HOME: Vec3[] = [[-648.4, 0.03, 212], [-644.8, 0.03, 212.2], [-641, 0.03, 212.2]];
 function hours(c: C) {
   const id = 'hours', me = 'life/hours', [t, n] = round(c, 'life/hours/clock', LESSON), g = host(c), a = g.s.army;
@@ -290,7 +290,8 @@ function hours(c: C) {
     if (val(c, 'life/hours/how') === 1) { leave(c, me, HOME, 3.4); return; }
     // Only one of them fits beside it. The other is up as soon as the first has it.
     const taken = armed() < 0;
-    for (const i of cast(c, me)) if (goes(c, i, by(BOWS, -0.4, -0.7), 3.6) || taken || since(c, 'life/hours/over') > 6) { rise(c, me, i); const k = armed(); if (k >= 0) g.s.pickups.splice(k, 1); }
+    // The squares of the map do not know this door, it stands aslant between them: into it first, and then out to the sign.
+    for (const i of cast(c, me)) if (goes(c, i, g.s.army.view.x[i] < IN_DOOR[0] - 0.36 ? IN_DOOR : by(BOWS, -0.4, -0.7), 3.6) || taken || since(c, 'life/hours/over') > 6) { rise(c, me, i); const k = armed(); if (k >= 0) g.s.pickups.splice(k, 1); }
     return;
   }
   const look = met(c, id, by(PROF, 2, 0), 4.5, 25), guest = c.nearest(PROF)?.position, [first, second] = n % 2 ? [1, 0] : [0, 1];
@@ -386,7 +387,7 @@ export const lifeProps = [
   use('wait', 'Stamp them all', DESK, 0.9, 2.3, 0.8),
   use('hats', 'Put on a hat', HATS, 1.1, 2.3),
   use('planes', 'Let one fly', FORMS, 0.7, 2, 0.4),
-  use('hours', 'Put it to five', CLOCK, 1.5, 2.3, 0.5),
+  use('hours', 'Turn the clock', CLOCK, 1.5, 2.3, 0.5),
   use('fish', 'Lend a hand', bucket(4), 0.5, 2.2, 0.8),
   use('aim', 'Take the cartridges', CARTRIDGES, 0.4, 1.8),
 ];

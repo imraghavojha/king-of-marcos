@@ -266,7 +266,8 @@ function house(b: Body, l: Country) {
   }
   cut(b);
   const left = flat(at, to);
-  if (b.go(to, slow ? 2.4 : INDOORS, 1)) {
+  // To the corner itself: a metre short of it the next line runs into the door post.
+  if (b.go(to, slow ? 2.4 : INDOORS, 0.4)) {
     b.del('left');
     return b.set('leg/n', n + by);
   }
@@ -291,7 +292,7 @@ export function comeBack(g: Body['g'], h: Car, at: Vec3) {
   const turn = wrap(Math.atan2(-dx, -dz) - h.yaw), yaw = h.yaw + Math.max(-0.12, Math.min(0.12, turn));
   const k = Math.abs(turn) > 0.12 ? 0 : Math.min(1, fit(5) / 30 / Math.hypot(dx, dz));
   const x = X + dx * k, z = Z + dz * k, y = g.world.groundHeight(x, z, Y + 0.6);
-  if (g.world.blocked(x, y, z, 0.42, 1.5, true) || !fits(g.world, x, y, z, yaw, true, h)) return false;
+  if (g.world.blocked(x, y, z, 0.42, 1.5, true) || !fits(g.world, x, y, z, yaw, h)) return false;
   h.yaw = yaw;
   h.rotation = [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)];
   h.position = [x, y, z];
@@ -383,7 +384,7 @@ export function rider(c: C, l: Country) {
     // Beside the captain, also when he lies on the ground. Away from there only while the planks do it for them.
     // Against somebody who is alone the one rider stays a guard: two on horses are too much for one pair of eyes.
     if (b.has('bleeds') && b.has('handed') && b.c.players.length > 1) loose(b, edge(b, l));
-    else beside(b, riding(b) && b.get('leg') < 2, b.mounted && rearing(b));
+    else beside(b, riding(b) && b.get('leg') < 2, b.mounted && rearing(b), b.has('leg/n'));
   }
   if (b.changing) {
     if (b.since('hurtAt') < 2) for (const k of ['moves', 'pen', 'leaves', 'handed']) b.del(k);

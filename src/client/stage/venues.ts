@@ -436,7 +436,11 @@ export class Venues {
       if (events.length) this.campus.events(events);
       const fell = this.day === 9 && (f.has('kellam/fall/6') || f.is('complete'));
       this.campus.occupied(occupied && !fell);
-      this.campus.power(!blackout && !fell);
+      // Nobody is in its rooms any more when they look back at it, and the light that was baked for them goes, not only when it falls: it lies over the outer walls as well,
+      // and the front changed from black to sand in the picture in which the house began to move.
+      const left = fell || (this.day === 9 && f.is('look'));
+      this.campus.power(!blackout && !left);
+      if (left) render.probes.remove('jc-kellam');
       // The turntable creeps round under the Herald until somebody takes the crank.
       if (this.day === 8) this.campus.revolve(f.recent('rig/turned', 5) ? 4.2 : f.has('play/stops') ? 0.62 : 0.19);
       this.campus.tick(dt, f.s);

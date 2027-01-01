@@ -1,19 +1,19 @@
 import { TICK_RATE } from '../src/shared/constants.ts';
-import type { PlayerId, SoldierView } from '../src/shared/types.ts';
+import type { PlayerId, Quat, SoldierView, Vec3, VehicleState } from '../src/shared/types.ts';
 import type { RewindSource } from './sim-contract.ts';
 
 /** Never rewind further than this, whatever the client claims. Covers 150 ms round trip plus its display buffer. */
 export const MAX_REWIND_TICKS = Math.round(0.35 * TICK_RATE);
 const SLOTS = MAX_REWIND_TICKS + 2;
 
-interface Slot { tick: number; count: number; ids: Uint16Array; pose: Float32Array; indexOf: Uint16Array }
+interface Slot { tick: number; count: number; ids: Uint16Array; pose: Float32Array; indexOf: Uint16Array; rides: { id: number; position: Vec3; rotation: Quat }[] }
 
 export class LagHistory implements RewindSource {
-  private slots: Slot[] = Array.from({ length: SLOTS }, () => ({ tick: -1, count: 0, ids: new Uint16Array(0), pose: new Float32Array(0), indexOf: new Uint16Array(65536) }));
+  private slots: Slot[] = Array.from({ length: SLOTS }, () => ({ tick: -1, count: 0, ids: new Uint16Array(0), pose: new Float32Array(0), indexOf: new Uint16Array(65536), rides: [] }));
   private newest = -1;
   private views = new Map<PlayerId, number>();
 
-  record(tick: number, view: SoldierView) {
+  record(tick: number, view: SoldierView, vehicles: readonly VehicleState[] = []) {
     const slot = this.slots[tick % SLOTS];
     if (slot.ids.length < view.count) { slot.ids = new Uint16Array(view.count * 2); slot.pose = new Float32Array(view.count * 8); }
     slot.tick = tick;
@@ -24,6 +24,8 @@ export class LagHistory implements RewindSource {
       slot.indexOf[view.id[i]] = i;
       slot.pose[o] = view.x[i]; slot.pose[o + 1] = view.y[i]; slot.pose[o + 2] = view.z[i]; slot.pose[o + 3] = view.yaw[i];
     }
+    // Only one with somebody in it takes anybody along.
+    slot.rides = vehicles.filter((v) => v.occupants.length).map((v) => ({ id: v.id, position: [...v.position], rotation: [...v.rotation] }));
     this.newest = tick;
   }
 
@@ -51,6 +53,16 @@ export class LagHistory implements RewindSource {
       out[3] += Math.atan2(Math.sin(turn), Math.cos(turn)) * t;
     }
     return true;
+  }
+
+  ride(player: PlayerId, vehicle: number) {
+    const view = this.views.get(player);
+    if (view === undefined || this.newest < 0) return null;
+    const early = Math.floor(view), t = view - early, at = (tick: number) => { const slot = this.slots[((tick % SLOTS) + SLOTS) % SLOTS]; return slot.tick === tick ? slot.rides.find((v) => v.id === vehicle) : undefined; };
+    const a = at(early), b = t > 0 ? at(early + 1) : a;
+    if (!a || !b) return a ?? null;
+    const flip = a.rotation.reduce((n, v, i) => n + v * b.rotation[i], 0) < 0 ? -1 : 1;
+    return { position: a.position.map((v, i) => v + (b.position[i] - v) * t) as Vec3, rotation: a.rotation.map((v, i) => v + (b.rotation[i] * flip - v) * t) as Quat };
   }
 
   private find(tick: number, id: number) {

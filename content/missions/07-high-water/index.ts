@@ -1,6 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { crown } from './crown.ts';
 import { marooned } from './marooned.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
 import { across, AIDS, areas, BEHIND, BANK, dam as wall, ladders, look, PIN, start, starts, wedges } from './places.ts';
 import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
@@ -20,6 +21,7 @@ import { room } from './room.ts';
 import { boat, drained, heading, lake, landed, truce } from './lake.ts';
 import { spots, CLEARED } from './lakeside.ts';
 import { lines, voices } from './lines.ts';
+import set from './set.json' with { type: 'json' };
 
 // The army drained a river to march in it. All of it is behind the road bridge. See PLAN.md.
 type C = MissionContext;
@@ -27,6 +29,11 @@ const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
 const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), crown(c), marooned(c), braces(c), gathers(c), drum(c), bed(c), life(c), lake(c), edge(c), room(c), false), actions: [] };
 
+/**
+ * Between the hut and the bed, where the company with the cloth has always come from. Counted from the hut it depends on the sample of the map which place out of sight
+ * is the first, and with the tents solid it was one across the bridge, where he who carries the cloth stood at its railing.
+ */
+const HUT_LANE: Vec3 = [477, -41.1, 165];
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
   { id: 'carriers', contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
@@ -61,6 +68,7 @@ export default {
   // The timber bridge has twelve men on it who want the boat. Under it there are three metres of water.
   under: [areas.deep],
   areas,
+  set: set as unknown as Mission['set'],
   structures: [wall],
   felled: CLEARED,
   ladders,
@@ -105,18 +113,18 @@ export default {
     { id: 'dam', at: [464.2, -46, 44.6] as [number, number, number], via: 'shot' as const, radius: 0.001, repeat: true, actions: [] },
     // Sawn through, dragged out, levered out. By hand the oak in the east takes ten seconds, in front of everybody. Nobody has to do it that way.
     ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: [3.4, 2.4, 3.4][k], work: [SAWS, 10, 6][k], says: ['Saw it through', 'Drag it out', 'Lever it out'][k], actions: [cue('wedge/out')] })),
-    { id: 'plank', at: PILE, via: 'use' as const, radius: 2.2, repeat: true, actions: [] },
+    { id: 'plank', says: 'Pick up a plank', at: PILE, via: 'use' as const, radius: 2.2, repeat: true, actions: [] },
     { id: 'bigDrum', at: SKIN, via: 'use' as const, radius: 2.8, work: BEATS, says: 'Beat the drum', actions: [] },
     // Bare wood as thick as a leg, in the mud. It can only be worked once somebody stands there and everybody sees it.
     { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 2.5, says: 'Pull the pin', actions: [cue('pin/out')] },
     // Hands over the side. Only from a boat, lake.ts.
-    ...spots.map((s) => ({ id: 'save/' + s.id, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
+    ...spots.map((s) => ({ id: 'save/' + s.id, says: s.says, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
     // At the edge of the lake, edge.ts.
-    { id: 'lake/push', at: [KAYAK[0], -39, KAYAK[1]] as [number, number, number], via: 'use' as const, radius: 4.2, actions: [] },
-    { id: 'lake/tube', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ reward: 'heal' as const, at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
+    { id: 'lake/push', says: 'Push the kayak', at: [KAYAK[0], -39, KAYAK[1]] as [number, number, number], via: 'use' as const, radius: 4.2, actions: [] },
+    { id: 'lake/tube', says: 'Take a hot drink', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ reward: 'heal' as const, at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
     // On the door, tide.ts: somebody's wrist, and the planks that lie there.
-    { id: 'raft/hand', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
-    ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
+    { id: 'raft/hand', says: 'Pull him up', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
+    ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, says: 'Pass a plank', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),
     // The ropes of the pontoon at both ends of the bus, drift.ts.
     ...[0, 1].map((k) => ({ id: 'drift/rope' + k, at: [466, -39, 24 + 11 * k] as [number, number, number], via: 'use' as const, radius: 4.2, work: 1.5, says: 'Cut the rope', actions: [] })),
     { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 2.5, says: 'Pull the tent off', actions: [] },
@@ -177,7 +185,7 @@ export default {
         { id: 'bridge', gap: 5, when: (c) => c.elapsed > 11, actions: [lines.bridge] },
         // Seen on the bank. A company comes up the big stairs behind its cloth, and somebody on the other side winds a crossbow.
         // They have seventy metres to go, so they set out as soon as he is seen: then the cloth is there when the first bolts have been shot.
-        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 3 : 6) && (c.seen || c.noise > 30) && !turned(c) && marches(c, 'cloth', ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], 'pilgrims', ['hut', 'campEast', 'stairs']), actions: [] },
+        { id: 'cloth', when: (c) => c.elapsed > (c.players.length > 2 ? 3 : 6) && (c.seen || c.noise > 30) && !turned(c) && marches(c, 'cloth', ['bearer', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy', 'spearman'], 'pilgrims', [HUT_LANE, 'hut', 'campEast', 'stairs']), actions: [] },
         { id: 'cloth2', when: (c) => c.players.length > 3 && c.elapsed > 6 && (c.seen || c.noise > 30) && !turned(c) && marches(c, 'cloth2', ['bearer', 'manAtArms', 'levy', 'spearman', 'levy'], 'guild', ['campWest', 'tablesWest', 'stage']), actions: [] },
         // They wake where they stand. Otherwise they would go and look what the noise was, and be on the wrong bank.
         ...(['boltsWest', 'boltsEast'] as const).map((band): Beat => ({ id: band, gap: 0, when: (c) => !!c.near(band, 56) && (c.elapsed > 9 || c.seen), actions: [{ band, plan: 'bank', goal: 'hold' }, { group: band, pose: 'join' }] })),

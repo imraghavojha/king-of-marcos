@@ -25,7 +25,7 @@ const vec = (n: number) => (...a: V[]): number[] => { const o = a.flat() as numb
 /** What the text may call. */
 const LIB = {
   add: each((a, b) => a + b), sub: each((a, b) => a - b), mul: each((a, b) => a * b), div: each((a, b) => a / b), min: each(Math.min), max: each(Math.max),
-  neg: one((a) => -a), sin: one(Math.sin), cos: one(Math.cos), abs: one(Math.abs), floor: one(Math.floor), sqrt: one(Math.sqrt), exp: one(Math.exp), atan2: Math.atan2, sign: one(Math.sign),
+  neg: one((a) => -a), sin: one(Math.sin), cos: one(Math.cos), abs: one(Math.abs), floor: one(Math.floor), sqrt: one(Math.sqrt), exp: one(Math.exp), atan2: Math.atan2, acos: one(Math.acos), asin: one(Math.asin), sign: one(Math.sign),
   dot, length: len, distance: (a: V, b: V) => len(LIB.sub(a, b)), normalize: (a: number[]) => { const l = len(a); return a.map((x) => x / l); },
   cross: (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   mix: (a: V, b: V, t: number): V => (typeof a === 'number' ? a * (1 - t) + (b as number) * t : a.map((x, i) => x * (1 - t) + (b as number[])[i] * t)),

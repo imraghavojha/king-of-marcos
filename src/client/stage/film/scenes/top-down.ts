@@ -5,7 +5,8 @@ import { areas, start, TO, spot } from '../../../../../content/missions/09-top-d
 import { lines } from '../../../../../content/missions/09-top-down/lines.ts';
 import type { ClientContext } from '../../../core/context.ts';
 import type { Scene, SetPiece } from '../film.ts';
-import { ending, opening, take } from '../compose.ts';
+import { aboard, ending, opening, take } from '../compose.ts';
+import type { combatFor } from '../../../combat/index.ts';
 
 // The roof in the tower's own metres: x to the hill, up from the roof, z away from the engines.
 const roof = { origin: spot(12, 0, 0), yaw: TO.engines };
@@ -69,29 +70,54 @@ function coffee(root: T.Group): SetPiece {
   };
 }
 
+/**
+ * At the carts, from behind the van, where it has just come from. The back is open and they come running. Then from nearer, between the two who
+ * kneel: the one draws him to the edge on his cloak, and the other, who has walked beside the window all the way, has his head in his hands. Metres
+ * of the van: x right, z to its back.
+ */
+const meeting = opening('', [
+  take(3.4, { from: [1.5, 1.62, 7.4], to: [1.35, 1.5, 7], look: [0, 1, 2.9], lookTo: [0, 0.9, 3], lens: 44, hand: 0.8 }),
+  take(4.3, { from: [-0.25, 1.62, 5.9], to: [-0.15, 1.56, 5.45], look: [0, 0.98, 2.9], lookTo: [0.02, 0.94, 2.85], lens: 32, hand: 0.7 }),
+], { facing: Math.PI, place: (ctx) => aboard(ctx, (v) => v.kind === 'suburban', { origin: [110, -34, 150], yaw: Math.PI }) });
+/** The house falls right after it: the last take holds until that film cuts in, and the picture does not go back to the van in between. */
+export const brothers: Scene = {
+  ...meeting, name: undefined, linger: undefined, home: [meeting.control, meeting.control + 0.3],
+};
+
 const HOME = { at: 3.4, seconds: 2.6, speaker: lines.home.speaker, text: lines.home.line }, LATE = { at: 3.4, seconds: 3, speaker: lines.late.speaker, text: lines.late.line };
 /**
- * From the car park, in one take. It leans, it goes, and before the last of it is down it is dark. Then one sheet of paper lands.
- * The mission counts the same seconds: the bottom gives way at nine.
+ * From the car park, in one take. It leans, it goes, floor by floor, and when it is down it is dark. Then one sheet of paper lands.
+ * The mission counts the same seconds: the bottom gives way at nine, and the top needs another seven to get there. It begins with a cut:
+ * whoever sat in the van flew through the crown of the tree above it.
  */
 export const down: Scene = ending([
-  take(13, { from: [109.4, -33.7, 126.4], to: [107.6, -33.9, 128.6], look: [139.5, -9, 63], lookTo: [139.5, -24, 63], lens: 47, lensTo: 41, hand: 1.1 }),
+  take(17, { from: [109.4, -33.7, 126.4], to: [107.6, -33.9, 128.6], look: [139.5, -9, 63], lookTo: [139.5, -24, 63], lens: 47, lensTo: 41, hand: 1.1 }),
 ], {
-  facing: TO.back, voice: [110, -33.9, 124],
+  facing: TO.back, leave: 0, voice: [110, -33.9, 124],
   grade: { contrast: 1.2, saturation: 0.86, warmth: 0.14, haze: 0.5, vignette: 0.34 },
   noises: [// The sound that exists for a page.
-    { at: 14.25, id: 'stacks/ledger', position: [108, -35.4, 126] }],
+    { at: 18.25, id: 'stacks/ledger', position: [108, -35.4, 126] }],
   dress: papers,
 });
 /** The night guard speaks over it: one way if they found him, another if he had to find them. */
 export function tell(found: boolean) { down.lines = [found ? HOME : LATE]; }
 
+/** Where the eleven floors land, one after the other, the two chimneys last, and send their dust over the car park: metres from the foot of the house towards the camera, and across. */
+const LANDS = [{ at: 9.1, out: 12, side: 0 }, { at: 9.7, out: 14, side: -19 }, { at: 10.2, out: 14, side: 19 }, { at: 11.1, out: 31, side: -6 }, { at: 12.4, out: 10, side: 3 }];
+
 /** What an office of eleven floors has in it, coming towards the camera with the wind. */
 function papers(root: T.Group, _ctx: ClientContext): SetPiece {
+  let rolled = 0, fight: typeof combatFor | undefined;
   const count = 90, white = paint(0xe8e2d2, 0.9), mesh = new T.InstancedMesh(new T.PlaneGeometry(0.21, 0.297), white, count), at = new T.Object3D();
   white.side = T.DoubleSide; mesh.frustumCulled = false; root.add(mesh);
   return {
-    update(t) {
+    // Only when it plays: that module brings its files along, and whoever only reads the scenes has no use for them.
+    begin() { rolled = 0; void import('../../../combat/index.ts').then((m) => { fight = m.combatFor; }); },
+    update(t, _dt, _actor, ctx) {
+      for (; rolled < LANDS.length && t >= LANDS[rolled].at; rolled++) {
+        const { out, side } = LANDS[rolled], x = 139.5 - 0.43 * out + 0.9 * side, z = 63 + 0.9 * out + 0.43 * side;
+        fight?.(ctx)?.fx.haze.collapse([x, (ctx.world.floorBelow?.(x, z, -28) ?? ctx.world.groundHeight(x, z)) + 0.3, z], 9, 0x9d9fa4, 0xc9ccd1);
+      }
       for (let i = 0; i < count; i++) {
         const s = t - 6.2 - (i % 30) * 0.16, k = (i * 0.618) % 1, far = Math.max(0, s);
         at.position.set(132 - 4.2 * far + 26 * (k - 0.5) + 1.4 * Math.sin(far * 1.7 + i), -8 - 22 * ((i * 0.37) % 1) - 0.8 * far + 0.5 * Math.sin(far * 2.6 + i * 2), 78 + 7.5 * far + 16 * (((i * 0.71) % 1) - 0.5));

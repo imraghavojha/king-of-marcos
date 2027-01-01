@@ -87,7 +87,6 @@ const NOWHERE = {};
 /** Metres from the middle of a horse to its front and its hind hooves. */
 const HOOF = 0.6;
 export class Man implements SoldierPose {
-  detailed = false;
   id: number;
   unit: number;
   seed: number;
@@ -139,6 +138,8 @@ export class Man implements SoldierPose {
   staging = 0;
   /** What he sits on. */
   sits?: Seated;
+  /** Height of the lid of the box under him. */
+  box?: number;
   boarding = false;
   truck?: number;
   duck = 0;
@@ -542,9 +543,13 @@ export function pose(
   hold(m, load);
   const t = m.blend * m.blend * (3 - 2 * m.blend),
     arm = m.recovery ?? (wall ? m.wall : m.ready);
-  const arms = m.body.layer === 'body' ? 1 : 0,
-    was = m.old.layer === 'body' ? 1 : 0;
   const stance = m.outfit.stance;
+  // A blow throws the arms of a full clip about as if they held nothing. Whoever has a weapon for two hands keeps both on it: his trunk and his legs
+  // take the blow, and his arms go with the trunk.
+  const two = stance === 'pole' || stance === 'great' || stance === 'aim',
+    keeps = (clip: Clip) => (clip.layer === 'body' || (two && m.alive && clip.name.startsWith('hit_')) ? 1 : 0);
+  const arms = keeps(m.body),
+    was = keeps(m.old);
   const style =
     stance === 'pole' ? 2 : stance === 'great' ? 3 : stance === 'spear' ? 4 : stance === 'shield' || stance === 'onehand' ? 1 : 0;
   const charge = style !== 0 && !seat && !hurry && (anim === 2 || (anim === 1 && m.speed > 1.3) || (wall && m.speed > 0.35));
@@ -675,7 +680,7 @@ export function pose(
       : 0);
   // The solver knows the seats it bends itself. A scene is a finished clip.
   const sits = near && m.alive && (seat === 1 || seat === 2 || seat === 6);
-  if (sits) (m.sits ??= new Seated()).fit(ctx.world, m, seat !== 6);
+  if (sits) (m.sits ??= new Seated()).fit(ctx.world, m, seat !== 6, m.box);
   a[o + 22] = seat >= FIRST_LIFE ? 0 : seatWord(seat, sits ? m.sits : undefined);
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
   a[o + 24] = Math.round(m.fade * 255);

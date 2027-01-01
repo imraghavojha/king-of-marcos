@@ -37,17 +37,22 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 - A vehicle that a mission keeps shut and that does not run says "Won't start" and not "Locked": in mission 1 he stood before his own truck, its hood up, and heard that it was locked.
 - While the game is paused nothing of the play stands behind the menu: the cross, the marker and what was being said lay under the settings.
 - The word of a refusal is as bright as any other and stands clear below the cross. In the first film "Locked" was there, grey on wet asphalt and on the lower tick of the cross: nobody would have read it.
-- Wire format 15.
+- A friend on the ground is offered all round him within his reach, also behind his shoulder where the camera still shows him. Only a thing he squarely faces (20 degrees) comes first, and only when the friend lies more than 50 degrees beside the look; a car only when he lies behind. The two angles are chosen by hand, tried in the test and not yet in a fight.
+- The key vanishes in the same picture as its thing. It used to fade for an eighth of a second over an empty place.
+- A bottle breaks into splinters where it arrives, and a brick bounces off and stays lying there. Before, both vanished at the first touch without anything to be seen; with the sound off nobody could tell whether he had hit (two blind players).
+- "Throw" is not said while everybody keeps his hands down. At the start of mission 4 it stood there, and the key did nothing.
+- Wire format 16 (`way`, `far`).
 
 ## Tests that stay
 
 | Test | Fails on |
 |---|---|
-| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat, the pedal of what does not run, a shut door on both halves, a held key that goes on to the neighbour |
+| `tests/sim/offers.test.ts` | prompt and key disagreeing, a thing behind his back, things on a car, the early press, two cars, the walk to the door, the deck of a boat, the pedal of what does not run, a shut door on both halves, a held key that goes on to the neighbour, a friend beside or behind him (red on the old rule: the rifle is offered), the prompt flickering between friend and rifle |
+| `src/client/combat/projectiles.test.ts` | a brick that hangs on a wall or never comes to rest |
 | `tests/sim/toss.test.ts` | a throw with bare hands (red without the repair) |
 | `tests/missions/use-key.test.ts` | all sixteen: from three distances and eight sides he gets the thing he looks at; nothing usable inside a wall (red: two controls, below) |
 | `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
-| `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
+| `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, no "Throw" during a truce, a key that does not outlive its thing, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
 
 ## Compared with others
 
@@ -61,30 +66,9 @@ Read as code: Valve, [baseplayer_shared.cpp](https://github.com/ValveSoftware/so
 | Prompt | The Last of Us: a sign at the thing that turns into the button when near (from memory, not from footage) | the same idea, seen in our pictures |
 | Footage of the named games | **not looked at.** That is the job of the comparing reviewer. | |
 
-## Things without a word, for the mission teams
+## Words at the things
 
-`says` is missing. The screen then says "Use", which says nothing. The test `tests/missions/use-words.test.ts` stays red until they are there. At most three words; articles and "Hold:" are dropped by the screen.
-
-| Mission | Props |
-|---|---|
-| 01 Quiet Hours | `life/car`, `life/monitor`, `life/door`, `life/chalk`, `life/star`, `life/fire`, `life/ice`, `life/nurse`, `life/lamp`, `box` |
-| 02 Toll Road | `cart/pull` |
-| 03 Dine In | `take/window`, `take/cold`, `take/wall`, `take/his`, `give/window`, `give/cold`, `give/wall`, `give/his`, `warm/0`, `warm/1`, `warm/2`, `warm/3`, `stir`, `catch`, `catch2`, `sole`, `book`, `pullChain`, `speak`, `pennies`, `turnBowl`, `liftFriend`, `holdShield`, `cutCords`, `secondBowl`, `holdLight`, `taste`, `turnTin`, `cart`, `otherEnd`, `push`, `keys` |
-| 04 New Year | `bars`, `mouth`, `valveA`, `valveB`, `striper`, `cannon`, `life/string`, `life/fall`, `life/shirt`, `life/hidden`, `life/scraps`, `life/bet`, `life/girth`, `life/tape`, `life/bow`, `life/lamp`, `life/blanket`, `road/lift` |
-| 05 Still Water | `pipe0`, `pipe1`, `pipe2`, `shutter`, `crumbs`, `cup`, `coat`, `skiff`, `ring` |
-| 06 Home Court | – |
-| 07 High Water | `plank`, `save/table`, `save/rice`, `save/post`, `save/roof`, `save/drum`, `save/horse`, `save/bus`, `save/chair`, `lake/push`, `lake/tube`, `raft/hand`, `raft/plank0`, `raft/plank1`, `life/shield`, `life/rope`, `life/wedges`, `life/candles`, `life/boat`, `life/vest`, `life/bucket`, `life/cup` |
-| 08 Command Performance | `applaud`, `brush`, `buy`, `sew`, `shoes`, `sever`, `sheet`, `net` |
-| 09 Top Down | `cake`, `candles`, `sweeper`, `plumb`, `phone`, `cleaner`, `copier`, `shore`, `bowl`, `crate`, `load0`, `load1` |
-| 10 Epiphany | – |
-| 11 Last Mile | `life/shrine`, `life/dog`, `life/jury`, `life/guard`, `life/smith`, `life/mare`, `life/drum`, `life/joust`, `life/kite`, `life/light` |
-| 12 Quiet Floor | `wick/desk`, `wick/kettle`, `wick/maps`, `wick/ringer`, `wick/reader`, `exam`, `strap`, `blanket`, `volume`, `gap`, `slot`, `shoes`, `mic`, `board`, `lookout`, `plug` |
-| 13 Bus Loop | `nineteenth`, `card`, `pan`, `button`, `soup`, `kettle`, `mat`, `fuse`, `seat`, `case`, `timetable` |
-| 14 Office Hours | – |
-| 15 Open Gym | `winch`, `life/broom`, `life/tread`, `life/mare`, `life/goal`, `life/beds`, `life/wall`, `life/pane`, `life/wash`, `life/waits`, `life/lamp`, `hall/hammer`, `hall/plan`, `hall/switch`, `hall/strings` |
-| 16 First Day | `life/shirts`, `life/laces`, `life/english`, `life/relief`, `life/lesson`, `life/chess`, `life/receipts`, `life/birds`, `life/dog`, `life/phones`, `life/lesson/2` |
-
-Clumsy when read as a button: 04 `road/home` "Leave without stragglers"; 06 `wave` "Wave them over", `locker` "Take her inhaler", `balls` "Let balls go", `motor` "Fold stands out", `saint` "Talk to him", `coat` "Take her coat", `throw` "Throw it bread"; 15 `alarm` "Pull fire alarm", `horn` "Take their horn", `rope` "Cut banner down".
+Every thing the key can be used on now has a word of at most three (`says`), in all 16 missions; `tests/missions/use-words.test.ts` is green. The words were read off the code of each mission and **not seen in the picture**: a mission's team that knows better changes its own. The doors, fire doors and gates of mission 1 that never open answer "Locked" (`tests/missions/shut-01.test.ts`); at a gate the key used to look through between the bars.
 
 **Two controls that can never be used** (`tests/missions/use-key.test.ts` stays red until they are moved):
 
@@ -103,7 +87,7 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 |---|---|---|---|---|---|
 | 01 Quiet Hours | bedroom, `armed`, 3:40 in all | Every piece of furniture, the pause in the film, a fight without a gun, went down, got up, went down again, the hall, the kitchen | No sign at things that do nothing; "Get up" with its ring; own health bar; goal and who is hitting him; back at the checkpoint | No marker in this mission, not even for whoever asks (repaired since) | The cables, the hood of the truck |
 | 02 Toll Road | `stall`, `strip`, 3:10 in all | Ran past the pickup, to the ramp, along the houses, stood in a corner with four soldiers, went down | Mark on the pickup from 14 m; goal and marker change with the act; "Get up" | – | Pushing Walt's car, the chain, the hood |
-| 03 Dine In | `kitchen`, 3:10 in all | Round the building, the drive-through, the kitchen, took a brick, held the tin and the warm pot | "Take brick"; marks at the shelf; the ring; the one he holds stays while the crowd passes | "Use" without a word (listed below) | Carrying bowls to the end |
+| 03 Dine In | `kitchen`, 3:10 in all | Round the building, the drive-through, the kitchen, took a brick, held the tin and the warm pot | "Take brick"; marks at the shelf; the ring; the one he holds stays while the crowd passes | "Use" without a word | Carrying bowls to the end |
 | 04 New Year | start, 2:10 | Cut bonds, forced the door, the gate, out to the fence, badly hurt | "Cut bonds" with ring, "Force door", mark at the gate from 7 m, health bar red when low | "Reach the marker" was said unasked (repaired since) | Winch, valves, cannon |
 | 05 Still Water | `coats`, 2:14 | Off the deck into the reeds and under water, back to the house, badly hurt, back at the checkpoint | Marker at the edge of the picture with the way it lies, goal again after 20 s without progress, health bar; a mark at the desk | He never got the key: he stood at the bench and was not sent round it. Reeds before the lens | Pipes, skiff, coat, ring |
 | 06 Home Court | `yard`, 2:13 | Film skipped, round the building, took the horn between three soldiers, blew it where the marker said, was hurt, down, checkpoint | "Blow horn" with its key, also while he carries it; the marker moves on with each step; arc towards whoever hits him; health bar red | – | Breaker (inside a wall), stands, saint |
@@ -117,27 +101,154 @@ Each session: real keys and mouse through `tools/play`, at least two minutes of 
 | 14 Office Hours | `site`, 1:04, and `forge`, 1:18 | Ran to the machine shop, in, up the stairs, hurt down to 14 | Goal "Climb to the crane", the marker high up with its arrow, arcs, "×", red bar; "Free the student" and its marker, "Get up" after a fall | In `forge` the marker points at the student 145 m off, straight out over the edge of the building: whoever follows it climbs the rail and falls, twice in one minute | The crane itself, the student, everything after |
 | 15 Open Gym | `ready` to `stampede`, 1:40, `ride`, 0:34, and the pause and the end | Court, hall, down once and up again, took the saddles, opened a door | "Get the saddles", then "Open the court doors" at once, "Get up", the hint about alarm and scoreboard, "Open doors", "Ride" at the horse; pause, settings, controls and back by clicking; the end offers "January 13, Old Main" and "Leave" | When he lies behind a pillar the picture shows the pillar (camera) | The horses, the alarm, the end |
 | 16 First Day | `wall`, 2:10 | Yard, brazier, up to the wall, down three times | Mark on the case, "Take bottle", "Get up" when he can save himself and no key when he cannot, goal, marker, arcs, "×" | – | Ladders, the later acts |
-@@REST@@
+
+## Using things by key: is it the game or the test?
+
+Red tests of the full run in eight missions, decided by playing, not by reading (31 December). There is no single fault behind them.
+
+| Mission | Verdict | Cause |
+|---|---|---|
+| 14 bench and screen, 3 kitchen, 7 "all three out", 9 aerial, archive, bales, 16 chairs | Test | It leaned on the key from one deed to the next. One press is one deed (`grasp()`): whoever goes on holding after "Take the gun" is asked "Lay it down" on the screen and has to press again. A person reads that and does it; done so with real keys at the bench. The scripts now use `tests/fixtures/thumb.ts`, a thumb that lets go when the offer changes. No demand of a test was changed. In the bales test he also began to walk before he had hold of the bale |
+| 9 cake | Game, repaired | The back of a chair, 0.94 m, stood in the one line from his chest to the plate. Now chest or eyes have to see it (`propInReach()`) |
+| 6 horn | Game, repaired | It was switched off for good as soon as its guard was dead or alarmed, with "Blow their horn" still the goal. Test: "the horn hangs there for whoever has shot the man beside it". It is still off for 17 of every 38 seconds while a calm guard blows it himself |
+| 2 tug | Not the key | The thieves arrive too late. The team of mission 2 has an uncommitted change that names exactly this |
+| 12 `life-12.test.ts:393` | Not the key | The key part passes; Tally does not get 20 m away. Cause not looked for |
+| 13 `life-13.test.ts:362` | Not the key | The case opens; red at line 368, `takeAmmo`. Cause not looked for |
+| 1 `rest-01.test.ts:9` | Not the key | "an idle friend still comes along": no key involved. Cause not looked for |
+
+**Mission 14 with keys:** `forge` (talk, answer, take, lay down), `store`, `gun` (went down alone, got up, lit the fuse), `learned`, `ending`, in three sessions started at the acts. The first act, `site` with the crane, was not played by hand. So it is not shown in one go from the first second to the last.
+
+## The bike, and what the blind player pressed in vain in mission 9
+
+**The bike.** "Get on" and "Get off". Whoever lies knocked off his feet, by a car, a horse, a fall or the bike, is offered nothing and sees no small marks until he stands (`p.floored` in `bound()`, `around()`, `grips()`, `refusal()`); a friend he was helping up is not helped on by somebody who lies there. Seen in mission 11: thrown off, nothing for as long as he lies, then "Get on". "Get off" is tested and not seen in the picture. A wrecked bike is offered from no side, has no mark and says "Wrecked": this was right before, the test only keeps it so. It does not depend on `hull()`.
+
+**Mission 9, the causes that all missions share** (each with a test that is red on the old state):
+
+| What the player met | Cause | Now |
+|---|---|---|
+| 0354 the lamp, tapped: nothing, and nobody says hold | The ring was the only sign, and as long as it is empty it is nearly invisible | A tap on something that wants to be held answers "Hold" for a moment, to him and to nobody who holds it anyway. The empty ring is lighter |
+| 0244 down, the ring nearly full, black | His time ran on while he held the key. In a mission alone he has 3.8 seconds and needs 2: whoever began after 1.8 lost however long he held | His time stands still while he goes on holding, and the picture does not go dark. Before that the ring around the key and his own bar are the time he has left |
+| 0249 cartridge chest gives nothing | It holds a share for each gun up to a limit, and said nothing when he had it all | Whoever tries the key there reads "Full", or "Empty" when he has had his share. A first-aid bag says "Not hurt". Nobody else reads anything |
+| 0379 the chest is gone and he does not know what he got; it filled another gun than the one in his hand | Nothing on the screen said it | "+12" beside the count for two seconds, "+12 rifle" for another gun. Seen: 16 `hill`, "Not hurt", "+20", "+7 shotgun" |
+| 0090, 0105 "Use" on robot vacuum and desk | The missions had no words. They have since the round of words: "Switch it off" and so on. That nothing much happens afterwards is the mission's, see below | |
+
+**For the team of mission 9** (nothing changed there):
+
+- First-aid bags and cartridge chests that are only decoration: repaired for all missions, next section.
+- 0090: the sweeper, switched off, shows a dark spot and stands; the line for it ("You can leave that on.") is only said when the guard is near (`life.ts:256`).
+- 0105: the desk on storey 9: after the press nothing is to be seen. Which of the things on it, the notes do not say.
+- 0354: "Light lamp" at a lamp that burns already, and 0356: his hands do not go to it.
+- The mark for "Reach the hospital" stands two metres before the lamp, and from the mark the lamp is not in reach yet: tried, `ward`, (136.8, -25.7, 59.3).
+
+**Seen on the way, for the camera:** mission 16, `wall`, at (-318.9, -6.6, 40.1) with his back to the palisade: the lens hangs over him and looks down at boards for seconds while he is being struck.
+
+## Decoration that looked like supplies
+
+**What was broken.** What helps by itself (first-aid bag, cartridge chest, toolbox) has no key and no mark, only its look, and missions used the same three drawings as decoration. Blind player, mission 9, 0351: a third of his health, standing at a camp bed with a bag that gives nothing.
+
+**The rule** (`PLAIN` in `src/client/stage/score.ts`, the one place every drawn thing passes): red bag with the cross, green chest with brass and red toolbox are drawn only where the note says `gives`. Everywhere else the same call draws a plain twin of the same size: canvas satchel, wooden chest, grey toolbox. A mission cannot get it wrong by forgetting something.
+
+**Who has the real look:** every supply that lies there (`common.ts`), the cartridges thrown into the ring of 4, and in 11 the lady's first-aid bag and the smith's chest, which give when the key is pressed and are then gone.
+
+**Decoration, all 16 missions** (from the running missions, every act; `LIST=1 ONLY=09` at the test prints it with places):
+
+| Mission | What | Where |
+|---|---|---|
+| 01 | toolbox on the south stairs | (3536.4, -31.9, -270.8) |
+| 01 | the nurse's bag: key "Take the bandage" while she is there, dead afterwards | (3449.3, -31.5, -344.1) |
+| 03 | toolbox at the tooth-puller; toolbox at the van | (2710, -31.6, -368.7); (2688.7, -32.1, -372.6) |
+| 04 | bag in the camp at the road | (1441.2, -37.2, -308.9) |
+| 09 | storey 7: eight toolboxes along the walls | from (142.7, -10.9, 61.1) |
+| 09 | storey 4: two chests | (139.1, -22, 64.2), (133.3, -21.2, 64.3) |
+| 09 | storey 3: fourteen bags | four on the desks, two on the table, one at the surgeon's, one at the board, six along the walls |
+| 09 | storey 2: eight toolboxes | from (142.5, -29, 70.6) |
+| 10 | the drill on the table; toolbox at the tree | (-156.8, -25.1, 645.2); (-156.1, -26.2, 698.5) |
+| 14 | toolbox at the printer | (-639.9, 4.8, 206.1) |
+| 14 | chest of the three who learn to shoot: a key in one act, dead in the other five | (-632.7, 5.8, 110.4) |
+| 02 05 06 07 08 11 12 13 15 16 | none | |
+
+Gun cases were looked at and left alone: 01 `club/case` has a key, 01 `errand/case` and the one on storey 4 of 9 are open and empty.
+
+**Permanent test:** `tests/stage/supplies-look.test.ts`. In every act of all 16 missions whatever has the real look must lie there as a supply or have a working key beside it; the viewer is put at every usable thing in turn, because small scenes are drawn only from near. Red with the old drawing in 03, 04, 09 and 10 (run), green in all 16 now. It looks at the first three seconds of each act, not at what changes later in it.
+
+**Seen in the picture:** mission 9 `ward`, the table of the surgeon: the red bag under it among three canvas ones; real and plain side by side in the kitchen of 10 (trial row, removed again). The two toolboxes stood half behind a table there. Not seen: 1, 3, 4, and 11 with its real ones. In 10 the shelves of that kitchen carry small red boxes with a white label; from far they are red and white too.
+
+**For the team of 14:** the key "Take the cartridges" cannot be reached. It is offered until somebody is within 6.5 m of the three in plain sight (`aim()` in `life.ts`), and the chest stands 2.4 m from them. Tried once by hand: no key at the chest.
+**For the team of 11, read only:** once the smith has run away (`life/smith/spoiled`), "Repair the car" is still offered and does nothing, because `smith()` returns before it looks at the press.
 
 ## Faults of others, seen in passing
+
+- **Playing with friends / movement.** `tests/net/together.test.ts:278` (150 ms, mission 13) is red: a correction of 0.51 m on foot, the limit is 0.5. The same number on the merged state `3cfac7bbe` without the work of this round.
+- **Mission 14.** Wedged for four seconds between anvil and plasma cutter at (-653.5, -5.07, 229.5), free after a jump. "Get out" has no marker (`o.target = null`). The gun lies on the master's table before anybody has laid it down.
+- **Mission 6, the chains of the scoreboard.** They have to be shot; the blind player had no round left and nothing there gives any. That is what stopped them, not the key.
 
 - **Camera.** 03 at about 11 s: the lantern post stands right before the lens. 01 bathroom: the lens goes behind the shower curtain and he cannot be seen. 01 clubhouse: when he goes down, the soldiers around him fill the picture.
 - **Camera.** 05, off the boat house deck: the lens goes into the tall reeds and he cannot be seen for a moment; under water a reed lies across the picture.
 - **Progression.** 10, `epiphany.test.ts:267`: alone and down for six seconds he no longer lies there, the act has begun again. Fails without this work too; the test or the shorter wait is wrong.
 - **Mission 9.** Red without this work too: `top-down-crate.test.ts:47`, `top-down-way.test.ts:80`.
 - **Mission 16.** "wounded, horse, king" (`tests/missions/first-day.test.ts:193`) fails on the base copy too, before any of this work. Cause not looked for.
+- **Mission 4, `Below`.** "Cut bonds": his hands hang free at his sides, no cord and no sharp edge is drawn, and he does nothing while the ring fills. The key stands on his back, because its place is the wall in front of him. Either the bonds are shown and he works at them, or the control goes.
 - **Movement / camera.** 01 bathroom, pressed into the corner beside the door frame: his look turns up to 60° away from the view, because the cross meets the near wall.
+
+- **The walking map leads through thin walls that stand at an angle to its grid** (`Land.grow()`, `src/sim/land.ts`; soldiers walk by it too). A real step (`passes()`) is only tried where a neighbour is already missing or a railing of the terrain is near, so a thin panel at 45 degrees with free squares on both sides is never felt. Mission 1 `armed`: from (3541.5, -31.7, -329.5) to (3542.5, -31.7, -330.5) through a fence. Mission 13 `rain`: beside the stair at (-547.9, 9.6, 6.0) through its railing. Whoever runs that way runs against it for good. Whoever owns the ways of soldiers should treat a panel at an angle as `walled`.
 
 ## A friend on the ground, tried by hand
 
-Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play start x --mission 16-first-day --act wall --query "friends=1&down=1"`). He wins against everything up to 109 degrees beside the look, also when the look goes straight at the case; and beyond that he loses against everything, although he still lies in the picture, lower right, with the camera over the shoulder: the key said "Take rifle" with the friend in plain sight. Not changed yet.
+Mission 16, `wall`, an idle friend lying beside a case with a rifle (`tools/play start x --mission 16-first-day --act wall --query "friends=1&down=1"`). He wins against everything up to 109 degrees beside the look, also when the look goes straight at the case; and beyond that he loses against everything, although he still lies in the picture, lower right, with the camera over the shoulder: the key said "Take rifle" with the friend in plain sight. Changed since (see above); the new rule has not been played with two people yet.
 
-## The marker shows where, and not the way
+## The marker showed where, and not the way
 
-Missions 13 (`tower`) and 14 (`forge`): the marker stands at the target, through walls and over the edge of a roof. The owner wants it obvious where to go when it is not. One rule for all missions and not a repair in each: the marker stands at the next door, stair or corner of the way there and moves on when he is past it. Whether the paths of the soldiers can give that way has not been looked at yet.
+**Seen:** mission 2, the sign: the mark stays at 4 to 7 m however one walks, because the place lies behind a bare wall and the door is round the corner (blind players, repeated by hand). Mission 13 `tower`, mission 14 `forge`: through walls and over the edge of a roof. Mission 4: on a solid wall. One cause: the mark stood at the place the mission names, as the crow flies.
+
+**Now** (`src/sim/way.ts`): the mark stands at the next door, corner or stair of the way there, on the map the soldiers walk by, and at the place itself as soon as one can simply go up to it. The metres are those he has to walk. Each player has his own. Missions change nothing and notice nothing. Where he could drop down a bank, climb something low or swim, and the way round is a good deal longer, it is the place itself. A tap on Tab shows it for four seconds. At the edge of the picture it is an arrow that points out of it.
+
+**What it costs** (four players far apart, the target jumps; the least of three measurements of each tick, on the busy Mac; milliseconds): 
+
+| Mission | Squares | Target jumps: worst tick | Usual: middle | Usual: worst | All four know after, at most |
+|---|---|---|---|---|---|
+| 02-toll-road | 65436 | 1.20 | 0.00 | 1.27 | 20 ticks |
+| 05-still-water | 66346 | 0.83 | 0.00 | 0.23 | 14 ticks |
+| 07-high-water | 27433 | 1.27 | 0.00 | 0.36 | 13 ticks |
+| 11-last-mile | 12037 | 1.31 | 0.00 | 1.63 | 9 ticks |
+| 15-open-gym | 66372 | 3.39 | 0.00 | 1.70 | one of the four not within the measured time |
+
+Before it was spread: up to 63 ms in one tick. In a car, in the water, on a deck and on the ground it is the place as before.
+
+**Permanent tests:** `tests/sim/way.test.ts` (a house whose door is at the back: whoever runs at the place never arrives, whoever runs at the mark does; open field; two players; the wire), `tests/client/screen-browser.mjs` (mark and metres on the screen, red on the old screen).
+
+**Tried in the simulation, not in the picture:** a runner who knows nothing goes straight at the mark, from four places behind walls in each act, 25 seconds, and steps aside when he hangs. Arrived of four, mark at the place against mark on the way:
+
+**The table of all missions is missing.** Only these were run with a fair comparison, before the last change of the rule (`2bf9af8cc`), and have to be run again:
+
+| Mission, act | Mark at the place | Mark on the way | Places |
+|---|---|---|---|
+| 01 `run` | 0 | 4 | 4 |
+| 01 `armed` | 3 | 3 | 4 |
+| 02 `out` | 4 | 3 | 4 |
+| 02 `motel` | 1 | 4 | 4 |
+| 05 `coats` | 2 | 3 | 4 |
+| 05 `hall` | 3 | 3 | 4 |
+| 05 `ride` | 2 | 2 | 4 |
+| 07 `rain` | 6 | 6 | 6 |
+| 07 `drum` | 2 | 5 | 6 |
+| 07 `lake` | 3 | 3 | 6 |
+
+Whoever has not arrived either hangs or has run out of time; the runner did not tell the two apart. Mission 2 `out` is worse with the way than without, cause not looked for. In 05 `ride` he hangs in the air at (604.3, -35.7, -175.2).
+
+**Seen in the picture:** mission 2 `strip`, followed to "Lift bar". Mission 13 `tower` with the rule before the last change only. **Not seen:** 14 `forge`, mission 1 in the apartment, a way over a stair, and nothing at all with the last change.
 
 ## Weak in our own system
 
 For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means is a sum of weights set by hand (`answers()` in `src/sim/offers.ts`), and unlike things in one place have already beaten each other wrongly twice (hood and door, deck and swimmer). Reach is measured from his feet, so high things need wide radii. Sight is one ray to one point. Until the experiment has reported, nothing new of this kind is built here, faults are repaired.
 
-@@OPEN@@
+## Not checked, or still open
+
+- The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
+- The horn of 6 after its repair, in the picture.
+- The marker as above: table, films, cost since the last change.
+- A film of a player who goes down alone and cannot get up. The one who can: `reports/screen/get-up-alone-14.mp4` (not in the repository), one who begins late: `time-left-16.mp4`, the horn of 6: `horn-06.mp4`.
+- In a car the mark still stands at the place, also behind walls.
+- At the wheel the first thing offered is getting out again. A bare fist gives no sign whether it hit.
+- The door of the locked house and the door with the crash bar in mission 1, seen in the picture; the marker and the cables there; mission 7 by hand; the horses of mission 15; a second full session in 13.
+- The rule about a friend on the ground, with two real people.
+- "Locked", "Full", "Empty" and "Get off", in the picture.

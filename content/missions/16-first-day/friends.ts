@@ -8,7 +8,7 @@ import { climbing } from './ladders.ts';
 /** Everybody earlier missions set free, and where each of them stands. The stage draws them, this lets them hit something. */
 export interface Friend { id: string; role: string; from?: keyof NonNullable<Campaign['freed']>; at: Vec3; bow?: boolean; /** On the heap of the breach he reaches down to somebody, and so many come before him. */ reaches?: number; kind?: PersonKind }
 export const FRIENDS: Friend[] = [
-  { id: 'cook', role: 'cook', from: 'kitchen', at: [-347.4, -3.7, 45.4] },
+  { id: 'cook', role: 'cook', from: 'kitchen', at: [-347.4, -3.7, 45.85] },
   { id: 'groundsman', role: 'mechanic', from: 'stadium', at: [-341.2, -3.7, 47.3], reaches: 2 },
   { id: 'guard', role: 'prisoner', from: 'court', at: [-321.4, -6.9, 39.4], reaches: 6, kind: 'prisoner' },
   { id: 'forward', role: 'neighbour', from: 'court', at: [-318.6, -4.3, 52], reaches: 5 },

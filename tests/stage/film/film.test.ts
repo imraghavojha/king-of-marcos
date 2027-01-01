@@ -281,6 +281,19 @@ test('the truck opening explicitly accepts a driver', async () => {
   assert.ok(!film.active);
 });
 
+// A blind player drove the whole mission home and saw neither the wounded man handed over nor the house fall: both films were refused to whoever sat in the van.
+test('the end of Top Down is shown to whoever has just driven the van to it', async () => {
+  const { SCENES } = await import('../../../src/client/stage/film/index.ts');
+  for (const id of ['brothers', 'down']) {
+    const { ctx, film, me, run } = stage();
+    Object.assign(me, { vehicle: 0, stance: 'driving' });
+    Object.assign(ctx.snapshot!, { objective: { id: 'look' }, vehicles: [{ id: 0, kind: 'suburban', position: [110, -34, 150], rotation: [0, 1, 0, 0] }] });
+    assert.ok(film.play({ ...SCENES[id], dress: undefined }, ctx), id);
+    run(3);
+    assert.ok(film.holds, id);
+  }
+});
+
 test('the last shot stays dark across the gap between the film and the final simulation tick', () => {
   const {film,ctx,run,ui} = stage();
   Object.assign(ctx, {level:{mission:{acts:[{id:'last'}]}}});
@@ -348,4 +361,29 @@ test('return the lens within half a second even when release falls between frame
     assert.ok(free>=0 && home>=free);
     assert.ok(home-free<=500,`at ${ms} ms per picture, took ${home-free} ms`);
   }
+});
+
+test('a late guest joins the film where the others are, without its old sounds, or begins free when it is over', () => {
+  const { ctx, film, run, ui } = stage(), heard: string[] = [], tick = ctx.snapshot!.tick;
+  const off = onStageSound((n) => { if (n) heard.push(n.id); });
+  try {
+    assert.ok(film.play(scene, ctx, tick - 48));
+    run(0.1);
+    assert.ok(Math.abs(film.time - 1.7) < 0.01, String(film.time));
+    assert.deepEqual(heard, []);
+    film.stop(ctx);
+    // His title card is still up: for the others it goes on.
+    const card = ui.querySelector; ui.querySelector = (() => ({})) as never;
+    const from = ctx.snapshot!.tick - 30;
+    assert.ok(film.play(scene, ctx, from));
+    run(1);
+    ui.querySelector = card;
+    run(0.1);
+    assert.ok(Math.abs(film.time - 2.1) < 0.05, String(film.time));
+    film.stop(ctx);
+    // Who began with them sees it from its first picture.
+    assert.ok(film.play(scene, ctx, ctx.snapshot!.tick - 5)); assert.equal(film.time, 0); film.stop(ctx);
+    assert.equal(film.play(scene, ctx, ctx.snapshot!.tick - Math.ceil(scene.control * 30)), false);
+    assert.ok(!film.holds && !film.active);
+  } finally { off(); }
 });

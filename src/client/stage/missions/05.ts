@@ -411,11 +411,12 @@ function onShore(f: Frame) {
   if (close(f, CRUMBS) && !f.has('flock/fed')) f.put('crust', 'breadSlice', CRUMBS, { ground: true, yaw: 0.6 });
   if (close(f, COUNTER)) {
     f.put('coatRail', 'coats', f.at(COUNTER, -1.1, 0, 1, HALL), { yaw: HALL });
-    f.put('coatCounter', 'mess', COUNTER, { yaw: HALL + Math.PI, size: 0.62 });
-    f.lamp('coatLamp', f.at(COUNTER, 1.1, 0.5, 0, HALL), true, f.is('coats') && !f.s.players.some((p) => f.has('coat/taken/' + p.id)) ? 460 : 130);
-    f.put('coatBook', 'ledger', f.at(COUNTER, -0.7, 0.49, 0, HALL), { yaw: HALL });
+    // Shorter than it was and a step further on: between it and the column the clerk gets out.
+    f.put('coatCounter', 'mess', f.at(COUNTER, 0.2, 0, 0, HALL), { yaw: HALL + Math.PI, size: 0.54 });
+    f.lamp('coatLamp', f.at(COUNTER, 1.1, 0.435, 0, HALL), true, f.is('coats') && !f.s.players.some((p) => f.has('coat/taken/' + p.id)) ? 460 : 130);
+    f.put('coatBook', 'ledger', f.at(COUNTER, -0.6, 0.427, 0, HALL), { yaw: HALL });
     const hands = ['coat/given', 'coat/back'].some((q) => f.recent(q, 5));
-    if (hands) f.put('coatNow', 'looseCoat', f.at(COUNTER, 0.1, 0.72, 0, HALL), { yaw: HALL, pitch: 1.3 });
+    if (hands) f.put('coatNow', 'looseCoat', f.at(COUNTER, 0.2, 0.65, 0, HALL), { yaw: HALL, pitch: 1.3 });
     // On a stand. It used to hang in the middle of the room on nothing.
     f.put('coatStand', 'costumeStand', f.at(RACK, 0, 0, 0.06, HALL), { yaw: HALL, ground: true });
     if (f.active('cowl')) f.light('coat/desk', f.at(RACK, 0, 1.9, -0.7, HALL), 360, 4, SUN);

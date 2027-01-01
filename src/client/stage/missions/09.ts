@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
-import { HALF, LAMPS, NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
+import { HALF, LAMPS, LENA, NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels, nets, spot } from '../../../../content/missions/09-top-down/places.ts';
 import { tell } from '../film/scenes/top-down.ts';
 import { clamp, face, mix, type Frame, type Note, type Score } from '../score.ts';
 import { along, embrace, since } from '../meet.ts';
@@ -42,8 +42,6 @@ function stayed(f: Frame) {
 // ---- Lena at the van, and her brother, who has lived on nine for two days. Drawing only, tools/characters/people.
 /** Where he was before the act begins: from then on the simulation has both of them in the van. */
 let him: { t: number; at: Vec3 } | null = null;
-/** Where she waits, as index.ts of the mission has it. */
-const LENA: Vec3 = [95.4, -23.4, 24.6];
 function siblings(f: Frame) {
   const she = f.notes.find((n) => n.key === 'person:sister'), he = f.notes.find((n) => n.key === 'guard' || n.key === 'person:guard');
   if (him && him.t > f.t) him = null;
@@ -51,6 +49,7 @@ function siblings(f: Frame) {
   if (she && !f.is('drive')) she.ground = true;
   if (!f.is('last', 'drive', 'out', 'look', 'complete') || !she) return;
   const van = f.s.vehicles.find((v) => v.kind === 'suburban');
+  if (van) tail(f, van);
   if (!f.is('drive')) {
     if (he) him = { t: f.t, at: [...he.position] };
     // She does not take her eyes off the place where they will put their man down.
@@ -59,13 +58,6 @@ function siblings(f: Frame) {
     return;
   }
   if (!van) return;
-  // The litter moves with the van. The change in world position would
-  // otherwise make the wounded man run, even while they unload him.
-  const patient = f.notes.find((n) => n.key === 'person:last');
-  if (patient) {
-    patient.pose = 'floor';
-    patient.yaw = heading(van);
-  }
   const home = LENA, off = f.has('drive/off'), near = he && him && Math.hypot(him.at[0] - home[0], him.at[2] - home[2]) < 14 ? him.at : null;
   // Somebody is at the wheel, or somebody has come in later: both of them sit.
   const t = since(f, 'siblings', f.elapsed < 1.5);
@@ -101,8 +93,6 @@ function siblings(f: Frame) {
     // A seat is measured from the van. On the sloping road beside the
     // door, match the ground under each person's feet instead.
     for (const n of [she, he]) if (n && (n.pose === 'walk' || n.pose === 'run' || n.pose === 'wait')) n.ground = true;
-    // Among his own people again, and he looks back.
-    if (f.has('drive/home')) for (const n of f.notes) if (n.key === 'person:last') n.yaw = face(n.position, van.position);
     return;
   }
   she.position = [...home];
@@ -111,13 +101,33 @@ function siblings(f: Frame) {
   greets(f, she, he, van, t, near);
   for (const n of [she, he]) if (n) stood.set(n === she, { t: f.t, at: [...n.position] });
 }
+/** Lena has the back open as soon as somebody comes with their man, and it stays open at the carts. It shuts behind him once he lies in it. */
+function tail(f: Frame, van: Van) {
+  const patient = f.notes.find((n) => n.key === 'person:last');
+  if (!patient) return;
+  const yaw = heading(van), dx = patient.position[0] - van.position[0], dz = patient.position[2] - van.position[2], z = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  if (f.has('drive/home') || (Math.hypot(dx, dz) < 13 && z > 2)) f.holdDoor?.(van.id, 'tailgate');
+  if (!f.has('last/home') && !f.has('drive/home') && !f.is('drive')) return;
+  // He cannot walk. On his back over the edge of the boot, feet first, and there he stays until his brother has his head in his hands.
+  patient.ground = false;
+  // He belongs to it. Else he counts as somebody who stands where a car is, and lies on the road beside the back wheel all the way down.
+  patient.dismount = van.id;
+  patient.pose = 'wait';
+  patient.pitch = 1.5;
+  patient.yaw = yaw;
+  const at = patient.position;
+  patient.position = f.at(at, 0, 0.1, -0.87, yaw);
+  // One of theirs: on his cloak, in the green of his house, and the helmet he had on beside his head. Seen from the moment he lies.
+  if (f.is('last') || z > 2.2) return;
+  f.put('last/cloak', 'laidCloak', f.at(at, 0, 0.02, 0, yaw), { yaw });
+}
 /** They have found each other, and then they get in. */
 function greets(f: Frame, she: Note, he: Note | undefined, van: Van, t: number, near: Vec3 | null) {
   let left = t - 2.2, from = LENA;
   if (he && near) {
     he.position = [...near];
     const far = Math.hypot(near[0] - from[0], near[2] - from[2]);
-    left = embrace(f, 'siblings/hug', she, he, Math.max(2, 4.2 - far / 3), Math.max(1.4, far / 4));
+    left = embrace(f, 'siblings/hug', she, he, Math.max(2, 4.2 - far / 3), Math.min(1.7, Math.max(1.4, far / 4)));
     if (left <= 0) return;
     from = [...she.position];
   } else if (he && Math.hypot(he.position[0] - van.position[0], he.position[2] - van.position[2]) < 1.35) rides(f, he, van, false);
@@ -390,8 +400,8 @@ function road(f: Frame) {
   if (!van || !f.is('out')) return;
   const [x, y, z, w] = van.rotation, yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x)), on = f.recent('van/horn', 0.5) ? 0.25 : 1;
   for (const s of [-1, 1]) {
-    f.put('far/beam' + s, 'headlamp', f.at(van.position, 0.72 * s, 0.05, -2.62, yaw), { size: 1.7 * on, far: 260 });
-    f.light('far/head' + s, f.at(van.position, 0.72 * s, 0.1, -3.6, yaw), 2600 * on, 16, 0xffe6b8, 240);
+    f.put('far/beam' + s, 'ledWhite', f.at(van.position, 0.72 * s, 0.88, -2.6, yaw), { size: 2 * on, far: 260 });
+    f.light('far/head' + s, f.at(van.position, 0.72 * s, 0.9, -3.6, yaw), 2600 * on, 16, 0xffe6b8, 240);
   }
 }
 

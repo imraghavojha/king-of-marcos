@@ -59,7 +59,8 @@ test('after taking the horn the two lamps lead round the hall into earshot', { s
   const read = () => stage.read(g, g.tick().snapshot, []);
   const f = read(), bend = f.notes.find(n => n.key === 'laneBendfire')!, end = f.notes.find(n => n.key === 'laneEndfire')!;
   assert.ok(bend.cd! > f.notes.find(n => n.key === 'dryingLight')!.cd! && end.cd! > bend.cd!);
-  for (const [x, z, light] of [[631, 104, bend], [636, 111, bend], [612, 111, end]] as const) {
+  // From the south side of the fire at the post: the basket it burns in is solid since 31 December, and the old line led through it.
+  for (const [x, z, light] of [[631, 104, bend], [636, 112, bend], [612, 111, end]] as const) {
     const [a, b, c] = light.position;
     assert.ok(!g.world.covered(x, -36.11 + 1.55, z, a, b, c));
     for (let i = 0; i <= 120; i++) assert.ok(!g.world.blocked(x + (a - x) * i / 120, -36.06, z + (c - z) * i / 120, 0.32, 1.65));

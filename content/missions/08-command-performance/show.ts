@@ -85,7 +85,7 @@ function mishap(c: C) {
   if (mark(c, 'said/why')) c.act(lines.why);
 }
 /** Where the four of them go to. In the left wing the ramp begins behind them, and two stood on nothing. */
-const stands = (at: keyof typeof areas) => (at === 'wingL' ? [141.5, STAGE, 255] : areas[at].center) as Vec3;
+const stands = (at: keyof typeof areas) => (at === 'wingL' ? [141.6, STAGE, 254.35] : areas[at].center) as Vec3;
 function perform(c: C) {
   // It has been going for a while when the party arrives. The opening scene looks in as the four run down to the footlights.
   if (c.counters['play/began'] === undefined) { c.counters['play/began'] = c.tick - 15 * 30; c.counters['play/line'] = 0; }
@@ -320,7 +320,11 @@ function escape(c: C) {
       m['bus/nearer'] = c.tick;
       m['bus/left/' + i] = distance;
     }
-    if (coach && distance < 8.5) {
+    // A queue, one behind the other, in the order of the way: all of them used to stop on the same spot, in each other. On the bridge whoever
+    // is further along it is in front, however near the bus looks from there.
+    const left = (at: Vec3) => (at[2] < 287 || (at[2] < 324 && Math.abs(at[0] - 154) < 3.5) ? 1000 - at[2] : flat(at, to)), mine = left(h.position);
+    const before = cast.filter((other, k) => { const o = c.person(other); return o && k !== i && !aboard(c, k) && (left(o.position) < mine || (left(o.position) === mine && k < i)); });
+    if (coach && distance < 8.5 + 0.8 * before.length) {
       c.act({ person: id, mode: 'wait' });
       // Admit the nearest first. Starting a longer run early sends
       // that actor through the people waiting ahead of them.
@@ -329,6 +333,9 @@ function escape(c: C) {
       if (run < shortest) { first = i; shortest = run; }
       continue;
     }
+    // Nobody treads on the heels of whoever runs in front.
+    const heels = before.some((other) => flat(c.person(other)!.position, h.position) < 1);
+    if (g.s.errands[id]) { if (heels) { g.s.errands[id].pace = 0; continue; } delete g.s.errands[id].pace; }
     // The bridge is a single file between two rails. Use its surveyed centre
     // from the doorway to the bank. Let the normal errand handle every stride.
     if (h.position[2] >= 287 && h.position[2] < 322.4 && Math.abs(h.position[0] - 154) < 5) {

@@ -3,8 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { PerspectiveCamera } from 'three/webgpu';
+import { PerspectiveCamera, Vector3 } from 'three/webgpu';
 import { ChaseCamera } from '../../src/client/core/camera.ts';
+import { solidRay } from '../../src/client/core/aim.ts';
 import { Session } from '../../src/lab/session.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -32,8 +33,8 @@ test('bedroom handoff clears the jamb and stays on the clear side after movement
     view.update(1/60,p,at,game.world,lens);
   };
   for (let i = 0; i < 100; i++) tick([walk[0][0],-25.359375,walk[0][1]],[0,0,0]);
-  // Beyond 1.4 m this particular view sees the room from outside its door.
   const start = Math.hypot(lens.position.x-p.position[0],lens.position.y-p.position[1]-1.5,lens.position.z-p.position[2]);
+  let near = 0; for (let a = 0; a < 10; a++) for (let b = 0; b < 5; b++) { const r = new Vector3((a+0.5)/5-1,(b+0.5)/2.5-1,0.5).unproject(lens).sub(lens.position).normalize(); if (solidRay(game.world,lens.position.toArray() as Vec3,r.toArray() as Vec3,0.8,true) < 0.8) near++; }
   // A calm last frame used to hide a metre-long step during W+D.
   // Check every frame as the eye passes the door, including before rest.
   let moving = 0;
@@ -42,7 +43,8 @@ test('bedroom handoff clears the jamb and stays on the clear side after movement
     for (let j=1; j<=6; j++) {
       const was = lens.position.clone();
       tick([x+dx*j/6,-25.359375,z+dz*j/6],[dx*10,0,dz*10]);
-      moving = Math.max(moving, lens.position.distanceTo(was));
+      // He goes 10 m/s here, 0.17 m in a picture, and the lens goes with him: what counts is how it moves against him.
+      moving = Math.max(moving, Math.hypot(lens.position.x-was.x-dx/6, lens.position.y-was.y, lens.position.z-was.z-dz/6));
     }
   }
   let far = 0;
@@ -52,6 +54,9 @@ test('bedroom handoff clears the jamb and stays on the clear side after movement
     if (i>=10) far = Math.max(far, lens.position.distanceTo(was));
   }
   game.world.rest();
-  assert.ok(moving < 0.15, 'largest step through the door ' + moving);
-  assert.ok(start < 1.4 && far < 0.09, 'initial distance '+start+', largest step after release '+far);
+  // It was 0.15 with a lens that cut aside at the jamb. This one comes in along its arm, and may do so by 0.2 m in a picture (the measure of tools/characters/locomotion/turns.ts).
+  assert.ok(moving < 0.2, 'largest step through the door ' + moving);
+  // It may stand in the door now, 1.8 m behind him (it was 1.4): the frame is then at the very edges. What counts is that no more than a fifth of the picture is something near.
+  assert.ok(near <= 10, near + ' of 50 looks end within 0.8 m');
+  assert.ok(start < 1.9 && far < 0.09, 'initial distance '+start+', largest step after release '+far);
 });

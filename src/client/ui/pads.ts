@@ -1,6 +1,6 @@
 // The pad in the menus: up and down, A takes, B goes back, Start opens and closes the pause. In the game itself core/input.ts has it.
 
-/** View is held down: what is there to do, as with Tab. */
+/** View is held down, or was pressed a moment ago: what is there to do, as with Tab. */
 export const pad = { asks: false };
 
 const A = 1, BACK = 2, UP = 4, DOWN = 8, LEFT = 16, RIGHT = 32, START = 64;
@@ -20,12 +20,14 @@ export function pressed(held: number, state: { was: number; since: number }, now
 
 const standard = () => navigator.getGamepads?.().find((p) => p?.mapping === 'standard');
 const state = { was: 0, since: 0 };
-let runs = false;
+let runs = false, asked = 0, until = 0;
 function look() {
   const p = standard();
   if (!p) { runs = pad.asks = false; state.was = 0; return; }
   requestAnimationFrame(look);
-  pad.asks = !!p.buttons[8]?.pressed;
+  if (!p.buttons[8]?.pressed) asked = 0; else asked ||= performance.now();
+  if (asked) until = asked + 4000;
+  pad.asks = !!asked || performance.now() < until;
   const now = pressed(heldOn(p), state, performance.now());
   if (!now || document.hidden) return;
   const open = [...document.querySelectorAll<HTMLElement>('#ui .screen:not([hidden]):not(.off)')].at(-1), key = (name: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key: name, cancelable: true }));

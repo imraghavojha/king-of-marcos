@@ -3,6 +3,7 @@ import { RISE, topple } from '../shared/bodies.ts';
 import { strike } from '../shared/movement.ts';
 import type { BodyEvent, PlayerState, Vec3 } from '../shared/types.ts';
 import { contactPlayer } from './body.ts';
+import { hurt } from './combat.ts';
 import { controlOf, helpless, REST, resting, took } from './control.ts';
 import type { Game } from './index.ts';
 import { counter } from './state.ts';
@@ -72,6 +73,31 @@ function throws(g: Game, p: PlayerState, t: Throw) {
   contactPlayer(g, p, { what: 'fall', part: 'torso', cause: t.cause, push: [t.x * k, t.up, t.z * k], ticks: LIES, metres: far * k, ...(t.by !== undefined && { by: t.by }), ...(t.at && { at: t.at }) });
   return true;
 }
+/** Faster than this nobody lands on his feet beside a car: 20 km/h. */
+export const RUNS = 5.6;
+/** Health for every metre a second above that. At 77 km/h it is 41, and it never takes his life. */
+const SKINS = 2.6;
+/**
+ * He gets out of something that goes `x`, `z` metres a second. He keeps most of that, rolls along the road until it has run out, and gets up.
+ * This is his own doing: it asks no 240 ticks since the last fall, and nobody's leave.
+ */
+export function bails(g: Game, p: PlayerState, x: number, z: number, at: Vec3) {
+  const speed = Math.hypot(x, z), up = 1.2, goes = Math.min(MOST_ROLL, speed * 0.75), far = thrownFar(goes, up), free = ground(g, p, x / speed, z / speed, far), v = thrownBy(Math.min(far, free), up) / speed;
+  strike(p, x * v, z * v, up);
+  // He lies until he has stopped, and not a moment less.
+  topple(p, Math.max(RISE.least, Math.min(RISE.most + 15, Math.round((speed * v) / 5.9 * 30) + 8)), true);
+  const kit = g.s.kit[g.playerIndex(p.id)];
+  p.reloading = false;
+  kit.reload = kit.stage = 0;
+  took(g, p);
+  g.s.counters[`fall/last/${p.id}`] = g.s.time;
+  g.s.counters[`fall/rest/${p.id}`] = g.s.time + (p.floored ?? LIES) + REST;
+  counter(g.s, 'fall/bail');
+  hurt(g, p, Math.min(p.health - 1, (speed - RUNS) * SKINS), at);
+  contactPlayer(g, p, { what: 'fall', part: 'torso', cause: 'vehicle', push: [x * v, up, z * v], ticks: LIES, metres: Math.min(far, free) });
+}
+/** Metres a second he rolls away with at most: at 100 km/h he would roll 30 m, through half a scene, and lie there for four seconds. */
+const MOST_ROLL = 10.5;
 /** What has just taken the last of his health takes him along as well: he lies, and waits for his friends, where it threw him. Were he only drawn there, he would have to come back. */
 export function lastThrow(g: Game, p: PlayerState, t: Throw) {
   if (!gait.on || p.stance !== 'downed' || p.vehicle !== null || p.deck !== undefined || p.draggedBy !== undefined || p.swimming || p.stunt || p.hooked !== undefined || p.floored) return false;

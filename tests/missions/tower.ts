@@ -9,6 +9,7 @@ import { building, floorOf, HALF, HANGS, inTower, levels, spot } from '../../con
 import { toLocal } from '../../src/shared/course.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
+import { thumb } from '../fixtures/thumb.ts';
 import type { InputFrame, PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import { Game } from '../../src/sim/index.ts';
@@ -34,8 +35,8 @@ export async function tower(crew = 1, seed = 5) {
   const step = (drive?: (p: PlayerState, i: number) => { yaw?: number; walk?: number; buttons?: number }, safe = true) => {
     g.s.players.forEach((p, i) => {
       if (safe && p.health > 0) p.health = 100;
-      const d = drive?.(p, i) ?? {};
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: d.walk ?? 0, yaw: d.yaw ?? 0, pitch: 0, weaponSlot: 0, buttons: d.buttons ?? 0 });
+      const d = drive?.(p, i) ?? {}, keys = d.buttons ?? 0;
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: d.walk ?? 0, yaw: d.yaw ?? 0, pitch: 0, weaponSlot: 0, buttons: keys & Button.use ? (keys & ~Button.use) | thumb(g, i) : keys });
     });
     const { events } = g.tick();
     for (const e of events) if (e.type === 'mission' && e.phase) heard.push(String((e as { signal?: string }).signal ?? e.phase));

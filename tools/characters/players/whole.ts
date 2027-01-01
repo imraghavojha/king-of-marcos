@@ -9,6 +9,7 @@ import { Animator, type Shown } from '../../../src/client/characters/players/ani
 import { B, BONES, FACES, FINGERS, FRAME, grips, type Clip, type Motion } from '../../../src/client/characters/players/data.ts';
 import { HOLDS } from '../../../src/client/characters/players/holds.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { played } from '../locomotion/recorded.ts';
 
 const FOUR = ['raghav', 'aadin', 'dhruv', 'mohit'];
 /** Dressed for the game, and as they got out of bed. */
@@ -29,7 +30,7 @@ export function loadRig(folder: string, problems: string[]): Rig {
   if (info.parents.length !== BONES || info.rest.length !== BONES) problems.push(`motion.json has ${info.parents.length} bones, the code ${BONES}`);
   for (const c of info.clips as Clip[]) if ((c.start + c.count) * FRAME > frames.length) problems.push(`clip ${c.name} runs past the end of motion.bin`);
   const held = JSON.parse(readFileSync(join(folder, 'grips.json'), 'utf8')); for (const w of Object.keys(HOLDS)) if (!held[w]) problems.push(`no grip for ${w}`);
-  const motion: Motion = { frames, clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  const motion: Motion = { ...played(folder), frames, clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
   return new Rig(motion, grips(held));
 }
 

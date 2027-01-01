@@ -1,3 +1,4 @@
+import { thumb } from '../fixtures/thumb.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { later } from '../sim/clock.ts';
 import assert from 'node:assert/strict';
@@ -508,7 +509,7 @@ function stay(g: Game, seconds: number, spots: Vec3[] = [], buttons = 0, each?: 
   for (let k = 0; k < seconds * 30; k++) {
     g.s.players.forEach((p, i) => {
       if (spots[i]) { p.position = at(g, spots[i]); p.velocity = [0, 0, 0]; }
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons, weaponSlot: 0 });
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: buttons & Button.use ? (buttons & ~Button.use) | thumb(g, i) : buttons, weaponSlot: 0 });
     });
     events.push(...g.tick().events);
     each?.();

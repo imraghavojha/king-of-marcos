@@ -1,5 +1,6 @@
 import { manned } from '../shared/solid.ts';
 import { STEP } from '../shared/over.ts';
+import { SET_ID } from '../shared/stage-set.ts';
 import { inPool, poolLevel } from './pool.ts';
 import type { ParkedChange, ParkedFile, ParkingArea } from '../shared/parked.ts';
 import { Parking } from './parking.ts';
@@ -78,6 +79,20 @@ export class World implements MovementWorld {
       rz = Math.abs(s) * p.half[0] + Math.abs(c) * depth + (p.furniture ? 1.5 : 0.4);
     this.stale.push([p.center[0] - rx, p.center[2] - rz, p.center[0] + rx, p.center[2] + rz]);
   }
+  /** A thing of the stage comes or goes (stage-set.ts). Nobody hears it break, and nothing hangs on it. */
+  setPanel(i: number, up: boolean) {
+    this.hp[i] = up ? this.boxes[i].panel.health : 0;
+    this.revision++;
+    this.changed(i);
+    this.staleThing(i);
+  }
+  /** The ground under all boxes of a thing of the stage. A cart is several, and they reach further than what a cupboard has standing on it. */
+  staleThing(i: number) {
+    if (this.land) for (const f of this.boxes[i].panel.furniture ?? []) {
+      const r = Math.hypot(f.half[0], f.half[2], f.pitch ? f.half[1] : 0) + 0.4;
+      this.stale.push([f.center[0] - r, f.center[2] - r, f.center[0] + r, f.center[2] + r]);
+    }
+  }
   /** Pieces of ground the map has to look at again. */
   stale: [number, number, number, number][] = [];
   hp: Float32Array;
@@ -88,6 +103,8 @@ export class World implements MovementWorld {
   }
   /** By panel: the piece that takes it along, plus one. */
   private lent?: Uint8Array;
+  /** And a second piece that may take it, whichever begins first: `from.shared`. */
+  private shared = new Map<number, number>();
   /** Gives the world its moving ground, and finds the panels each piece takes from its building. */
   install(course: import('../shared/course.ts').Course) {
     this.course = course;
@@ -99,20 +116,23 @@ export class World implements MovementWorld {
       this.lent ??= new Uint8Array(this.boxes.length);
       for (let i = base; i < this.boxes.length && this.boxes[i].b === def.from.building && this.boxes[i].owner === i; i++) {
         const [x, y, z] = this.boxes[i].panel.center;
-        if (this.lent[i] || !def.from.boxes.some(({ at, half, yaw = 0 }) => {
+        if ((this.lent[i] && !def.from.shared) || !def.from.boxes.some(({ at, half, yaw = 0 }) => {
           const u = x - at[0], v = z - at[2], c = Math.cos(yaw), s = Math.sin(yaw);
           return Math.abs(u * c - v * s) <= half[0] && Math.abs(y - at[1]) <= half[1] && Math.abs(u * s + v * c) <= half[2];
         })) continue;
         // Keep the panel id for the renderer even when only the seats
         // come off and the original supporting floor stays in the map.
-        if (!def.from.keepFloor) this.lent[i] = n + 1;
+        if (!def.from.keepFloor) { if (this.lent[i]) this.shared.set(i, n); else this.lent[i] = n + 1; }
         list.push(i - base);
       }
       if (!list.length) throw new Error(`${def.id} takes no panel of building ${def.from.building}`);
     });
   }
   private standing(i: number) {
-    return this.hp[i] > 0 && !(this.lent && this.lent[i] && this.course!.begun(this.lent[i] - 1));
+    if (!(this.hp[i] > 0)) return false;
+    if (!this.lent?.[i]) return true;
+    const other = this.shared.get(i);
+    return !this.course!.begun(this.lent[i] - 1) && (other === undefined || !this.course!.begun(other));
   }
   /** The panels of piece n have left. Not broken: nobody hears it, and nothing that hung on them follows by itself. */
   take(n: number) {
@@ -348,7 +368,7 @@ export class World implements MovementWorld {
   clear(p: PlayerState, r: number, h: number) { return (this.walker ??= new Walker(this)).clear(p, r, h); }
   private driver?: Driver;
   /** One step of the body of a vehicle, past everything that is solid. */
-  drive(v: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[]) => boolean) {
+  drive(v: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[], stems: readonly number[]) => boolean) {
     return (this.driver ??= new Driver((this.walker ??= new Walker(this)).space)).go(v, at, mass, inertia, ahead, strikes);
   }
   /** One tick of a parked car that has been run into. */
@@ -378,6 +398,13 @@ export class World implements MovementWorld {
   }
   deckHeight(id: number) {
     return (this.boats?.[id]?.position[1] ?? -Infinity) + 0.45;
+  }
+  overDeck(id: number, x: number, z: number) {
+    const v = this.boats?.[id];
+    return !!v && v.health > 0 && onDeck(v, x, z);
+  }
+  deckSpeed(id: number) {
+    return this.boats?.[id]?.velocity;
   }
   wavePush(x: number, y: number, z: number) {
     return this.ground?.wavePush(x, y, z) ?? 0;
@@ -546,7 +573,8 @@ export class World implements MovementWorld {
     }
     return ground;
   }
-  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false, sillReach = 0.4) {
+  /** Every board is a centimetre longer here than it is: between two of them there may be a gap of two millimetres, and no foot fits into that. */
+  groundHeight(x: number, z: number, maxY = Infinity, sceneryOnly = false, sillReach = 0.4, without = -1) {
     const { bounds } = this;
     let best = -Infinity,
       interior = -Infinity;
@@ -559,18 +587,22 @@ export class World implements MovementWorld {
         dv = z - bounds[o + 1];
       if (
         Math.abs(du * bounds[o + 5] - dv * bounds[o + 6]) > bounds[o + 7] + 0.01 ||
-        Math.abs(du * bounds[o + 6] + dv * bounds[o + 5]) > bounds[o + 8] ||
+        Math.abs(du * bounds[o + 6] + dv * bounds[o + 5]) > bounds[o + 8] + 0.01 ||
         !this.active(i)
       )
         continue;
-      const { panel: p, c, s, cp, sp } = this.boxes[i];
+      const { b, panel: p, c, s, cp, sp } = this.boxes[i];
+      if (b === without) continue;
       const dx = x - p.center[0],
         dz = z - p.center[2],
         v = dx * s + dz * c;
       if (Math.abs(dx * c - dz * s) > p.half[0] + 0.01 || cp < 0.1) continue;
       const dy = (p.half[1] - v * sp) / cp;
       if (Math.abs(v * cp - dy * sp) > p.half[2] + 0.02) continue;
-      if (isFlat(p.kind) && !panelCovers(p, dx * c - dz * s, v * cp - dy * sp)) continue;
+      if (isFlat(p.kind)) {
+        const [a, , b] = p.half, u = dx * c - dz * s, w = v * cp - dy * sp;
+        if (!panelCovers(p, u > a ? a : u < -a ? -a : u, w > b ? b : w < -b ? -b : w)) continue;
+      }
       const top = p.center[1] + dy;
       if (top <= maxY && top > best) best = top;
       if (top <= maxY && (p.kind === 'floor' || p.kind === 'stair')) interior = Math.max(interior, top);
@@ -605,6 +637,11 @@ export class World implements MovementWorld {
     }
     if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
+  }
+  /** Where a thing of the stage is drawn that lies on the ground. Its own body (stage-set.ts) is not that ground: it would lie on top of itself. */
+  thingFloor(x: number, y: number, z: number) {
+    const floor = this.groundHeight(x, z, y + 0.65, false, 0.4, SET_ID);
+    return Math.abs(floor - y) < 2.5 ? floor + 0.015 : y;
   }
 /** The box that blocked() found last, or -1 when it was a car, a boat, the ground or nothing. */
   stopped = -1;
@@ -825,6 +862,8 @@ export class World implements MovementWorld {
     }
     const j = this.ray(x, y, z, dx / d, dy / d, dz / d, d, ignore);
     if (j < 0) return false;
+    // The same for a thing of the stage: the switch in its box, the basket one lights. See the course above.
+    if (this.boxes[j].b === SET_ID && d - this.distance <= 1 && this.within(this.boxes[j].owner, X, Y, Z)) return false;
     // An interaction mark can sit in the near skin of the very wall it
     // operates. A hand can reach that face, never the far face or beyond.
     if (d <= 3.5 && this.distance > 0.01) {
@@ -839,6 +878,39 @@ export class World implements MovementWorld {
     }
     return true;
   }
+  /** Does this place lie in a thing that stands on the stage now? */
+  inThing(x: number, y: number, z: number) {
+    const base = this.panelBase(SET_ID);
+    if (base === undefined) return false;
+    for (let i = base; i < this.boxes.length && this.boxes[i].b === SET_ID; i++)
+      if (this.boxes[i].owner === i && this.active(i) && this.within(i, x, y, z)) return true;
+    return false;
+  }
+  /** Is box i of a thing of the stage in which this place lies? So a man may step onto the chair he is to sit on, and through no other. */
+  holds(i: number, x: number, y: number, z: number) {
+    return i >= 0 && this.boxes[i].b === SET_ID && this.within(this.boxes[i].owner, x, y, z);
+  }
+  /** Does this place lie in a thing of the stage? Between its feet as well: the mark of a rail with a rope on it lies on the floor under it. */
+  private within(owner: number, x: number, y: number, z: number) {
+    if (!this.things) {
+      this.things = new Map();
+      for (const { b, owner: o, panel: p } of this.boxes) {
+        if (b !== SET_ID) continue;
+        const t = this.things.get(o) ?? [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity],
+          c = Math.abs(Math.cos(p.yaw)),
+          s = Math.abs(Math.sin(p.yaw)),
+          cp = Math.abs(Math.cos(p.pitch)),
+          sp = Math.abs(Math.sin(p.pitch)),
+          deep = p.half[2] * cp + p.half[1] * sp,
+          half = [p.half[0] * c + deep * s, p.half[1] * cp + p.half[2] * sp, p.half[0] * s + deep * c];
+        for (let k = 0; k < 3; k++) (t[k] = Math.min(t[k], p.center[k] - half[k])), (t[k + 3] = Math.max(t[k + 3], p.center[k] + half[k]));
+        this.things.set(o, t);
+      }
+    }
+    const t = this.things.get(owner);
+    return !!t && [x, y, z].every((v, k) => v > t[k] - 0.15 && v < t[k + 3] + 0.15);
+  }
+  private things?: Map<number, number[]>;
   /** First panel in this building, or undefined for absent or empty footprints. */
   panelBase(building: number) {
     const base = this.offsets.get(building);

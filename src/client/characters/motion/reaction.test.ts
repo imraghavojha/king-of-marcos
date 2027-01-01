@@ -4,6 +4,7 @@ import { Course, type Call } from '../../../shared/course.ts';
 import type { Vec3, PlayerState } from '../../../shared/types.ts';
 import type { MovementWorld } from '../../../shared/movement.ts';
 import { Reaction, Surroundings } from './reaction.ts';
+import { played } from '../../../../tools/characters/locomotion/recorded.ts';
 
 type PartialPose = Pick<Reaction, 'away' | 'nod' | 'guard' | 'drop' | 'tip' | 'turn' | 'spread' | 'rail' | 'check'>;
 const call: Call = { id: 12, from: 30, hit: 90, force: 0.95, kind: 'above', at: [-4, 0, -2], out: [-4, 10, -2], radius: 1 };
@@ -296,7 +297,7 @@ test('with the recorded walk the player backs away facing the falling wall', asy
   };
   const json = (name: string) => JSON.parse(readFileSync(new URL(name, folder), 'utf8'));
   const info = json('motion.json');
-  const a = new Animator(new Rig({ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'),
+  const a = new Animator(new Rig({ ...played(), frames: ints('motion.bin'),
     clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents,
     rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json'))));
   const course = new Course({}), field = new Surroundings();

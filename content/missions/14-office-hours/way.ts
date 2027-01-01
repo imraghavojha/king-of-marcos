@@ -106,7 +106,7 @@ function release(c: C, how: 'join' | 'flee') {
 
 const MASTER = 'way/master', AWAY: Vec3[] = [[-741, 16, 66], [-739, 14.6, 52], [-742, 13.3, 22]];
 function master(c: C, them: Vec3 | undefined, going: number, there = true) {
-  const t = turned(c), post = before(t, -2.9), shot = since(c, 'gun/fired'), line = before(t, 14), dud = since(c, 'way/dud'), idle = (c.tick / 30) % 16;
+  const t = turned(c), post = before(t, -3.5), shot = since(c, 'gun/fired'), line = before(t, 14), dud = since(c, 'way/dud'), idle = (c.tick / 30) % 16;
   if (hurt(c, MASTER)) { rise(c, MASTER); return; }
   if (shot >= 0) {
     // He looks where it has gone. Then he sees where it has gone.
@@ -130,7 +130,7 @@ function ends(c: C, why: 'lost' | 'shot') {
   release(c, why === 'shot' ? 'flee' : 'join');
 }
 
-export const wayMen: Action[] = [one(MASTER, 'engineer', before(0, -2.9))];
+export const wayMen: Action[] = [one(MASTER, 'engineer', before(0, -3.5))];
 export function way(c: C) {
   const n = c.counters, g = host(c);
   if (mark(c, 'way')) engage(c, MASTER);

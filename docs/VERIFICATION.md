@@ -1,29 +1,29 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 81d43cce4. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for bf4ca03de. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
 | | physics | movement | driving | animation | camera | aiming | selection | interactions | cutscenes | progression |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 01 Quiet Hours | **F** | r | r | **F** | **F** | · | · | r | **F** | **F** |
-| 02 Toll Road | **F** | d | d | · | · | d | · | d | d | d |
-| 03 Dine In | **F** | · | · | · | · | · | · | · | · | · |
-| 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | · |
-| 05 Still Water | **F** | r | · | **F** | **F** | r | r | · | r | · |
-| 06 Home Court | **F** | · | · | · | · | · | · | · | · | · |
-| 07 High Water | **F** | · | · | · | · | · | · | · | · | · |
-| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | · |
-| 09 Top Down | **F** | r | · | **F** | r | r | r | · | r | **F** |
-| 10 Epiphany | **F** | · | · | · | · | · | · | · | · | · |
-| 11 Last Mile | **F** | · | · | · | · | · | · | **F** | · | · |
-| 12 Quiet Floor | **F** | **F** | · | · | r | r | r | r | r | · |
+| 01 Quiet Hours | **F** | r | **F** | **F** | **F** | · | · | r | **F** | **F** |
+| 02 Toll Road | **F** | r | **F** | · | · | r | · | **F** | r | r |
+| 03 Dine In | **F** | · | · | · | · | · | · | **F** | · | r |
+| 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
+| 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | **F** | r | · |
+| 06 Home Court | **F** | · | · | · | **F** | r | r | **F** | · | r |
+| 07 High Water | **F** | · | · | · | · | · | · | **F** | · | r |
+| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | r |
+| 09 Top Down | **F** | r | · | **F** | **F** | r | r | **F** | r | **F** |
+| 10 Epiphany | **F** | · | · | · | · | · | · | **F** | · | r |
+| 11 Last Mile | **F** | · | **F** | · | r | · | · | r | · | r |
+| 12 Quiet Floor | **F** | **F** | · | · | r | r | r | **F** | r | r |
 | 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
-| 14 Office Hours | **F** | · | · | · | · | · | · | · | · | · |
-| 15 Open Gym | **F** | · | · | · | · | · | · | · | · | · |
-| 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
+| 14 Office Hours | **F** | · | · | · | · | · | · | **F** | · | · |
+| 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
+| 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 0 verified, 40 failed, 6 developer tested, 30 to be repeated, 0 not applicable, 84 not tested.
+Of 160: 0 verified, 56 failed, 0 developer tested, 42 to be repeated, 0 not applicable, 62 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -64,5 +64,34 @@ Of 160: 0 verified, 40 failed, 6 developer tested, 30 to be repeated, 0 not appl
 - 13, interactions: jump on entering the bus from its end (1b4678c07, team 1/5/9/13; [evidence](audit/missions-1-5-9-13.md))
 - 01, animation: shoulders swollen to balls when the arms hang (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
 - 01, progression: nothing says what to do or which key does what in the first half minute (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
-- 11 `chase`, interactions: "Any car. Go!" and no car shows that it can be used (11e744285, lead; [evidence](archive/2026-12-30-fundamentals.md))
 - 01 `home`, cutscenes: Local guest joined 0.6 s late. At tick 94 the host was in bed on one screen and standing at the desk on the other. Space skipped for the host and jumped for the guest. Paired home/004 films. (31c74cf70, playing together; [evidence](audit/together.md))
+- 02 `line`, driving: Pickup. Out at 77 km/h: standing after 0.6 s, health 100. Reversing swings the view 138 degrees in 0.7 s. new-np2/0002, 0003. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 11 `chase`, driving: Dirt bike burns in a hedge, rider sits in the fire unhurt. Sedan 51 to 2 km/h, driver untouched. View cuts the suburban open on getting out. new-nbi, new-ns2, new-nsu. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 15 `field`, driving: Horse at 42 km/h breaks a house wall and sticks in it, camera 0.84 m from the face, horse and rider die there. new-nh2/0002-0004. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 05 `lake`, driving: Boat: camera under the awning, an enemy boat's cabin passes through it. Boarding from deck and water works. new-nb2/0003, new-nb3. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 13 `out`, driving: Bus: walks round to the door, seated in 3 s. Its roof hides the road just ahead, no hard crash tried. new-nbu. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 04 `The bowl`, driving: Golf cart goes through the levy at 33 km/h. Its roof is in the view on getting out among soldiers. new-ngc. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 01 `drive`, driving: Pickup: boards well, fells a rider. Reversing swings the view round, a crash at 51 km/h leaves the driver untouched. new-nc2. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
+- 01 `drive`, driving: The pickup pushes the father of the family ahead of it at 31 km/h, on his feet. A crash at 60 km/h costs the driver 23 now. father/0003, home/0004-0006. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 02 `line`, driving: Getting out at 78 km/h and the camera in reverse are repaired. One crash at 73 km/h paid three times, 100 to 50. np/0002, road/0003-0004. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 04 `The bowl`, driving: The golf cart stands at the wall with W held and its driver keeps losing health at 0 to 3 km/h. cart2/0005. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 05 `lake`, driving: Camera beside the own hull now; the enemy boat's cabin still passes through it. Climbing in from the water works. boat/0003-0005. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 11 `chase`, driving: One crash into a parked pickup paid again and again, 92 to 41 at 9 km/h. The dirt bike stands by itself after throwing its rider. Two players in one car work. pays/0003, mile/0002, pair1/003-005. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 13 `out`, driving: Bus into a building: 2.7 s of rooms on the screen, neither bus nor driver. Its roof still hides the road. coach/0004-0007. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 15 `field`, driving: The horse at the house wall is repaired: brakes, turns, rides off, hz/0001-0003. Failed for the shared fault only: one crash is paid again and again, seen with the same golf cart in 04, not filmed here. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
+- 06 `yard`, camera: Not drawn at all while two men strike as he aims at a wall (n06/0006, tick 852-872); a turn beside weights: gone 0.3-0.5 s, cuts of 1.3-2.3 m (n06/0003, 0004); pumps nine times in one fight (0009). Findings 1, 3, 7, 8, 9. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
+- 06 `yard`, camera: Lobby: a brick pillar without a body hides him as long as he stands there (p06y/0005). Weights: unseen for 1.4 s under three men (p06/0004). wall 3: not drawn 0.6 s while struck (p06/0010). backed 0, wall 8 hold. Faults 1-4. (3cdfe20c4, camera reviewer 1; [evidence](evidence/review-camera-2.md))
+- 02 `strip`, interactions: The bar in the door stops nobody, he walks through the rail. 02-through2, 1.3 s. Finding 1. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 03 `kitchen`, interactions: Six held things, his hands never move; Not hurt instead of the counter. o-24-25-26, 03-bowls. Findings 2, 7, 9. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 05 `shore`, interactions: Take crossbow is drawn across the ammo count. 05-boat, 1.1 s. Finding 4. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 06 `yard`, interactions: The horn is there when one sees it and is taken at once, but never goes to his mouth, and a right tap is answered Hold. 06-horn. Findings 2, 9. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 07 `water`, interactions: The task Pull the last pin appears after the pin is out. 07-pin. In act dam the beam is on his shoulder without a hand. 07-plank2. Findings 2, 8. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 08 `wardrobe`, interactions: Change costume lies on the subtitle; Kill lights leaves the stage lit; Applaud without clapping. q-11-12-13, q-3-4-10. Findings 2, 3, 4. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 09 `ward`, interactions: Light lamp: it burns before. Canvas bags on the table never healed. h-22. Finding 3. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 10 `place`, interactions: The horse is good. Open bag and Take phone work at once, but without a hand. m-4, 10-horse. Finding 2. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 12 `quiet`, interactions: Push door and Take names answer at once with light and voice; the cut bell rope is gone in one step and his hands stay still. Finding 2. s-0-4-5, s-11-14-19. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 13 `queue`, interactions: Drink: he does not drink, a first aid bag comes out of nothing. r-11-12-13, 2.5 s. Finding 3. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 14 `forge`, interactions: One press, one deed holds; the gun goes and comes back without a hand. 14-take, 14-lay. Finding 2. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 16 `wall`, interactions: Getting up alone and helping hold, also at 150 ms; the bar of the one who lies there falls when help begins. two-003-1. Finding 5. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 09 `lean`, camera: He slides with the floor and the view turns by itself, 85 degrees and back, 48 in one tick; a desk before him, not drawn for 0.3 s. q09karm/0004-0005. (3cdfe20c4, camera reviewer 1; [evidence](evidence/review-camera-2.md))
+- 06 `yard`, camera: First half stands: lobby pillar, weights, wall 3, lockers. And shot down at the lockers: 0.4 s nothing of him, then his boots. Lying in the weight room good. q06d/0004, q06e/0004. (3cdfe20c4, camera reviewer 1; [evidence](evidence/review-camera-2.md))

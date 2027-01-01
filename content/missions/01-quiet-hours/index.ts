@@ -11,6 +11,7 @@ import { flow } from './flow.ts';
 import { lines, voices } from './lines.ts';
 import { big, course, hurry, local, run, runAreas, way } from './run.ts';
 import { lifeBeat, lifeProps, lifeSetup } from './life.ts';
+import set from './set.json' with { type: 'json' };
 
 // You find out by looking, in any order, from anywhere. See NOTES.md and plan.png.
 type C = MissionContext;
@@ -223,6 +224,7 @@ export default {
   starts,
   yaw: look,
   weapons: [],
+  set: set as unknown as Mission['set'],
   areas: { ...areas, ...runAreas },
   course,
   objectives: [],
@@ -274,7 +276,7 @@ export default {
     // The buzzer in the flat opens the parcel box beside the north door, only while somebody keeps a hand on it. One holds, one
     // runs down. Alone it jams open after two seconds.
     { id: 'buzzer', at: BUZZER, via: 'use', radius: 2, says: 'Hold to buzz', hold: { open: [{ setProp: 'box', active: true }], shut: [{ setProp: 'box', active: false }], lasts: 4, wedge: 2 }, actions: [{ setProp: 'box', active: true }] },
-    { id: 'box', at: BOX, via: 'use', radius: 1.8, actions: [{ setProp: 'buzzer', active: false }, { reward: 'bottle', at: [BOX[0] + 0.7, BOX[1] - 0.8, BOX[2]] }, { reward: 'heal', at: [BOX[0] - 0.6, BOX[1] - 0.8, BOX[2] + 0.4] }, cue('home/box')] },
+    { id: 'box', says: 'Open the parcel box', at: BOX, via: 'use', radius: 1.8, actions: [{ setProp: 'buzzer', active: false }, { reward: 'bottle', at: [BOX[0] + 0.7, BOX[1] - 0.8, BOX[2]] }, { reward: 'heal', at: [BOX[0] - 0.6, BOX[1] - 0.8, BOX[2] + 0.4] }, cue('home/box')] },
   ],
   acts: [
     {

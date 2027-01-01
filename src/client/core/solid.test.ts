@@ -6,7 +6,7 @@ import { newMotion } from '../../shared/movement.ts';
 import type { PlayerState, SoldierView, Vec3, VehicleState } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 import { direction } from './aim.ts';
-import { ChaseCamera } from './camera.ts';
+import { ChaseCamera, LENS } from './camera.ts';
 import { drawn } from './leaves.ts';
 import { inCar, inMan, inside, sunk } from './solid.ts';
 
@@ -35,7 +35,7 @@ function door(cleans: boolean, turn: number) {
   } return { cut, leap };
 }
 test('through a door with the view swinging round the picture never begins in the wall, and the lens leaps no further for it', () => {
-  let before = 0; for (const turn of [3, -3, 5, -5]) { const old = door(false, turn), now = door(true, turn); before += old.cut; assert.equal(now.cut, 0, `turn ${turn}: ${now.cut} pictures begin in the wall, ${old.cut} before`); assert.ok(now.leap < old.leap + 0.75, `turn ${turn}: leaps ${now.leap.toFixed(2)} m, ${old.leap.toFixed(2)} before`); } assert.ok(before > 3, `without it there are such pictures: ${before}`);
+  let before = 0; for (const turn of [3, -3, 5, -5]) { const old = door(false, turn), now = door(true, turn); before += old.cut; assert.equal(now.cut, 0, `turn ${turn}: ${now.cut} pictures begin in the wall, ${old.cut} before`); assert.ok(now.leap < old.leap + 0.75, `turn ${turn}: leaps ${now.leap.toFixed(2)} m, ${old.leap.toFixed(2)} before`); } assert.ok(LENS.way === 'arm' /* It is as wide as its picture where that begins and needs no cleaning. */ || before > 3, `without it there are such pictures: ${before}`);
 });
 test('a slab is as thick as it is drawn, and a door that stands open counts', () => {
   const w = town([[-1, 1, 0, 0.3, 2]]); assert.ok(inside(w, [0, 1, 0.15])); assert.ok(!inside(w, [0, 1, 0.34])); assert.ok(!inside(w, [0, 2.1, 0.15])); assert.ok(!inside(w, [1.1, 1, 0.15]));

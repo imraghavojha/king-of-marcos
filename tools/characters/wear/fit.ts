@@ -11,12 +11,13 @@ import type { PlayerState, WeaponId } from '../../../src/shared/types.ts';
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
 import { B, BONES, grips, type Clip, type Kind, type Motion, type Person } from '../../../src/client/characters/players/data.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { played } from '../locomotion/recorded.ts';
 import { GARMENTS, Worn, unfold, type Garment, type Piece, type Rail } from '../../../src/client/characters/players/wear.ts';
 
 const read = (path: string): ArrayBuffer => { const b = readFileSync(path); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 const open = (path: string): ArrayBuffer => { const b = gunzipSync(readFileSync(path)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 export function loadRig(folder: string): Rig {
-  const info = JSON.parse(readFileSync(join(folder, 'motion.json'), 'utf8')), motion: Motion = { frames: new Int16Array(read(join(folder, 'motion.bin'))), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  const info = JSON.parse(readFileSync(join(folder, 'motion.json'), 'utf8')), motion: Motion = { ...played(folder), frames: new Int16Array(read(join(folder, 'motion.bin'))), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
   return new Rig(motion, grips(JSON.parse(readFileSync(join(folder, 'grips.json'), 'utf8'))));
 }
 export function loadGarment(folder: string, name: Garment): Piece | null { const at = join(folder, `wear_${name}.bin.gz`); return existsSync(at) ? unfold(name, JSON.parse(readFileSync(join(folder, 'wear.json'), 'utf8')) as Rail, open(at)) : null; }
@@ -59,9 +60,9 @@ function below(piece: Piece, body: Person, find: () => number[]): number[] {
   let of = known.get(piece); if (!of) known.set(piece, of = new WeakMap()); let list = of.get(body); if (!list) of.set(body, list = find()); return list;
 }
 export interface Fit { /** Clothes that come through: share of what lies below the garment, in per cent. */ through: number; where: string; /** Longest edge that grew to more than twice its length, metres. */ torn: number; tear: string; /** Vertices in front of the face. Sleeves do not count: he raises his arms himself. */ face: number; lying: string; /** Lowest point above the ground. */ low: number }
-export function examine(rig: Rig, piece: Piece, body: Person, scene: Scene, times = 2): Fit {
+export function examine(rig: Rig, piece: Piece, body: Person, scene: Scene, times = 2, /** A fault on purpose: nothing under the garment is left out, and his own clothes are pushed forwards by so many metres once he is posed. */ pushed = NaN): Fit {
   const sleeves = piece.covers.some((x) => x.name === 'upperL'), worn = new Worn(), group = new THREE.Group(), material = new THREE.MeshBasicMaterial(); worn.take(piece); worn.put(group, new THREE.Skeleton(Array.from({ length: BONES }, () => new THREE.Bone())), material, body);
-  const mesh = group.children[0] as THREE.SkinnedMesh, g = mesh.geometry.attributes, tri = piece.levels[1], cloth = body.kinds.find((k) => k.name === 'cloth')!, c = cloth.geometry.attributes, parts = body.groups.map((name, i) => (name === 'body' && !worn.hides(name) ? cloth.levels[i][1] : null)).filter((x) => x !== null), all = Uint32Array.from(parts.flatMap((x) => [...x])), index = worn.trim(cloth, all);
+  const mesh = group.children[0] as THREE.SkinnedMesh, g = mesh.geometry.attributes, tri = piece.levels[1], cloth = body.kinds.find((k) => k.name === 'cloth')!, c = cloth.geometry.attributes, parts = body.groups.map((name, i) => (name === 'body' && !worn.hides(name) ? cloth.levels[i][1] : null)).filter((x) => x !== null), all = Uint32Array.from(parts.flatMap((x) => [...x])), index = pushed >= 0 ? all : worn.trim(cloth, all);
   // Below it at rest: whoever steps outwards from here meets the garment.
   const at = g.position.array as Float32Array, tree = (v: Float32Array) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(v, 3)); q.setIndex(new THREE.BufferAttribute(tri.slice(), 1)); return new MeshBVH(q); }, ray = new THREE.Ray(), used = new Set(index), P = c.position.array, N = c.normal.array;
   const meets = (t: MeshBVH, p: ArrayLike<number>, n: ArrayLike<number>, i: number, far: number) => { ray.direction.set(n[0], n[1], n[2]).normalize(); ray.origin.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).addScaledVector(ray.direction, -0.002); return t.raycastFirst(ray, THREE.DoubleSide, 0, far) !== null; };
@@ -70,10 +71,10 @@ export function examine(rig: Rig, piece: Piece, body: Person, scene: Scene, time
     lies = below(piece, body, () => [...new Set(all)].filter((i) => !(c.skinIndex.array[i * 4] === B.neck && P[i * 3 + 1] > 1.53) && TILTS.every((d) => meets(resting, P, [N[i * 4] / 127 + d[0], N[i * 4 + 1] / 127 + d[1], N[i * 4 + 2] / 127 + d[2]], i, 0.14)))), under = lies.filter((i) => used.has(i)), fit: Fit = { through: 0, where: '', torn: 0, tear: '', lying: '', face: 0, low: 9 }, spots = new Map<string, number>(), edge = (v: ArrayLike<number>, a: number, b: number) => Math.hypot(v[a * 3] - v[b * 3], v[a * 3 + 1] - v[b * 3 + 1], v[a * 3 + 2] - v[b * 3 + 2]); let out = 0, seen = 0; // what was left out cannot come through, but it counts as covered
   const names = Object.keys(B) as (keyof typeof B)[];
   play(rig, scene, worn, (bones, a) => {
-    const v = skin(at, g.skinIndex.array, g.skinWeight.array, bones), w = skin(P, c.skinIndex.array, c.skinWeight.array, bones), t = tree(v.slice()), n = [0, 0, 0]; seen += lies.length;
+    const v = skin(at, g.skinIndex.array, g.skinWeight.array, bones), w = skin(P, c.skinIndex.array, c.skinWeight.array, bones), t = tree(v.slice()), n = [0, 0, 0]; seen += lies.length; for (let i = 2; pushed && i < w.length; i += 3) w[i] -= pushed;
     for (const i of under) { const o = c.skinIndex.array[i * 4] * 16; for (let r = 0; r < 3; r++) n[r] = bones[o + r] * N[i * 4] + bones[o + 4 + r] * N[i * 4 + 1] + bones[o + 8 + r] * N[i * 4 + 2]; if (!meets(t, w, n, i, 0.3)) {
-      // A bare arm may leave an open mantle. It is only through if the cloth is now inside the arm.
-      if (!sleeves && ARM.has(c.skinIndex.array[i * 4]) && !meets(t, w, [-n[0], -n[1], -n[2]], i, 0.06)) continue;
+      // A bare arm may leave an open mantle, and a shirt stands beside the open edge of a life jacket. It is only through if the garment is now inside him there.
+      if (!sleeves && !meets(t, w, [-n[0], -n[1], -n[2]], i, 0.06)) continue;
        out++; const key = `${names.find((b) => B[b] === c.skinIndex.array[i * 4])} ${P[i * 3 + 1].toFixed(1)} ${N[i * 4 + 2] < 0 ? 'front' : 'back'}`; spots.set(key, (spots.get(key) ?? 0) + 1); } }
     for (let k = 0; k < tri.length; k += 3) for (const [e, f] of [[0, 1], [1, 2], [2, 0]]) { const x = tri[k + e], y = tri[k + f], now = edge(v, x, y); if (now > 0.06 && now > edge(at, x, y) * 2.2 && now > fit.torn) { fit.torn = now; const bone = (i: number) => names.find((b) => B[b] === g.skinIndex.array[i * 4]) ?? g.skinIndex.array[i * 4]; fit.tear = `${bone(x)} to ${bone(y)}, from ${(edge(at, x, y) * 100).toFixed(0)} cm at ${[0, 1, 2].map((r) => at[x * 3 + r].toFixed(2)).join(' ')}`; } }
     // Back into the resting head: the box from the brow to the chin and forwards has to stay empty.

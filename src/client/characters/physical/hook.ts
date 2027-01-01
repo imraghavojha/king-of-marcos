@@ -125,6 +125,12 @@ export class Hook {
     if (e.type === 'shot' && e.shooter === this.id) this.firing = 0.3;
     if (e.type === 'playerHurt' && e.player === this.id && this.body && this.body.rising >= 0) this.body.up.hit();
     if (e.type === 'playerRevived' && e.player === this.id) this.alone = e.by === null; if (e.type === 'body' && e.player && e.who === this.id) { this.told.push(e); if (this.told.length > 6) this.told.shift(); } }
+  /** Who draws him now, before the animator: with his weight on his feet the recordings, knocked down this body. The game and its rulers (tools/characters) both ask here. */
+  before(ctx: ClientContext, a: Animator, s: Shown) { s.rising = !!this.body && this.body.rising >= 0; s.recovering = this.falls || s.rising; a.thrown = this.takes(ctx, s); }
+  /** And after it. */
+  draws(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D, frame?: Object3D) { if (a.mover?.active) this.remember(a, s, frame, dt, ctx, mount); else this.update(dt, ctx, a, s, mount, frame); }
+  /** Knocked off his feet and alive. The animator's recorded falls are only for while the engine is not there. */
+  private takes(ctx: ClientContext, s: Shown) { const p = s.state; return !!api && !!p.floored && p.health > 0 && p.deck === undefined && !p.play && !ctx.film?.active && wanted(ctx) && falling(ctx) && this.fit(p, s); }
   /** Has him let go: another mission, a checkpoint, a car door. */
   rest(a?: Animator, dropping = false) { if (!a) this.edge.clear(); if (!dropping) this.flight.clear(); if (a) a.holds = null; this.activeFall = false; this.heldHelp = 0; this.recovery.clear(); this.firing = 0; this.told.length = 0; this.sinks = 0; this.dies = false; if (this.body) this.body.stood = false; if (this.awake && this.body) { this.body.body.end(); this.body.rising = this.body.turning = -1; } this.awake = false; }
 
@@ -136,15 +142,23 @@ export class Hook {
   private stance: PlayerState['stance'] | '' = ''; private dies = false; private sinks = 0;
   /** He has helped himself up; nobody was there. */ private alone = false;
   private readonly edge = new EdgeCatch();
-  remember(a: Animator, s: Shown, frame: Object3D, dt: number, ctx: ClientContext, mount: Object3D) {
+  private remember(a: Animator, s: Shown, frame: Object3D | undefined, dt: number, ctx: ClientContext, mount: Object3D) {
     a.edgeGrip = false;
-    if (s.state.stance !== 'air') { this.edge.clear(); return; }
+    this.stance = s.state.stance; this.keeps(dt, ctx, a, s);
+    if (s.state.stance !== 'air' || !frame) { this.edge.clear(); return; }
     // Between a skid and a catch the ordinary airborne pose is still in
     // charge. Let the trailing arm reach without starting a full fall.
     if (s.state.motion?.rode !== undefined && ctx.level?.world.course?.def.edges?.some(e => e.holds)) {
       if (this.edge.step(dt, ctx, this.rig, a, s, frame) && !s.state.unarmed) this.attach(a, s, mount, frame);
     } else this.edge.remember(a.pose, frame);
   }
+  /** How he was drawn is where a throw takes him from, with the speed of every joint: from a stride, a slide or a dive, and not from the first picture of a clip. */
+  private keeps(dt: number, ctx: ClientContext, a: Animator, s: Shown) {
+    const p = s.state; if (dt <= 0 || ctx.film?.active || !falling(ctx) || !engine() || !whole(a.pose)) return;
+    if (s.seat || (p.stunt && !LAID.has(p.stunt.kind)) || p.swimming || p.vehicle !== null || p.hooked !== undefined || p.draggedBy !== undefined || p.dragging !== undefined || p.stance === 'dead') return;
+    if (!this.body) this.makes(); this.body!.saw(dt, a.pose, s.position, a.yaw);
+  }
+  private makes() { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
   private activeFall = false;
   /** Where the game had him in the last picture. What he lies on may move, so his own speed is not all of it. */ private readonly lay = [0, 0, 0];
   private slides = false;
@@ -225,11 +239,17 @@ export class Hook {
     const longDrop = air && this.peak - s.position[1] > 3.5;
     // The explicit body=1/2 lab modes still exercise the old standing solver
     // in isolation. Live characters only enter it for a throw or a long fall.
-    if (ctx.params.get('body') === null && !state.floored && !longDrop && !this.falls && !this.flight.active) {
+    // Off the knee after helping himself he is the animator's when all of him
+    // is: let go half way he stopped dead in that picture. Whoever gets up to
+    // run is not held for that, or he would be off 0.3 s later.
+    // Whoever dies before our eyes is a body from then on. The recorded death
+    // begins on his feet: he leapt up from the floor he bled on to fall again.
+    const dies = state.stance === 'dead' && (this.dies || !!this.stance && this.stance !== 'dead') && !!engine() && this.fits(state, s);
+    if (ctx.params.get('body') === null && !state.floored && !longDrop && !dies && !this.falls && !this.body?.up.unfolds && !this.flight.active) {
       if (!asked) engine(); // warm the module so the first throw gets its event
       if (this.awake && this.body?.busy) { this.fade = 1; this.fadeFor = 0.18; }
       this.stance = state.stance;
-      this.rest(a); this.leave(dt, a);
+      this.rest(a); this.leave(dt, a); this.keeps(dt, ctx, a, s);
       return;
     }
     if (!wanted(ctx) || !engine() || dt <= 0) { this.told.length = 0; return; }
@@ -264,8 +284,8 @@ export class Hook {
       // In a jump, a slide, a dive or a roll the clips have him. How he looked there is remembered: what throws him then takes him from there, and not from the first picture of a clip.
       if (this.body && !ctx.film?.active && !s.seat && (!p.stunt || LAID.has(p.stunt.kind)) && !p.swimming && p.vehicle === null && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && MOVES.has(p.stance)) this.body.saw(dt, a.pose, s.position, a.yaw);
       return; }
-    if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); this.body.body.who = this.id + 1; }
-    const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id; ground.offFeet = (p.floored ?? 0) > 0;
+    if (!this.body) this.makes();
+    const me = this.body!, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id; ground.offFeet = (p.floored ?? 0) > 0;
     const dy = s.position[1] - this.lay[1];
     st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; { const n = p.floored ?? 0; if (n !== st.ticks) st.rises = n > 0 && n <= RISE.moves && n < (st.ticks ?? 0); st.ticks = n; if (n && this.awake) { st.vy = p.velocity[1]; st.vx = (st.x - this.lay[0]) / dt; st.vz = (st.z - this.lay[2]) / dt; } } for (let i = 0; i < 3; i++) this.lay[i] = s.position[i]; st.floored = st.ticks > 0 || this.sinks > 0; st.dead = p.stance === 'dead'; st.spent = this.sinks > 0; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); st.armed = !!a.armed; if (!this.awake) this.late = (!was && st.floored && this.sinks <= 0) || (st.dead && !this.dies) ? 1 : 0; this.awake = true;
     const buttons = p.motion?.buttons ?? 0;
@@ -280,9 +300,9 @@ export class Hook {
     st.brace = this.activeFall && !hit;
     // Only a downed solo player with a rescue left gets this prompt.
     const helping = st.spent && p.stance === 'downed' && p.use === 'help' && (buttons & Button.use);
-    // Start gathering only if he tried to rescue himself during the
-    // knockdown. After lying still or crawling he takes the full sore rise.
-    this.heldHelp = helping && !hit && (st.ticks || this.heldHelp > 0) ? this.heldHelp + dt : 0;
+    // He gathers himself as long as the key is held, whenever he begins with
+    // it: lying still for those two seconds he looked as if it did nothing.
+    this.heldHelp = helping && !hit ? this.heldHelp + dt : 0;
     st.help = this.heldHelp;
     st.pressing = !!(buttons & (Button.fire | Button.aim | Button.sprint | Button.melee));
     if (st.armed && !st.floored && !st.dead && (me.rising >= 0 || me.body.state === 'down' || me.body.losing)
@@ -369,13 +389,14 @@ export class Hook {
   /** Down from where he already sits, kneels or lies. Whoever dies there had hardly anything left. */
   private drops() { this.body!.floor(); if (this.state.dead) this.body!.body.life = 0.3; }
   /** Whether his weight is on his own feet, or on the floor. The game calls it a dive for a moment longer than it keeps him down. */
-  private fit(p: PlayerState, s: Shown) { return !s.seat && !p.stunt && !p.swimming && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch' || (p.floored ?? 0) > 0 || (p.stance === 'dive' && !!this.body && (this.body.body.state === 'down' || this.body.rising >= 0)) || (p.stance === 'downed' && (this.sinks > 0 || (this.body?.turning ?? -1) >= 0)) || (p.stance === 'dead' && this.dies)); }
+  private fits(p: PlayerState, s: Shown) { return !s.seat && !p.stunt && !p.swimming && p.hooked === undefined && p.draggedBy === undefined && p.dragging === undefined && p.vehicle === null; }
+  private fit(p: PlayerState, s: Shown) { return this.fits(p, s) && (p.stance === 'stand' || p.stance === 'crouch' || (p.floored ?? 0) > 0 || (p.stance === 'dive' && !!this.body && (this.body.body.state === 'down' || this.body.rising >= 0)) || (p.stance === 'downed' && (this.sinks > 0 || (this.body?.turning ?? -1) >= 0)) || (p.stance === 'dead' && this.dies)); }
   private tell(e: Told, st: State) {
     const me = this.body!, b = me.body, [x, y, z] = e.push, part = (e.part ?? 'torso') as Place, falls = e.what === 'fall' || st.floored || st.dead; if (me.rising >= 0 || (b.state === 'down' && e.what !== 'fall')) return; b.bound = !falls; if (!falls && b.state === 'off' && me.rolls) return; /* whoever rolls over his shoulder feels no push of a hand */ if (e.cause === 'body') me.touched(); const catches = !falls && e.what === 'stagger' && e.cause !== 'bullet' && e.ticks > 0;
+    if (e.what === 'fall' && e.cause === 'vehicle') b.rams(x, z); // before the push: steel takes hold sooner than air
     if (e.cause === 'blast' && e.at) { const dx = st.x - e.at[0], dz = st.z - e.at[2], d = Math.hypot(dx, dz) || 1, speed = Math.max(0.5, Math.hypot(x, z)), firm = st.aims > 0.5 ? Math.min(1, 1.6 / speed) : 1; // whoever aims keeps both hands on the gun
       if (firm < 1) b.shove(me.want, 'torso', x * firm, 0, z * firm, undefined, 0.5, e.metres); else b.blast(me.want, e.at[0], e.at[1], e.at[2], x || (dx / d) * speed, y, z || (dz / d) * speed, e.metres); }
     else if (e.cause === 'bullet') b.hurt(me.want, part, x, 0, z, clamp(0.4 + Math.hypot(x, z) * 0.16), e.at, e.metres); else if (e.what === 'stagger' || e.what === 'shove' || e.what === 'fall') b.shove(me.want, part, x, e.what === 'fall' ? y : 0, z, e.at, 0.5, e.metres);
-    if (e.what === 'fall' && e.cause === 'vehicle') b.rams(x, z);
     if (e.what === 'fall') b.braced = e.cause === 'floor' && ground.braced(st.x, st.y, st.z);
     if (catches) b.catches(e.ticks / 30);
     if (falls) b.lose(st.dead ? 1.35 : struggle(st.ticks || e.ticks || (this.sinks > 0 ? 32 : 24), e.push), st.dead ? 1.1 : e.metres, (st.ticks! > 0 && !st.dead) || !(e.cause === 'blast' && e.push[1] < STAGGERS), st.ticks! > 0 && !st.dead), b.topples();

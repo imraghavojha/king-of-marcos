@@ -8,6 +8,7 @@ import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { slots } from '../../content/missions/10-epiphany/trial.ts';
 import { areas, TRAILS } from '../../content/missions/14-office-hours/places.ts';
 import { aimed, fired, turned } from '../../content/missions/14-office-hours/works.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { officeHours } from '../../src/client/stage/missions/14.ts';
 import { BOWS, bucket, CARTRIDGES, chair, CLOCK, DESK, FOLDER, FORMS, HATS, lifeProps, LANDS, PARTS, PROF, queue, recruit, SCREW, shooter, SIDE_DOOR, SPARE, TABLE, WEDGE } from '../../content/missions/14-office-hours/life.ts';
@@ -233,6 +234,8 @@ test('the flag and the wedge together: through "gun" with everybody there, no sh
   // `hold` heals before every tick, so what is missing after it was done in that tick.
   const step = (seconds: number, at: Vec3, how: How = {}) => all.push(...hold(g, seconds, at, { ...how, each: (g) => { hurt += 100 - g.s.players[0].health; } }));
   step(1, [SPARE[0], 15, SPARE[2] + 1], { buttons: Button.use });
+  // One press is one deed (grasp() in src/sim/offers.ts): he lets go of the flag before he takes the wedge.
+  step(0.1, [WEDGE[0] + 1, 15.6, WEDGE[2] + 0.8]);
   step(3, [WEDGE[0] + 1, 15.6, WEDGE[2] + 0.8], { buttons: Button.use });
   step(15, [WEDGE[0] + 3, 15.5, WEDGE[2] + 2], { until: () => told(g, 'life/wedge/rests') });
   assert.ok(told(g, 'life/wedge/rests') && !told(g, 'life/flag/down'));
@@ -492,7 +495,9 @@ test('nothing of it floats, and nothing is in the ground', () => {
     for (const key of feet) {
       const n = notes.find((n) => n.key === 'life/' + key);
       assert.ok(n, key);
-      const [x, y, z] = n!.position, d = y - g.world.groundHeight(x, z, y + 0.7);
+      const [x, y, z] = n!.position, below = (without: number) => y - g.world.groundHeight(x, z, y + 0.7, false, 0.4, without), on = below(-1);
+      // A box that stands there has a body since 31 December, and its own lid is not what it stands on: then what is under the things of the stage counts.
+      const d = Math.abs(on) < 0.09 ? on : below(SET_ID);
       assert.ok(Math.abs(d) < 0.09, `${key} is ${d.toFixed(2)} off the ground`);
     }
   }

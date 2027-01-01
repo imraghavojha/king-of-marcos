@@ -47,8 +47,8 @@ A recording takes 60 to 250 MB in reports/clip/raw. capture.mjs does not start w
 | stretched | the skin along one arm or leg is drawn out more than 25 cm beyond its length at rest: the bones may be right each for itself and the shin still end beside the shoe. A shoe or sleeve that is a piece of its own counts as joined where it touches the limb at rest. Ordinary poses stay under 25 cm |
 | weapon | the weapon of a player, in the world or in somebody. Those of soldiers are parts of their bodies: `held ...`, `shield ...` |
 | feet | both soles more than 4 cm above the drawn floor while he stands (`hovers over`). Soles in the floor are `body in world` |
-| hand | what he should hold (a phone, bag, case, script or bread of the stage's people, the weapon of a soldier or player) is more than 10 to 12 cm from his hands |
-| slide | the stillest point of a sole on the ground still moves over it, more than 10 cm in one go. The deck he stands on is subtracted |
+| hand | what he should hold (a phone, bag, case, script or bread of the stage's people, the weapon of a soldier or player) is more than 10 to 12 cm from his hands. Not asked while the game has put a player's weapon into its holster or on his back (`stowed`) |
+| slide | the stillest point of a sole on the ground still moves over it, more than 10 cm in one go. The deck he stands on is subtracted. Left out is a step: the other shoe stands still, and this sole as a whole is more than 1 cm higher than where it last stood. A toe that is dragged with the heel up, while the other shoe stands, is therefore not told |
 | jump | hips faster than his kind can move (9 to 20 m/s), or a limb faster than 17 m/s against the hips and twice as fast as before |
 | pop | somebody appears or vanishes in the middle of the view with nothing before him and no cut |
 | camera | the near plane cuts a surface, or the lens is inside something closed or in a body |

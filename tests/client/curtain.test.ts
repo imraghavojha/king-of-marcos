@@ -24,6 +24,12 @@ test('the solo curtain leaves time to hold Use and opens at once on rescue', () 
   assert.ok(run(c, 0.5, [helps]) > 0.6);
   assert.equal(run(c, 0.3, [up]), 0);
 });
+test('whoever is getting himself up is not shut out while he goes on, however late he began, and the time runs on when he lets go', () => {
+  const c = new Curtain();
+  assert.ok(run(c, 3.5, [helps]) > 0.4);
+  assert.equal(run(c, 1.9, [{ ...helps, done: 0.5 }]), 0, 'black before the ring is full');
+  assert.ok(run(c, 0.29, [helps]) > 0.9);
+});
 test('no black picture without a way out: dragged off, or a checkpoint that does not come', () => {
   assert.equal(run(new Curtain(), 12, [{ ...helps, draggedBy: 7 }]), 0);
   assert.equal(run(new Curtain(), 5, [down]), 0);

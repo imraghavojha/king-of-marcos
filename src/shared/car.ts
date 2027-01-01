@@ -38,6 +38,9 @@ const UPRIGHT = 0.68;
 const FOOT = 0.97;
 /** And what the car loses by itself once the foot is off the gas. With an engine brake alone it rolled on for two hundred metres, and on keys nobody brakes lightly. */
 const LIFTS = 0.12;
+/** With nobody at the wheel, on the flat: in gear, no foot on anything. With the brake half on, as it stands on a hill, it was a wall for whoever came behind it: 25 km/h were gone in 1.2 s.
+ * One that came to rest is `PARKED`, and whoever pushes it pushes locked wheels. On a slope it holds a little less than that, or it would count as parked from there on. */
+const EMPTY = 0.2, CREEPS = 1.5, LEVEL = 0.1, PARKED = 0.5, HOLDS = 0.45;
 const LEAD = 0.35, SHORT = 0.35;
 /** How much of the engine it takes away from somebody who pushes wide, and how hard it brakes the wheel behind on the inside. */
 const HELP_GAS = 1, HELP_BRAKE = 1.5;
@@ -163,7 +166,7 @@ function begin(v: DrivingState, W: VehicleWorld): number[] {
   readChassis([], c);
   c.yaw = v.yaw; c.steer = v.steer; c.gear = 1;
   for (const k of TREAD) c[k] = v.speed;
-  if (!v.speed && !v.slip) stands(v, W);
+  if (!v.speed && !v.slip) { c.brake = PARKED; stands(v, W); }
   return onRoad(c);
 }
 /** Whatever is put down on a road stands on its four wheels from the first moment, on a hill as well. Put down level it had its tail in the road, a bus by a metre and a half
@@ -197,7 +200,7 @@ const soft = (t: number) => t * (0.4 + 0.6 * t);
 const pedal = (y: number) => (y > 0 ? soft(clamp((y - 0.12) / 0.56, 0, 1)) : -soft(clamp((-y - 0.2) / 0.6, 0, 1))) || 0;
 
 /** One step of 1/30 s. Changes `v`. `f` is null when nobody drives. */
-export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: VehicleWorld, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove) {
+export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: VehicleWorld, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove, /** A player sits at the wheel, not the computer. */ person = true) {
   const s = CARS[v.kind]!, p = v.position, alive = v.health > 0;
   readChassis(v.chassis ?? (v.chassis = begin(v, W)), c);
   // Where it is, how fast it goes and where it points may have been changed by somebody since the last step. That counts.
@@ -227,7 +230,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   if (v.throttleLocked || !alive) gas = 0;
   if (gas && y < 0 && c.gear !== -1) { c.gear = -1; c.shift = 0; } else if ((y > 0 || u > 1.5) && c.gear < 1) { c.gear = 1; c.shift = 0; }
   // Whoever leaves the wheel leaves it in gear with the brake half on. That holds on every ramp, and lets go when the ground tips to more than twenty degrees. And nobody rolls backwards down a hill because he let go of the keys.
-  if (!f) brake = Math.abs(c.pitch) > 0.36 ? 0.1 : 0.5; else if (!y) brake = fast < 0.7 ? 0.5 : LIFTS;
+  if (!f) brake = Math.abs(c.pitch) > 0.36 ? 0.1 : !alive || fast < CREEPS || Math.abs(c.brake - PARKED) < 0.01 ? PARKED : Math.abs(c.pitch) < LEVEL ? EMPTY : HOLDS; else if (!y) brake = fast < 0.7 ? 0.5 : LIFTS;
   if (hand && !y) brake = Math.max(brake, Math.abs(x) < 0.15 ? 0.75 : 0);
   c.gas += clamp(gas - c.gas, -10 * STEP, 5.5 * STEP); c.brake += clamp(brake - c.brake, -12 * STEP, 9 * STEP);
 
@@ -349,7 +352,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       const push = thrust * driven, most4 = most3 * (1.02 - 0.4 * clamp((Math.abs(tread[i]) - Math.abs(along) * 1.12 - 1) / 4, 0, 1));
       let turn = (tread[i] + step * (push + (clamp(push, -most4, most4) - push) * tame + kx * along)) / (1 + step * kx);
       // A foot that knows how hard it may press, and a handbrake that does not.
-      const halt = (i === inside ? Math.max(c.brake, help * HELP_BRAKE) : c.brake) * most3 * FOOT + (hand && !front ? most3 * 2.5 : 0) + (driven && c.gas <= 0.05 ? engineBrake * driven : 0) + still[i] * N, take = (step * halt) / (1 + step * kx);
+      const halt = (i === inside ? Math.max(c.brake, help * HELP_BRAKE) : c.brake) * most3 * (s.foot ?? FOOT) + (hand && !front ? most3 * 2.5 : 0) + (driven && c.gas <= 0.05 ? engineBrake * driven : 0) + still[i] * N, take = (step * halt) / (1 + step * kx);
       turn = Math.abs(turn) <= take ? 0 : turn - (turn > 0 ? take : -take);
       tread[i] = turn;
       const Fa = kx * (turn - along), Fc = -ky * across, Ff = front ? Fa * cd - Fc * sd : Fa, Fr = front ? Fa * sd + Fc * cd : Fc;
@@ -391,10 +394,12 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   // Never under the ground, whatever happened.
   if (up < under - 0.3) { up = under - 0.3; vy = Math.max(0, vy); }
 
-  // ---- On its side or its roof. Whoever steers rocks it, and after a while it comes back by itself: nobody loses a mission to a ditch.
+  // ---- On its side or its roof. Whoever sits in it rocks it over with the keys for left and right, or gets out. It stood up by itself after a second and a half. Only the computer's come back by themselves:
+  // nobody loses a mission to a ditch.
   if (Math.abs(roll) > 1 && u * u + w * w < 6) {
-    c.over = Math.min(255, c.over + (x || y ? 3 : 1));
-    if (c.over > 60) { vr += clamp(-roll * 2.6 - vr * 1.4, -6, 6) * STEP * 2.6; vy = Math.max(vy, Math.abs(roll) > 1.4 ? 1.2 : 0.3); r *= 0.9; }
+    const rocks = !f ? 0 : person ? (Math.abs(x) > 0.3 ? 3 : 0) : x || y ? 3 : 1;
+    c.over = rocks ? Math.min(255, c.over + rocks) : Math.max(0, c.over - 2);
+    if (rocks && c.over > 60) { vr += clamp(-roll * 2.6 - vr * 1.4, -6, 6) * STEP * 2.6; vy = Math.max(vy, Math.abs(roll) > 1.4 ? 1.2 : 0.3); r *= 0.9; }
   } else if (Math.abs(roll) < 0.6) c.over = 0;
 
   for (let i = 0; i < 4; i++) { c[TREAD[i]] = tread[i]; c[SPRING[i]] = press[i]; last.slipping[i] = Math.floor(slipping / (1 << i)) % 2; }

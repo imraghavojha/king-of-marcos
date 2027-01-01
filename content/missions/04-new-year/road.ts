@@ -27,6 +27,8 @@ type P = readonly [x: number, z: number];
 // ---- The place, in the metres of the stadium (places.ts)
 /** The east door, the foot of the timber ramp up to the road, the edge of the road at its head, and where one sees the town. */
 export const DOOR: P = [86, 14], FOOT: P = [206, -85.2], KERB: P = [206, -99], TOWN: P = [150, -103];
+/** The first metres of the ramp. */
+const SLOPE: P = [206, -88.8];
 /** Three ways to the same bank. Straight on between the fires, round the cart they load there, or round the outside where it is dark. */
 export const WAYS = {
   fires: [DOOR, [127.5, -20.5], [130.5, -25], [138, -28], [146, -34], [174, -65], [190, -76], FOOT, KERB, TOWN],
@@ -37,16 +39,16 @@ export const WAYS = {
 const UNDER: P = [146, -119], MOUTH: P = [143, -90];
 
 interface Fire { at: P; who: Contingent; men: readonly (readonly [UnitId, dx: number, dz: number, does: Gesture])[]; /** A lantern instead of a fire. */ lantern?: true }
-/** Who sits where. All of it goes on whether anybody comes past or not. */
+/** Who sits where, clear of the parked cars. All of it goes on whether anybody comes past or not. */
 export const FIRES: readonly Fire[] = [
-  { at: [107.5, 8], who: 'pilgrims', men: [['levy', -2.2, 0.8, 'sleep'], ['levy', 0.4, 2.5, 'nap'], ['spearman', 1.6, -1.6, 'cook'], ['levy', -1.2, -2, 'stare']] },
+  { at: [107.5, 8], who: 'pilgrims', men: [['levy', -2.2, 0.8, 'sleep'], ['levy', 0.4, 2.5, 'nap'], ['spearman', 0.6, -2.1, 'cook'], ['levy', -1.2, -2, 'stare']] },
   { at: [110, -17], who: 'household', men: [['manAtArms', -1.8, 0.4, 'dice'], ['spearman', 0.3, -1.9, 'dice'], ['manAtArms', 1.9, 1.1, 'drink']] },
   // They load a cart. It is too heavy for three.
   { at: [136.5, -19.5], who: 'redBoar', men: [['manAtArms', -2.4, -2.2, 'load'], ['levy', -3.6, 0.2, 'haul'], ['spearman', 1.8, 1.6, 'drink'], ['levy', 0.2, 2.4, 'nap']] },
   // Somebody is buried here, between two parking bays.
   { at: [141, -45.5], who: 'lantern', lantern: true, men: [['spearman', -1.9, 0.2, 'kneel'], ['levy', 1.9, 0.5, 'pray'], ['levy', 0.3, -2.4, 'pray'], ['sergeant', -0.4, 2.6, 'stare']] },
   { at: [164.5, -40], who: 'orsola', men: [['levy', -1.9, 0.6, 'mend'], ['spearman', 0.6, 1.9, 'write'], ['levy', 1.9, -0.8, 'chat'], ['spearman', 0.9, -2, 'chat']] },
-  { at: [168, -67], who: 'household', men: [['levy', -1.6, 1.4, 'hurt'], ['levy', -0.5, 2, 'tend'], ['manAtArms', 1.8, -0.6, 'stare']] },
+  { at: [168, -67], who: 'household', men: [['levy', -1.6, 1.4, 'hurt'], ['levy', -0.5, 2, 'tend'], ['manAtArms', -0.6, -2.1, 'stare']] },
   { at: [195.5, -65.5], who: 'guild', men: [['engineer', -1.8, -0.8, 'cook'], ['levy', 0.6, 2.1, 'sleep'], ['engineer', 1.8, 0.4, 'mend'], ['levy', -0.7, -2.2, 'drink']] },
 ];
 /** They look for each other: from fire to fire, and into every face on the way. Round the parked cars, not through their corners. */
@@ -64,9 +66,10 @@ export const roadAreas = {
 function ground([x, z]: P): readonly [number, number] { const p = bowl(x, z); return [p[0], p[2]]; }
 export const roadProps: Prop[] = [
   // The other end of what they are lifting.
-  { id: 'road/lift', at: bowl(132.4, -20.4, -0.2), via: 'use', radius: 2.4, work: 0.8, actions: [] },
+  // On the side of the cart where the way comes past, at its edge. In the middle of it the cart itself was between the hand and the mark.
+  { id: 'road/lift', says: 'Help them lift', at: bowl(130.95, -20.6, -0.2), via: 'use', radius: 2.4, work: 0.8, actions: [] },
   // The fire on the roadside. A runner can finish now or wait for the rest of the group.
-  { id: 'road/home', at: bowl(...TOWN, 8), via: 'use', radius: 6, work: 0.6, says: 'Leave without stragglers', actions: [] },
+  { id: 'road/home', at: bowl(...TOWN, 8), via: 'use', radius: 6, work: 0.6, says: 'Leave without them', actions: [] },
   // Not a thing: who is lame, who sleeps, and who has him on his back. -1 is nobody.
   { id: 'road/who', at: [-1, -1, -1], via: 'shot', radius: 0.01, actions: [] },
   // Not a thing either: the numbers of the three with torches who come after them.
@@ -361,6 +364,8 @@ function keepLanding(c: C, id: string) {
     if (points.length) way.splice(i, 0, ...points);
   }
 }
+/** The row keeps 1.3 m behind its leader. Closer than this to somebody's place he has come back to them, and they stand so far aside, in metres from the middle. */
+const OPENS = 1.15, ASIDE = 0.95;
 function people(c: C) {
   const n = c.counters, g = host(c);
   comeOut(c);
@@ -386,7 +391,7 @@ function people(c: C) {
   const alone = us.length > 0 && f !== undefined && (n['rd/waited'] ?? 0) >= PATIENCE && (flat(f, p.position) > (n['rd/alone'] === undefined ? FAR : NEAR) || (n['rd/alone'] !== undefined && above(f)));
   if (alone !== (n['rd/alone'] !== undefined)) { n['rd/n'] = Math.min(n['rd/n'], Math.ceil(n['rd/at'])); if (alone) mark(c, 'rd/alone'); else delete n['rd/alone']; }
   if (alone) {
-    const end = crumb(c, n['rd/n']), z = local(end)[2], to = z > -80 ? FOOT : z > -94 && end[1] < -33 ? KERB : TOWN;
+    const end = crumb(c, n['rd/n']), to = bank(end);
     if (n['rd/n'] - n['rd/at'] < 6 && flat(end, at(TOWN)) > 1.5) for (const q of (to === FOOT ? route(c, end, on(c, to)) : line(end, on(c, to, -26))).slice(0, 40)) drop(c, q);
     // Up there they are heard before they are seen.
     if (above(f!) && mark(c, 'rd/say/late')) { cue(c, 'road/late'); c.act(LINES.late); }
@@ -417,7 +422,11 @@ function people(c: C) {
     const h = c.person(id)!;
     if (climbsOut(c, id)) return;
     const back = Math.floor(k / 2) * 1.15 + 0.2, base = along(c, n['rd/at'] - back / STEP), next = along(c, n['rd/at'] - back / STEP + 1.5);
-    const d = Math.max(0.01, flat(base, next)), side = (k % 2 ? 0.45 : -0.45) * (walkers.length > 1 ? 1 : 0), car = towardsCar(c, id), to: Vec3 = car ?? (d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * side, base[1], base[2] - ((next[0] - base[0]) / d) * side]);
+    const d = Math.max(0.01, flat(base, next)), hand = k % 2 ? 1 : -1, car = towardsCar(c, id);
+    const beside = (off: number): Vec3 => (d < 0.05 ? base : [base[0] + ((next[2] - base[2]) / d) * off, base[1], base[2] - ((next[0] - base[0]) / d) * off]);
+    // Whoever turns round and walks into the row walks between them. They stood shoulder to shoulder, and nobody ever got past his own people.
+    const opens = us.length > 1 && living(c).some((q) => q.vehicle === null && flat(q.position, base) < OPENS) && !g.world.blocked(...beside(hand * ASIDE), 0.3, 1.5);
+    const to: Vec3 = car ?? beside(hand * (opens ? ASIDE : walkers.length > 1 ? 0.45 : 0));
     const far = flat(h.position, to), errand = g.s.errands[id];
     if (why === 'down' || why === 'fear') { h.mode = 'hide'; h.hideAt = [...h.position]; delete g.s.errands[id]; return; }
     if (h.mode !== 'wait') h.mode = 'wait';
@@ -836,6 +845,14 @@ export function road(c: C) {
   if (since(c, 'rd/say/begin') > 1.9 && mark(c, 'rd/say/answer')) c.act(LINES.answer);
   if (since(c, 'rd/end') > 4 && c.counters['rd/brought'] && mark(c, 'rd/say/town')) c.act(LINES.town);
 }
+/** First to the foot of the ramp, from there up to the kerb, and to the town only from the road itself. Halfway up the marker used to jump
+ * to the town, and whoever followed it went over the side of the ramp and began again. The same for them when they come by themselves:
+ * they cut the corner at its foot, and the outer row walked beside the ramp and had to go back round it. */
+function bank(from: Vec3): P {
+  const [x, , z] = local(from);
+  if (z < -94 && x > 120 && from[1] > -34.6) return TOWN;
+  return z < FOOT[1] + 1.5 && Math.abs(x - FOOT[0]) < 1.8 ? KERB : FOOT;
+}
 /** Back to them, if they have stopped somewhere. Otherwise over to the bank, and up. */
 export function roadGoal(c: C): Vec3 {
   if (passing(c) || (hunting(c) && c.counters['rd/h/passed'] === undefined)) return on(c, FOOT);
@@ -847,14 +864,10 @@ export function roadGoal(c: C): Vec3 {
   const near = p ?? living(c)[0];
   // From the door the straight line goes through a parked car. On foot nobody notices, with the cart one hangs on it.
   if (near && near.vehicle !== null) { const [x, , z] = local(near.position); if (x < 103 && z > 9 && z < 45) return on(c, [98.5, 6]); }
-  // First to the foot of the ramp, from there up to the kerb, and to the town only from the road itself. Halfway up the marker
-  // used to jump to the town, and whoever followed it went over the side of the ramp and began again.
-  if (near) {
-    const [x, , z] = local(near.position);
-    if (z < -94 && x > 120 && near.position[1] > -34.6) return on(c, TOWN, -26);
-    if (z < FOOT[1] + 1.5 && Math.abs(x - FOOT[0]) < 1.8) return on(c, KERB, -28);
-  }
-  return on(c, FOOT);
+  const next = near ? bank(near.position) : FOOT;
+  // Whoever has parked there has parked on the mark, and nobody gets to it any more. Then it is on the ramp, in front of the bonnet.
+  if (next === FOOT && host(c).s.vehicles.some((v) => flat(v.position, at(FOOT)) < 3.5)) return on(c, SLOPE, -34.5);
+  return on(c, next, next === TOWN ? -26 : next === KERB ? -28 : undefined);
 }
 /** Nine seconds in which nothing happens. */
 export const roadOver = (c: C) => since(c, 'rd/end') > 9;

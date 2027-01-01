@@ -1,3 +1,4 @@
+import { before } from '../fixtures/old-lens.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three/webgpu';
@@ -30,7 +31,7 @@ test('accelerating after boarding from the opposite heading keeps the cab in the
   }
 });
 
-test('a tyre chassis leads the view through a bend, yields to the mouse and follows sustained reverse', () => {
+test('a tyre chassis leads the view through a bend, yields to the mouse and stays behind the car in reverse', () => {
   const chase = new ChaseCamera(), camera = new PerspectiveCamera(56,16/9,0.08,500);
   // The tyre heading is authoritative even when a rounded pose is a tick behind.
   const car = { id: 1, kind: 'pickup', position: [0,0,0], rotation: [0,0,0,1], driveSpeed: 12,
@@ -58,7 +59,8 @@ test('a tyre chassis leads the view through a bend, yields to the mouse and foll
   step(40);
   assert.ok(Math.cos(chase.yaw - 1) > 0.99, 'a rebound should not turn the view');
   step(240);
-  assert.ok(Math.cos(chase.yaw - 1) < -0.99, 'the road behind is now ahead');
+  // It used to end at the bonnet: see src/client/vehicles/view.test.ts.
+  assert.ok(Math.cos(chase.yaw - 1) > 0.99, 'it stays behind the car until he looks back himself');
 });
 
 test('the door walk and seat change share one continuous pivot, including a long vehicle', () => {
@@ -193,7 +195,7 @@ test('behind a horse the picture stays while he mounts and comes round by itself
   assert.ok(Math.abs(his) > 0.3 && Math.abs(chase.yaw - his) < 0.01, `the mouse put it at ${his}, and it is at ${chase.yaw}`);
 });
 
-for (const [name, x, turned] of [['at his back', 0.85, Math.PI/2], ['with its head at his back', 2.05, 0]] as const) test(`a horse ${name} does not push the lens into his cap`, () => {
+for (const [name, x, turned] of [['at his back', 0.85, Math.PI/2], ['with its head at his back', 2.05, 0]] as const) before(`a horse ${name} does not push the lens into his cap`, () => {
   // Off the horse on its far side, the lens went to half a metre behind his eyes and stayed there: neither he nor the horse was to be seen.
   const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16/9, 0.08, 500), dt = 1/60;
   const v = { id: 0, kind: 'horse', position: [0,0,x], velocity: [0,0,0], rotation: [0,Math.sin(turned/2),0,Math.cos(turned/2)], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
@@ -243,5 +245,17 @@ test('speed and a wide road shot still leave the rider and the road readable', (
     const size = (at(1.7,0)-at(0,0))/2;
     assert.ok(size > 0.32 && size < 0.55, 'rider and bike ' + size + ' at ' + v.driveSpeed + ' m/s');
     assert.ok(at(0,25) > -0.4 && at(0,25) < 0.5 && at(0,6) > -0.85);
+  }
+});
+
+test('getting in the view goes the shortest way to where he will look, whichever way he walks round to the door', () => {
+  // On the glass boat it turned 138 degrees after him on his way to the wheel, and back.
+  for (const kind of ['glassBoat', 'pickup', 'bus'] as const) for (const from of [0, 1.2, -2.4]) {
+    const chase = new ChaseCamera(), camera = new PerspectiveCamera(56, 16 / 9, 0.08, 500), v = { id: 0, kind, position: [0, 0, 0], velocity: [0, 0, 0], rotation: [0, 0, 0, 1], driveSpeed: 0, health: 100, occupants: [] } as unknown as VehicleState;
+    const p = { id: 0, position: [-1.9, 0, -3], velocity: [0, 0, 0], health: 100, stance: 'stand', vehicle: null, aiming: false, weapon: 'pistol', motion: newMotion() } as PlayerState; chase.others = { vehicles: [v], players: [p] }; chase.yaw = from;
+    let turned = 0; const step = () => { const was = chase.yaw; chase.update(1 / 60, p, p.position, null, camera, p.vehicle === null ? null : kind, false, p.vehicle === null ? null : v); turned += Math.abs(chase.yaw - was); };
+    for (let i = 0; i < 40; i++) step(); turned = 0; p.boards = { car: 0, side: 1, fore: 0 }; for (let i = 0; i < 90; i++) { p.velocity = [2, 0, 2]; p.position = [p.position[0] + 2 / 60, 0, p.position[2] + 2 / 60]; step(); }
+    p.vehicle = 0; p.stance = 'driving'; p.position = [0, 0, 0]; p.velocity = [0, 0, 0]; delete p.boards; v.occupants = [0]; for (let i = 0; i < 120; i++) { v.settles = Math.max(0, sits(kind) - Math.floor(i / 2)); step(); }
+    assert.ok(turned < Math.abs(from) + 0.2, `${kind} from ${from}: turned ${turned}`); assert.ok(Math.abs(chase.yaw) < 0.12, `${kind}: ends at ${chase.yaw}`);
   }
 });

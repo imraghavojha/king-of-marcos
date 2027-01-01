@@ -1,6 +1,7 @@
 import { campusSeats } from '../shared/campus-seats.ts';
 import { reserveSeats } from '../shared/room.ts';
 import { libraryRooms } from '../shared/library-furniture.ts';
+import { SET_ID, setBuilding } from '../shared/stage-set.ts';
 import type { CompiledBuilding } from '../shared/city.ts';
 import type { Mission } from './mission.ts';
 
@@ -16,5 +17,6 @@ export function appendStructures(buildings: CompiledBuilding[], mission: Mission
   for (const structure of missionStructures(mission)) {
     if (!buildings.some((b) => b.id === structure.id)) buildings.push(structure);
   }
+  if (mission.set?.things.length && !buildings.some((b) => b.id === SET_ID)) buildings.push(setBuilding(mission.set));
   return buildings;
 }

@@ -47,9 +47,11 @@ export interface PlayerState {
   holds?: boolean;
   done?: number;
   /** He has just tried the key at something nobody can use, and why. */
-  no?: 'locked' | 'wreck' | 'full' | 'dead';
+  no?: 'locked' | 'wreck' | 'full' | 'dead' | 'empty' | 'well';
   /** What he could use a few steps on. */
   around?: Thing[];
+  /** The next door, corner or stair on his way to the target, and how many metres are left. Metres alone: he can go straight at the target. */
+  way?: Vec3; far?: number;
   /** On the ground: how much of his time is left, 1 to 0. */
   bleeds?: number;
   /** Local parked obstacles for replay when only player inputs are predicted. */
@@ -162,6 +164,8 @@ export interface VehicleState {
   /** What a car with tyres remembers besides, as whole numbers in the order of FIELDS in car-grid.ts. Only there while car.ts moves it. */
   chassis?: number[];
   throttleLocked?: boolean;
+  /** A dirt bike lies on its side: nobody held it when it went over. Whoever gets on picks it up. */
+  fell?: boolean;
   /** Nobody drives, a brick lies on the pedal. Until this tick at the latest. It moves off 240 ticks before that. */
   runaway?: number;
   id: EntityId;
@@ -188,7 +192,9 @@ export interface Snapshot {
     /** Hangs from this edge of the course and needs a hand. */
     hang?:string;
     /** Metres a second at which he falls: the floor he stood on is gone. */
-    falls?:number}[];
+    falls?:number;
+    /** A car or a horse has knocked him down: ticks until he stands again, and which way he looks, radians: against the way he flies. */
+    down?:number;toward?:number}[];
   /** Which big pieces have begun to move, and what is shut. Where they are follows from course.ts. */
   course?: import('./course.ts').CourseState;
   ladders?: number[];
@@ -215,6 +221,8 @@ export interface Snapshot {
   fires?: { position: Vec3; radius: number; ticks: number }[];
   /** Every signal the mission has given, and at which tick last. Whoever joins late can see from it what has happened. */
   told?: { id: string; at: number }[];
+  /** Rooms only: the film that somebody in this room is watching now, and the tick at which it began. Whoever comes in meanwhile joins it there. */
+  film?: { id: string; at: number };
   tick: number;
   players: PlayerState[];
   soldiers: SoldierView;
@@ -328,6 +336,8 @@ export interface SessionConfig {
 export interface Transport {
   readonly playerId: PlayerId;
   readonly latencyMs: number;
+  /** Rooms only: this page watches the film of the snapshot, or no longer. */
+  watches?(on: boolean): void;
   send(input: InputFrame): void;
   onSnapshot(listener: (snapshot: Snapshot) => void): void;
   onEvents(listener: (events: SimEvent[]) => void): void;

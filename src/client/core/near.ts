@@ -5,14 +5,17 @@ import type { Vec3 } from '../../shared/types.ts';
 
 /** Metres from the lens to its nearest side at which it goes, and at which it comes back: not the same, or it would come and go. Seconds it takes, there and back: two pictures. */
 export const WITHIN = 0.35, AGAIN = 0.42, TAKES = 0.034, /** The player himself: seconds he takes for it. */ OWN_TAKES = 0.15, /** What hit him is never gone: half clear at most, and that only where the lens finds no way round it. */ HALF = 0.5;
+/** Whoever stands between the lens and the player: how much of him goes, seconds that takes, and seconds he stays so after he has stepped aside, or he would flicker. The lens does not move for him, see arm.ts. */
+export const VEIL = 0.6, VEILS = 0.1, HOLDS = 0.25;
 /** Metres a second: faster than that nobody comes at the lens, the lens has cut. */
 const RUNS = 12;
 export class Gone<K> {
-  private readonly was = new Map<K, { gone: boolean; share: number }>();
-  /** 0 whole, 1 gone. `far`: metres from the lens to its nearest side, nothing else counts: who stands between the lens and the player stays. `most`: so far it goes and no further, HALF for what hit him. Ask once a picture. */
-  ask(key: K, far: number, dt: number, most = 1): number {
-    let w = this.was.get(key); if (!w) { if (far >= WITHIN) return 0; this.was.set(key, (w = { gone: true, share: 0 })); }
-    w.gone = far < (w.gone ? AGAIN : WITHIN); w.share = w.gone && w.share > most ? Math.max(most, w.share - dt / TAKES) : Math.max(0, Math.min(w.gone ? most : 1, w.share + (w.gone ? dt : -dt) / TAKES)); if (!w.gone && !w.share) this.was.delete(key); return w.share;
+  private readonly was = new Map<K, { gone: boolean; share: number; covers: number; veiled: boolean }>();
+  /** 0 whole, 1 gone. `far`: metres from the lens to its nearest side. `most`: so far it goes and no further, HALF for what hit him. `covers`: he stands before the player and hides him, then one sees the player through him, see VEIL. Ask once a picture. */
+  ask(key: K, far: number, dt: number, most = 1, covers = false): number {
+    let w = this.was.get(key); if (!w) { if (far >= WITHIN && !covers) return 0; this.was.set(key, (w = { gone: far < WITHIN, share: 0, covers: 0, veiled: false })); }
+    w.gone = far < (w.gone ? AGAIN : WITHIN); w.covers = covers ? HOLDS : Math.max(0, w.covers - dt); w.veiled = !w.gone && (w.covers > 0 || (w.veiled && w.share > 0)); const to = w.gone ? most : w.covers > 0 ? Math.min(VEIL, most) : 0, step = dt / (w.veiled ? VEILS : TAKES);
+    w.share = w.share > to ? Math.max(to, w.share - step) : Math.min(to, w.share + step); if (!w.gone && !w.share && !w.covers) this.was.delete(key); return w.share;
   }
   private readonly last = new Map<K, number>();
   /** Metres from the lens to it when it would be gone if it went now: somebody who runs at the lens has gone before he fills the picture. Ask once a picture, before `ask`. A lens that cuts to another place is no run. */
@@ -31,17 +34,19 @@ export class Gone<K> {
 /** Whoever has gone for the lens takes the shadow with them: a shadow without a horse or a man looks like a fault. `share`: how far it has gone. */
 export const casts = (share: number): boolean => share <= HALF;
 /** Metres from the lens to the middle of his head or his chest at which he himself goes for it, and at which he comes back. And metres to the nearest part of him at which the picture would begin inside him, at its corners too: there he is gone at once. */
-export const SELF = 0.45, RETURNS = 0.6, TOUCHES = 0.13;
+export const SELF = 0.45, RETURNS = 0.6, TOUCHES = 0.13, /** The same while the lens stands beside him: an arm or his pack that comes near it dissolves by itself, see MELTS, and he stays. */ INTO = 0.02;
+/** Metres from the lens at which what is drawn of the player is gone and at which it is whole, while the lens stands beside him. */
+export const MELTS = [0.11, 0.24] as const;
 /**
  * The player himself before the lens: 0 there, 1 gone. Never there and cut open. `skin`: metres from the lens to the nearest part of him as he is drawn. Aiming, the lens hangs at his shoulder and is
  * meant to: then he only goes when it is inside him.
  */
 export class Self {
   private gone = 0; private going = false; private was = 9;
-  ask(chest: number, head: number, skin: number, aims: boolean, dt: number): number {
-    const near = Math.min(chest, head), v = dt > 0 ? (this.was - near) / dt : 0, soon = near < RETURNS && v > 0.5 && v < RUNS ? near - Math.min(v, 4) * OWN_TAKES : near; this.was = near;
-    this.going = aims ? chest < 0.36 || head < 0.27 : skin < TOUCHES || (this.going ? near < RETURNS : soon < SELF);
-    this.gone = clamp01(this.gone + (this.going ? dt : -dt) / OWN_TAKES); if (!aims && skin < TOUCHES) this.gone = 1; return this.gone;
+  ask(chest: number, head: number, skin: number, aims: boolean, dt: number, /** The lens of arm.ts stands beside his head wherever there is no room, as it does while he aims. */ beside = false): number {
+    const near = Math.min(chest, head), touches = beside ? INTO : TOUCHES, v = dt > 0 ? (this.was - near) / dt : 0, soon = near < RETURNS && v > 0.5 && v < RUNS ? near - Math.min(v, 4) * OWN_TAKES : near; this.was = near;
+    this.going = aims || beside ? chest < 0.36 || head < 0.27 || (!aims && skin < touches) : skin < touches || (this.going ? near < RETURNS : soon < SELF);
+    this.gone = clamp01(this.gone + (this.going ? dt : -dt) / OWN_TAKES); if (!aims && skin < touches) this.gone = 1; return this.gone;
   }
   clear() { this.gone = 0; this.going = false; this.was = 9; }
 }

@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf, inTower } from './places.ts';
+import { LENA, VAN, CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf, inTower } from './places.ts';
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, occupied, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, hanging, helper, ROLLS, rolls } from './cloth.ts';
@@ -17,7 +17,8 @@ import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, 
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
 import { crate, edge, waits } from './crate.ts';
 import { delivered, drive, driveGoal, driveTalk, post, strays } from './drive.ts';
-import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal, windlass } from './below.ts';
+import { alone, archive, bearers, belowTalk, carried, COT, resumes, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal, windlass } from './below.ts';
+import set from './set.json' with { type: 'json' };
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -177,7 +178,7 @@ const always = [...tower, ...talk, alive('dazed', dazed)];
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
   phone: false,
-  id: '09-top-down', supplies: 'army', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
+  id: '09-top-down', supplies: 'army', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, set: set as unknown as Mission['set'], structures, course, ladders,
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 9.2 }, { collapse: building, panels: OPEN }, cue('roof/wind'), cue('roof/flags'),
@@ -187,8 +188,8 @@ export default {
     block(-13, 52, 'ranks', 'spearman'), block(-3, 53, 'ranks', 'levy'), block(7, 52, 'ranks', 'manAtArms'),
     block(-13, 62, 'ranks', 'levy'), block(-3, 63, 'ranks', 'spearman'), block(7, 62, 'ranks', 'levy'),
     { person: 'guard', kind: 'neighbour', at: 'post' },
-    { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
-    { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
+    { person: 'sister', kind: 'neighbour', at: LENA },
+    { vehicle: 'suburban', at: 'van', yaw: VAN.yaw, tag: 'van' },
     ...['hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'post', 'hook', 'brake', 'crate', ...Object.keys(ROUND).map((k) => 'round/' + k), ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
     ...things.map(({ id }) => ({ setProp: id, active: false })),
     // Beside the chair on top of the plant box, for whoever climbs up there.
@@ -210,9 +211,9 @@ export default {
     { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Answer', work: 0.8, actions: [cue('radio/answer')] },
     { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, says: 'Take the bar', actions: [cue('bar/taken')] },
     // The lamp on their chest, for whoever has it to himself. crate.ts
-    { id: 'crate', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },
+    { id: 'crate', says: 'Take the lamp', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },
     { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, says: 'Pry open', work: 1.2, actions: [] },
-    ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
+    ...LOADS.map((id, k) => ({ id, says: 'Pull the bale', at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     // His last round, and whoever would like to do some of it for him. people.ts
     ...([['pane', spot(9, -3.6, 11.2, 0.9)], ['book', areas.book.center]] as const).map(([k, at]) => ({ id: 'round/' + k, at: [at[0], levels[8] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 1.9, work: 1, says: k === 'pane' ? 'Check the window' : 'Sign the book', actions: [] })),
     { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, says: 'Light the lamp', work: 2, actions: [cue('ward/light')] },
@@ -407,13 +408,19 @@ export default {
     },
     {
       id: 'last',
+      resumeAt: spot(3, COT[0] + 3, COT[1] + 1),
       goal: 'Find the last man',
       region: ['low'],
       enter: 'done',
       quiet: true,
-      beacon: lastGoal,
+      // "Find the last man", while he hung over the player's shoulder.
+      beacon: (c) => {
+        const o = host(c).s.objective;
+        if (o?.id === 'last') o.goal = c.person('last')?.mode === 'carry' ? 'Carry him out' : 'Find the last man';
+        return lastGoal(c);
+      },
       beats: [
-        ...always, away, alive('empties', empties), alive('alone', alone), alive('post', (c) => { if (pact(c)) post(c); }), alive('driveTalk', driveTalk),
+        alive('resumes', (c) => resumes(c)), ...always, away, alive('empties', empties), alive('alone', alone), alive('post', (c) => { if (pact(c)) post(c); }), alive('driveTalk', driveTalk),
         // There is nobody left to carry, or nobody who would let them.
         { id: 'nobody', when: (c) => since(c, 'ward/shot') >= 0 || since(c, 'pact/broken') > 1 || (c.elapsed > 1 && !pact(c)), actions: [{ goto: 'out' }] },
       ],
@@ -432,7 +439,7 @@ export default {
       beacon: driveGoal,
       arrive: [{ director: false }],
       beats: [
-        ...always, alive('drive', drive), alive('driveTalk', driveTalk),
+        alive('resumes', (c) => resumes(c, true)), ...always, alive('drive', drive), alive('driveTalk', driveTalk),
         // Behind them the engines go on. There is nobody left in it.
         { id: 'stones', once: false, gap: 0, when: (c) => c.elapsed > 6 && Math.floor(c.elapsed * 30) % 390 === 0, actions: [cue('stone/loose'), cue('stone/hit')] },
         { id: 'walk', when: strays, actions: [{ goto: 'out' }] },
@@ -482,9 +489,11 @@ export default {
         if (objective?.id === 'look') objective.goal = inside ? 'Get everyone clear' : undefined;
         return inside ? wayOutside(c) : null;
       },
-      // The scene runs over the last fifteen seconds and goes dark while the building still falls. src/client/stage/film/scenes/top-down.ts
-      arrive: [{ director: false }, cue('look/back'), cue('film/down')],
+      // The scene runs over the last nineteen seconds and goes dark when the building is down. src/client/stage/film/scenes/top-down.ts
+      arrive: [{ director: false }, cue('look/back')],
       beats: [
+        // Not in the very tick they are sent away: a film does not begin while somebody stands beside the player with an axe.
+        { id: 'film', gap: 0, when: (c) => c.elapsed > 0.2, actions: [cue('film/down')] },
         alive('drops', drops),
         { id: 'clear', when: (c) => c.elapsed > 4 && occupied(c, 6), actions: [lines.van] },
         alive('fall', (c) => {
@@ -498,7 +507,7 @@ export default {
         { id: 'dust', when: (c) => since(c, 'fell/6') > 1.6, actions: [cue('dust/over')] },
         { id: 'paper', when: (c) => since(c, 'fell/6') > 4.6, actions: [cue('dust/paper')] },
       ],
-      done: (c) => c.id === 'look' && fell(c, 6) && since(c, 'fell/6') > 6.2,
+      done: (c) => c.id === 'look' && fell(c, 6) && since(c, 'fell/6') > 10.2,
     },
   ]),
 } satisfies Mission;
@@ -511,7 +520,7 @@ function armed(c: C) {
   const g = host(c), v = g.s.army.view, ids: number[] = [];
   g.s.missiles.length = 0;
   for (let i = 0; i < v.count; i++) {
-    if (!(g.s.army.hp[i] > 0) || v.engine[i] || v.pose[i]) continue;
+    if (!(g.s.army.hp[i] > 0) || v.engine[i] || v.pose[i] || g.s.army.passive[i]) continue;
     if (living(c).some((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 60)) ids.push(v.id[i]);
   }
   return ids;

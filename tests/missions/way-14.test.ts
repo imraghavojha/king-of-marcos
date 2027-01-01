@@ -15,7 +15,8 @@ import { officeHours } from '../../src/client/stage/missions/14.ts';
 
 // The way through "gun" in front of the gun. Everybody is there, the director too, and the players walk with their own keys.
 const level = await levelFor('14-office-hours'), M = level().mission;
-const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, HOIST: Vec3 = [-737.6, 15.9, 81];
+// He stops half a metre before it. With [-737.6, 81] that was 2.4001 m from a chain that reaches 2.4 m: only the push of a bolt that hit him took him there.
+const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, HOIST: Vec3 = [-737.75, 15.9, 80.85];
 const ctx = (g: Game) => g.runtime as unknown as MissionContext;
 function start(players = 1, seed = 1) {
   const g = new Game({ seed, mission: '14-office-hours', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());

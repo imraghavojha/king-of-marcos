@@ -26,7 +26,7 @@ test('the riders leaving the garage make the turn around a column with room for 
       assert.ok(Math.hypot(dx, dz) > 0.45, 'horses at ' + t);
     }
     for (let i = 0; i < 2; i++) {
-      assert.ok(fits(g.world, v.x[i], v.y[i], v.z[i], v.yaw[i], true), 'column at ' + t);
+      assert.ok(fits(g.world, v.x[i], v.y[i], v.z[i], v.yaw[i]), 'column at ' + t);
     }
   }
   assert.ok(v.x[0] < -3 && v.x[1] < -3, 'both get past the column');

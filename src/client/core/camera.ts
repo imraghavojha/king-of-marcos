@@ -2,7 +2,7 @@ import type * as THREE from 'three/webgpu';
 import { ClimbPlane } from '../characters/players/climb-plane.ts';
 import { rotate } from '../characters/players/maths.ts';
 import { SHIN } from '../../physics/space.ts';
-import { canUseWeaponInSeat, seatEye, wayRound } from '../../shared/boards.ts';
+import { canUseWeaponInSeat, seatEye } from '../../shared/boards.ts';
 import { eyeHeight } from '../../shared/movement.ts';
 import { depthAt, LENS_GAP, lensDip } from '../../shared/under.ts';
 import { sway } from '../../shared/stunts.ts';
@@ -12,7 +12,8 @@ import { Button, type PlayerState, type SoldierView, type Vec3, type VehicleId, 
 import { handling, vehicleHeight, withinVehicle } from '../../shared/vehicle.ts';
 import { arm, blocks, CHARGE, gap, HORSE, touches, whole } from './near.ts';
 import { Steady } from './steady.ts';
-import { DriveEye } from '../vehicles/view.ts';
+import { Arm, LEANS, SIDE, type Free } from './arm.ts';
+import { DriveEye, FOLLOW_TURN } from '../vehicles/view.ts';
 import type { World } from '../../sim/world.ts';
 import { atTrim, trimRay } from './trims.ts';
 import { aimPoint, anglesTo, climbAim, direction, solidRay as solid } from './aim.ts';
@@ -50,17 +51,21 @@ function aboard(player: PlayerState, at: Vec3, course: Course | undefined, tick:
 }
 
 const SCOPED: Partial<Record<WeaponId, number>> = { huntingRifle: 0.42, battleRifle: 0.5, fiftyCal: 0.36 };
-/** How far back and how high the camera rides, in metres. On the boat it stays under her roof: from above the roof had to be cut away, and the driver was a dark spot in the hull. */
+/** How far back and how high the camera rides, in metres. Behind the bus so high that the road shows over its roof from about twenty metres before it on, and not from a hundred. The boat: see `rail`. */
 const SEAT: Record<VehicleId, [back: number, height: number]> = {
-  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 3.9], glassBoat: [4.2, 1.45], horse: [5.7, 2.35],
+  pickup: [5.6, 2], sedan: [5.3, 1.85], suburban: [5.8, 2.1], golfCart: [4.6, 1.9], dirtBike: [3.9, 1.7], bus: [12.5, 6], glassBoat: [4.2, 1.45], horse: [5.7, 2.35],
 };
+/** The glass boat has an awning over a hull as wide as a room. Under it roof and boards were most of the picture, over it he was hidden. So the lens hangs outside her rail, on his side: metres from her middle to there, so far that the line to his head passes between two posts of the roof, her bow from her origin, and metres a second it changes sides at most, through the open boat, when he looks across. */
+const RAIL = 2.9, BOW = 4.85, CROSSES = 5;
+/** Radians of the hand that are a no to a scene, and metres to what it shows from which it is another one. */
+const REFUSES = 0.2, ELSEWHERE = 6;
+/** On foot: `arm` is the lens of arm.ts, `ours` the one before it, kept beside it until somebody independent has accepted the new one: `?lens=ours`, or KOM_LENS for the tools. See docs/audit/reuse-camera.md. */
+export const LENS = { way: ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.KOM_LENS ?? (typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lens')) ?? 'arm') as 'arm' | 'ours' };
 /** Asked for less motion: nothing but the mouse moves the view. */
 const calm = typeof matchMedia === 'undefined' ? { matches: false } : matchMedia('(prefers-reduced-motion: reduce)');
 /** Half width, height and half length of the engines, in the order of their kind. */
 const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2.2, 11, 2.65], [1.1, 2.1, 0.3]];
 const DEATH = ANIMS.indexOf('death');
-/** Radians off the way the bus looks from which one sees him go in at its door: from behind him, and a little from the rear. */
-const DOORWAY = 1.05;
 /** Seconds after the touch that the lens which has gone aside stays there if he keeps his feet. */
 const STAYS = 0.6;
 /** Before the touch: seconds from now at which it is asked where it stands. Not where it is now, the lens is not there sooner; and long enough that its whole way past him counts, or the lens goes to one side and back again. */
@@ -136,6 +141,22 @@ const SIGHTS = 0.56;
 const NECK = 0.5;
 /** Metres it may stand elsewhere from one picture to the next. More than that, and it glides, unless it cuts. */
 const LEAP = 0.3;
+/** A man stands between them: metres from his middle, to either side, at which the lens looks past that man, never further to the side than this share of its distance, or the player stands at the edge of the picture. */
+const PASSES = [0.5, 0.7, 0.9, 1.1] as const, SKIRTS = 0.6;
+/** How far the lens rises over men, as a share of its distance: 20 degrees over his eyes. Higher, with a wall behind it and a metre and a half away, one sees his cap and nobody who strikes at him. */
+const OVER_MEN = 0.36;
+/** Metres within which somebody can strike at him, and degrees the picture may open for that one beyond the player's own width while he aims. */
+/** Metres the lens keeps from him as he is drawn, and how far it stands off for that at most. */
+const OFF = 0.18, SHY = 0.3;
+/** His head as the lens beside him follows it: metres it may hang away from where he stands, from the joint of his head up to its middle, and the least height over his feet the lens turns about. So far below the middle it may stand for each metre before the lens, half the way to the edge of the usual picture, and right before it not at all; metres a second down with him, and up again. */
+const TILTS = 0.75, /** What of that the lens leaves to him. */ PUSHED = 0.15, /** The picture opens for him: degrees from which that counts and up to which, the share of its half he may stand away from its middle; degrees a second out and back, and seconds between. */ WIDTHS = [55, 100], INNER = 0.8, OPENS_ = 260, SHUTS = 30, /* Blows come every 0.7 s. */ STAYS_ = 0.8, /** Metres behind him up to which it goes with the rest of it, and from which not at all. */ WITHIN_ = [0.8, 1.4], /** Metres a second it does that. */ FOLLOWS = 2, BROW = 0.06, LEAST = 0.75, FRAMED = 0.35, /** Metres from the middle of his head it does not go down into. */ SPARES_ = 0.36, DUCKS = 3, RISES = 1.5;
+const BESET = 2.2, OPENS = 7, /** Degrees it may open when he does not aim: his back to a wall, the lens at his ear, and whoever strikes from the side is outside of 60. */ CORNER = 78;
+/** Metres behind him, straight or half to a side, within which a wall counts as one at his back, and above him under which he is in a room. */
+const BACKED = 5, ROOFED = 12;
+/** Radians downward the hand takes over from the picture when he begins to aim. Only over men: the rest was to keep him in sight below a raised lens, and beside a wall the cross stays on what it was on. */
+const BOWED = 0.12;
+/** Radians beside the middle of the picture at which a rider stands when the lens is close beside him. */
+const BESIDE = 0.5;
 /** How fast it glides to his shoulder when there is no room behind him, 1/s, and how fast it comes in there, metres a second. */
 const GLIDE = 7, CROWDS = 5, /** Metres it needs behind his shoulder for that, or his head is all one sees. */ SHOULDER = 0.7;
 /** How fast it comes in at the beginning of aiming while it is still on its way round him, metres a second. */
@@ -217,6 +238,11 @@ export function overCab(eye: Vec3, cars: readonly VehicleState[], margin = 0.28)
   return rise;
 }
 
+/** A boat near him, and the box she fills from her keel to her roof: half her width, half her length. The lens keeps HULL_GAP metres from it. */
+interface Hull { x: number; y: number; z: number; c: number; s: number }
+const HULL = [[-1.5, -0.4, -4.7], [1.5, 2.55, 4.7]] as const, HULL_GAP = 0.12;
+const inHull = (v: Hull, x: number, y: number, z: number, gap: number) => { const X = x - v.x, Z = z - v.z, up = y - v.y; return up > HULL[0][1] - gap && up < HULL[1][1] + gap && Math.abs(X * v.c - Z * v.s) < HULL[1][0] + gap && Math.abs(X * v.s + Z * v.c) < HULL[1][2] + gap; };
+
 export class ChaseCamera {
   yaw = 0;
   pitch = 0;
@@ -263,7 +289,7 @@ export class ChaseCamera {
   /** Siege engines are soldiers to the simulation, so rays through the world don't meet them. The game hands them over here. */
   army: SoldierView | null = null;
   /** 1 in the middle of a crowd. The lens then rises and looks over the heads, or the picture is full of other men's backs. */
-  private crush = 0;
+  private crush = 0; /** Degrees the picture stays wider while he aims, for somebody at arm's length beside him. */ private beset = 0;
   private lift = 0;
   private cabLift = 0;
   /** How far the raised lens looks down, in radians. What was under the crosshair a few steps ahead stays under it. Belongs to the aim. */
@@ -313,6 +339,7 @@ export class ChaseCamera {
   private apart = 0; private spot: Vec3 = [0, 0, 0];
   /** No key is pressed: from now on they mean what the view shows. Not while the lens stands apart, or the next step would lead back into what he runs from. */
   letGo() { if (this.apart < 0.3) this.bent = 0; }
+  /** Radians the hand has turned since the scene began to show something, and where that is. */ private refused = 0; private sceneAt: Vec3 | null = null;
   /** The way up from a floor that tips under him, or null. The picture leans with it, slowly, by a quarter of it and never more than 4 degrees. */
   slope: Vec3 | null = null;
   private slant = 0;
@@ -368,7 +395,7 @@ export class ChaseCamera {
   }
   /** Radians a second at which the view goes round with him to the door of a vehicle, and behind it once he sits. */
   private swings = 0; /** Seconds it still takes to get behind the vehicle he has just sat down in. */ private homes = 0;
-  /** He walks to the door by himself, so the view goes with him: round the front of a bus he had left the picture. The mouse is always right. */
+  /** He walks to the door by himself, and meanwhile the view goes to where he will look once he drives. The mouse is always right. */
   private escort(dt: number, player: PlayerState, ride: VehicleState | null) {
     let want: number | null = null;
     // He has looked somewhere himself: then the view stays there.
@@ -376,15 +403,12 @@ export class ChaseCamera {
     const b = player.boards, v = b ? this.others?.vehicles.find((v) => v.id === b.car) : ride;
     if (v && !this.taped && !calm.matches && !player.aiming && this.idle > 0.45) {
       const heading = 2 * Math.atan2(v.rotation[1], v.rotation[3]);
-      if (b) {
-        const [x, , z] = player.position, to = wayRound(v, x, z, b.side, b.fore, b.tight);
-        if (v.kind === 'bus' && to.far < 1.6) want = heading + b.side * DOORWAY;
-        else if (to.far > 1.2) want = Math.atan2(x - to.x, z - to.z);
-      } else if (this.waits > 0) want = v.kind === 'bus' ? heading + DOORWAY : v.kind === 'horse' ? null : heading;
+      // The shortest way to the view he drives with, from the first step on, whichever way he walks round to the door: he turns, the picture does not turn after him. A horse goes where he looks.
+      if (b || this.waits > 0) want = v.kind === 'horse' ? null : heading;
       else if (this.homes > 0 && Math.abs(v.driveSpeed ?? 0) < 1) want = heading;
     }
     // Twelve metres behind him the same turn carries the lens four times as far.
-    const most = Math.min(2.8, 11 / Math.max(1, this.back));
+    const most = Math.min(FOLLOW_TURN, 11 / Math.max(1, this.back));
     this.swings = ease(this.swings, want === null ? 0 : Math.max(-most, Math.min(most, wrap(want - this.yaw) * 3.4)), want === null ? 14 : 7, dt);
     if (Math.abs(this.swings) < 0.002) this.swings = 0;
     return this.swings * dt;
@@ -414,19 +438,28 @@ export class ChaseCamera {
   private under = 0;
   private follow(dt: number, player: PlayerState, shown: Vec3, world: World | null) {
     this.rolls = false; const { engine, count } = this.army ?? { engine: undefined, count: 0 }; if (engine) for (let i = 0; i < count && !this.rolls; i++) this.rolls = engine[i] > 0;
+    // A boat is not in the town's walls either. Whoever is aboard looks out of her, everybody else sees her from outside, also from a gap narrower than the lens likes.
+    this.hulls.length = 0; if (player.vehicle === null && !this.apart) for (const v of this.others?.vehicles ?? []) {
+      if (v.kind !== 'glassBoat' || v.id === player.deck || Math.hypot(v.position[0] - shown[0], v.position[2] - shown[2]) > 14) continue;
+      const h = 2 * Math.atan2(v.rotation[1], v.rotation[3]), hull = { x: v.position[0], y: v.position[1], z: v.position[2], c: Math.cos(h), s: Math.sin(h) };
+      if (!inHull(hull, shown[0], shown[1] + 0.6, shown[2], 0) && !inHull(hull, shown[0], shown[1] + 1.5, shown[2], 0)) this.hulls.push(hull);
+    }
+    this.rolls ||= this.hulls.length > 0;
     const g = calm.matches ? null : this.guide;
+    // Another scene, or another part of it: it may show him something again.
+    if (!g || !this.sceneAt || Math.hypot(g.at[0] - this.sceneAt[0], g.at[1] - this.sceneAt[1], g.at[2] - this.sceneAt[2]) > ELSEWHERE) this.refused = 0; this.sceneAt = g ? [...g.at] : null; const lets = LENS.way !== 'arm' || this.refused < REFUSES;
     this.star = !!g && this.finds.mission === '10-epiphany' && g.pull >= 0.9 && g.at[1] - shown[1] > 16;
     this.idle += dt; const v = player.velocity, pace = Math.hypot(v[0], v[2]); this.rests = pace < 0.3 ? this.rests + dt : 0; this.runs = ease(this.runs, pace > 2.6 && player.vehicle === null ? 1 : 0, 5, dt);
     const stands = g?.stands ?? null; if (stands) this.spot = stands;
-    this.apart = ease(this.apart, stands && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 && player.vehicle === null ? 1 : 0, stands ? 2.2 : 3, dt); if (this.apart < 0.002) this.apart = 0;
+    this.apart = ease(this.apart, stands && lets && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 && player.vehicle === null ? 1 : 0, stands ? 2.2 : 3, dt); if (this.apart < 0.002) this.apart = 0;
     // The scene is over: the view goes back behind him, the way he has been running.
     if (!stands && this.apart && this.bent && this.idle > 0.45) { const back = this.bent * (1 - Math.exp(-5 * dt)); this.yaw -= back; this.bent -= back; }
     if (pace < 0.4 || player.vehicle !== null) { if (this.apart < 0.3 || player.vehicle !== null) this.bent = 0; } else if (player.aiming || this.sinceShot < 0.5) this.bent = ease(this.bent, 0, 8, dt);
     this.wider = ease(this.wider, g && !player.aiming ? g.wider : 0, 1.6, dt);
     this.further = ease(this.further, g && !player.aiming ? g.back : 0, 1.6, dt);
     this.sunk = ease(this.sunk, g && !player.aiming ? (g.low ?? 0) : 0, 1.6, dt);
-    // The mouse always wins. Half a second after it rests the pull comes back, softly.
-    const want = g && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 ? g.pull : 0;
+    // The mouse always wins. Once it has turned away from a scene that scene turns nothing any more: in 9, while the building tips, it took the view back 107 degrees within a second, again and again.
+    const want = g && lets && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45 ? g.pull : 0;
     this.lean = ease(this.lean, want, want > this.lean ? 2 + 4 * this.missed : 14, dt);
     this.looked += dt;
     if (!g && this.tilted && !player.aiming && this.sinceShot > 0.5 && this.idle > 0.45) {
@@ -468,9 +501,12 @@ export class ChaseCamera {
     return Math.min(high, 0.087);
   }
 
+  /** How far the hand is slowed for aiming. He lets go, and it is free at once: the picture still widens for a third of a second, and in that time his turns came out too short. */
+  get slows() { return this.aimed ? this.zoom : 0; }
+
   turn(yaw: number, pitch: number) {
     if (Math.abs(yaw) + Math.abs(pitch) > 0.0004) this.idle = this.tilted = this.rising = 0;
-    this.pushed[0] += yaw; this.pushed[1] += pitch; this.yaw += yaw; this.bent -= Math.sign(this.bent) * Math.min(Math.abs(this.bent), Math.abs(yaw));
+    if (this.guide?.pull) this.refused += Math.abs(yaw) + Math.abs(pitch); this.pushed[0] += yaw; this.pushed[1] += pitch; this.yaw += yaw; this.bent -= Math.sign(this.bent) * Math.min(Math.abs(this.bent), Math.abs(yaw));
     this.pitch = Math.max(-1.35, Math.min(1.3, this.pitch + pitch));
   }
 
@@ -518,7 +554,8 @@ export class ChaseCamera {
       if (still && (!this.aimed || this.lastShoulder !== this.shoulder || this.swapped === 0)) {
         const origin: Vec3 = [player.position[0], player.position[1] + (seatEye(ride) ?? eyeHeight(player)) - 0.09, player.position[2]];
         this.focus = aimPoint(world, this.army ?? undefined, DEATH, this.position,
-          direction(this.yaw + this.glance, this.pitch - this.tip), origin);
+          // No more of the bow that keeps him in the picture than BOWED: with all of it the cross and his hand stayed on the floor.
+          direction(this.yaw + this.glance, this.pitch - this.tip + (this.manned ? Math.max(0, this.bows - BOWED) : 0)), origin);
         this.focusFor = 0.85;
       }
       if (!still || (this.focusFor -= dt) < 0) this.focus = undefined;
@@ -551,7 +588,7 @@ export class ChaseCamera {
     // On a covered boat the free eye-height range is much smaller than
     // the radius of the chase view. Look up and down inside that gap.
     const cabin = driving && ride?.kind === 'glassBoat';
-    if (cabin) this.pitch = Math.max(-0.26, Math.min(0.28, this.pitch));
+    if (cabin) this.pitch = Math.max(-0.42, Math.min(0.42, this.pitch));
     const speed = Math.hypot(player.velocity[0], player.velocity[2]), seat = SEAT[vehicle ?? 'pickup'];
     // Leave a full 30 Hz input tick inside the 0.2 s budget for 98% zoom.
     this.zoom = ease(this.zoom, player.aiming && !driving && !down ? (player.reloading ? 0.8 : 1) : 0, player.aiming ? 26 : 8, dt);
@@ -581,7 +618,8 @@ export class ChaseCamera {
     const upright = !!line && line.on === undefined, low = !driving && player.stance === 'crouch' && !player.under && !upright;
     const wasHigh = this.height;
     this.height = ease(this.height, driving ? seat[1] + 0.2 * Math.min(0, this.further) - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : (seatEye(ride) ?? eyeHeight(player))) + 0.08, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
-    if (this.transfer) this.height = Math.max(wasHigh - 5 * dt, Math.min(wasHigh + 5 * dt, this.height));
+    // Behind a bus it hangs four metres higher than at his shoulder: it climbs there no faster after he has sat down than while he does.
+    if (this.transfer || (driving && hadEye)) this.height = Math.max(wasHigh - 5 * dt, Math.min(wasHigh + 5 * dt, this.height));
     // A sloping edge can cause just one tick of skid. Let a sustained skid
     // lower the shoulder, without dipping to the knees on a passing contact.
     if (!driving && player.stunt?.kind === 'skid' && player.stance === 'slide') this.height = Math.max(this.height, wasHigh - 2.4 * dt);
@@ -615,7 +653,8 @@ export class ChaseCamera {
     // He stops aiming with a wall at his back: the lens stays at his shoulder until he moves or turns. On its way to the middle he would cross the picture for a moment, half gone.
     if (!player.aiming && this.aimed && !driving && !down && this.tight > 0.5 && this.back < 1.1) { this.cramped = true; this.crampedAt = [shown[0], shown[2], this.yaw, 0, shown[1], this.pitch]; this.steep = 0; this.going = null; }
     // The picture looks past the hand and he begins to aim: the hand takes over what the picture shows, so that the crosshair stays on what it was on.
-    if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
+    if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.manned ? Math.min(BOWED, this.bows - this.nod) : this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
+    if (!again && LENS.way === 'arm' && this.walks(player)) { this.walk(dt, player, shown, world, camera, punch, jolt, t); return; } this.onArm = false;
     this.moves(dt, player);
     const yaw = this.round + this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
     let pitch = -this.raise + this.pitch - this.lifted + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
@@ -629,14 +668,19 @@ export class ChaseCamera {
     // He sets off first and the lens after him; when he stops it comes up and settles. Aiming, it is on him to the millimetre.
     const lag = driving || calm.matches ? 0 : mix(0.05, 0.031, this.running); for (const i of [0, 1]) this.trail[i] = ease(this.trail[i], player.velocity[i * 2] * lag, 5.5, dt);
     const hangs = (1 - z) * (1 - this.tight), pivot: Vec3 = [shown[0] - this.trail[0] * hangs, this.floor + this.height - this.sunk, shown[2] - this.trail[1] * hangs];
-    const usual = driving ? 0 : 0.5 + 0.12 * z, wantSide = driving ? 0 : Math.min(mix(usual, player.aiming || z > 0.4 || this.cramped ? beyond(this.tight) + BENDS * this.other : 0.14, this.tight), usual * this.sees) * this.side, sign = Math.sign(wantSide) || 1, beside = this.beside(world, pivot, right, sign, Math.abs(wantSide), driving);
-    const side = sign * beside;
+    const usual = driving ? 0 : 0.5 + 0.12 * z, wantSide = driving ? /* A wall behind a rider who looks round: beside his head and not into his face. */ (ride?.kind === 'horse' ? 0.6 * clamp((2.2 - this.back) / 0.9) * this.shoulder : 0) : Math.min(mix(usual, player.aiming || z > 0.4 || this.cramped ? beyond(this.tight) + BENDS * this.other : 0.14, this.tight), usual * this.sees) * this.side, sign = Math.sign(wantSide) || 1, beside = this.beside(world, pivot, right, sign, Math.abs(wantSide), driving);
+    /** So far to the side as it is, and past whoever stands behind him. */
+    const skirts = (a: number) => { if (!this.skirt) return a; const to = a + this.skirt; return Math.sign(to) * this.beside(world, pivot, right, Math.sign(to) || 1, Math.abs(to), driving); };
+    if (driving) this.skirt = 0; if (!cabin) this.boat = null;
+    const side = sign * beside, past = skirts(side);
     this.crush = ease(this.crush, driving ? 0 : this.pressed(pivot, look), 2.2, dt);
-    const over = [pivot[0] + right[0] * side, pivot[1] - (0.06 + 0.07 * this.tight) * (1 - z), pivot[2] + right[2] * side] as Vec3;
+    const over = [pivot[0] + right[0] * past, pivot[1] - (0.06 + 0.07 * this.tight) * (1 - z), pivot[2] + right[2] * past] as Vec3;
     // How tight it is, is asked of his usual place at the shoulder and never of the place the lens has just now, neither to the side nor in height.
     // Asked of that one, a door frame behind the shoulder sends it behind his head, there it has room and goes back to the shoulder, and so on in every picture.
     const room = usual * Math.abs(this.side), most = driving ? 0 : this.beside(world, pivot, right, sign, room, false), narrow = driving ? 0 : 1 - most / Math.max(0.01, room);
-    const others = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z) + this.over + (driving ? 0 : this.uphill(world, shown, over, yaw, pitch + this.lifted, 2.3 + 0.78 * this.open) * (1 - z));
+    // A crowd and the one right behind him are the same men: the lens rises once for both, and no steeper over him than OVER_MEN: over a crowd by the room the walls leave, for up there it stands back again, over one man by the distance it has. Over a car, a horse or a rail as far as it must.
+    const heads = this.crush * (0.65 + 0.45 * this.low) * (1 - 0.6 * z), men = Math.max(Math.min(heads, OVER_MEN * Math.max(1, this.walled)), Math.min(this.manned || !this.wants ? this.over : 0, OVER_MEN * Math.max(1, mix(0.7, 0.9, clamp((this.crush - 0.3) / 0.3)) * this.walled)));
+    const others = Math.max(men, this.over && !this.manned && this.wants ? this.over : 0) + (driving ? 0 : this.uphill(world, shown, over, yaw, pitch + this.lifted, 2.3 + 0.78 * this.open) * (1 - z));
     let rise = others + 0.2 * narrow * (1 - this.tight) * (1 - 0.7 * z);
     // Outdoors a standing man fills six tenths of the picture's height, a running one half of it, as in The Last of Us and GTA V.
     // From further away nobody sees the weight on his feet.
@@ -712,8 +756,8 @@ export class ChaseCamera {
     free = this.beforeEngines(base, behind, free);
     if (!driving) {
       // Where it would stand if it had not risen over anything, for up there it may have more room, and then it would come down again, and so on.
-      const unrisen: Vec3 = [over[0], over[1] + Math.max(0, rise - this.over), over[2]], far = this.over > 0.01 ? this.beforeEngines(unrisen, plain, this.reach(world, unrisen, right, plain, want, spare, wide, false)) : free;
-      free = Math.min(free, this.dodge(dt, world, player, shown, unrisen, plain, far, z));
+      const unrisen: Vec3 = [pivot[0] + right[0] * side, over[1] + Math.max(0, rise - this.over), pivot[2] + right[2] * side], far = this.over > 0.01 ? this.beforeEngines(unrisen, plain, this.reach(world, unrisen, right, plain, want, spare, wide, false)) : free;
+      free = Math.min(free, this.dodge(dt, world, player, shown, unrisen, plain, far, z, right, side));
     }
     // He is through a door and the lens still in the room before it: then the frame is most of the picture. It goes after him, up to the opening.
     if (!driving) {
@@ -816,16 +860,16 @@ export class ChaseCamera {
       this.chosen = take; this.part += Math.max(-4.4 * dt, Math.min(3 * dt, (Math.min(take, mix(1, 0.28, this.tight)) - this.part) * (1 - Math.exp(-12 * dt)) * 2));
       // Do not collapse the shoulder offset twice during a swap.
       const width = Math.min(room_, usual * this.part);
-      const across = sign * this.beside(world, pivot, right, sign, width, false); base = [pivot[0] + right[0] * across, pivot[1] + high + this.lift, pivot[2] + right[2] * across];
+      const usual_ = sign * this.beside(world, pivot, right, sign, width, false), across = skirts(usual_); base = [pivot[0] + right[0] * across, pivot[1] + high + this.lift, pivot[2] + right[2] * across];
       // Where a turn of the view would sweep it into a wall it stands nearer beforehand: that is what makes one distance for a whole narrow place.
       if (open < 0.99) { let snug = 9; for (const [turn, spare_] of FAN) { const d = direction(yaw + turn, orbit + this.lifted), c = Math.cos(yaw + turn), n = -Math.sin(yaw + turn); snug = Math.min(snug, this.stands(world, pivot, [c, 0, n], [-d[0], -d[1], -d[2]], sign * room_ * 0.25, high, want) + spare_); } this.snug = ease(this.snug, Math.max(mix(SNUG, 1, this.tight), Math.min(want, snug)), snug < this.snug ? 6 : 1.2, dt); much = Math.min(much, mix(this.snug, want, open)); }
       // Beside or above him because of a wall it is no further away than it need be.
       much = Math.min(much, mix(want, this.least() + 0.25, clamp(Math.max(Math.abs(wrap(this.round)), this.raise) / 0.35)));
       least = much; free = this.beforeEngines(base, behind, much);
-      const unrisen: Vec3 = [base[0], base[1] - this.over, base[2]], far_ = this.over > 0.01 ? this.beforeEngines(unrisen, plain, Math.min(this.stands(world, pivot, right, plain, across, high + this.lift - this.over, want), open < 0.99 ? mix(this.snug, want, open) : want)) : free;
-      free = Math.max(0.12, Math.min(free, this.dodge(dt, world, player, shown, unrisen, plain, far_, z)));
+      const unrisen: Vec3 = [pivot[0] + right[0] * usual_, base[1] - this.over, pivot[2] + right[2] * usual_], far_ = this.over > 0.01 || this.skirt ? this.beforeEngines(unrisen, plain, Math.min(this.stands(world, pivot, right, plain, usual_, high + this.lift - this.over, want), open < 0.99 ? mix(this.snug, want, open) : want)) : free;
+      free = Math.max(0.12, Math.min(free, this.dodge(dt, world, player, shown, unrisen, plain, far_, z, right, usual_)));
       // Something stood in its way when it went out: it stays in front of that until he or the view has moved.
-      if (this.stop < 9) { if (Math.hypot(shown[0] - this.stopAt[0], shown[2] - this.stopAt[1]) > 0.25 || Math.abs(Math.sin((this.yaw - this.stopAt[2]) / 2)) > 0.05 || Math.abs(this.pitch - this.stopAt[3]) > 0.1 || Math.abs(this.part - this.stopAt[4]) > 0.1) { this.stop = 9; this.aside = false; } else free = Math.min(free, this.stop); }
+      if (this.stop < 9 || this.aside) { if (Math.hypot(shown[0] - this.stopAt[0], shown[2] - this.stopAt[1]) > 0.25 || Math.abs(Math.sin((this.yaw - this.stopAt[2]) / 2)) > 0.05 || Math.abs(this.pitch - this.stopAt[3]) > 0.1 || Math.abs(this.part - this.stopAt[4]) > 0.1) { this.stop = 9; this.aside = false; } else if (this.stop < 9) free = Math.min(free, this.stop); }
       // In at 3 m/s and out at 1, and near to him slower still: what counts is how much larger he becomes.
       if (free < this.back) { this.wait = 0.4; this.back = Math.max(free, this.back - Math.max(this.goes() * Math.min(1, 0.2 + (this.back - free) * 6), /* Fourteen metres behind a bus are not walked back in four seconds. */ this.left ? Math.min(LEAVES, (this.back - free) * 5) : 0) * dt); }
       else if (this.back < this.least() - 0.05) this.back = Math.min(free, this.back * (1 + QUICK * dt));
@@ -840,7 +884,7 @@ export class ChaseCamera {
         // But only once in a while: if that is undone at once, the two would take turns for ever.
         const again = this.sided < 0.5; if (now < this.back - 0.25 && !again) for (const part of PARTS) { const aside = sign * this.beside(world, pivot, right, sign, room_ * part, false), there = this.stands(world, pivot, right, behind, aside, high + this.lift, this.back); if (there > now + 0.2) { now = there; this.part = this.chosen = part; this.aside = true; this.sided = 0; for (const i of [0, 2]) base[i] = pivot[i] + right[i] * aside; } }
         // A post with room behind it, and he fills the picture: once over it to the other side. Otherwise it stays on this one.
-        const over_ = now < 0.8 && free > now + 0.3 ? this.stands(world, pivot, right, behind, across, high + this.lift, free) : 0; if (over_ > now + 0.3) this.back = over_; else if (this.aside && now > this.back - 0.02) { this.stop = 8; this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; } else { this.back = now; this.stop = Math.max(0.12, now - 0.01); this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; }
+        const over_ = now < 0.8 && free > now + 0.3 ? this.stands(world, pivot, right, behind, across, high + this.lift, free) : 0; if (over_ > now + 0.3) { this.back = over_; this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; } else if (this.aside && now > this.back - 0.02) { this.stop = 8; this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; } else { this.back = now; this.stop = Math.max(0.12, now - 0.01); this.stopAt = [shown[0], shown[2], this.yaw, this.pitch, this.part]; }
         this.behindWall = 0; }
       if (!settled) this.tight = ease(this.tight, clamp((1.15 - Math.min(least, this.before)) / 0.75), 7, dt); this.close = clamp((1.15 - this.back) / 0.75);
     }
@@ -897,7 +941,7 @@ export class ChaseCamera {
     stoops = Math.min(stoops, this.stoop + Math.max(0, this.position[1] - this.hangs)); this.hangs = this.position[1];
     this.stoop = Math.max(stoops, this.stoop < 0.005 ? 0 : ease(this.stoop, 0, 6, dt)); this.position[1] -= this.stoop;
     // Never under what one sees of the ground: over the lawn of the stadium lies mud that nobody's feet know of.
-    if (world && !driving && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
+    if (world && !driving && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + mix(KNEE[0], KNEE[1], this.low) - 0.05);
     // In the water with him, but not of it: with the surface a hand under the lens, what is left out of the picture before it (see `thin`) is the water he swims in, and one looks at the bed.
     const swims = !driving && this.apart < 0.3 && (this.guide?.low ?? 0) < 0 && world?.under ? 1 : 0, top_ = swims ? world!.waterHeight(this.position[0], this.position[2], this.position[1] + 1) : -Infinity;
     this.floats = ease(this.floats, Number.isFinite(top_) ? Math.max(0, top_ + OVER_WATER - this.position[1]) : 0, 5, dt); this.position[1] += this.floats;
@@ -982,6 +1026,8 @@ export class ChaseCamera {
     const lookUp = highShot ? Math.max(hand[1] - this.bows, this.pitch) : hand[1] - this.bows;
     let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + turn,input[1] + tip,this.clearFall,jumped,ahead && !riding,grip,sidling || !!this.focus,crowded && !riding,!!this.guide && !calm.matches,highShot);
     [heading, elevation] = this.keepsHim(dt, heading, elevation, shown, player, walking && !lies && !blow && !highShot && !this.apart && z < 0.3 && !jumped);
+    // A rider with a wall behind the lens: it stands beside his head, half a metre away, and he leans out of the picture. It turns a little towards him.
+    { let to = 0; if (driving && ride?.kind === 'horse' && !player.aiming && this.back < 2.2) { const off = wrap(Math.atan2(this.position[0] - shown[0], this.position[2] - shown[2]) - heading); if (Math.abs(off) < 1.6) to = Math.sign(off) * Math.max(0, Math.abs(off) - BESIDE) * clamp((2.2 - this.back) / 0.9); } this.turned_ = jumped ? to : ease(this.turned_, to, 6, dt); heading += this.turned_; }
     if (walking && !player.aiming && !this.apart && !blow && !this.guide && this.crush < 0.05 && Math.abs(this.round) > 0.3) {
       elevation = Math.max(hand[1] - PAST, Math.min(hand[1] + PAST, elevation));
     }
@@ -1005,6 +1051,8 @@ export class ChaseCamera {
     camera.rotation.set(elevation - Math.atan2(this.cabLift, 7), heading + (road?.look ?? 0), cant * punch + (road?.roll ?? 0) + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
     let fov = settings.fov * (1 + (scope - 1) * z) + 1.25 * this.pace + wide + this.close * (17 - 6 * z);
+    // He aims, and whoever strikes at him stands beside him: the picture narrows only as far as that one stays in it, or opens a little.
+    fov += this.besets(dt, player, shown, fov, camera.aspect || 16 / 9, walking);
     fov = mix(mix(fov, settings.fov, lies), Math.max(settings.fov, Math.min(fov, settings.fov + 8)) + this.blowLens.wider, blow);
     fov += (Math.min(fov,48)-fov)*this.steady.closeUp;
     // A downed player still needs to see the threat and the way out.
@@ -1013,15 +1061,18 @@ export class ChaseCamera {
     // Check the bounded arm against scenery, including during boarding.
     // The boat's own roof is decorative and absent from the wall query.
     if (cabin) {
+      this.rail(dt, ride, jumped || !hadEye);
       const keel = ride.position[1];
       this.position[1] = Math.max(keel + 1.32, Math.min(keel + 2.06, this.position[1]));
       camera.position.fromArray(this.position);
     }
     let distance = ridden;
-    if (world && this.cleans && ((!falling && !lies) || prone) && !player.under && !swimming && !grip && !this.apart && !stunt) {
+    if (world && this.cleans && ((!falling && !lies) || prone) && !player.under && !grip && !this.apart && !stunt) {
       const centre: Vec3 = prone
         ? [shown[0] + mix(prone.hips[0],prone.head[0],0.4), shown[1] + Math.max(0.3,mix(prone.hips[1],prone.head[1],0.4)), shown[2] + mix(prone.hips[2],prone.head[2],0.4)]
         : [shown[0], shown[1] + (driving ? seat[1] : (seatEye(ride) ?? eyeHeight(player)) - 0.09), shown[2]];
+      // Swimming, the arm runs over the water the whole way: from his head at the surface, or a wall on the way would bring the lens in under it. Between two hulls nothing had kept it out of their walls.
+      if (swimming) centre[1] += Math.max(0, depthAt(world, ...centre) + LENS_GAP);
       // The seat becomes a solid hull the moment he steps off. Start
       // the sweep above its lip while the camera follows him to the door.
       if (cabs && !prone && !player.aiming) {
@@ -1093,6 +1144,95 @@ export class ChaseCamera {
     camera.updateMatrixWorld();
   }
 
+  /** Degrees the picture stays wider while somebody stands at his elbow who strikes at him, and one of them is always seen. Nothing turns and nothing moves for them. */
+  private besets(dt: number, player: PlayerState, shown: Vec3, fov: number, aspect: number, on: boolean): number {
+    let need = 0; if (on && (player.aiming || this.onArm) && this.army) { need = 9; const s = Math.sin(this.yaw), c = Math.cos(this.yaw), v = this.army; for (let i = 0; i < v.count; i++) { const x = v.x[i] - shown[0], q = v.z[i] - shown[2], ahead_ = -x * s - q * c; if (v.anim[i] === DEATH || v.engine?.[i] || ahead_ < 0 || Math.hypot(x, q) > BESET || Math.abs(v.y[i] - shown[1]) > 1.5) continue; const X = v.x[i] - this.position[0], Q = v.z[i] - this.position[2], deep = -X * s - Q * c; if (deep > 0.3) need = Math.min(need, Math.abs(X * c - Q * s) / deep); } if (need === 9) need = 0; }
+    const to = need ? Math.max(0, Math.min(player.aiming ? settings.fov + OPENS : CORNER, (Math.atan((need * 1.08) / aspect) * 360) / Math.PI) - fov) : 0; this.beset = Math.abs(this.beset - to) < 0.02 ? to : ease(this.beset, to, to > this.beset ? 9 : 2.5, dt); return this.beset;
+  }
+  /** Metres the lens stands off its place because a shoulder, an arm or his bag is there, as he is drawn just now: from 13 cm on he would be gone from the picture, see near.ts. Up or aside, never along the view. */
+  private readonly shy: Vec3 = [0, 0, 0];
+  private keepsOff(dt: number, shown: Vec3, free: Free, fresh: boolean, z: number) {
+    const o = this.down?.outer, to: Vec3 = [0, 0, 0], eye = this.arm.eye; if (o?.length && this.arm.back < 0.9 && z < 0.5) for (let n = 0; n < 4; n++) {
+      let least = OFF, k = -1; for (let i = 0; i < o.length; i += 4) { const far = Math.hypot(shown[0] + o[i] - eye[0] - to[0], shown[1] + o[i + 1] - eye[1] - to[1], shown[2] + o[i + 2] - eye[2] - to[2]) - o[i + 3]; if (far < least) { least = far; k = i; } } if (k < 0) break;
+      const away: Vec3 = [eye[0] + to[0] - shown[0] - o[k], Math.max(0.05, eye[1] + to[1] - shown[1] - o[k + 1]), eye[2] + to[2] - shown[2] - o[k + 2]], l = Math.hypot(...away) || 1; for (let i = 0; i < 3; i++) to[i] += (away[i] / l) * (OFF - least + 0.01);
+    }
+    const l = Math.hypot(...to); if (l > 1e-4) { const room = Math.min(1, SHY / l, Math.max(0, free(eye, [to[0] / l, to[1] / l, to[2] / l], l + 0.12) - 0.12) / l); for (let i = 0; i < 3; i++) to[i] *= room; }
+    const by = Math.hypot(to[0] - this.shy[0], to[1] - this.shy[1], to[2] - this.shy[2]), k = fresh || by < 1e-5 ? 1 : Math.min(1, ((l > Math.hypot(...this.shy) ? 4 : 0.8) * dt) / by); for (let i = 0; i < 3; i++) this.shy[i] += (to[i] - this.shy[i]) * k;
+  }
+  /** Metres it goes aside with his head. */ private readonly follows_ = [0, 0];
+  /** Metres the lens goes down with his head: he ducks among men, and a blow bends him by half a metre. Only as much as keeps the head, as it is drawn, in the picture: near him that is nearly all of it, two metres behind him nothing, so it does not nod in the open. */
+  private ducks_ = 0;
+  private stoops(dt: number, head: Readonly<Vec3> | undefined, shown: Vec3, upright: number, yaw: number, pitch: number, fresh: boolean) {
+    const e = this.arm.eye, c = Math.cos(pitch), n = Math.sin(pitch); let to = 0; if (head) {
+      const x = shown[0] + head[0] - e[0], y = shown[1] + head[1] + BROW - e[1], z = shown[2] + head[2] - e[2], flat = -x * Math.sin(yaw) - z * Math.cos(yaw), deep = Math.max(0.1, flat * c + y * n), high = y * c - flat * n, over = Math.sqrt(Math.max(0, SPARES_ ** 2 - x * x - z * z));
+      // Where it rose to come past his head it does not go down into it.
+      to = Math.max(0, Math.min(upright - shown[1] - LEAST, over > 0 ? this.ducks_ - y - over : 9, this.ducks_ + (-FRAMED * Math.max(0, deep - 0.3) - high) / (c + FRAMED * n)));
+    }
+    this.ducks_ = fresh ? to : this.ducks_ + Math.max(-RISES * dt, Math.min(DUCKS * dt, to - this.ducks_));
+  }
+  /** Degrees the picture opens so that his head and the root of his neck are in it, as he is drawn and from where the lens stands. One movement out, as fast as he comes near, and after a moment one back: a fight at a wall drew it in and out at every blow. */
+  private wide_ = 0; private waits_ = 0;
+  private opens_(dt: number, head: Readonly<Vec3> | undefined, shown: Vec3, yaw: number, pitch: number, aspect: number, fresh: boolean): number {
+    let to = this.arm.field(aspect); if (head) {
+      const e = this.position, s = Math.sin(yaw), q = Math.cos(yaw), c = Math.cos(pitch), n = Math.sin(pitch), x = shown[0] + head[0] - e[0], z = shown[2] + head[2] - e[2], y = shown[1] + head[1] + BROW - e[1], flat = -x * s - z * q, high = (y: number) => (y * c - flat * n) / Math.max(0.05, flat * c + y * n);
+      to = Math.min(WIDTHS[1], (Math.atan(Math.max(Math.abs(x * q - z * s) / aspect / Math.max(0.05, flat * c + y * n), Math.abs(high(y)), -high(y - 0.2) * INNER) / INNER) * 360) / Math.PI);
+    }
+    if (fresh || to >= this.wide_) { this.wide_ = fresh ? to : Math.min(to, Math.max(this.wide_, WIDTHS[0]) + OPENS_ * dt); this.waits_ = STAYS_; } else if ((this.waits_ -= dt) <= 0) this.wide_ = Math.max(to, this.wide_ - Math.min(SHUTS, (this.wide_ - to) * 3 + 2) * dt); return this.wide_;
+  }
+  private readonly arm = new Arm(); /** Where his head hangs as he is drawn, metres from where he stands, softly. */ private readonly inclines = [0, 0]; private onArm = false;
+  /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
+  /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. In the air between a slide and the edge he catches the other one goes on, or it would be two leaps. Shot down he can still look round, crawl and shoot: the same lens at the height of his head there. */
+  private walks(p: PlayerState) { return p.vehicle === null && !(this.waits > 0) && p.stance !== 'dead' && !p.stunt && !p.floored && !this.down?.falls && !this.apart && !this.star && (p.stance !== 'air' || this.onArm); }
+  private walk(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, punch: number, jolt: number, t: number) {
+    const z = this.zoom, [shove, climb, cant] = this.blow, fresh = !this.onArm || !this.known_ || Math.hypot(shown[0] - this.stood[0], shown[1] - this.stood[1], shown[2] - this.stood[2]) > 2.5; this.onArm = true;
+    const same = fresh && this.known_ && Math.hypot(shown[0] - this.stood[0], shown[2] - this.stood[2]) < 2.5, from: Vec3 = [this.position[0] - this.stood[0], this.position[1] - this.stood[1], this.position[2] - this.stood[2]];
+    this.round = this.raise = this.glance = this.bows = this.tip = this.lifted = this.lift = this.over = this.crush = this.nod = 0; this.cramped = false; this.going = null; this.cut = '';
+    const yaw = this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5, pitch = this.pitch + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
+    const open = this.open * this.open * (3 - 2 * this.open), far = mix(ROOM, 3.08, open), head: Vec3 = [shown[0], this.floor! + this.height - this.sunk - 0.06, shown[2]];
+    // He looks up: the lens goes down behind him, and never lower than his knee. What is missing it comes nearer.
+    const steep = pitch > 0.05 && !player.under ? Math.max(0.5, (head[1] - this.floor! - mix(KNEE[0], KNEE[1], this.low) - 0.02) / Math.sin(pitch)) : Infinity;
+    const back = Math.min(steep, far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z)), wet = !!world?.under && depthAt(world, ...shown) > -0.3, under = !!player.under, level = wet ? head[1] + depthAt(world!, ...head) : 0;
+    // The surface is a floor to somebody whose head is above it, and a ceiling to somebody under it: the lens stays with him.
+    const free = (o: Vec3, d: Vec3, l: number) => { const far = this.untilFrame(world, o, d, l); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
+    if (fresh) this.ducks_ = 0; head[1] -= this.ducks_;
+    if (wet && !under) head[1] = Math.max(head[1], level + LENS_GAP + 0.02);
+    const h = this.down?.head, l = fresh ? 1 : 1 - Math.exp(-14 * dt); for (const i of [0, 1]) this.inclines[i] += (Math.max(-TILTS, Math.min(TILTS, h ? h[i * 2] : -(i ? Math.cos(yaw) : Math.sin(yaw)) * LEANS)) - this.inclines[i]) * l;
+    // Pushed aside he is drawn up to half a metre from where he stands for the game: the lens goes with his head, or he is pushed into it. What his head does at every step it leaves to him, and from further behind all of it: there it would only be carried behind the next pillar.
+    const [ix, iz] = this.inclines, hang = Math.hypot(ix, iz), goes = hang > PUSHED ? clamp((WITHIN_[1] - this.arm.back) / (WITHIN_[1] - WITHIN_[0])) * Math.min(hang - PUSHED, Math.max(0, free(head, [ix / hang, 0, iz / hang], hang - PUSHED + 0.15) - 0.15)) / hang : 0, px = ix * goes - this.follows_[0], pz = iz * goes - this.follows_[1], pace = fresh ? 1 : Math.min(1, (FOLLOWS * dt) / Math.max(1e-6, Math.hypot(px, pz))); this.follows_[0] += px * pace; this.follows_[1] += pz * pace;
+    const [fx, fz] = this.follows_, lx = ix - fx, lz = iz - fz; head[0] += fx; head[2] += fz;
+    this.arm.stand({ dt, free, leans: -(lx * Math.sin(yaw) + lz * Math.cos(yaw)), sways: lx * Math.cos(yaw) - lz * Math.sin(yaw), drops: h ? Math.max(0, head[1] - this.floor! - h[1] - BROW) : 0, firm: (o, d, l) => this.untilFrame(world, o, d, l), head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.18 * z, shoulder: this.shoulder, aims: z, fresh });
+    /* From the floor the lens goes by: a step down is not ducking, and it takes that softly already. */ this.stoops(dt, h, [shown[0], this.floor!, shown[2]], head[1] + this.ducks_, yaw, pitch, fresh);
+    for (let i = 0; i < 3; i++) this.stood[i] = shown[i]; this.keepsOff(dt, shown, free, fresh, z); for (let i = 0; i < 3; i++) this.position[i] = this.arm.eye[i] + this.shy[i];
+    if (shove * punch > 0.001) { const d = direction(yaw, pitch), l = Math.min(shove * punch, Math.max(0, free(this.position, [-d[0], -d[1], -d[2]], shove * punch + 0.06) - 0.06)); for (let i = 0; i < 3; i++) this.position[i] -= d[i] * l; }
+    if (world && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
+    // Where it stood when he got up or got out is not forgotten in one picture. Only through air from which it sees his head.
+    if (fresh) for (let i = 0; i < 3; i++) this.glides[i] = same ? from[i] + shown[i] - this.position[i] : 0; else { const l = Math.hypot(...this.glides), k = l > 1e-6 ? Math.max(0, 1 - Math.min(LEAVES / l, GLIDE) * dt) : 0; for (let i = 0; i < 3; i++) this.glides[i] *= k; }
+    const glides = Math.hypot(...this.glides); if (glides < 0.004 || glides > 18) this.glides.fill(0); else { const to = [0, 1, 2].map((i) => this.position[i] + this.glides[i] - head[i]) as Vec3, l = Math.hypot(...to), room = l < 0.05 ? 1 : Math.min(1, Math.max(0, free(head, to.map((v) => v / l) as Vec3, l + 0.12) - 0.12) / l); for (let i = 0; i < 3; i++) this.position[i] = room < 1 ? head[i] + to[i] * room : this.position[i] + this.glides[i]; }
+    // On his own side of the water. At a bank the water behind him may stand higher than at his feet: then it rises, and not in one picture.
+    if (world?.under) { const wade = !player.under && !player.swimming, dip = lensDip(world, head, this.position, wade && !wet ? undefined : under); this.dip = wade && !fresh ? Math.max(Math.min(dip, this.dip + Math.min(0.04, 2.4 * dt)), this.dip - 2.4 * dt) : dip; this.position[1] += this.dip; }
+    for (let i = 0; i < 3; i++) this.hung_[i] = this.position[i] - shown[i]; this.hungAt = this.yaw;
+    // Who will run into him, or has: whoever draws them asks, see near.ts. The lens stays where it is for them.
+    this.comes(dt, player, shown); this.hits(dt, false, shown); this.steps = false; this.fallen.rests(); this.blowLens.reset(); this.pushed = [0, 0];
+    const aspect = camera.aspect || 16 / 9; let fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + clamp((1.15 - this.arm.back) / 0.75) * (17 - 6 * z), this.opens_(dt, h, shown, yaw, pitch, aspect, fresh)); fov += this.besets(dt, player, shown, fov, aspect, true);
+    // What the other ways of the lens go on from.
+    this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.follows(this.position, shown, yaw, pitch);
+    camera.position.fromArray(this.position); let seen = [pitch, yaw];
+    // He begins to aim, or takes the other shoulder, and the hand is still: the cross stays on the point it is on while the lens goes there.
+    if (this.focus) { const [az, el] = anglesTo(this.position, this.focus); if (Math.abs(wrap(az - this.yaw)) + Math.abs(el - this.pitch) < 0.4) { this.yaw += wrap(az - this.yaw); this.pitch = el; seen = [el, az]; } else this.focus = undefined; }
+    if (this.previousLook) { this.previousLook[2] = this.yaw; this.previousLook[3] = this.pitch; }
+    camera.rotation.set(seen[0], seen[1], cant * punch, 'YXZ'); if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== NEAR) { camera.fov = fov; camera.near = NEAR; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
+  }
+
+  /** Metres the lens is moved across the boat to hang outside her rail, and at which side: -1 is his. */
+  private aboard = 0; private hangsAt = -1; private boat: number | null = null;
+  private rail(dt: number, v: VehicleState, cut: boolean) {
+    const h = 2 * Math.atan2(v.rotation[1], v.rotation[3]), c = Math.cos(h), s = Math.sin(h), dx = this.position[0] - v.position[0], dz = this.position[2] - v.position[2], x = dx * c - dz * s, z = dx * s + dz * c;
+    if (this.boat !== v.id) { this.boat = v.id; this.hangsAt = -1; cut = true; }
+    if (x > 0.5) this.hangsAt = 1; else if (x < -0.1) this.hangsAt = -1;
+    // Before her bow there is only water.
+    const needs = RAIL * clamp((z + BOW + 1.4) / 1.2), to = this.hangsAt * Math.max(needs, this.hangsAt * x) - x, most = CROSSES * dt;
+    this.aboard = cut ? to : this.aboard + Math.max(-most, Math.min(most, (to - this.aboard) * (1 - Math.exp(-6 * dt)))); this.position[0] += c * this.aboard; this.position[2] -= s * this.aboard;
+  }
   /** Safe distance after the orbit, fall and shoulder adjustments. Kept separate
    * from the requested distance so a wall can never make the next probe shorter. */
   private clearance = Infinity;
@@ -1118,7 +1258,7 @@ export class ChaseCamera {
       end[0], end[1] - offset, end[2], radius, base + 2 * radius);
     // SpringArm3D's safe fraction, with an additional ray for scenery that
     // has no physical body (an open door, for example).
-    const wall = solidRay(world, anchor, arm, length + radius, true);
+    const wall = this.hard(world, anchor, arm, length + radius);
     let safe = Math.max(0.12, Math.min(length, wall - radius));
     if (!clear(point(safe))) {
       let lo = 0, hi = safe;
@@ -1145,21 +1285,23 @@ export class ChaseCamera {
       // Prefer giving up a little distance to crossing a post in one
       // frame. Slide back to the original orbit once that line opens.
       let best = Infinity, chosen = safe;
-      const limit = Math.atan(half * aspect);
+      // Not to the very edge: he stood there with half his face cut off for as long as the wall was behind him.
+      const limit = Math.atan(half * aspect * 0.93);
       // Include the outermost visible direction on both sides. A narrow
       // opening can fall between the last sample and the frame edge.
-      for (let i = 0; i <= 2 * limit / 0.05 + 1 && (i * 0.05 * min) ** 2 < best; i++) for (const sign of [toward, -toward]) {
-        const offset = angle + decay + sign * i * 0.05;
+      // Where the way back is shut it stays as it was: the search in steps of 0.05 from a way back of another length went round between three places for ever.
+      for (let i = 0; i <= 2 * limit / 0.05 + 1 && (i * 0.05 * min) ** 2 < best; i++) for (const sign of i === 1 && prior ? [0, toward, -toward] : [toward, -toward]) {
+        const offset = angle + (sign ? decay + sign * i * 0.05 : prior);
         if (Math.abs(offset) > limit + 0.05) continue;
         const turn = Math.max(-limit, Math.min(limit, offset)) - angle;
         const ray: Vec3 = [flat * Math.sin(yaw + angle + turn), arm[1], flat * Math.cos(yaw + angle + turn)];
         // Choose the smallest combined change in angle and distance.
         // A tiny turn at the short radius can mean a metre-long cut.
         for (const far of [target, Math.max(min, target - 0.18), min]) {
-          const change = (far - target) ** 2 + (far * i * 0.05) ** 2;
+          const change = (far - target) ** 2 + (sign ? (far * i * 0.05) ** 2 : 0);
           if (change >= best) continue;
           if (far < safe && !decay) break;
-          if (solidRay(world, anchor, ray, far + radius, true) < far + radius - 0.001) continue;
+          if (this.hard(world, anchor, ray, far + radius) < far + radius - 0.001) continue;
           const end: Vec3 = [anchor[0]+ray[0]*far, anchor[1]+ray[1]*far, anchor[2]+ray[2]*far];
           if (!clear(end)) continue;
           best = change; chosen = far;
@@ -1285,8 +1427,10 @@ export class ChaseCamera {
         const shift = across * (1.5 - 0.5 * u * u);
         const lift = Math.sqrt(Math.max(0, space * space - shift * shift)) - above;
         const options = [[shift - across, lift], [side * space - across, 0], [-side * space - across, 0]];
-        choose: for (const step of [0,0.12,0.25,0.4]) for (const [h,v] of options) {
-          if (step && depth-step < 0.4) continue;
+        // Walls on both sides: not as far as it should, but past his head. Straight behind it his cap lay over the cross.
+        const past = [0.85, 0.68].filter((q) => Math.abs(across) < q * space).map((q) => [[side * q * space - across, 0], [-side * q * space - across, 0]]);
+        choose: for (const [some, least] of [[options, 0.4], ...past.map((q) => [q, 0.08] as const)] as const) for (const step of [0,0.12,0.25,0.4]) for (const [h,v] of some) {
+          if (step && depth-step < least) continue;
           const p: Vec3 = [eye[0]+h*right[0]+v*up[0]+step*forward[0],
             eye[1]+v*up[1]+step*forward[1], eye[2]+h*right[2]+v*up[2]+step*forward[2]];
           const d: Vec3 = [p[0]-anchor[0],p[1]-anchor[1],p[2]-anchor[2]], l = Math.hypot(...d);
@@ -1515,12 +1659,22 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     room: (p) => !(this.about && stops(this.about, p[0], p[1] - 0.1, p[2], 0.2, 0.2)) && !this.inEngine(...p),
     ground: (p) => surface(this.about, p[0], p[2], p[1] + 0.6),
   };
-  /** Is there an engine at all? Asked once in a picture: most games have none. */
-  private rolls = false;
+  /** Is there an engine or a boat at all? Asked once in a picture: most games have none. */
+  private rolls = false; /** The boats near him that he is not aboard of. */ private readonly hulls: Hull[] = [];
+  /** The same, and the frame of a doorway as well: World.ray tests a wall only where it is entered, so a line that comes slantwise into the opening goes on through the frame. Back from its end it meets it. */
+  private untilFrame(world: World | null, o: Vec3, d: Vec3, limit: number): number {
+    const far = Math.min(limit, this.hard(world, o, d, limit, true)); if (!world || far < 0.02) return far; const back = (m: number) => { world.ray(o[0] + d[0] * m, o[1] + d[1] * m, o[2] + d[2] * m, -d[0], -d[1], -d[2], m); return world.distance > m - 0.01; };
+    const end = far - 0.005; if (back(end)) return far; let a = 0, b = end; for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (back(m)) a = m; else b = m; } return a;
+  }
   /** Walls, and the boards of an engine: where he walks along a siege tower the lens at his shoulder stood in it. */
   private hard(world: World | null, o: Vec3, d: Vec3, far: number, thin = true): number { const free = solidRay(world, o, d, far, thin); return this.rolls ? this.boards(o, d, free) : free; }
   /** Metres along a line to the side of an engine, at most `far`. A tower that has gone over stands up in walls: its floors. */
   private boards(o: Vec3, d: Vec3, far: number): number {
+    for (const v of this.hulls) {
+      const X = o[0] - v.x, Y = o[1] - v.y, Z = o[2] - v.z, a = [X * v.c - Z * v.s, Y, X * v.s + Z * v.c], b = [d[0] * v.c - d[2] * v.s, d[1], d[0] * v.s + d[2] * v.c]; let near = 0, away = far;
+      for (let k = 0; k < 3; k++) { const low = HULL[0][k] - HULL_GAP, high = HULL[1][k] + HULL_GAP; if (Math.abs(b[k]) < 1e-9) { if (a[k] < low || a[k] > high) away = -1; continue; } const p = (low - a[k]) / b[k], q = (high - a[k]) / b[k]; near = Math.max(near, Math.min(p, q)); away = Math.min(away, Math.max(p, q)); }
+      if (away >= near && near > 0) far = Math.min(far, near);
+    }
     const v = this.army; if (!v?.engine) return far; for (let i = 0; i < v.count; i++) {
       const kind = v.engine[i]; if (!kind || kind > ENGINES.length) continue; const X = o[0] - v.x[i], Y = o[1] - v.y[i], Z = o[2] - v.z[i]; if (X * X + Z * Z > (far + 14) ** 2) continue; if (this.strike && Math.hypot(v.x[i] - this.strike.at[0], v.z[i] - this.strike.at[2]) < 3) continue;
       const c = Math.cos(v.yaw[i]), s = Math.sin(v.yaw[i]), a = [X * c - Z * s, Y, X * s + Z * c], b = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c], [w, h, l] = ENGINES[kind - 1], boxes = kind === 4 && v.anim[i] === DEATH ? [2.9, 5.6, 8.3].map((f) => [[f - 0.06, 0, -2.4], [f + 0.06, 4.2, 2.4]]) : [[[-w, 0, -l], [w, h, l]]];
@@ -1669,7 +1823,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       for (let i = 0; i < 4; i++) {
         const a = yaw + side, b = pitch + up, ahead = -x * Math.sin(a) - z * Math.cos(a), across = x * Math.cos(a) - z * Math.sin(a), deep = ahead * Math.cos(b) + y * Math.sin(b), high = y * Math.cos(b) - ahead * Math.sin(b);
         if (deep < 0.05) { side += -Math.sign(across || 1) * 0.3; continue; }
-        const X = Math.atan(across / deep), Y = Math.atan(high / deep), X0 = Math.atan(HOLDS[0] * tan * 1.78), Y0 = Math.atan(HOLDS[1] * tan);
+        const X = Math.atan(across / deep), Y = Math.atan(high / deep), X0 = Math.atan(HOLDS[0] * tan * 1.78), Y0 = Math.atan(mix(HOLDS[1], 0.5, clamp(this.over / 0.5) * (1 - clamp((this.crush - 0.3) / 0.3))) * tan);
         side -= X - Math.max(-X0, Math.min(X0, X)); up += Y - Math.max(-Y0, Math.min(Y0, Y));
       }
       // Right over him every hand's breadth would swing the picture round.
@@ -1741,6 +1895,13 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     for (const v of [this.army, crowd]) if (v) for (let i = 0; i < v.count; i++) if (v.anim[i] !== DEATH) { const horse = !!(v.flags[i] & 8); one(v.x[i], v.y[i], v.z[i], horse ? 1.6 : ARM, horse ? 2.7 : 1.9); }
     for (const q of folk) one(q[0], q[1], q[2], ARM, 1.9);
     for (const p of this.others?.players ?? []) if (p.id !== me && p.stance !== 'dead') one(p.position[0], p.position[1], p.position[2], ARM, 1.9);
+    // Nor a car, a horse or the boat: it begins before the nearest corner of it, wherever in the picture that is. Out of the suburban one looked in through its side.
+    const corner = Math.cos(Math.atan(tan * Math.hypot(1.78, 1)));
+    for (const v of this.others?.vehicles ?? []) {
+      if (Math.hypot(v.position[0] - X, v.position[2] - Z) > 9) continue;
+      const s = 2 * v.rotation[1] * v.rotation[3], c = 1 - 2 * v.rotation[1] ** 2, dx = X - v.position[0], dz = Z - v.position[2], [width, length] = v.kind === 'glassBoat' ? [1.5, 5] : [handling[v.kind].width, handling[v.kind].length], side = Math.max(0, Math.abs(dx * c - dz * s) - width - 0.08), along = Math.max(0, Math.abs(dx * s + dz * c) - length - 0.08), y = Y - v.position[1];
+      for (const [low, high] of v.kind === 'glassBoat' ? [[-0.4, 0.85], [2.3, 2.55]] : [[0, vehicleHeight[v.kind] + 0.05]]) free = Math.min(free, Math.max(NEAR, Math.hypot(side, along, Math.max(0, low - y, y - high)) * corner));
+    }
     return free;
   }
   /** For the measure: off, and it is as it was before there was `clean`. */ cleans = true; /** Pictures so far: clean as they were, after moving the plane, after moving the lens, and not at all. */ readonly cleaned = [0, 0, 0, 0];
@@ -1750,7 +1911,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
    */
   private clean(dt: number, eye: Vec3, world: World, near: number, shown: Vec3, player: PlayerState, pitch: number, yaw: number, fov: number, driving: boolean, aims: boolean): number {
     const f = direction(yaw, pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw), ux = -rz * f[1], uy = rz * f[0] - rx * f[2], uz = rx * f[1], tan = Math.tan((fov * Math.PI) / 360), q: Vec3 = [0, 0, 0], cars = this.others?.vehicles ?? [], tall = player.stance === 'crouch' ? 0.65 : 1, part = FREES.find((up) => !inside(world, [shown[0], shown[1] + up * tall, shown[2]])), chest: Vec3 = [shown[0], shown[1] + (part ?? 1.2) * tall, shown[2]];
-    const engines = !!this.army?.engine && !this.inEngine(...chest);
+    const engines = this.rolls && !this.inEngine(...chest);
     // Whoever stands right at the lens goes away for it: a plane that misses him too is better, but the lens does not move for him.
     const good = (n: number, men = true) => { for (const [a, b] of VIEWS) { const X = a * tan * 1.78 * n, Y = b * tan * n; q[0] = eye[0] + f[0] * n + rx * X + ux * Y; q[1] = eye[1] + f[1] * n + uy * Y; q[2] = eye[2] + f[2] * n + rz * X + uz * Y; if (inside(world, q) || (b < 1 && sunk(world, chest, q)) || (engines && this.inEngine(q[0], q[1], q[2])) || inCar(cars, q, driving || men) || (men && inMan(this.army, q, DEATH))) return false;
       // A sheet of metal is thinner than the way from one such place to the next: is one between the lens and a corner?
@@ -1870,10 +2031,10 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
    * until it sees his hips over it; what is too high for that it leaves behind itself. Judged from where the lens would be without that, or it
    * would go up and down. Returns the furthest it may stand.
    */
-  private dodge(dt: number, world: World | null, player: PlayerState, shown: Vec3, from: Vec3, behind: Vec3, far: number, z: number) {
+  private dodge(dt: number, world: World | null, player: PlayerState, shown: Vec3, from: Vec3, behind: Vec3, far: number, z: number, right: Vec3, across: number) {
     const hips: Vec3 = [shown[0], shown[1] + (player.stance === 'crouch' ? 0.55 : 0.95), shown[2]], head: Vec3 = [shown[0], shown[1] + (player.stance === 'crouch' ? 1.05 : 1.6), shown[2]], up = player.stance === 'stand' || player.stance === 'crouch' || player.stance === 'air';
     const sees = (to: Vec3, rise: number, walls: boolean) => this.between(world, player, to, [from[0] + behind[0] * far, from[1] + behind[1] * far + rise, from[2] + behind[2] * far], walls);
-    let rise = 0, near = 9, bar = 0, man = 9;
+    this.walled = ease(this.walled, far, 4, dt); let rise = 0, near = 9, bar = 0, man = 9, skirt = 0, low = false;
     if (up && far > 0.9 && z < 0.5) {
       const free = far - 0.15, thing = sees(hips, 0, false); let body = sees(hips, 0, true);
       // A horse right before the lens fills the picture also from above. Then in front of it, if there is room between them.
@@ -1888,23 +2049,47 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
       // A man behind him, before the lens or at it. He stays in the picture whole, so the lens goes in front of him, and over his head where he is too close for that.
       man = this.behindHim(player, head, [from[0] + behind[0] * far, from[1] + behind[1] * far, from[2] + behind[2] * far]);
       if (man < far + AT_LENS) {
-        if (man - IN_FRONT >= this.least()) near = Math.min(near, man - IN_FRONT);
-        else if (man < free) { let over = 0.3; while (over < 1.2 && this.behindHim(player, head, [from[0] + behind[0] * far, from[1] + behind[1] * far + over, from[2] + behind[2] * far]) < free) over += 0.3; if (over < 1.2) rise = Math.max(rise, over); else near = Math.min(near, Math.max(1.1, man - IN_FRONT)); }
+        // With room between them it goes in front of him. Without, past him, to the side where that is less, and only then up. Where it is past him already it stays there as long as it sees the player: in front of him and past him by turns is a swing.
+        const past = (a: number) => {
+          const eye: Vec3 = [from[0] + right[0] * (a - across) + behind[0] * far, from[1] + behind[1] * far, from[2] + right[2] * (a - across) + behind[2] * far];
+          // Only as far as the wall beside him lets it: it stood waiting for a step it could never take, with the man's back before it.
+          const waist: Vec3 = [shown[0], from[1], shown[2]];
+          return Math.abs(a) <= SKIRTS * far && this.beside(world, waist, right, Math.sign(a) || 1, Math.abs(a), false) > Math.abs(a) - 0.05 && this.behindHim(player, head, eye, 0.15) > far + AT_LENS && this.between(world, player, head, eye, true) >= Math.hypot(eye[0] - head[0], eye[1] - head[1], eye[2] - head[2]) - 0.02;
+        };
+        if (this.manned && this.passing && past(across + this.passing)) skirt = this.passing;
+        else if (man - IN_FRONT >= this.least()) near = Math.min(near, man - IN_FRONT);
+        else { const own = Math.sign(across) || this.shoulder; for (const a of [...PASSES.map((q) => q * own), ...PASSES.map((q) => -q * own)].sort((p, q) => Math.abs(p - across - this.skirt) - Math.abs(q - across - this.skirt))) if (past(a)) { skirt = a - across; break; } }
+        // Neither before him nor past him is there room. With a wall behind them, or a roof over them: closer still, over the shoulder. Up there it showed his cap from above, and how far up was a matter of who stood where. Under the open sky it rises over them.
+        if (near === 9 && !skirt && man < free) {
+          this.backed = !!world && this.fought(shown) && (solidRay(world, head, [0, 1, 0], ROOFED, true) < ROOFED - 0.01 || [0, 0.8, -0.8].some((a) => solidRay(world, head, [behind[0] * Math.cos(a) + right[0] * Math.sin(a), 0, behind[2] * Math.cos(a) + right[2] * Math.sin(a)], BACKED + (this.backed ? 1 : 0), true) < BACKED + (this.backed ? 1 : 0) - 0.01));
+          const most = OVER_MEN * far + 0.3; let over = this.backed ? most : 0.3; while (over < most && this.behindHim(player, head, [from[0] + behind[0] * far, from[1] + behind[1] * far + over, from[2] + behind[2] * far]) < free) over += 0.3;
+          if (over < most) rise = Math.max(rise, over); else { near = Math.min(near, Math.max(this.backed ? 0.8 : 1.1, man - IN_FRONT)); low = true; }
+        }
       }
     }
-    if (!rise) rise = bar; this.hidden = rise || near < 9 ? Math.min(0.6, this.hidden + dt) : Math.max(0, this.hidden - dt * (this.manned ? 0.35 : 0.8));
+    if (!rise) rise = bar;
+    // Up there it stands elsewhere and may not see the thing any more: it came down, saw it again and rose, for as long as he stood still. Until he moves it stays up.
+    if (this.thing_ && this.wants && !rise && near === 9 && !skirt && man === 9 && this.rests > 0.5) rise = this.wants;
+    this.hidden = rise || near < 9 || skirt ? Math.min(0.6, this.hidden + dt) : Math.max(0, this.hidden - dt * (this.manned ? 0.35 : 0.8));
     // Men mill about: it makes room sooner for one, and keeps it a second longer, or it would go in and out with each of them.
-    if (man < 9 && (rise || near < 9)) this.manned = true; const now = this.hidden > (this.manned ? 0.12 : 0.25); if (!this.hidden) this.manned = false; if (now && rise) this.wants = rise; if (now && near < 9) this.before = near < this.before || !this.manned ? near : ease(this.before, near, 1.2, dt); if (!now) { this.wants = 0; this.before = 9; }
+    if (man < 9 && (rise || near < 9 || skirt)) this.manned = true; const now = this.hidden > (this.manned ? 0.12 : 0.25); if (!this.hidden) this.manned = false; if (now && rise) { this.wants = rise; this.thing_ = man === 9; } else if (now && low && !rise) this.wants = 0; /* In front of a man and high over him at once shows his cap. */  if (now && near < 9) this.before = near < this.before || !this.manned ? near : ease(this.before, near, 1.2, dt); if (now && skirt) this.passing = skirt; if (now && man < 9 && !skirt) this.passing = 0; if (!now) { this.wants = this.passing = 0; this.before = 9; } if (z > 0.5) this.wants = 0; // He aims: the height is the hand's again at once, and not a second later.
+    // A step to the side is as quick as a man who steps into the picture, and back again slowly. Aiming, it is over at once: the shoulder is the hand's.
+    { const to = z > 0.3 ? 0 : this.passing, most = (to ? 2.4 : z > 0.3 ? 3 : 0.9) * dt; this.skirt += Math.max(-most, Math.min(most, (to - this.skirt) * (1 - Math.exp(-9 * dt)))); if (!to && Math.abs(this.skirt) < 0.004) this.skirt = 0; }
     // In a crowd: it came in for a man while it was still low, and has risen over him since. Up here it may stand back again, under the sky and where there is room. Held at a metre up there, it looks away over his cap.
     this.clears = now && near === 9 && rise && this.over > rise - 0.1 && this.crush > 0.3 && this.open > 0.5 && far > this.before + 0.6 ? this.clears + dt : 0; if (this.clears > FREED) this.before = 9;
     this.over = ease(this.over, this.wants, this.wants > this.over ? 5 : 2.5, dt);
     return this.before;
   }
+  /** Metres the lens has stepped aside past a man who stands between them, and how far it wants to. */ private skirt = 0; private passing = 0;
+  /** Metres the walls leave it behind him, whoever stands there. */ private walled = 3; /** There is a wall behind him: it does not rise over men. */ private backed = false; /** It has risen over a thing, not over a man. */ private thing_ = false;
+  /** Radians the picture is turned towards a rider at a wall. */ private turned_ = 0;
   private wants = 0; /** Seconds for which it has stood high enough over a man it came in for. */ private clears = 0; /** It makes room for a man just now. */ private manned = false;
+  /** Does a soldier stand within three metres of him? */
+  private fought(p: Vec3) { const v = this.army; if (v) for (let i = 0; i < v.count; i++) if (v.anim[i] !== DEATH && !v.engine?.[i] && Math.hypot(v.x[i] - p[0], v.z[i] - p[2]) < 3 && Math.abs(v.y[i] - p[1]) < 1.5) return true; return false; }
   /** Metres from his head towards the lens and a little past it to the first who stands there: a soldier, somebody of the stage, a friend. 9 if nobody does. Who holds on to him does not count. */
-  private behindHim(me: PlayerState, a: Vec3, b: Vec3): number {
+  private behindHim(me: PlayerState, a: Vec3, b: Vec3, /** Metres of arm and coat beside his middle: what is seen of a man is broader than what he bumps with. */ broad = 0.1): number {
     const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], flat = Math.hypot(x, z), l = Math.hypot(x, y, z); if (flat < 0.5) return 9; let first = (flat + AT_LENS) / flat;
-    const ask = (px: number, py: number, pz: number, r: number, h: number) => { const dx = px - a[0], dz = pz - a[2], along = (dx * x + dz * z) / (flat * flat), t = along - r / flat; if (along * flat < 0.55 || t >= first || Math.abs(dx * z - dz * x) / flat > r) return; const up = a[1] + y * Math.min(1, along) - py; if (up > 0 && up < h) first = Math.max(0.1, t); };
+    const ask = (px: number, py: number, pz: number, r: number, h: number) => { const dx = px - a[0], dz = pz - a[2], along = (dx * x + dz * z) / (flat * flat), t = along - r / flat; if (along * flat < 0.55 || t >= first || Math.abs(dx * z - dz * x) / flat > r + (along < 1 ? broad : 0)) return; const up = a[1] + y * Math.min(1, along) - py; if (up > 0 && up < h) first = Math.max(0.1, t); };
     for (const v of [this.army, crowd]) if (v) for (let i = 0; i < v.count; i++) if (Math.abs(v.x[i] - a[0]) < 5 && Math.abs(v.z[i] - a[2]) < 5 && v.anim[i] !== DEATH && !v.engine?.[i] && v.unit?.[i] !== 10) { const rides = (v.flags?.[i] ?? 0) & 8; ask(v.x[i], v.y[i], v.z[i], rides ? 0.6 : 0.3, rides ? 2.7 : 1.9); }
     for (const p of this.others?.players ?? []) if (p.id !== me.id && p.vehicle === null) ask(p.position[0], p.position[1], p.position[2], 0.3, p.stance === 'crouch' ? 1.25 : p.stance === 'downed' || p.stance === 'dead' ? 0.6 : 1.85);
     for (const q of folk) ask(q[0], q[1], q[2], 0.28, 1.8);
@@ -2023,7 +2208,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
 
   /** How far back the lens can go before it stands inside a trebuchet, ballista, ram, tower or mantlet. */
   private beforeEngines(from: Vec3, d: Vec3, far: number) {
-    if (!this.army?.engine) return far;
+    if (!this.rolls) return far;
     // Whoever pushes against one is a hand's breadth inside it for a moment, until the host has put him back. That is not a
     // wall behind his back: first out of it, and only then does it count.
     let within = this.inEngine(...from);
@@ -2036,6 +2221,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     return within ? 0 : far;
   }
   private inEngine(px: number, py: number, pz: number) {
+    for (const v of this.hulls) if (inHull(v, px, py, pz, HULL_GAP)) return true;
     const v = this.army;
     if (!v?.engine) return false;
     for (let i = 0; i < v.count; i++) {

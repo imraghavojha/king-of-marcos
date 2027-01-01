@@ -88,8 +88,19 @@ function directions(c: C, leg: string, step: number, p: Vec3, q: Vec3, destinati
 // At the last window, take the width of the corridor before turning
 // into the stair. The diagonal from the window cuts through its jamb.
 export const STAIR_DOOR: Vec3 = [3534.5, -25.36, -271.5];
-// The ground-floor hall at the foot of the other stair, below the balcony.
-const WEST_HALL: Vec3 = [3512.5, -31.86, -277.5];
+// The west wing: the hall at the foot of the other stair, and the passage that leads out of it on the south side. Both stairs and both corridors
+// between it and the gallery end at locked fire doors (`home` in run.ts), and the map the people walk by knows of no door: he ran on the spot before
+// one for half a minute and then sank through the floor. So he goes down his own stair, out by the street doors and in again at the mouth of the passage.
+const STAIR_FOOT: Vec3 = [3536.5, -31.86, -274.5], CORNER: Vec3 = [3546.5, -31.7, -296], MOUTH: Vec3 = [3534, -32.1, -297.5],
+  WING: Vec3[] = [STAIR_FOOT, CORNER, MOUTH, [3526.5, -31.86, -291], [3513.5, -31.86, -277.5]];
+const west = (p: Vec3) => p[1] < -31 && WING.reduce((best, q, n) => (flat(p, q) < flat(p, WING[best]) ? n : best), 0) >= 2;
+/** The next place on his way there: round the locked doors, if they lie in between. */
+function detour(q: Vec3, to: Vec3): Vec3 {
+  if (west(q) === west(to)) return to;
+  if (west(q)) return flat(q, MOUTH) < 3 ? CORNER : MOUTH;
+  if (q[1] > -26) return flat(q, STAIR_HEAD) < 3 ? STAIR_FOOT : STAIR_HEAD;
+  return q[1] > -30 ? STAIR_FOOT : q[2] < -293 ? MOUTH : CORNER;
+}
 const STAIR_HEAD: Vec3 = [3536.5, -25.36, -268.5];
 const HALL: Vec3[] = [
   [3525.5, -25.36, -294.5],
@@ -125,6 +136,8 @@ const CROSSING: Vec3[] = [DOOR, ...LEAD];
  * for the end just because the player overtook him on the inside of a bend. */
 function join(path: Vec3[], p: Vec3) {
   let i = 0;
+  // Out of the west wing one comes to the arch without passing the street doors.
+  if ((path === OUTSIDE || path === QUIET) && west(p)) return path.indexOf(ARCH);
   // The way out goes down. Whoever dropped from the balcony and came in again below was led up to the third floor, because a point
   // up there was nearer than the foot of the other stairs: a floor up counts as a long way, a floor down as a short one.
   const far = (q: Vec3) => flat(p, q) + (q[1] > p[1] + 1.5 ? 12 : 1) * Math.abs(q[1] - p[1]);
@@ -188,11 +201,9 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
     if (round) n[k + 'rounds'] = ROUNDS + 1;
   }
   const send = (to: Vec3) => {
-    // From the last stair tread the long route to the lot can double
-    // back upstairs. Clear the landing before asking for the long route.
-    const atWestStair = (leg === 'flat' || leg === 'home') && q[0] < 3511 && q[1] < -31 &&
-      flat(q, WEST_HALL) < 9 && p[1] < -31 && to === OUTSIDE[HALL.length];
-    c.act({ person: who, to: [...(atWestStair ? WEST_HALL : to)], pace: 'run' });
+    const next = leaving ? detour(q, to) : to;
+    n[k + 'via'] = Number(next !== to);
+    c.act({ person: who, to: [...next], pace: 'run' });
   };
   let i = n[k + 'step'] ?? join(path, p);
   if (n[k + 'step'] === undefined) {
@@ -254,6 +265,13 @@ function escort(c: C, path: Vec3[], leg: string, quiet = false) {
   if (n[k + 'stay']) {
     if (visible && delay < 240 && !fighting) return;
     n[k + 'stay'] = 0;
+  }
+  // Round the locked doors he goes from place to place without stopping at one, and fast: it is a long way.
+  if (n[k + 'via']) {
+    const e = g.s.errands[who];
+    if (!e || Math.hypot(e.way[e.way.length - 3] - q[0], e.way[e.way.length - 1] - q[2]) < 2.5) send(n[k + 'fetch'] ? p : path[i]);
+    const now = g.s.errands[who];
+    if (now && n[k + 'fetch']) now.pace = 5.5;
   }
   if (n[k + 'fetch']) {
     // On the same floor: standing on the stairs he showed the way up.

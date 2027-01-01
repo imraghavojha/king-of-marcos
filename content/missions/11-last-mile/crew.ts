@@ -322,7 +322,7 @@ export function lift(c: C) {
   // Do not leave another in its place while they are still walking to it.
   const last = g.s.vehicles[counters['lift/car']];
   if (last?.occupants.length) delete counters['lift/car'];
-  if (!p || c.tick < (counters['lift/next'] ?? 0) || (counters.lifts ?? 0) >= LIFTS(c) || c.players.some((q) => q.health > 0 && q.vehicle !== null)) return;
+  if (!p || c.tick < (counters['lift/next'] ?? 0) || (counters.lifts ?? 0) >= LIFTS(c) || c.players.some((q) => q.health > 0 && q.vehicle !== null && /* A wreck is no car any more, but he can stay in it: once it has rolled out. */ (g.s.vehicles[q.vehicle].health > 0 || Math.abs(g.s.vehicles[q.vehicle].speed) > 1))) return;
   if (g.s.vehicles.some((v) => v.health > 60 && !lost(c, v) && Math.hypot(v.position[0] - p.position[0], v.position[2] - p.position[2]) < clear)) return;
   if (last && last.health > 60 && !lost(c, last) && Math.hypot(last.position[0] - p.position[0], last.position[2] - p.position[2]) <= 72) return;
   let best: { at: Vec3; yaw: number } | undefined, score = Infinity;

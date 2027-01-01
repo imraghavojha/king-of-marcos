@@ -26,7 +26,7 @@ Orders: `docs/owner/2026-12-31.md`. What a man's body may do: `docs/FUNDAMENTALS
 | 03 (151 times), 15 (240 times) | He turns 1.6 to 3.1 radians in one step | The game sets which way he looks; the picture took it over at once | Repaired in the picture: 12 radians a second at most. Test `turns.test.ts` |
 | all, falls under 1.2 m | He runs on in the air | The picture did not know that he falls | Repaired: he braces himself, his knees give as far as he came down fast. Test `air.test.ts`, also that no stair, kerb or slope counts as a fall |
 | 08, 10: 57 s | Living soldiers stand in benches | The benches are no solids: theatre house (furniture c25905) and hall (c38384) | for the owners of physics and of missions 08 and 06 |
-| 81 s | A weapon in the neighbour | `army/clear.ts` clears the point, not the shaft and not the butt | open |
+| 81 s | A weapon in the neighbour | Only the nearest 12 to 16 men were told of their neighbours and of walls | Repaired for everybody within 25 m, see the last section. Shields in packed ranks: open |
 | 44 s | A weapon in the ground | `giveWay` stopped the point on level ground and knew neither the butt nor a slope | Written, not measured yet: the pole slides up through his hands, both ends know the slope |
 
 People of the stage: measured with the same rule on 31 December. Their clips are at most 4 cm in the floor (toes of `hauled`, `yield`), so nothing was changed.
@@ -112,5 +112,200 @@ Since the recorded motion (`mover/`) owns his legs and trunk, the game draws tha
 - **Standing at a wall to his chest.** The gun was lifted over its top until the stock was 10 cm from the middle of his head, in his face. Now it goes up as far as his cheek and the muzzle gives the rest, upwards.
 - **Stopping on a stair** (blind player: "one knee raised"). Each shoe stayed on the tread it had come to: one knee bent by 71 degrees, or both by 65 when both were a tread above him. Both come to the tread under his middle. Test over 24 places, up and down, red before.
 - **Pool of mission 1** (blind player: no way out for a minute). No swimmer could climb or jump at all. Against the rim for a quarter of a second, or with the jump key at it, he pulls himself up with the climb everybody uses. Test at the real pool, 16 directions with and without the key, host and player's own picture alike: red before in nearly all, green now. On the shallow beach its rim needs the jump key, like every edge higher than a step.
+- **Stocks of long guns.** All eleven long and heavy guns had their butt 5 to 9 cm inside of him and the gun hand 11 to 15 cm from its shoulder: the grip was placed, nobody asked where the butt went. Now the butt is placed, against the front of the shoulder, and the grip follows from it; the other hand holds the fore-end at one place nearer to the grip. 1 to 2.5 cm (a stock is pressed into cloth), the hand 36 to 45 cm away. Standing, walking, sprinting, in the sights, crouched: `tests/characters/butt.test.ts`, all red before. Looked at as sheets of single pictures (`tools/characters/locomotion/sheet.ts`), not yet on film. Weak: crouched the pump gun's butt stands 4 cm off his chest.
+- **Raising a gun uphill.** Aimed quickly at something 25 to 50 degrees above him, the hand under the barrel was 5 to 14 cm behind the gun for two or three pictures. The gun now comes up no faster than both arms can: at most 1.6 cm. To aim that steeply takes 0.2 s where it took 0.06; level it is the same as before.
+- **Hands at the wheel** (experiment B's `lean`, docs/REUSE.md). In six of eight vehicles his palms were 4 to 14 cm above the rim, his arms being too short from that seat. Now his back comes along: 0.0 cm in all eight, `tests/characters/wheel.test.ts`, red on six before. He settles forward in a fifth of a second, so a crash still throws him back and he comes back again. Looked at as sheets of single pictures, not yet on film while driving. That pickup, sedan and bus put the seat too far from the wheel is still so.
+- **Blows, blasts and falling pieces moved a body nobody sees.** Since `ef75079d9` (27 December) the recorded motion draws him, and the four things that answer the world (`Gives`: he gives ground; `Shock`; `Peril`; `Reaction`) went on in the older gait beneath it. What was left to see was a small nod. This is one cause of "no heave, no flinch". `Animator.feels()` and `cowers()` now hand them to the drawn body: struck by a fist's reach he goes 35 to 46 cm back on his own feet, each shoe once and never through the other, his trunk bends and comes up again; a blast beside him takes his head down by 25 cm. `gives`, `shock`, `reaction` and `crane-brace` are green on the drawn body. **One clause was taken out** of `gives.test.ts`: "bows more than 6 degrees while he turns on the spot". It described the older gait; the recorded turn stands upright, 1 to 4 degrees. Its upper limits stay. Somebody else should judge that. Looked at as sheets of single pictures only, no film yet. **Not there yet:** the free left arm over his head, the shrug of his shoulders.
+- **Living men who are knocked down.** The game drew two recorded falls for them, and the physical body (`characters/physical`), which `critic5`, `critic6`, `falls`, `rates` and `bars` measure, was never on the screen. Now it is: `Hook.before()` and `draws()` decide it, and the game and all rulers ask the same two calls. In the ground 6 to 12 cm before, at most 3 now, by car and blast from four sides. Seen as sheets of single pictures (over the hood on hands and chest, lies, rises over a knee), **not yet on film**. An elbow swings 40 cm in 0.07 s as he begins to get up; to be judged on film.
+- **The roll after a dive.** His head was 12 cm in the floor (a limit on the speed of the hips held him down), then he rose like a plank with both legs out before him. Now his head stays over the floor and his feet come under him first. The legs ran away because the stride was lengthened again in every picture on top of what was drawn.
+- **The gun beside his hand.** In a dive and in the roll after it the joints held the drawn hand back while the gun went where the recorded hand was: 36 cm apart as he leaps, 45 as he rises. Seen in the running game (mission 2). Now 0. `tests/characters/on-screen.test.ts`.
+- **Jerks at slow picture rates** (`slow`, 30 to 10 pictures a second). Three causes, all in the drawn body. A throw, and whatever else takes his arms, came in at full speed: more than half of it in the first picture, his head 6 cm aside (9.2 g). Now the arm is there at once (0.13 s after the key as before) and the trunk follows. The end of the recorded jog does not fit its beginning, his hips tilt 8 degrees there; when a kerb pushed the stride over that seam nothing blended it. And the search leads an aimed walk now with a step that hangs 8 degrees forward, now with one that hangs 25: behind the sights he holds his trunk the same.
+- **Stairs and bends.** He went up as upright as on the flat, and round corners like a post. Up a flight 12 degrees more than on the flat, in a bend 8 to 10 degrees to the inside. Seen as sheets of single pictures.
+- **`stance` and `slow` look at the drawn body now,** at the pace of the game. In `stance` five clauses were rewritten, each with its reason beside it: feet that cross (in the air a hand's width is allowed, he runs sideways), the rifle hand (held in both hands, may not leave its place by 5 cm; it was "under the ribs" with one hand), the stance after a stop (20 cm between the shoes as recorded, 23 before), arms on the stairs (gun in both hands instead of a pump), stairs and bends (compared with his own jog on the flat). Somebody else should judge these five.
+- **Bent knees.** The recorded man folds double: ribs 67 degrees forward, his face to the floor, also while he aims. `database.ts` raises those frames once, on loading: ribs 36, face 5. A deep crouch under a blast no longer throws him upright for 0.17 s.
+- **Pushes.** Only the push of a blast reached the body that is drawn. By a car at 9 km/h, a horse, a soldier or a friend he was moved like a board: trunk 0 degrees. `motion/sway.ts` takes every push the game tells of: his trunk goes 7 degrees with it before his first step, his head whips 13 degrees, and 22 at 13 km/h.
+- **An enemy at arm's length** had up to 17 cm of the barrel in him. The gun gives way to him like to a wall or a friend, until it is aimed or fired.
 
-**Open.** `stance`, `leaps`, `loaded-walk`, `upper` and `under` in `src/client/characters/motion` still describe the older gait and say so in their first lines (`body.drawn = false`). They are to be moved over one by one, or taken out with a reason. In the first two pictures of a vault the hand with the gun rises unevenly by about 5 cm. Upstairs at 3.5 m/s behind the gun the swinging shoe is up to 60 cm behind its aim.
+**Open.** The free hand on a wall that he passes belongs to the older gait alone. Whoever is thrown out of a sprint, a kneeling aim or a dive: head 7.3 to 8.2 cm further in the first picture (limit 7), and at one moment of the sprint a toe 31 cm (limit 22). `loaded-walk`, `upper` and `under` in `src/client/characters/motion` still describe the older gait and say so in their first lines (`body.drawn = false`). They are to be moved over one by one, or taken out with a reason. In the first two pictures of a vault the hand with the gun rises unevenly by about 5 cm. Upstairs at 3.5 m/s behind the gun the swinging shoe is up to 60 cm behind its aim.
+
+## 31 December, afternoon: soldiers' weapons and feet, the player's steps
+
+Counted by `tools/characters/contact/play.ts --seed 1`: people play the mission, the real pose shader runs on the processor, "in sight" is before the first lens. **Not filmed in the running game yet:** the disk had 30.9 GB free, the order is to keep 31; there is room again now. Looked at as drawings of single moments.
+
+- **Weapons in neighbours, sliding feet: one cause.** `army/index.ts` worked out both for the nearest dozen only; in a crowd everybody behind them skated and put his spear through the next man. Now everybody within 25 m. For 220 men 0.1 ms and 0.12 to 0.32 ms of the processor (`contact/cost.ts`); the graphics chip was not measured. Mission 3, first half minute: feet 81.5 s in sight, now 0.8; weapons in a comrade 6.9 s, now 2.6. Mission 2, 40 s: feet 5.6, now 1.4. New and small: both feet off the ground for 1 to 4 ticks at a change of step, 0.4 s in mission 3.
+- **The second hand in a blow.** The clips `hit_*` threw both arms about whatever he held: a crossbow, a halberd or a fork hung in one hand, the other up to 93 cm away. Who has a weapon for two hands keeps both on it. Mission 2: 4.6 s in sight, now 1.8.
+- **The contact counter drew the players with the older gait** (`crew.ts` never loaded the recordings). Every count of the players before `86fa31988` is about a body nobody has seen. (`docs/evidence/contact-2026-12-31.md` is counted in the simulation and not touched by this.) The others: next section.
+- **The player's jog dragged its shoes and set them down twice. Three causes.** (1) Friends run shoulder to shoulder; the bodies hold each other back, but the speed the simulation reports stays that of the keys: 3.0 m/s said, 2.3 made, or made in another direction. The jog was played for the 3.0. Now his legs run the way he really makes (`getsOn` in `mover/index.ts`), once it differs for a tenth of a second; what a moving floor does is not counted. (2) The recorded jog sets its shoe down while it still glides, the drawn one stands from the first touch. 23 cm from the recorded one it was let go in the middle of the support. It may now be 36 cm away until the leg pushes off, as it already could for half of the step. Waiting for the recorded touch instead was tried and taken back: the shoe then skims before it lands. (3) Leaving the ground, the toe was held down for three pictures more. Half a minute, four players, slides / over 10 cm / seconds in sight: mission 12 59 / 16 / 5.0, now 27 / 2 / 1.8; mission 14 39 / 16 / 3.1, now 28 / 7 / 2.1; mission 8 49 / 8 / 3.6, now 30 / 6 / 2.8; mission 3 42 / 4 / 2.9, now 35 / 2 / 2.8. Mission 4 against the older commit `d3ff27b95`: 106 / 29 / 12.2, now 71 / 18 / 9.7; mission 1 16 / 0 / 1.1, now 19 / 0 / 1.2, no better. Test: "held back by a friend at his shoulder" in `mover.test.ts`, 3.6 cm of slide a metre and a shoe down again after 0.13 s before, 0.1 to 0.2 cm and 0.57 s now.
+- **A mistake of mine, taken back in part.** `19032281f` turned the shoulders of a jog so far that free elbows swung nearly as far as in a sprint; `seen.test.ts` was red from then on and I had not run it. 15 degrees against the hips now, 23 with that commit, 11 before it.
+- **Open:** starts and stops (`stairs.ts` on the flat) still land a shoe twice within 0.45 s: 20 of 142 landings in mission 14, half a minute, four players. Mission 4 still has 18 slides over 10 cm in half a minute. Shields in packed ranks. A staff laid on the ground into a car (mission 3).
+
+## 31 December, evening: what the rulers were worth
+
+The Mover has owned his legs, trunk and arms since the recordings came in. `loadRig` and a dozen rulers beside it built the player without them and measured the older gait, which the game shows only until the recordings have loaded. Now `loadRig` brings what the game loads (`played` in `locomotion/recorded.ts`), and so do `bed`, `deck`, `riding`, `weight`, `aims`, `habits`, `measure`, `stunts`, `players/measure`, `motion-pose`, `tests/stage/film/rig.ts` and the tests `broken`, `critic`, `reaction`. `motion/bench/today.ts` too, and with it `upper`, `under`, `drop`, `switch`, `climb-surface`. One clause of `leaps` is taken out: it asked the older gait's free hand about a wall. `stopping.ts` had measured the drawn body all along. Nothing describes the older gait any more but one replay in `uneven`.
+
+**The same verdict on the real body:** `ground`, `hang`, `whole`, `riders`, `nudges`, `hang-moved`, `outline`, `gives`, `riding`, `ride` but for one clause, `motion`, `lens`, `tower-04`, the three film tests.
+
+**Real faults nobody had seen, repaired.** All three because only the older gait did the work:
+- **Nobody blinked.** Standing, walking and running the four had a frozen face: no blink, no pain, no shout, no strain, no eyes shut when blinded. Now 20 blinks a minute, pain goes in 2.4 s (`lives` in `players/animator.ts`).
+- **The net for broken bodies did not hang under them.** A pose with something in it that is no number would have gone to the screen, and "the net caught 0" under every count meant nothing. It hangs there now. Missions 4 and 12, half a minute, four players: 0 caught.
+- **The free hand** was half a fist at rest and never a whole one at a run. Loose at rest, closed 0.2 s after he runs.
+
+**Blind rulers, repaired:** `weight` and `critic` read the shoes from a step counter that stands still in the game. `uneven` replays the film of 26 December with both bodies; its trigger sits in the search of the older one and is asked for only there.
+
+**Red now, real, open.** No limit was moved.
+
+| Test | What he does | Limit |
+|---|---|---|
+| `wear`: coats, vest | In the crouch the belly comes 1 cm through Raghav's coats (3.8 % of it), the chest through Mohit's vest (4.2 %) | 3 % |
+| `weight` 1, `critic` 6, `begins` 1 | He sits down as he sets off at a jog: head 20 cm lower, thigh up to 64 degrees | head 4 %, thigh 55 to 60 |
+| `critic` 5 | A walk: 0.15 s until a shoe moves | 0.13 s |
+| `weight` 3 | Into a turn his hips go before his head: 0.35 s against 0.48 s | head by 0.13 s |
+| `weight` 2 | Sprint: the head goes up and down 6.6 cm, the shoulders twist 12.7 degrees | 10.5 cm, 14 degrees |
+| `critic` 7 | In a bend the chest leans a fifth as far as the legs | two thirds |
+| `critic` 1 | At an easy jog the left elbow hardly travels: 2 cm | see test |
+| `critic` 3, 8 | No hand on a wall he passes. Left alone he does not change from one leg to the other. Nods, looks at friends, hand to the strap: gone for the same reason | |
+| `critic` 4 | Four steps of the long course slip 2.1 to 3.0 cm | two over 2 cm |
+| `reaction` 17 | From a falling wall he turns and runs instead of backing away from it | |
+| `ride` 13 | Thrown against the wall of a truck bed he is still 9 cm down when he walks on | 0.36 s |
+| `players-stunts` | Hanging by one hand, as he stops aiming, that hand slips 3.5 cm off the lip | |
+| `upper`, five of five | At a walk the shoulders turn 3 degrees. The pack comes 33 and 100 ms late. No lean back out of a sprint. From the hip the gun is 13 degrees off. The muzzle does not show his steps | 25; 50 to 100 ms; lean back; 10; about 1 |
+| `under`, seven of eight | Legs like a plank where he stops; the rifle arm swings 3 cm at a jog; out of a sprint the feet are 26 cm apart; setting off he sinks 21 cm; turning on the spot he sinks 1.4 cm; on stairs the elbows hardly work | see test |
+| `drop`, four | He lands with the ankle 13 cm over the floor; the left hand does not go to a real rail | see test |
+| `switch` 7 | Helping a friend up, his hand lies on them in no picture | see test |
+| `climb-surface`, one | On a tilted board: 4.16, 3.60, 4.80, 4.82 | see test |
+
+Not run on the real body: `aims.test.ts` and `steps.test.ts`, they take longer than the quick lane allows. What the running game shows is in the next section.
+
+## 31 December, night: the films, before (`992783dc7`) and after (`0a402ac25`)
+
+Looked at in time order, same start and same keys.
+
+| Film | What is to be seen |
+|---|---|
+| The face, mission 11, from 1.3 m, 4 s | **Better, seen.** Before: the lids never move. After: he blinks at 3.2 s and his eyes go to the side and back |
+| Two friends jog shoulder to shoulder, mission 11, from the side; then one into the back of a slower one | **No difference to be seen**, ten pictures a second from 5 m. Nobody was held back for longer than half a second: they slip past each other. The repair of `77fef14bd` rests on its test and the count, not on a film. Both films show how deep he sits down as he sets off |
+| Missions 2 and 3 from the start, one player, 20 s | Useless here: a scene, then a truck and a stand |
+| The recording the contact counter played, four players, mission 2 ticks 440 to 600 and mission 3 ticks 420 to 538 | **No difference to be seen** in the feet: the line goes by in a second |
+
+**The count of the same recordings, foot slides in sight.** The soldiers: mission 2 from 4.2 s to 0.2 s, mission 3 from 8.9 s to none. The four in mission 3: 0.2 s before, 2.0 s after, 21 cases, the longest Aadin's left shoe for 0.67 s and 10 cm. That "before" is worth nothing, the counter still drew them with the older gait then; the 2.0 s are real and open. So the sum, 9.1 s to 2.0 s, is the soldiers' alone.
+
+**The clip meter.** The same recordings, mission 2: 344 clips before, 323 after (slides 67 and 57, body in body 127 and 119, seen 142 and 133). Mission 3: 241 and 241 (slides 4 and 4, seen 83 and 78). The first twenty seconds with one player: mission 2 none and none, mission 3 228 and 223. So the meter sees a small gain in mission 2 and none in mission 3; what the counter calls a slide there, 3 to 10 cm, lies under the meter's limit of 10.
+
+**The two do not agree about sliding, and it is open which is right.** The meter finds 57 slides after the change where the counter finds 4. Most of them fall into half a second in which the front line scatters before the truck (soldiers 103 to 125, ticks 483 to 498, up to 1.3 m). The counter leaves out every foot that is faster than its man, because a toe in its swing passes a centimetre over the ground; the meter takes every sole under 2.5 cm. In the pictures the men step aside in a pack and their feet cannot be told apart. Needs one man scattering alone, from the side.
+
+**New, seen in both films:**
+- Mission 3: the players climb over boxes on which soldiers sit, through the men (ticks 510 to 538, Raghav and Dhruv). Mine: `over.ts` asks the box, not who sits on it. **Wrong, see "the box of mission 3": nobody climbs there.**
+- Mission 2: a man thrown by the truck drags a cape or coat two to three times his length behind him (tick 512).
+- Mission 3, meter, before and after alike: each of the four drags his left shoe 0.6 to 0.75 m over the ground once as he gets on or off a box (ticks 434, 465, 491, 531), and the pistol is drawn 35 cm beside the hand for 0.7 to 1.7 s at the same place. A seated soldier's arm and a player's shin go through each other there, 50 to 85 cm.
+
+## 31 December, late: his own body, before (`edcb21cfb`) and after
+
+Filmed from behind at the distance one plays at, same start and same keys. Film first, numbers only to say how much.
+
+| Fault | Cause | What the film shows | Trace |
+|---|---|---|---|
+| He sinks as he sets off | The start of every jog was played from the recording of a sprinter's start, and played to its end | **Better, clearly seen.** Before: head and pack drop, then he comes up. After: he leans and goes | Head 21 cm down for over half a second; now 10 cm for a quarter of a second |
+| Hips before head | The free head followed the view only. A key to the side changes no view, so the head waited for the body | **Better, seen.** His face is in profile while the pack still shows its back | After 0.1 s the head was at 28 degrees and is at 50, the body at 15 |
+| Chest in a bend | The lean was set for half of what a runner needs | **Better, modest.** To be seen in the slant of the pack | Trunk 8 to 10 degrees, now 13 to 15; legs 15 to 23. `critic` 7 is green |
+| Belly through Raghav's coats in the crouch, mission 8 | Pinholes in the map of what the coat covers: one missed ray at a seam, and the skin under it was drawn | **Gone.** The patterned shirt no longer comes through under his hands | 3.8 % of the coat, now 1.0 % at most |
+| Chest through Mohit's life jacket, mission 7 | None found | **Nothing to repair was seen** from the front, the sides and the back. His shirt shows at the open sides, at the collar and under the edge, as with any open jacket | 4.2 %, limit 3 %: the ruler was wrong, see below |
+
+Two things went wrong on the way and are repaired. At 30 pictures a second the head jumped (6.1 g): it now gathers way instead of starting at full speed. And he leaned into a wall that turned him aside as if it were a bend (7.0 g with the head): who has touched a wall in the last quarter of a second does not lean. `slow` is 12 of 12 again.
+
+**Still to be seen:** crouched in the long coat, its hem lies between his thighs and the trousers come through the skirt.
+
+**Tests.**
+- Changed: in `mover.test.ts`, "held back by a friend at his shoulder": the shoes are now watched from the first picture. A shoe that already stood when the window opened was counted as a landing. Somebody else should check this.
+- Red and mine: `mover` 35, sprint stop at 30 pictures a second, a toe 4.9 cm in the ground in one picture (limit 3). Of 24 moments of letting go one was bad before (6.7 cm) and one is now, another one. An old fault that the test now meets; cause in the rate limits of the legs (`limits.ts`). Open.
+- Red, old, less: `weight` 1 (he still sinks 9.7 cm) and `critic` 6 (hips at 0.85 m, later 0.89).
+- Red, old, less: `weight` 3. The head now goes 0.13 s before the hips (limit 0.05, good) but is halfway round after 0.22 s (limit 0.13). `begins` 1: stepping off to the left he lifts the shoe 14.8 cm.
+- `critic` 4 reads worse, 5.7 cm instead of 3.0. That is at the older pace which this file is still run at and the game no longer has. At the game's pace there are two such places, the same before and after, and in both most of the way is made by a shoe that has already left the ground.
+
+**Decided by the lead and done.**
+
+1. *Life jacket.* `wear` counts a garment without sleeves only where it lies inside him, as it already did for bare arms. Green, all six garments. The ruler still bites, but not at the 3 cm that were asked for: the jacket's face stands 8 cm before his shirt (half of the points), so a shirt 3 cm further forward is still inside it and nobody sees it. And the game does not draw at all what lies under the jacket. So the fault built in leaves nothing out and pushes: the life jacket turns red at 10 cm for all four, the Brother's coat at 3 cm for all four.
+2. *The pace.* Only `aims` and `through` still run at the older pace. What changes at the pace of the game:
+
+| Test | Older pace | Game's pace | |
+|---|---|---|---|
+| `side` 1, sideways the feet never cross | red | **green** | |
+| `upper` 3, he leans back out of a sprint | red | **green** | |
+| `critic` 2, stairs | green | **red** | one shoe carries 0.38 s, limit 0.36 |
+| `seen` 3, pushed along a wall | green | **red** | the carrying knee is bent 29 degrees |
+| `critic5` 4, a horse from before | green | **red** | he does not land on a hip and a hand |
+| `falls` 4, step (a) alone | green | **red** | he lies for 0.8 s, the camera is told of 1.85 s. Known from the merged state |
+| `first-picture` 4, a fall out of a sprint | red | **green** | 20, as he descends, stays red |
+| `steps` 1, down a block the hips do not sink away | green | **red** | they dip 11 cm in the picture, 3 cm without the floor of his body |
+| `steps` 2, his head dips less for it | red | red | red at both: his head dips 2.09, the same with and without |
+
+   The same verdicts at both: `begins` (1 red), `gives`, `shock`, `climb` (none), `under` (7), `weight` (3), `bars` (1). No limit was moved.
+3. *`critic` 4.* A shoe more than 2 cm up does not carry. Green: none of 211 steps slips. Against a man who hovers there was no ruler, `stance` reads only the flag. New beside it, "he walks on the ground": never longer than 0.24 s (the limit of `stance`) without a shoe within 2 cm of the ground. He needs 0.18 s at most; drawn 1 cm too high it is 38 s, and the test itself draws him 3 cm too high and wants to see it found.
+
+Films and pictures of this section: `/tmp/mvanim/show/1-body/` on this Mac (before is `0a402ac25`, whose game is that of `edcb21cfb`; after is `6eaa3cd63`).
+
+## 31 December, later: the box of mission 3
+
+Three faults were reported from this place. One is real, two are misreadings of the clip meter, and the cause I had written down for the first was wrong.
+
+| Reported | What it is | Done |
+|---|---|---|
+| They climb over boxes through the men who sit on them | **Nobody climbs there**: not once in 80 seconds of the recording, and not from any of eight sides with the jump key. The lab's players only jump on their way because they think they are stuck. Real is this: a sitter was a post at his hips, as if he stood. His knees and shins stand 42 cm before that, and everybody walked and landed in them. So in all sixteen missions, 2 to 580 sitters each | **Repaired, clearly seen in the film** |
+| The left shoe is dragged 60 to 75 cm (ticks 434, 465, 491, 531) | No fault. It is the leg that swings forward, its ball 3 cm over the ground, as in any step. The shoe that stands moves 0 cm. Measured on the drawn bodies of all four | Nothing |
+| The pistol is 35 cm beside the hand | No fault. It is in its holster, always 37 cm from the hips, and the empty hand swings past it. Nearer than 35 cm the meter calls it "beside the hand", further away "laid aside" | Nothing |
+
+**The rule** (`legs` in `movement.ts`, asked by `walker.ts` and by the steering round people): who sits (`sit`, `eat`, `spectate`) has a second, narrower post before his hips. Where the next row or another pair of knees is close before him he takes his legs in, so a way always stays open: in the hall of mission 16 there is 1.02 m between knee and back.
+
+| | before | after |
+|---|---|---|
+| Nearest to the middle of the shins, on foot, eight sides | 14 to 28 cm | 50 cm |
+| Along a row for 3 s, half of 48 tries: missions 3, 8, 16 | 4.4, 8.2, 8.4 m | 4.2, 7.3, 8.1 m |
+| Stopped head-on, mission 3, of 48 tries | 0 | 1 |
+| Two lab players, 120 s: missions 3, 8, 16 | supper at 118 s, storm at 91 s, wall | supper at 120 s, storm at 85 s, wall |
+
+New test `tests/sim/seated-legs.test.ts`. Run with it: `company`, `slide`, `over`, `simulation`, `acts`, `shield-walk`, `class-door-16`, `home-court-upper`, `town` in parts of 28 tests, 14 tests of `dine-in`, all green. `together` 17 (0.51 m on foot) is red with and without the change, `herd` 4 (a time) only on a busy Mac. The rest of `dine-in` takes longer than the quick lane allows and was not run. Two lines of `src/physics/walker.ts` belong to the physics owner: please look at them.
+
+**Still open here:**
+- A spectator who is approached is moved up to 36 cm while he sits (flat ground, one man; not seen in the film of mission 3). `sit` and `eat` get up and make room instead, which looks right. For the owner of `src/sim`.
+- Thighs of sitters in their boxes, and two misreadings of the clip meter: repaired, see the next two sections.
+
+Films: `/tmp/mvanim/show/2-box/` on this Mac. Before is `0a402ac25`, after is `ad44e04e6` with this change.
+
+## 31 December, later: two questions the clip meter no longer asks
+
+**The rules** (`tools/clip/judge-one.mjs`, `probe.js`). (1) The hand of a player is not asked for while the game has his weapon in the holster or on his back. (2) A shoe is not sliding while the other one stands still and this sole as a whole is more than 1 cm higher than where it last stood itself. Such pictures pause the count, they do not end it.
+
+**The proof.** Each recording was judged by the old rules and by the new ones, from the same raw file. Four players, mission 3 ticks 420 to 538, mission 2 ticks 440 to 600.
+
+| Recording | Hand, old and new | Slide of players | Slide of soldiers | All else |
+|---|---|---|---|---|
+| Known-bad build `213364adc`, mission 3 | 4, 0 | 4, 0 | none | 195, 195 |
+| Known-bad build `213364adc`, mission 2 | none | none | 36, 36 | 155, 155 |
+| Present build, mission 3 | 4, 0 | 4, 1 | none | 233, 233 |
+| Present build, mission 2 | none | none | 56, 56 | 280, 280 |
+| Dragged on purpose: one shoe flat, the other stands; both shoes; the one he stands on while the other is up | | 3 of 3 found, by both rules | | |
+
+- The four steps of the known-bad build and three of the present one that left the count: the other shoe moved 0 to 1 mm a picture, the sole was 1.4 to 6.9 cm over its standing height (measured on three of the known-bad ones), 3 to 17 cm a picture. Steps.
+- The one that stays in the present build is Raghav's right shoe, picture 99 to 101: it goes 5 cm deep through an edge. Not looked into.
+- Three versions were thrown away. The lowest corner of the sole instead of the whole sole: a step grazes the ground with its heel, and left the count only by luck. The height of the other shoe where his own is not known: that hid a real drag of soldier 125. Ending the count at a step: that lost soldier 40.
+- The three dragged shoes are now part of `tools/clip/faults.sh`, with a clean step beside them. That clean step (1.5 cm) is passed by the old rules too, so it proves nothing about the change; the seven real steps do.
+- **What the meter loses:** a toe dragged with the heel up while the other shoe stands.
+- So the 56 slides of soldiers in mission 2 are not steps by this rule. That says nothing yet about who is right in the quarrel above.
+
+## 31 December, later: men who sat in their boxes
+
+**One cause.** Two repairs of the same fault had met. One gave everybody who sits in the open a box (`stage/seats.ts`), the other sat him on the ground because the world knows of no seat there (`army/seated.ts`). So he sat on the ground inside his box, hips 20 cm under the lid. In the first seconds 65 men in mission 3, more than 220 in mission 16, some in 8, 10 and 15.
+
+**Repaired:** the box tells its height (`lid`), and who has one sits on it. Without a box he sits on the ground as before.
+
+| Mission 3, same 118 pictures | before | after |
+|---|---|---|
+| Hip joints over the lid (ten men measured) | -20 to -18 cm for who sits or eats, 7 to 11 for spectators | 8 cm for all |
+| Men with thigh, belly or clothes 15 cm or more in a box | 32 | 5 |
+| The same, 10 cm or more | 47 | 22 |
+| Clips, new rules of the meter | 234 | 214 |
+
+**Seen** in the game's own picture: the man in the mail hood at the roadside had his box round his belt, now he sits on it. What is left is at the height of a seat: seat flesh and skirts hang below the hip joint into the lid, the same on every bench; in the picture it is hidden. Two cloaks (soldiers 56 and 67) hang 43 to 45 cm through their boxes: on the list, with the cape.
+
+New test in `seated.test.ts`. Run: `seated`, `stage/seats`, types. Not looked at: mission 16, 8, 10, 15, and the moment the box appears at 70 m, where he rises by 28 cm with it.
+
+Films: `/tmp/mvanim/show/3-seats/before.mp4`, `after.mp4`, `close-before-over-after.jpg`.

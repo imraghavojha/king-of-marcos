@@ -235,8 +235,18 @@ test('nobody is left standing in the street without a car', () => {
   const { g, truck } = owned();
   run(g, 1, driver('river', 14));
   for (const v of g.s.vehicles) v.health = 0;
+  // Since the second review of driving he stays in a car that breaks until he gets out himself.
+  exit(g, g.s.players[0]);
   assert.ok(heard(run(g, 1), 'lift/horn'));
   assert.ok(g.s.vehicles.some((v) => v.health > 0 && Math.hypot(v.position[0] - truck.position[0], v.position[2] - truck.position[2]) < 45));
+});
+test('whoever stays in his wreck finds the next car near it too, once it has rolled out', () => {
+  const { g, truck } = owned();
+  run(g, 1, driver('river', 14));
+  for (const v of g.s.vehicles) v.health = 0;
+  assert.ok(!heard(run(g, 1), 'lift/horn'), 'not while it rolls: it would stand 88 m behind him');
+  assert.ok(heard(run(g, 14), 'lift/horn'));
+  assert.ok(g.s.vehicles.some((v) => v.health > 0 && Math.hypot(v.position[0] - truck.position[0], v.position[2] - truck.position[2]) < 72));
 });
 test('every street can be driven to its end, and no wagon closes the whole of it', () => {
   for (const id of Object.keys(roads) as (keyof typeof roads)[]) {

@@ -543,7 +543,8 @@ function carried(f: Frame, pose: Pose, yaw: number, leans: number, y: number) {
   const [ax, az] = TREE.from, [bx, bz] = TREE.to, stem = Math.max(-41.7, y) + 0.1, turned = Math.atan2(bx - ax, bz - az), high = y + TREE.height + 0.06;
   // Its trunk lies across the current, and what was once its crown stands up and hangs over.
   f.put('treeTrunk', 'driftLog', [ax - 0.7 * Math.sin(turned), stem, az - 0.7 * Math.cos(turned)], { yaw: TREE.lies, pitch: 0.05 * Math.sin(f.t * 0.7), size: 2.1, far: 260 });
-  f.put('treeFork', 'driftLog', [ax - 0.25 * Math.sin(turned), (stem + high) / 2, az - 0.25 * Math.cos(turned)], { yaw: turned, pitch: -1.2, size: 0.62, far: 200 });
+  // On the far side of the trunk from the lane: the bus came past with a corner of its roof in it.
+  f.put('treeFork', 'driftLog', [ax - 1.5 * Math.sin(turned), (stem + high) / 2, az - 1.5 * Math.cos(turned)], { yaw: turned, pitch: -1.57, size: 0.62, far: 200 });
   f.put('treeBranch', 'driftLog', [(ax + bx) / 2, high + 0.02 * Math.sin(f.t * 1.9), (az + bz) / 2], { yaw: turned, size: Math.hypot(bx - ax, bz - az) / 4.3, far: 200 });
   // Whoever still shoots has his lamp beside him, and it goes on two and a half seconds before the first bolt.
   const calls = f.age('raft/believes'), over = f.age('raft/enough');

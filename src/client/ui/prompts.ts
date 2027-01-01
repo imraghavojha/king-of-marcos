@@ -12,10 +12,10 @@ const WORDS: Record<UseAction, string> = {
   take: 'Take', help: 'Help', carry: 'Lift', drive: 'Get in', work: 'Use', drag: 'Drag', free: 'Cut loose', jam: 'Jam pedal', drop: 'Set down', pull: 'Tear free',
 };
 /** What lies there, in one word. What is not in the list says its own name. */
-const THINGS: Partial<Record<string, string>> = {
+export const THINGS: Partial<Record<string, string>> = {
   pumpShotgun: 'shotgun', doubleBarrel: 'shotgun', autoShotgun: 'shotgun', huntingRifle: 'rifle', leverAction: 'rifle', battleRifle: 'rifle', fiftyCal: 'heavy rifle', beltFed: 'machine gun', grenadeLauncher: 'launcher',
 };
-const NO = { locked: 'Locked', wreck: 'Wrecked', full: 'Full', dead: 'Won’t start' } as const;
+const NO = { locked: 'Locked', wreck: 'Wrecked', full: 'Full', dead: 'Won’t start', empty: 'Empty', well: 'Not hurt' } as const;
 
 /** What a mission calls it, as short as a button is read: without the articles, and without "Hold", which the ring says already. */
 export function plain(says: string | undefined): string {
@@ -26,8 +26,8 @@ export function word(p: PlayerState, s: Snapshot, defs: Mission['props']): strin
   const use = p.use!, [kind, id] = p.on ?? ['', -1];
   if (kind === 'prop') return use === 'drag' && !defs?.[id]?.says ? WORDS.drag : plain(defs?.[id]?.says);
   if (use === 'drive') {
-    const horse = s.vehicles.find((v) => v.id === (p.vehicle ?? id))?.kind === 'horse';
-    return p.vehicle !== null ? (horse ? 'Get off' : 'Get out') : horse ? 'Ride' : WORDS.drive;
+    const kind = s.vehicles.find((v) => v.id === (p.vehicle ?? id))?.kind, astride = kind === 'horse' || kind === 'dirtBike';
+    return p.vehicle !== null ? (astride ? 'Get off' : 'Get out') : kind === 'horse' ? 'Ride' : astride ? 'Get on' : WORDS.drive;
   }
   if (kind === 'pickup') { const what = s.pickups?.[id]?.reward; return what ? `${WORDS.take} ${THINGS[what] ?? what}` : WORDS.take; }
   if (use === 'help' && !p.on && p.stance === 'downed') return 'Get up';
@@ -48,7 +48,7 @@ export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, al
     const v = s.vehicles.find((c) => c.id === id); if (!v) return null;
     const position = between(was?.vehicles.find((c) => c.id === id)?.position, v.position, 0);
     // From afar the whole car is meant, close by the side he stands at.
-    return far ? [position[0], position[1] + 1, position[2]] : hull({ kind: v.kind, rotation: v.rotation, position }, me);
+    return far ? [position[0], position[1] + 1, position[2]] : hull({ ...v, position }, me);
   }
   const i = s.soldiers.id.indexOf(id);
   return i >= 0 && i < s.soldiers.count ? [s.soldiers.x[i], s.soldiers.y[i] + 1.3, s.soldiers.z[i]] : null;
@@ -61,7 +61,7 @@ export function prompts() {
   const key = document.createTextNode('E'), said = el('span'), fill = svg('circle', { cx: '20', cy: '20', r: '17', class: 'fill', 'stroke-dasharray': `${ROUND}` }), ring = svg('svg', { viewBox: '0 0 40 40' });
   ring.append(svg('circle', { cx: '20', cy: '20', r: '17' }), fill);
   const node = el('div', 'use', el('kbd', '', key, ring), said), no = el('div', 'no'), marks = Array.from({ length: 4 }, () => el('i', 'usable')), root = el('div', 'prompts', ...marks, node, no), at = new Vector3();
-  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0, bagless = 0;
+  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0, bagless = 0, tapped = '', pressed = 0, sayHold = Infinity;
   /** Nobody who has just taken the wheel wants to hear how to leave it. It is said when he has come somewhere and stands, or has sat there for long without setting off. */
   const wouldLeave = (now: number, me: PlayerState, s: Snapshot) => {
     const v = me.vehicle === null ? undefined : s.vehicles.find((c) => c.id === me.vehicle);
@@ -89,22 +89,29 @@ export function prompts() {
       const raised = !use && me.stance === 'downed' && !!own?.done;
       const id = use ? `${use}/${on ?? ''}/${me.vehicle !== null}` : raised ? 'raised' : '';
       if (id && (id !== shown || now - seen > 4000)) { shown = id; since = now; }
-      if (id) seen = now;
+      if (id) seen = now; else tapped = '';
       // About himself it is said once, for a moment, unless he needs it. At a thing it stays as long as he stands before it.
       const lasting = !!on || own?.holds || use === 'pull' || raised;
       node.classList.toggle('on', !!id && (lasting || now - since < 3000));
       if (id && own) {
-        const name = pad ? 'Y' : 'E', words = raised ? 'Getting up' : word(own, s, defs);
+        const holds = !!own.holds || raised, down = !!((me.motion?.buttons ?? 0) & Button.use);
+        // He has only tapped on something that wants to be held, and it is still there: then it says so. Whoever holds it from the start never reads this.
+        if (down && own.holds) { if (tapped !== id || sayHold !== Infinity) pressed = now; tapped = id; sayHold = Infinity; }
+        else if (tapped !== id) tapped = '';
+        else if (sayHold === Infinity) sayHold = now - pressed < 500 ? now + 150 : -Infinity;
+        const name = pad ? 'Y' : 'E', words = raised ? 'Getting up' : tapped && now > sayHold && now < sayHold + 1800 ? 'Hold' : word(own, s, defs);
         if (key.data !== name) key.data = name;
         if (said.textContent !== words) said.textContent = words;
         const place = on && whereIs(on, s, was, alpha, me.position), p = place && project(camera, place, 40);
         node.classList.toggle('there', !!p);
         node.style.left = p ? `${p[0].toFixed(1)}px` : ''; node.style.top = p ? `${p[1].toFixed(1)}px` : '';
-        const holds = !!own.holds || raised;
+        // Alone on the ground: the ring is the time he has left, until he begins to get up. Then it fills.
+        const runs = !raised && me.stance === 'downed' && own.bleeds !== undefined && !own.done;
+        node.classList.toggle('runs', runs);
         node.classList.toggle('raised', raised);
         node.classList.toggle('holds', holds);
-        node.classList.toggle('pressed', !!((me.motion?.buttons ?? 0) & Button.use));
-        fill.setAttribute('stroke-dashoffset', String(ROUND * (1 - (own.done ?? 0))));
+        node.classList.toggle('pressed', down);
+        fill.setAttribute('stroke-dashoffset', String(ROUND * (1 - (runs ? own.bleeds! : own.done ?? 0))));
       }
       const around = (own && !me.aiming && own.around) || [];
       const top = around.length ? project(camera, [me.position[0], me.position[1] + 1.85, me.position[2]], -innerHeight) : null, foot = top && project(camera, me.position, -innerHeight);

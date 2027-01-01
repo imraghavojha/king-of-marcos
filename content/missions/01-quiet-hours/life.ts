@@ -367,16 +367,16 @@ export const lifeSetup: Action[] = [...enter('car'), ...enter('sleeper'), ...ent
 /** The same lesson once more, in one's own hand. Set down when the mission begins, because they are no guns. */
 const toFind: Action[] = [{ reward: 'brick', at: nose(0, -0.9, 2.9) }, { reward: 'bottle', at: two(-15.5, -10.25, 2) }];
 export const lifeProps = [
-  { id: 'life/car', at: by(KEYS, 0, 0, 0.45), via: 'use' as const, radius: 1.8, repeat: true, actions: [] },
-  { id: 'life/monitor', at: by(MONITOR, 0, 0, 0.8), via: 'use' as const, radius: 1.42, repeat: true, actions: [] },
-  { id: 'life/door', at: scenes.door.tool!, via: 'use' as const, radius: 1.9, hold: { open: [], shut: [], lasts: 4, wedge: 7 }, actions: [] },
-  { id: 'life/chalk', at: scenes.chalk.tool!, via: 'use' as const, radius: 1.5, work: 1.2, actions: [] },
-  { id: 'life/star', at: scenes.star.tool!, via: 'use' as const, radius: 1.9, repeat: true, actions: [] },
-  { id: 'life/fire', at: scenes.fire.tool!, via: 'use' as const, radius: 2.1, actions: [] },
+  { id: 'life/car', says: 'Press the car key', at: by(KEYS, 0, 0, 0.45), via: 'use' as const, radius: 1.8, repeat: true, actions: [] },
+  { id: 'life/monitor', says: 'Speak through the monitor', at: by(MONITOR, 0, 0, 0.8), via: 'use' as const, radius: 1.42, repeat: true, actions: [] },
+  { id: 'life/door', says: 'Hold the door', at: scenes.door.tool!, via: 'use' as const, radius: 1.9, hold: { open: [], shut: [], lasts: 4, wedge: 7 }, actions: [] },
+  { id: 'life/chalk', says: 'Wipe the chalk off', at: scenes.chalk.tool!, via: 'use' as const, radius: 1.5, work: 1.2, actions: [] },
+  { id: 'life/star', says: 'Flip the switch', at: scenes.star.tool!, via: 'use' as const, radius: 1.9, repeat: true, actions: [] },
+  { id: 'life/fire', says: 'Eat', at: scenes.fire.tool!, via: 'use' as const, radius: 2.1, actions: [] },
   { id: 'life/pot', at: by(FIRE, 0, 0, 0.35), via: 'shot' as const, radius: 0.4, actions: [] },
-  { id: 'life/ice', at: scenes.ice.tool!, via: 'use' as const, radius: 1.9, repeat: true, actions: [] },
-  { id: 'life/nurse', at: scenes.nurse.tool!, via: 'use' as const, radius: 2, actions: [] },
-  { id: 'life/lamp', at: scenes.lamp.tool!, via: 'use' as const, radius: 2, work: 1.5, actions: [] },
+  { id: 'life/ice', says: 'Get ice', at: scenes.ice.tool!, via: 'use' as const, radius: 1.9, repeat: true, actions: [] },
+  { id: 'life/nurse', says: 'Take the bandage', at: scenes.nurse.tool!, via: 'use' as const, radius: 2, actions: [] },
+  { id: 'life/lamp', says: 'Turn the lamp', at: scenes.lamp.tool!, via: 'use' as const, radius: 2, work: 1.5, actions: [] },
   { id: 'life/bulb', at: by(LAMP, 0, 0, 3.5), via: 'shot' as const, radius: 0.45, actions: [] },
 ];
 const belongs = (id: string): Id => (id === 'pot' ? 'fire' : id === 'bulb' ? 'lamp' : id as Id);

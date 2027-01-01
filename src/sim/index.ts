@@ -14,7 +14,7 @@ import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
 import { treesTick } from './trees.ts';
 import { ghostsOf } from './ghost-trunks.ts';
-import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3 } from '../shared/types.ts';
+import type { InputFrame, PlayerId, SessionConfig, SimEvent, Snapshot, Vec3, VehicleState } from '../shared/types.ts';
 import { MAX_PLAYERS } from '../shared/constants.ts';
 import { authority, forgetEngine } from './authority.ts';
 import { onGrid, newMotion } from '../shared/movement.ts';
@@ -24,6 +24,7 @@ import { loadCityTile } from '../shared/city-load.ts';
 import { loadHeight, type HeightField } from '../shared/height.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { appendStructures } from './structures.ts';
+import { beginSet, setTick } from './stage-set.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
 import { installUnder } from '../shared/under.ts';
@@ -48,7 +49,7 @@ import { leaveRanks, takeRanks } from './ranks.ts';
 import { leaveGlances, takeGlances } from './glance.ts';
 import { leaveShock, takeShock } from './shock.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
-import { meetCars, meetMen } from './cars.ts';
+import { meetCars, meetFolk, meetMen } from './cars.ts';
 import { jostleTick, stoodAt } from './jostle.ts';
 import { hoofTick } from './hoof.ts';
 import './groups/index.ts';
@@ -67,6 +68,7 @@ import type { Mission } from './mission.ts';
 import { Crowd } from './navigation.ts';
 import { inventory, playerTick } from './players.ts';
 import { tellOffer } from './offers.ts';
+import { tellWay } from './way.ts';
 import { Runtime } from './runtime.ts';
 import { initial, LIMIT, type State } from './state.ts';
 import { letGo } from './drag.ts';
@@ -143,7 +145,7 @@ const clean = (f: InputFrame) => ({
   yaw: Number.isFinite(f.yaw) ? f.yaw : 0,
 });
 export class Game implements Sim {
-  lag: { rewind(player: number, id: number, out: Float32Array): boolean; /** Ticks by which it goes back for him. */ depth?(player: number): number } | null = null;
+  lag: { rewind(player: number, id: number, out: Float32Array): boolean; /** Ticks by which it goes back for him. */ depth?(player: number): number; /** The vehicle he saw round him. */ ride?(player: number, vehicle: number): Pick<VehicleState, 'position' | 'rotation'> | null } | null = null;
   past = new Float32Array(4);
   get viewDistance() {
     return this.s.weather === 'fog' ? 95 : this.s.weather === 'mist' ? 180 : 500;
@@ -219,6 +221,7 @@ export class Game implements Sim {
     this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
     for (const prop of this.mission.props ?? [])
       this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
+    beginSet(this.world, this.mission);
     this.runtime.run(this.mission.setup);
     if (this.mission.acts) startActs(this);
     else if (this.mission.objectives.length) this.runtime.begin(0);
@@ -628,6 +631,7 @@ export class Game implements Sim {
     if (s.vehicles.length) {
       this.safe('meetCars', meetCars);
       this.safe('meetMen', meetMen);
+      this.safe('meetFolk', meetFolk);
       this.safe('brushed', brushed);
     }
     this.safe('keepSafe', keepSafe);
@@ -640,6 +644,9 @@ export class Game implements Sim {
     this.safe('parkedFootprints', parkedFootprints);
     this.safe('risen', risen);
     for (let i = 0; i < s.players.length; i++) this.safe('tuck', (g) => tuck(g, i));
+    // Everybody is where he will be, and everything has been said that the stage goes by. Before the save, so that it is in it.
+    remember(this);
+    this.safe('setTick', setTick);
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)
@@ -670,6 +677,7 @@ export class Game implements Sim {
     for (const p of s.players) onGrid(p);
     this.safe('walls', () => this.walls.check(this.events, s.heroSets));
     for (let i = 0; i < s.players.length; i++) this.safe('hands', (g) => tellOffer(g, i));
+    this.safe('way', tellWay);
     const snap = this.output.snapshot;
     snap.weaponsLowered = s.weaponsLowered;
     if (this.cityIndex) snap.heroSets = s.heroSets;

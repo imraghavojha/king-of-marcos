@@ -238,7 +238,8 @@ test('life: nothing on another floor can be used, and nothing at all while the t
 });
 
 test('life on the roof: whoever climbs up to the chair finds what the watcher left', built, async () => {
-  const { g } = await tower(), [X, Y, Z] = spot(12, CHAIR.at[0], CHAIR.at[1], CHAIR.up);
+  const { g } = await tower(), [X, Y, Z] = spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up);
+  // Beside the chair, where the rifle lies: the chair itself is solid now, and its seat is no floor.
   assert.ok(Math.abs(g.world.groundHeight(X, Z, Y + 0.6) - Y) < 0.05);
   assert.ok(g.s.pickups.some((q) => Math.hypot(q.position[0] - X, q.position[2] - Z) < 1.2 && Math.abs(q.position[1] - Y) < 1), 'a rifle beside it');
 });

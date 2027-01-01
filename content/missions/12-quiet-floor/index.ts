@@ -10,6 +10,7 @@ import { called, hushed, life, things } from './life.ts';
 import { act as fire, ashes, peopled, wayOut } from './fire.ts';
 import { fireAreas, fireCourse, STANDS } from './well.ts';
 import { lines, voices } from './lines.ts';
+import set from './set.json' with { type: 'json' };
 
 // Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
 type C = MissionContext;
@@ -64,6 +65,7 @@ export default {
   yaw: WEST,
   areas: { ...areas, ...fireAreas },
   course: fireCourse,
+  set: set as unknown as Mission['set'],
   structures,
   weapons: ['crossbow', 'knife', 'pumpShotgun', 'pistol'],
   objectives: [],
@@ -96,7 +98,7 @@ export default {
     { id: 'exit', says: 'Push door', at: 'exit', via: 'use', radius: 2.4, actions: [] },
     { id: 'breakIn', says: 'Push door', at: 'breakIn', via: 'use', radius: 2.2, actions: [] },
     { id: 'switch', at: 'switch', via: 'use', radius: 2.6, work: 0.5, says: 'Release door', actions: [cue('door/off')] },
-    ...WICKS.map(({ id, of }) => ({ id, at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
+    ...WICKS.map(({ id, of }) => ({ id, says: 'Put the light out', at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
     ...barProps,
     { id: 'list', at: 'list', via: 'use', radius: 2.6, work: 0.5, says: 'Take names', actions: [] },
     { id: 'names', says: 'Read names', at: 'bench', via: 'use', radius: 3.4, actions: [cue('names/read')] },
@@ -175,8 +177,8 @@ export default {
         { setProp: 'list', active: false }, { setProp: 'cable', active: false },
         { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] },
         // The exit is a long hold. Stock the return through the east stacks
-        // and the recess just inside the alarmed door, after the quiet climb.
-        { reward: 'ammo', at: [-388, 3.18, 81] }, { reward: 'ammo', at: [-392, 3.18, 78] },
+        // and the recess just inside the alarmed door, on either side of the machine.
+        { reward: 'ammo', at: [-387, 3.18, 82.5] }, { reward: 'ammo', at: [-394, 3.18, 78.5] },
         { reward: 'ammo', at: [-414, 3.18, 64] },
       ],
       beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes, goHome)],

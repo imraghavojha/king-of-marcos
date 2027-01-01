@@ -4,6 +4,7 @@ import { packWish } from '../../../shared/gait.ts';
 import { Stairs } from './stairs.ts';
 import { Contact } from './contact.ts';
 import { rotate } from '../players/maths.ts';
+import { foreHand } from './arms.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -141,7 +142,9 @@ test('both wrists follow the gun as the view pitches past the elbow pole', { ski
       for (const side of ['L','R'] as const) {
         const hand = (side==='L' ? -1 : 1) === shoulder ? 'main' : 'support';
         const g = rig.grips.carbine[hand]![side];
-        rotate(target,0,a.mountQuaternion,0,g.p[0],g.p[1],g.p[2]);
+        // The other hand holds a long gun nearer to the grip since its butt stands before his shoulder (31 December 2026): at one place, foreHand.
+        const [up,back] = hand === 'support' ? foreHand('carbine') : [0,0];
+        rotate(target,0,a.mountQuaternion,0,g.p[0],g.p[1]+up,g.p[2]+back);
         const j = side === 'L' ? 27 : 48;
         assert.ok(Math.hypot(...target.map((v,k)=>v+a.mountPosition[k]-a.pose.p[j+k])) < .02);
       }
@@ -384,9 +387,10 @@ test('crouch extends the knees only into available headroom and leaves the soles
     assert.ok(Math.min(p[70],p[82])<.035 && Math.min(p[70],p[82])>-.015);
     return [p[1],p[16]];
   }
-  const low = posed(1), middle = posed(1.14), open = posed(2);
+  // His crown is at 1.2 m with folded knees since he no longer crouches with his face to the floor; the game lets him in nowhere under 1.29.
+  const low = posed(1.2), middle = posed(1.29), open = posed(2);
   assert.ok(Math.abs(open[0]-low[0]-.15)<.01, JSON.stringify({low,middle,open}));
-  assert.ok(middle[0]>low[0] && middle[0]<open[0] && middle[1]+.185<=1.14);
+  assert.ok(middle[0]>low[0] && middle[0]<open[0] && middle[1]+.185<=1.29);
 });
 
 test('a clear foot probe can report infinity without displacing a shoe', { skip }, () => {
@@ -636,7 +640,8 @@ test('a sliding fore-end moves the support wrist and a moving bolt leaves the st
       for (const wrist of [9,16]) {
         const t = wrist===9 ? held.support!.L.p : held.main.R.p;
         const work = (wrist===9) === pump;
-        for (let j=0;j<3;j++) v[j] = t[j]+(work ? stroke[j] : 0);
+        const [up,back] = wrist===9 ? foreHand(weapon) : [0,0];
+        for (let j=0;j<3;j++) v[j] = t[j]+(work ? stroke[j] : 0)+(j===1 ? up : j===2 ? back : 0);
         rotate(v,0,a.mountQuaternion,0,v[0],v[1],v[2]);
         const b = wrist*3, p = a.pose.p, c = Math.cos(a.yaw), n = Math.sin(a.yaw);
         const error = Math.hypot(
@@ -822,13 +827,13 @@ test('firing through a half turn keeps the carbine in the support hand', { skip 
   for (const hz of [30,144]) {
     const {a,s,rig}=fixture(), gun={position:new Float32Array(3),quaternion:Float32Array.of(0,0,0,1)};
     s.state.aiming=true; s.zoom=1;
-    const support=rig.grips.carbine.support!.L.p, v=new Float32Array(3);
+    const support=rig.grips.carbine.support!.L.p, [up,back]=foreHand('carbine'), v=new Float32Array(3);
     for (let i=0;i<hz;i++) a.update(1/hz,s,null,gun);
     s.yaw=Math.PI;
     a.mover!.line.target=[0,0,1];
     for (let i=0;i/hz<.08;i++) {
       a.update(1/hz,s,null,gun);
-      rotate(v,0,a.mountQuaternion,0,support[0],support[1],support[2]);
+      rotate(v,0,a.mountQuaternion,0,support[0],support[1]+up,support[2]+back);
       const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
       const gap=Math.hypot(v[0]+a.mountPosition[0]-c*p[27]-n*p[29],
         v[1]+a.mountPosition[1]-p[28],v[2]+a.mountPosition[2]-c*p[29]+n*p[27]);
@@ -1608,6 +1613,39 @@ test('at a calm walk too his hips carry their weight round a turn and his shoes 
    }
    assert.ok(jolt<.015,`his hips change their pace by ${jolt} m in a frame`);
    assert.ok(slid/way<.05,`shoes slid ${(slid*100).toFixed(0)} cm over ${way.toFixed(1)} m`);
+  }
+});
+
+// Friends run shoulder to shoulder in every mission. The bodies hold each other back, but the speed each of them reports stays that
+// of his keys: 3 m/s said, 2.3 made. The jog was played for the 3, and mission 12 counted 59 dragged shoes in half a minute.
+test('held back by a friend at his shoulder, his legs run the way he really makes', { skip }, () => {
+  const world = { groundHeight: () => 0, ray: () => -1, terrainRay: () => Infinity, distance: Infinity };
+  for (const part of [1,.76,.6]) {
+    const { a,s }=fixture(); let tick=0, last=s.state, feet:number[][] | undefined, slid=0, way=0; const down:number[][]=[[],[]], stood=[false,false];
+    for (let i=0;i<60*6;i++) {
+      const t=i/2;
+      while (tick<=Math.floor(t)) {
+        last=s.state;
+        s.state=stepMovement(last,{seq:tick++,buttons:0,moveX:0,moveY:.95,yaw:0,pitch:0,weaponSlot:0},world as never);
+        if (tick>30) for (const k of [0,2]) s.state.position[k]=last.position[k]+(s.state.position[k]-last.position[k])*part;
+      }
+      for (const k of [0,2]) s.position[k]=last.position[k]+(s.state.position[k]-last.position[k])*(t%1);
+      s.yaw=s.state.yaw; const at=[...s.position];
+      a.update(1/60,s,world as never,null);
+      const p=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
+      const now=[69,81].map(j=>[at[0]+c*p[j]+n*p[j+2],p[j+1]-.012,at[2]+c*p[j+2]-n*p[j]]);
+      // Watched from the first picture: a shoe that already stood when the counting began was taken for one that had just come down.
+      if (feet) now.forEach((v,k)=>{
+        const slip=Math.hypot(v[0]-feet![k][0],v[2]-feet![k][2]), stands=v[1]<.03 && slip*60<.5;
+        if (i>100) { if (v[1]<.015) slid+=slip; if (stands && !stood[k]) down[k].push(i/60); }
+        stood[k]=stands;
+      });
+      if (i>100) way+=Math.hypot(s.state.velocity[0],s.state.velocity[2])*part/60;
+      feet=now;
+    }
+    const least=Math.min(...down.flatMap(l=>l.slice(1).map((t,i)=>t-l[i])));
+    assert.ok(slid/way<.02,`with ${part} of his speed his shoes slid ${(slid*100).toFixed(0)} cm over ${way.toFixed(1)} m`);
+    assert.ok(least>.45,`with ${part} of his speed the same shoe came down again after ${least.toFixed(2)} s`);
   }
 });
 

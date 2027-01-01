@@ -10,6 +10,7 @@ import { ago, hear, remind, speak, told, word } from './words.ts';
 import { life, lifeProps, TIES } from './life.ts';
 import { hallProps, officers, saddles } from './blanco.ts';
 import { lift, saddleUp, still, wayHome } from './home.ts';
+import set from './set.json' with { type: 'json' };
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
@@ -52,7 +53,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, structures: [...timber, handrails],
+  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, set: set as unknown as Mission['set'], structures: [...timber, handrails],
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -83,7 +84,7 @@ export default {
     { id: 'gateEast', at: [-1061, 22.1, 122], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
     { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.4, says: 'Pull the fire alarm', actions: [] },
     { id: 'saddles', at: [-1140, 21, 45.5], via: 'use', radius: 2.6, work: 1.5, says: 'Take the saddles', actions: [cue('job/saddles')] },
-    { id: 'winch', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp')] },
+    { id: 'winch', says: 'Let the ramp down', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp')] },
     { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, says: 'Take their horn', actions: [cue('job/horn')] },
     { id: 'board', at: 'board', via: 'shot', radius: 1.3, actions: [] },
     { id: 'rope', at: [-1326.6, 33.2, 212.6], via: 'use', radius: 2.6, work: 3.5, says: 'Cut the banner down', actions: [cue('rope/cut')] },

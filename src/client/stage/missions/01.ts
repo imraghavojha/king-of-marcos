@@ -113,6 +113,13 @@ const studs = (() => {
 export const quietHours: Score = (f) => {
   soot(f);
   f.put('gate/board', 'turnBoard', turnBoard.at, { yaw: turnBoard.yaw, far: 150 });
+  // The paint alone stays dull against the dawn. One arrow after the other flares, towards the turn.
+  for (const [i, x] of [0.93, 0.08, -0.77].entries()) {
+    const flare = Math.max(0, 1 - ((f.t * 1.5 - i * 0.22 + 9) % 1) / 0.55);
+    if (flare < 0.04) continue;
+    for (const [k, [dx, dy]] of ([[-0.29, 0], [-0.01, 0.235], [-0.01, -0.235], [0.27, 0.47], [0.27, -0.47]] as const).entries())
+      f.put(`gate/arrow${i}.${k}`, 'arrowLamp', f.at(turnBoard.at, x + dx, 2.48 + dy, 0.2, turnBoard.yaw), { yaw: turnBoard.yaw, size: 0.35 + 0.65 * flare, far: 150 });
+  }
   if (Math.sin(f.t * Math.PI * 2) > 0.45) {
     const lamp = f.at(bridgeFire.position, 0, 4, 0);
     f.put('bridge/lamp', 'led', lamp, { size: 2.3, color: 0xffac46, far: 1100 });
@@ -230,8 +237,10 @@ export const quietHours: Score = (f) => {
       f.light('errand/ring', f.at(flatPhone, 0, 0.24), 2 + 16 * pulse, 2.1, 0xbfd8ff, 20);
     }
     // Someone left the long gun's case open and took only the gun.
-    f.put('errand/case', 'case', f.at(officeAmmo, 0, 0, 0.78), { far: 25 });
-    f.put('errand/lid', 'lid', f.at(officeAmmo, 0, 0.16, 0.54), { pitch: -1.85, far: 25 });
+    // Against the wall beside the door, open towards the lounge. What it holds lies before it.
+    const WALL = -0.79;
+    f.put('errand/case', 'case', f.at(officeAmmo, 0, 0, -0.48, WALL), { yaw: WALL, far: 25 });
+    f.put('errand/lid', 'lid', f.at(officeAmmo, 0, 0.16, -0.71, WALL), { yaw: WALL, pitch: -1.85, far: 25 });
     // The old battery and a wheel chock left where the car stood.
     f.put('errand/battery', 'battery', f.at(yardBrick, -0.6, 0, -0.3), { yaw: 0.6, far: 32, ground: true });
     f.put('errand/glove', 'glove', f.at(yardBrick, -0.33, 0.04, 0.21), { pitch: 1.57, yaw: -0.5, far: 24 });
@@ -351,6 +360,22 @@ export const quietHours: Score = (f) => {
           f.light('gate/beam' + side, on(side * 1.38, 0.94, -10), 10400, 14, 0xffe8b8, 70);
         }
       }
+    }
+  }
+
+  // Whoever the truck has left behind: the mechanic stands at the sedan and points, and all its lamps flash until somebody sits in it.
+  const [sx, , sz] = road(START + 7, 5).at, spare = act === 4 && f.has('drive/spare') ? f.s.vehicles.find((v) => v.kind === 'sedan' && Math.hypot(v.position[0] - sx, v.position[2] - sz) < 4) : undefined;
+  if (spare && spare.health > 0 && !spare.occupants.length) {
+    const yaw = 2 * Math.atan2(spare.rotation[1], spare.rotation[3]), on = (x: number, y: number, z: number) => f.at(spare.position, x, y, z, yaw);
+    if (mechanic && Math.hypot(mechanic.position[0] - spare.position[0], mechanic.position[2] - spare.position[2]) < 3.6) {
+      f.notes = f.notes.filter((n) => n.key !== 'person:mechanic');
+      f.actor('person:mechanic', 'mechanic', mechanic.position, 'point', face(mechanic.position, spare.position), { ground: true });
+    }
+    if ((f.age('drive/spare') % 0.8) < 0.42) {
+      // The lenses of the stranded cars of mission 2, in the same places of the same car.
+      for (const side of [-1, 1]) for (const end of [-1, 1]) f.put('spare/lamp' + side + end, 'tollBlinker', on(0.72 * side, 0.72, 2.19 * end), { yaw, size: 1.25, far: 85 });
+      f.light('spare/front', on(0, 0.75, -2.9), 2600, 14, 0xffac45);
+      f.light('spare/back', on(0, 0.75, 2.9), 2600, 14, 0xffac45);
     }
   }
 

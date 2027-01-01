@@ -9,7 +9,7 @@ test('the wounded man travels from the far edge of the litter into the van witho
   const t = await tower(4), { g } = t;
   t.step();
   const [x, y, z] = areas.litter.center;
-  g.runtime.act({ person: 'last', kind: 'wounded', at: [x, y, z + 3] });
+  g.runtime.act({ person: 'last', kind: 'wounded', at: [x, y, z + 1.6] });
   g.s.weaponsLowered = true;
   g.s.counters['ward/pact'] = g.s.counters['last/home'] = g.s.time;
   g.runtime.act({ goto: 'drive' });
@@ -40,7 +40,8 @@ test('the patient stays down when the van moves', built, async () => {
   van.position[2] += 0.1;
   const after = read();
   assert.ok(Math.abs(after.position[2] - before.position[2]) > 0.05);
-  assert.equal(after.pose, 'floor');
+  // On his back in the boot, or sunk down on the ground. Never on his feet.
+  assert.ok(after.pose === 'floor' || (after.pitch ?? 0) > 1.2, `${after.pose}, pitch ${after.pitch}`);
 });
 
 test('a friend cannot take the rescue van before the litter arrives, but can leave by either exit', built, async () => {
@@ -83,7 +84,8 @@ test('at the carts a nearby friend using the van cannot lift the delivered patie
   g.runtime.act({ goto: 'drive' });
   t.step();
   const h = g.runtime.person('last')!;
-  for (let k = 0; k < 65; k++) {
+  // Two from the carts have to get to the back of it first.
+  for (let k = 0; k < 200; k++) {
     t.step();
     t.put(p, [h.position[0], h.position[1], h.position[2] - 1.9]);
     if (k > 40) {

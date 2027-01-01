@@ -149,10 +149,10 @@ export function life(c: C) {
 }
 /** Everybody in his place before anybody comes. */
 export const peopled: Action[] = scenes.flatMap((s) => s.men.map((unit, n): Action => ({ spawn: { unit, at: s.first[n], count: 1, group: group(s.id, n), pose: 'patrol', fixed: true, passive: true } })));
-const hand = (id: string, at: Vec3, work: number, radius = 1.7, repeat = false): Prop => ({ id, via: 'use', at: off(at, 0, 0, 0.7), radius, repeat, ...(work ? { work } : {}), actions: [] });
+const hand = (id: string, says: string, at: Vec3, work: number, radius = 1.7, repeat = false): Prop => ({ id, says, via: 'use', at: off(at, 0, 0, 0.7), radius, repeat, ...(work ? { work } : {}), actions: [] });
 /** What somebody can do in each of them. None of it is needed. */
 export const handles: Prop[] = [
   { id: 'candle', via: 'shot', at: stagePoint(0.55, 4.4, 0.1), radius: 0.25, actions: [] },
-  hand('applaud', actor, 0.6), hand('brush', trestle, 2), { id: 'paint', via: 'shot', at: off(trestle, -1.9, 1.7, 0.25), radius: 0.35, actions: [] },
-  hand('buy', off(TABLE, -0.7, 0.9), 1.2), hand('sew', off(chair, 1, 0), 2), hand('shoes', HANDS.shoes, 1.2), hand('sever', HANDS.knife, 2.5), hand('sheet', sheet, 0, 1.8, true), hand('net', net, 1.5),
+  hand('applaud', 'Applaud', actor, 0.6), hand('brush', 'Repaint the smile', trestle, 2), { id: 'paint', via: 'shot', at: off(trestle, -1.9, 1.7, 0.25), radius: 0.35, actions: [] },
+  hand('buy', 'Buy a ticket', off(TABLE, -0.7, 0.9), 1.2), hand('sew', 'Sew the coat shut', off(chair, 1, 0), 2), hand('shoes', 'Take the shoes', HANDS.shoes, 1.2), hand('sever', 'Cut the rope', HANDS.knife, 2.5), hand('sheet', 'Make thunder', sheet, 0, 1.8, true), hand('net', 'Shake the net', net, 1.5),
 ];

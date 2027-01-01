@@ -10,6 +10,7 @@ import { shapes, type HandShape } from '../../../src/client/characters/players/h
 import { B, BONES, FINGERS, grips, type Clip, type Motion } from '../../../src/client/characters/players/data.ts';
 import { qaxis, qeuler, qmul, rotate } from '../../../src/client/characters/players/maths.ts';
 import { Rig, type Pose } from '../../../src/client/characters/players/skeleton.ts';
+import { played } from '../locomotion/recorded.ts';
 
 /** Two towers whose lips face each other, a wall with a pipe, a narrow gap, a stream and a floor that tips. */
 const course: CourseDef = {
@@ -93,7 +94,7 @@ export class Picture {
 const CUBE = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
 
 export function run(name: string, o: { folder: string; size: number; every: number; who?: string; view?: string }) {
-  const scene = SCENES[name], { folder } = o, info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  const scene = SCENES[name], { folder } = o, info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { ...played(folder), frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
   const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), c = new Course(structuredClone(course)); c.state.starts[5] = name === 'skid' ? 12 : 0; if (scene.sweep) c.state.sweeps.push({ on: 2, at: 12, radius: 99 });
   const world = { course: c, groundHeight: (x: number, z: number, max = 1e9) => { const y = c.top(x, z, max); return Number.isFinite(y) ? y : -50; } } as unknown as MovementWorld;
   const fresh = (id: number, at: Vec3, stunt?: Stunt): PlayerState => ({ id, character: 'raghav', position: [...at], velocity: [0, 0, 0], yaw: scene.yaw ?? 0, pitch: 0, stance: 'stand', health: 100, weapon: scene.weapon ?? 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...(stunt && { stunt: { ...stunt } }) });
@@ -152,7 +153,7 @@ export type Reach = [number, number, number, number?];
 export function posed(folder: string, who: string, pose: string, mask?: Mask, hand?: Reach): Ready {
   const key = `${folder} ${who} ${pose} ${mask ? Array.from(mask.face, (x) => x.toFixed(2)).join() + mask.eyes.map((x) => x.toFixed(2)).join() : ''}${hand?.join() ?? ''}`, old = ready.get(key); if (old) return old;
   // crawl0 to crawl100: so many pictures later, to see the whole movement.
-  const info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  const info = JSON.parse(readFileSync(`${folder}/motion.json`, 'utf8')), bin = readFileSync(`${folder}/motion.bin`), motion: Motion = { ...played(folder), frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
   const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}/grips.json`, 'utf8')))), a = new Animator(rig), aim = pose === 'aim' || pose === 'downedAim', easy = /^(ease|stroll|jog|shape)/.test(pose), run_ = pose === 'run' || /^(stroll|jog)/.test(pose) || pose.startsWith('crawl'), low = pose.startsWith('crawl') || pose.startsWith('downed'), long = 96 + Number(pose.replace(/\D/g, '')), flat: MovementWorld = { groundHeight: () => 0 };
   let p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() }; const s: Shown = { state: p, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
   if (easy) { p = { ...p, unarmed: true }; s.lowered = !pose.startsWith('jog'); s.safe = true; }

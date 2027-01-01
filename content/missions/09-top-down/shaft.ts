@@ -182,6 +182,8 @@ function lose(c: C) {
   const { army: a } = host(c).s, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.hypot(...inTower(v.x[i], v.z[i])) < 24 && !c.sees([v.x[i], v.y[i], v.z[i]], 30)) c.retire(v.id[i]);
 }
+/** Where the guard stands on the roof of the lift, in tower metres: before the second bale. It used to be the very place of the bale. */
+export const RIDES: [number, number] = [SHAFT.x + 1.2, SHAFT.front - 1.4];
 // Send him to the open doorway while they load the bales. Only the
 // last few steps, between the jambs, are on the roof of the lift.
 function approach(c: C) {
@@ -191,7 +193,7 @@ function approach(c: C) {
   if (z < SHAFT.front + 1.5 && z > SHAFT.middle && Math.abs(x - SHAFT.x) < SHAFT.half - 0.15) {
     guard.mode = 'wait';
     if (g.s.errands.guard) { delete g.s.errands.guard; return; }
-    if (moves(guard, spot(5, SHAFT.x + 1.2, SHAFT.front - 2.7))) mark(c, 'lift/guard');
+    if (moves(guard, spot(5, ...RIDES))) mark(c, 'lift/guard');
   } else if (mark(c, 'lift/called') || (!g.s.errands.guard && c.tick % 15 === 0)) {
     c.act({ person: 'guard', to: spot(5, SHAFT.x + 0.8, SHAFT.front + 0.6), pace: 'run' });
   }
@@ -294,7 +296,7 @@ function ride(c: C) {
   // another floor onto a moving lift in front of its passengers.
   if (guard && since(c, 'guard/follows') >= 0 && since(c, 'lift/missed') < 0) {
     guard.mode = 'wait';
-    guard.position = spot(5, SHAFT.x + 1.2, SHAFT.front - 2.7, -depth(c));
+    guard.position = spot(5, ...RIDES, -depth(c));
   }
   if (!fast && t < ENDS) loaders(c, t);
   if (!fast) falls(c, t), caught(c, t), hands(c, t);

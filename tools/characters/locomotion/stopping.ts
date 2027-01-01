@@ -1,5 +1,6 @@
 // How a man comes out of a run to a stand: ours, from sixteen moments of the stride, beside the recorded men (moves.bin). The same numbers for both, no browser.
 // node --experimental-strip-types --no-warnings tools/characters/locomotion/stopping.ts [--rows n] [--jog] [--men] [--turn]
+// Ours come through `shots`, so it is the body the game draws. The rig built below holds only the recorded men he is laid beside.
 import { readFileSync } from 'node:fs';
 import { Button as K } from '../../../src/shared/types.ts';
 import { B, grips } from '../../../src/client/characters/players/data.ts';

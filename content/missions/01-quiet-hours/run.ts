@@ -95,16 +95,35 @@ const plate = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'none' });
 // openings, one to the office, one from the computers into the lounge.
 const clubYaw = 0.78987514;
 const door = (id: string, x: number, z: number, yaw: number, width: number, height = 2.35): Piece => ({
-  id, at: [x, -31.94, z], yaw, keys: [], cues: [],
+  id, at: [x, -31.94, z], yaw, keys: [], cues: [], shut: true,
   blocks: [
     { at: [0, height / 2, 0], half: [width / 2, height / 2, 0.06], look: 'wood' },
     { at: [width * 0.32, 1, 0.07], half: [0.11, 0.025, 0.05], look: 'steel' },
   ],
 });
+// The street doors at the end of the hall, thrown open inwards. The opening is 1.3 m wide and the hall 2.4 m: whoever ran up it a little to one
+// side ended in the dead corner beside the opening and stood there for as long as he held the key, with the first men behind him. Each leaf now
+// covers one of those corners and leads him out along it.
+const HALL_END: Vec3 = [3546.18, -31.94, -283.48], HALL_YAW = 0.798, LEAF = 0.9;
+const streetLeaf = (side: 1 | -1): Piece => {
+  // From the hinge at the jamb back into the hall and out to its wall.
+  const along = -0.77, across = 0.47 * side, a = -0.18 + along / 2, b = 0.66 * side + across / 2, c = Math.cos(HALL_YAW), s = Math.sin(HALL_YAW);
+  const x = along * c + across * s, z = across * c - along * s;
+  return {
+    id: 'streetLeaf' + (side < 0 ? 'Left' : 'Right'), at: [HALL_END[0] + a * c + b * s, HALL_END[1], HALL_END[2] - a * s + b * c], yaw: Math.atan2(-z, x), keys: [], cues: [],
+    blocks: [
+      { at: [0, 1.06, 0], half: [LEAF / 2, 1.05, 0.03], look: 'wood' },
+      ...[-1, 1].flatMap((face): Block[] => [
+        { at: [0, 0.17, face * 0.034], half: [LEAF / 2 - 0.03, 0.13, 0.005], look: 'steel', surface: 'metal' },
+        { at: [0.02, 1.02, face * 0.055], half: [LEAF / 2 - 0.1, 0.03, 0.02], look: 'steel', surface: 'metal' },
+      ]),
+    ],
+  };
+};
 // Fence orientation at each existing opening. Steel bars let the pool read
 // as one courtyard while keeping the walk on the street side of the rail.
 const gate = (id: string, at: Vec3, yaw: number): Piece => ({
-  id, at, yaw, keys: [], cues: [],
+  id, at, yaw, keys: [], cues: [], shut: true,
   blocks: [
     ...[0.18, 1.98].map((y): Block => ({ at: [0, y, 0], half: [1.04, 0.04, 0.04], look: 'steel', surface: 'metal' })),
     ...Array.from({ length: 12 }, (_, i): Block => ({ at: [i * 0.18 - 0.99, 1, 0], half: [0.025, 1, 0.025], look: 'steel', surface: 'metal' })),
@@ -124,6 +143,7 @@ const club: Piece[] = [
   cover('hallExitCover', 3510.022, -355.397, clubYaw + Math.PI / 2),
   cover('computerExitCover', 3523.531, -370.448, clubYaw + Math.PI / 2),
   cover('mailExitCover', 3518.967, -379.054, clubYaw + Math.PI / 2),
+  streetLeaf(-1), streetLeaf(1),
   gate('streetGate', [3532.76, -31.99, -366.31], -0.42),
   gate('fourGate', [3550.2, -32.03, -348.55], -0.84),
   // The riders cross here in the first rush. The leaf slides along the
@@ -166,7 +186,7 @@ const club: Piece[] = [
 const flatLeaf = (id: string, u: number, v: number, floor: number, width = 1.16): Piece =>
   ({ ...door(id, 0, 0, YAW2, width, 2.16), at: two(u, v, floor) });
 const fireDoors = (id: string, u: number, v: number, floor: number, yaw = YAW2 + Math.PI / 2, width = 2.42): Piece => ({
-  id, at: two(u, v, floor), yaw, keys: [], cues: [],
+  id, at: two(u, v, floor), yaw, keys: [], cues: [], shut: true,
   blocks: [
     { at: [0, 2.44, 0], half: [width / 2, 0.29, 0.07], look: 'steel' },
     ...[-1, 1].flatMap((side): Piece['blocks'] => [
@@ -205,7 +225,7 @@ const home: Piece[] = [
   // already swung back against the long wall of the passage to the lot.
   fireDoors('groundEast', -1.4, 9.68, 0),
   fireDoors('groundCross', -10.74, 4.5, 0, YAW2, 2.34),
-  flatLeaf('groundOpen', -13.1, 8.63, 0),
+  { ...flatLeaf('groundOpen', -13.1, 8.63, 0), shut: undefined },
 ];
 
 export const course: CourseDef = {

@@ -22,6 +22,8 @@ test('a boat beside a bell: he gets what he looks at, whichever stands first in 
     turn(g, yaw);
     assert.deepEqual([p.use, p.on], look === 'bell' ? ['work', ['prop', 0]] : ['drive', ['car', 0]], look);
     turn(g, yaw, B.use);
+    // He walks along the deck to the wheel.
+    for (let i = 0; i < 15 && look === 'boat'; i++) turn(g, yaw);
     assert.equal(p.vehicle, look === 'bell' ? null : 0);
     assert.equal(g.runtime.used('bell'), look === 'bell');
   }
@@ -95,6 +97,13 @@ test('pushed half a step away he keeps hold of the same thing: nothing else is t
   p.position = [0, 0, 0]; for (let t = 0; t < 35; t++) turn(g, 0, B.use);
   assert.ok(g.runtime.used('crank')); assert.ok(!g.runtime.used('other'));
 });
+test('over the back of a chair he reaches the table, over a wall as high as himself he does not', () => {
+  for (const [high, gets] of [[0.94, true], [2, false]] as const) {
+    const g = world({ props: [{ id: 'cake', via: 'use', at: [0, 0.9, -1.1], actions: [] }] }, 1, [wall([0, high / 2, -0.4], [0.4, high / 2, 0.04], { health: 1e9 })]), p = g.s.players[0];
+    turn(g, 0); assert.deepEqual(p.on, gets ? ['prop', 0] : undefined, `${high} m`);
+    turn(g, 0, B.use); assert.equal(g.runtime.used('cake'), gets, `${high} m`);
+  }
+});
 test('what lies behind his back is not meant, and nothing is through a wall', () => {
   const g = world({ props: [{ id: 'behind', via: 'use', at: [0, 1, 1.6], actions: [] }] }), p = g.s.players[0];
   turn(g, 0); assert.equal(p.use, null);
@@ -166,8 +175,81 @@ test('the words: what the ring says already is left out, and there is always one
   assert.equal(plain('Hold: lift the bar'), 'Lift bar'); assert.equal(plain('Hold to pry'), 'Pry'); assert.equal(plain(undefined), 'Use'); assert.equal(plain('Hold the buzzer'), 'Hold buzzer');
   const g = world({ setup: [{ vehicle: 'horse', at: [0, 0, -1.6] }] }), p = g.s.players[0];
   const { snapshot } = turn(g, 0); assert.equal(word(p, snapshot, undefined), 'Ride');
+  // One sits on a bike and not in it.
+  for (const [vehicle, on, off] of [['dirtBike', 'Get on', 'Get off'], ['pickup', 'Get in', 'Get out']] as const) {
+    const g = world({ setup: [{ vehicle, at: [0, 0, -2.6] }] }), p = g.s.players[0];
+    p.position = [vehicle === 'pickup' ? -1.9 : -1.2, 0, -2.6];
+    assert.equal(word(p, turn(g, -Math.PI / 2).snapshot, undefined), on);
+    for (let t = 0; t < 90 && p.vehicle === null; t++) turn(g, -Math.PI / 2, t ? 0 : B.use);
+    assert.equal(word(p, turn(g, 0).snapshot, undefined), off, vehicle);
+  }
+});
+test('whoever lies thrown off his feet is offered nothing and sees no marks, and has it all again when he stands', () => {
+  for (const what of ['bell', 'bike', 'friend'] as const) {
+    const g = world({ setup: what === 'bike' ? [{ vehicle: 'dirtBike', at: [0, 0, -1.4] }] : [], props: [{ id: 'bell', via: 'use', at: [0, 1, what === 'bell' ? -1.5 : -5], repeat: true, actions: [] }] }, what === 'friend' ? 2 : 1), p = g.s.players[0];
+    if (what === 'friend') Object.assign(g.s.players[1], { position: [0, 0, -1.4], health: 0, stance: 'downed' }), g.s.kit[1].bleed = 600;
+    for (let t = 0; t < 6; t++) turn(g, 0);
+    const use = p.use; assert.ok(use && p.around?.length, what);
+    p.floored = 26;
+    let lay = 0;
+    // He tries it all the same, over and over, and stops a while before he stands: a press just before counts, as anywhere.
+    for (let t = 0; p.floored; t++) { turn(g, 0, t % 6 < 3 && p.floored > 12 ? B.use : 0); if (p.floored) { lay++; assert.equal(g.runtime.used('bell'), false); assert.deepEqual([p.use, p.on, p.done, p.no], [null, undefined, undefined, undefined], what); if (t > 5) assert.equal(p.around, undefined, what); } }
+    assert.ok(lay > 15);
+    for (let t = 0; t < 12; t++) turn(g, 0);
+    assert.equal(p.use, use, what);
+  }
+});
+test('knocked down beside the friend he was helping up, he helps nobody while he lies there', () => {
+  const g = world({}, 2), [p, q] = g.s.players;
+  Object.assign(q, { position: [0, 0, -1.4], health: 0, stance: 'downed' }); g.s.kit[1].bleed = 600;
+  for (let t = 0; t < 12; t++) turn(g, 0, B.use);
+  assert.ok(p.done! > 0.1);
+  p.floored = 26; for (let t = 0; t < 20; t++) turn(g, 0, B.use);
+  assert.ok(p.floored && !g.s.kit[1].rescue, 'his ring goes on filling');
+  for (let t = 0; t < 70; t++) turn(g, 0, B.use);
+  assert.notEqual(q.stance, 'downed');
+});
+test('a bike that is broken for good is offered from no side, has no mark, and says why', () => {
+  for (const [x, z] of [[1.2, 0], [-1.2, 0], [0, 1.7], [0, -1.7], [0.9, 1.3]]) {
+    const g = world({ setup: [{ vehicle: 'dirtBike', at: [0, 0, 0] }] }), p = g.s.players[0], look = Math.atan2(x, z);
+    p.position = [x, 0, z]; for (let t = 0; t < 6; t++) turn(g, look);
+    assert.equal(p.use, 'drive');
+    g.s.vehicles[0].health = 0;
+    for (let t = 0; t < 40; t++) { turn(g, look, t === 20 ? B.use : 0); assert.notEqual(p.use, 'drive', `${x}, ${z}`); if (t > 5) assert.equal(p.around, undefined); if (t === 21) assert.equal(p.no, 'wreck', `${x}, ${z}`); }
+    assert.equal(p.vehicle, null);
+  }
 });
 
+test('alone on the ground he sees how long he has, and whoever begins in time and goes on gets up', () => {
+  const g = world({}), p = g.s.players[0], k = g.s.kit[0];
+  const fall = () => { p.health = 0; p.stance = 'downed'; k.bleed = k.self ? 240 : 60; };
+  fall(); turn(g, 0); turn(g, 0);
+  const seen = [p.bleeds!]; assert.ok(seen[0] > 0.95 && p.use === 'help');
+  while (k.bleed > 12) { turn(g, 0); assert.ok(p.bleeds! < seen.at(-1)!); seen.push(p.bleeds!); }
+  assert.ok(seen.at(-1)! < 0.12 && seen.length > 90);
+  // Four tenths of a second before it is over.
+  for (let t = 0; t < 70 && !p.health; t++) turn(g, 0, B.use);
+  assert.equal(p.health, 57); assert.equal(p.bleeds, undefined);
+  // The second time nobody comes, and no ring pretends that there is something to do.
+  fall(); turn(g, 0); assert.deepEqual([p.use, p.bleeds], [null, undefined]);
+});
+test('letting go of it, the time runs on', () => {
+  const g = world({}), p = g.s.players[0], k = g.s.kit[0];
+  p.health = 0; p.stance = 'downed'; k.bleed = 240; turn(g, 0);
+  for (let t = 0; t < 30; t++) turn(g, 0, B.use);
+  const left = k.bleed; assert.ok(left > 110);
+  for (let t = 0; t < 30; t++) turn(g, 0); assert.equal(k.bleed, left - 30);
+});
+test('a box that gives nothing says why to whoever tries the key at it, and to nobody else', () => {
+  const g = world({ supplies: 'army' }, 2), p = g.s.players[0], k = g.s.kit[0];
+  g.s.players[1].position = [20, 0, 20];
+  const box = (reward: 'ammo' | 'heal', at: Vec3 = [0, 0, -1]) => { g.s.pickups = [{ reward, position: at }]; }, tries = () => { turn(g, 0); assert.equal(p.no, undefined, 'said unasked'); turn(g, 0, B.use); const no = p.no; for (let t = 0; t < 50; t++) turn(g, 0); assert.equal(p.no, undefined); return no; };
+  box('heal'); assert.equal(tries(), 'well');
+  p.reserve = 0; box('ammo'); turn(g, 0);
+  assert.ok(p.reserve > 0 && g.s.pickups[0].had?.includes(0)); assert.equal(tries(), 'empty');
+  p.reserve = 200; k.spare = k.spare.map(() => 200); box('ammo'); assert.equal(tries(), 'full');
+  box('ammo', [0, 0, -6]); assert.equal(tries(), undefined);
+});
 test('half a step too soon is soon enough: a press on the run counts a quarter of a second, and not a whole one', () => {
   for (const [ahead, gets] of [[0.25, true], [2.5, false]] as const) {
     const g = world({ props: [{ id: 'bell', via: 'use', at: [0, 1, -8], repeat: true, actions: [] }] }), p = g.s.players[0];
@@ -217,16 +299,16 @@ test('between two cars he walks to the door of the one he looks at, and on the w
     assert.equal(p.vehicle, 0);
   }
 });
-test('the key on his way to a door lets it be, once and for good', () => {
+test('the key on his way to a door changes nothing, and whoever walks away has let it be for good', () => {
   const g = world({ setup: [{ vehicle: 'bus', at: [-3, 0, 0] }] }), p = g.s.players[0], yaw = to(p, [-3, 0, 0]);
   p.position = [-5.4, 0, 0]; const back = to(p, [-3, 0, 0]);
   turn(g, back); assert.equal(p.use, 'drive', String(yaw));
   turn(g, back, B.use); assert.ok(p.boards, 'round it to the other side');
-  // Twice in quick succession is impatience and no change of mind.
   for (let t = 0; t < 4; t++) turn(g, back);
   turn(g, back, B.use); assert.ok(p.boards, 'he goes on to the door');
   for (let t = 0; t < 14; t++) turn(g, back);
-  turn(g, back, B.use); assert.equal(p.boards, undefined);
+  turn(g, back, B.use); assert.ok(p.boards, 'and after the third press as well');
+  turn(g, back, B.aim); assert.equal(p.boards, undefined, 'he wants his hands');
   for (let t = 0; t < 30; t++) { turn(g, back); assert.equal(p.boards, undefined, `${t}: the same press starts it again`); }
   assert.equal(p.vehicle, null);
 });

@@ -1,5 +1,5 @@
 import type { Campaign } from '../../../content/missions/campaign.ts';
-import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type StatePacket, type TimedInput } from '../../shared/codec.ts';
+import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, ROW, RowTable, SnapshotDecoder, type StatePacket, type TimedInput } from '../../shared/codec.ts';
 import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport, VehicleState } from '../../shared/types.ts';
 import { Playout, type Carries, type Floor } from './net-playout.ts';
 import { CLOSE_REFUSED, normalizeCode, type Hello, type Lobby, type LobbyAction, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
@@ -71,6 +71,8 @@ export interface NetTransport extends Transport {
   readonly vehicle: VehicleState | null;
   /** The newest packet as it came. `self` belongs to it, and so must the ground he is predicted on. */
   readonly newest: StatePacket | null;
+  /** Every soldier as he was told last. A packet names only those whose way has changed, so whoever stands or marches on is in no new one. */
+  readonly men: RowTable;
   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
   /** What carries the others along, see Mirror.carries. */
   carries: Carries | null;
@@ -159,6 +161,7 @@ class NetClient implements NetTransport {
   self: PlayerState | null = null;
   vehicle: VehicleState | null = null;
   newest: StatePacket | null = null;
+  men = new RowTable();
   readonly ready: Promise<void>;
   private url: string;
   private options: ConnectOptions;
@@ -228,6 +231,7 @@ class NetClient implements NetTransport {
   startMission(id: string) { this.text({ t: 'mission', id }); }
   private buildingListener?: (mission: string) => void;
   onBuilding(listener: (mission: string) => void) { this.buildingListener = listener; }
+  watches(on: boolean) { if (this.decoder) this.text({ t: 'film', on, epoch: this.decoder.epoch }); }
   private told = -1;
   skipped() {
     // Said once for each welcome: after a cut line the room has forgotten it.
@@ -336,6 +340,7 @@ class NetClient implements NetTransport {
     this.inLobby = false;
     this.code = m.code; this.token = m.token; this.playerId = m.playerId; this.mission = m.mission; this.campaign = m.campaign; this.seed = m.seed; this.roster = m.roster;
     this.decoder = new SnapshotDecoder(m.epoch);
+    this.men = new RowTable();
     this.loading = !!m.loading;
     if (this.loadedMission === m.mission) this.loaded(m.mission);
     const { carries, floor } = this;
@@ -366,6 +371,7 @@ class NetClient implements NetTransport {
       if (rtt >= 0 && rtt < 5000) this.latencyMs += (rtt - this.latencyMs) * (this.latencyMs ? 0.1 : 1);
     }
     this.newest = packet;
+    for (let i = 0; i < packet.ids.length; i++) this.men.put(packet.ids[i], packet.rows, i * ROW);
     this.self = packet.players.find((p) => p.id === this.playerId) ?? null;
     this.vehicle = packet.vehicles?.find((v) => v.id === this.self?.vehicle) ?? null;
     // He is put somewhere else in this very frame, so he must hear of it in this frame too: his eyes close over the jump.

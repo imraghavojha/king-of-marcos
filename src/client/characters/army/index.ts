@@ -32,7 +32,7 @@ import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
-import { boxed } from '../../stage/seats.ts';
+import { boxed, lid } from '../../stage/seats.ts';
 import { AGAIN, arm, casts, CHARGE, Gone, HALF, HORSE, INSIDE, over, stands, struck, TAKES, touches, WITHIN } from '../../core/near.ts';
 
 export const CrowdPose = {
@@ -326,12 +326,13 @@ export class Army implements ClientModule {
       return Math.min(distance(m.head), distance(m.chest), distance(m.knees[0]), distance(m.knees[1])) - FLESH < (m.veil ? AGAIN : WITHIN) ? 1 : 0;
     }
     if (!me || ctx.film?.active) return 0;
-    const at: [number, number, number] = [eye.x, eye.y, eye.z], rides = m.unit !== 10 && !!(m.flags & 8 || m.outfit.look.mount), { far } = stands(at, [], m.position, m.yaw, m.unit === 10 ? 'dog' : rides ? 'rider' : 'man');
+    const at: [number, number, number] = [eye.x, eye.y, eye.z], rides = m.unit !== 10 && !!(m.flags & 8 || m.outfit.look.mount), { far, hides } = stands(at, me.atHim ? [me.position] : [], m.position, m.yaw, m.unit === 10 ? 'dog' : rides ? 'rider' : 'man');
     // He drives: the lens goes past people as fast as the car, so they go sooner, and only for the lens itself.
     if (me.state.vehicle !== null) { const { velocity: v } = me.state; return this.gone.ask(m, far - TAKES * Math.hypot(v[0] - m.vx, v[2] - m.vz), dt); }
     // The horse that is about to run into him stays whole until the two are apart: the lens goes aside for it. The one that hit him, and one he lies beside: never gone, half clear at most.
     if (rides) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if ((it && me.hit!.whole) || touches(m.position, m.yaw, HORSE, [m.vx, 0, m.vz], me.position, me.state.velocity, arm(m.anim)) < CHARGE) return this.gone.ask(m, it && me.hit!.met && over(at, m.position, m.yaw, m.vx - me.state.velocity[0], m.vz - me.state.velocity[2]) ? 0 : 9, dt, HALF); if (it || struck(me.down?.falls, near)) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, HALF); }
-    return this.gone.ask(m, this.gone.soon(m, far, dt), dt);
+    // On foot the lens does not move for people: whoever stands before him is seen through, see VEIL.
+    return this.gone.ask(m, this.gone.soon(m, far, dt), dt, 1, hides);
   }
 
   /** Every voice that was started since the last frame gets the mouth it came out of, and whoever stands by looks at him. */
@@ -484,6 +485,7 @@ export class Army implements ClientModule {
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
       if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
+      m.box = lid(id, v.x[i], v.z[i]);
       m.staging = this.overrides[id] || (boxed(id, v.x[i], v.z[i]) && (v.pose?.[i] === 1 || v.pose?.[i] === 2) ? 0 : gestured(v, i)) || seatOf(v.pose?.[i] ?? 0);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
@@ -698,9 +700,6 @@ export class Army implements ClientModule {
         }
         const o = c.command();
         if (o < 0) continue;
-        const detailed = clear && near && count < (m.detailed && !fresh ? 16 : 12);
-        const entered = detailed && !m.detailed;
-        m.detailed = detailed;
         if (
           outfit.shieldAt >= 0 &&
           m.shield !== mask &&
@@ -716,8 +715,8 @@ export class Army implements ClientModule {
         }
         const settling = !m.alive && m.dying && m.distance < 24 && m.dying.age > 0.6 && !m.dying.splash;
         if (settling) this.falls.support(m, dt);
-        pose(c, m, o, ctx, dt, this.time, fresh, near, seat, clear && count < (m.tread?.planted && !fresh ? 14 : 10));
-        if (detailed && m.alive) this.clearing.write(c.commands, o + 35, o + CLEAR, m, ctx, dt, fresh || entered, near);
+        pose(c, m, o, ctx, dt, this.time, fresh, near, seat, clear && m.distance <= (m.tread?.planted ? NEAR + 2 : NEAR));
+        if (clear && near && m.alive && m.distance <= NEAR) this.clearing.write(c.commands, o + 35, o + CLEAR, m, ctx, dt, fresh, near);
         else if (clear && near && m.alive) this.clearing.floor(c.commands, o + 35, o + CLEAR, m);
         else c.commands[o + 35] = 0xffffffff; // No wall or contact solve on Low, even if a slot was reused.
         if (m.frozen && m.bed && !m.ride?.moving && clothFloor(outfit.dress, outfit.parts.length, m.bed)) c.redress(m.slot, 29, 44);

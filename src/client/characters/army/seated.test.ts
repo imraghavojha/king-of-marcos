@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { COMMAND_WORDS } from './compute.ts';
 import { Man, pose } from './march.ts';
 import { Rig } from './rig.ts';
+import { Seated } from './seated.ts';
 import { backup } from './standin.ts';
 import { dressUp } from './outfit.ts';
 import { lookOf } from '../../../shared/look.ts';
@@ -22,9 +23,9 @@ if (!skip) {
 }
 const commands = new Uint32Array(COMMAND_WORDS), rig = new Rig(data);
 /** A seat of this height under him, a floor before it that is higher or lower than the ground he is counted on. */
-function sit(high: number, foot: number, yaw: number, tall = 1, roof = 0, seat = 1) {
+function sit(high: number, foot: number, yaw: number, tall = 1, roof = 0, seat = 1, box?: number) {
   const m = new Man(data, dressUp(data, lookOf('levy', 33)), 1, 0, 33); m.outfit.look.height = tall;
-  m.slot = 1; m.alive = true; m.anim = 0; m.distance = 4; m.position = [7, 2, -3]; m.yaw = yaw; m.staging = seat;
+  m.slot = 1; m.alive = true; m.anim = 0; m.distance = 4; m.position = [7, 2, -3]; m.yaw = yaw; m.staging = seat; m.box = box === undefined ? undefined : 2 + box;
   const floorBelow = (x: number, z: number, most: number) => {
     const ahead = -(x - 7) * Math.sin(yaw) - (z + 3) * Math.cos(yaw), y = 2 + (ahead < .2 && high ? high : ahead < .2 ? 0 : foot);
     return y <= most ? y : -9;
@@ -57,4 +58,16 @@ test('in the open, where there is nothing to sit on, he sits on the ground and n
   }
   // A spectator has a chair, also if the world does not know of it, and so has everybody under a roof.
   assert.ok(sit(0, 0, .4, 1, 0, 6)[0] > .4 && sit(0, 0, .4, 1, 3, 1)[0] > .4);
+});
+
+test('whoever has a box of his own sits on its lid and not in it, and on the ground again when it has gone', { skip }, () => {
+  for (const tall of [.92, 1, 1.08]) for (const seat of [1, 2, 6]) for (const roof of [0, 3]) {
+    const y = sit(0, 0, .4, tall, roof, seat, .379), which = `${tall} m, pose ${seat}, roof ${roof}: `;
+    for (const hip of [20, 24]) assert.ok(Math.abs(y[hip] - .379 - .085 * tall) < .02, `${which}hip ${(y[hip] - .379).toFixed(3)} over the lid`);
+    // His knees are no lower than the lid either, or the thigh goes through its front edge.
+    for (const knee of [21, 25]) assert.ok(y[knee] > .379 + .05, `${which}knee ${(y[knee] - .379).toFixed(3)} over the lid`);
+    for (const f of [22, 26]) assert.ok(y[f] > .045 && y[f] < .11, `${which}ankle ${y[f].toFixed(3)} over the floor`);
+  }
+  const at = new Seated(), m = { position: [7, 2, -3], yaw: 0, outfit: { look: { height: 1 } } }, world = { floorBelow: () => 2, groundHeight: () => 2 };
+  at.fit(world, m, true); const ground = at.seat; at.fit(world, m, true, 2.38); assert.ok(at.seat > ground + .2, 'the box came'); at.fit(world, m, true); assert.equal(at.seat, ground, 'the box went');
 });

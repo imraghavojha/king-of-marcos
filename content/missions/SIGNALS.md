@@ -28,6 +28,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | cables | Someone has held the cables long enough. |
 | truck/charged | The battery holds. |
 | moment/truck | The engine catches, horn stuck on, high beams. Horses shy. |
+| drive/spare | The truck has left somebody behind. The mechanic runs to the sedan, points at it and calls, and its lamps flash until somebody sits in it. |
 | road/house | The end of a block by the river burns from the ground to the roof. |
 | road/family | A father waves for the car to stop, his daughter beside him. |
 | road/jam | Three empty cars across the road, one with its hazard lights on. |
@@ -266,6 +267,9 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | answer/no | A shake of the head was seen. |
 | answer/none | Nobody moved. |
 | boy/in | A man brings a boy with a lamp to the table. |
+| boy/calls | Supper is over. The boy runs into the middle of the kitchen, where the hall can see him, and beckons. |
+| boy/pulls | Somebody has come, or forty seconds are over. He runs on to the bolt of the cold room and pulls at it. |
+| boltShot | The bolt of the cold room, for one shot. Can be hit from the end of supper on. |
 | bowl/<i> | A spoonful, on `use`, four at most. The bowl stops steaming. |
 | hand/<i> | A hand went under the table. |
 | guards/eat | Bread goes round. |
@@ -736,8 +740,10 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | road/leave | The horses go. |
 | road/up | Up on the road. It is dark and there is wind. |
 | road/town | The first one sees the lights. |
+| road/home | Up in the town, for whoever is there before the others: go without the stragglers. Active only while they are still on their way. |
 | road/end | All of them are there. Nine seconds of nothing. Frees the stadium in the campaign. |
 | lashing0, lashing1 | Those two lashings at its feet, 3.5 s of work each. Active once it stands. |
+| knot0, knot1 | The same two lashings, shot through or cut with one blow. |
 | laneA0, laneB0, laneA1, laneB1 | Not things. Where that line begins and ends, for the first and the second one. |
 | love | Not a thing. Its x is how much the crowd likes the players. |
 | grilleA, grilleB, grilleS | The three wheels that turn the bars up again, seven seconds of work: north-east, south-east, south. Active once the bars are down. |
@@ -1706,6 +1712,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drive/found | He has found who he was looking for, and goes down on his knees at the window. |
 | drive/touched | Somebody has got out and put a hand on his shoulder: one of the four, or the night guard. He stands up. |
 | drive/through | They are out of the ranks. The sergeant points at the carts. |
+| film/brothers | At the carts. The doors open, the wounded man is drawn out on the cloak, and the two are together. |
 | drive/lena | Everybody has got out, so the sister sits down behind the wheel. |
 | drive/broken | Somebody has fired out of it. From now on it is a chase. |
 | drive/home | They stand at the carts, beside a fire, and he is lifted out. He turns round to them once more. |
@@ -2033,6 +2040,7 @@ Acts: candles, quiet, dark, fire, door, names.
 | rope | The bell rope, three seconds with a knife on any of the floors it passes |
 | silence | The same rope, shot through |
 | cable | The wire of the alarmed door, by the foot of the south-west stair |
+| lock | The lock of that door once it is being pushed against: a shot opens it. |
 | exit | The alarmed door from inside |
 | breakIn | The alarmed door from outside |
 | switch | The switch on floor 4 that ends the alarm |

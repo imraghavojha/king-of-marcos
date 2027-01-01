@@ -139,7 +139,8 @@ export const areas = {
 export const ladders = [{ foot: areas.hatch.center, height: 3.85, face: 3.927 }];
 // Two open squares on the approach side of the parked van. A route to the centre of
 // the van leaves both of them pressing into the same guard at the passenger door.
-export const VAN_FRONT: Vec3 = [2691.5, -32.3, -370.5], VAN_REAR: Vec3 = [2690.5, -32.3, -369.5];
+// The boy is there first and takes the far one: the cook comes from either end of the street and never has to pass him.
+export const VAN_FRONT: Vec3 = [2690.5, -32.3, -369.5], VAN_REAR: Vec3 = [2692.5, -32.3, -370.5];
 /** One stove of the row between the kitchen and the cold room. With it standing the only way to the cooler led out of the house, round it and in by the
  * drive-in window, and nobody in the hall could know that. It lies on its side since the men moved in: whoever sees the cooler can walk to it. */
 export const stoveGap = { collapse: 1965, panels: [174] };
@@ -260,8 +261,6 @@ export const trays: Vec3[] = [3.5, 4.1, 4.7, 5.3].map((d) => room(5.35, d, 0.95)
 export const mourner: Vec3 = room(5.3, -5.1);
 /** And later in the rain, beside the side door. */
 export const outside: Vec3[] = [room(5.6, -1.4), room(8.4, -1.4), room(8.4, 2.2)];
-/** Round the house to the back door, for a marker that goes ahead. */
-export const round: Vec3[] = [room(9.4, -11.5), room(9.6, 11.4), room(0.4, 11.6), room(0.4, 7.4)];
 
 // The loaded trolley closes the grill side of the service pass. It is
 // visible at supper, so players can learn the open gap on the way out.

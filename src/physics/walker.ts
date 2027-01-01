@@ -3,7 +3,7 @@ import { Kind, SHIN, Space, TOWN } from './space.ts';
 import { STEP } from '../shared/over.ts';
 import { turned, upright as standing } from './shapes.ts';
 import { ANIMS, UNITS } from '../shared/constants.ts';
-import type { MovementWorld, Slid } from '../shared/movement.ts';
+import { lap, legs, type MovementWorld, type Slid } from '../shared/movement.ts';
 import type { PlayerState } from '../shared/types.ts';
 import type { World } from '../sim/world.ts';
 
@@ -92,12 +92,16 @@ export class Walker {
       const X = b.x[i], Z = b.z[i];
       if (Math.abs(X - x) > 2 || Math.abs(Z - z) > 2 || b.engine?.[i] || KNOCKED.has(b.anim[i])) continue;
       if (b.flags[i] & 8) met.push({ shape: this.horse, at: { x: X, y: b.y[i] + 0.95, z: Z }, turn: turned(b.yaw[i]) });
-      else add(X, b.y[i], Z, WIDE.soldier, b.unit[i] === DOG ? 0.75 : 1.65);
+      else {
+        add(X, b.y[i], Z, WIDE.soldier, b.unit[i] === DOG ? 0.75 : 1.65);
+        // His knees and shins, if he sits: movement.ts.
+        if (legs(b, i)) add(lap[0], b.y[i], lap[1], lap[2], 1.65);
+      }
     }
   }
 
   private readonly slid: Slid = { x: 0, z: 0, walls: [], holds: false, people: false };
-  /** One step over the ground, along whatever stops it. Everything in here is convex: whoever goes along its face, or away from it, cannot get into it any more. */
+  /** One step over the ground, along whatever stops it. Rapier's own character controller was tried for it: docs/REUSE.md. Everything in here is convex: whoever goes along its face, or away from it, cannot get into it any more. */
   slide(p: PlayerState, dx: number, dz: number, r: number, h: number): Slid {
     const { space, slid, left, met } = this, [x0, y, z0] = p.position, c = this.body(r, h), up = y + SHIN + (h - SHIN) / 2;
     let x = x0, z = z0, go = Math.hypot(dx, dz);

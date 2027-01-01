@@ -14,6 +14,9 @@ test('driving replay follows the host without mutating a received vehicle', () =
     const g = new Game(config(), { capacity: 1, mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }] }) });
     g.input(0, { ...f, buttons: B.use });
     g.tick();
+    // On a boat he walks along the deck to the wheel first.
+    for (let t = 0; t < 90 && g.s.players[0].vehicle === null; t++) { g.input(0, f); g.tick(); }
+    assert.equal(g.s.players[0].vehicle, 0, kind);
     const car = g.s.vehicles[0];
     let pred = structuredClone(car);
     for (let t = 0; t < 120; t++) {
@@ -37,6 +40,7 @@ test('dead motor has steering and coast, no throttle across a restore', () => {
   const mission = arena({ id: '05-still-water', setup: [{ vehicle: 'glassBoat', tag: 'glass', at: [0, 0, 0] }] });
   const g = new Game(config(), { mission });
   g.input(0, { ...f, buttons: B.use, moveY: 1 });
+  for (let i = 0; i < 90 && g.s.players[0].vehicle === null; i++) g.tick();
   for (let i = 0; i < 40; i++) g.tick();
   g.runtime.act({ signal: 'motor/dead' });
   const save = g.save();

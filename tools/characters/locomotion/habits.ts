@@ -9,9 +9,10 @@ import { Rig } from '../../../src/client/characters/players/skeleton.ts';
 import { B, grips } from '../../../src/client/characters/players/data.ts';
 import { Walker, type Leg } from './course.ts';
 import type { World } from '../../../src/sim/world.ts';
+import { played } from './recorded.ts';
 gait.on = true;
 const args = process.argv.slice(2), from = new URL('../../../assets/built/characters/players/', import.meta.url), read = (n: string) => readFileSync(new URL(n, from)), ints = (b: Buffer) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
-const info = JSON.parse(read('motion.json').toString()), rig = new Rig({ moves: { info: JSON.parse(read('moves.json').toString()), bin: ints(read('moves.bin')) }, frames: ints(read('motion.bin')), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(JSON.parse(read('grips.json').toString())));
+const info = JSON.parse(read('motion.json').toString()), rig = new Rig({ ...played(), frames: ints(read('motion.bin')), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(JSON.parse(read('grips.json').toString())));
 type M = [number, number]; const F: M = [0, 1], leg = (move: M | undefined, time: number, more: Partial<Leg> = {}): Leg => ({ name: '', move, time, ...more }), rest = (time = 1.2) => leg(undefined, time), calm = { calm: true }, run = { keys: K.sprint };
 /** `n` is the moment of the stride at which it happens: 0 to 15 times 45 ms, a whole double step. */
 export const HABITS: Record<string, (t: number) => Leg[]> = {

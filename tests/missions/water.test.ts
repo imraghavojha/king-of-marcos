@@ -19,6 +19,7 @@ import { UNITS } from '../../src/shared/constants.ts';
 import { toWorld } from '../../src/shared/course.ts';
 import { launch } from '../../src/sim/combat.ts';
 import { looks } from '../fixtures/looks.ts';
+import { thumb } from '../fixtures/thumb.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Mission 7 on the real ground, because its river is the mission. One test for each way it can be played, the wrong ones included.
@@ -36,7 +37,7 @@ function run(g: Game, seconds: number, { at, buttons = 0, until, mortal }: How =
       const spot = places[k];
       if (spot) { p.position = [spot[0], g.world.groundHeight(spot[0], spot[2], spot[1] + 0.6), spot[2]]; p.velocity = [0, 0, 0]; }
       if (!mortal) p.health = 100;
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons });
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, ...(buttons & Button.use ? looks(g, p) : { yaw: 0, pitch: 0 }), weaponSlot: 0, buttons: buttons & Button.use ? (buttons & ~Button.use) | thumb(g, k) : buttons });
     });
     events.push(...g.tick().events);
     if (until?.(events)) break;
@@ -406,8 +407,9 @@ test('whoever lets them hammer has his hands free: all three are out in the end,
   run(g, 1, { at: LAWN });
   for (const k of [SAW, POST]) if (g.runtime.prop('wedge' + k)?.active) { if (k === POST) lift(g); holdUse(g, beside(k), 'wedge' + k, 30); }
   assert.equal(act(g), 'drum', `${mended} times back in`);
-  // Whoever goes over the edge after the bus stands in front of the jets, in iron. That is the river (dam.ts), and no shot.
+  // The two at the post run after the bus and over the edge of the crown, and one of them lands in front of the jets, in iron. That is the river (dam.ts), and no shot. It is that one and no more.
   assert.deepEqual(deaths.filter((cause) => cause !== 'fall'), []);
+  assert.ok(deaths.length <= 1, `${deaths.length} of them went into the river`);
 });
 test('whoever carries a timber is one of them, also to those with the hammers', () => {
   // The same place twice, 2.4 m from the nearest of them. Without a timber it hurts.
@@ -512,10 +514,12 @@ test('it takes somebody on the bank as well, and nobody stays on the road', () =
 });
 test('the front stays behind whoever runs, and nobody wins the race', () => {
   const g = toMoment();
-  let gap = Infinity, best = 0;
-  const events = race(g, 50, { until: () => { const p = g.s.players[0], { s } = along(p.position[0], p.position[2]); if (g.runtime.big === 'run' && !p.stunt && s < WAGON - 3) gap = Math.min(gap, s - front(ctx(g))); if (g.runtime.big === 'run') best = Math.max(best, s); return g.runtime.big === 'swept'; } });
+  let gap = Infinity, climbs = Infinity, best = 0;
+  const events = race(g, 50, { until: () => { const p = g.s.players[0], { s } = along(p.position[0], p.position[2]); if (g.runtime.big === 'run' && !p.stunt) { const behind = s - front(ctx(g)); if (s > WAGON - 3 && s < WAGON) climbs = Math.min(climbs, behind); else gap = Math.min(gap, behind); } if (g.runtime.big === 'run') best = Math.max(best, s); return g.runtime.big === 'swept'; } });
   assert.ok(said(events, 'big/swept'));
   assert.ok(gap > 6, `it was ${gap.toFixed(1)} m behind him`);
+  // The wagon lies across his way. For a second and a half he pushes along it, and the river does not wait: 4.7 m, measured on 31 December.
+  assert.ok(climbs > 4, `at the wagon it was ${climbs.toFixed(1)} m behind him`);
   assert.ok(best > WAGON + 10 && best < 140, `caught at ${best.toFixed(0)} m`);
 });
 test('it comes near while he runs, and rolls on ahead of him once it has him: he is never inside it', () => {

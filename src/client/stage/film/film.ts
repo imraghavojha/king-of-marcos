@@ -114,6 +114,8 @@ const STYLE = `
 .film .title { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: clamp(34px, 6.4vw, 104px); font-weight: 300; letter-spacing: .34em; text-indent: .34em; color: #f4ede0; text-shadow: 0 0 34px rgb(20 8 2 / .55); opacity: 0; }
 .film .skip i { display: block; height: 2px; margin-top: 5px; background: currentColor; transform-origin: left; transform: scaleX(0); }`;
 
+/** Friends who begin together do so within half a second, each behind his own card. Whoever comes later than that joins the others. */
+const LATE = 0.5;
 /** Plays one scene at a time on this machine. The simulation runs on, and nothing here ever reaches it. */
 export class Film implements FilmControl {
   private heading: [number, number] = [0, 0];
@@ -126,6 +128,8 @@ export class Film implements FilmControl {
   private scene: Scene | null = null; private t = 0; private set: SetPiece | null = null; private stand: T.Group | null = null;
   private readonly sets = new Map<Scene, { root: T.Group; set: SetPiece }>();
   private readonly root = new T.Group(); private readonly actor = new Actor();
+  /** Joined late: the tick at which it began for the others. */
+  private since: number | null = null;
   private shot = -1; private ended = true; private startTick = -1; private heard = 0; private said = 0;
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
   private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; hold: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
@@ -167,9 +171,10 @@ export class Film implements FilmControl {
   }
   /** The set stands in the scene's frame, also when that frame drives. */
   private carry() { if (this.stand) { const { origin, yaw } = this.place; this.stand.position.set(origin[0], origin[1], origin[2]); this.stand.rotation.set(0, yaw, 0); this.stand.updateMatrixWorld(true); } }
-  /** False when the player is in danger: then there is no scene. */
-  play(scene: Scene, ctx: ClientContext): boolean {
-    if (danger(ctx, scene)) return false;
+  /** False when the player is in danger: then there is no scene. `since`: it runs since that tick on the screens of the others, and he joins it where they are. False too when it is over by then. */
+  play(scene: Scene, ctx: ClientContext, since?: number): boolean {
+    const late = since === undefined ? 0 : ((ctx.snapshot?.tick ?? 0) - since) / 30;
+    if (late >= scene.control || danger(ctx, scene)) return false;
     this.stop(ctx); this.settle(); this.gaze?.reset(); this.walks?.reset();
     this.heading = [...scene.facing];
     if (ctx.world && ctx.local && ctx.local.state.vehicle == null && scene.black === undefined) {
@@ -183,11 +188,19 @@ export class Film implements FilmControl {
     this.place = typeof scene.place === 'function' ? scene.place(ctx) : scene.place;
     this.scene = scene; this.close = false; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = 0; this.hint = 2.5; this.skipping = false;
     this.startTick = ctx.snapshot?.tick ?? 0;
+    this.since = late > LATE ? since! : null; if (this.since !== null) this.join(scene, late);
     if (ctx.local) { const [x, y, z] = ctx.local.position; if (Math.hypot(this.head[0] - x, this.head[1] - y - 1.6, this.head[2] - z) > 2) this.head = [x, y + 1.66, z]; } this.health = ctx.local?.state.health ?? 100;
     this.build(scene, ctx); const built = this.sets.get(scene); this.set = built?.set ?? null; this.stand = built?.root ?? null;
     if (this.stand) this.stand.visible = true; this.carry(); this.set?.begin?.(ctx);
     ctx.ui.classList.add('filming');
     return true;
+  }
+  /** In the middle of it. What was heard before is over, what somebody is just saying can still be read. */
+  private join(scene: Scene, t: number) {
+    this.t = t;
+    const noises = scene.noises ?? [], lines = scene.lines ?? [];
+    while (this.heard < noises.length && noises[this.heard].at < t) this.heard++;
+    while (this.said < lines.length && lines[this.said].at < t) this.dom!.say.textContent = lines[this.said++].text;
   }
   stop(ctx: ClientContext) {
     if (!this.scene) return;
@@ -242,6 +255,8 @@ export class Film implements FilmControl {
     // snapshots for at most a tenth of a second. End menus own no live clock.
     this.stalled = tick === this.progressTick ? this.stalled + dt : 0;
     this.progressTick = tick ?? -1;
+    // For the others it goes on meanwhile.
+    if (waiting && this.since !== null && tick !== undefined) this.join(scene, (tick - this.since) / 30);
     if (!waiting && (scene.black !== undefined || this.stalled <= 0.1)) this.t += dt;
     if (!waiting && scene.cutOn && ctx.snapshot) {
       const { signal, at } = scene.cutOn;

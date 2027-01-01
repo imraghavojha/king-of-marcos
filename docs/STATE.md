@@ -1,54 +1,55 @@
 # State
 
-31 December 2026, 08:10. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions, checked by others than its makers; no creative redesign before that.
+31 December 2026, 22:45. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
-**Now first:** all teams are merged into `37c4b1f2c`, types clean; one run of all tests for everybody is on. Driving is being reviewed independently. Nothing is independently verified yet: [matrix](VERIFICATION.md).
+**Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper for physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test; [what waits for paused teams](audit/waiting.md).
 
-**Fewer hands.** The Codex account (Astra, Sol) is out of quota until 5 January; its jobs go on with Opus 5.6. The first Claude account is out until 09:10; five jobs wait for it.
+**Independently verified: almost nothing:** [matrix](VERIFICATION.md). Two reviews refused driving ([1](evidence/review-driving-1.md), [2](evidence/review-driving-2.md)); repaired since, a third looks now.
 
 ## Who does what
 | Part | Branch `t3/…` | State |
 |---|---|---|
-| Physics, driving, falling pieces, getting in and out; merging | the integrated one, lead | [audit](audit/physics-driving.md) |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | ten tests red. Waits for 09:10 |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | [audit](audit/camera-aiming.md); five tests red. Waits for 09:10 |
-| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | working |
-| Playing with friends | `fundamentals-playing-with-friends` | open: a late guest misses the film; missions 3 to 16 with two clients. Nobody on it now |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | next: the yard of mission 1. Waits for 09:10 |
-| Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | working; [audit](audit/soldiers-and-bosses.md) |
-| Missions 2 6 10 14; ways of soldiers in all 16 | `missions-2-6-10-14-…` | its newest work was merged untested. Waits for 09:10 |
-| Missions 3 7 11 15 | `missions-3-7-11-15-…` | working |
-| What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | begun 08:08; missions 2 and 11 first |
-| Reuse before our own | `reuse-…` | six fields [tried and decided](REUSE.md) |
-| Were tests made easier? 161 older ones were changed | `were-tests-made-easier-…` | waits for 09:10; result: `docs/audit/tests-changed.md` |
-| Blind players | none, outside the repository | [first round](evidence/blind-1.md) judged: they find faults of the way, the key and the camera, and miss clipping, films and aim |
+| Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
+| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | merged, **pauses** while [it](audit/physics-driving.md) is reviewed |
+| Third review of driving | none | working since 18:20 |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance: bodies in bodies in 2. 34 honest reds. A repair counts when one sees it on film |
+| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged; now the contact gate of 5 (red), then pillars and lockers of buildings |
+| Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; driving, 1, 5, 11, 12, 16 accepted where filmed; waits |
+| Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
+| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | repairs what the second look refused; [audit](audit/camera-aiming.md) |
+| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; now a bar that holds nobody and untrue words, then hands that do what he does |
+| Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
+| Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
+| Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1 finished and seen on film; now the end of 9, then the blind player's list for 9 |
+| Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | working: the walking map learns closed doors, the mark leads each player by a way he can walk |
 
-Done and merged: [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md): 34 goals still lie in something, with the missions' teams.
+Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md).
 
 ## Established
-- Rapier moves every body in the simulation. Severe contacts in one whole game each of 15 missions fell from 1,144 to 51 ([counts](evidence/contact-2026-12-31.md)).
-- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228, most of them poses, clothes and weapons.
-- Every car rolls on tyres and stands on slopes; people walk to a door, climb over the side of a boat and get out beside it, on a line of 150 ms without a pull; a crash is paid once. Until 08:00 today every kerb was a wall for a car that touched anything else. Trunks are drawn where the simulation has them, up to head height. Developer tested.
+- Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54, one bot, one seed ([counts](evidence/contact-2026-12-31.md)).
+- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228; today's repairs took 2 from 344 to 323 and 3 from 241 to 214. Most are bodies, clothes, weapons.
+- Cars roll on tyres; people get in and out beside a boat and climb over its side; a crash reaches the driver; a boat's hull stops people. Seated men sit on their boxes, and nobody walks through their knees. Developer tested.
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
-2. The camera in hulls, reeds, trunks, furniture and parked cars; off the player in a crowd; two jumps of a metre at the bedroom door of mission 1.
-3. Contacts left in the count: 2 (10), 9 (10), 7 (9); 16 not counted. Horses hang under the stands of mission 4 after their riders are sent home.
-4. Shoes that slide at a sprint and when he reverses (1 m/s); boots that slide into the standing pose (13).
-5. On a line of 150 ms a car that pushes somebody corrects him by up to 0.54 m.
-6. Replays that end differently in browser and Node (7, 8, 16): repaired in `01c174b0d`, not proved with new recordings.
-7. A held key goes on to the neighbour when its object vanishes.
+2. Hands do nothing: in eleven missions things change place while his arms hang.
+3. The camera: in the slide of 9 the view turns by itself; in 6 he is lost while struck, up to 0.6 s, or hidden by things without a body.
+4. Contacts left: 2 (10), 9 (10), 7 (9); 5 has 9 in sight since the new bodies.
+5. Shoes that slide at a sprint, when he reverses and in 4; boots that slide into the standing pose (13).
+6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
+7. Boats, 7: the flooded road bridge stops her at both edges; who jumps on deck has his head in the roof.
+8. Replays that end differently in browser and Node (7, 8, 16): repaired in `01c174b0d`, not proved with new recordings.
 
 ## Never tested
-Whole games by anybody who does not know the way. Real-time feel. Two or more real clients. Everything marked `·` in the matrix.
+Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers since 07:56, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. The processor is the limit. Only the lead changes the numbers. 32 GB of disk are free, 30 must stay.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open.
 
 ## Next
-1. The merged build's tests green, each red one with its owner.
-2. Fresh blind players (Opus), first on the known-bad build, then on ours.
-3. Count all 16 missions again, seed 2 and four players, bodies and picture.
-4. Independent reviews of movement and camera on the merged build.
+1. The whole test run on `83c21f343`, since 21:52; against 107 reds of `cf40cf880`.
+2. Review of movement; then wake the paused teams, one for each that ends.
+3. Count all 16 missions again, bodies and picture.

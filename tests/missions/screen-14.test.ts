@@ -5,6 +5,7 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { poses } from '../../src/sim/roles.ts';
 import { UNITS } from '../../src/shared/constants.ts';
+import { thumb } from '../fixtures/thumb.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { ended, eyesOn, MASTER, stands, TANK, talking, words } from '../../content/missions/14-office-hours/bench.ts';
 
@@ -33,7 +34,7 @@ function reads(g: Game, seconds: number, until?: () => boolean) {
       if (p.health > 0) p.health = 100;
       const answer = goal === 'Answer him' || goal === 'Nod, or shake', at: Vec3 = to ? [to[0], answer ? -3.6 : to[1], to[2]] : [MASTER[0], -3.6, MASTER[2]];
       let { yaw, pitch } = face(p, at), moveY = 0, buttons = 0; const far = Math.hypot(at[0] - p.position[0], at[2] - p.position[2]), t = g.s.time - asked;
-      if (!i && !answer && to) { if (far > 1.4) moveY = 0.5; else buttons = Button.use; }
+      if (!i && !answer && to) { if (far > 1.4) moveY = 0.5; else buttons = thumb(g); }
       if (!i && answer && t > 50 && t < 130) pitch += Math.sin((t - 50) / 4) * 0.2;
       g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch, buttons, weaponSlot: 0 });
     });

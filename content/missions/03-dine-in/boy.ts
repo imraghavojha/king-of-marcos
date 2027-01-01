@@ -64,7 +64,7 @@ export function boy(c: C) {
 // ---- She was not lying about the van
 /** Metres until it catches, seconds of pushing for one pair of hands, and how much of that somebody at the wheel saves. */
 export const PUSH = { far: 14, work: 8, wheel: 0.6, late: 26 };
-export const pushProp: Prop = { id: 'push', at: 'van', via: 'use', radius: 2.4, work: PUSH.work, phase: 'nobody', actions: [cue('van/catches')] };
+export const pushProp: Prop = { id: 'push', says: 'Push the van', at: 'van', via: 'use', radius: 2.4, work: PUSH.work, phase: 'nobody', actions: [cue('van/catches')] };
 export const pushing = (c: C) => c.counters['push/at'] !== undefined && c.counters['van/go'] === undefined;
 /** Whoever stands behind it and leans pushes: with use, or simply by walking into it. */
 export function push(c: C) {

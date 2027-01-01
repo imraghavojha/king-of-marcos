@@ -22,10 +22,10 @@ for (const { mission, act, wall } of PLACES) test(`${mission}: a rider who is se
   let inside = 0, longest = 0, seen = 0, away = 0, riders = 0;
   for (const turn of [0, 1, 2, 3]) {
     const g = new Session({ mission, seed: 3 + turn, act, players: [{ id: 0, name: '', character: 'raghav' }] } as never, level).game, w = g.world, v = g.s.army.view, p = g.s.players[0];
-    const at = (r: number, k: number): Vec3 | undefined => { for (let n = 0; n < 16; n++) { const a = (k + n / 16) * 2 * Math.PI, x = wall[0] + Math.sin(a) * r, z = wall[2] + Math.cos(a) * r, y = w.groundHeight(x, z, wall[1] + 1); if (Math.abs(y - wall[1]) < 0.8 && fits(w, x, y, z, 0, true) && fits(w, x, y, z, Math.PI / 2, true)) return [x, y, z]; } };
+    const at = (r: number, k: number): Vec3 | undefined => { for (let n = 0; n < 16; n++) { const a = (k + n / 16) * 2 * Math.PI, x = wall[0] + Math.sin(a) * r, z = wall[2] + Math.cos(a) * r, y = w.groundHeight(x, z, wall[1] + 1); if (Math.abs(y - wall[1]) < 0.8 && fits(w, x, y, z, 0) && fits(w, x, y, z, Math.PI / 2)) return [x, y, z]; } };
     // He stands where a man has room and a horse has none: behind the column, in the doorway, between two cars.
     let stands: Vec3 | undefined;
-    for (let n = 0; n < 160 && !stands; n++) { const a = (turn / 4 + n / 32) * 2 * Math.PI, r = 0.8 + 0.7 * (n >> 5), x = wall[0] + Math.sin(a) * r, z = wall[2] + Math.cos(a) * r, y = w.groundHeight(x, z, wall[1] + 1); if (Math.abs(y - wall[1]) < 0.8 && !w.blocked(x, y + 0.1, z, 0.34, 1.7) && ![0, 0.8, 1.6, 2.4].some((yaw) => fits(w, x, y, z, yaw, true))) stands = [x, y, z]; }
+    for (let n = 0; n < 160 && !stands; n++) { const a = (turn / 4 + n / 32) * 2 * Math.PI, r = 0.8 + 0.7 * (n >> 5), x = wall[0] + Math.sin(a) * r, z = wall[2] + Math.cos(a) * r, y = w.groundHeight(x, z, wall[1] + 1); if (Math.abs(y - wall[1]) < 0.8 && !w.blocked(x, y + 0.1, z, 0.34, 1.7) && ![0, 0.8, 1.6, 2.4].some((yaw) => fits(w, x, y, z, yaw))) stands = [x, y, z]; }
     stands ??= at(4, turn / 4);
     const from = [0.35, 0.5, 0.65].map((k) => at(12, turn / 4 + k)).filter((x) => x !== undefined);
     if (!stands || !from.length) continue;

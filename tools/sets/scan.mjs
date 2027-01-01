@@ -6,8 +6,8 @@ import { Game } from '../../src/sim/index.ts';
 import { forgetEngine } from '../../src/sim/authority.ts';
 import { startAt } from '../../src/sim/start-at.ts';
 import { levelFor } from '../lab/level.ts';
-import { body, pose, compare, obstruction } from './compare.mjs';
-import { scene, loadCars } from './scene.mjs';
+import { compare } from './compare.mjs';
+import { scene, loadCars, support } from './scene.mjs';
 import { picture } from './picture.mjs';
 import { destinations, samplesFor } from './ways.mjs';
 import { regressions, key } from './review.mjs';
@@ -18,27 +18,6 @@ const root = 'reports/sets',
 mkdirSync(root, { recursive: true });
 await loadCars();
 const round = (v) => v.map((t) => +t.toFixed(3));
-function support(g, s) {
-  const w = g.world,
-    seen = new Set();
-  for (const o of s.items) {
-    if (!obstruction(o)) continue;
-    const p = o.bounds.getCenter(o.box.min.clone()),
-      r = Math.min(20, o.bounds.getSize(o.box.min.clone()).length() / 2 + 0.25);
-    for (const i of w.around(p.x, p.z, r)) {
-      if (seen.has(i) || !w.active(i)) continue;
-      seen.add(i);
-      const { b, panel: q } = w.boxes[i];
-      if (q.opening || q.outline || g.mission.structures?.some((x) => x.id === b)) continue;
-      s.bodies.push(body('city/' + b + '/' + i, q.half, pose(q.center, q.yaw, q.pitch), { support: true }));
-    }
-  }
-  for (const v of g.s.vehicles)
-    if (v.kind === 'horse' && v.health > 0) {
-      const [x, y, z] = v.position;
-      s.bodies.push(body('mount/' + v.id, [0.38, 0.76, 1.1], pose([x, y + 0.98, z], v.yaw), { support: true }));
-    }
-}
 for (const mission of CAMPAIGN.filter((m) => args.includes(m.slice(0, 2)) || args.includes('all'))) {
   const number = mission.slice(0, 2),
     load = await levelFor(mission),
@@ -86,7 +65,13 @@ for (const mission of CAMPAIGN.filter((m) => args.includes(m.slice(0, 2)) || arg
         const tag = gap.kind + '-' + (gap.model ?? gap.key.split('/')[0]).replace(/[^\w.-]/g, '_');
         if (pictures && (!samples.has(tag) || samples.get(tag).score < row.score)) {
           const near = (q) => q.bounds.intersectsBox(entry.bounds.clone().expandByScalar(0.2));
-          samples.set(tag, { score: row.score, row, entry, items: s.items.filter(near), bodies: s.bodies.filter(near) });
+          samples.set(tag, {
+            score: row.score,
+            row,
+            entry,
+            items: s.items.filter(near),
+            bodies: s.bodies.filter(near),
+          });
         }
       }
     }

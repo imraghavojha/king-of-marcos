@@ -1,0 +1,33 @@
+// The second independent review: health 0 at 47 to 61 km/h, and the driver stood beside his vehicle at 0 km/h, unhurt, while the wreck rolled on for 18 to 30 m. So nobody could stay in a burning car either.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Button as B, type VehicleId } from '../../../src/shared/types.ts';
+import { Game } from '../../../src/sim/index.ts';
+import { arena, config } from '../arenas.ts';
+import { keys } from './both.ts';
+
+const rolls = (kind: VehicleId, kmh: number, crew = 1) => {
+  const g = new Game(config(4, crew), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }] } as never) }), v = g.s.vehicles[0]; let seq = 0;
+  v.occupants = []; for (const p of g.s.players) { p.vehicle = 0; p.stance = 'driving'; v.occupants.push(p.id); }
+  v.speed = v.driveSpeed = kmh / 3.6; v.velocity = [0, 0, -kmh / 3.6];
+  const go = (n: number, f: object = {}) => { for (let t = 0; t < n; t++) { seq++; for (const p of g.s.players) g.input(p.id, keys({ seq, ...f })); g.tick(); } };
+  go(5, { moveY: 1 }); return { g, v, go, p: g.s.players[0] };
+};
+for (const kind of ['pickup', 'suburban', 'sedan', 'bus', 'golfCart'] as const) test(`${kind}: it breaks at speed, and whoever sits in it rolls on in it, burns, and gets out when he wants to`, () => {
+  const { v, go, p } = rolls(kind, kind === 'golfCart' ? 22 : 55), at = [...v.position]; v.health = 0; go(30, { moveY: 1 });
+  assert.equal(p.vehicle, 0, 'he is still in it'); assert.equal(p.health, 100, 'nothing hurts yet');
+  assert.ok(Math.hypot(v.position[0] - at[0], v.position[2] - at[2]) > 3 && Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) < 5, 'it rolls on with him');
+  go(75); assert.ok(p.health < 95 && p.health > 40, `it burns him: ${p.health}`);
+  go(60, {}); go(1, { buttons: B.use }); go(20); assert.equal(p.vehicle, null, 'out by the key'); const left = p.health; go(60); assert.equal(p.health, left, 'and beside it nothing burns him');
+});
+test('whoever stays in it goes down in the end, and lies beside it', () => {
+  const { v, go, p } = rolls('sedan', 30); v.health = 0; go(400); assert.equal(p.health, 0); assert.equal(p.vehicle, null); assert.ok(p.stance === 'downed' || p.stance === 'dead', p.stance);
+});
+for (const kind of ['dirtBike', 'horse'] as const) test(`${kind}: it breaks under him at speed, and he goes on as fast, falls, is hurt and lives`, () => {
+  const { v, go, p } = rolls(kind, kind === 'horse' ? 40 : 60), at = [...p.position]; v.health = 0; go(2);
+  assert.equal(p.vehicle, null); assert.ok(p.floored, 'he lies'); go(45);
+  const far = Math.hypot(p.position[0] - at[0], p.position[2] - at[2]); assert.ok(far > 4, `${far.toFixed(1)} m`); assert.ok(p.health < 90 && p.health > 30, `${p.health}`);
+});
+test('out of a car that burns, while it is still fast, he falls as out of any other', () => {
+  const { v, go, p } = rolls('pickup', 70); v.health = 0; go(3); go(1, { buttons: B.use }); go(3); assert.equal(p.vehicle, null); assert.ok(p.floored && p.health < 80, `${p.floored} ${p.health}`);
+});

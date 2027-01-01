@@ -18,6 +18,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { World } from '../../../src/sim/world.ts';
 import { levelFor } from '../../lab/level.ts';
+import { played as asPlayed } from './recorded.ts';
 
 /** How solid the game draws him with the lens so near, as in players/index.ts (which needs a graphics chip): metres to the middle of his chest and of his head. */
 const clear = (chest: number, head: number) => Math.max(0.12, Math.min(1, 0.45 + Math.min(chest - 0.22, head - 0.13) * 3.4));
@@ -31,7 +32,7 @@ export class Glass { p: Vec3 = [0, 0, 0]; r = [0, 0]; fov = 56; near = 0.08; pos
 let shape: ConstructorParameters<typeof Rig> | null = null;
 function rig() {
   if (!shape) { const read = (n: string) => readFileSync(built + n), ints = (n: string) => { const b = read(n); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, json = (n: string) => JSON.parse(read(n).toString()), info = json('motion.json');
-    shape = [{ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json'))]; }
+    shape = [{ ...asPlayed(), frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json'))]; }
   return new Rig(...shape);
 }
 /** Metres a gun reaches before and behind its grip. */
@@ -47,6 +48,8 @@ export class Him {
     return [{ name: 'head', a: of(B.head, 0.03), b: of(B.head, 0.11), r: 0.115 }, rod('neck', B.neck, B.head, 0.07), rod('chest', B.neck, B.spine1, 0.15), rod('shoulder', B.neck, B.upperarmL, 0.08), rod('shoulder', B.neck, B.upperarmR, 0.08), rod('arm', B.upperarmL, B.forearmL, 0.065), rod('arm', B.upperarmR, B.forearmR, 0.065), rod('arm', B.forearmL, B.handL, 0.05), rod('arm', B.forearmR, B.handR, 0.05), { name: 'hand', a: of(B.handL), b: of(B.fingAL), r: 0.045 }, { name: 'hand', a: of(B.handR), b: of(B.fingAR), r: 0.045 }, { name: 'weapon', a: gun(-aft), b: gun(fore), r: 0.035 }];
   }
 }
+/** The lens knows where his head is as he was drawn a picture ago, as in the game (players/index.ts). Without it this measured a blinder lens than the one he plays with. */
+const knows = (cam: ChaseCamera, rods: Rod[], at: Vec3) => { const { a, b } = rods[0], n = rods[2].b; cam.down = { hips: [n[0] - at[0], n[1] - at[1] - 0.25, n[2] - at[2]], head: a.map((v, i) => (v + b[i]) / 2 - at[i]) as Vec3, falls: false }; };
 /** Metres along a ray to a rod, or Infinity: where it comes nearest to it, if that is within its thickness. */
 export function meets(o: Vec3, d: Vec3, q: Rod): number {
   const u = q.b.map((v, i) => v - q.a[i]), w = o.map((v, i) => v - q.a[i]), dot = (x: number[], y: number[]) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2], b = dot(d, u), c = dot(u, u), e = dot(d, w), g = dot(u, w), k = c - b * b;
@@ -76,7 +79,7 @@ export async function played(file: string, { from = 0, until = 1e9, ready = 0.8 
     for (const e of events) if (e.type === 'shot' && e.shooter === me.id) { cam.shot(e.weapon, me.aiming); him.animator.shot(0.011); } else if (e.type === 'playerHurt' && e.player === me.id) cam.shake(Math.min(0.6, 0.15 + e.amount / 60));
     for (const k of [0.5, 1]) {
       const at = me.position.map((v, i) => (jump ? v : last[i] + (v - last[i]) * k)) as Vec3; cam.yaw = turned[0] + Math.atan2(Math.sin(aim[0] - turned[0]), Math.cos(aim[0] - turned[0])) * k; cam.pitch = turned[1] + (aim[1] - turned[1]) * k;
-      cam.update(dt, me, at, world, eye as never, me.vehicle === null ? null : s.vehicles.find((v) => v.id === me.vehicle)?.kind ?? null); if (me.vehicle !== null) continue; const rods = him.rods(dt, me, at, cam.yaw, cam.pitch, cam.zoom, cam.shoulder, world);
+      cam.update(dt, me, at, world, eye as never, me.vehicle === null ? null : s.vehicles.find((v) => v.id === me.vehicle)?.kind ?? null); if (me.vehicle !== null) continue; const rods = him.rods(dt, me, at, cam.yaw, cam.pitch, cam.zoom, cam.shoulder, world); knows(cam, rods, at);
       const far = Math.hypot(eye.p[0] - at[0], eye.p[1] - at[1] - 1.6, eye.p[2] - at[2]), hop = old && !jump ? Math.max(0, Math.hypot(...eye.p.map((v, i) => v - old!.p[i] - at[i] + old!.at[i])) - (Math.abs(Math.atan2(Math.sin(cam.yaw - old.yaw), Math.cos(cam.yaw - old.yaw))) + Math.abs(cam.pitch - old.pitch)) * far) : 0; old = { p: [...eye.p], at, yaw: cam.yaw, pitch: cam.pitch };
       if (t >= from && me.aiming && me.health > 0 && hop > 0.3) hops.push(`${(t - (1 - k) / 30).toFixed(2)} s ${hop.toFixed(2)} m, zoom ${cam.zoom.toFixed(2)}`);
       if (t >= from && me.aiming && me.health > 0 && cam.zoom >= ready) out.push({ ...picture(t - (1 - k) / 30, eye, rods, cam, world, at, me.stance === 'crouch' ? 1.1 : 1.6), low: me.stance === 'crouch', leans: ((d) => [d[0] * Math.cos(cam.yaw) - d[2] * Math.sin(cam.yaw), -d[0] * Math.sin(cam.yaw) - d[2] * Math.cos(cam.yaw), d[1]])(rods[0].a.map((v, i) => (v + rods[0].b[i]) / 2 - at[i])) });
@@ -102,7 +105,7 @@ export function round(world: World, q: Place, n = 0): Shot[] {
   /* Each place has its own luck, the same in every run and however the work is shared out: he sways and blinks by dice, and without this the count is another one in every run. */ chance(Math.round(q.at[0] * 1000) * 31 + Math.round(q.at[2] * 1000));
   const out: Shot[] = [], dt = 1 / 30;
   for (const shoulder of [1, -1] as const) {
-    const cam = new ChaseCamera(), eye = new Glass(), him = new Him(), me = man(q); cam.shoulder = shoulder; let t = 0; const see = (yaw: number, pitch: number, counts: boolean) => { cam.yaw = yaw; cam.pitch = pitch; me.yaw = yaw; me.pitch = pitch; cam.update(dt, me, q.at, world, eye as never); const rods = him.rods(dt, me, q.at, yaw, pitch, cam.zoom, shoulder, world); t += dt; if (counts) out.push({ ...picture(t, eye, rods, cam, world, q.at, q.low ? 1.1 : 1.6), place: n }); };
+    const cam = new ChaseCamera(), eye = new Glass(), him = new Him(), me = man(q); cam.shoulder = shoulder; let t = 0; const see = (yaw: number, pitch: number, counts: boolean) => { cam.yaw = yaw; cam.pitch = pitch; me.yaw = yaw; me.pitch = pitch; cam.update(dt, me, q.at, world, eye as never); const rods = him.rods(dt, me, q.at, yaw, pitch, cam.zoom, shoulder, world); knows(cam, rods, q.at); t += dt; if (counts) out.push({ ...picture(t, eye, rods, cam, world, q.at, q.low ? 1.1 : 1.6), place: n }); };
     for (let i = 0; i < 30; i++) see(0, 0, false);
     for (let i = 0; i < 16; i++) { const yaw = (i / 16) * 2 * Math.PI, pitch = [0, -0.2, 0.12][i % 3]; for (let k = 0; k < 15; k++) see(yaw - Math.max(0, 1 - k / 6) * (Math.PI / 8), pitch, k >= 6); }
     for (let i = 0; i < 120; i++) see((i / 120) * 2 * Math.PI, 0, true);

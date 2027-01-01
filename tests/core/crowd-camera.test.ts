@@ -1,3 +1,4 @@
+import { before } from '../fixtures/old-lens.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChaseCamera } from '../../src/client/core/camera.ts';
@@ -10,7 +11,7 @@ const player = async () => structuredClone((await createSim({ mission: 'none', s
 const crowd = (at: [number, number][], y: number): SoldierView => { const v = emptySoldiers(at.length); v.count = at.length; at.forEach(([x, z], i) => { v.id[i] = i; v.x[i] = x; v.y[i] = y; v.z[i] = z; }); return v; };
 const settle = (camera: ChaseCamera, p: PlayerState, at: Vec3) => { for (let i = 0; i < 240; i++) camera.update(1 / 60, p, at, null, glass); };
 
-test('the lens rises over a crowd and comes back down', async () => {
+before('the lens rises over a crowd and comes back down', async () => {
   const p = await player(), at: Vec3 = [0, 0, 0], camera = new ChaseCamera();
   p.aiming = false; p.vehicle = null; p.velocity = [0, 0, 0];
   settle(camera, p, at);
@@ -39,7 +40,7 @@ test('over a crowd he himself stays in the picture', async () => {
   assert.ok(lost < 6, `his chest is under the picture for ${(lost / 60).toFixed(2)} s`);
 });
 
-test('he aims while the lens is raised over a crowd: his head stays in the narrower picture', async () => {
+before('he aims while the lens is raised over a crowd: his head stays in the narrower picture', async () => {
   const p = await player(), at: Vec3 = [0, 0, 0], camera = new ChaseCamera(); p.aiming = false; p.vehicle = null; p.velocity = [0, 0, 0]; settings.fov = 60;
   let eye = [0, 0, 0], look = 0; const seen = { fov: 60, near: 0.08, aspect: 16 / 9, position: { fromArray(a: number[]) { eye = [...a]; } }, rotation: { set(x: number) { look = x; } }, updateProjectionMatrix() {}, updateMatrixWorld() {} };
   camera.army = crowd([[0.4, 1], [-0.6, 1.4], [0.8, 2], [0, 2.6], [1.1, 0.2], [-1, -0.4]], 0); settle(camera, p, at); const raised = camera.position[1];

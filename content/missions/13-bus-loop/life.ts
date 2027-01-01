@@ -271,6 +271,8 @@ export const CABIN: Vec3 = [-525, 9.56, -9];
 /** Two and two, looking east. The last on the left is free. */
 export const SEATS: Vec3[] = [[0, 0.6], [-1.15, -0.6], [-1.15, 0.6], [-2.3, -0.6], [-2.3, 0.6], [0, -0.6]].map(([x, z]) => by(CABIN, x, z));
 export const FREE = SEATS[4], WHEEL: Vec3 = by(CABIN, 1.7, -0.6), STEP: Vec3 = by(CABIN, 1.3, 1.9);
+/** Whoever talks stands beside the chair at the wheel: it has a body, and nobody stands in it. */
+const STANDS = by(WHEEL, 0.1, 0.65);
 const waiting = (k: number): Vec3 => by(STEP, 0.2, 0.9 + 0.8 * k), AHEAD: Vec3 = by(CABIN, 20, 0), DRILL = 52, MARCH: Vec3[] = [[-519, 9.56, -20], [-512, 9.56, -32], [-506, 9.56, -42]];
 function drill(c: C) {
   const t = since(c, 'life') % DRILL, group = 'drill', stop = since(c, 'drill/stop');
@@ -279,7 +281,7 @@ function drill(c: C) {
   if (stop < 0 && (hurt(c, group) || loud(c, CABIN, 20))) { tell(c, 'drill/stop'); return; }
   if (stop >= 0) {
     // They get off the way they have learnt it, one after another, whatever happens.
-    if (stop < 7) { play(c, group, 0, [[0, 'shout', WHEEL, CABIN], [1.5, 'point', undefined, STEP]], stop); for (let k = 0; k < 4; k++) play(c, group, k + 1, [[0, 'sit', undefined, AHEAD], [0.6 + 0.9 * k, 'stand', STEP, waiting(0)], [2.2 + 0.9 * k, 'stand', waiting(3 - k), AHEAD]], stop, 2.6); }
+    if (stop < 7) { play(c, group, 0, [[0, 'shout', STANDS, CABIN], [1.5, 'point', undefined, STEP]], stop); for (let k = 0; k < 4; k++) play(c, group, k + 1, [[0, 'sit', undefined, AHEAD], [0.6 + 0.9 * k, 'stand', STEP, waiting(0)], [2.2 + 0.9 * k, 'stand', waiting(3 - k), AHEAD]], stop, 2.6); }
     else leave(c, group, MARCH, 3.6);
     return;
   }
@@ -288,11 +290,11 @@ function drill(c: C) {
   if (guest) tell(c, 'drill/met');
   const met = since(c, 'drill/met'), sat = since(c, 'drill/guest');
   // The driver. Whoever comes in is a passenger, and there is a seat left.
-  if (sat >= 0 && sat < 4) play(c, group, 0, [[0, 'salute', WHEEL, FREE]], 0);
-  else if (met >= 0 && met < 4) play(c, group, 0, [[0, 'point', WHEEL, FREE]], 0);
-  else play(c, group, 0, [[0, 'point', WHEEL, STEP], [13, 'work', undefined, AHEAD], [21, 'shout', undefined, CABIN], [23, 'work', undefined, AHEAD], [28, 'shout', undefined, CABIN], [30, 'work', undefined, AHEAD], [34, 'shout', undefined, CABIN], [36, 'point', undefined, STEP]], t);
-  // One curve to the left, one to the right. Whoever does not hold on has not understood it.
-  for (let k = 0; k < 4; k++) play(c, group, k + 1, [[0, 'stand', waiting(k), STEP], [3 + 2 * k, 'stand', STEP, SEATS[k]], [4.6 + 2 * k, 'sit', SEATS[k], AHEAD], [21.5, 'salute', undefined, by(CABIN, 0, -9)], [24, 'sit', undefined, AHEAD], [28.5, 'salute', undefined, by(CABIN, 0, 9)], [31, 'sit', undefined, AHEAD], [35 + 2 * k, 'stand', STEP, waiting(k)], [37 + 2 * k, 'stand', waiting(k), STEP]], t);
+  if (sat >= 0 && sat < 4) play(c, group, 0, [[0, 'salute', STANDS, FREE]], 0);
+  else if (met >= 0 && met < 4) play(c, group, 0, [[0, 'point', STANDS, FREE]], 0);
+  else play(c, group, 0, [[0, 'point', STANDS, STEP], [13, 'sit', WHEEL, AHEAD], [36, 'point', STANDS, STEP]], t);
+  // One curve to the left, one to the right. All of them lean into it on their seats, and whoever does not hold on has not understood it.
+  for (let k = 0; k < 4; k++) play(c, group, k + 1, [[0, 'stand', waiting(k), STEP], [3 + 2 * k, 'stand', STEP, SEATS[k]], [4.6 + 2 * k, 'sit', SEATS[k], AHEAD], [21.5, 'sit', undefined, by(CABIN, 0, -9)], [24, 'sit', undefined, AHEAD], [28.5, 'sit', undefined, by(CABIN, 0, 9)], [31, 'sit', undefined, AHEAD], [35 + 2 * k, 'stand', STEP, waiting(k)], [37 + 2 * k, 'stand', waiting(k), STEP]], t);
 }
 
 // ---- 9. The way to the ballroom. They went in out of the rain and left their bags to keep their places.
@@ -346,17 +348,17 @@ const OURS = new Set(SCENES.flatMap(([group]) => (group ? [group] : [])));
 const person = (id: string, at: Vec3) => ({ id, at, via: 'use' as const, radius: 0.1, actions: [] as Action[] });
 export const lifeProps = [
   person('tally', DOOR), person('waiter', BENCH), person('attendant', POSTS[0]),
-  { id: 'nineteenth', at: by(LAST, 0, 0, 0.9), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
-  { id: 'card', at: CARD, via: 'use' as const, radius: 2.2, work: 0.6, actions: [] as Action[] },
-  { id: 'pan', at: PAN, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
-  { id: 'button', at: BUTTON, via: 'use' as const, radius: 2, actions: [] as Action[] },
-  { id: 'soup', at: by(FOOT, -0.9, -0.9, HAND + 0.13), via: 'use' as const, radius: 2.2, work: 0.4, actions: [] as Action[] },
-  { id: 'kettle', at: by(KETTLE, 0, 0, 0.6), via: 'use' as const, radius: 2, work: 1.2, actions: [] as Action[] },
-  { id: 'mat', at: by(MAT, 0, 0, 0.5), via: 'use' as const, radius: 1.8, actions: [] as Action[] },
-  { id: 'fuse', at: FUSE, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
-  { id: 'seat', at: by(FREE, 0, 0, 0.7), via: 'use' as const, radius: 1.6, actions: [] as Action[] },
-  { id: 'case', at: by(CASES[10], 0, 0, 0.6), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
-  { id: 'timetable', at: by(HOURS, 0, 0, 1.3), via: 'use' as const, radius: 2.4, work: 0.6, actions: [] as Action[] },
+  { id: 'nineteenth', says: 'Let him stay', at: by(LAST, 0, 0, 0.9), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
+  { id: 'card', says: 'Hang up the number', at: CARD, via: 'use' as const, radius: 2.2, work: 0.6, actions: [] as Action[] },
+  { id: 'pan', says: 'Bang the pan', at: PAN, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
+  { id: 'button', says: 'Press the button', at: BUTTON, via: 'use' as const, radius: 2, actions: [] as Action[] },
+  { id: 'soup', says: 'Let the cart go', at: by(FOOT, -0.9, -0.9, HAND + 0.13), via: 'use' as const, radius: 2.2, work: 0.4, actions: [] as Action[] },
+  { id: 'kettle', says: 'Drink', at: by(KETTLE, 0, 0, 0.6), via: 'use' as const, radius: 2, work: 1.2, actions: [] as Action[] },
+  { id: 'mat', says: 'Lift the mat', at: by(MAT, 0, 0, 0.5), via: 'use' as const, radius: 1.8, actions: [] as Action[] },
+  { id: 'fuse', says: 'Pull the fuse', at: FUSE, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
+  { id: 'seat', says: 'Sit down', at: by(FREE, 0, 0, 0.7), via: 'use' as const, radius: 1.6, actions: [] as Action[] },
+  { id: 'case', says: 'Open the case', at: by(CASES[10], 0, 0, 0.6), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
+  { id: 'timetable', says: 'Take the page', at: by(HOURS, 0, 0, 1.3), via: 'use' as const, radius: 2.4, work: 0.6, actions: [] as Action[] },
   { id: 'sign', at: SIGN, via: 'shot' as const, radius: 0.45, actions: [] as Action[] },
 ];
 export const lifeSetup: Action[] = [

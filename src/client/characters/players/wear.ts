@@ -47,13 +47,28 @@ export interface Piece { name: Garment; attributes: Record<string, THREE.BufferA
 type Stored = { vertices: number; position: number; normal: number; uv: number; skinIndex: number; skinWeight: number; color: number; extra: number; levels: [number, number][]; hides: string[]; sways: string[]; head?: Piece['head']; covers: (Omit<Cover, 'far'> & { far: number })[]; bytes: number };
 export interface Rail { bones: number; pieces: Partial<Record<Garment, Stored>> }
 
+/** A ray that slipped through a seam left a pinhole in the map of what is covered, and the two cells that are taken off at every edge made a hole of five rows of it: crouching, Raghav's shirt came
+ * through the closed front of his coat there. Where the map goes on above and below and the cloth does too, it is closed again. */
+function mend(c: Cover, at: ArrayLike<number>) {
+  const { rows, cols, far } = c, cloth = new Uint8Array(rows * cols);
+  for (let i = 0; i < at.length; i += 3) {
+    const x = at[i] - c.from[0], y = at[i + 1] - c.from[1], z = at[i + 2] - c.from[2], r = Math.round((x * c.d[0] + y * c.d[1] + z * c.d[2]) / c.step); if (r < 0 || r >= rows) continue;
+    const a = Math.round((Math.atan2(x * c.y[0] + y * c.y[1] + z * c.y[2], x * c.x[0] + y * c.x[1] + z * c.x[2]) / (2 * Math.PI)) * cols); for (let d = -1; d <= 1; d++) cloth[r * cols + (((a + d) % cols) + cols) % cols] = 1;
+  }
+  for (let a = 0; a < cols; a++) for (let r = 1; r < rows; r++) {
+    if (far[r * cols + a] || !far[(r - 1) * cols + a]) continue;
+    let to = r, held = 0; while (to < rows && !far[to * cols + a]) held += cloth[to++ * cols + a];
+    if (to < rows && to - r <= 5 && held > 0) for (let k = r; k < to; k++) far[k * cols + a] = Math.min(far[(r - 1) * cols + a], far[to * cols + a]);
+    r = to;
+  }
+}
 export function unfold(name: Garment, rail: Rail, blob: ArrayBuffer): Piece {
   const k = rail.pieces[name]; if (!k) throw new Error(`There is no ${name} on the rail. Run tools/characters/wear/build.sh ${name}.`);
   if (rail.bones !== BONES) throw new Error(`The garments were packed for ${rail.bones} bones and the code has ${BONES}. Run tools/characters/wear/build.sh.`);
   if (k.bytes !== blob.byteLength) throw new Error(`wear.json and wear_${name}.bin.gz are from different builds. Reload the page.`);
   const n = k.vertices;
   return {
-    name, hides: new Set(k.hides), sways: k.sways, head: k.head ?? null, levels: k.levels.map(([at, count]) => new Uint32Array(blob, at, count)), covers: k.covers.map((c) => ({ ...c, far: new Uint8Array(blob, c.far, c.rows * c.cols) })),
+    name, hides: new Set(k.hides), sways: k.sways, head: k.head ?? null, levels: k.levels.map(([at, count]) => new Uint32Array(blob, at, count)), covers: k.covers.map((c) => { const cover = { ...c, far: new Uint8Array(blob, c.far, c.rows * c.cols) }; mend(cover, new Float32Array(blob, k.position, n * 3)); return cover; }),
     attributes: {
       position: new THREE.BufferAttribute(new Float32Array(blob, k.position, n * 3), 3), normal: new THREE.BufferAttribute(new Int8Array(blob, k.normal, n * 4), 4, true), uv: new THREE.BufferAttribute(new Float32Array(blob, k.uv, n * 2), 2),
       skinIndex: new THREE.BufferAttribute(Uint32Array.from(new Uint8Array(blob, k.skinIndex, n * 4)), 4), skinWeight: new THREE.BufferAttribute(new Uint8Array(blob, k.skinWeight, n * 4), 4, true), tint: new THREE.BufferAttribute(new Uint8Array(blob, k.color, n * 4), 4, true), extra: new THREE.BufferAttribute(new Uint8Array(blob, k.extra, n * 4), 4, true),

@@ -40,10 +40,18 @@ test('until he sits his hands do nothing, and after that it drives', () => {
   for (let t = 0; t < 9; t++) { tick({ moveY: 1 }); assert.ok(Math.abs(v.speed) < 0.05, `it drives after ${t} ticks`); }
   for (let t = 0; t < 40; t++) tick({ moveY: 1 }); assert.ok(v.speed > 4, `${v.speed}`); assert.equal(v.settles, undefined);
 });
-test('whoever turns away, draws or presses again on the way lets it be', () => {
-  for (const [what, keys] of [['turns away', { moveY: -1, yaw: 0 }], ['aims', { buttons: B.aim }], ['jumps', { buttons: B.jump }], ['presses again', { buttons: B.use }]] as const) {
-    const { p, tick } = place('bus', [0, 0, outline.bus.back + 1.1]); tick({ buttons: B.use }); for (let t = 0; t < (what === 'presses again' ? 17 : 10); t++) tick(); assert.ok(p.boards, what);
+test('whoever turns away, draws or jumps on the way lets it be', () => {
+  for (const [what, keys] of [['turns away', { moveY: -1, yaw: 0 }], ['aims', { buttons: B.aim }], ['jumps', { buttons: B.jump }]] as const) {
+    const { p, tick } = place('bus', [0, 0, outline.bus.back + 1.1]); tick({ buttons: B.use }); for (let t = 0; t < 10; t++) tick(); assert.ok(p.boards, what);
     for (let t = 0; t < 3; t++) tick(keys); assert.equal(p.boards, undefined, what); for (let t = 0; t < 30; t++) tick(); assert.equal(p.vehicle, null, what);
+  }
+});
+// Until 31 December the second press called him off, without a word, and whoever pressed every half second never sat in it. The key is no way back: walking away is.
+test('whoever presses again on the way, once or for as long as it takes, sits in it all the same', () => {
+  for (const kind of ['pickup', 'bus'] as const) for (const again of [[21], [45], [21, 45], [15, 30, 45, 60, 75, 90], [30, 60, 90]]) {
+    const { p, v, tick } = place(kind, [0, 0, outline[kind].back + 1.1]); tick({ buttons: B.use });
+    for (let t = 1; t < 180 && p.vehicle === null; t++) tick({ buttons: again.includes(t) ? B.use : 0 });
+    assert.equal(p.vehicle, v.id, `${kind}, pressed again after ${again} ticks`);
   }
 });
 test('with a wall before his own door he takes the other one', () => {
