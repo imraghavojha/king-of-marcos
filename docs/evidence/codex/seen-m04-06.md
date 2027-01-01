@@ -4,6 +4,12 @@ Review of `948060b03749fb449dcdf103aaaeab497b33446b`. Solo, seed 1, High, 832×4
 Local films and input/position logs in `reports/seen-m04-06/`. Seconds from the first picture, positions are the player's (x, y, z).
 I used the game keys, one hidden page at a time at 30 frames per game second. I sampled each film across its length, then more closely around faults, and listened to the offline mixes. This does not measure live frame rate.
 
+## 05 · hall · m5hall
+
+- **Seen, people through the roof.** Start beside `prop:key:1.3`. Use E, turn right 105° at 3 s, left 90° and down 12° at 16 s. W at 24 s, Space at 27 s, W+Shift at 29 s. A hooded man rises through the solid lip to the right of the hole at 28.5–29.2 s. Watch the opposite corner at (864.52, −38.08, −526.36) [29.43, 29.63, 30.03 s](seen-m04-06/floor.jpg). A lantern, head, then torso come straight through dry roofing to the left of the opening. No new hole. They should emerge within the gap, clear its rim, then get their legs onto the roof. The page reported a soldier body rebuilt 1.5 m away. I cannot identify him in the picture.
+- **Seen, player animation.** At 28.4–29.2 s (866.95, −37.08, −528.67) he keeps doing swimming strokes in the air above the hole. At 29.3 s he plants his feet, then pitches forward rigidly beside the chair onto his chest at 30.25 s. Carry the jump into a landing or tumble, with hands out to take the impact.
+- **Heard, speech.** At 8.9 s (850.34, −29.91, −548.52) the repeat of “Get off the wall” drops away like an echo as glass rings. At 22.1 s (862.94, −39.08, −529.10) “The glass!” comes through clearly, but “Up on the bandstand, go” recedes and sounds muffled. Both warnings lose urgency halfway through. Keep the direction as clear as the first words.
+
 ## 05 · shore · m5start
 
 - **Seen, solid scenery.** From the start, no turn. `wait 12; w+shift 7; wait 1; w 2 turn -45 -8; w+shift 4`. Left of the Meadows Center sign the player runs straight through the timber rails beside a post at (881.49, −37.33, −503.13). [18.70, 19.00, 19.30 s](seen-m04-06/shore.jpg). His feet stay at ground level. No vault, break or change to the fence. At 20.7–21.2 s the second rail runs into his side (879.37, −37.33, −504.49). The camera fills with leaves at 22.2 and he is through on the lakeside at 22.7. Stop him at intact timber or take him over it. The gap to the right is already visible.
