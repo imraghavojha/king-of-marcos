@@ -103,10 +103,10 @@ export const ladders = [
 /** Doors of the motel that stand open: people have been running in all day. */
 export const motelDoors = { collapse: 69, panels: [432, 441, 449, 481, 487, 645] };
 
-/** Overlapping shields on both decks, three deep. The median between them stays open, and the lane to the west bank. */
-export const ranks: Vec3[] = [0, 1, 2].flatMap((rank) =>
-  ([[-22.55, 18], [0, 24]] as const).flatMap(([side, width]) =>
-    Array.from({ length: width }, (_, i) => deck(side + (i - (width - 1) / 2) * 0.62, 34 + rank * 1.15)),
+/** Overlapping shields on both decks, four deep, a shield (80 cm) from man to man: at 62 each stood in the next one. The median between them stays open, and the lane to the west bank. */
+export const ranks: Vec3[] = [0, 1, 2, 3].flatMap((rank) =>
+  ([[-22.55, 14], [0, 18]] as const).flatMap(([side, width]) =>
+    Array.from({ length: width }, (_, i) => deck(side + (i - (width - 1) / 2) * 0.8, 34 + rank * 1.15)),
   ),
 );
 export const tollGate = { collapse: 1965, panels: [248, 67, 166, 167, 168, 0, 1, 2, 3, 68, 169, 170, 171, 4, 5, 6, 7, 38] };
