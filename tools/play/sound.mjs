@@ -56,8 +56,14 @@ const clear = () => rmSync(tmp, { recursive: true, force: true });
 process.once('exit', clear);
 console.log(mission, 'frames', count, 'start', at, 'waiting for picture turn');
 try {
+  const failed = new Set();
   const session = await open({ query, size: args.size ?? '960x540', ready: 150000, before: async page => {
     await before(page);
+    // A shared Vite cache can change during a take. Keep the resource names
+    // beside the page errors so reviewers can tell which module was affected.
+    page.on('response', r => {
+      if (r.status() >= 400) failed.add(r.status() + ' ' + new URL(r.url()).pathname);
+    });
     if (recording) await page.route('**/lab/reports/sound-tape/recording.json', route => route.fulfill({ json: recording }));
     // audio=file exposes the real mix before a zero-gain node. An offline graph can
     // advance one picture at a time, even if a screenshot takes half a second.
@@ -145,7 +151,7 @@ try {
     console.log('Ready', status);
     const button = (k, action) => k in KEYS ? page.keyboard[action](KEYS[k]) : page.mouse[action]({ button: MOUSE[k] });
     const cdp = await page.context().newCDPSession(page);
-    let index = -lead;
+    let index = 0 - lead;
     for (const { keys, seconds, by, click, wheel } of steps) {
       for (const k of keys) await button(k, 'down');
       if (click) await page.mouse.click(...click);
@@ -162,7 +168,8 @@ try {
     }
     const result = await page.evaluate(offset => window.__finish(offset), lead * samples);
     if (!(result.peak > 0)) throw Error('The mix was silent');
-    writeFileSync(base + '.json', JSON.stringify({ mission, args, ...status, ...result, errors: session.errors() }));
+    if (index !== count || result.positions.length !== count) throw Error('Incomplete sequence of pictures');
+    writeFileSync(base + '.json', JSON.stringify({ mission, args, ...status, ...result, errors: session.errors(), failed: [...failed] }));
     console.log('Peak', result.peak, 'sounds', result.sounds.length, session.errors().slice(0, 3));
   } finally { await session.close(); }
   const codec = process.platform === 'darwin' ? ['-c:v', 'h264_videotoolbox', '-b:v', '6M'] : ['-c:v', 'libx264', '-threads', '2', '-crf', '20'];
@@ -170,5 +177,12 @@ try {
     ...codec, '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', out];
   if (process.platform !== 'darwin' || count > 360) encode.unshift('tools/heavy.sh');
   execFileSync(encode[0], encode.slice(1), { stdio: 'inherit', env: { ...process.env, KOM_QUICK: process.platform === 'darwin' ? '1' : '' } });
+  // A truncated JPEG sequence can still produce a playable MP4 with a long audio tail.
+  const { streams } = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', out]));
+  const video = streams.find(s => s.codec_type === 'video'), audio = streams.find(s => s.codec_type === 'audio');
+  if (+video?.nb_frames !== count || +audio?.sample_rate !== 48000 || audio.channels !== 2 ||
+      ![video, audio].every(s => +s.start_time === 0 && Math.abs(+s.duration - count / hz) < 0.002)) {
+    throw Error('Encoded streams do not match the picture clock');
+  }
   console.log(out);
 } finally { clear(); process.off('exit', clear); }
