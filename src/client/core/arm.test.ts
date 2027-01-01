@@ -7,7 +7,8 @@ import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 import { ChaseCamera, LENS } from './camera.ts';
 import { Gone, Self, VEIL } from './near.ts';
-import { emptySoldiers } from '../../sim/index.ts';
+import { emptySoldiers, Game } from '../../sim/index.ts';
+import { arena, building, config, wall } from '../../../tests/sim/arenas.ts';
 
 const man = (more: Partial<PlayerState> = {}): PlayerState => ({ id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 1, reserve: 1, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...more });
 /** Upright walls: x from, to, z from, to. */
@@ -53,4 +54,18 @@ test('a scene shows itself, and a hand that turns away from it keeps the view un
   const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at: Vec3 = [-20, 1.6, 0], go = (secs: number, turn = 0) => { for (let t = 0; t < secs; t += 1 / 60) { view.guide = { at, pull: 0.9, wider: 0, back: 0 }; view.turn(turn / 60, 0); view.update(1 / 60, me, me.position, town([]), lens); } return view.yaw; };
   assert.ok(Math.abs(go(4) - Math.PI / 2) < 0.2, `it turns to it: ${view.yaw}`); const away = go(1, -1.5); assert.ok(Math.abs(go(4) - away) < 0.01, `it took the view back: ${view.yaw} after ${away}`);
   at[0] = 20; assert.ok(go(5) < -1.2, `the next one is shown: ${view.yaw}`);
+});
+test('beside a doorway the lens stands in air, never in the frame', () => {
+  // World.ray tests a wall only where it is entered: a line that came slantwise into the opening went on through the frame, and the lens stood in it.
+  const { world } = new Game(config(), { mission: arena(), buildings: [building(wall([0, 1.5, 0], [3, 1.5, 0.25], { opening: [-0.5, -1.5, 0.5, 0.9] }))] }); let thick = 0;
+  for (const aiming of [false, true]) for (const x of [-0.25, 0, 0.25]) for (const z of [-0.8, -0.5, -0.2]) for (const way of [1, -1]) {
+    const me = man({ position: [x, 0, z], aiming }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100);
+    for (let i = 0; i < 360; i++) { view.turn((way * Math.PI) / 120, 0); view.update(1 / 60, me, me.position, world, lens); const p = lens.position, inside = Math.abs(p.z) < 0.25 && (Math.abs(p.x) > 0.5 || p.y > 2.4); if (Math.abs(p.z) < 0.25) thick++; assert.ok(!inside, `he at ${x} ${z}, picture ${i}: the lens at ${p.toArray().map((v) => v.toFixed(2))}`); }
+  } assert.ok(thick > 50, 'the lens never stood in the doorway');
+});
+test('his head laid to the gun does not lie on the crosshair', () => {
+  // He lays it up to 28 cm to the side the lens is on. Reckoned from his middle the lens was clear of it, and he had the cross in his neck.
+  const walls: Box[] = [[0.62, 0.8, -9, 9], [-0.8, -0.62, -9, 9]];
+  for (const lean of [0.1, 0.18, 0.28]) { const me = man({ aiming: true }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), head = new Vector3(lean, 1.6, -0.15), to = new Vector3(), ahead = new Vector3(); view.down = { hips: [0, 0.95, 0], head: head.toArray() as Vec3, falls: false };
+    for (let i = 0; i < 120; i++) view.update(1 / 60, me, me.position, town(walls), lens); lens.updateMatrixWorld(); lens.getWorldDirection(ahead); to.copy(head).sub(lens.position); const off = to.clone().sub(ahead.multiplyScalar(to.dot(ahead))).length(); assert.ok(off > 0.2, `head ${lean} m aside: the cross passes ${off.toFixed(2)} m from its middle`); }
 });

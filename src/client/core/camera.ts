@@ -1171,10 +1171,10 @@ export class ChaseCamera {
     const steep = pitch > 0.05 && !player.under ? Math.max(0.5, (head[1] - this.floor! - mix(KNEE[0], KNEE[1], this.low) - 0.02) / Math.sin(pitch)) : Infinity;
     const back = Math.min(steep, far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z)), wet = !!world?.under && depthAt(world, ...shown) > -0.3, under = !!player.under, level = wet ? head[1] + depthAt(world!, ...head) : 0;
     // The surface is a floor to somebody whose head is above it, and a ceiling to somebody under it: the lens stays with him.
-    const free = (o: Vec3, d: Vec3, l: number) => { const far = this.hard(world, o, d, l, true); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
+    const free = (o: Vec3, d: Vec3, l: number) => { const far = this.untilFrame(world, o, d, l); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
     if (wet && !under) head[1] = Math.max(head[1], level + LENS_GAP + 0.02);
-    const h = this.down?.head, l = fresh ? 1 : 1 - Math.exp(-8 * dt); for (const i of [0, 1]) this.inclines[i] += (Math.max(-0.25, Math.min(0.25, h ? h[i * 2] : -(i ? Math.cos(yaw) : Math.sin(yaw)) * LEANS)) - this.inclines[i]) * l;
-    this.arm.stand({ dt, free, leans: -(this.inclines[0] * Math.sin(yaw) + this.inclines[1] * Math.cos(yaw)), firm: (o, d, l) => this.hard(world, o, d, l, true), head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.12 * z, shoulder: this.shoulder, aims: z, fresh });
+    const h = this.down?.head, l = fresh ? 1 : 1 - Math.exp(-8 * dt); for (const i of [0, 1]) this.inclines[i] += (Math.max(-0.35, Math.min(0.35, h ? h[i * 2] : -(i ? Math.cos(yaw) : Math.sin(yaw)) * LEANS)) - this.inclines[i]) * l;
+    this.arm.stand({ dt, free, leans: -(this.inclines[0] * Math.sin(yaw) + this.inclines[1] * Math.cos(yaw)), sways: this.inclines[0] * Math.cos(yaw) - this.inclines[1] * Math.sin(yaw), firm: (o, d, l) => this.untilFrame(world, o, d, l), head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.18 * z, shoulder: this.shoulder, aims: z, fresh });
     for (let i = 0; i < 3; i++) this.stood[i] = shown[i]; this.keepsOff(dt, shown, free, fresh, z); for (let i = 0; i < 3; i++) this.position[i] = this.arm.eye[i] + this.shy[i];
     if (shove * punch > 0.001) { const d = direction(yaw, pitch), l = Math.min(shove * punch, Math.max(0, free(this.position, [-d[0], -d[1], -d[2]], shove * punch + 0.06) - 0.06)); for (let i = 0; i < 3; i++) this.position[i] -= d[i] * l; }
     if (world && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);
@@ -1634,6 +1634,11 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
   };
   /** Is there an engine or a boat at all? Asked once in a picture: most games have none. */
   private rolls = false; /** The boats near him that he is not aboard of. */ private readonly hulls: Hull[] = [];
+  /** The same, and the frame of a doorway as well: World.ray tests a wall only where it is entered, so a line that comes slantwise into the opening goes on through the frame. Back from its end it meets it. */
+  private untilFrame(world: World | null, o: Vec3, d: Vec3, limit: number): number {
+    const far = Math.min(limit, this.hard(world, o, d, limit, true)); if (!world || far < 0.02) return far; const back = (m: number) => { world.ray(o[0] + d[0] * m, o[1] + d[1] * m, o[2] + d[2] * m, -d[0], -d[1], -d[2], m); return world.distance > m - 0.01; };
+    const end = far - 0.005; if (back(end)) return far; let a = 0, b = end; for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (back(m)) a = m; else b = m; } return a;
+  }
   /** Walls, and the boards of an engine: where he walks along a siege tower the lens at his shoulder stood in it. */
   private hard(world: World | null, o: Vec3, d: Vec3, far: number, thin = true): number { const free = solidRay(world, o, d, far, thin); return this.rolls ? this.boards(o, d, free) : free; }
   /** Metres along a line to the side of an engine, at most `far`. A tower that has gone over stands up in walls: its floors. */
