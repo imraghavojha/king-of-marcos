@@ -20,7 +20,7 @@
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; third review next; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; held uses and chests go with his hands, merged; now single presses, doors |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
-| Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16 merged; now the riders of 4; [audit](audit/soldiers-and-bosses.md) |
+| Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16 merged, two of its tests red; now riders of 4; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
 | Missions 1 5 9 13 | `missions-1-5-9-13-…` | 9 merged; the car and the buzzer of 1 too; now who stands in the line of fire in 1, then 13 |
 | Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) merged; now what the blind player found in 6 |
@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. Nobody holds more than two places or runs longer than twenty minutes at a time; whole runs are the lead's. Whoever ends a turn while something runs says so with `t3_background_wait`, or nobody wakes him.
 
 ## Next
-1. Whole test run: 175 red, each with a helper or waiting. It missed 85 files and `tools/`; run since: 27 more, 12 for want of map data.
+1. Whole test run: 175 red, each with a helper or waiting. It missed 85 files and `tools/`; run since: 30 more, 12 for want of map data.
 2. Review of movement; then wake the paused teams, one for each that ends.
 3. Count all 16 missions again, bodies and picture.
