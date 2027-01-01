@@ -140,7 +140,8 @@ Films: `w3/0005` (aiming in the gap), `f16/0004` (the reviewer's turn there: his
 - *`inside.test.ts`, red for 2, 12 and arba:* above. Not touched.
 - *9, 27 cm in one picture* at 28.05 s of that walk: open. The test is green there.
 - *The two doors, filmed now.* Hall door of 01, your order (`dr1/0004`): in the picture in all 181, face large at the left edge for about 0.3 s. 09 `lean` (`dr9/0004` to `0006`): one picture without him in 753; just before that his head is large and cut off at the left edge.
-- *Since the repair of fault 2:* longest without him, `wall` 0.27 to 0.33 s, later 0.23, and `backed` 0.07 to 0.20 s; jumps, `wall` 81 to 91 and `backed` 64 to 81; walls near the lens 6.9 to 7.8 %.
+- *Fights, longest without him, head and shoulders:* `wall` 0.27, 0.33, now 0.13 s (test allows 0.10, red). `backed` 0.07, 0.20, **now 0.27 s: newly red** (`scuffle-backed.test.ts`). Not from this round: with the camera of `18a769475` and of `706b0fc39` it is the same 0.27 s. The lockers have a body since the merge. It is fight 3 alone: his head hangs about 0.7 m behind his feet for half a second, close before the lockers, and is itself out of the picture for 0.53 s. Jumps now `wall` 79, `backed` 69; walls near the lens 7.8 %.
+- *Red in the run before this handover* (`84fbd85c5`, logs `reports/lens6/hand-*.log`): `inside` 2, 12, arba; `wheel` "fast, it stands a metre"; the two fights; `aims` (22 on the cross, all at place 197); the two big moments. All others of `src/client/core` (169) and `tests/core` (73) green.
 
 **Before every handover:** `aims`, and all of `src/client/core` and `tests/core`, once in the ordinary line.
 
