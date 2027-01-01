@@ -89,7 +89,7 @@ export class ArmyBodies {
     const pool = this.many.pool, course = ctx.level?.world.course;
     const solve = () => {
       for (const s of pool) {
-        const m = s.man; if (!m) continue; if (dt > 0) { s.step(dt, this.ground); if (!this.sound(s, m)) continue; if (!s.after(rig, dt, this.ground)) { s.leave(); continue; } if (!sound(s.matrices)) { this.loses(s, m, 'a bone was no number'); continue; } this.noise(s, ctx); }
+        const m = s.man; if (!m) continue; if (dt > 0) { s.step(dt, this.ground); if (!this.sound(s, m)) continue; if (!s.after(rig, dt, this.ground, ctx.environment.wind)) { s.leave(); continue; } if (!sound(s.matrices)) { this.loses(s, m, 'a bone was no number'); continue; } this.noise(s, ctx); }
         const lies = s.lies; c.setBones(m.slot, s.matrices, lies || m.drawn < frame - 1); if (!lies) continue;
         // At rest: the picture stays, the body is free for the next one, and others may fall on him.
         m.frozen = true; if (ctx.level?.world.course) m.ride = { bones: s.matrices.slice(), moving: false, gone: false }; this.falls.lie(s.body.out.p); s.leave();

@@ -5,6 +5,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import type { BodyEvent } from '../../../shared/types.ts';
 import { BONES as ALL } from '../army/data.ts';
 import type { Man } from '../army/march.ts';
+import { Cloth } from '../army/cloth.ts';
 import { Dropped } from '../army/dropped.ts';
 import { bone, type Rig } from '../army/rig.ts';
 import { smooth } from '../players/maths.ts';
@@ -77,9 +78,11 @@ export class SoldierBody {
   /** Eyes, weapon, shield and whatever else rides on his bones: how each sits on its parent. */ private readonly rides = Array.from({ length: ALL - BONES }, () => new Quaternion()); private readonly kit = [new Loose(), new Loose()]; private thud = false;
   /** Getting up by his hands and knees like a player (getup.ts), out of however he lies. When he is his own master again is the game's affair; this only shows it. */
   readonly up: GetUp; private ground: Ground | null = null; private dt = 1 / 60;
+  /** Skirt and cloak, and how little still holds them: he stands, or he is thrown, falls and lies. */ private readonly cloth = new Cloth(); private loose = 0;
   constructor(api: typeof RAPIER, rest: Float32Array, parent: number[]) { this.physics = new Physics(api); this.body = this.physics.body({ rest, parent }, 1, 80); this.up = new GetUp({ rest, parent }); }
+  /** The floor for his cloth: without other people. */ private readonly floor = (x: number, z: number, max: number) => (this.ground!.bare ?? this.ground!).floor(x, z, max);
   step(dt: number, ground: Ground) { this.ground = ground; this.physics.step(dt, this.pose, this.own, ground); }
-  take(m: Man) { const { size, mass } = build(m); this.man = m; this.body.end(); this.body.who = m.id + 11; this.body.fit(size, mass); this.up.fit(size); this.up.time = -1; this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; this.gone = this.thud = false; this.late = 0; this.heard.length = 0; for (const k of this.kit) k.on = false; }
+  take(m: Man) { const { size, mass } = build(m); this.man = m; this.cloth.forget(); this.loose = 0; this.body.end(); this.body.who = m.id + 11; this.body.fit(size, mass); this.up.fit(size); this.up.time = -1; this.back = -1; this.fell = false; this.had = false; this.truth.dead = false; this.gone = this.thud = false; this.late = 0; this.heard.length = 0; for (const k of this.kit) k.on = false; }
   leave() { if (this.man) this.man.physics = false; this.man = undefined; if (!this.physics.broken) this.body.end(); this.back = this.up.time = -1; }
   /** Something is under way with him. */
   get busy() { return this.body.state !== 'off' || this.back >= 0 || this.up.time >= 0; }
@@ -124,7 +127,7 @@ export class SoldierBody {
   /** Struck down again on his way up: from where he is. */
   private again() { this.up.time = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); this.body.watch(this.want, this.dt); }
   /** True while there is something to draw. */
-  after(rig: Rig, dt = 1 / 60, ground?: Ground) {
+  after(rig: Rig, dt = 1 / 60, ground?: Ground, wind?: ArrayLike<number>) {
     const m = this.man!, b = this.body; let o: Pose; if (b.state !== 'off') o = b.out; else if (this.up.time >= 0) { const [x, y, z] = m.position, t = this.truth; this.up.step(dt, this.want, x, y, z, m.yaw, t.vx, t.vz, 0); o = this.up.out; b.watch(o, dt); } else if (this.back >= 0) {
       // Towards the clip in which the game has him getting up. That clip only shows now: at the news he was still in the one before.
       if (this.fresh) { this.fresh = false; apart(this.gap, this.from.q, this.want.q); this.back = 0; }
@@ -134,8 +137,9 @@ export class SoldierBody {
       if (i < BONES) { P1[i].fromArray(o.p, i * 3); Q1[i].fromArray(o.q, i * 4); }
       else { const a = rig.parents[i]; Q1[i].copy(this.rides[i - BONES]).premultiply(Q1[a]); P1[i].subVectors(rig.rest[i], rig.rest[a]).multiplyScalar(h).applyQuaternion(Q1[a]).add(P1[a]); }
       if (i === HELD || i === SHIELD) this.drop(i, dt, ground);
-      bone(this.matrices, i * 12, Q1[i], P1[i], rig.rest[i], h);
     }
+    { const free = b.state === 'down' || b.losing || this.gone ? 1 : 0; this.loose += (free - this.loose) * (1 - Math.exp(-dt * 9)); this.cloth.step(rig.rest, rig.parents, P1, Q1, h, dt, this.loose, wind, ground && this.floor); }
+    for (let i = 0; i < ALL; i++) bone(this.matrices, i * 12, Q1[i], P1[i], rig.rest[i], h);
     if (!this.thud && b.state === 'down' && b.landing) { this.thud = true; this.heard.push(0, o.p[0], o.p[1], o.p[2], 2.6); }
     v.fromArray(o.p, 15).toArray(m.head); v.fromArray(o.p, 9).toArray(m.chest); return true;
   }
