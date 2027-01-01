@@ -128,6 +128,26 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 - **2, the new road:** whoever fled aslant along the railing climbed over it onto 14 cm of planks nine metres up, and stood in the rail (act `out`, 60 s: seed 1 15 ticks, seed 2 132). Nobody climbs over any more where the strip between rail and edge is narrower than half a metre, or where the fall kills (`noRoom` in `src/sim/army.ts`). Seeds 1 to 3: nobody. Where there is room he still climbs. `tests/sim/climb-stopped.test.ts`.
 - **10, the chalked door:** in flight the priest and the quartermaster ran on the spot against the side of the front steps and shut the door of the saloon, so its light did not come back. Without my commits they came free by luck. Whoever goes away (`leave` in `cast.ts`, for 4, 10, 13, 14, 15, 16) and does not get on now takes the way of the map. `epiphany.test.ts`, a new test beside `:233`.
 
+## Somebody waits for the man in front of him
+- **6, the drum in the south hall:** four stood in the front door for good, each waiting for the next (`recovery.ts`, the order on a narrow way). Nobody waits longer than three seconds there now. It was so without my commits. The test of the drum in `home-court.test.ts` was red, now green. For all missions.
+- **Whoever stands where the map has no square yet** (something has just opened) gets four seconds until the map has grown there, and only then counts as somebody without a way (`waits` in `src/sim/errands.ts`).
+
+## Mission 6, what the blind player found
+| Found | What was behind it | Now |
+|---|---|---|
+| 150 s to find the way back in, the mark points through walls | the old map did not know doors | every start of the last count arrives (176 of 176); the new gates are not in that count |
+| The chain hangs where no door stands | the gates never had leaves | two real gates of two leaves each, `gates.ts`. They stand open, one shuts them and puts chain or weights before them, they hold the first attack, the second forces them |
+| A fence flies apart when unlocked, its lock stays in the air; the lock is drawn when the gate is smashed | the pens were broken instead of opened | the gate slides, the lock goes with it |
+| The scoreboard falls by itself while its chain is marked | all four cables went on one clock | each waits up to 15 s for a shot, `HOLDS` in `board.ts` |
+| "Hold out until zero" with its clock on the fallen board | there was no other clock | both clocks over the baskets count the seconds, readable from the stands and the court |
+| 50 s at the horn without an answer; whoever fell had lost it | the goal never changed, and no point to go on from was kept | repaired before (`c51ca9ad1`), three tests |
+| 100 to 240 s without bullets | not found again: with every gun empty he has some after 2 to 33 s in nine acts when he follows the mark, by the shared rules (`ease.ts`, `salvage.ts`). Whoever stands still where nobody attacks gets none, as meant | nothing changed |
+| Found by me on the way | | the switch blinds only if somebody stands there; the phones are in the hands; the rope of the banner hangs in one piece; whoever begins at a later act finds the pens open and their people on the way |
+
+**Films:** `reports/pens-06/`, `reports/clock-06/`, `reports/gates-06/`. **Tests:** "a gate one has shut is shut…", the cables and the pens in `home-court.test.ts`.
+**Changed in old tests, for somebody else to check:** the window of "brake holds" is longer by twice `HOLDS`, because the cables hang longer; two lines at zero come in the other order, because the word not to wake them has to come first.
+**Not repaired, somebody else's:** one bullet of a pistol (58) fells every wooden partition (55) and table, two fell four metres of drywall, in all missions. In the closing film the camera flies backwards through walls and the same shot comes back 0.7 s after the fade: `compose.ts`, `ending()`.
+
 ## What it costs
 | Mission 6 | before | now |
 |---|---|---|
