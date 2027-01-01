@@ -24,7 +24,7 @@ const ABOUT = 1.07, ROUND = 1.15;
  *  is worth so many on foot, a climb as well, and only a way round that is a good deal longer than that sends him across. */
 const WET = 0.7, SWIM = 2.5, DROP = 3, CLIMB = 1.15, CLIMBS = 8, LONGER = 1.3, ACROSS = 90;
 /** So many metres of his next steps are tried with a body so wide. */
-const BODY = 3, SLIM = 0.31, TALL = 1.75, /** Metres beside the middle of a square. */ ASIDE = [0, 0.15, -0.15, 0.3, -0.3];
+const BODY = 3, SLIM = 0.31, TALL = 1.75, FOOT = 0.41, HIP = 0.8, /** Metres beside the middle of a square. */ ASIDE = [0, 0.15, -0.15, 0.3, -0.3];
 /** Steps within which he looks for the nearest place, where no way leads to the place itself. */
 const FARTHEST = 1200;
 
@@ -68,8 +68,9 @@ function fits({ world: w }: Game, [x, y, z]: Vec3, to: Vec3, far = BODY) {
   // Somebody who leans on a wall stands nearer to it than anybody would be sent.
   const r = w.blocked(x, y, z, SLIM, TALL) ? 0.2 : SLIM;
   for (let k = 1, floor = y; k <= n; k++) {
-    const t = Math.min(k * 0.2, d) / d, u = x + (to[0] - x) * t, v = z + (to[2] - z) * t, h = w.groundHeight(u, v, floor + 0.42);
-    if (floor - h > 1 || w.blocked(u, h, v, r, TALL)) return false;
+    const t = Math.min(k * 0.2, d) / d, u = x + (to[0] - x) * t, v = z + (to[2] - z) * t, h = w.groundHeight(u, v, floor + FOOT);
+    // Soldiers climb half a metre, a player does not without a jump: 30 cm further on the same planks are often low enough.
+    if (floor - h > 1 || w.groundHeight(u, v, floor + HIP) > floor + FOOT || w.blocked(u, h, v, r, TALL)) return false;
     floor = h;
   }
   return true;
