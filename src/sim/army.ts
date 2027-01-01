@@ -238,24 +238,24 @@ export function spawn(g: Game, spec: Spawn) {
         walled = room > 0 ? g.world.blocked(ox, oy, oz, room, 1.66) :
           // Not in the middle of a column, a parked car or a piece that has come down, though: a chair is furniture.
           g.world.blocked(ox, oy + 0.15, oz, 0.05, 0.9) && !(g.world.stopped >= 0 && g.world.boxes[g.world.stopped].panel.furnishing);
-      // The nearest place that is free. Where a rank finds none within two and a half metres it stands closer, as it always did.
-      const settle = (elbows: boolean, step: number, ways: number) => {
+      const settle = (x: number, y: number, z: number, elbows: boolean, step: number, ways: number, rise: number) => {
         for (let n = 0; n < (2.4 / step) * ways; n++) {
           const radius = step * (1 + Math.floor(n / ways)),
             angle = ((n % ways) * 2 * Math.PI) / ways;
-          const nx = ox + radius * Math.sin(angle),
-            nz = oz + radius * Math.cos(angle),
-            ny = g.world.groundHeight(nx, nz, oy + 0.41);
-          if (Math.abs(ny - oy) > (step < 0.4 ? 0.3 : 0.65) || !free(nx, ny, nz, elbows) || g.world.blocked(nx, ny, nz, 0.28, 1.66)) continue;
+          const nx = x + radius * Math.sin(angle),
+            nz = z + radius * Math.cos(angle),
+            ny = g.world.groundHeight(nx, nz, y + 0.41);
+          if (Math.abs(ny - y) > rise || !free(nx, ny, nz, elbows) || g.world.blocked(nx, ny, nz, 0.28, 1.66)) continue;
           v.x[i] = nx;
           v.z[i] = nz;
           v.y[i] = ny;
-          return true;
+          return;
         }
-        return false;
       };
-      // By as little as will do, and never up a step for it: on the stairs of 10 one who was put on the lowest step walked past them.
-      if (walled || !free(ox, oy, oz)) if (!(rank && settle(true, 0.2, 12)) && (walled || !free(ox, oy, oz, false))) settle(false, 0.48, 8);
+      // First out of the wall or out of somebody, as always: a scene counts on that place.
+      if (walled || !free(ox, oy, oz, false)) settle(ox, oy, oz, false, 0.48, 8, 0.65);
+      // Then, in a rank, aside from his neighbour by as little as will do, and never up a step for it. Where there is no room within two and a half metres he stands closer.
+      if (rank && !free(v.x[i], v.y[i], v.z[i])) settle(v.x[i], v.y[i], v.z[i], true, 0.2, 12, 0.3);
     }
     v.shield[i] = u === U.manAtArms || u === U.porter || engine === 5 ? 15 : 0;
     v.flags[i] =

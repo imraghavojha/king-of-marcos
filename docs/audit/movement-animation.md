@@ -389,12 +389,12 @@ The yellow cloak in the lower left corner when the truck hits the ranks does not
 |---|---|---|
 | 2, trestle | 30 of 31 (70 cm) | none |
 | 2, column on the bridge | 17 of 44 (55 cm) | none |
-| 2, host on the interstate | 37 of 280 (56 cm) | 4 of 280 (58 cm), no free place there |
+| 2, host on the interstate | 37 of 280 (56 cm) | 10 of 280 (58 cm): in the middle of a block there is no free place |
 | 6, guards at the hall, `flood` 1 and 3 | 7 of 23 (65 cm) | none |
-| 7, river bed, 1 s | 236 of 300, 45 in each other (42 cm) | 34, none in each other (51 cm); standing, 14 (71 cm) instead of 170 (58 cm) |
+| 7, river bed, 1 s | 236 of 300, 45 in each other (42 cm) | 34, none in each other (51 cm), in the act `rain` 35 and two (48 cm); standing, 14 (71 cm) instead of 170 (58 cm) |
 | 9, blocks before the house | 4 of 120 (57 cm) | none |
 | 13, church | 2 of 4 (57 cm) | none |
-| 16, hill | 10 of 857 (55 cm) | none |
+| 16, hill | 10 of 857 (55 cm) | 2 (62 cm): put down at 84 cm, then the simulation pushes one out of something solid |
 
 **Named, not changed:**
 - 10, the crowd that runs from the street (98 men, half a metre) and people who walk in single file behind each other: meant to squeeze. 9, `drive`: two groups are led past the house, 49 of 180 under 80 cm (49 cm): a walking crowd, not a rank.
@@ -403,9 +403,9 @@ The yellow cloak in the lower left corner when the truck hits the ranks does not
 
 **Test:** `tests/characters/ranks.test.ts`, six places, all red before and green now.
 
-**Found by the tests of 10:** a first version of the rule moved somebody onto the lowest step of a stair, and he walked past it. Now nobody is put up a step for it. And one test is red with the rule, `epiphany` "the front door: two of them shut it", 39 s instead of at most 32: one of the judge's guards stands in the exit and holds the load up. That is an older fault of the place. Without the rule, the same guard put 30 cm elsewhere at the start, it happens in two of eight cases (38 s). Named for who has mission 10; the test is as it was.
+**Found by the tests of 10, repaired:** the first version of the rule also looked with finer steps for a place for those who touch a wall. So one man of the stairs began on the lowest step and walked past them, and one guard of the judge came out on another side of what he stood in: later he blocked the exit (39 s instead of at most 32), and one whole game got stuck in `names`. Now everybody comes out of a wall exactly as before, and only then aside from a neighbour. The three tests are green. **Weak place of 10, older:** with that guard 30 cm elsewhere at the start, he blocks the exit in two of eight cases without the rule, too.
 
-**Seen in the game's own picture, before and after:** the bed of 7, the column of 2, the blocks of 9.
+**Seen in the game's own picture, before and after:** the bed of 7, the column of 2, the blocks of 9. In 7 and 2 one sees at once that each stands for himself; in 9 it is one or two men, one has to look for it.
 
 ## After every change of `compute.ts`
 

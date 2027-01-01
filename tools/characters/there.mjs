@@ -1,6 +1,6 @@
 // Are the soldiers there, and what do they cost? Run after every change of src/client/characters/army/compute.ts: the graphics chip may refuse a shader that every test on the processor accepts, and then draws nobody.
 // node tools/characters/there.mjs --out folder [--missions 1,10,16] [--tiers high,medium,low]      One picture each, and the share of it that is soldiers: the same instant is drawn with them and without them.
-// node tools/characters/there.mjs --out folder --missions 9 --acts 9:roof --at 119.9,-35.4,110.8 [--sec 8] [--turn 2] [--back 6] [--up 3]   The same, with the lens on one place at one second of the act: for the same look at two states.
+// node tools/characters/there.mjs --out folder --missions 9 --acts 9:roof --at 119.9,-35.4,110.8 [--sec 8] [--turn 2] [--back 6] [--up 3]   The same, with the lens on one place at one second of the act: for the same look at two states. It does not judge: in rain the share of soldiers comes out far too small.
 // node tools/characters/there.mjs --cost count-02-toll-road --from 440 --to 600 [--tiers high,medium] [--rounds 3]     Plays a recording of reports/ and gives medians: the pose pass on the chip, the army on the processor.
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'; import { join } from 'node:path'; import { fileURLToPath } from 'node:url';
 import { arguments_, open, takeTurn } from '../bench/page.mjs';
@@ -36,7 +36,7 @@ async function there(mission, tier) {
     // The same instant without them, and once more without them: what moves by itself (rain, leaves) is not a soldier.
     await page.evaluate(() => { const v = window.__game.ctx.snapshot.soldiers; window.__n = v.count; v.count = 0; }); await drawn(20); const without = await shot(); await drawn(10); const again = await shot();
     const share = await page.evaluate(async (pictures) => { const read = async (b) => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${b}`)).blob()), c = new OffscreenCanvas(320, 180), g = c.getContext('2d'); g.drawImage(i, 0, 0, 320, 180); return g.getImageData(0, 0, 320, 180).data; }, [a, b, c] = await Promise.all(pictures.map(read)); let n = 0; for (let i = 0; i < a.length; i += 4) { const d = (p, q) => Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]); if (d(a, b) > 24 && d(b, c) < 12) n++; } return n / (a.length / 4); }, [withThem, without, again].map((b) => b.toString('base64')));
-    const wrong = errors().filter((e) => !/favicon|404/.test(e)), ok = share > LEAST && !wrong.length; bad ||= !ok; console.log(`${ok ? 'there ' : 'EMPTY '} ${mission} ${tier}: ${(share * 100).toFixed(1)} % of the picture is soldiers, ${found.count} in the game, act ${found.act}${place ? `, ${found.near}` : ''}${wrong.length ? `\n   ${wrong.slice(0, 2).join('\n   ').slice(0, 500)}` : ''}`);
+    const wrong = errors().filter((e) => !/favicon|404/.test(e)), ok = (place || share > LEAST) && !wrong.length; bad ||= !ok; console.log(`${!ok ? 'EMPTY ' : place ? 'taken ' : 'there '} ${mission} ${tier}: ${(share * 100).toFixed(1)} % of the picture is soldiers, ${found.count} in the game, act ${found.act}${place ? `, ${found.near}` : ''}${wrong.length ? `\n   ${wrong.slice(0, 2).join('\n   ').slice(0, 500)}` : ''}`);
   } finally { await close(); }
 }
 
