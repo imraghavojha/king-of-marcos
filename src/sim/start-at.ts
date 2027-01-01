@@ -27,6 +27,10 @@ export function startAt(g: Game, id: string): void {
         s.objective = { id: skipped.id, act: i, goal: skipped.goal, target: null, progress: 0, startTick: s.time };
         runtime.run(skipped.arrive?.filter(a => LASTING.some(key => key in a)));
       }
+      // A required scene may put the player's first weapon in the room.
+      // Leave its pickups in place without replaying the action or dialogue.
+      if (skipped.big && !skipped.big.pass) for (const step of skipped.big.steps)
+        if (!step.onlyDrawn) runtime.run(step.actions?.filter(a => 'reward' in a));
       runtime.run(skipped.settle);
     }
     // A moving goal may depend on a person, vehicle or prop just settled.

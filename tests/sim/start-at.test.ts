@@ -37,3 +37,13 @@ test('an authored entrance never calls a bypassed moving beacon with the wrong c
   startAt(g, 'shed');
   assert.ok(g.s.players.every(p => Math.abs(p.position[0] - 22) < 2));
 });
+
+test('a required set piece leaves its pickups, but its alternate path and scene do not run', () => {
+  const g = scene({ ...act('hall'), big: { place: 'yard', steps: [
+    { id:'quiet', matters:{at:'yard'}, actions:[{signal:'film/break'}, {reward:'huntingRifle',at:'yard'}] },
+    { id:'fight', matters:{at:'yard'}, onlyDrawn:true, actions:[{reward:'pistol',at:'yard'}] },
+  ] } }, act('armed'));
+  startAt(g,'armed');
+  assert.deepEqual(g.s.pickups.map(q => q.reward), ['huntingRifle']);
+  assert.deepEqual(g.events.flatMap(e => e.type === 'mission' ? e.phase : []), ['armed']);
+});
