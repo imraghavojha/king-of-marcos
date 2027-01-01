@@ -2,6 +2,9 @@ import { clamp, face, mix, type Frame, type Model } from './score.ts';
 import type { Snapshot, Vec3 } from '../../shared/types.ts';
 import { facing, type Pose } from './people.ts';
 import { hands, help, helping } from './hand.ts';
+import { chests } from './chests.ts';
+/** What one walks over or puts into a pocket. Everything else one can take is a gun: chests.ts. */
+const PLAIN_THINGS: Partial<Record<string, Model>> = { heal: 'aid', ammo: 'ammo', repair: 'tools', firework: 'rockets', propane: 'bottle', bottle: 'junkBottle', brick: 'junkBrick', phone: 'junkPhone' };
 /** Who hangs at an edge with both hands, or has just come up over it: where the lip is and which way he looks, and when he let go of it. */
 const hanging = new Map<string, { t: number; lip: Vec3; along: [number, number]; yaw: number; from: number; up: number | null }>();
 const DOWN = 1.92, HALFWAY = 0.95, OVER = 0.85;
@@ -189,56 +192,18 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number, cours
       p.id === 'wallHurt' ? { ground: true } : {},
     );
   }
-  const used = new Map<string, number>();
-  for (const { position, reward } of f.s.pickups ?? []) {
+  const used = new Map<string, number>(), guns: Parameters<typeof chests>[1] = [];
+  for (const [index, q] of (f.s.pickups ?? []).entries()) {
+    const { position, reward } = q, simple = PLAIN_THINGS[reward];
+    if (!simple) { guns.push({ q, index }); continue; }
     const key = position.join(','),
       n = used.get(key) ?? 0;
     used.set(key, n + 1);
-    const id = 'pickup' + key + ':' + n;
     const at = f.at(position, n * 0.75, 0.028);
-    const simple: Model | null =
-      reward === 'heal'
-        ? 'aid'
-        : reward === 'ammo'
-          ? 'ammo'
-          : reward === 'repair'
-            ? 'tools'
-            : reward === 'firework'
-              ? 'rockets'
-              : reward === 'propane'
-                ? 'bottle'
-                : reward === 'bottle'
-                  ? 'junkBottle'
-                  : reward === 'brick'
-                    ? 'junkBrick'
-                    : reward === 'phone'
-                      ? 'junkPhone'
-                      : null;
-    if (simple) f.put(id, simple, at, { ground: true, gives: true });
-    else {
-      const distance = Math.min(
-        ...f.s.players.map((p) => Math.hypot(p.position[0] - at[0], p.position[1] - at[1], p.position[2] - at[2])),
-      );
-      f.put(id, 'case', at);
-      f.put(id + 'lid', 'lid', f.at(at, 0, 0.217, -0.221), { pitch: -clamp((7 - distance) / 3) * 1.93 });
-      const weapon =
-        reward === 'crossbow'
-          ? 'bow'
-          : reward === 'pistol' || reward === 'revolver'
-            ? 'pistol'
-            : reward === 'knife'
-              ? 'knife'
-              : reward === 'poleaxe'
-                ? 'hatchet'
-                : reward === 'pumpShotgun' || reward === 'doubleBarrel' || reward === 'autoShotgun'
-                  ? 'shotgun'
-                  : reward === 'grenade' || reward === 'dynamite'
-                    ? 'ammo'
-                    : 'rifle';
-      f.put(id + 'gun', weapon, f.at(at, 0, 0.208), { size: reward === 'crossbow' ? 0.69 : 1, gives: true });
-    }
-    f.light(id + 'work', f.at(at, 0, 0.64), 12, 1.55, 0xffe2a6);
+    f.put('pickup' + key + ':' + n, simple, at, { ground: true, gives: true });
+    f.light('pickup' + key + ':' + n + 'work', f.at(at, 0, 0.64), 12, 1.55, 0xffe2a6);
   }
+  chests(f, guns);
   // It rings: twice a second the picture lights up, and in the last second it does not stop.
   for (const p of f.s.phones ?? []) {
     const left = p.until - f.s.tick,
