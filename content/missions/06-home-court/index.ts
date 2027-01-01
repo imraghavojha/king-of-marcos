@@ -16,7 +16,7 @@ import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, COR
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, up } from './small.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
-import { areas, court, diners, held, inHall, seat, sides, start } from './places.ts';
+import { areas, court, diners, held, inHall, LINE as BRIDGE, seat, sides, start, WALK } from './places.ts';
 import set from './set.json' with { type: 'json' };
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
@@ -35,6 +35,8 @@ export function supplies(c: C) {
     bag(c, 'heal', x, 9.9);
   }
 }
+/** One box at each end of the walkway, on the part that hangs still: nobody can shoot a cable with an empty gun, and the engine helps whoever has nothing left only where enemies are near. */
+const walkway = (c: C) => { for (const side of [-1, 1]) c.act({ reward: 'ammo', at: court(side * 19, WALK + 0.05, BRIDGE) }); };
 /** Somebody alone who stays down there and fights runs out of rounds, and nobody sends him up. One box on each side at the foot of the way up, once, laid there while nobody looks. */
 const lone = (c: C) => { if (c.big === '' && crew(c) === 1 && c.tick % 15 === 0) for (const side of [-1, 1]) { const [x, y, z] = seat(side * 13.2, 9); if (c.counters['foot/' + side] === undefined && unseen(c, x, y, z) && mark(c, 'foot/' + side)) bag(c, 'ammo', side * 13.2, 9); } };
 /** The clock is out. They hear it in this very tick: told in the next act, one whose arm was up already still struck a player after zero. */
@@ -280,7 +282,7 @@ export default {
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
       arrive: [cue('dock/ram'), ...CABLES.map(({ id }): Action => ({ setProp: id, active: false }))],
       beats: [
-        alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, lone, pens, strays, gone, siege, flood, fall, dusk(16.6)),
+        alive('board', once('all/free', freeAll), once('bags/walkway', walkway), back, ready, register, father, ring, ball, hound, dropped, supplies, lone, pens, strays, gone, siege, flood, fall, dusk(16.6)),
         { id: 'plan', gap: 3, when: (c) => c.elapsed > 1.5 && c.big === '', actions: [lines.plan] },
         // Once more for somebody alone who is still down on the court after twenty seconds.
         { id: 'again', gap: 3, when: (c) => c.elapsed > 21.5 && c.big === '' && crew(c) === 1 && inHall(c.players[0].position)[1] < 5, actions: [lines.plan] },

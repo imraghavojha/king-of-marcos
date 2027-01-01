@@ -99,6 +99,9 @@ export function fall(c: C) {
     if (c.used(id) && open && mark(c, id)) forward(c, goes - 0.1);
     on(c, id, open && !c.used(id));
   });
+  // The mark is on the cable, and "Drop the scoreboard" does not say with what: the blind player stood below it and pressed the key.
+  const { objective } = host(c).s;
+  if (objective?.id === 'board' && c.big !== 'over') objective.goal = CABLES.some(({ id }) => c.prop(id)?.active) ? 'Shoot the cable' : 'Drop the scoreboard';
   for (const [at, metres] of SHAKES) if (t >= at && t < at + 1 && mark(c, 'shakes/' + at)) for (const p of all) {
     const [X, Y, Z] = inHall(p.position);
     if (!p.stunt && !p.floored && Math.abs(X) < 8 && Math.abs(Y - WALK) < 0.4 && Math.abs(Z - LINE) < 1) c.act({ throw: way(0, metres), player: p.id, stands: true, now: true });

@@ -571,6 +571,21 @@ test('somebody alone who stays on the court finds rounds at the foot of the way 
     for (const p of foot()) { const [x, y, z] = p.position; assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.3) - y) < 0.1, 'it hangs in the air or lies in the step'); }
   }
 });
+test('whoever comes up with an empty gun finds rounds on the walkway, and is told to shoot the cable while there is one to shoot', () => {
+  const g = from('board'), p = g.s.players[0], k = g.s.kit[0], goal = () => shown(g).objective!.goal;
+  run(g, 1, { at: UP });
+  const lies = g.s.pickups.filter((q) => q.reward === 'ammo' && inHall(q.position)[1] > WALK - 0.5);
+  assert.equal(lies.length, 2);
+  for (const { position: [x, y, z] } of lies) assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.3) - y) < 0.1, 'it hangs in the air');
+  k.clips.fill(0); k.spare.fill(0); p.ammo = p.reserve = 0;
+  run(g, 1, { at: lies[0].position as Vec3 });
+  assert.ok(p.reserve + p.ammo > 0, 'he still has nothing to shoot with');
+  assert.equal(goal(), 'Drop the scoreboard');
+  const told: string[] = [], look = () => { const open = CABLES.some(({ id }) => prop(g, id).active); if (act(g) === 'board' && told.at(-1) !== `${open} ${goal()}`) told.push(`${open} ${goal()}`); };
+  drop(g, 'brake');
+  run(g, 60, { at: BRIDGE, each: look, until: (e) => said(e, 'big/hits') });
+  assert.ok(told.includes('true Shoot the cable') && told.at(-1) === 'false Drop the scoreboard', told.join(', '));
+});
 for (const players of [1, 2]) test(`whoever falls off it is on the court and stays there: nobody puts him back, and it goes in and ends all the same (${players})`, () => {
   // Demanded until 26 December: that he is fetched. The law of the movements (reports/handoff/STUNTS.md) forbids it, and a friend saw a black picture for it in the middle of the moment.
   const g = from('board', players), p = g.s.players[0];
