@@ -124,6 +124,7 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 17. Red with and without these repairs: `tests/net/together.test.ts` 17, one correction of 0.51 m on foot where 0.50 is allowed, probably number 1 of this list; `tests/missions/captains-kept.test.ts` 1, red on `cf40cf880` as well, not ours.
 18. The roof of the glass boat has no body for whoever stands on her deck: when he jumps his head goes through it (5 `lake`, seen).
 19. **Somebody else should check the new ruler** of `tests/missions/door-bodies-01.test.ts`: it measured from the saddle of the horse in the hedge, 1.1 m, and now measures 0.65 m from the line between breast and croup. Whoever bumps into its rump slides round it since the movement of 31 December and goes on along its flank, never in it.
+20. Mission 11, the falling garage front: in two of three films the page reported "Broken body: soldier 30, his physical body was lost and is made again" (seen by the team of missions 1 5 9 13, who describe how to repeat it in `missions-1-5-9-13.md`). Cause not looked for yet.
 
 **Looked for and no fault:** the exit of the yard in mission 1 (3545.19, -31.86, -283.81) is an ordinary corner, the door is 1.3 m wide and its edge 29 cm to the right of him; square on he goes through. People of the story under falling pieces: all 16 missions, nobody stands where one comes down in play.
 
