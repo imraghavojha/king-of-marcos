@@ -10,11 +10,9 @@ import { Button as K } from '../../../shared/types.ts';
 import { B } from '../players/data.ts';
 import { clipsHere } from './bench/today.ts';
 import { Balance } from './mass.ts';
-import { body } from '../../../../tools/characters/locomotion/recorded.ts';
 
-// These describe the older gait, not the body the game draws: see recorded.ts. Open, to be moved over.
-body.drawn = false;
-
+// About the body the game draws since 31 December; before that it was about the older gait. What it proves: where hips, head, elbows and feet are against each other while he starts,
+// turns, crouches, brakes and takes stairs. Seven of eight are red there and no limit was moved: docs/audit/movement-animation.md.
 const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' }, F: [number, number] = [0, 1], deg = 180 / Math.PI;
 interface Seen { t: number; leg: string; down: boolean[]; v: number; /** Metres over the ground of the world. */ hips: number; head: number; ground: number; /** Degrees forwards. */ lean: number; /** Against the hips: across and forwards. */ feet: [number, number][]; hands: [number, number][]; elbows: [number, number][]; knees: number[] }
 /** `t` counts from the beginning of the leg, for the course from the beginning of the film. */

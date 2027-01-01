@@ -5,6 +5,7 @@
 import { deal } from './asked.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { played } from '../../../../../tools/characters/locomotion/recorded.ts';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { judge, newFilm, row, type Film, type Verdict, sum } from '../measure.ts';
 import { play, SCENES, type Scene } from './scenes.ts';
@@ -17,7 +18,8 @@ export const clipsHere = () => existsSync(`${HERE}/assets/built/characters/playe
 export async function animator(root = HERE): Promise<{ make: () => AnimatorType; names: string[] }> {
   const from = (p: string) => import(pathToFileURL(resolve(root, 'src/client/characters/players', p)).href), [{ Animator }, { Rig }, { grips, B }] = await Promise.all([from('animator.ts'), from('skeleton.ts'), from('data.ts')]) as { [k: string]: any }[];
   const folder = `${HERE}/assets/built/characters/players/`, info = JSON.parse(readFileSync(`${folder}motion.json`, 'utf8')), bin = readFileSync(`${folder}motion.bin`);
-  const motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  // The recordings as the game loads them. Without them this was the older gait, until 31 December.
+  const motion = { ...played(), frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
   const rig = new Rig(motion, grips(JSON.parse(readFileSync(`${folder}grips.json`, 'utf8')))), names = Object.entries(B as Record<string, number>).sort((a, b) => a[1] - b[1]).map(([k]) => k);
   return { make: () => new Animator(rig), names };
 }

@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CRITIC } from '../../../../tools/characters/locomotion/course.ts';
 import { FIGHT, leaps, shots, turns, type Shot } from '../../../../tools/characters/locomotion/leaps.ts';
-import { body } from '../../../../tools/characters/locomotion/recorded.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
 import { B } from '../players/data.ts';
 import { clipsHere } from './bench/today.ts';
@@ -25,14 +24,8 @@ test('a fight: the same, and a half turn takes a quarter of a second or more, on
   const f = feet.filter((x) => x.leg === 'throws at a stand'), off = Math.max(...f.map((x) => x.off)); assert.ok(off < 95, `a foot stays ${off.toFixed(0)} degrees behind the hips`); for (const n of [0, 1]) assert.ok(Math.abs(wrap((f.at(-1)!.foot[n] - f[0].foot[n]) * Math.PI / 180)) > 110, `foot ${n} goes along`);
 });
 test('a duck takes at least 0.15 s from top to bottom', () => { const p = new Peril(() => 0.4), d = { heat: 0, heatAt: 0, chased: false, chaseAt: 0, chaseUp: 0, quake: 0, runs: true, free: true }; p.blast(5, 6, 1, true); let t = 0, deep = 0, at = 0; for (; t < 1; t += 1 / 60) { p.step(1 / 60, d); if (p.drop > deep + 1e-4) { deep = p.drop; at = t + 1 / 60; } } assert.ok(at >= 0.15 && at <= 0.21, `${at} s`); });
-test('no palm is held up to nothing: in a sharp bend the free hand stays low, and it takes a quarter of a second to a wall', clips, () => {
-  // Of the older gait, the only one with a free hand on a wall. The drawn body holds the gun in both; that he puts no palm to a wall is in docs/audit/movement-animation.md.
-  const drawn = body.drawn; body.drawn = false; try {
-  let most = -9, when = 0, goes = 0; const long: number[] = [];
-  shots(CRITIC, {}, (a, t, leg) => { const w = (a as unknown as { wall: { state: string; k: number } }).wall, bend = (a as unknown as { inBend: number }).inBend, p = a.pose.p; if (w.state === 'free' && bend > 0.85 && /block|stairs|round/.test(leg)) { const up = p[B.handL * 3 + 1] - p[B.pelvis * 3 + 1]; if (up > most) { most = up; when = t; } } if (w.state === 'goes') goes += 1 / 60; else { if (goes && w.state === 'slides') long.push(goes); goes = 0; } });
-  assert.ok(most < 0.32, `${(most * 100).toFixed(0)} cm over his hips at ${when.toFixed(2)} s; 39 in walk-10`); assert.ok(long.length > 0 && long.every((s) => s > 0.19 && s < 0.29), long.map((s) => s.toFixed(2)).join(' '));
-  } finally { body.drawn = drawn; }
-});
+// Taken out on 31 December: 'no palm is held up to nothing' asked the older gait's free hand about a wall, and the game draws that gait only until the recordings have loaded.
+// What the drawn body does at a wall is asked in critic.test.ts, and there it is red: he puts no hand on one.
 test('somebody stands nearer than the barrel is long: it is nowhere in him, and points at him for the shot', clips, () => {
   // It used to have to go up past him. The drawn body lowers it before a man as it does before a wall and a friend; what one sees is whether the barrel is in him.
   const long = -SOCKETS.carbine.muzzle[2], held = (near: number, shoots = false) => {
