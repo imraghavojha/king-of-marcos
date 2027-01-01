@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { aboard } from '../../content/missions/11-last-mile/bed.ts';
+import { guest, HER } from '../../content/missions/11-last-mile/guest.ts';
 import { areas } from '../../content/missions/11-last-mile/places.ts';
 import { COVER, PIN, WHEEL } from '../../content/missions/11-last-mile/wagons.ts';
 import { SPECS } from '../../src/client/vehicles/specs.ts';
@@ -64,6 +65,41 @@ test('a wreck needs the bonnet seen to again before thieves can drive it', () =>
   assert.ok(truck.health > 0 && truck.route?.length);
 });
 
+test('one friend at Academy cannot take Ybarra there from the Square', () => {
+  const g = start('run'), truck = g.s.vehicles[0];
+  Object.assign(g.s.counters, { stolen: 0, lid: 1, her: HER.car, 'her/car': truck.id });
+  const [x, , z] = areas.before.center;
+  g.s.players[0].position = [x, 0, z];
+  tick(g, 3);
+  assert.equal(g.runtime.id, 'run');
+  truck.position = [x + 4, 0, z];
+  delete truck.chassis;
+  tick(g, 3);
+  assert.equal(g.runtime.id, 'wagons');
+});
+
+test('an open chain still waits for the guest, then she walks from a distant sedan', () => {
+  const g = start('run', 2), sedan = g.s.vehicles[1];
+  Object.assign(g.s.counters, { stolen: 0, lid: 1, her: HER.car, 'her/car': sedan.id });
+  const [x, , z] = COVER;
+  sedan.position = [x, 0, z];
+  g.s.players[0].position = [x + 5, 0, z];
+  tick(g, 3);
+  assert.equal(g.runtime.id, 'wagons');
+  g.s.players[0].position = [PIN[0], 0, PIN[2]];
+  sedan.position = [x + 180, 0, z];
+  use(g, 'pin');
+  tick(g, 16);
+  assert.equal(g.runtime.id, 'wagons');
+  sedan.position = [x + 42, 0, z];
+  tick(g, 4);
+  assert.equal(g.runtime.id, 'bed');
+  assert.equal(g.s.counters.her, HER.road);
+  assert.ok(g.runtime.person('ybarra')!.position[0] > x + 36);
+  tick(g, 340);
+  assert.ok(g.s.counters['hers/wheel'] !== undefined);
+});
+
 test('four players and Ybarra have separate seats and the last rider can fall', () => {
   const g = start('ride'), car = g.s.vehicles[g.s.counters['hers/car']];
   assert.deepEqual(car.occupants, [WHEEL, 0, 1, 2, 3]);
@@ -78,4 +114,27 @@ test('four players and Ybarra have separate seats and the last rider can fall', 
   for (let i = 0; i < 65 && g.s.players[3].vehicle !== null; i++) riders(g, car, [0.29, 0, 0], 1);
   assert.equal(g.s.players[3].vehicle, null);
   assert.deepEqual(car.occupants, [WHEEL, 0, 1, 2]);
+});
+
+test('the four-second lift does not revive a downed passenger', () => {
+  const g = start('ride'), p = g.s.players[3];
+  hurt(g, p, 105, p.position, true);
+  assert.equal(p.stance, 'downed');
+  tick(g, 121);
+  assert.equal(p.stance, 'downed');
+  assert.equal(p.health, 0);
+  assert.equal(p.vehicle, null);
+  assert.ok(g.s.kit[3].bleed > 0);
+});
+
+test('the replacement pickup clears the wreck and takes the driver only once', () => {
+  const g = start('ride'), wreck = g.s.vehicles[g.s.counters['hers/car']];
+  wreck.health = 0;
+  g.tick();
+  const car = g.s.vehicles[g.s.counters['hers/car']];
+  assert.notEqual(car.id, wreck.id);
+  assert.ok(Math.hypot(car.position[0] - wreck.position[0], car.position[2] - wreck.position[2]) > 5.4);
+  assert.equal(car.occupants[0], WHEEL);
+  assert.ok(!wreck.occupants.includes(WHEEL));
+  for (const p of g.s.players) assert.deepEqual(g.s.vehicles.filter(v => v.occupants.includes(p.id)).map(v => v.id), p.vehicle === null ? [] : [p.vehicle]);
 });

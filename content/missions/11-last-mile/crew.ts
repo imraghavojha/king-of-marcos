@@ -335,7 +335,7 @@ export function loses(c: C) {
   if (counters.barrels === BARRELS) c.act(lines.empty);
 }
 /** Room for a car, from its nose to its tail. */
-const roomy = (c: C, { at: [x, y, z], yaw }: { at: Vec3; yaw: number }) => [-1.7, 0, 1.7].every((e) => !host(c).world.blocked(x + Math.sin(yaw) * e, y + 0.4, z + Math.cos(yaw) * e, 1.2, 1.2));
+export const roomy = (c: C, { at: [x, y, z], yaw }: { at: Vec3; yaw: number }) => [-1.7, 0, 1.7].every((e) => !host(c).world.blocked(x + Math.sin(yaw) * e, y + 0.4, z + Math.cos(yaw) * e, 1.2, 1.2));
 /** How many of these there are in the whole mission. Four people break twice as many: with six they walked the last three hundred metres of Lindsey Street. */
 const LIFTS = (c: C) => (c.players.length > 2 ? 12 : 6);
 /** Nobody has a car, and there is none near. Somebody from the houses has left one at the corner. */

@@ -424,6 +424,8 @@ test('the abandoned pickup stays put when the first of four reaches the wagons',
   run(g, 0.4, { at: spot(0, -240) });
   const waiting = g.s.vehicles.find(v => v.kind === 'pickup' && flat(v.position, COVER) < 5);
   assert.ok(waiting && waiting.id !== truck.id, 'a separate pickup is already under cover');
+  // The original pickup is abandoned. She arrived in another vehicle.
+  Object.assign(g.s.counters, { her: HER.car, 'her/car': waiting.id });
   run(g, 0.4, { at: [spot(0, -60), spot(0, -180), spot(2, -180), spot(4, -180)] });
   assert.equal(act(g), 'wagons');
   assert.ok(flat(truck.position, old) < 1);
