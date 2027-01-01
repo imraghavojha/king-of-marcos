@@ -20,8 +20,14 @@ for (const kind of ['pickup', 'suburban', 'sedan', 'bus', 'golfCart'] as const) 
   go(75); assert.ok(p.health < 95 && p.health > 40, `it burns him: ${p.health}`);
   go(60, {}); go(1, { buttons: B.use }); go(20); assert.equal(p.vehicle, null, 'out by the key'); const left = p.health; go(60); assert.equal(p.health, left, 'and beside it nothing burns him');
 });
-test('whoever stays in it goes down in the end, and lies beside it', () => {
-  const { v, go, p } = rolls('sedan', 30); v.health = 0; go(400); assert.equal(p.health, 0); assert.equal(p.vehicle, null); assert.ok(p.stance === 'downed' || p.stance === 'dead', p.stance);
+// The third review (4, golf cart): he sat still in a burning wreck, lost 4 every half second and was down after 12 s. And mission 3 waited for ever for it to be left.
+for (const [kind, crew] of [['pickup', 4], ['suburban', 4], ['sedan', 2], ['bus', 4], ['golfCart', 2], ['golfCart', 1]] as const) test(`${kind}, ${crew} in it: a wreck that stands is left without a key, by the doors, and burns nobody`, () => {
+  const { g, v, go } = rolls(kind, 3); v.health = 0; go(150);
+  assert.equal(v.occupants.length, 0, 'empty'); for (const p of g.s.players) { assert.equal(p.vehicle, null); assert.equal(p.health, 100); assert.ok(p.stance === 'stand' && !p.floored, p.stance); }
+  for (const p of g.s.players) for (const q of g.s.players) if (p.id < q.id) assert.ok(Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]) > 0.5, 'nobody in anybody');
+});
+test('whoever stays in it while it rolls goes down in the end, and lies beside it', () => {
+  const { v, go, p } = rolls('sedan', 30); v.health = 0; for (let t = 0; t < 400 && p.health > 0; t++) { v.speed = v.driveSpeed = 8; go(1); } go(5); assert.equal(p.health, 0); assert.equal(p.vehicle, null); assert.ok(p.stance === 'downed' || p.stance === 'dead', p.stance);
 });
 for (const kind of ['dirtBike', 'horse'] as const) test(`${kind}: it breaks under him at speed, and he goes on as fast, falls, is hurt and lives`, () => {
   const { v, go, p } = rolls(kind, kind === 'horse' ? 40 : 60), at = [...p.position]; v.health = 0; go(2);

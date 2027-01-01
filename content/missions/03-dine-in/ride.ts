@@ -52,7 +52,8 @@ export const belt = {
 
 /** The sign is out. */
 export const dark = (c: C) => c.counters['light/out'] !== undefined && c.counters['light/on'] === undefined;
-export const boarded = (c: C) => (c.vehicle(TAG)?.occupants.length ?? 0) > 0;
+/** Somebody sits in it and it goes. Whoever rolls out in a wreck rides no more: he climbs out when it stands (sim/bed.ts). */
+export const boarded = (c: C) => { const v = c.vehicle(TAG); return !!v && v.health > 0 && v.occupants.length > 0; };
 export const inWash = (c: C) => since(c, 'wash/in');
 const seat = (c: C, p: PlayerState) => { const line = (host(c).world.course as Course).def.lines!.findIndex((l) => l.id === 'seats'); return p.stunt?.kind === 'squeeze' && p.stunt.on === line; };
 const inside = (c: C) => alive(c).filter((p) => seat(c, p));
