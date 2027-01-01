@@ -23,7 +23,7 @@
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1 merged; now its three parts unseen on film, then the end of 9 |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1 finished and seen on film; now the end of 9, then the blind player's list for 9 |
 | Missions 2 6 10 14, ways of soldiers | `missions-2-6-10-14-…` | **pause**, two files not committed |
 
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md).
