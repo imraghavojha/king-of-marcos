@@ -14,6 +14,8 @@ const bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1,
 
 /** Metres a second at which he runs round to a door or up to a saddle. */
 const RUNS = 5.4;
+/** Seconds from the seat into the fall. */
+const JUMPS = 0.3;
 /** Seconds he takes to get going, and to stop at the saddle. */
 const STARTS = 0.16, STOPS = 0.14, HIP = 0.92;
 /** The floor of a bus and the step up to it, metres above the street. */
@@ -227,7 +229,12 @@ export class Boarding {
   private readonly destination = new Vector3();
   private readonly saved = new Matrix4();
 
-  reset() { this.previous = undefined; this.elapsed = -1; }
+  /** Seconds since he pushed the door open at speed (sim/vehicles.ts, getsOut), and whether he is in the jump that follows. */
+  private opening = -1; private jumps = false;
+  /** His hips at the last moment in the seat, in the car's own frame. */
+  private readonly perch = new Vector3();
+
+  reset() { this.previous = undefined; this.elapsed = this.opening = -1; this.jumps = false; }
   /** How far he sits in the saddle, 0 to 1, for whoever puts his feet into the stirrups and his hands to the reins (army/mounts.ts). */
   get sat(): number {
     if (this.elapsed < 0) return 1;
@@ -235,6 +242,8 @@ export class Boarding {
     const run = this.climb.runs, u = (this.elapsed-run)/(this.duration-run);
     return this.entering ? smooth(0.72,1,u) : smooth(0.3,0,u);
   }
+  /** He jumps out at speed. His gun, unseen in the car, is seen again when he lies: until then it hung in the air where his fall begins. */
+  get leaping() { return this.jumps; }
   /** The vehicle he is on his way out of. */
   get leaves(): number | null { return this.elapsed >= 0 && !this.entering ? this.car : null; }
   /** Before the animator changes coordinate systems, keep the pose that was actually visible. */
@@ -244,6 +253,7 @@ export class Boarding {
     const oldSlot = this.slot, running = this.elapsed >= 0;
     if (id !== null) this.slot = ctx.snapshot?.vehicles.find(v=>v.id===id)?.occupants.indexOf(p.id) ?? -1;
     if (running) this.locate(ctx,this.car,this.frame);
+    if (this.haste(ctx,s,group,last)) return;
     if (ctx.film?.active || p.floored || p.stance === 'dead' || p.stance === 'downed' || p.stunt || p.swimming) {
       this.elapsed = -1; return;
     }
@@ -283,6 +293,66 @@ export class Boarding {
     } else if (this.route.steps.length) this.duration = (this.entering ? 0.45 : 0.3) + this.route.walk;
     else this.duration = (this.route.boat ? 0.36 : 0.42) + this.route.walk + (this.route.side !== Math.sign(seat.hip[0]) && !this.route.boat ? 0.24 : 0);
     this.elapsed = 0;
+  }
+
+  /** Out of a car at speed. The door starts with the key, and he is drawn from the seat through it into his fall, never upright beside a door that is shut. True while he is in that jump. */
+  private haste(ctx: ClientContext, s: Shown, group: Group, last: number | null | undefined): boolean {
+    const p = s.state, id = p.vehicle, falls = !!p.floored && p.stance !== 'dead' && !p.stunt && !p.swimming && !ctx.film?.active;
+    if (p.leaves && id !== null) {
+      const car = vehicles.car(id), seat = car?.spec.seats[this.slot];
+      if (this.opening < 0 && car && seat?.door && car.has(seat.door)) { this.opening = 0; this.car = id; this.door = car.part(seat.door); this.route.side = Math.sign(seat.hip[0]) || -1; car.opens(seat.door); }
+      return false;
+    }
+    const was = this.opening >= 0; this.opening = -1;
+    if (was && last === this.car && id === null && falls && vehicles.car(this.car)) {
+      group.updateMatrix(); this.rotation.copy(group.quaternion); this.turned = 0;
+      this.start.local.set(this.draw.local); this.jumps = true; this.entering = false; this.climbs = false; this.elapsed = 0; this.duration = JUMPS;
+      return true;
+    }
+    if (this.jumps && !(this.elapsed >= 0 && falls && id === null)) { this.jumps = false; this.elapsed = -1; }
+    return this.jumps;
+  }
+
+  /** He leans out after the door he pushes, and keeps the other hand where it is. */
+  private showOpening(dt: number, s: Shown, rig: Rig, pose: Pose, group: Group): Pose {
+    const { draw } = this, car = vehicles.car(this.car)!, side = this.route.side, k = smooth(0,0.24,this.opening += dt);
+    draw.copy(pose);
+    for (const b of [B.spine1,B.spine2,B.chest]) { qeuler(q,0,side*0.1,-0.1,side*0.14); qblend(draw.local,b*4,draw.local,b*4,q,0,k); }
+    rig.solve(draw); group.updateMatrix(); local.copy(group.matrix).invert();
+    const S = side < 0 ? 'L' : 'R', T = side < 0 ? 'R' : 'L', other = B[`hand${T}`];
+    point.fromArray(pose.p,other*3); rig.reach(draw,other-2,other-1,other,'arm',T,point.x,point.y,point.z,-side,-0.65,0.48);
+    if (!s.simple) this.pushes(rig,draw,car,S,side,smooth(0,0.1,this.opening));
+    rig.solve(draw);
+    this.perch.fromArray(draw.p).applyMatrix4(group.matrix).applyMatrix4(shift.copy(car.body).invert());
+    return draw;
+  }
+
+  /** A hand on the inside of his door. Needs the inverse of the group in `local`. */
+  private pushes(rig: Rig, draw: Pose, car: NonNullable<ReturnType<typeof vehicles.car>>, S: 'L' | 'R', side: number, weight: number) {
+    const part = car.model.parts[this.door], hand = B[`hand${S}`];
+    if (!part || !car.has(part.name)) return;
+    target.set(0,0.23,0.68).applyAxisAngle(axis.fromArray(part.axis),car.swing[this.door])
+      .add(point.fromArray(part.pivot)).applyMatrix4(car.body).applyMatrix4(local);
+    const reach = smooth(0.78,0.51,point.fromArray(draw.p,(hand-2)*3).distanceTo(target))*weight;
+    if (reach <= 0.001) return;
+    target.lerp(point.fromArray(draw.p,hand*3),1-reach);
+    rig.reach(draw,hand-2,hand-1,hand,'arm',S,target.x,target.y,target.z,side,-0.65,0.48);
+    press(rig,draw,S,0,reach);
+  }
+
+  /** First sideways through the door, then down and back: the car goes on without him. */
+  private showJump(rig: Rig, pose: Pose, group: Group, mount: Object3D): Pose {
+    const { draw } = this, car = vehicles.car(this.car)!, u = this.elapsed/this.duration;
+    group.updateMatrix(); this.saved.copy(group.matrix);
+    this.destination.fromArray(pose.p).applyMatrix4(group.matrix).applyMatrix4(local.copy(car.body).invert());
+    hip.set(mix(this.perch.x,this.destination.x,smooth(0,0.75,u)),mix(this.perch.y,this.destination.y,smooth(0.15,1,u)),mix(this.perch.z,this.destination.z,smooth(0.25,1,u))).applyMatrix4(car.body);
+    for (let i=0;i<BONES*4;i+=4) qblend(draw.local,i,this.start.local,i,pose.local,i,smooth(0,0.9,u));
+    rig.solve(draw);
+    this.face(group,smooth(0,1,u));
+    group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
+    group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
+    mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
+    return draw;
   }
 
   /** Where that vehicle is drawn. */
@@ -427,8 +497,13 @@ export class Boarding {
 
   /** Separate pose buffer so legs placed here never feed back into a step on the next frame. */
   show(dt: number, s: Shown, rig: Rig, pose: Pose, group: Group, mount: Object3D): Pose {
-    if (this.elapsed < 0) return pose;
+    if (this.elapsed < 0) return this.opening >= 0 && vehicles.car(this.car) ? this.showOpening(dt,s,rig,pose,group) : pose;
     const car = vehicles.car(this.car);
+    if (this.jumps) {
+      this.elapsed += dt;
+      if (this.elapsed < this.duration && car && !car.wrecked) return this.showJump(rig,pose,group,mount);
+      this.elapsed = -1; this.jumps = false; return pose;
+    }
     // A rider dropping out of the saddle still has the horse's momentum.
     // Accelerating that clock on a jump also doubled his horizontal speed.
     this.elapsed += dt*(this.climbs && (this.climb.horse && !this.entering || this.elapsed < this.climb.runs) ? 1 : this.hurry);
@@ -469,16 +544,7 @@ export class Boarding {
     mount.position.applyMatrix4(shift); mount.quaternion.premultiply(spin.setFromRotationMatrix(shift));
     local.copy(group.matrix).invert();
     if (!s.simple && this.door >= 0 && k < 0.89 && car.has(car.model.parts[this.door].name)) {
-      const part = car.model.parts[this.door], S = route.side < 0 ? 'L' : 'R', hand = B[`hand${S}`];
-      target.set(0,0.23,0.68).applyAxisAngle(axis.fromArray(part.axis),car.swing[this.door])
-        .add(point.fromArray(part.pivot)).applyMatrix4(car.body).applyMatrix4(local);
-      const distance = point.fromArray(draw.p,(hand-2)*3).distanceTo(target);
-      const reach = smooth(0.78,0.51,distance)*smooth(0.89,0.54,k)*smooth(0,0.1,u)*smooth(1,0.85,u);
-      if (reach > 0.001) {
-        target.lerp(point.fromArray(draw.p,hand*3),1-reach);
-        rig.reach(draw,hand-2,hand-1,hand,'arm',S,target.x,target.y,target.z,route.side,-0.65,0.48);
-        press(rig,draw,S,0,reach);
-      }
+      this.pushes(rig,draw,car,route.side < 0 ? 'L' : 'R',route.side,smooth(0.89,0.54,k)*smooth(0,0.1,u)*smooth(1,0.85,u));
     }
     for (const S of sides) {
       const foot = B[`foot${S}`], side = S==='L' ? -1 : 1, outer = side === route.side;

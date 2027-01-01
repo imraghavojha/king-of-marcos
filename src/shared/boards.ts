@@ -27,6 +27,8 @@ type Door = readonly [side: 1 | -1, fore: number];
  * through him when it opened, and again when it shut. The rear seats of a pickup are its bed. */
 const CLEAR: Partial<Record<VehicleId, readonly [front: number, rear: number]>> = { pickup: [-0.625, -1.375], sedan: [-0.375, -1.25], suburban: [-0.25, -1.3125] };
 const BUS: readonly Door[] = [[1, 4.82], [1, -0.86]];
+/** Has this seat a door of its own that somebody has to open? The bed of a pickup, a saddle, a golf cart and a boat have none, and a bus opens its doors itself. */
+export const hasDoor = (kind: VehicleId, seat: number) => kind === 'sedan' || kind === 'suburban' || (kind === 'pickup' && seat < 2);
 /** Steps from the door until he sits at the wheel, as long as the picture of it takes (client/characters/players/boarding.ts): up two steps and round to the seat of a bus, over the back of a horse. */
 export const sits = (kind: VehicleId) => (kind === 'bus' ? 43 : kind === 'horse' ? 22 : 13);
 /** The doors by which one gets to this seat, the best one first. The first seat is on the left, the second on the right, two rows. A bus has both its doors on the

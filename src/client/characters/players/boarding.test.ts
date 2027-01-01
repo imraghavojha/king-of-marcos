@@ -257,3 +257,34 @@ test('no door swings through whoever stands at his place beside it', async () =>
     });
   }
 });
+
+test('out of a car at speed: the door moves with the key, he sits behind it while it opens, and goes from the seat into his fall without a leap', () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose(), opened: string[] = [], dt = 1/60;
+  const car = { id:94, kind:'sedan', spec:SPECS.sedan, occupants:[0], velocity:[0,0,-14], body:new Matrix4(), speed:14, has:()=>true, part:()=>0, opens:(name:string)=>void opened.push(name) };
+  const ctx = { snapshot:{ vehicles:[car] }, alpha:1 }, seat = new Vector3(...SPECS.sedan.seats[0].hip);
+  const s = { state:{ id:0, vehicle:car.id as number|null, position:[0,0,0], stance:'driving', leaves:undefined as true|undefined, floored:undefined as number|undefined }, simple:true };
+  const rig = { solve(draw:Pose) { draw.p.set(draw.root); }, reach() {} }, hips = new Vector3(), last = seat.clone(), inverse = new Matrix4(), fall = new Vector3();
+  pose.root.set([0,.5,0]); rig.solve(pose);
+  vehicles.cars.set(car.id,car as never);
+  const picture = (i:number, body:Vector3) => {
+    car.body.makeTranslation(0,0,-14*dt*i); board.before(ctx as never,s as never,group,pose);
+    group.position.copy(body).sub(new Vector3(0,.5,0)); const drawn = board.show(dt,s as never,rig as never,pose,group,mount);
+    hips.fromArray(drawn.p).applyMatrix4(group.matrix.compose(group.position,group.quaternion,group.scale));
+    return hips.applyMatrix4(inverse.copy(car.body).invert());
+  };
+  try {
+    let i = 0; const seated = () => seat.clone().add(new Vector3(0,0,-14*dt*i));
+    for (; i<4; i++) picture(i,seated());
+    s.state.leaves = true;
+    for (; i<20; i++) { assert.ok(picture(i,seated()).distanceTo(seat) < .05, `picture ${i}: ${hips.toArray()}`); assert.deepEqual(opened,['doorFL']); }
+    s.state.leaves = undefined; s.state.vehicle = null; s.state.stance = 'dive'; s.state.floored = 30;
+    last.copy(hips); let most = 0;
+    for (let n=0; n<30; n++, i++) {
+      // Beside the car, slower than it, and down.
+      fall.set(-1.5,Math.max(.25,.9-.03*n),.4-14*dt*20-10*dt*n); picture(i,fall); most = Math.max(most,hips.distanceTo(last)); last.copy(hips);
+      assert.equal(board.leaping, n<17, `picture ${n}`);
+      if (n<3) assert.ok(hips.x > -.8, 'he is still in the door');
+    }
+    assert.ok(most < .2, `${most} m in one picture`); assert.ok(hips.applyMatrix4(car.body).distanceTo(fall) < .001);
+  } finally { vehicles.cars.delete(car.id); }
+});
