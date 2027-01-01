@@ -19,6 +19,6 @@ The listener chose 16 new recordings and 14 existing ones. Use only the 16 in th
 
 The father’s two lines need a casting decision. The listener wanted continuity with the bright neighbour voice. The mission explicitly assigns both lines to the father, so I recommend testing an older Texan with a lighter register in the entire exchange. The other priorities are a consistent prompter, a lower Aadin and the driver's fourth count. The lead’s push instruction in `63143bc11` supersedes the original branch brief.
 
-## Cutoff and next step
+## Resumed opening dialogue
 
-The second batch acquired the lane as usage reached 88% at 17:44 Central. I stopped the renderer immediately and the lane released. No jobs remain. One raw take of 05 `listen` was written in `round1b/manifest.json` before termination. It is unheard and excluded from the replacement list. The 236 active recording requests beyond the first 42 have no new takes. When work resumes, skip the accepted castle warning, compare that partial take blind with the other readings, then continue the remaining scene requests in `round1b.json` through the shared lane. No game pack was changed.
+The lead lifted the earlier cutoff. The one partial take from `round1b`, Mohit hearing water beneath the ballroom, has now been heard twice against the packed take. The question catches on water. It is in the manifest for review. The first short batch `round2a` uses the revised references for 12 opening exchanges in missions 05–08. No game pack changed. Review exact files in `reviewed.json` before integration. Further takes must stop at 96% usage or 18:50 Central, whichever comes first.
