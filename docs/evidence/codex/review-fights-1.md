@@ -5,7 +5,7 @@ Build `948060b03749fb449dcdf103aaaeab497b33446b`. Independent review, solo.
 | Acceptance line | Verdict on this build |
 |---|---|
 | 6 Aiming, recoil and hits | **Refused.** A clear sight into the stands kills two men left of the cross. An accurate mounted hit gives little immediate feedback. |
-| 7 Selection and reload | **Accepted in the filmed changes only.** Slots 1 → 2 interrupt four reloads and match the label, model and ammo. Lever reload interrupts on fire. Mounted, in-car and controller cases untested here. |
+| 7 Selection and reload | **Accepted in the filmed changes only.** Slot 2 interrupts four reloads. In 12, slot 3 at 3.40 cancels the empty crossbow reload, Pump Shotgun and seven shells by 3.53. Lever reload interrupts on fire. Mounted, in-car and controller cases untested here. |
 | Throwing, 6 and 7 | **Refused.** Two presses lost during pumping. A successful throw leaves without a readable release. |
 | 1 Physics, 4 Animation, 5 Camera in combat | **Refused.** The Herald snaps back, a melee hit reads short and the camera loses the player at the court bench (10, 9.35, backing into the plant at −175.4, −25.34, 722.4). |
 | 2 Movement, 8 Interactions, 10 Progression in combat | **Refused for sign-off, incomplete.** The rig gives a timely prompt. Solo E recovery works but a fresh hit lands as he stands. No full route, death through restart or co-op rescue tested. |
@@ -15,6 +15,10 @@ Build `948060b03749fb449dcdf103aaaeab497b33446b`. Independent review, solo.
 My comparison from memory, no reference clips measured. Left 4 Dead 2 lets me read a weapon change and a crowd breaking around bodies, both good here. I miss The Last of Us’ clear contact between a hand, a weapon and the person hit. Against Kingmakers the failure that matters is losing the one dangerous horse among scenery.
 
 ## What I saw
+
+**12 dark, fifth-floor stacks (−397.90, 17.40, 68.65) toward (−400.26, 17.40, 65.18).** Fire the crossbow into the shelf, switch to the pump and blast through it. A voice is still explaining how the Archivist listens when the subtitle changes to “He’s going for the rope” by 5.52. The call requested at 4.90 only starts playing at 6.85. At 7.60 the alarm triggers, at 7.63 the bell cuts across the end of the first warning. The whole repeat comes after the alarm. The subtitle stays through 9.41. Give the urgent call priority so a listener can turn and stop the runner, and stop calling once the bell rings.
+
+Good in 12. A red × warns about rubble at 7.95. From (−400.23, 17.40, 65.83) firing again at 9.00 hits an arm across the stacks. The man with the staff closes through the broken shelves as I back up, in my light at 12.40–13.20.
 
 **06 keys, mess table (606, −36.05, 80.35).** Aim slightly down into the gap to the right of the diners. Hold fire without moving. [At 0.80 the cross is on empty steps](fights/aisle.jpg). No obstruction sign. At 0.83 the requested point is (586.58, −35.42, 79.67), 19.44 m away, but the shot hits 212 in the chest 4.50 m away, left of the cross. At 1.03 he dies. At 1.20 and 1.40 the same happens to 210 farther down the bench. The over-shoulder shot can meet someone before it reaches the cross. Show this on the sight just as for a wall. Inferred cause in `src/client/core/aim.ts`, soldierRay checks the camera ray but barrelBlock only tests scenery.
 
@@ -52,7 +56,7 @@ Can I work it out without being told? Is it fair? These are inferences from the 
 | 04 The bowl · Champion | Partly. Dodge the lowered lance, hit him when spent. Nothing in the shield tells a second shooter whose angle counts. | No in co-op by inspection. In `champion.ts` blow, damage is restored and the exposed side is tested against the **nearest** standing player. With shield chosen and no other opening, leave one at his front, shoot from his bare side with the other farther away, then trade distances. The same angle can count differently. Needs two-player film. |
 | 08 herald · Herald | No. The diamond sat beside EXIT. The light drew him but the subtitle explained why. “Lure him into light” at 9.0 becomes “Use the rig now” and E, “Turn stage” at 9.6. | First opportunity seems fair, with a clear action when ready. The close clash above is unreadable. Later rigs unplayed. |
 | 10 court · Pilgrim captain | Partly. A sword raised slowly and a knee down invite a dodge then a grab. | First grab unfair by design. `captain.ts` belt removes the active key on the first sustained attempt and stands him up. Later attempts work, repeated exhaustion also ends it. |
-| 12 dark · Archivist | Probably yes for evasion. Make a sound away from the route, move quietly past him and take the names. | Likely fair in the open. He commits to a spot. Check behind shelving since the final radius check omits cover. The campaign runs `blind.ts` via `life.ts` called, not the book phases described in the boss README. |
+| 12 dark · Archivist | Partly. The cane taps and he approaches gunfire, but a voice tells me that he listens before I can see him clearly. The list can be taken without killing him. | Likely fair in the open. He commits to a spot. Check behind shelving since the final radius check omits cover. The campaign runs `blind.ts` via `life.ts` called, not the book phases described in the boss README. |
 | 15 duel · Orsola captain | No from this side. His horse’s fear of noise is explained aloud while both are hidden. No obvious reason to stay by the loose horse. | First lesson unfair here. Alternatives look forgiving in `field.ts`, shoot him, keep his loose horse or survive until he leaves. No verdict on dodging the actual pass. |
 | 16 quad · Pilgrim, Red Boar, Guild and Orsola captains | For each, yes to going past. The stockade is the job. None has a separate defeat condition here. | Fair to bypass each. `index.ts` sends surviving captains as guards from cover, and `king.ts` calls a truce. Return after defeat is already on the waiting list. |
 | 16 king · King | His open hands suggest a truce. Rope versus bench needs the prompt. | Yes. No attack to dodge. Listening, sitting, helping and shooting all have a continuation in `king.ts`. |
@@ -61,13 +65,14 @@ Can I work it out without being told? Is it fair? These are inferences from the 
 
 ## Repeat on the reviewed build
 
-Four fights so far (06, 08, 15, 16), plus the empty court in 10. Direct act checks with human key sequences, no pilot or invulnerability. High, seed 1, 30 frames per game second. Local files in `reports/fights/`. Times start at each film’s first frame. These cannot establish wall-clock latency. Video Understanding frames, slow samples down to adjacent frames, audio separately. Photos link to details only.
+Five fights so far (06, 08, 12, 15, 16), plus the empty court in 10. Direct act checks with human key sequences, no pilot or invulnerability. High, seed 1, 30 frames per game second. Local files in `reports/fights/`. Times start at each film’s first frame. These cannot establish wall-clock latency. Video Understanding frames, slow samples down to adjacent frames, audio separately. Photos link to details only.
 
 08 is silent `tools/play/play.mjs`, 960×540, first order after opening, `king-of-marcos-play/f08/0001.mp4`. Others are `NN.mp4` plus `NN.json` from the shared `film-with-sound/sound.mjs` with the play tool’s placement command, extra startup wait and per-frame snapshot and event logging in a local copy. Muted offline mix, 832×468. Ignore the setup jump in the opening frames of those placed starts. 16 reported two Vite 504 dependency errors, effect unknown. No such errors in the other completed clips.
 
 Use `--mission NN --act ACT` with the place below as `--at` in tools/play or `--place` in the local recorder. The following orders are in tools/play notation. Split at a semicolon if longer than its film limit.
 
 * 06 keys (606,-36.04,80.35). `wait 0.45; rmb 0.35 turn 0 -4; rmb+lmb 0.7; w+shift 0.8; c+rmb 0.65; rmb+lmb 0.65 turn 0 -3; r 0.4; 2 0.65; w 1.1; f 0.3; wait 1.5; g 0.2 turn 0 -55; wait 2.2; wait 0.5 turn 0 48; s 1.25; wait 4; w 1.5; e 2.4; w+shift 1.1`
+* 12 dark (-398,17.45,67.5). `wait 0.35; wait 0.65 turn 89 0; w+shift 0.9; rmb 0.45; rmb+lmb 0.4; s 0.6; 3+rmb 0.45; rmb+lmb 1.4 turn 0 -5; a 0.7; w 1.2; f 0.25; s+rmb 0.75; rmb+lmb 1.25; s 1.6; e 2.3`
 * 08 herald, default. `wait 0.6; rmb 0.5; rmb+lmb 0.7; r 0.45; 2+rmb 0.5; rmb+lmb 0.7; a+rmb+q 0.45; rmb+lmb 0.8 turn 6 -2; d 0.6; g 0.35; s 1.2; w+shift 1.1; f 0.4; s+rmb 1.3`
 * 10 court (-180.5,-25.34,720.5). `wait 0.45; w 0.65; rmb 0.45; rmb+lmb 0.6; s+rmb 0.45; r 0.5; 2+rmb 0.5; rmb+lmb 0.7; w+shift 0.85; a+x 0.65; f 0.3; e 1.2; s+rmb+lmb 1.1; g 0.25; s 1.4`
 * 15 duel (-1270,22,-12). `wait 0.35; wait 0.85 turn 121 1; rmb 0.6; rmb+lmb 0.9; rmb 0.45; rmb+lmb 1.05; r 1.55; rmb 0.4 turn 0 1; rmb+lmb 1.25; 2 0.45; w+shift 1.3; rmb+lmb 1; d+x 0.7; s 0.8`
