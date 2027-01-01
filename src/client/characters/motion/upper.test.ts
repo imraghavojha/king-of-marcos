@@ -4,11 +4,9 @@ import test from 'node:test';
 import { Button as K } from '../../../shared/types.ts';
 import { fires, GOES, muzzle } from '../../../../tools/characters/locomotion/muzzle.ts';
 import { pace, PACES, upper } from '../../../../tools/characters/locomotion/upper.ts';
-import { body } from '../../../../tools/characters/locomotion/recorded.ts';
 
-// These describe the older gait, not the body the game draws: see recorded.ts. Open, to be moved over.
-body.drawn = false;
-
+// About the body the game draws (loadRig with the recordings) since 31 December; before that it was about the older gait. What it proves: how shoulders, pack, trunk and muzzle go
+// while he walks, jogs, sprints and fires from the hip. All five are red there and no limit was moved: docs/audit/movement-animation.md.
 const all = upper(PACES);
 // Jog: 26 to 38 until walk-12, where critic nine saw the shoulders hold still: 8 to 10 degrees more from end to end.
 // Sprint: 40 to 52 until walk-10. That was past RDR2, and critic seven saw his back rock: 16 degrees, GTA V 11.

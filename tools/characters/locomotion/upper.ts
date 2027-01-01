@@ -1,6 +1,6 @@
 // Does he live above the hips? Chest against hips, the pack as a weight of its own, the free arm, the lean on stairs, in bends and in a stop. No browser.
 // node --experimental-strip-types --no-warnings tools/characters/locomotion/upper.ts [--rows]
-import { body, recorded } from './recorded.ts';
+import { recorded } from './recorded.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gait } from '../../../src/shared/gait.ts';
@@ -17,7 +17,7 @@ const from = fileURLToPath(new URL('../../../assets/built/characters/players/', 
 export interface Beat { t: number; leg: string; v: number; path: number; hips: number; chest: number; head: number; pack: number; packUp: number; packOff: number; packTip: number; /** The chest itself, right side up. */ roll: number; lean: number; aside: number; shoulder: number; left: number[]; right: number[]; gun: number; neck: number[]; body: number }
 export function upper(legs: Leg[], each?: (a: Animator, s: PlayerState, t: number, world: World) => void, /** Metres the picture of him stands beside the place he has in the game. */ aside?: (t: number) => [number, number]): Beat[] {
   const read = (n: string) => readFileSync(from + n), ints = (n: string) => { const b = read(n); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, json = (n: string) => JSON.parse(read(n).toString()), info = json('motion.json'), had = gait.on; gait.on = true;
-  const rig = new Rig({ ...(body.drawn && { clean: recorded() }), moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
+  const rig = new Rig({ clean: recorded(), moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
   const w = new Walker([0, 0, 0], 'raghav', 'carbine', legs), a = new Animator(rig), hang = new Hang(), dt = 1 / 60, out: Beat[] = [], world = { groundHeight: w.world.groundHeight, blocked: w.world.blocked } as unknown as World, shown = { state: w.seen.state, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown; let leg: Leg | null = null, t0 = 0;
   while (!w.done && w.seen.time < 120) {
     const s = w.step(dt); if (s.leg !== leg) { leg = s.leg; t0 = s.time; } shown.state = s.state; for (let k = 0; k < 3; k++) shown.position[k] = s.position[k]; if (aside) { const o = aside(s.time); shown.position[0] += o[0]; shown.position[2] += o[1]; } shown.yaw = s.yaw; shown.pitch = s.pitch; shown.zoom += ((s.state.aiming ? 1 : 0) - shown.zoom) * (1 - Math.exp(-10 * dt)); each?.(a, s.state, s.time, world); if (s.shot) a.shot(0.011); a.update(dt, shown, world, null); hang.update(dt, a.carried, rig, a.pose);

@@ -141,7 +141,7 @@ Counted by `tools/characters/contact/play.ts --seed 1`: people play the mission,
 
 ## 31 December, evening: what the rulers were worth
 
-The Mover has owned his legs, trunk and arms since the recordings came in. `loadRig` and a dozen rulers beside it built the player without them and measured the older gait, which the game shows only until the recordings have loaded. Now `loadRig` brings what the game loads (`played` in `locomotion/recorded.ts`), and so do `bed`, `deck`, `riding`, `weight`, `aims`, `habits`, `measure`, `stunts`, `players/measure`, `motion-pose`, `tests/stage/film/rig.ts` and the tests `broken`, `critic`, `reaction`. Still on the older gait on purpose: `upper`, `under`, one clause of `leaps`. Not changed: `stopping.ts`, `motion/bench/today.ts`.
+The Mover has owned his legs, trunk and arms since the recordings came in. `loadRig` and a dozen rulers beside it built the player without them and measured the older gait, which the game shows only until the recordings have loaded. Now `loadRig` brings what the game loads (`played` in `locomotion/recorded.ts`), and so do `bed`, `deck`, `riding`, `weight`, `aims`, `habits`, `measure`, `stunts`, `players/measure`, `motion-pose`, `tests/stage/film/rig.ts` and the tests `broken`, `critic`, `reaction`. `motion/bench/today.ts` too, and with it `upper`, `under`, `drop`, `switch`, `climb-surface`. One clause of `leaps` is taken out: it asked the older gait's free hand about a wall. `stopping.ts` had measured the drawn body all along. Nothing describes the older gait any more but one replay in `uneven`.
 
 **The same verdict on the real body:** `ground`, `hang`, `whole`, `riders`, `nudges`, `hang-moved`, `outline`, `gives`, `riding`, `ride` but for one clause, `motion`, `lens`, `tower-04`, the three film tests.
 
@@ -168,5 +168,32 @@ The Mover has owned his legs, trunk and arms since the recordings came in. `load
 | `reaction` 17 | From a falling wall he turns and runs instead of backing away from it | |
 | `ride` 13 | Thrown against the wall of a truck bed he is still 9 cm down when he walks on | 0.36 s |
 | `players-stunts` | Hanging by one hand, as he stops aiming, that hand slips 3.5 cm off the lip | |
+| `upper`, five of five | At a walk the shoulders turn 3 degrees. The pack comes 33 and 100 ms late. No lean back out of a sprint. From the hip the gun is 13 degrees off. The muzzle does not show his steps | 25; 50 to 100 ms; lean back; 10; about 1 |
+| `under`, seven of eight | Legs like a plank where he stops; the rifle arm swings 3 cm at a jog; out of a sprint the feet are 26 cm apart; setting off he sinks 21 cm; turning on the spot he sinks 1.4 cm; on stairs the elbows hardly work | see test |
+| `drop`, four | He lands with the ankle 13 cm over the floor; the left hand does not go to a real rail | see test |
+| `switch` 7 | Helping a friend up, his hand lies on them in no picture | see test |
+| `climb-surface`, one | On a tilted board: 4.16, 3.60, 4.80, 4.82 | see test |
 
-Not run on the real body: `aims.test.ts` and `steps.test.ts`, they take longer than the quick lane allows. None of this has been looked at in the running game yet, the face first.
+Not run on the real body: `aims.test.ts` and `steps.test.ts`, they take longer than the quick lane allows. What the running game shows is in the next section.
+
+## 31 December, night: the films, before (`992783dc7`) and after (`0a402ac25`)
+
+Looked at in time order, same start and same keys.
+
+| Film | What is to be seen |
+|---|---|
+| The face, mission 11, from 1.3 m, 4 s | **Better, seen.** Before: the lids never move. After: he blinks at 3.2 s and his eyes go to the side and back |
+| Two friends jog shoulder to shoulder, mission 11, from the side; then one into the back of a slower one | **No difference to be seen**, ten pictures a second from 5 m. Nobody was held back for longer than half a second: they slip past each other. The repair of `77fef14bd` rests on its test and the count, not on a film. Both films show how deep he sits down as he sets off |
+| Missions 2 and 3 from the start, one player, 20 s | Useless here: a scene, then a truck and a stand |
+| The recording the contact counter played, four players, mission 2 ticks 440 to 600 and mission 3 ticks 420 to 538 | **No difference to be seen** in the feet: the line goes by in a second |
+
+**The count of the same recordings, foot slides in sight.** The soldiers: mission 2 from 4.2 s to 0.2 s, mission 3 from 8.9 s to none. The four in mission 3: 0.2 s before, 2.0 s after, 21 cases, the longest Aadin's left shoe for 0.67 s and 10 cm. That "before" is worth nothing, the counter still drew them with the older gait then; the 2.0 s are real and open. So the sum, 9.1 s to 2.0 s, is the soldiers' alone.
+
+**The clip meter.** The same recordings, mission 2: 344 clips before, 323 after (slides 67 and 57, body in body 127 and 119, seen 142 and 133). Mission 3: 241 and 241 (slides 4 and 4, seen 83 and 78). The first twenty seconds with one player: mission 2 none and none, mission 3 228 and 223. So the meter sees a small gain in mission 2 and none in mission 3; what the counter calls a slide there, 3 to 10 cm, lies under the meter's limit of 10.
+
+**The two do not agree about sliding, and it is open which is right.** The meter finds 57 slides after the change where the counter finds 4. Most of them fall into half a second in which the front line scatters before the truck (soldiers 103 to 125, ticks 483 to 498, up to 1.3 m). The counter leaves out every foot that is faster than its man, because a toe in its swing passes a centimetre over the ground; the meter takes every sole under 2.5 cm. In the pictures the men step aside in a pack and their feet cannot be told apart. Needs one man scattering alone, from the side.
+
+**New, seen in both films:**
+- Mission 3: the players climb over boxes on which soldiers sit, through the men (ticks 510 to 538, Raghav and Dhruv). Mine: `over.ts` asks the box, not who sits on it.
+- Mission 2: a man thrown by the truck drags a cape or coat two to three times his length behind him (tick 512).
+- Mission 3, meter, before and after alike: each of the four drags his left shoe 0.6 to 0.75 m over the ground once as he gets on or off a box (ticks 434, 465, 491, 531), and the pistol is drawn 35 cm beside the hand for 0.7 to 1.7 s at the same place. A seated soldier's arm and a player's shin go through each other there, 50 to 85 cm.
