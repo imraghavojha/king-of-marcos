@@ -13,7 +13,18 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 | 15 Open Gym | stable, including broom, approach, firing and reload | ready, stampede, ride, field, duel, officers, ridge, last |
 | 16 First Day | wall, including gate approach, jump, firing and reload | breach, quad, hill, king, class |
 
+## Three priorities per mission, worst first
+
+| Mission | First | Second | Third |
+|---|---|---|---|
+| 13 | Leg and camera on landing | Horn swallows rifle burst | Rain jumps at handover |
+| 14 | Horn covers shots and speech | Trunk crosses camera | Missing workshop wall |
+| 15 | Interrupted first line | Sweeper loses grip | Paired hollow knocks for hooves |
+| 16 | Muzzle and hit disagree | Diamond leads away from basket | Cook speaks after the cut |
+
 ## Failures in order of impact
+
+- **16 wall · rifle fires upward but punches holes below the barrel.** `m16wall` 21.00–22.00, (-318.89, -6.59, 40.16). Run to the logs left of the gate, hold aim for one second, then hold fire too. Seen at 21.10 and 21.23, the flash is high at the gap, but splinters and holes appear down and right under the white cross. Eight rounds leave the magazine with the rifle still tilted up. Either bring the muzzle into line or visibly signal that there is no shot. [Flash and impact](m16-muzzle.jpg)
 
 - **13 rain · shoe kicks up beside his head.** `m13rain` 25.9–26.27, (-506.48, 4.83, 32.31). Sprint off the paving by the tree into the covered walk, release W and press Tab. Seen frame by frame. At 26.00 the paving hides everything below his neck. At 26.03 the camera jumps close, then a trouser leg and shoe swing up beside the pack to ear height, drop, rise again and disappear. He stays upright throughout. Unlike the earlier turn report, this happens on landing as forward input ends. Camera and animation should follow the drop with both feet below his hips. [26.13](m13-drop.jpg)
 
@@ -25,9 +36,9 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 
 - **14 site · another burst lost under another horn.** `m14site` 17.89–19.03 at (-769.93, -1.97, 282.27). Aim against the cement wall and hold fire for one second. Seen, the counter drops from 20 to 12, cases fly and concrete chips. Heard, Raghav starts “Every door”, a horn dominates his words and I cannot pick out the eight shots. Measured, the rifle cues run 18.03–18.97 and `horn.guild` starts at 18.07. Preserve the local rifle rhythm and let the line finish clearly.
 
-- **14 site · a tree flashes over the camera handover.** Same start, (-745, -4.28, 296). No input. At 8.03–8.20 a stippled, see-through trunk sweeps from right across the centre to the left. It briefly masks the lit tower and the yard before control returns. Keep a clear line of sight as the camera pulls back. [8.07](m14-tree.jpg)
+- **14 site · a tree flashes over the camera handover.** `m14site`, (-745, -4.28, 296). No input. At 8.03–8.20 a stippled, see-through trunk sweeps from right across the centre to the left. It briefly masks the lit tower and the yard before control returns. Keep a clear line of sight as the camera pulls back. [8.07](m14-tree.jpg)
 
-- **14 site · the shop assembles in view.** Same start, first camera near (-648.3, -3.33, 218.95). Trees and daylight fill the space behind the forge. A wall and columns materialise by 0.33. Show the enclosed room from the first visible frame. Seen in a direct recording, loading behaviour in ordinary play unconfirmed. [0.10](m14-room.jpg) and [0.40](m14-solid.jpg)
+- **14 site · the shop assembles in view.** `m14site`, first camera near (-648.3, -3.33, 218.95). Trees and daylight fill the space behind the forge. A wall and columns materialise by 0.33. Show the enclosed room from the first visible frame. Seen in a direct recording, loading behaviour in ordinary play unconfirmed. [0.10](m14-room.jpg) and [0.40](m14-solid.jpg)
 
 - **15 stable · hands off the broom.** `m15stable`, player (-1084, 18.77, 6), gym close-up. Seen at 1.5–1.9 and 3.9, the sweeper pushes with both palms open, lower hand clear of the handle, then pulls it back with fingers still spread. At 6.6 a foreground weapon hides his face. Give the broom weight through closed fingers and keep the practice swings out of this shot. [1.80](m15-broom.jpg)
 
