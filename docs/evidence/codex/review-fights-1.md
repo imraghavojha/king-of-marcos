@@ -4,17 +4,23 @@ Build `948060b03749fb449dcdf103aaaeab497b33446b`. Independent review, solo.
 
 | Acceptance line | Verdict on this build |
 |---|---|
-| 6 Aiming, recoil and hits | **Refused.** Aimed hits can register accurately yet give too little immediate information. The mounted hit below is the clearest example. |
-| 7 Selection and reload | **Accepted in the filmed changes only.** Slots 1 → 2 interrupt three reloads and match the label, model and ammo. Lever reload interrupts on fire. Mounted, in-car and controller cases untested here. |
+| 6 Aiming, recoil and hits | **Refused.** A clear sight into the stands kills two men left of the cross. An accurate mounted hit gives little immediate feedback. |
+| 7 Selection and reload | **Accepted in the filmed changes only.** Slots 1 → 2 interrupt four reloads and match the label, model and ammo. Lever reload interrupts on fire. Mounted, in-car and controller cases untested here. |
 | Throwing, 6 and 7 | **Refused.** Two presses lost during pumping. A successful throw leaves without a readable release. |
 | 1 Physics, 4 Animation, 5 Camera in combat | **Refused.** The Herald snaps back, a melee hit reads short and the camera loses the player at the court bench (10, 9.35, backing into the plant at −175.4, −25.34, 722.4). |
-| 2 Movement, 8 Interactions, 10 Progression in combat | **Refused for sign-off, incomplete.** The rig gives a timely prompt. No full route, death through restart or co-op rescue tested yet. |
+| 2 Movement, 8 Interactions, 10 Progression in combat | **Refused for sign-off, incomplete.** The rig gives a timely prompt. Solo E recovery works but a fresh hit lands as he stands. No full route, death through restart or co-op rescue tested. |
 | Army, allies and bosses | **Refused.** The mounted warning can play entirely behind cover. See the individual judgments below. |
 | 3 Driving, 9 Cutscenes | Outside this combat review. |
 
 My comparison from memory, no reference clips measured. Left 4 Dead 2 lets me read a weapon change and a crowd breaking around bodies, both good here. I miss The Last of Us’ clear contact between a hand, a weapon and the person hit. Against Kingmakers the failure that matters is losing the one dangerous horse among scenery.
 
 ## What I saw
+
+**06 keys, mess table (606, −36.05, 80.35).** Aim slightly down into the gap to the right of the diners. Hold fire without moving. [At 0.80 the cross is on empty steps](fights/aisle.jpg). No obstruction sign. At 0.83 the requested point is (586.58, −35.42, 79.67), 19.44 m away, but the shot hits 212 in the chest 4.50 m away, left of the cross. At 1.03 he dies. At 1.20 and 1.40 the same happens to 210 farther down the bench. The over-shoulder shot can meet someone before it reaches the cross. Show this on the sight just as for a wall. Inferred cause in `src/client/core/aim.ts`, soldierRay checks the camera ray but barrelBlock only tests scenery.
+
+**06 keys, beside the broken pen (601.55, −36.05, 78.52).** Get surrounded, back off, stop, then hold E when down. At 14.77 he drops the pump, draws a pistol and “Get up” appears. Four men wait in a line by 16.36. At 19.27 he is still on one knee in the picture, E completes, health 57, pump recovered. At 19.37, before he finishes straightening, 205 staggers him to 54. I hear the thump and see the red arc at 19.40. He can run through at 20.00. Allow a visible opportunity to react as he stands. This is a self-revive, not a checkpoint restart.
+
+Good in 06 at the table. The first shot brings the diners up, a horn sounds and men come around the table and over the bench. At (597.71, −36.05, 78.43) G with the pump ready launches at 7.63 and blows the pen open at 8.07 with a sharp report, debris and a clear change in the route.
 
 **16 quad, cart beside the tents (−259.78, −9.94, 21.29).** Second lost throw. Sprint while changing out of a rifle reload, fire the pump twice, let go and press G at 5.30, half a second after the second shot. Even holding it until 5.60, past the nominal pump interval, gets no throw, no click, no message and no projectile. The next paragraph gives the same test elsewhere.
 
@@ -55,12 +61,13 @@ Can I work it out without being told? Is it fair? These are inferences from the 
 
 ## Repeat on the reviewed build
 
-Three fights so far (08, 15, 16), plus the empty court in 10. Direct act checks with human key sequences, no pilot or invulnerability. High, seed 1, 30 frames per game second. Local files in `reports/fights/`. Times start at each film’s first frame. These cannot establish wall-clock latency. Video Understanding frames, slow samples down to adjacent frames, audio separately. Photos link to details only.
+Four fights so far (06, 08, 15, 16), plus the empty court in 10. Direct act checks with human key sequences, no pilot or invulnerability. High, seed 1, 30 frames per game second. Local files in `reports/fights/`. Times start at each film’s first frame. These cannot establish wall-clock latency. Video Understanding frames, slow samples down to adjacent frames, audio separately. Photos link to details only.
 
 08 is silent `tools/play/play.mjs`, 960×540, first order after opening, `king-of-marcos-play/f08/0001.mp4`. Others are `NN.mp4` plus `NN.json` from the shared `film-with-sound/sound.mjs` with the play tool’s placement command, extra startup wait and per-frame snapshot and event logging in a local copy. Muted offline mix, 832×468. Ignore the setup jump in the opening frames of those placed starts. 16 reported two Vite 504 dependency errors, effect unknown. No such errors in the other completed clips.
 
 Use `--mission NN --act ACT` with the place below as `--at` in tools/play or `--place` in the local recorder. The following orders are in tools/play notation. Split at a semicolon if longer than its film limit.
 
+* 06 keys (606,-36.04,80.35). `wait 0.45; rmb 0.35 turn 0 -4; rmb+lmb 0.7; w+shift 0.8; c+rmb 0.65; rmb+lmb 0.65 turn 0 -3; r 0.4; 2 0.65; w 1.1; f 0.3; wait 1.5; g 0.2 turn 0 -55; wait 2.2; wait 0.5 turn 0 48; s 1.25; wait 4; w 1.5; e 2.4; w+shift 1.1`
 * 08 herald, default. `wait 0.6; rmb 0.5; rmb+lmb 0.7; r 0.45; 2+rmb 0.5; rmb+lmb 0.7; a+rmb+q 0.45; rmb+lmb 0.8 turn 6 -2; d 0.6; g 0.35; s 1.2; w+shift 1.1; f 0.4; s+rmb 1.3`
 * 10 court (-180.5,-25.34,720.5). `wait 0.45; w 0.65; rmb 0.45; rmb+lmb 0.6; s+rmb 0.45; r 0.5; 2+rmb 0.5; rmb+lmb 0.7; w+shift 0.85; a+x 0.65; f 0.3; e 1.2; s+rmb+lmb 1.1; g 0.25; s 1.4`
 * 15 duel (-1270,22,-12). `wait 0.35; wait 0.85 turn 121 1; rmb 0.6; rmb+lmb 0.9; rmb 0.45; rmb+lmb 1.05; r 1.55; rmb 0.4 turn 0 1; rmb+lmb 1.25; 2 0.45; w+shift 1.3; rmb+lmb 1; d+x 0.7; s 0.8`
