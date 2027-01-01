@@ -33,6 +33,7 @@ export interface Using { at: readonly Vec3[]; round: Vec3; under: boolean }
 /** Metres from his middle to the place at which an arm and his back reach it, and how many seconds the thing waits at most for him to walk up to it (shared/nears.ts). */ const REACHES = 0.75, WAITS = 1.1;
 /** Metres between two hands on a rail. */ const APART = 0.5;
 /** Metres he may go while the thing still moves: then he has let go of it. */ const LEAVES = 0.7;
+/** Seconds a hand needs to touch something and to let go of it. */ const TOUCHES = ARRIVES + 0.14;
 /** Seconds after which a thing nobody draws any more is forgotten. */ const FORGOTTEN = 1;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -94,7 +95,10 @@ const free = (p: PlayerState) => p.health > 0 && !p.aiming && !((p.motion?.butto
 export class Uses {
   private things = new Map<string, Thing>(); private held = new Map<number, Using>();
   /** The palm of the hand that has no gun, in the world, as it was drawn last: motion/player.ts. */ readonly palms = new Map<number, Vec3>();
-  reset() { this.things.clear(); this.held.clear(); this.palms.clear(); }
+  private touches = new Map<number, { at: Vec3; t: number }>();
+  reset() { this.things.clear(); this.held.clear(); this.palms.clear(); this.touches.clear(); }
+  /** One press was enough, and it is done (the event of the simulation): his free hand goes there and comes back. */
+  touch(id: number, at: Vec3) { const was = this.touches.get(id); this.touches.set(id, { at, t: was ? Math.min(was.t, TOUCHES / 2) : 0 }); }
   /** The stage, in every picture in which the thing is there. Where it is now. */
   tell(key: string, spec: Handled): Pose {
     const t = this.things.get(key); if (!t) { const n = new Thing(spec); this.things.set(key, n); return n.pose; }
@@ -102,14 +106,25 @@ export class Uses {
   }
   /** It has come to where it stays. */
   over(key: string) { const t = this.things.get(key); return !!t && t.k >= 1; }
-  /** Once in every picture, before the bodies. `state`: what this machine knows of somebody, which for its own player is ahead of the snapshot. */
-  step(dt: number, s: Snapshot, state: (p: PlayerState) => PlayerState = (p) => p) {
+  /** Once in every picture, before the bodies. `state`: what this machine knows of somebody, which for its own player is ahead of the snapshot. `solid`: metres to the first solid thing between two places. */
+  step(dt: number, s: Snapshot, state: (p: PlayerState) => PlayerState = (p) => p, solid?: (from: Vec3, to: Vec3) => number) {
     this.held.clear();
     for (const [key, t] of this.things) {
       if ((t.unseen += dt) > FORGOTTEN) { this.things.delete(key); continue; }
       const user = s.players.find((p) => p.on?.[0] === 'prop' && s.props?.[p.on[1]]?.id === t.spec.use && free(p) && !!((state(p).motion?.buttons ?? 0) & Button.use));
       t.step(dt, user, t.by === null ? undefined : s.players.find((p) => p.id === t.by), t.spec.by === undefined ? undefined : s.players.find((p) => p.id === t.spec.by));
       if (t.by !== null && !t.carried) this.held.set(t.by, t.hold());
+    }
+    for (const q of s.players) {
+      const p = state(q), to = p.nears?.[2] && q.on?.[0] === 'prop' ? s.props?.[q.on[1]]?.position : undefined;
+      // He walks up to it: with the last step his hand sets out, and is there when he is.
+      if (to && Math.hypot(to[0] - p.nears![0], to[2] - p.nears![1]) < 0.05 && Math.hypot(to[0] - p.position[0], to[2] - p.position[2]) < REACHES + 0.25) this.touches.set(q.id, { at: to, t: 0 });
+      const t = this.touches.get(q.id); if (!t) continue;
+      if ((t.t += dt) > TOUCHES || !free(p)) { this.touches.delete(q.id); continue; }
+      if (this.held.has(q.id)) continue;
+      // To its outside, and not to its middle.
+      const from: Vec3 = [p.position[0], p.position[1] + (p.stance === 'crouch' ? 0.95 : 1.35), p.position[2]], way = t.at.map((v, i) => v - from[i]), far = Math.hypot(way[0], way[1], way[2]) || 1, k = Math.max(0.2, Math.min(far - 0.08, (solid?.(from, t.at) ?? far) - 0.03)) / far;
+      this.held.set(q.id, { at: [from.map((v, i) => v + way[i] * k) as Vec3], round: [0, 1, 0], under: false });
     }
   }
   /** What he has his hands on. */

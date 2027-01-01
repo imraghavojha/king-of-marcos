@@ -51,7 +51,8 @@ test('the prompt never says one thing while the key does another: all round, in 
     const g = world({ props: props() }), p = g.s.players[0], yaw = (k / 24) * Math.PI * 2 - Math.PI;
     turn(g, yaw);
     const on = p.on; assert.equal(on?.[0], 'prop');
-    turn(g, yaw, B.use);
+    // What is farther off than his arm waits until he has walked up to it, and nothing else is used on the way.
+    turn(g, yaw, B.use); for (let t = 0; t < 40; t++) turn(g, yaw);
     assert.deepEqual(g.s.used, [`p${on![1]}`], `yaw ${yaw.toFixed(2)}`);
   }
 });
@@ -101,7 +102,7 @@ test('over the back of a chair he reaches the table, over a wall as high as hims
   for (const [high, gets] of [[0.94, true], [2, false]] as const) {
     const g = world({ props: [{ id: 'cake', via: 'use', at: [0, 0.9, -1.1], actions: [] }] }, 1, [wall([0, high / 2, -0.4], [0.4, high / 2, 0.04], { health: 1e9 })]), p = g.s.players[0];
     turn(g, 0); assert.deepEqual(p.on, gets ? ['prop', 0] : undefined, `${high} m`);
-    turn(g, 0, B.use); assert.equal(g.runtime.used('cake'), gets, `${high} m`);
+    turn(g, 0, B.use); for (let t = 0; t < 20; t++) turn(g, 0); assert.equal(g.runtime.used('cake'), gets, `${high} m`);
   }
 });
 test('what lies behind his back is not meant, and nothing is through a wall', () => {
@@ -380,14 +381,57 @@ test('with the key held he walks up to what he works at, until his hands reach i
     const at = [...p.position]; for (let i = 0; i < 20; i++) turn(g, yaw, B.use); assert.ok(Math.hypot(at[0] - p.position[0], at[2] - p.position[2]) < 0.05, 'there he stands'); assert.ok(g.runtime.work('crate') > 0.5, 'and the work goes on all the while');
   }
 });
-test('the stick, letting go, a drop, a wall or what is done with one press: none of them has him walk by himself', () => {
+test('the stick, letting go, a drop or a wall: none of them has him walk by himself', () => {
   const crate = { id: 'crate', via: 'use' as const, at: [0, 0.8, -2] as Vec3, radius: 2.4, work: 3, actions: [] };
   // Back with the stick, as he wants it.
   let g = world({ props: [crate] }), p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 6; i++) turn(g, 0, B.use, 0, -1); assert.ok(p.position[2] > 0.1, `${p.position[2]}`);
   g = world({ props: [crate] }); p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 8; i++) turn(g, 0, B.use); turn(g, 0); assert.equal(p.nears, undefined); const z = p.position[2]; for (let i = 0; i < 15; i++) turn(g, 0); assert.ok(z - p.position[2] < 0.15, 'he does not walk on');
-  g = world({ props: [{ ...crate, work: undefined }] }); p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 20; i++) turn(g, 0, B.use); assert.ok(Math.abs(p.position[2]) < 0.05);
   // Against a low wall he stops trying, and goes on working over it.
   g = world({ props: [{ ...crate, at: [0, 1.2, -2] }] }, 1, [wall([0, 0.4, -1], [2, 0.4, 0.1], { health: 1e9 })]); p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 60; i++) turn(g, 0, B.use); assert.equal(p.nears, undefined, 'he pushes against the wall for ever'); assert.ok(g.runtime.work('crate') > 0.5);
+});
+test('nobody falls because he holds a key: he stays on a deck that ends just before the thing, and on a beam', () => {
+  const walks = (solid: ReturnType<typeof wall>[]) => {
+    const g = world({ start: [0, 1, 0], props: [{ id: 'drum', via: 'use', at: [0, 1.8, -2], radius: 2.6, work: 3, actions: [] }] }, 1, solid), p = g.s.players[0]; p.position = [0, 1, 0]; p.velocity = [0, 0, 0];
+    turn(g, 0); let least = Infinity; for (let i = 0; i < 60; i++) { turn(g, 0, B.use); least = Math.min(least, p.position[1]); }
+    assert.ok(g.runtime.work('drum') > 0.5, `he does not even work at it: ${JSON.stringify([p.position, p.on, p.no])}`); return { least, far: -p.position[2] };
+  };
+  const hard = { health: 1e9 }, deck = (half: number, to: number) => wall([0, 0.5, (to - 1) / -2], [half, 0.5, (to + 1) / 2], hard);
+  // The same deck without an end, so that it is the end that keeps him.
+  assert.ok(walks([deck(2, 4)]).far > 1.2, 'on a whole deck he walks up to it');
+  let r = walks([deck(2, 1.3)]); assert.ok(r.least > 0.95, `over the end, ${r.least.toFixed(2)}`);
+  // Mission 7: on a beam 25 cm wide, and the corner of something before the thing turns him aside.
+  r = walks([deck(0.13, 4), wall([-0.35, 1.5, -1.3], [0.2, 0.5, 0.2], hard)]); assert.ok(r.least > 0.95, `off the beam, ${r.least.toFixed(2)}`);
+});
+const button = { id: 'button', via: 'use' as const, at: [0, 1, -2] as Vec3, radius: 2.4, actions: [] };
+/** One short press at a button two metres off, and then what `then` does with his keys: in which tick it is done, and how far from it he is. */
+function presses(more: Partial<Mission> = {}, then: (g: Game, t: number) => [buttons: number, forward: number] = () => [0, 0], solid?: ReturnType<typeof wall>[], before?: (g: Game) => void) {
+  const g = world({ props: [button], ...more }, 1, solid), p = g.s.players[0]; turn(g, 0); before?.(g); assert.deepEqual(p.on, ['prop', 0]);
+  let touched = 0; for (let t = 0; t < 90; t++) {
+    const [buttons, forward] = t < 2 ? [B.use, 0] : then(g, t), e = turn(g, 0, buttons, 0, forward).events.filter((e) => e.type === 'touch');
+    touched += e.length; if (g.runtime.used('button')) { const far = Math.hypot(p.position[0], p.position[2] + 2); for (let i = 0; i < 20; i++) touched += turn(g, 0).events.filter((e) => e.type === 'touch').length; assert.equal(touched, 1, 'once'); assert.equal(p.nears, undefined); return { t, far }; }
+  }
+  assert.fail('the press is lost');
+}
+test('one press at something farther off than his arm: he walks up to it without the key, and it waits for him', () => {
+  const r = presses(); assert.ok(r.far < 0.76 && r.t > 10 && r.t < 36, JSON.stringify(r));
+  // Standing before it there is nothing to wait for.
+  const g = world({ props: [{ ...button, at: [0, 1, -0.7] }] }); turn(g, 0); turn(g, 0, B.use); assert.ok(g.runtime.used('button'));
+});
+test('the press is never lost: the stick, a second press, a wall or an edge, and it is done where he stands', () => {
+  let r = presses({}, () => [0, -1]); assert.ok(r.t < 5, `he goes back, ${JSON.stringify(r)}`);
+  r = presses({}, () => [0, 1]); assert.ok(r.far < 0.8, `by his own stick, ${JSON.stringify(r)}`);
+  r = presses({}, (_, t) => [t === 6 ? B.use : 0, 0]); assert.equal(r.t, 6);
+  r = presses({}, undefined, [wall([0, 0.4, -1], [2, 0.4, 0.1], { health: 1e9 })]); assert.ok(r.t < 25, JSON.stringify(r));
+});
+test('in a fight nobody is held up: with an enemy within six metres or a shot in the last two seconds it is done at once', () => {
+  const shot = (ago: number) => (g: Game) => { for (let i = 0; i < 90; i++) turn(g, 0); g.s.kit[0].fireTick = g.s.time - ago; };
+  let r = presses({}, undefined, undefined, shot(50)); assert.equal(r.t, 0);
+  r = presses({}, undefined, undefined, shot(70)); assert.ok(r.t > 10);
+  // Behind him, so that nobody stands between him and the button: five metres off one is an enemy, nine metres off he is not yet, and who sits and suspects nothing never is.
+  const man = (z: number, pose?: 'sit') => (g: Game) => g.runtime.act({ spawn: { unit: 'levy', at: [0, 0, z], count: 1, fixed: true, stays: true, ...(pose && { pose, wakes: 'hurt' as const }) } });
+  assert.equal(presses({}, undefined, undefined, man(5)).t, 0); assert.ok(presses({}, undefined, undefined, man(5, 'sit')).t > 5);
+  // And if it begins on the way, then there and then.
+  r = presses({}, (g, t) => { if (t === 5) g.s.kit[0].fireTick = g.s.time; return [0, 0]; }); assert.ok(r.t <= 6, JSON.stringify(r));
 });
 test('what rolls on while he walks up to it he goes after, and not to where it was', () => {
   const g = world({ props: [{ id: 'drum', via: 'use', at: [0, 0.8, -1.8], radius: 2.6, work: 5, actions: [] }] }), p = g.s.players[0], drum = g.s.props[0]; turn(g, 0);

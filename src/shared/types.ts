@@ -114,8 +114,8 @@ export interface PlayerState {
   vehicle: EntityId | null;
   /** He walks round a vehicle to its door, see boards.ts. */
   boards?: import('./boards.ts').Boards;
-  /** He walks up to what he has hold of: where it is, x and z. See nears.ts. */
-  nears?: [number, number];
+  /** He walks up to what he has hold of: where it is, x and z. With a 1 one press was enough, and he goes without the key. See nears.ts. */
+  nears?: [number, number, 1?];
   /** Online, his line is stuck: so many ticks he should have moved on already. His friends show him that much further. */
   behind?: number;
   /** Last input the sim has applied, for client prediction. */
@@ -280,6 +280,8 @@ export type SimEvent =
   | { type: 'felled'; player: PlayerId; from: Vec3; who: string }
   /** Somebody wounded passes out, or comes round. */
   | { type: 'faint'; who: string; position: Vec3; on: boolean }
+  /** One press at a thing of the mission, and it is done: where his hand goes. */
+  | { type: 'touch'; player: PlayerId; prop: number; at: Vec3 }
   /** Something off the street goes into the free hand. */
   | { type: 'pocket'; player: PlayerId; what: import('./toss.ts').Junk }
   /** A thrown bottle or brick arrives. `reach`: how far it is heard. `soldier`: the man it hit, who now sees stars. */

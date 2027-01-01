@@ -319,6 +319,11 @@ Before, nobody in the game touched what he used: the thing changed in one pictur
 
 | A gun taken with one press: the free hand goes to it, and from there the gun hangs on the palm as it stands in the finished picture, until he has it | `taken()` in `score.ts`, `palm()` in `motion/player.ts`, `src/client/stage/chests.ts` |
 
+| One press at something farther off than an arm (0.75 m): he walks up without the key being held, and it is done when he is there. At once, where he stands: with an enemy who fights within 6 m, a shot or a blow in the last two seconds, the stick elsewhere, a second press, a wall, an edge. The free hand goes to the outside of the thing | `waits()`, `arrives()` in `src/sim/offers.ts`, the event `touch`, `touch()` in `core/uses.ts` |
+| Nobody falls because he holds a key: with every step the floor is looked at, 0.4 m ahead and 0.2 m to both sides. At the big drum of 07 he stood on a beam 25 cm wide, brushed against the drum, and was pushed off | `level()` in `shared/nears.ts`; `tests/sim/offers.test.ts` (red before: "over the end, 0.00"), `tests/missions/walks-up.test.ts` |
+
+Seen in the picture of it, in 12 (the plug): he walks up, kneels, and the plug is out. Two faults belong to the kneeling pose that helping a friend uses too (movement): in the picture in which he begins to kneel the crossbow jumps from his hip to upright, and while he kneels its stock sticks out of his backpack. "Too far" is still said between 0 and 0.9 m beyond the reach of a thing, where he could now walk up.
+
 Done with it so far:
 
 | Mission | Thing | Before | Now |

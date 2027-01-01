@@ -13,7 +13,7 @@ import { packed } from '../shared/pockets.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot, shotFrom } from './combat.ts';
 import { haul } from './drag.ts';
-import { canRevive, grasp, grips, offer, reachable, type Offer } from './offers.ts';
+import { arrives, canRevive, grasp, grips, offer, reachable, type Offer, waits } from './offers.ts';
 import { guardOf } from './pressure.ts';
 import { tend } from './burden.ts';
 import { pocket, tossing } from './toss.ts';
@@ -193,13 +193,17 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
   if (o && apply) act(g, p, k, o);
   return o?.use ?? null;
 }
+function touch(g: Game, p: PlayerState, prop: number) {
+  const at: Vec3 = [...g.s.props[prop].position];
+  if (g.runtime.activate(prop)) g.events.push({ type: 'touch', player: p.id, prop, at });
+}
 /** Does what offer() has said, and nothing else. What wants to be held goes on by itself as long as he has hold of it: work, heavy things, a friend on the ground. */
 function act(g: Game, p: PlayerState, k: Inventory, { use, on, held }: Offer) {
   if (use === 'drive') return void (on ? board(g, p, true, g.s.vehicles.find((v) => v.id === on[1])) : exit(g, p, true));
   if (use === 'drop') return void (p.carrying && g.runtime.act({ person: p.carrying, mode: 'drop' }));
   if (held || !on) return;
   const [kind, id] = on;
-  if (kind === 'prop') g.runtime.activate(id);
+  if (kind === 'prop') { if (!waits(g, p, k, id)) touch(g, p, id); }
   else if (kind === 'person') {
     g.runtime.act({ person: g.s.people[id].id, mode: 'carry', player: p.id });
     k.lifted = g.s.time;
@@ -410,7 +414,10 @@ export function playerTick(g: Game, i: number) {
   // What has thrown him in this step was the ground, the piece or the push of a mission (bodies.ts). Everybody is told, and he is left alone until he stands.
   if (p.floored && !lay && p.vehicle === null) thrown(g, p);
   if (world.course) stuntChanged(g, p, before);
-  const pressing = !!(pressed & B.use), hand = grasp(g, p, k, pressing);
+  const pressing = !!(pressed & B.use), due = arrives(g, p, k, pressing), found = grasp(g, p, k, pressing);
+  // A second press on the way is the same wish again, and not another one.
+  const hand = due !== undefined && found?.on?.[0] === 'prop' && found.on[1] === due ? null : found;
+  if (due !== undefined) touch(g, p, due);
   haul(g, p, k);
   if (g.s.people.length) tend(g, p, k);
   if (g.s.vehicles.length) jamming(g, p, k);

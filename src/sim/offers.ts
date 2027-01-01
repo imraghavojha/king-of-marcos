@@ -2,7 +2,7 @@ import { Button as B, type PlayerState, type Thing, type UseAction, type Vec3 } 
 import { eyeHeight } from '../shared/movement.ts';
 import { handling, hull } from '../shared/vehicle.ts';
 import { isJunk } from '../shared/toss.ts';
-import { NEAR as STANDS } from '../shared/nears.ts';
+import { level, NEAR as STANDS } from '../shared/nears.ts';
 import { throughHull } from '../shared/under.ts';
 import { fainted } from './burden.ts';
 import { canReach } from './drag.ts';
@@ -331,6 +331,7 @@ export function placeOf(g: Game, [kind, id]: Thing): Vec3 | undefined {
 /** Ticks without coming nearer after which he stays where he is. */ const STUCK_AT = 6;
 /** While he works at a thing that his hands do not reach from here he walks up to it, see shared/nears.ts. Never over an edge, a step or into water, and never to what he drags or holds open. */
 function walksUp(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
+  if (k.goes) return;
   const on = o?.held && o.use === 'work' && o.on?.[0] === 'prop' && k.frame.buttons & B.use && p.health > 0 && p.stance === 'stand' && p.vehicle === null && !p.boards && !p.stunt && !p.floored && !p.swimming && !p.carrying && p.dragging === undefined ? o.on[1] : -1;
   const def = on < 0 ? undefined : g.mission.props?.[on], at = g.s.props[on]?.position;
   if (!def?.work || def.heavy || def.hold || !at) { delete p.nears; delete k.nears; return; }
@@ -338,12 +339,42 @@ function walksUp(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
   if (!was) {
     if (far < STANDS + 0.1 || far > WALKS || Math.abs(at[1] - p.position[1]) > 2.2) return;
     // The floor is the same all the way, or he stays.
-    let y = p.position[1]; for (let d = 0.25; d < far - STANDS; d += 0.25) { const floor = g.world.groundHeight(p.position[0] + (dx / far) * d, p.position[2] + (dz / far) * d, y + 0.5); if (Math.abs(floor - y) > 0.25) return void (k.nears = [0, STUCK_AT]); y = floor; }
+    if (!level(g.world, p.position, dx / far, dz / far, far - STANDS)) return void (k.nears = [0, STUCK_AT]);
     k.nears = [far, 0]; p.nears = [at[0], at[2]]; return;
   }
   // A drum that rolls, a cart that is pulled: he goes after it.
   if (p.nears) p.nears = [at[0], at[2]];
   if (far < was[0] - 0.01) { was[0] = far; was[1] = 0; } else if (++was[1] >= STUCK_AT) delete p.nears;
+}
+
+/** From here his arm and his back reach it, metres, as in client/core/uses.ts. */ const REACHES = 0.75;
+/** So near is an enemy who fights, metres, or so long ago was a shot, ticks, and nobody is made to walk anywhere first. */ const CLOSE = 6, LATELY = 60;
+function fights(g: Game, p: PlayerState) {
+  const { army: a, kit, time } = g.s, v = a.view;
+  if (kit.some((k) => { const last = Math.max(k.fireTick, k.meleeTick); return last >= 0 && time - last < LATELY; })) return true;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.passive[i] && !a.panic[i] && !a.calm[i] && (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 < CLOSE * CLOSE) return true;
+  return false;
+}
+/** His own stick: towards the thing it takes him there, and anywhere else it says that he will not. */
+function strays({ frame: f }: Inventory, dx: number, dz: number) {
+  const l = Math.sqrt(f.moveX * f.moveX + f.moveY * f.moveY); if (l < 0.1) return false;
+  const s = Math.sin(f.yaw), c = Math.cos(f.yaw); return ((f.moveX * c - f.moveY * s) * dx + (-f.moveX * s - f.moveY * c) * dz) / l < 0.7 * Math.sqrt(dx * dx + dz * dz);
+}
+/** One press at something farther off than his arm: true if it waits until he has walked up to it. arrives() says when. */
+export function waits(g: Game, p: PlayerState, k: Inventory, on: number): boolean {
+  const at = g.s.props[on].position, dx = at[0] - p.position[0], dz = at[2] - p.position[2], far = Math.sqrt(dx * dx + dz * dz);
+  if (far < REACHES || far > WALKS || Math.abs(at[1] - p.position[1]) > 2.2 || p.stance !== 'stand' || p.vehicle !== null || p.boards || p.stunt || p.floored || p.swimming || p.carrying || p.dragging !== undefined || p.hooked !== undefined
+    || k.frame.buttons & HASTE || strays(k, dx, dz) || fights(g, p) || !level(g.world, p.position, dx / far, dz / far, far - STANDS)) return false;
+  k.goes = { on, far, stuck: 0 }; p.nears = [at[0], at[2], 1]; return true;
+}
+const HASTE = B.aim | B.fire | B.jump | B.melee | B.throwItem;
+/** In every tick of that walk. The press is never lost: when he is there it is done, and also as soon as he comes no nearer, goes elsewhere, presses again or has to fight. */
+export function arrives(g: Game, p: PlayerState, k: Inventory, pressed: boolean): number | undefined {
+  const { goes } = k; if (!goes) return;
+  const at = g.s.props[goes.on].position, dx = at[0] - p.position[0], dz = at[2] - p.position[2], far = Math.sqrt(dx * dx + dz * dz);
+  if (far < goes.far - 0.01) { goes.far = far; goes.stuck = 0; } else goes.stuck++;
+  if (p.health > 0 && p.stance === 'stand' && !p.floored && !p.stunt && !pressed && far >= REACHES && goes.stuck < STUCK_AT && !(k.frame.buttons & HASTE) && !strays(k, dx, dz) && !fights(g, p)) { p.nears = [at[0], at[2], 1]; return; }
+  delete k.goes; delete p.nears; return p.health > 0 ? goes.on : undefined;
 }
 
 /** At the end of a tick: what everybody is told about his own hands. */
