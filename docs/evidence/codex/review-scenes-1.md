@@ -36,6 +36,7 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |14 site|printer|-651.2,-3.5,222.8|8.6|L 13|repair|7.92 a full-height, partly transparent tree trunk crosses the centre of the return to play. Keep the lens clear of the tree. Site visible again at 8.3.|
 |06 yard|court|638,-36.1,150|12|L 16|good|3–4 zero holds into the wide shot. 9–12 a man crosses directly into the open passage ahead. Clear handoff.|
 |13 rain|rain|-592.9,14.6,-44.9|9.2|L 13|good|0–3 bus clear. 3.6–4.6 fingers meet the brim. The ramp is visible left on return at 9.5. Horn heard clearly in m13rain at 0–3, 5 and 7–9.|
+|15 last|holland|-1472,26.3,-186.5|17.85|L 24|good|Start last on foot and wait. 4.75 quiet street, 5–9 glance down and back up, 9.25 torches emerge below water tower. Clear reveal. Mounted angle untested.|
 |16 wall|siege|-347.4,-2.25,45.3|11|L 15|good|Worker approaches and bends at 4.25. Fire and pointing guard lead the eye to the gate at 9. Clear basket instruction by 13.|
 |16 class|swords|6.6,-1,10.5|14.2|L 37|good|0–7.3 overhead ranks give way to equipment. Hallway resolves at 11.5, people and open arch in view at 14. Class entry omits how they assembled.|
 |02 motel|tray|2750,-31,-450|14.25|—|unseen|Steward crosses with lamp and tray|
@@ -43,7 +44,6 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |09 drive|brothers|110,-34,150|7.5|—|unseen|Meet at rear of van|
 |14 gun|recoil|-734,15.78,76|4.6|—|unseen|Fire gun|
 |15 stampede|stampede|-1075.46,22.4,85.53|4.5|—|unseen|Herd breaks loose|
-|15 last|holland|-1472,26.3,-186.5|17.85|—|unseen|Downhill on horseback|
 |16 king|beside|-8.82,24.27,-9.55|42|—|unseen|Sit with king for procession|
 |16 king|absent|-11.4,24.24,-11.65|42|—|unseen|Stay below, let men take rope|
 
@@ -111,4 +111,4 @@ Wake-live is the 1–3 reviewer’s normal start. Caught-live and title-live fro
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 Live skip-car.mp4, 02 line (2738.33,−27.48,−629.83), Space 2.00–2.92 and forward 2.83–5.50. 2.5 picture fading back, road clear at 3, moving in the same pickup at 3.5. Tray.mp4 motel start at (2740.65,−32.03,−429.51) under attack rejected the requested film. At 4 down, 7.5 retry, 16 down again.
 
-**Films** · 4 good · 9 repair · 17 broken · 8 unseen. **During play** · 3 good · 2 repair · 3 broken · 34 unseen.
+**Films** · 5 good · 9 repair · 17 broken · 7 unseen. **During play** · 3 good · 2 repair · 3 broken · 34 unseen.
