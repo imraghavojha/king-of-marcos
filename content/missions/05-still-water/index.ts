@@ -1,3 +1,4 @@
+import { inside } from '../../../src/sim/region.ts';
 import { voices } from './lines.ts';
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
@@ -69,7 +70,9 @@ const choir = once('choir', (c) => {
 });
 /** One wrong thing at a time, and most of them are herons. */
 const herons = (c: C) => { if (c.tick % 10 === 0) for (let i = 0; i < 3; i++) if (c.near('heron' + (i + 1), 11) && mark(c, 'heron/' + i)) c.act(cue('heron/' + i)); };
-const before = [herons, stroke, when('shot', (c) => since(c, 'shore/alarm') > 0.8 && since(c, 'shore/alarm') < 6, { fresh: 5 }), beside, alarm, noKey, lost, ticket, cups, keepers, knock];
+// The wetland path reaches the far bank too. Once the room starts moving, finish the collapse.
+const around = (c: C) => { if (c.big === '' && c.players.some(p => p.health > 0 && inside(areas.far, ...p.position))) c.act({ goto: 'far' }); };
+const before = [around, herons, stroke, when('shot', (c) => since(c, 'shore/alarm') > 0.8 && since(c, 'shore/alarm') < 6, { fresh: 5 }), beside, alarm, noKey, lost, ticket, cups, keepers, knock];
 /** What goes on in and around the hall until it breaks. */
 const bare = (c: C) => !c.players.some((p) => wears(c, p.id));
 const inHall_ = [
@@ -242,7 +245,7 @@ export default {
       beats: [alive('before', (c) => { if (!open(c)) c.counters['door/open'] = c.tick; }, knock, ...before, ...inHall_, watches, emptied)],
       big,
       nudge: (c) => (c.big === '' ? hint(c, 'up') : undefined),
-      settle: [cue('room/gone'), { setProp: 'stone', active: false }],
+      settle: [cue('room/gone'), { setProp: 'stone', active: false }, { setProp: 'bandstand', active: false }, { setProp: 'key', active: false }],
       done: (c) => c.big === 'over',
     },
     {
@@ -316,7 +319,7 @@ export default {
       ],
       nudge: (c) => hint(c, 'idleWalk'),
       settle: [cue('walk/gone')],
-      done: across,
+      done: (c) => c.id === 'reeds' && across(c),
     },
     {
       id: 'far',

@@ -94,3 +94,22 @@ test('missing Use on the stand still secures the key before the room moves', () 
   assert.ok(c.used('key'));
   assert.ok(!c.prop('key')!.active);
 });
+
+for (const act of ['coats', 'hall', 'lake']) test('the shore route from ' + act + ' reaches the keeper without rescuing a phantom student', () => {
+  start(act);
+  step();
+  put(0, act === 'lake' ? areas.landing.center : areas.lamp.center);
+  step();
+  step();
+  assert.equal(c.id, 'far');
+  assert.equal(c.alive('keeper'), 1);
+  assert.equal(c.counters['house/free'], undefined);
+  put(0, areas.lamp.center);
+  for (let i = 0; i < 14; i++) step(30);
+  assert.equal(c.id, 'ride');
+  assert.equal(c.counters['she/s'], undefined);
+  assert.equal(c.counters['say/cable'], undefined);
+  const { snapshot, events } = g.tick(), f = new Timeline().read(g.mission, snapshot, events);
+  stillWater(f);
+  assert.ok(!f.notes.some(n => n.key === 'swimmer'));
+});
