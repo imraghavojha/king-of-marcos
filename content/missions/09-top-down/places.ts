@@ -352,12 +352,14 @@ export const FAR = levels[4] - levels[2], STOP = levels[4] - SHAFT.tall - levels
 /** Halfway down the basket comes up past it and catches on the mesh. It would tear loose by itself after CLINGS seconds. */
 export const JAM = 34, CLINGS = 27, CAUGHT = 4.77;
 export const RIDE: [t: number, down: number, ease: 'smooth' | 'linear' | 'fall' | 'stop'][] = [[0.8, 0, 'linear'], [6, STOP, 'linear'], [22, STOP, 'linear'], [JAM, CAUGHT, 'linear'], [JAM + CLINGS, CAUGHT, 'linear'], [JAM + CLINGS + 9, FAR, 'linear']];
+/** Where a bale lies on the roof of the lift, from the middle of the car: one on each side, at the back. */
+export const ABOARD = { x: 1.25, back: 0.95 };
 /** Its roof is a grating to stand on, with a mesh towards the basket so that nobody steps off that way. */
 const car: Block[] = (() => {
   const { half, front, middle, tall } = SHAFT, deep = (front - middle) / 2 - 0.1;
   return [
     { at: [0, -0.06, 0], half: [half - 0.06, 0.06, deep], look: 'steel', surface: 'metal' }, { at: [0, -tall, 0], half: [half - 0.06, 0.08, deep], look: 'steel', surface: 'metal' },
-    { at: [0, 1.1, deep + 0.1], half: [half - 0.06, 1.1, 0.14], look: 'none', surface: 'metal' },
+    { at: [0, 1.1, deep + 0.1], half: [half - 0.06, 1.1, 0.14], look: 'none', surface: 'metal', holds: true },
     ...[-1, 1].map((s): Block => ({ at: [s * (half - 0.1), -tall / 2, 0], half: [0.04, tall / 2, deep], look: 'steel', surface: 'metal' })),
   ];
 })();
@@ -490,7 +492,7 @@ export const course: CourseDef = {
       cues: [{ t: 0.4, what: 'creak', energy: 0.3 }, { t: 3.4, what: 'creak', energy: 0.2 }, { t: 6, what: 'crack', energy: 0.3, dust: 0.05 }, { t: 22, what: 'creak', energy: 0.3 }, { t: 30, what: 'creak', energy: 0.2 }, { t: JAM, what: 'crack', energy: 0.45, dust: 0.1 }, { t: JAM + CLINGS + 0.2, what: 'crack', energy: 0.35, dust: 0.05 }, { t: JAM + CLINGS + 9, what: 'crack', energy: 0.35, dust: 0.1 }],
       then: { keys: [{ t: 1.7, move: [0, -FAR, 0], ease: 'slam' }], cues: [{ t: 0.1, what: 'crack', energy: 0.6, dust: 0.1 }, { t: 1.7, what: 'hit', energy: 0.8, dust: 0.3 }] } },
     // The scissor gate somebody pulls shut before it goes. It rides along.
-    { id: 'gate', on: 'car', at: [0, 0, 0], late: true, keys: [{ t: 0.1, move: [0, 0, 0] }], blocks: [{ at: [0, 1.1, (SHAFT.middle - SHAFT.front) / 2 - 0.12], half: [SHAFT.half - 0.06, 1.1, 0.2], look: 'none', surface: 'metal' }] },
+    { id: 'gate', on: 'car', at: [0, 0, 0], late: true, keys: [{ t: 0.1, move: [0, 0, 0] }], blocks: [{ at: [0, 1.1, (SHAFT.middle - SHAFT.front) / 2 - 0.12], half: [SHAFT.half - 0.06, 1.1, 0.2], look: 'none', surface: 'metal', holds: true }] },
     // The landing over each flight comes down across the top of it. What is behind that is a hole of seven metres.
     ...[-6.18, 2.02].map((x, k): CourseDef['pieces'] extends (infer P)[] | undefined ? P : never => ({ id: 'landing' + k, at: spot(5, x, -1.9), yaw: TURN, late: true, keys: [{ t: 0, move: [0, 3, 0] }, { t: 0.5, move: [0, 0, 0], ease: 'slam' }],
       blocks: [{ at: [0, 1.15, 0], half: [1.02, 1.2, 0.16], look: 'concrete', surface: 'concrete' }, { at: [-1.0, 1.5, 1.6], half: [0.08, 1.6, 1.7], look: 'concrete', surface: 'concrete' }], cues: [{ t: 0.5, what: 'hit', energy: 0.6, dust: 0.4 }] })),
@@ -508,6 +510,9 @@ export const course: CourseDef = {
       keys: [{ t: 0.3, move: [0, 4.4, 0], ease: 'stop' }],
     },
     ...storeys,
+    // The bales on the roof of the lift, from the moment somebody has pulled them on. They ride along. Last in the list: saves count the pieces.
+    ...[-1, 1].map((s, k) => ({ id: 'bale' + k, on: 'car', at: [s * ABOARD.x, 0.02, ABOARD.back] as Vec3, late: true as const, keys: [],
+      blocks: [{ at: [0, 0.38, 0], half: [0.58, 0.31, 0.38], yaw: 0.1 * k, look: 'none', surface: 'wood' }, { at: [0, 0.75, 0], half: [0.5, 0.2, 0.28], look: 'none', surface: 'wood' }] as Block[] })),
   ],
   edges: [
     // Between the parts of the torn edge that stand up: the man who had shut himself in behind the boards hangs here.

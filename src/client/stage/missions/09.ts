@@ -7,7 +7,7 @@ import { along, embrace, since } from '../meet.ts';
 import { gestured, inHand, MORE } from '../gestures.ts';
 import { floors, openings } from './09-floors.ts';
 import { free, life } from './09-life.ts';
-import { ways } from './09-ways.ts';
+import { lampOf, ways } from './09-ways.ts';
 
 /** The pieces as they are at this tick, for things that hang on them. */
 const tipping = new Course(course);
@@ -162,6 +162,8 @@ const heading = ({ rotation: [x, y, z, w] }: Van) => Math.atan2(2 * (x * z + w *
 /** Beside the wheel, or behind it. */
 function rides(f: Frame, n: Note, van: Van, front: boolean) {
   n.ground = false;
+  // Of this van, or its own side pushes whoever sits in it out again: Lena sat on nothing beside the bonnet.
+  n.dismount = van.id;
   n.yaw = heading(van);
   n.position = f.at(van.position, front ? 0.44 : -0.44, 0.47, front ? -0.08 : 0.86, n.yaw);
   n.pose = 'sit';
@@ -190,6 +192,7 @@ function aboard(f: Frame, n: Note, van: Van, from: Vec3, metres: number, front: 
     if (k < 0.65) n.pose = 'hide';
     return;
   }
+  n.dismount = van.id;
   n.position = step.at;
   n.yaw = step.yaw;
   n.pose = 'walk';
@@ -406,7 +409,7 @@ function road(f: Frame) {
   if (!van || !f.is('out')) return;
   const [x, y, z, w] = van.rotation, yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x)), on = f.recent('van/horn', 0.5) ? 0.25 : 1;
   for (const s of [-1, 1]) {
-    f.put('far/beam' + s, 'ledWhite', f.at(van.position, 0.72 * s, 0.88, -2.6, yaw), { size: 2 * on, far: 260 });
+    f.put('far/beam' + s, 'ledWhite', f.at(van.position, ...lampOf(s), yaw), { size: 1.5 * on, far: 260 });
     f.light('far/head' + s, f.at(van.position, 0.72 * s, 0.9, -3.6, yaw), 2600 * on, 16, 0xffe6b8, 240);
   }
 }

@@ -149,6 +149,8 @@ const OVER_MEN = 0.36;
 /** Metres the lens keeps from him as he is drawn, and how far it stands off for that at most. */
 const OFF = 0.18, SHY = 0.3;
 /** His head as the lens beside him follows it: metres it may hang away from where he stands, from the joint of his head up to its middle, and the least height over his feet the lens turns about. So far below the middle it may stand for each metre before the lens, half the way to the edge of the usual picture, and right before it not at all; metres a second down with him, and up again. */
+/** Metres from the lens: nearer than that the cross holds on to nothing while the lens moves. */ const MARK = 1.5; /** Radians the view turns at most to hold the cross there: the 18 cm it goes aside to aim are 7 degrees at 1.5 m. For more, as it has to go to the other shoulder or over his head, the view stays the hand's. */ const YIELDS = 0.13;
+/** Degrees the picture opens for his head while he aims. */ const AIMS_ = 92, LAST_ = 112;
 const TILTS = 0.75, /** What of that the lens leaves to him. */ PUSHED = 0.15, /** The picture opens for him: degrees from which that counts and up to which, the share of its half he may stand away from its middle; degrees a second out and back, and seconds between. */ WIDTHS = [55, 100], INNER = 0.8, OPENS_ = 260, SHUTS = 30, /* Blows come every 0.7 s. */ STAYS_ = 0.8, /** Metres behind him up to which it goes with the rest of it, and from which not at all. */ WITHIN_ = [0.8, 1.4], /** Metres a second it does that. */ FOLLOWS = 2, BROW = 0.06, LEAST = 0.75, FRAMED = 0.35, /** Metres from the middle of his head it does not go down into. */ SPARES_ = 0.36, DUCKS = 3, RISES = 1.5;
 const BESET = 2.2, OPENS = 7, /** Degrees it may open when he does not aim: his back to a wall, the lens at his ear, and whoever strikes from the side is outside of 60. */ CORNER = 78;
 /** Metres behind him, straight or half to a side, within which a wall counts as one at his back, and above him under which he is in a room. */
@@ -256,6 +258,7 @@ export class ChaseCamera {
   get visibleShoulder(): 1 | -1 { return this.side < 0 ? -1 : 1; }
   private focus?: Vec3;
   private focusFor = 0;
+  /** The view as it was when that began, and radians it may turn for it. */ private focusTurn = [0, 0, 0];
   private lastShoulder = 1;
   private side = 1;
   private cornerHold = 0;
@@ -558,6 +561,9 @@ export class ChaseCamera {
           // No more of the bow that keeps him in the picture than BOWED: with all of it the cross and his hand stayed on the floor.
           direction(this.yaw + this.glance, this.pitch - this.tip + (this.manned ? Math.max(0, this.bows - BOWED) : 0)), origin);
         this.focusFor = 0.85;
+        this.focusTurn = [this.yaw, this.pitch, this.lastShoulder !== this.shoulder ? 0.7 : YIELDS];
+        // What is right before his nose is no mark: in a gap the view tipped 65 degrees to hold on to the wall beside the lens.
+        if (Math.hypot(this.focus[0] - this.position[0], this.focus[1] - this.position[1], this.focus[2] - this.position[2]) < MARK) this.focus = undefined;
       }
       if (!still || (this.focusFor -= dt) < 0) this.focus = undefined;
       this.lastShoulder = this.shoulder;
@@ -1172,7 +1178,7 @@ export class ChaseCamera {
     this.ducks_ = fresh ? to : this.ducks_ + Math.max(-RISES * dt, Math.min(DUCKS * dt, to - this.ducks_));
   }
   /** Degrees the picture opens so that his head and the root of his neck are in it, as he is drawn and from where the lens stands. One movement out, as fast as he comes near, and after a moment one back: a fight at a wall drew it in and out at every blow. */
-  private wide_ = 0; private waits_ = 0;
+  private wide_ = 0; private waits_ = 0; /** He is under water for the game, and his head is out of it. */ private airs_ = false; /** The lens was under water in the last picture. */ private sank_ = false; private aimed_ = false; private zoomed_ = 0;
   private opens_(dt: number, head: Readonly<Vec3> | undefined, shown: Vec3, yaw: number, pitch: number, aspect: number, fresh: boolean, /** Who has him by the hand. */ friend?: Vec3): number {
     let to = this.arm.field(aspect); if (friend) {
       // The view is the hand's: as long as that is not turned away from the two, the picture opens upwards until he who pulls is in it.
@@ -1180,9 +1186,10 @@ export class ChaseCamera {
       if (deep > 0.5) { const high = (Math.abs(y * c - flat * n) / deep) / 0.95; to = Math.max(to, Math.min(FRIEND_, (Math.atan(high) * 360 / Math.PI)) * clamp((1.3 - off / deep / Math.tan(0.5)) / 0.3)); }
     } if (head) {
       const e = this.position, s = Math.sin(yaw), q = Math.cos(yaw), c = Math.cos(pitch), n = Math.sin(pitch), x = shown[0] + head[0] - e[0], z = shown[2] + head[2] - e[2], y = shown[1] + head[1] + BROW - e[1], flat = -x * s - z * q, high = (y: number) => (y * c - flat * n) / Math.max(0.05, flat * c + y * n);
-      to = Math.max(friend ? to : 0, Math.min(WIDTHS[1], (Math.atan(Math.max(Math.abs(x * q - z * s) / aspect / Math.max(0.05, flat * c + y * n), Math.abs(high(y)), -high(y - 0.2) * INNER) / INNER) * 360) / Math.PI));
+      const need = Math.max(Math.abs(x * q - z * s) / aspect / Math.max(0.05, flat * c + y * n), Math.abs(high(y)), /* Aiming his head is enough, not also his shoulders. */ -high(y - 0.2 * (1 - 0.6 * this.zoom)) * INNER), degrees = (t: number) => (Math.atan(t) * 360) / Math.PI;
+      to = Math.max(friend ? to : 0, Math.min(/* Aiming, never much wider than at rest, if his head is at the edge for that as he turns in a gap. */ WIDTHS[1] - (WIDTHS[1] - AIMS_) * this.zoom, degrees(need / INNER)), /* With his back at a wall, bent towards the lens, he would be just outside: so far, and no further, it opens beyond that. */ Math.min(LAST_ - (LAST_ - AIMS_) * this.zoom, degrees(need / 0.95)));
     }
-    if (fresh || to >= this.wide_) { this.wide_ = fresh ? to : Math.min(to, Math.max(this.wide_, WIDTHS[0]) + OPENS_ * dt); this.waits_ = STAYS_; } else if ((this.waits_ -= dt) <= 0) this.wide_ = Math.max(to, this.wide_ - Math.min(SHUTS, (this.wide_ - to) * 3 + 2) * dt); return this.wide_;
+    if (fresh || to >= this.wide_) { this.wide_ = fresh ? to : Math.min(to, Math.max(this.wide_, WIDTHS[0]) + OPENS_ * dt); this.waits_ = STAYS_; } /* He brings the gun up: nearer at once, that is what he asks for. */ else if (this.aimed_) this.wide_ = Math.max(to, this.wide_ - OPENS_ * dt); else if ((this.waits_ -= dt * (1 + 3 * this.zoom)) <= 0) this.wide_ = Math.max(to, this.wide_ - Math.min(SHUTS * (1 + 2 * this.zoom), (this.wide_ - to) * 3 + 2) * dt); return this.wide_;
   }
   private readonly arm = new Arm(); /** Where his head hangs as he is drawn, metres from where he stands, softly. */ private readonly inclines = [0, 0]; private onArm = false; /** Where the lens took his head to be, and how far that is from where it is, while an edge is in the way. */ private readonly free_ = [0, 0, 0]; private readonly held_ = [0, 0, 0]; private readonly holds_ = [{ v: 0 }, { v: 0 }, { v: 0 }];
   /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
@@ -1195,6 +1202,7 @@ export class ChaseCamera {
   /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. In the air between a slide and the edge he catches the other one goes on, or it would be two leaps. Shot down he can still look round, crawl and shoot: the same lens at the height of his head there. */
   private walks(p: PlayerState) { return p.vehicle === null && !(this.waits > 0) && p.stance !== 'dead' && (!p.stunt || this.remains(p.stunt)) && !p.floored && !this.down?.falls && !this.apart && !this.star && (p.stance !== 'air' || this.onArm); }
   private walk(dt: number, player: PlayerState, shown: Vec3, world: World | null, camera: THREE.PerspectiveCamera, punch: number, jolt: number, t: number) {
+    this.aimed_ = this.zoom > this.zoomed_ + 1e-4; this.zoomed_ = this.zoom;
     const z = this.zoom, [shove, climb, cant] = this.blow, fresh = !this.onArm || !this.known_ || Math.hypot(shown[0] - this.stood[0], shown[1] - this.stood[1], shown[2] - this.stood[2]) > 2.5; this.onArm = true;
     const same = fresh && this.known_ && Math.hypot(shown[0] - this.stood[0], shown[2] - this.stood[2]) < 2.5, from: Vec3 = [this.position[0] - this.stood[0], this.position[1] - this.stood[1], this.position[2] - this.stood[2]];
     this.round = this.raise = this.glance = this.bows = this.tip = this.lifted = this.lift = this.over = this.crush = this.nod = 0; this.cramped = false; this.going = null; this.cut = '';
@@ -1202,7 +1210,8 @@ export class ChaseCamera {
     const open = this.open * this.open * (3 - 2 * this.open), far = mix(ROOM, 3.08, open), head: Vec3 = [shown[0], this.floor! + this.height - this.sunk - 0.06, shown[2]];
     // He looks up: the lens goes down behind him, and never lower than his knee. What is missing it comes nearer.
     const steep = pitch > 0.05 && !player.under ? Math.max(0.5, (head[1] - this.floor! - mix(KNEE[0], KNEE[1], this.low) - 0.02) / Math.sin(pitch)) : Infinity;
-    const back = Math.min(steep, far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z)), wet = !!world?.under && depthAt(world, ...shown) > -0.3, under = !!player.under, level = wet ? head[1] + depthAt(world!, ...head) : 0;
+    const back = Math.min(steep, far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z)), wet = !!world?.under && depthAt(world, ...shown) > -0.3, level = wet ? head[1] + depthAt(world!, ...head) : 0;
+    /* On which side of the water the lens stands his head says, as one sees it: he comes up, and for a third of a second the game still has him below. */ const over = wet && player.under && this.down?.head ? this.floor! + this.down.head[1] + BROW - level : -1; this.airs_ = !!player.under && over > (this.airs_ ? -0.08 : 0.04); const under = !!player.under && !this.airs_;
     // The surface is a floor to somebody whose head is above it, and a ceiling to somebody under it: the lens stays with him.
     const free = (o: Vec3, d: Vec3, l: number) => { const far = this.untilFrame(world, o, d, l); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
     if (fresh) this.ducks_ = 0; /* Aiming he lays his head down to the gun himself. Gone down with it, the lens had it on the cross. */ this.ducks_ *= 1 - z; head[1] -= this.ducks_;
@@ -1212,7 +1221,8 @@ export class ChaseCamera {
     const [ix, iz] = this.inclines, hang = Math.hypot(ix, iz), goes = hang > PUSHED ? clamp((WITHIN_[1] - this.arm.back) / (WITHIN_[1] - WITHIN_[0])) * Math.min(hang - PUSHED, Math.max(0, free(head, [ix / hang, 0, iz / hang], hang - PUSHED + 0.15) - 0.15)) / hang : 0, px = ix * goes - this.follows_[0], pz = iz * goes - this.follows_[1], pace = fresh ? 1 : Math.min(1, (FOLLOWS * dt) / Math.max(1e-6, Math.hypot(px, pz))); this.follows_[0] += px * pace; this.follows_[1] += pz * pace;
     const [fx, fz] = this.follows_, falls = player.stance === 'downed', grips = !!player.stunt && player.stunt.kind !== 'skid', lx = grips ? 0 : ix - fx, lz = grips ? 0 : iz - fz; head[0] += fx; head[2] += fz;
     // Hanging, climbing, coming over an edge he is bent, and up to a metre from where the game has his head: the lens stands beside the head one sees, softly. Is there no air, it stays where there was some.
-    if (fresh) for (let i = 0; i < 3; i++) { this.held_[i] = 0; this.holds_[i].v = 0; } /* By his hands he hangs clear of the wall, and his head leans in under what he holds. */ const hangs = player.stunt?.kind === 'hang' || player.stunt?.kind === 'held' || player.stunt?.kind === 'leap', off = grips && h ? [hangs ? 0 : h[0] - fx, this.floor! + h[1] + BROW - head[1], hangs ? 0 : h[2] - fz] : [0, 0, 0]; /* Shot down he counts as lying at once, and his body takes half a second: the lens goes down with him, not before him. */ if (falls && h) off[1] = Math.max(0, this.floor! + h[1] + BROW - head[1]); for (let i = 0; i < 3; i++) { this.held_[i] = follow(this.held_[i], off[i], this.holds_[i], HOLDS_, dt); if (falls && i === 1) { this.held_[i] = off[i]; this.holds_[i].v = 0; } if (!grips && !falls && Math.abs(this.held_[i]) < 0.002) this.held_[i] = 0; }
+    if (fresh) for (let i = 0; i < 3; i++) { this.held_[i] = 0; this.holds_[i].v = 0; } /* By his hands he hangs clear of the wall, and his head leans in under what he holds. */ const hangs = player.stunt?.kind === 'hang' || player.stunt?.kind === 'held' || player.stunt?.kind === 'leap', off = grips && h ? [hangs ? 0 : h[0] - fx, this.floor! + h[1] + BROW - head[1], hangs ? 0 : h[2] - fz] : [0, 0, 0]; /* Shot down he counts as lying at once, and his body takes half a second: the lens goes down with him, not before him. */ if (falls && h) off[1] = Math.max(0, this.floor! + h[1] + BROW - head[1]); /* Under water he counts as crouching, whatever he does, and stands upright in it as long as he does not swim on: beside that head, and below the surface. */ if (player.under && !grips && !falls && h) off[1] = Math.max(0, Math.min(this.floor! + h[1] + BROW, wet ? level - LENS_GAP - 0.02 : Infinity) - head[1]); for (let i = 0; i < 3; i++) { this.held_[i] = follow(this.held_[i], off[i], this.holds_[i], HOLDS_, dt); if (i === 1 && (falls || /* through the surface it goes in one picture, and with nothing left from the other side */ under !== this.sank_)) { this.held_[i] = off[i]; this.holds_[i].v = 0; } if (!grips && !falls && Math.abs(this.held_[i]) < 0.002) this.held_[i] = 0; }
+    this.sank_ = under;
     const own = [...head] as Vec3; for (let i = 0; i < 3; i++) head[i] += this.held_[i]; if (grips && !fresh && free(head, [0, 1, 0], 0.05) < 0.01) { head[0] = this.free_[0]; head[2] = this.free_[2]; if (free(head, [0, 1, 0], 0.05) < 0.01) head[1] = this.free_[1]; /* But he is not left behind for it. */ const l = Math.hypot(head[0] - own[0], head[1] - own[1], head[2] - own[2]), k = Math.min(1, LEFT_ / Math.max(l, 1e-6)); for (let i = 0; i < 3; i++) { this.held_[i] = (head[i] - own[i]) * k; head[i] = own[i] + this.held_[i]; } } /* Under what he holds the lens needs air over it, or it has nowhere to go but into him. */ if (grips) { const air = Math.max(0, AIR_ - free(head, [0, 1, 0], AIR_)); head[1] -= air; this.held_[1] -= air; } for (let i = 0; i < 3; i++) this.free_[i] = head[i];
     this.arm.stand({ dt, free, leans: -(lx * Math.sin(yaw) + lz * Math.cos(yaw)), sways: lx * Math.cos(yaw) - lz * Math.sin(yaw), drops: h && !grips ? Math.max(0, head[1] - this.floor! - h[1] - BROW) : 0, firm: (o, d, l) => this.untilFrame(world, o, d, l), head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.18 * z, shoulder: this.shoulder, aims: z, holds: grips, fresh });
     /* From the floor the lens goes by: a step down is not ducking, and it takes that softly already. */ this.stoops(dt, h, [shown[0], this.floor!, shown[2]], head[1] + this.ducks_, yaw, pitch, fresh);
@@ -1232,7 +1242,7 @@ export class ChaseCamera {
     this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.follows(this.position, shown, yaw, pitch);
     /* Here the cross is always in the middle. */ climbAim.delete(camera); camera.position.fromArray(this.position); let seen = [pitch, yaw];
     // He begins to aim, or takes the other shoulder, and the hand is still: the cross stays on the point it is on while the lens goes there.
-    if (this.focus) { const [az, el] = anglesTo(this.position, this.focus); if (Math.abs(wrap(az - this.yaw)) + Math.abs(el - this.pitch) < 0.4) { this.yaw += wrap(az - this.yaw); this.pitch = el; seen = [el, az]; } else this.focus = undefined; }
+    if (this.focus) { const [az, el] = anglesTo(this.position, this.focus); if (Math.abs(wrap(az - this.yaw)) + Math.abs(el - this.pitch) < 0.4 && Math.hypot(wrap(az - this.focusTurn[0]), el - this.focusTurn[1]) < this.focusTurn[2]) { this.yaw += wrap(az - this.yaw); this.pitch = el; seen = [el, az]; } else this.focus = undefined; }
     if (this.previousLook) { this.previousLook[2] = this.yaw; this.previousLook[3] = this.pitch; }
     camera.rotation.set(seen[0], seen[1], cant * punch, 'YXZ'); if (Math.abs(camera.fov - fov) > 0.01 || camera.near !== NEAR) { camera.fov = fov; camera.near = NEAR; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
   }

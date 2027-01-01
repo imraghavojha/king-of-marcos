@@ -1,6 +1,6 @@
 {"things":[
 {"key":"bench","model":"cobblerBench","surface":"wood","boxes":[[2611.575,-31.446,-389.445,0.025,0.165,0.015,0],[2611,-31.112,-389.153,0.58,0.055,0.297,0]],"when":[{"acts":[0,1,2],"until":["now/over","piece:sign","truce/broken","truce/over"]}]},
-{"key":"camp0can","model":"fireCan","surface":"metal","boxes":[[2699.223,-31.855,-399.199,0.274,0.298,0.296,0]],"when":[{"acts":[0,1,2,3,4,5,6,7]}]},
+{"key":"camp0can","model":"fireCan","surface":"metal","boxes":[[2699.223,-31.864,-398.599,0.274,0.298,0.296,0]],"when":[{"acts":[0,1,2,3,4,5,6,7]}]},
 {"key":"camp1can","model":"fireCan","surface":"metal","boxes":[[2669.223,-33.139,-373.199,0.274,0.298,0.296,0]],"when":[{"acts":[0,1,2,3,4,5,6,7]}]},
 {"key":"camp2can","model":"fireCan","surface":"metal","boxes":[[2613.223,-31.546,-398.199,0.274,0.298,0.296,0]],"when":[{"acts":[0,1,2,3,4,5,6,7]}]},
 {"key":"camp3can","model":"fireCan","surface":"metal","boxes":[[2655.223,-32.229,-366.199,0.274,0.298,0.296,0]],"when":[{"acts":[0,1,2,3,4,5,6,7]}]},

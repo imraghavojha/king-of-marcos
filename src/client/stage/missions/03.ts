@@ -3,7 +3,7 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import { BOSSES } from '../../../shared/look.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, counted, delivery, doors, eaters, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, speaker, stew, stoves, tins, tooth, trays, VAN_FRONT, VAN_REAR, wagon, washYaw, way, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, counted, delivery, doors, eaters, fires, glow, HEAD, HOOK, indoors, laundry, leaks, leavers, letter, nets, off, riggers, room, speaker, stew, stoves, tins, tooth, trays, VAN_FRONT, VAN_REAR, wagon, washYaw, way, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { BOWLS, goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
 import { BOY } from '../../../../content/missions/03-dine-in/boy.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
@@ -485,7 +485,7 @@ export const dineIn: Score = (f) => {
 
   // ---- The camp: fires on parking spaces, things in rows
   if (!last) {
-    for (const [k, [name, cd]] of ([['kettle', 2300], ['fire', 2000], ['brazier', 1900], ['flood', 1500], ['hill', 1500], ['station', 1500]] as const).entries()) fire(f, 'camp' + k, f.at(name, 1.2, 0, 0.8), cd, 15);
+    for (const [k, cd] of [2300, 2000, 1900, 1500, 1500, 1500].entries()) fire(f, 'camp' + k, fires[k][0], cd, 15);
     for (let i = 0; i < 6; i++) f.put('stock' + i, i % 3 === 2 ? 'cart' : 'crate', [2640 + i * 1.7, -32.6, -379 + (i % 2) * 0.4], { yaw: 0.05 * i, ground: true });
     for (let i = 0; i < 5; i++) { const at = mix([2722, -32.3, -393.6], [2656, -32.3, -352.4], i / 4); f.lamp('way' + i, [at[0], WAY_TOPS[i], at[2]], true, i === 0 ? 1250 : 900); f.put('wayPost' + i, 'post', at, { ground: true }); }
     f.put('hoodFlag', 'flag', room(-3.4, -12.2), { yaw, size: 1.5 });

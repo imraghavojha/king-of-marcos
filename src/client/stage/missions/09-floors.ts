@@ -10,6 +10,19 @@ const places = data as unknown as Record<string, { spots: number[][]; hang: numb
 type Item = [model: Model, side: number, up: number, out: number, turn?: number, size?: number, tilt?: number];
 /** Something with its own place on the floor, in the tower's metres: x to the hill, y to the engines. */
 type Piece = [model: Model, x: number, y: number, up?: number, turn?: number, size?: number, pitch?: number, roll?: number];
+/**
+ * A spot is standing room with something solid half a metre behind it, and on many of them that is only the end of a wall or a post. What is hung up needs the whole wall: these
+ * have one, and the cloths of all the others hung in the air. Checked against the building by tests/missions/hung-09.test.ts.
+ */
+export const WALLED: Record<number, number[]> = { 3: [5, 14], 5: [2, 8] };
+const HUNG = new Set<Model>(['curtain', 'sheet']);
+/** From the floor up to where a cord goes through the tiles of the ceiling. */
+const CEILING = 3.55;
+/** A cord from up there down to something that hangs. */
+function cord(f: Frame, key: string, at: Vec3, top: number) {
+  const long = top - at[1];
+  if (long > 0.05) f.put(key, 'masonCord', at, { size: long / 1.9 });
+}
 interface Look {
   /** One entry per spot, used in turn. Side and out are measured from the wall behind it. */
   walls?: Item[][];
@@ -104,11 +117,11 @@ const looks: Record<number, Look> = {
       ...rows(14, (i): Piece[] => [['leaf', -14 + ((i * 7.3) % 23), 1 + ((i * 3.7) % 4), 0.012 + 0.002 * (i % 4), i * 2.3, 1.1]]),
       ...offices((x, i): Piece[] => [['plaster', x + 1.2, 7.4, 0.12, i, 1.1, 1.45], ['leaf', x, 8.8, 0.82, i, 1], ['leaf', x - 0.5, 9, 0.82, i * 2, 1]]),
     ],
-    board: [['door', -1.1, 0.9, 0.2, 0, 1.05, 0.5], ['plaster', 0.4, 1.2, 0.2, 0.3, 1.4]],
+    board: [['door', -1.15, 0, 0.34, 0.05, 1.05, 0.1], ['plaster', 0.5, 0.74, 0.3, 0.04, 1.4, 0.1]],
   },
   // Where the standards are sewn. Cloth over the desks, the glass and the walls, so the whole floor is red.
   5: {
-    walls: [[['flag', 0, 0, 0, 0, 0.85]], [['spool', -0.2, 0.29, 0, 1.2, 1.4], ['spool', 0.4, 0.29, 0.1, 0.8, 1.4], ['spool', 0.1, 0.85, 0, 0.3, 1.4]], [['curtain', 0, 1.15, -0.05, 0, 0.13]]],
+    walls: [[['flag', 0, 0, 0, 0, 0.85]], [['spool', -0.2, 0.29, 0, 1.2, 1.4], ['spool', 0.4, 0.29, 0.1, 0.8, 1.4], ['spool', 0.1, 0.85, 0, 0.3, 1.4]], [['curtain', 0, 1.15, -0.24, 0, 0.13]]],
     room: [
       // The 4.83 m office bays end in a half wall after the last door.
       ...[-7.83, -3, 1.83, 5.84].map((x): Piece => ['curtain', x, 5.6, 1.5, Math.PI, x > 5 ? 0.105 : 0.17]),
@@ -137,13 +150,13 @@ const looks: Record<number, Look> = {
   },
   // Their hospital. Low beds in every room and along the corridor, screens, and bags that swing from the ceiling.
   3: {
-    walls: [[['litter', 0, 0.3, 0.1, 1.57], ['aid', 1.1, 0, 0]], [['wheelchair', 0, 0, 0.1]], [['bucket', -0.3, 0, 0.1], ['sheet', 0.2, 1.05, 0, 0, 0.6]]],
+    walls: [[['litter', 0, 0.3, 0.1, 1.57], ['aid', 1.1, 0, 0]], [['wheelchair', 0, 0, 0.1]], [['bucket', -0.3, 0, 0.1], ['sheet', 0.2, 1.25, -0.24, 0, 0.6]]],
     room: [
-      ...along((x, i): Piece[] => (i === 2 ? [] : [['litter', x, WALL - 0.1, 0.3, 1.571], ['sheet', x + 1.25, WALL - 0.1, 1.05, 1.571, 0.55]])),
+      ...along((x, i): Piece[] => (i === 2 ? [] : [['litter', x, WALL - 0.1, 0.3, 1.571], ['pole', x + 1.25, WALL + 0.02, 1.62, Math.PI, 0.33, -Math.PI / 2], ['sheet', x + 1.25, WALL - 0.6, 1.36, 1.571, 0.58]])),
       ...offices((x): Piece[] => [['litter', x - 1.7, 9.6, 0.3, 0], ['litter', x + 1.7, 9.6, 0.3, 0], ['aid', x, 8.9, 0.81, 0.4]]),
       ['table', 2.6, 4.8, 0, 0.1], ['aid', 2.3, 4.8, 0.8, 0.4], ['bucket', 3.7, 4.9, 0], ['aid', 3, 4.7, 0.8, 1.7], ['wheelchair', 9.4, 4.4, 0, 2.2],
     ],
-    board: [['sheet', -0.05, 1.35, 0.14, 0, 1.35], ['aid', 1.1, 0, 0.7, 0.3]],
+    board: [['sheet', -0.05, 1.5, 0.14, 0, 1.35], ['aid', 1.1, 0, 0.7, 0.3]],
     glow: [[2.6, 4.2, 1.7, 260, 7, 0xffc987, 0.4], [-7, 3.6, 1.4, 170, 7, 0xffc987, 0.4], [-5.4, 9, 1.5, 130, 6, 0xffc987, 0.4]],
   },
   // The Guild's own work: shores against the ceiling, saws standing in the columns, sawdust, and lamps on the ground.
@@ -254,14 +267,21 @@ function dress(f: Frame, n: number) {
       // This corridor already has fitted drapes. Its generic wall spots would
       // add a second row through them and put a flag in the doorway.
       if (n === 5 && Math.abs(inTower(x, z)[1] - WALL) < 0.4) continue;
-      for (const [k, [model, side, up, out, turn = 0, size = 1, tilt = 0]] of look.walls[i % look.walls.length].entries())
+      for (const [k, [model, side, up, out, turn = 0, size = 1, tilt = 0]] of look.walls[i % look.walls.length].entries()) {
+        if (HUNG.has(model) && !WALLED[n]?.includes(i)) continue;
         // The spot is standing room. Its things go half a metre back, against the wall.
         f.put('floor' + n + '/' + i + '/' + k, model, f.at([x, h, z], side, up, 0.42 - out, yaw), { yaw: yaw + turn, size, pitch: tilt });
+      }
     }
-    if (look.hang)
+    // Once the floor above has gone there is nothing left to hang it on.
+    if (look.hang && !f.has('kellam/fall/' + gone(n + 1)))
       for (const [i, [x, h, z, yaw]] of at.hang.entries()) {
         const q = look.hang[i % look.hang.length];
-        if (!away([x, h, z])) f.put('hang' + n + '/' + i, q.model, [x, h + q.up, z], { yaw: yaw + (q.turn ?? 0) + (i % 2) * 1.57, size: q.size, pitch: q.tilt, roll: swing(f, i) });
+        if (away([x, h, z])) continue;
+        const turned = yaw + (q.turn ?? 0) + (i % 2) * 1.57, roll = swing(f, i), at: Vec3 = [x, h + q.up, z];
+        f.put('hang' + n + '/' + i, q.model, at, { yaw: turned, size: q.size, pitch: q.tilt, roll });
+        // By two corners, and the cords go along when it swings.
+        if (q.model === 'sheet') for (const s of [-0.9, 0.9]) cord(f, `hang${n}/${i}/${s}`, f.at(at, (s * Math.cos(roll) - 0.44 * Math.sin(roll)) * q.size!, (0.44 * Math.cos(roll) + s * Math.sin(roll)) * q.size!, 0, turned), h + CEILING);
       }
     if (look.cover)
       for (const [i, [x, h, z, yaw]] of at.windows.entries()) {
@@ -324,11 +344,13 @@ function servers(f: Frame) {
     f.light('spitLight', at, 500 * (0.5 + 0.5 * Math.sin(f.t * 80)), 7, 0xbfdcff);
   }
 }
-/** Bags on their hooks, all swinging the same way, and lamps between the beds. */
+/** Bottles on their cords, all swinging the same way, and lamps between the beds. */
 function ward(f: Frame) {
   for (const [i, x] of [...BETWEEN.filter((_, k) => k !== 2), ...DOORS.map((d) => d - 1.7)].entries()) {
     const roll = swing(f, i * 0.4) * 1.5, y = i < 3 ? WALL - 0.3 : 9.9;
-    f.put('drip' + i, 'flask', spot(3, x + 0.7 * Math.sin(roll), y, 2.6 - 0.7 * Math.cos(roll)), { yaw: TO.engines, roll: roll + Math.PI, size: 0.8 });
+    const long = 1.35, foot = (l: number) => spot(3, x + l * Math.sin(roll), y, CEILING - l * Math.cos(roll));
+    f.put('dripCord' + i, 'masonCord', foot(long), { yaw: TO.engines, roll, size: long / 1.9 });
+    f.put('drip' + i, 'bottle', foot(long), { yaw: TO.engines, roll: roll + Math.PI, size: 0.5 });
     if (i < 3) f.lamp('wardLamp' + i, spot(3, x - 1.2, WALL - 0.1, 0.02), true, 90);
   }
 }

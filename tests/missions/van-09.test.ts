@@ -1,3 +1,4 @@
+import { Arrivals } from '../../src/client/stage/arrivals.ts';
 import { Stage } from '../../tools/lab/witness.ts';
 import { topDown } from '../../src/client/stage/missions/09.ts';
 import { areas } from '../../content/missions/09-top-down/places.ts';
@@ -55,4 +56,31 @@ test('taking the wheel during the greeting does not seat the guard twice', built
     previous = [...note.position];
   }
   assert.ok(seated);
+});
+
+// Seen in the film of the merged state: she got in, was drawn outside beside the bonnet in the next picture, and sat there on nothing.
+test('whoever sits beside the van is in it, also while nobody has taken the wheel', built, async () => {
+  const t = await tower(1), { g } = t;
+  t.step();
+  const c = g.runtime, van = c.vehicle('van')!, [x, y, z] = van.position;
+  g.s.weaponsLowered = true;
+  c.act({ goto: 'drive' });
+  t.put(g.s.players[0], [x - 5, y, z + 4]);
+  const stage = new Stage(topDown, null), arrivals = new Arrivals(), events: SimEvent[] = [];
+  let sat = 0;
+  for (let tick = 0; tick < 420; tick++) {
+    const r = g.tick();
+    events.push(...r.events);
+    if (tick % 3) continue;
+    const f = stage.read(g, r.snapshot, events.splice(0));
+    g.world.boats = r.snapshot.vehicles;
+    arrivals.apply(f, () => true, [[x - 5, y + 2, z + 4]], g.world);
+    for (const n of f.notes) {
+      if (n.pose !== 'sit' || (n.key !== 'person:sister' && n.key !== 'person:guard' && n.key !== 'guard')) continue;
+      const dx = n.position[0] - van.position[0], dz = n.position[2] - van.position[2];
+      assert.ok(Math.abs(dx * Math.cos(van.yaw) - dz * Math.sin(van.yaw)) < 0.95, `${n.key} sits ${Math.hypot(dx, dz).toFixed(2)} m from the middle of the van at ${tick}`);
+      sat++;
+    }
+  }
+  assert.ok(sat > 30, 'she never sat in it');
 });
