@@ -66,7 +66,7 @@ A hit is 20, once in each pass, also when it comes from two sides, so whoever st
 - Every act waits for the one before it (`enter: 'done'`). Nobody reaches `field`, `duel` or `officers` by walking there: the ride and the captain wait, and the banner's rope cannot be cut before `officers`.
 - The herd takes the front if it is open, then the first open door, and otherwise breaks the arcade gate. Only through the front does it cross the field, and then it rides down its own cavalry. Survivors run after 33 s.
 - `last` is one second in which nobody can fight. Without it the player was killed during the ending and the mission started again.
-- `film/stampede` gives the player back after 4.5 s, before a horse can reach anybody.
+- `film/stampede` gives the player back after 1.85 s, before the herd starts moving. The camera is back by 2.25 s.
 - The two seconds between the noise and the herd are the point of the whole act. Do not shorten them.
 - Door panels are found by place, because their numbers change with every build of the gym.
 

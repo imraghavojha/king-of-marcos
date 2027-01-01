@@ -90,6 +90,16 @@ test('a downed friend reaches the ridge with the party and can still be helped',
   assert.equal(g.s.players[0].vehicle, g.runtime.vehicle('home/1')!.id);
 });
 
+test('players get control in time to dodge the first stampede hit', () => {
+  const g = start('stampede'), p = g.s.players[0];
+  p.position = [-1098.161, 21.09, 68.125];
+  use(g, 'alarm');
+  for (let i = 0; i < 135 && p.health === 100; i++) { g.s.time++; herd(g.runtime); }
+  assert.equal(p.health, 84, 'waiting in this lane is still dangerous');
+  const hit = g.s.counters['herd/hit0'] - g.s.counters['herd/hush'];
+  assert.ok(hit / 30 > stampede.control + 0.5, 'hit at ' + hit / 30);
+});
+
 test('a groom has to survive to plead, and to give advice later', () => {
   const g = start('ready'), c = g.runtime;
   c.players[0].position = [...areas.middle.center];

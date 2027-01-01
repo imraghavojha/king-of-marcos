@@ -10,7 +10,8 @@ Changes awaiting the combined rerun
 - `66c5d8f61` counts impacts on the moving roof door. A shot away from it no longer damages it.
 - `3083c855e` checks living grooms before the plea, advice and warning.
 - `33c15b6e5` tests the same floor for taking the bridle and frustrating a whistle in field.ts and the shared src/sim/bosses/rider.ts.
+- `ebaf61592` The herd checks where a shot, blast, moving piece or vehicle made the noise.
 
-- The herd checks where a shot, blast, moving piece or vehicle made the noise.
+- The two stampede views now release control at 1.85 s, before the herd starts. The two-second pause and damage stay intact.
 
-Outstanding work includes stampede control, obsolete offers, horn timing, stair posts and the focused rerun. The act-only Continue cases belong to the shared save owner. No independent play or full run here.
+Outstanding work includes obsolete offers, horn timing, stair posts and the focused rerun. The act-only Continue cases belong to the shared save owner. No independent play or full run here.
