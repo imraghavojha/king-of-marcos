@@ -71,9 +71,31 @@ The last column and `a8f8215ce` were counted in 16 parts (`reports/lens6/aim.sh`
 
 Seen on the way, for physics: in 09 `lean` the game reports "Broken body: soldier 195, his physical body was lost and is made again: 1.7 m away from him".
 
+**Fault 9, the slide in 09 `lean`** (`8c505939e`). *Seen:* 66 degrees of turning as the floor tears, 48 more in one tick as he stands again. *Cause:* "who runs in a house keeps his way in the picture" took a man thrown at 3.1 m/s for a runner; then the slide gave the picture to the old lens and back. *Now:* the walking lens stays through the air and the slide, and no scene turns the view in a stunt. Film `k1/0005` (`reports/lens5/king-of-marcos-play/`): 0 degrees of turning in the air and in the slide, his head outside the picture for 5 ticks as he is pressed against the window wall.
+
+**Every other stunt** (`0b8d7ea8f`). Hanging, held, pulled up, climbing, squeezing, a leap, the ladder in 6, the dragging in 10 and 12 have the walking lens too. Only water that carries him off (7) keeps the old one: it looks down on him from over the waves, and he was never out of the picture. Counted with the real rules, each line and lip that is open, the hand at rest and turning once round (`without him` / `view turned past the hand`):
+
+| | old lens | now |
+|---|---|---|
+| 7, hangs at the ramp, hand turning | 0 % / 365° | 0 % / 6° |
+| 7, pulls himself up, hand turning | 0 % / 289°, a leap of 2.2 m | 1 %, 0.03 s / 3°, 0.56 m |
+| 10, hangs and pulls himself up, hand turning | 0 % / 45° and 181° | 0 % / 2° |
+| 9, climbs the net, hand turning | 18 %, 1.20 s / 21° | 2.5 %, 0.17 s / 21° (the net swings) |
+| 6, the rungs, at rest / turning | 21 %, 1.43 s / 11 %, 0.63 s | 1.3 %, 0.10 s / 3.0 %, 0.23 s |
+| 10, dragged along, at rest / turning | 49 % / 27 % | 10 % / 13 %, longest 0.53 s: **open**. In part the count itself, which puts him on lines the game gives him only in scenes |
+| 12, on the cloth, at rest / turning | 38 %, 1.97 s / 10 % | 13 %, 0.37 s / 3 %: **open**, the lens is pressed between him and the stairs |
+
+Three causes were behind the first tries. The lens went round where the game has his head, and hanging or coming over an edge that is up to a metre from where it is drawn: now it goes with the drawn head, softly. That place went through the edge with him: now it waits where there is air. The post at his shoulder shortened the whole lens: now only the shoulder moves in. A friend who pulls him up stood above the picture: it opens for him, 72 degrees at most. Film `h2/0007`, 16 `breach`: the hand turns away and back while he is pulled up, the view follows it, both stay in the picture.
+
+*Not seen on film:* the net in 9, the slab in 2, the rungs in 6, the cloth in 12, the bench in 3. *Never started in the count:* 4 (ladder), 11 (grips), 13 (the parapet still stood in it), `borne`.
+
+**To be checked by somebody else, rewritten tests in `camera.test.ts`:** the tipped climb asked for head and hips in the middle 80 percent, which the old lens got by turning away from the hand and putting the cross elsewhere. Now: the cross in its middle, his head in the middle 80 percent, not aiming also his body in the picture. With the slab 0.4 m behind the lens that is close: 0.6 m from his head. The pull in 13 and 16 asked for a lens that waits below the lip; now it goes up with him.
+
+For movement: in 16 the friend's hand closes on air beside his (`h2/0007-strip-2.jpg`).
+
 **Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near.
 
-**Next, in this order:** 1. fault 9, the slide in 09 `lean`, and every other stunt that still gets the old lens (`walks()` in `camera.ts`). 2. Faults 11 and 12, landing and falling. 3. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 4. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 5. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 6. Fault 8, the shelves of 12. 7. Walls near the lens, and 05, 3.0 s without him. 8. Weights of 6 (`set --at 607.2,-36.11,123,135`, a full turn): at the end the lens is so close behind him that only his arms are in the picture (film of the scenery helper).
+**Next, in this order:** 1. Faults 11 and 12, landing and falling. 2. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 3. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 4. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 5. Fault 8, the shelves of 12. 6. Walls near the lens, and 05, 3.0 s without him. 7. Weights of 6 (`set --at 607.2,-36.11,123,135`, a full turn): at the end the lens is so close behind him that only his arms are in the picture (film of the scenery helper).
 
 **For the camera reviewer, worse since the repair of fault 2:** the longest stretch without him, `wall` 0.27 to 0.33 s and `backed` 0.07 to 0.20 s; jumps, `wall` 81 to 95 and `backed` 64 to 81; walls near the lens 6.9 to 7.8 %.
 
