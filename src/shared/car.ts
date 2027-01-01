@@ -221,7 +221,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const { mass: m, h, ahead, right, Iz, Iy, Ix } = all;
 
   // ---- Hands and feet
-  const x = f && alive ? wheel(f.moveX) : 0, y = f && alive ? pedal(f.moveY) : 0, hand = !!(f && f.buttons & B.crouch), fast = Math.abs(u);
+  const x = f ? wheel(f.moveX) : 0, y = f ? pedal(f.moveY) : 0, hand = !!(f && f.buttons & B.crouch), fast = Math.abs(u);
   // Back to the middle and across it quickly, outwards with some patience, and with more of it the faster the car goes.
   const out = x * c.steer >= 0 && Math.abs(x) > Math.abs(c.steer), pace = (out ? 5.2 / (1 + fast * 0.035) : 8.5) * STEP;
   c.steer += clamp(x - c.steer, -pace, pace);
@@ -231,6 +231,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   if (gas && y < 0 && c.gear !== -1) { c.gear = -1; c.shift = 0; } else if ((y > 0 || u > 1.5) && c.gear < 1) { c.gear = 1; c.shift = 0; }
   // Whoever leaves the wheel leaves it in gear with the brake half on. That holds on every ramp, and lets go when the ground tips to more than twenty degrees. And nobody rolls backwards down a hill because he let go of the keys.
   if (!f) brake = Math.abs(c.pitch) > 0.36 ? 0.1 : !alive || fast < CREEPS || Math.abs(c.brake - PARKED) < 0.01 ? PARKED : Math.abs(c.pitch) < LEVEL ? EMPTY : HOLDS; else if (!y) brake = fast < 0.7 ? 0.5 : LIFTS;
+  // A broken car has no engine any more, but a wheel and a brake, and whoever sits in it wants to get out: his foot is on it. It rolled on for eight seconds and burned him, whatever he pressed.
+  if (f && !alive) brake = Math.max(brake, BROKEN);
   if (hand && !y) brake = Math.max(brake, Math.abs(x) < 0.15 ? 0.75 : 0);
   c.gas += clamp(gas - c.gas, -10 * STEP, 5.5 * STEP); c.brake += clamp(brake - c.brake, -12 * STEP, 9 * STEP);
 
@@ -437,6 +439,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   finish(v, c, x0, y0, z0, ex, ez, u, w, up);
 }
 
+/** How hard somebody brakes in a car that has broken, of all it has. */
+const BROKEN = 0.6;
 /** Metres a second up to which all four wheels pull on soft ground. At twice that only its own do. */
 const CRAWLS = 6;
 /** Of the speed at which it runs into a slope of earth, so much is left backwards. */

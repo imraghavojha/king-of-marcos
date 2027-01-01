@@ -17,7 +17,8 @@ for (const kind of ['pickup', 'suburban', 'sedan', 'bus', 'golfCart'] as const) 
   const { v, go, p } = rolls(kind, kind === 'golfCart' ? 22 : 55), at = [...v.position]; v.health = 0; go(30, { moveY: 1 });
   assert.equal(p.vehicle, 0, 'he is still in it'); assert.equal(p.health, 100, 'nothing hurts yet');
   assert.ok(Math.hypot(v.position[0] - at[0], v.position[2] - at[2]) > 3 && Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) < 5, 'it rolls on with him');
-  go(75); assert.ok(p.health < 95 && p.health > 40, `it burns him: ${p.health}`);
+  // As down a hill: with a foot on the brake the slow ones stand before it is hot.
+  for (let t = 0; t < 75; t++) { v.speed = v.driveSpeed = Math.max(v.speed, 4); go(1); } assert.ok(p.health < 95 && p.health > 40, `it burns him: ${p.health}`);
   go(60, {}); go(1, { buttons: B.use }); go(20); assert.equal(p.vehicle, null, 'out by the key'); const left = p.health; go(60); assert.equal(p.health, left, 'and beside it nothing burns him');
 });
 // The third review (4, golf cart): he sat still in a burning wreck, lost 4 every half second and was down after 12 s. And mission 3 waited for ever for it to be left.
@@ -26,6 +27,11 @@ for (const [kind, crew] of [['pickup', 4], ['suburban', 4], ['sedan', 2], ['bus'
   assert.equal(v.occupants.length, 0, 'empty'); for (const p of g.s.players) { assert.equal(p.vehicle, null); assert.equal(p.health, 100); assert.ok(p.stance === 'stand' && !p.floored, p.stance); }
   for (const p of g.s.players) for (const q of g.s.players) if (p.id < q.id) assert.ok(Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]) > 0.5, 'nobody in anybody');
 });
+// Seen in the film of mission 3: broken at 40 km/h it rolled on for eight seconds, burned him all the way, and neither brake nor wheel obeyed.
+for (const [kind, kmh] of [['pickup', 45], ['suburban', 45], ['sedan', 45], ['golfCart', 30], ['bus', 40]] as const) test(`${kind}: it breaks at ${kmh} km/h, he touches nothing or holds the gas, and is out of it alive and hardly burned`, () => {
+  for (const f of [{}, { moveY: 1 }]) { const { v, go, p } = rolls(kind, kmh); v.health = 0; go(150, f); assert.equal(p.vehicle, null, `${(v.speed * 3.6).toFixed(0)} km/h`); assert.ok(p.health >= 75, `${p.health}`); }
+});
+test('a broken car still steers', () => { const { v, go } = rolls('sedan', 50); v.health = 0; const yaw = v.yaw; go(30, { moveX: 1 }); assert.ok(Math.abs(v.yaw - yaw) > 0.15, `${v.yaw - yaw}`); });
 test('whoever stays in it while it rolls goes down in the end, and lies beside it', () => {
   const { v, go, p } = rolls('sedan', 30); v.health = 0; for (let t = 0; t < 400 && p.health > 0; t++) { v.speed = v.driveSpeed = 8; go(1); } go(5); assert.equal(p.health, 0); assert.equal(p.vehicle, null); assert.ok(p.stance === 'downed' || p.stance === 'dead', p.stance);
 });
