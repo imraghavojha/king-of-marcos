@@ -352,6 +352,8 @@ export const FAR = levels[4] - levels[2], STOP = levels[4] - SHAFT.tall - levels
 /** Halfway down the basket comes up past it and catches on the mesh. It would tear loose by itself after CLINGS seconds. */
 export const JAM = 34, CLINGS = 27, CAUGHT = 4.77;
 export const RIDE: [t: number, down: number, ease: 'smooth' | 'linear' | 'fall' | 'stop'][] = [[0.8, 0, 'linear'], [6, STOP, 'linear'], [22, STOP, 'linear'], [JAM, CAUGHT, 'linear'], [JAM + CLINGS, CAUGHT, 'linear'], [JAM + CLINGS + 9, FAR, 'linear']];
+/** Where a bale lies on the roof of the lift, from the middle of the car: one on each side, at the back. */
+export const ABOARD = { x: 1.25, back: 0.95 };
 /** Its roof is a grating to stand on, with a mesh towards the basket so that nobody steps off that way. */
 const car: Block[] = (() => {
   const { half, front, middle, tall } = SHAFT, deep = (front - middle) / 2 - 0.1;
@@ -463,6 +465,9 @@ export const course: CourseDef = {
       keys: [{ t: 0.3, move: [0, 4.4, 0], ease: 'stop' }],
     },
     ...storeys,
+    // The bales on the roof of the lift, from the moment somebody has pulled them on. They ride along. Last in the list: saves count the pieces.
+    ...[-1, 1].map((s, k) => ({ id: 'bale' + k, on: 'car', at: [s * ABOARD.x, 0.02, ABOARD.back] as Vec3, late: true as const, keys: [],
+      blocks: [{ at: [0, 0.38, 0], half: [0.58, 0.31, 0.38], yaw: 0.1 * k, look: 'none', surface: 'wood' }, { at: [0, 0.75, 0], half: [0.5, 0.2, 0.28], look: 'none', surface: 'wood' }] as Block[] })),
   ],
   edges: [
     // Between the parts of the torn edge that stand up: the man who had shut himself in behind the boards hangs here.

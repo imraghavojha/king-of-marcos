@@ -117,7 +117,7 @@ function gone(c: C, n: number, whole = false) {
   }
   if (n === 6) {
     for (const q of lift) c.act({ collapse: q.id });
-    for (const piece of ['car', 'gate', 'stones', 'landing0', 'landing1']) c.act({ piece, do: 'remove' });
+    for (const piece of ['car', 'gate', 'bale0', 'bale1', 'stones', 'landing0', 'landing1']) c.act({ piece, do: 'remove' });
     for (const course of ['net4', 'net6']) c.act({ course, open: false });
   }
   // A ladder goes with the floor it stands on or the one it leans against.
@@ -175,7 +175,7 @@ export function finale(c: C, at: number) {
   const leant = host(c).world.course!, tipped = leant.begun(leant.piece('half'));
   for (const piece of tipped ? STOREYS : [...STOREYS, ...UPPER]) c.act({ piece, do: 'start' });
   // What stands in it on a floor of its own goes too: three chairs of the slant hung in the sky, where whoever began at the end had never seen it tip.
-  for (const piece of tipped ? ['car', 'gate'] : ['things', 'stub', 'car', 'gate']) c.act({ piece, do: 'remove' });
+  for (const piece of tipped ? ['car', 'gate', 'bale0', 'bale1'] : ['things', 'stub', 'car', 'gate', 'bale0', 'bale1']) c.act({ piece, do: 'remove' });
   for (const n of [0, 1, 2, 3, 4, 5, 6]) if (!fell(c, n)) gone(c, n, true);
 }
 /** Under it the ground floor bursts, and when the first storeys strike, the low wings beside it go too. */
