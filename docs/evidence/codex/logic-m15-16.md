@@ -38,7 +38,7 @@ Placing that runner there fired `wall/blown`, `stockade/falls` and `hill` togeth
 At (-246,-9.55,87.1) the chess opponent is gone and the board disabled. At (-151.2,-9.05,-27) the empty lesson accepts a seat. At (-323,-7.24,1.4) English is still active.
 At (-312.6,-3.59,-18.6) directly activating “Ask him” issues dynamite with zero engineers in `life/relief`. Keep the cast until their last act or close the offers. See `life.ts:40–58,117–154,158–189,196–220`.
 
-**15 duel, officers · Proven, a fallback save moves the team back to the street.** Resume with just the act name, as after an incompatible checkpoint.
+**repaired (3840a0864) for [Continue](start-at.md).** Continue goes back to stable. The direct duel beacon is also corrected (3f7bdf209). **15 duel, officers · Proven, a fallback save moves the team back to the street.** Resume with just the act name, as after an incompatible checkpoint.
 The first player in both starts at (-1084,18.77,6) across from the gym. In duel the target is null, the captain starts at (-1328,22,-56) and the timeout can end his fight without meeting him. The officers marker is over 300 m away at (-1325.99,23.67,212.07).
 `start-at.ts:17–21,103–122` asks the previous beacon while the current act is still stable. `index.ts:203,229`, `field.ts:124–151,165,176–181` return no point. Re-enter near the field as in the normal passage.
 
@@ -48,7 +48,7 @@ The first player in both starts at (-1084,18.77,6) across from the gym. In duel 
 The herd hits at tick +111 (3.70 s), taking health from 100 to 84 before the authored 4.5 s release. `works.ts:95–115,124–144`, `src/client/stage/film/scenes/open-gym.ts:33–38`.
 A film can be refused for danger or interrupted by the hit (`film/film.ts:177,224,279,391–405`). It should give control back in time to dodge the first hit.
 
-**15 ride · Proven, jobs outlive what they operate.** Start ride by act name and go back to the weight room. At (-1140,21,45.5) and at the free-throw line, the saddles, broom and belt all return work offers.
+**repaired (3840a0864) for [Continue](start-at.md).** Continue goes back to stable. The unretired jobs remain a script issue. **15 ride · Proven, jobs outlive what they operate.** Start ride by act name and go back to the weight room. At (-1140,21,45.5) and at the free-throw line, the saddles, broom and belt all return work offers.
 The trestle and saddles are drawn only in stable/ready (`src/client/stage/missions/15.ts:70–73`). `life.ts:142–149,205–209,559–561` stops the two other jobs after stampede. No one responds.
 `works.ts:74–82` also leaves the alarm active on this entry, unlike lines 115–117. Pulling it cannot repeat the herd. Retire unavailable jobs when the scene changes.
 
@@ -74,7 +74,7 @@ Rejoining puts 0 at (-13.294,5.409,-17.294), outside all four acting marks. The 
 
 **16 quad · Proven, instruction for a wreck.** Destroy the trebuchet from afar and approach (-205.7,-10.28,14.8). With its HP set to zero, the probe gets “Turn it around” at 15 s. `index.ts:180–190` checks proximity alone. `night.ts:363–371` skips the dead engine. Point to the bar or the way round.
 
-**16 king/class · Proven start positions, persistence unknown.** Load either act by name. Soldier 713 at (-41.532,-0.85,-11.699) intersects parapet 158/1747, and 568 at (-101.44,-2.56,-9.185) starts 0.57 m above ground.
+**open** for soldier placement. [Continue](start-at.md) goes back to wall (3840a0864). **16 king/class · Proven start positions, persistence unknown.** Load either act by name. Soldier 713 at (-41.532,-0.85,-11.699) intersects parapet 158/1747, and 568 at (-101.44,-2.56,-9.185) starts 0.57 m above ground.
 `index.ts:83,224–226,255–263`, `night.ts:26–39`. Neither act runs the hill formation's placement pass on direct entry. Ensure the ranks start on clear ground. No visibility claim.
 
 ## Further edge cases

@@ -38,8 +38,8 @@ After three seconds the mission passes through `gate` to `stall`. Neither fare e
 
 ### 02 · Act-only resumes rebuild the wrong scene
 
-- **Proven, 02map, ines.** Load by act name after freeing the diners. The first player starts back at (2736.38, −27.65, −631.11), the opening bridge lane, over 400 m from the missing woman. `start-at.ts:17–21` asks the preceding beacon while still in line. `index.ts:156–161,468,503,514` points back to Walt, then to Ines. In 02extra the bar is still active, freed is unset and the first target is Walt at (2378.6, −28.1, −362.4). The search should begin where the diners counted off.
-- **Proven, 02extra, stall.** Resume by act after pulling the gate down. Start beside it at (2550.29, −31.15, −411.13). The gate is up. Walt's car remains at (2411, −29.1, −386). `index.ts:582–610` has no gate settlement, `road.ts:105,384` provides no driver here with the gate closed. At tick 1801 `stall.ts:45` starts the car despite no stall or push. The restored gate and convoy should match the job.
+- **repaired (3840a0864) for [Continue](start-at.md).** Ines restarts at line. The missing diner state remains open in direct starts. **Proven, 02map, ines.** Load by act name after freeing the diners. The first player starts back at (2736.38, −27.65, −631.11), the opening bridge lane, over 400 m from the missing woman. `start-at.ts:17–21` asks the preceding beacon while still in line. `index.ts:156–161,468,503,514` points back to Walt, then to Ines. In 02extra the bar is still active, freed is unset and the first target is Walt at (2378.6, −28.1, −362.4). The search should begin where the diners counted off.
+- **repaired (3840a0864) for [Continue](start-at.md).** Stall also goes back to line. The gate and convoy still need settlement. **Proven, 02extra, stall.** Resume by act after pulling the gate down. Start beside it at (2550.29, −31.15, −411.13). The gate is up. Walt's car remains at (2411, −29.1, −386). `index.ts:582–610` has no gate settlement, `road.ts:105,384` provides no driver here with the gate closed. At tick 1801 `stall.ts:45` starts the car despite no stall or push. The restored gate and convoy should match the job.
 
 ### 02 · The toll beam breaks under a pedestrian
 
@@ -60,7 +60,7 @@ After three seconds the mission passes through `gate` to `stall`. Neither fare e
 
 ### 01 · The first rifle disappears on an act-only resume
 
-**Proven, 01map.** Resume at `armed` with only the act name, as after an incompatible save. At (3575.13, −31.94, −375.20) the first player has no guns and there is no rifle in the pickups, including the hall (3583.6, −32, −370). The left file is ordered into combat after 0.3 s.
+**repaired (3840a0864) for [Continue](start-at.md).** The required scene leaves the rifle (25080f252). Continue goes back to home. Late arrivals remain separate. **Proven, 01map.** Resume at `armed` with only the act name, as after an incompatible save. At (3575.13, −31.94, −375.20) the first player has no guns and there is no rifle in the pickups, including the hall (3583.6, −32, −370). The left file is ordered into combat after 0.3 s.
 `run.ts:579` supplies the rifle only during the preceding “quiet” step. `start-at.ts:17–21,120` skips that step. `index.ts:226,384–395,546`, `ease.ts:32,66` leave only three extra guns for four, none on the rack solo. Other guns farther away remain available. Restore the hall rifle when rebuilding this act.
 **Read, late arrival.** Begin `armed` with two, take the two hall guns, then admit two guests. The one-time rack was sized for two. Guests start empty (`src/sim/index.ts:273–321`), and `guide.ts:433–442` cannot refill a missing weapon. A returning player with stored kit has a different path in `away.ts:124–134`.
 
