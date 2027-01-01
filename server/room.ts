@@ -3,7 +3,8 @@ import { CHARACTERS, MAX_PLAYERS, MOST_MISSED, TICK_RATE } from '../src/shared/c
 import { decodeInput, SnapshotEncoder, WorldFrame, type Echo, type TimedInput } from '../src/shared/codec.ts';
 import { CAMPAIGN } from '../content/missions/index.ts';
 import type { Journal, Progress } from './friends-save.ts';
-import { type Campaign, merge, record } from '../content/missions/campaign.ts';
+import { type Campaign, merge } from '../content/missions/campaign.ts';
+import { carried, decided } from '../src/shared/decisions.ts';
 import { Button, type CharacterId, type SimEvent, type Snapshot } from '../src/shared/types.ts';
 import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerText } from '../src/client/core/net-protocol.ts';
 import { isMissionId, parseText, RateLimit } from './guard.ts';
@@ -446,8 +447,8 @@ export class Room {
     if (said.some((e) => e.phase === 'restore')) this.told = this.told.filter((t) => t.tick <= tick);
     for (const e of said) this.told.push({ signal: e.phase, tick });
     if (said.some((e) => e.phase === 'complete')) {
-      this.campaign = this.told.reduce((c, t) => record(c, t.signal), this.campaign);
-      this.decided = this.told.reduce((c, t) => record(c, t.signal), {} as Campaign);
+      this.decided = decided(this.told);
+      this.campaign = merge(this.campaign, this.decided);
       this.told = [];
     }
   }
@@ -528,7 +529,7 @@ export class Room {
           await again();
           if (this.closed) return;
           // What was decided stays decided, and the clock begins anew.
-          this.told = this.told.map((t) => ({ ...t, tick: 0 }));
+          this.told = carried(this.told);
           if (act) try { this.sim.startAt?.(act); } catch (error) { console.error(`room ${this.code}: ${act} cannot begin by itself:`, error); await again(); }
         }
         if (this.sim.broken) this.broken = new Map(Object.entries(this.sim.broken()).map(([building, panels]) => [Number(building), new Set(panels)]));
