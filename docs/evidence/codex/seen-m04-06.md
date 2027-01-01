@@ -4,6 +4,14 @@ Review of `948060b03749fb449dcdf103aaaeab497b33446b`. Solo, seed 1, High, 832×4
 Local films and input/position logs in `reports/seen-m04-06/`. Seconds from the first picture, positions are the player's (x, y, z).
 I used the game keys, one hidden page at a time at 30 frames per game second. I sampled each film across its length, then more closely around faults, and listened to the offline mixes. This does not measure live frame rate.
 
+## 04 · The tower · m4tower (silent)
+
+Start the act at (1265.18, −35.95, −177.81), facing the lit ladder. Press W+E 2 s, W 10 s, release everything until 42 s. Same play tool in one queued take. Time zero follows its initial 0.1 s.
+- **Seen, crowd and camera.** After the crash, stand still at (1244.48, −32.38, −172.24). At [30.97 s](seen-m04-06/tower-30.967.jpg) the man in a brown hat and the striped sleeve share a chest with several faces. At 31.17–31.20 one disappears and a different helmet shows through the hat. At 31.27–31.30 that man disappears too, leaving [empty red seats](seen-m04-06/tower-31.34.jpg). The camera is still turning and the seats remain in frame. People need separate space and a visible way out. I cannot tell which disappearances are camera hiding.
+- **Seen, direction.** At (1264.46, −29.73, −177.70), 4.5–9.1 s, the arrow points down and the distance grows from 6 to 12 m as I climb correctly. At 26–28.3 s it still says “Climb the watchtower” while the deck tips me off and I hit the seats (1247.57, −30.94, −173.53 at 28 s). Retire the foot marker on taking hold and the instruction when both boots reach the top. Let the fireworks and falling mast take over.
+- **Seen, camera.** At (1261.55, −22.07, −177.28), 13.6–19.9 s, the automatic tilt puts a [crate across the player](seen-m04-06/tower-14.87.jpg), sometimes up to his neck. Keep a clear view over his shoulder. The fireworks themselves read well.
+- **Seen, climb.** At 4.3–5.3 s and 8.2–10.7 s his knees spread far wider than the ladder, thighs nearly level. At the lip his open hand reaches above the last rung and he keeps the same squat. Bring the knees forward, let a hand brace on the edge and transfer weight onto the deck.
+
 ## 04 · Below · m4open
 
 - **Seen** at (1353.70, −35.95, −215.34). Let the opening play. At 10.5–12.0 s the prisoners on either side sit with bent knees, backs upright and daylight or tile below their seats. The orange jacket in particular sits facing away with nothing under him. [Both sides at 11.33 s](seen-m04-06/cell.jpg). Give them a visible bench or rest their hips on the floor.
