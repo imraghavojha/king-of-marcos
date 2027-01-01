@@ -4,7 +4,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, hurt, one, rise, seek, towards } from '../10-epiphany/cast.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
-import { called, held, queued } from './crowd.ts';
+import { accounted, called, everybody, held, queued } from './crowd.ts';
 import { ids, type GroupId } from './places.ts';
 
 // The turn in the middle of `queue`. A line draws a line: once two groups are on their way, a few of the king's men see it too. They
@@ -141,7 +141,7 @@ function home(c: C) {
  * Two groups have been fetched, at least one of them by somebody, and one of them stands in the line already. Whoever is slow has one line of
  * people out there and sees it all the same: nobody does the same thing for more than three minutes.
  */
-const SLOW = 150, due = (c: C) => c.id === 'queue' && c.big === '' && ids.filter((id) => called(c, id)).length > (c.elapsed > SLOW ? 0 : 1) && ids.some((id) => queued(c, id)) && !ids.every((id) => queued(c, id)) && ids.some((id) => c.counters['met/' + id] !== undefined);
+const SLOW = 150, due = (c: C) => c.id === 'queue' && c.big === '' && ids.filter((id) => called(c, id)).length > (c.elapsed > SLOW ? 0 : 1) && ids.some((id) => queued(c, id)) && !everybody(c) && ids.some((id) => c.counters['met/' + id] !== undefined);
 function begin(c: C) {
   const { s } = host(c), n = Math.min(4, Math.max(1, c.players.length)) + 3, reach = (at: Vec3) => Math.min(...c.players.map((p) => flat(p.position, at)));
   // Out of sight if there is such a place, and the further from the crew the better.
@@ -253,6 +253,6 @@ export function aside(c: C): Vec3 | null {
   const [first] = cast(c, OTHERS);
   if (first !== undefined && flat(spot(c, first), sign(c)) > LOST - 1) return spot(c, first);
   // Not into the way of those who are still coming.
-  const left: GroupId | undefined = ids.find((id) => !queued(c, id));
+  const left: GroupId | undefined = ids.find((id) => !accounted(c, id));
   return left === 'jackson' ? ASIDE.centre : ASIDE.jackson;
 }
