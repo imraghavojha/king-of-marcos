@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 10:33. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 10:44. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -17,7 +17,7 @@
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, with pillar, lockers and weights of 6; now 2,448 parts of 80 buildings that are only drawn and in reach |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | pushed, shot down or aiming in narrow places, he mostly stays in the picture; now 05 (3 s without him) and a corner of 9, then a third review; [audit](audit/camera-aiming.md) |
+| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | 05 repaired, and the key for the other shoulder; the corner of 9 and the concourse of 6 are not; third review after movement's repair; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; held uses and chests go with his hands, merged; now single presses, doors |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
@@ -34,8 +34,8 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Broken, shared
 1. Limbs, clothes, weapons through things in the picture.
-2. Hands: 153 uses with one press lack them; whoever is shot down at a wall falls into it.
-3. The camera: in 05 he is gone for 3 s, in a corner of 9 for 0.7 s; dragged along in 10 and 12 he leaves the picture.
+2. Hands: 153 uses with one press lack them; whoever is struck or shot down at a wall hangs in it.
+3. The camera: gone for 0.7 s in a corner of 9 and among the weights of 6; dragged along in 10 and 12 he leaves the picture.
 4. Contacts left: 2 (10), 9 (10), 7 (9).
 5. Shoes that slide at a sprint, when he reverses and in 4; boots that slide into the standing pose (13).
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
