@@ -59,7 +59,7 @@ export const scenes: readonly Scene[] = [
     // Somebody has seen it. He would like to be a coat rail.
     const who = near(c, actor, 3.4);
     if (who && mark(c, k + '/seen')) { say(c, 'understudy', 'seen'); c.counters[k + '/t'] = 31 * 30; }
-    if (used(c, 'applaud') && mark(c, k + '/clapped')) { say(c, 'understudy', 'proud'); c.counters[k + '/t'] = 31 * 30; glad(c); c.act({ reward: 'heal', at: off(actor, 0.7, -0.5) }); }
+    if (used(c, 'applaud') && mark(c, k + '/clapped')) { say(c, 'understudy', 'proud'); c.counters[k + '/t'] = 31 * 30; glad(c); c.act({ give: 'heal', by: 'applaud', at: off(actor, 0.7, -0.5) }); }
   } },
   // 3 Two carpenters and the face of a king. One has orders that he smiles, and the other has seen him.
   { id: 'smile', men: ['engineer', 'engineer'], first: [off(trestle, -0.9, 0.7), off(trestle, 1.2, 1.2)], seconds: 44, keys: [

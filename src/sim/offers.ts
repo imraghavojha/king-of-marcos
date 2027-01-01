@@ -173,9 +173,11 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   if (friend && !square) return friend;
   return best ?? (g.runtime.canWork(p) ? { use: 'work', on: null, held: true } : null);
 }
+/** Square metres: 96 units, as far as one helps a friend in Left 4 Dead. At 2.3 m, with him right before the feet, the key took the rifle beside him. */
+const HELPS = 6;
 export function canRevive(g: Game, p: PlayerState, other: PlayerState) {
   const [x, y, z] = other.position;
-  return p.health > 0 && other.stance === 'downed' && dist(p.position, other.position) < 5 && !g.world.covered(x, y + 0.6, z, p.position[0], p.position[1] + 1, p.position[2]);
+  return p.health > 0 && other.stance === 'downed' && dist(p.position, other.position) < HELPS && !g.world.covered(x, y + 0.6, z, p.position[0], p.position[1] + 1, p.position[2]);
 }
 export function reachable(g: Game, p: PlayerState, pos: Vec3) {
   const [x, y, z] = p.position;
@@ -210,7 +212,7 @@ export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): 
   if (pressed) {
     const why = found ? undefined : refusal(g, p);
     if (why) k.no = { why, until: g.s.time + SAYS_NO }; else delete k.no;
-    if (found || why) delete k.early; else k.early = g.s.time + EARLY;
+    if (found || (why && why !== 'far')) delete k.early; else k.early = g.s.time + EARLY;
   }
   if (found?.held) { if (down && found.on) k.grip = found.on; else if (pressed) delete k.grip; return pressed ? found : null; }
   if (found?.on && k.early !== undefined) { delete k.early; delete k.no; if (down) k.grip = 'spent'; return found; }
@@ -225,12 +227,22 @@ function refuses(g: Game, v: Car): 'locked' | 'wreck' | 'full' | 'dead' | undefi
   if (v.occupants.length >= handling[v.kind].seats) return 'full';
 }
 const SAYS_NO = 36, BEFORE = 1.5, EARLY = 8;
+/** So much further than his hands reach, metres, and so squarely before him, radians, a thing is meant that he does not get. */
+const SHORT = 0.9, MEANS = 0.45;
+/** He faces something the key is for and stands a step too far from it. */
+function short(g: Game, p: PlayerState) {
+  const before = (at: Vec3) => beside(p, at) < MEANS;
+  return g.s.props.some((q, i) => (g.mission.props![i].radius ?? 2) >= 0.5 && before(q.position) && propInReach(g, p, i, SHORT) && !propInReach(g, p, i) && (!!g.mission.props![i].work || g.runtime.activate(i, false)))
+    || g.s.players.some((q) => q !== p && q.stance === 'downed' && before(q.position) && dist(q.position, p.position) < 10 && !canRevive(g, p, q) && !g.world.covered(q.position[0], q.position[1] + 0.6, q.position[2], p.position[0], p.position[1] + 1, p.position[2]));
+}
+/** Radians: he looks at the bag. One that lies beside his foot while he tries the counter before him is not what he has asked about. */
+const ASKS = 0.6;
 /** He stands at a box or a bag that he takes by walking up to it, and it gives him nothing. */
 function nothingLeft(g: Game, p: PlayerState): PlayerState['no'] {
   let near = Infinity, why: PlayerState['no'];
   g.s.pickups.forEach((q, i) => {
     const d = dist(q.position, p.position);
-    if ((q.reward !== 'ammo' && q.reward !== 'heal') || d >= near || !reachable(g, p, q.position) || answers(p, q.position) === Infinity) return;
+    if ((q.reward !== 'ammo' && q.reward !== 'heal') || d >= near || !reachable(g, p, q.position) || beside(p, q.position) > ASKS) return;
     const gives = q.reward === 'heal' ? 'well' : boxGives(g, p, g.s.kit[g.s.players.indexOf(p)], i);
     if (typeof gives === 'string') { near = d; why = gives; }
   });
@@ -239,6 +251,7 @@ function nothingLeft(g: Game, p: PlayerState): PlayerState['no'] {
 /** Nothing here for the key, and yet he has tried it at something that looks as if there were: a car nobody gets into, a door that is shut for good. */
 function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   if (!p.health || p.vehicle !== null || p.stunt || p.floored) return;
+  if (short(g, p)) return 'far';
   const [x, y, z] = p.position, X = x - Math.sin(p.yaw) * BEFORE, Z = z - Math.cos(p.yaw) * BEFORE;
   for (const v of g.s.vehicles) { const why = refuses(g, v), [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
   const parked = g.world.parkedAt(X, y, Z, 0.5);
@@ -331,6 +344,8 @@ export function tellOffer(g: Game, i: number) {
   // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves.
   const v = p.vehicle === null ? undefined : g.s.vehicles.find((c) => c.id === p.vehicle);
   if (v?.throttleLocked && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
+  // He has taken the half step: what was said about it is over, also when the thing is done and gone.
+  if (p.use && k.no?.why === 'far') delete k.no;
   if (k.no && g.s.time < k.no.until && (v ? k.no.why === 'dead' && v.throttleLocked : !p.use)) p.no = k.no.why; else delete p.no;
   if ((g.s.time + p.id) % EVERY) return;
   const marks = around(g, p, k);

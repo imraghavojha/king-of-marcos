@@ -122,7 +122,7 @@ test('life: whoever only walks past is let past', built, () => {
 
 /** What has to be true some time after somebody has used it. */
 const USED: Record<Id, [seconds: number, check: (g: Game) => void]> = {
-  shirts: [2, (g) => assert.ok(g.s.pickups.some((p) => p.reward === 'heal' && flat(p.position, BOARD) < 3))],
+  shirts: [2, (g) => assert.ok(!g.s.pickups.some((p) => p.reward === 'heal' && flat(p.position, BOARD) < 3))],
   laces: [2, (g) => assert.ok(g.s.pickups.some((p) => p.reward === 'bottle'))],
   english: [40, (g) => assert.equal(men(g, 'english').length, 0, 'he has gone')],
   relief: [45, (g) => { assert.equal(men(g, 'relief').length, 0, 'he has gone'); }],

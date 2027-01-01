@@ -111,6 +111,8 @@ export const ranks: Vec3[] = [0, 1, 2].flatMap((rank) =>
 );
 export const tollGate = { collapse: 1965, panels: [248, 67, 166, 167, 168, 0, 1, 2, 3, 68, 169, 170, 171, 4, 5, 6, 7, 38] };
 
+/** The door of the dining room, 2.1 m wide, on its sill, and how its wall runs. Across it lies what the key lifts away. */
+export const DOORWAY = { at: [2387.06, -28.11, -359.18] as Vec3, yaw: 0.48 };
 // The gate: wrecks dragged into a row from bank to bank, and between them two leaves of roof beams with a bar across.
 export const panel = (x: number, y: number, z: number, half: Vec3, surface: Panel['surface'], build: Panel['build'], health: number): Panel => ({
   kind: 'wall', surface, build, storey: 0, center: [x, y, z], half, yaw: Math.PI / 2, pitch: 0, health, mass: 900, need: 0, supports: [], outline: null, opening: null,

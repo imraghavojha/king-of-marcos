@@ -172,7 +172,7 @@ test('star: out, and they do not know what to do; on again by hand, or by one of
 test('fire: something warm for whoever asks, once, and a shot into the pot', () => {
   const at = from(life.FIRE, 0.9, 0.9), r = start(); tick(r, 1, [at]); assert.ok(note(r, 'embers'));
   const heals = () => r.g.s.pickups.filter((p) => flat(p.position, life.FIRE) < 3).length, had = heals();
-  tick(r, 0.2, [at], Button.use); tick(r, 0.3, [at]); assert.equal(said(r, 'fire'), 1); assert.equal(heals(), had + 1);
+  tick(r, 0.2, [at], Button.use); tick(r, 0.3, [at]); assert.equal(said(r, 'fire'), 1); assert.equal(heals(), had, 'he has eaten it, and no bag lies there');
   tick(r, 0.3, [at]); tick(r, 0.2, [at], Button.use); assert.equal(said(r, 'fire'), 1);
   const q = later('armed'); q.g.runtime.activate(q.g.s.props.findIndex((p) => p.id === 'life/pot')); tick(q, 0.2, [LOT]); assert.equal(said(q, 'fire/spoiled'), 1); assert.equal(note(q, 'embers'), undefined);
 });
@@ -191,7 +191,7 @@ test('nurse: she goes on whoever comes, has something for you too, and he stands
   for (let i = 0; i < 40; i++) { stay(r, 1, at); seen.add(note(r, 'nurse')!.pose!); } assert.ok(seen.size >= 3, [...seen].join()); assert.equal(said(r, 'nurse/spoiled'), 0);
   r.g.s.players[0].health = 40; tick(r, 0.1, [at]); assert.equal(note(r, 'nurse')!.pose, 'beckon');
   const heals = () => r.g.s.pickups.filter((p) => flat(p.position, life.KIT) < 3).length, had = heals();
-  tick(r, 0.2, [at], Button.use); tick(r, 0.1, [at]); assert.equal(said(r, 'nurse'), 1); assert.ok(heals() + (r.g.s.players[0].health > 45 ? 1 : 0) > had);
+  tick(r, 0.2, [at], Button.use); tick(r, 0.1, [at]); assert.equal(said(r, 'nurse'), 1); assert.equal(heals(), had); assert.equal(r.g.s.players[0].health, 100);
   shoot(r, at); stay(r, 1, at); assert.equal(said(r, 'nurse/spoiled'), 1); assert.ok(note(r, 'nurse')); stay(r, 24, LOT); assert.equal(men(r, 'nurse/later').length, 0);
   r.g.s.players[0].position = [...at]; tick(r, 0.1, [at]); assert.equal(note(r, 'nurse'), undefined);
 });

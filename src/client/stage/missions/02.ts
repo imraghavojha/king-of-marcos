@@ -2,7 +2,7 @@ import { along as onRoad } from '../../../../content/missions/02-toll-road/road.
 import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
 import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, barrier, convoyWay, deck, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { areas, barrier, convoyWay, deck, DOORWAY, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { trunks } from '../../../../content/missions/02-toll-road/trunks.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
@@ -438,7 +438,12 @@ export const tollRoad: Score = (f) => {
     f.put('scale', 'table', areas.clerk.center, { yaw: 0.6, ground: true });
     f.put('list', 'ledger', f.at('clerk', 0, 0.82, 0), { yaw: 0.6 });
     lantern(f, 'clerkLamp', f.at('clerk', 0.4, 0.82), 420, 6);
-    if (f.active('bar')) f.put('barAcross', 'rail', 'bar', { yaw: 0.48 });
+    // Two lengths of railing, one on the other, from jamb to jamb: nobody gets over, under or past them (his hands reach 1.94 m). Lifted out they stand against the wall beside the door.
+    for (const up of [0, 1]) {
+      const key = up ? 'barAbove' : 'barAcross';
+      if (f.active('bar')) f.put(key, 'rail', f.at(DOORWAY.at, 0, 1.07 * up), { yaw: DOORWAY.yaw });
+      else f.put(key, 'rail', f.at(DOORWAY.at, 2.4, 0, 0.24 + 0.1 * up, DOORWAY.yaw), { yaw: DOORWAY.yaw, ground: true });
+    }
     // Phones by size, shoes by size. Somebody has a system.
     for (let i = 0; i < 3; i++) f.put('sorted' + i, 'tollSorted', [2396.25 + i * 4.1, -28.8, -372.4 + (i % 2) * 0.5], { yaw: Math.PI + i * 0.09, ground: true });
   }

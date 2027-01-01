@@ -79,7 +79,7 @@ export function pilgrim(c: C) {
   if (pressed(c, 'belt') && mark(c, 'mill/arrived')) {
     // It says 26.2, and the ground stands still. He has arrived.
     cue(c, 'mill/arrived');
-    c.act({ reward: 'heal', at: [BELT[0] - 0.9, BELT[1], BELT[2] + 1.4] });
+    c.act({ give: 'heal', by: 'belt', at: [BELT[0] - 0.9, BELT[1], BELT[2] + 1.4] });
     does(c, 'pilgrim', 'sit');
     does(c, 'beadle', 'spectate');
   }
@@ -126,8 +126,8 @@ export function saint(c: C) {
     mark(c, 'saint/gone');
     cue(c, 'saint/speaks');
     c.act(lines.saint);
-    c.act({ reward: 'heal', at: [SAINT[0] - 1.3, SAINT[1], SAINT[2] + 0.6] });
-    c.act({ reward: 'ammo', at: [SAINT[0] - 1.3, SAINT[1], SAINT[2] - 0.8] });
+    c.act({ give: 'heal', by: 'saint', at: [SAINT[0] - 1.3, SAINT[1], SAINT[2] + 0.6] });
+    c.act({ give: 'ammo', by: 'saint', at: [SAINT[0] - 1.3, SAINT[1], SAINT[2] - 0.8] });
     goes(c, 'mascot', areas.passage.center);
     // A saint has got up and walked. Whoever still sits in the next room does not lift a hand today.
     for (const id of ['server', 'pool']) { const m = calm(c, id); if (!m) continue; m.q.calm = true; host(c).s.army.calm.fill(1, m.q.first, m.q.first + m.q.count); does(c, id, 'spectate'); }

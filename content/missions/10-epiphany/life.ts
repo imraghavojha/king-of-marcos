@@ -100,7 +100,7 @@ export const CAKE: Vec3 = [-168, -25.4, 659], SLICE: Vec3 = [-166.95, -25.3, 660
 function king(c: C) {
   const [t, n] = round(c, 'king', 34);
   if (mark(c, 'king/more') && c.players.length > 2) { c.act(one('king', 'manAtArms', by(CAKE, 0, 1.35), 0)); engage(c, 'king'); }
-  if (c.used('slice')) { if (mark(c, 'king/eaten')) c.act({ reward: 'heal', at: SLICE }); }
+  if (c.used('slice')) { if (mark(c, 'king/eaten')) c.act({ give: 'heal', by: 'slice', at: SLICE }); }
   if (c.counters['king/over'] === undefined && (hurt(c, 'king') || bang(c, CAKE, 12))) mark(c, 'king/over');
   if (c.counters['king/over'] !== undefined) {
     // The crown has slid over his eyes. He is the last one up.

@@ -208,7 +208,7 @@ export const things = [
   { id: 'life/boat', says: 'Shelter the candle', at: at(BOATS[0], -43.6), via: 'use' as const, radius: 1.8, work: 1.5, repeat: true, actions: [] },
   { id: 'life/vest', says: 'Take the life jacket', at: at(HOOK, -37.2), via: 'use' as const, radius: 2, actions: [] },
   { id: 'life/bucket', says: 'Carry a bucket', at: at([RICE.edge[0] + 1.2, RICE.edge[1] + 1.2], -40.8), via: 'use' as const, radius: 1.8, actions: [] },
-  { id: 'life/cup', says: 'Drink from the cup', at: at([ANGLER.seat[0] + 0.9, ANGLER.seat[1] + 0.7], -39.8), via: 'use' as const, radius: 1.8, actions: [{ reward: 'heal' as const, at: at([ANGLER.seat[0] + 1.6, ANGLER.seat[1] + 1], -39.8) }] },
+  { id: 'life/cup', says: 'Drink from the cup', at: at([ANGLER.seat[0] + 0.9, ANGLER.seat[1] + 0.7], -39.8), via: 'use' as const, radius: 1.8, actions: [{ give: 'heal' as const, by: 'life/cup', at: at([ANGLER.seat[0] + 1.6, ANGLER.seat[1] + 1], -39.8) }] },
 ];
 
 // ---- Where a man is at a moment of his course

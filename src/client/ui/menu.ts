@@ -11,7 +11,7 @@ import { controlsPanel, firstKeys } from './controls.ts';
 import { credits } from './credits.ts';
 import { padMenus } from './pads.ts';
 import { friends, invitation } from './friends.ts';
-import { el, go, leaving, pick } from './dom.ts';
+import { el, go, leaving, light, pages, pick } from './dom.ts';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -127,14 +127,9 @@ export function showMenu(ui: HTMLElement) {
   const behind = backdrop();
   if (behind) ui.append(behind);
   const screen = el('div', 'screen shade');
-  const show = (...nodes: (Node | null)[]) => { screen.replaceChildren(el('div', 'menu', ...nodes)); screen.querySelector<HTMLElement>('input[type=text], .pick')?.focus({ preventScroll: true }); };
+  const turn = pages(screen), show = (page: string, ...nodes: (Node | null)[]) => turn(page, el('div', 'menu', ...nodes));
   const desktop = (globalThis as { desktop?: { quit(): void } }).desktop;
-  const preferences = () => {
-    screen.replaceChildren(settingsPanel(home));
-    screen.querySelector<HTMLElement>('.pick')?.focus();
-  };
-  const thanks = () => { screen.replaceChildren(credits(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); };
-  const controls = () => { screen.replaceChildren(controlsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); };
+  const preferences = () => turn('settings', settingsPanel(() => home())), thanks = () => turn('credits', credits(() => home())), controls = () => turn('controls', controlsPanel(() => home()));
   let kept: Awaited<ReturnType<typeof continuation>> | undefined;
   const goOn = (slot: NonNullable<typeof kept>) => { keep({ character: slot.character, difficulty: slot.difficulty }); go({ mission: slot.mission, resume: '1' }); };
   /** The first line for whoever has been here before: one key, and he is where he was. */
@@ -147,11 +142,11 @@ export function showMenu(ui: HTMLElement) {
   const home = () => {
     const title = el('h1', 'name', 'KING OF', el('br'), 'MARCOS');
     if (desktop) {
-      show(title, onward(), pick('Play alone', play), pick('Play with friends', () => friends(screen, home)),
+      show('home', title, onward(), pick('Play alone', play), pick('Play with friends', () => friends(screen, home)),
         pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks), pick('Quit', () => desktop.quit()));
       return;
     }
-    show(title, onward(), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
+    show('home', title, onward(), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
       /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   };
   const play = async () => {
@@ -165,11 +160,10 @@ export function showMenu(ui: HTMLElement) {
       return row;
     }));
     draw();
-    show(list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Alone', () => go({ mission: chosen })),
+    show('play', list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Alone', () => go({ mission: chosen })),
       save.done.length ? pick('New campaign', anew) : null, desktop ? pick('Explore', explore) : pick('With friends', () => go({ host: chosen })), pick('Back', home));
-    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
-  const anew = () => show(el('p', '', 'You begin again on December 29. What you decided before is forgotten. The missions you have finished stay open.'),
+  const anew = () => show('anew', el('p', '', 'You begin again on December 29. What you decided before is forgotten. The missions you have finished stay open.'),
     pick('Begin again', () => { beginAgain(); void forgetSlot().catch(() => {}).then(() => go({ mission: CAMPAIGN[0] })); }), pick('Back', () => void play()));
   /** Any part of town, any hour, any weather, and no goal. */
   const HOURS = [['Dawn', 7], ['Noon', 12.5], ['Evening', 17.4], ['Night', 21.5]] as const, SKIES = [['Clear', 'clear'], ['Mist', 'mist'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'lightSnow']] as const;
@@ -182,7 +176,7 @@ export function showMenu(ui: HTMLElement) {
       redraw(skies, SKIES.map(([name, weather]) => pick(name, () => { at.weather = weather; draw(); }, weather === at.weather)));
     };
     draw();
-    show(list, hours, skies, who(), pick('Alone', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
+    show('explore', list, hours, skies, who(), pick('Alone', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
   };
   const join = () => {
     const input = el('input'), bad = el('p', 'bad');
@@ -194,13 +188,13 @@ export function showMenu(ui: HTMLElement) {
       go(invite.url ? { join: invite.code, server: invite.url } : { join: invite.code });
     };
     input.onkeydown = (e) => { if (e.key === 'Enter') enter(); };
-    show(input, bad, who(), pick('Join', enter), pick('Back', home));
+    show('join', input, bad, who(), pick('Join', enter), pick('Back', home));
   };
   ui.append(screen);
   home();
   // The save lies in a store that answers a moment later. Whoever has gone on to another page meanwhile is left in peace.
   const first = screen.firstChild;
-  void continuation().then((slot) => { kept = slot; if (slot && screen.firstChild === first) home(); }, () => {});
+  void continuation().then((slot) => { kept = slot; if (!slot || screen.firstChild !== first) return; const moved = document.activeElement?.textContent !== screen.querySelector('.pick')?.textContent, at = document.activeElement?.textContent ?? ''; home(); light(screen, moved ? at : undefined); }, () => {});
   // Browsers allow sound only after a click or a key. The app allows it at once, and there the title is not silent.
   let plays = false;
   const sound = () => { if (plays) return; plays = true; void music().catch((error) => console.warn('No menu music:', error)); };
@@ -261,15 +255,19 @@ export function titleCard(ui: HTMLElement, mission: string, comes = false) {
 export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): string | null; leave(): void; /** Alone only: with friends it would take everybody back. */ again?(): void }) {
   const screen = el('div', 'screen shade');
   screen.hidden = true;
-  // Out of a page of its own the first choice has the focus again, or the keys and the pad would point at nothing.
-  const back = () => { draw(); screen.querySelector<HTMLElement>('.pick')?.focus(); };
+  const turn = pages(screen);
   const draw = () => {
     const code = options.code();
     const copy = code ? invitation(code) : null;
-    screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, options.again ? pick('Last checkpoint', () => { screen.replaceChildren(el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), pick('Go back', options.again!), pick('Cancel', back))); const [yes, no] = screen.querySelectorAll<HTMLElement>('.pick'); no.dataset.back = ''; yes.focus(); }) : null, pick('Settings', () => { screen.replaceChildren(settingsPanel(back, true)); screen.querySelector<HTMLElement>('input')?.focus(); }), pick('Controls', () => { screen.replaceChildren(controlsPanel(back)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), pick('Leave', options.leave)));
+    const ask = () => {
+      const no = pick('Cancel', draw); no.dataset.back = '';
+      turn('again', el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), pick('Go back', options.again!), no));
+    };
+    turn('pause', el('div', 'menu', pick('Resume', options.resume), copy, options.again ? pick('Last checkpoint', ask) : null, pick('Settings', () => turn('settings', settingsPanel(draw, true))),
+      pick('Controls', () => turn('controls', controlsPanel(draw))), pick('Leave', options.leave)));
   };
   ui.append(screen);
-  return { show(on: boolean) { if (on) draw(); screen.hidden = !on; ui.classList.toggle('paused', on); if (on) screen.querySelector<HTMLElement>('.pick')?.focus(); }, get open() { return !screen.hidden; } };
+  return { show(on: boolean) { screen.hidden = !on; ui.classList.toggle('paused', on); if (on) { draw(); light(screen, 'Resume'); } }, get open() { return !screen.hidden; } };
 }
 
 export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void) {
@@ -282,7 +280,7 @@ export function endScreen(ui: HTMLElement, next: string | undefined, proceed: ()
   }) : null;
   const waiting = el('div', '', 'Waiting for the host to start the next mission…');
   const menu = next ? el('div', 'menu', pick('Leave', leave))
-    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Credits', () => { screen.replaceChildren(credits(() => { screen.replaceChildren(menu); menu.querySelector<HTMLElement>('.pick')?.focus(); })); screen.querySelector<HTMLElement>('.pick')?.focus(); }), pick('Leave', leave));
+    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Credits', () => { screen.replaceChildren(credits(() => { screen.replaceChildren(menu); light(screen, 'Credits'); })); light(screen); }), pick('Leave', leave));
   const screen = el('div', 'screen shade comes', menu);
   ui.append(screen);
   menu.querySelector<HTMLElement>('.pick')?.focus({ preventScroll: true });

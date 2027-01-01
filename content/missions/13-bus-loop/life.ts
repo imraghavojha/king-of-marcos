@@ -57,7 +57,7 @@ function count(c: C) {
   // The nineteenth. He sat behind the corner until there was a line to stand in. He ducks when they duck.
   const stands = came && cast(c, 'nineteen').some((i) => { const v = host(c).s.army.view; return flat([v.x[i], 0, v.z[i]], LAST) < 0.3; });
   offer(c, 'nineteenth', c.id === 'queue' && stands && !over(c, 'count/ran') && !c.used('nineteenth'));
-  if (c.used('nineteenth') && mark(c, 'count/handed')) { c.act({ signal: 'count/handed' }); c.act({ reward: 'ammo', at: by(LAST, 0.9, 0.7) }); }
+  if (c.used('nineteenth') && mark(c, 'count/handed')) { c.act({ signal: 'count/handed' }); c.act({ give: 'ammo', by: 'nineteenth', at: by(LAST, 0.9, 0.7) }); }
   if (c.id === 'out') { if (cast(c, 'nineteen').length && !over(c, 'count/ran')) { tell(c, 'count/rides'); dismiss(c, 'nineteen'); } }
   else {
     if (!over(c, 'count/ran') && (hurt(c, 'nineteen') || (came && loud(c, LAST, 5)))) tell(c, 'count/ran');
@@ -222,8 +222,8 @@ function flatshare(c: C) {
   const there = c.id === 'queue' || c.id === 'rain';
   offer(c, 'kettle', there && !over(c, 'camp/tea') && !over(c, 'camp/spilt'));
   offer(c, 'mat', there && !over(c, 'camp/key'));
-  if (c.used('kettle') && mark(c, 'camp/tea')) { c.act({ signal: 'camp/tea' }); c.act({ reward: 'heal', at: by(KETTLE, 0.6, 0.2) }); }
-  if (c.used('mat') && mark(c, 'camp/key')) { c.act({ signal: 'camp/key' }); c.act({ reward: 'ammo', at: edge(5.4, -36, 21.29) }); }
+  if (c.used('kettle') && mark(c, 'camp/tea')) { c.act({ signal: 'camp/tea' }); c.act({ give: 'heal', by: 'kettle', at: by(KETTLE, 0.6, 0.2) }); }
+  if (c.used('mat') && mark(c, 'camp/key')) { c.act({ signal: 'camp/key' }); c.act({ give: 'ammo', by: 'mat', at: edge(5.4, -36, 21.29) }); }
   if (!over(c, 'camp/tea') && loud(c, KETTLE, 7)) tell(c, 'camp/spilt');
   // On their way down they come past here, and nobody runs to a bus in socks.
   if ((c.counters['way/deck'] ?? 0) > 17) tell(c, 'camp/shoes');
@@ -285,7 +285,7 @@ function drill(c: C) {
     else leave(c, group, MARCH, 3.6);
     return;
   }
-  if (c.used('seat') && mark(c, 'drill/guest')) { c.act({ signal: 'drill/guest' }); c.act({ reward: 'heal', at: by(FREE, -0.8, 0.2) }); }
+  if (c.used('seat') && mark(c, 'drill/guest')) { c.act({ signal: 'drill/guest' }); c.act({ give: 'heal', by: 'seat', at: by(FREE, -0.8, 0.2) }); }
   const guest = seen(c, CABIN, 7);
   if (guest) tell(c, 'drill/met');
   const met = since(c, 'drill/met'), sat = since(c, 'drill/guest');
@@ -301,7 +301,7 @@ function drill(c: C) {
 export const CASES: Vec3[] = Array.from({ length: 11 }, (_, k): Vec3 => [-554.2 + 0.645 * k, 14.27, -16.5 - 0.54 * k]);
 function luggage(c: C) {
   offer(c, 'case', (c.id === 'rain' || c.id === 'queue') && !over(c, 'cases/open'));
-  if (c.used('case') && mark(c, 'cases/open')) { c.act({ signal: 'cases/open' }); c.act({ reward: 'ammo', at: by(CASES[10], -0.7, 0) }); }
+  if (c.used('case') && mark(c, 'cases/open')) { c.act({ signal: 'cases/open' }); c.act({ give: 'ammo', by: 'case', at: by(CASES[10], -0.7, 0) }); }
   if (loud(c, CASES[5], 7) && !over(c, 'cases/fall')) { tell(c, 'cases/fall'); lure(host(c), [...CASES[5]], 16); }
   // The nine have come past and taken theirs. Two are left, and nobody knows whose they are.
   if ((c.counters['way/ballroom'] ?? 0) > 38) tell(c, 'cases/taken');

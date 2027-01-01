@@ -460,6 +460,8 @@ function audience(c: C) {
 }
 
 export function evening(c: C) {
+  // Half a minute without light, whoever is on the stage by then. Before, this was heard only as long as they played.
+  if (c.used('board') && mark(c, 'board/out')) host(c).s.lightsOut = 900;
   // A later act means that the evening has moved on: the four are off, whoever saw to it.
   if (!['queue', 'wardrobe', 'call', 'play'].includes(c.id)) cast.forEach((_, i) => leave(c, i));
   // He knows them now. So does everybody else.
@@ -489,7 +491,7 @@ export function evening(c: C) {
     const seen = c.players.some(onBoards) && !disguised(c);
     c.counters['boards'] = seen ? (c.counters['boards'] ?? 0) + 1 : 0;
     if (c.counters['boards'] > 24) stop(c);
-    if (c.used('board')) { host(c).s.lightsOut = 900; stop(c, true); }
+    if (c.used('board')) stop(c, true);
 
   }
   machines(c);

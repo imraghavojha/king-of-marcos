@@ -77,7 +77,7 @@
 .menu > .pick:focus, .days .pick:focus, .invite > .pick:focus { background: linear-gradient(var(--rust), var(--rust)) -0px 50% / 4px 62% no-repeat; padding-left: 16px; margin-left: -16px; }
 .row .pick:focus { background: rgb(238 233 221 / .14); box-shadow: 0 0 0 8px rgb(238 233 221 / .14); border-radius: 2px; }
 .pick[disabled] { opacity: .35; pointer-events: none; }
-.days { overflow: auto; max-height: 58vh; display: grid; margin-bottom: 20px; }
+.days { overflow: auto; max-height: 58vh; display: grid; margin: 0 0 20px -16px; padding-left: 16px; }
 .days .pick { display: grid; grid-template-columns: 8.2em 1fr; font-size: 20px; padding: 6px 0; }
 .row { display: flex; gap: 26px; align-items: baseline; flex-wrap: wrap; margin: 6px 0 18px; }
 .row .pick { font-size: 20px; }

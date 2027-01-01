@@ -23,7 +23,7 @@ import { comesWith } from '../shared/supplies.ts';
 import { loadCityTile } from '../shared/city-load.ts';
 import { loadHeight, type HeightField } from '../shared/height.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
-import { appendStructures } from './structures.ts';
+import { appendStructures, settle } from './structures.ts';
 import { beginSet, setTick } from './stage-set.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
@@ -647,6 +647,8 @@ export class Game implements Sim {
     // Everybody is where he will be, and everything has been said that the stage goes by. Before the save, so that it is in it.
     remember(this);
     this.safe('setTick', setTick);
+    // The same walls as the client has: one that forgot to ask held who had lifted the bar of 6 already.
+    this.safe('settle', (g) => settle(g.world, g.mission.structures, g.s.props));
     if (this.checkpoint && s.players.length) {
       let dead = true;
       for (let i = 0; i < s.players.length; i++)

@@ -56,7 +56,7 @@ const gifts = (g: G, at: Vec3) => g.s.pickups.filter((p) => flat(p.position, at)
 function takeAmmo(g: G, id: string, from: Vec3, at: Vec3, phase: string) {
   let received = 0;
   const phases = use(g, id, from, (events) => {
-    if (events.some((e) => e.type === 'mission' && e.phase === phase)) assert.equal(gifts(g, at), 1);
+    if (events.some((e) => e.type === 'mission' && e.phase === phase)) assert.equal(gifts(g, at), 0, 'into his hand and not onto the ground');
     received += events.filter((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount > 0).length;
   });
   assert.ok(phases.includes(phase));
@@ -273,7 +273,7 @@ test('6 camp: the kettle, the key under the mat, and four pairs of shoes that ar
   assert.ok(!run(g, 40, { at: AWAY }).some((p) => p.startsWith('camp/')));
   assert.ok(!run(g, 5, { at: [KETTLE[0] + 1.5, KETTLE[1], KETTLE[2]] }).some((p) => p.startsWith('camp/')));
   assert.ok(use(g, 'kettle').includes('camp/tea') && use(g, 'mat').includes('camp/key'));
-  assert.equal(gifts(g, KETTLE), 1);
+  assert.equal(gifts(g, KETTLE), 0, 'he has drunk it');
   shoot(g, KETTLE, 0.5);
   assert.ok(!told(g).includes('camp/spilt'), 'there is nothing left in it');
   g.s.counters['go/deck'] = 1;
@@ -338,7 +338,7 @@ test('8 drill: in, a curve to the left, a curve to the right, and out', () => {
 test('8 drill: there is a seat free; and at a shot they get off in the right order', () => {
   const g = start(1, 'rain');
   assert.ok(use(g, 'seat', [FREE[0] - 0.9, 0, FREE[2]]).includes('drill/guest'));
-  assert.equal(gifts(g, FREE), 1);
+  assert.equal(gifts(g, FREE), 0);
   assert.equal(up(g, 'drill'), 0);
   const h = start(1, 'rain');
   run(h, 14, { at: [-466, 4.4, 52] });
