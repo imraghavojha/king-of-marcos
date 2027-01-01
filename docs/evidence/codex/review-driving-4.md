@@ -62,6 +62,8 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 - **Bike** — `road/hedge` from tick 12, matched through 316. A sharp rush rises under the two voices as the bike picks up speed. The thud as he comes off (5.67 s) and the drop in motor sound line up. A second engine on the street makes judging the bike alone difficult. The log names the same car.crash cue on bike, bus, Suburban and boat.
 - **Cart** — `cart/row` from tick 894, matched through 1209. The metallic clunk at 4.93 s fits contact with the parked car. Crowd, score and rattling dominate. I hear little tyre or motor feedback as I reverse and pull away. The log has engine.cart throughout that manoeuvre and no tyre cue.
 
+- **Silent landing after the planter.** The separate `road/planter` replay of `0007` matched through tick 322, starting at tick 12. At 7.2 s I hear the collision and shattering glass. At 8.35 s the rear hits the steps with no distinct second thump. The log has break.glass and car.crash at 7.17 and 7.20, then glass.fall, wind, a voice and an engine start. No second impact cue accompanies the landing. It needs a sound for the weight coming down.
+
 ### 15 Open Gym, field — horse, Low
 
 - Starts mounted at (−1258.1, 21.9, −7.8). `0002` wait 0.5, W 1, W+Shift 4, W+Shift+A 1.5, wait 0.5, S 2. `0003` W+Shift 5, wait 1, W 3 turning 180° right, W 2. Good at the yellow house. Stops short (−1275.4, 22.3, −24.8), turns in place, backs up and rides away. Review 1's fatal wedge did not recur.
