@@ -87,3 +87,17 @@ test('a downed friend reaches the ridge with the party and can still be helped',
   assert.equal(g.s.kit[1].bleed, bleed);
   assert.equal(g.s.players[0].vehicle, g.runtime.vehicle('home/1')!.id);
 });
+
+test('a groom has to survive to plead, and to give advice later', () => {
+  const g = start('ready'), c = g.runtime;
+  c.players[0].position = [...areas.middle.center];
+  const word = (name: string) => gym.acts![1].beats!.find(b => b.id === 'word/' + name)!.when(c);
+  g.s.time = 271;
+  assert.equal(c.alive('grooms'), 0);
+  assert.equal(word('groom'), false);
+  c.act({ spawn: { group: 'grooms', unit: 'levy', at: [...areas.middle.center], fixed: true, pose: 'work' } });
+  assert.equal(word('groom'), true);
+  c.retire(g.s.army.view.id[g.s.army.view.count - 1], true);
+  g.s.time = 460;
+  assert.equal(word('groom2'), false);
+});

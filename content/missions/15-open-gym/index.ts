@@ -150,8 +150,8 @@ export default {
         word('many', (c) => c.elapsed > 4 && !loose(c) && left(c).length === JOBS.length, 12),
         word('jobs', (c) => told(c, 'many') && ago(c, 'many') > 4.5 && !loose(c) && left(c).length === JOBS.length, 25),
         // The one who begs, and then the one who offers. In this order, or it is a different person.
-        word('groom', (c) => c.elapsed > 9 && !!c.near('middle', 18) && c.noise < 30, 20),
-        word('groom2', (c) => ago(c, 'groom') > 6 && (!!c.near('middle', 22) || !!c.near('pool', 12)), 30),
+        word('groom', (c) => c.alive('grooms') > 0 && c.elapsed > 9 && !!c.near('middle', 18) && c.noise < 30, 20),
+        word('groom2', (c) => c.alive('grooms') > 0 && ago(c, 'groom') > 6 && (!!c.near('middle', 22) || !!c.near('pool', 12)), 30),
         word('sunset', (c) => !!c.near('ramp', 9), 5),
         // Somebody has been loud after all.
         { id: 'early', when: (c) => loose(c), actions: [{ goto: 'stampede' }] },

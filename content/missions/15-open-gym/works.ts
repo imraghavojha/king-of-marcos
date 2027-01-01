@@ -87,7 +87,7 @@ export function herd(c: C) {
       if (!loud) return;
       // While they get ready one shot is a warning: heads go up, a groom begs. The horses bear a dozen of them, and give at least eight seconds after the first.
       if (c.id !== 'stampede') {
-        if (mark(c, 'herd/uneasy')) shout(c, 'uneasy');
+        if (mark(c, 'herd/uneasy') && c.alive('grooms')) shout(c, 'uneasy');
         n['herd/loud'] = (n['herd/loud'] ?? 0) + 1;
         if (n['herd/loud'] < 12 || since(c, 'herd/uneasy') < 8) return;
       }
