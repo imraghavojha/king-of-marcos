@@ -14,7 +14,7 @@
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; two of its points repaired and merged |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | regressions and cloaks repaired; now ranks, then sliding shoes |
-| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, with pillar, lockers and weights of 6; now the bales of 9, then 2,448 parts of 80 buildings that are only drawn and in reach |
+| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, with pillar, lockers and weights of 6; now 2,448 parts of 80 buildings that are only drawn and in reach |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; the rest accepted where filmed; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | pushed, shot down or aiming in narrow places, he mostly stays in the picture; now 05 (3 s without him) and a corner of 9, then a third review; [audit](audit/camera-aiming.md) |
