@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 07:00. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 07:34. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -14,7 +14,7 @@
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; two of its points repaired and merged |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | regressions and cloaks repaired; now ranks, then sliding shoes |
-| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, with pillar, lockers and weights of 6; now the bales of 9, then about 5,660 parts of buildings that are only drawn |
+| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, with pillar, lockers and weights of 6; now the bales of 9, then 2,448 parts of 80 buildings that are only drawn and in reach |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; the rest accepted where filmed; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | pushed, shot down or aiming in narrow places, he mostly stays in the picture; now 05 (3 s without him) and a corner of 9, then a third review; [audit](audit/camera-aiming.md) |
