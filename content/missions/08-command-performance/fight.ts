@@ -368,8 +368,10 @@ export function fight(c: C) {
   if (i < 0) return;
   if (mark(c, 'fight')) { a.hp[i] = a.max[i]; c.counters['aim'] = 0; c.act({ signal: 'herald/alone' }); }
   hides(c);
-  const light = lights(c);
+  // His last bow and a raised castle can outlast the duel. The fire has the follow spot now.
+  const light = c.id === 'herald' ? lights(c) : null;
   if (!fromBelow(c, i)) gently(c, () => script(c, stage(c, light)));
+  if (c.id !== 'herald') return;
   // He gives a light away to nobody. While he is in it he plays to the seats.
   if (light && full(c) && c.counters['boss/herald/blow'] === undefined && c.counters['boss/herald/scene'] === undefined) {
     const v = a.view, h = areas.house.center;
