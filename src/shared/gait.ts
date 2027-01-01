@@ -21,18 +21,19 @@ export const PACE = {
 export const SIDEWAYS = 0.88, BACKWARDS = 0.72;
 
 /**
- * Metres per second and second. A shooter answers at once: a jog is there 0.3 s after the key and gone 0.25 s after it, a sprint is there after 0.65 s
- * (at a jog's pace after 0.3) and stands after 0.4 s and one metre. Until 30 December it was 0.43, 0.40, 1.2 and 0.8 s with 2.2 m, near GTA V's curve (1 s from
- * a sprint, read off the picture, docs/LOCOMOTION-STUDY.md): right to look at and late to play. The Last of Us II takes about 0.75 s to come to rest,
- * but its body and its place go apart meanwhile. Here his weight is in what is drawn (characters/mover) and not in the answer to the key.
+ * Metres per second and second. A shooter answers at once: a jog is there 0.17 s after the key and gone 0.2 s after it, a sprint is there after 0.3 s
+ * and stands after 0.25 s and 0.4 m. Until 1 January it was 0.65 and 0.4 s, and nearly a metre, for the weight of it: whoever let go beside an edge, a
+ * rail or a corner was carried on, and an independent review refused it (docs/evidence/codex/review-movement-1.md). His weight is in what is
+ * drawn (characters/mover) and not in the answer to the key. The Last of Us II takes about 0.75 s to come to rest, but its body and its place go
+ * apart meanwhile (docs/LOCOMOTION-STUDY.md).
  */
 export const PUSH = {
   /** Into a jog or a sprint, what is left of it above a jog, and into a walk. */
-  start: 12.5, late: 6, stroll: 8,
+  start: 22, late: 17, stroll: 8,
   /** The first step is a lean and not yet a push: so much of it from rest, all of it from `off` metres per second. */
   rest: 0.6, off: 1.2,
   /** Against the way he goes: letting go of the keys, or turning back. So much, and a little more for every metre per second he has. */
-  brake: 13.2, harder: 0.1,
+  brake: 17, harder: 3.5,
   /** Times the brake: when he pushes off the other way, and when it matters, that is aiming, shooting or going down behind cover. */
   back: 1.4, hurry: 1.25,
   /** Across it: how tight a bend can be. Radius = speed² / bend: 0.7 m at a jog, 1.8 m at a sprint. */
