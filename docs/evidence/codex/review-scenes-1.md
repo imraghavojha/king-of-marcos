@@ -16,6 +16,7 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |08 queue|playbill|93.7,-33.5,269.2|12|L 16|broken|[6.25–6.5](review-scenes-1/playbill.jpg) green disc swallows bare foot to shin and the first man loses a shoe in the stage. Kneeling starts at 7.75 and is cut off at 8. Repeated in m8start at 6–6.7. Keep soles on both surfaces and show the landing.|
 |08 page|page|142,-36,324|13|L 16|broken|Vehicle 0, also m8page at 7. 0–6 pack swings across lens. [6.75](review-scenes-1/page.jpg) scroll passes straight through sheet. 7–13 page suspended beside empty seat. Put both on the bag and keep the carrier visible.|
 |10 market|epiphany|-178.6,1.4,727.8|11.2|L 15|broken|4–6 bulb screws itself into socket at (−186,−19.6,686) without a hand. 11.5 one small silhouette in a window. In 10open at 12–13 a bell masks the end of the invoice line. Show who turns it and let the line finish.|
+|10 names|names10|-187.5,-24.6,694|16|L 34|broken|Wait through names from (−154.22,−21.01,661.07), first 42 s omitted. 12–19.5 shield dominates close-up, reader cropped at right. 19.75 snaps indoors after 14.42 of 16 authored seconds. Keep reader in shot through lighting.|
 |11 load|key|-171.2,-24.15,685.56|10.5|L 14|broken|At [1.5](review-scenes-1/key.jpg), 2.25 and 3 the key turns by itself and its red tag swings clear of the ring. Show a hand and keep the tag attached. The truck is easy to find at 11.|
 |11 porch|porch|-1513,26.4,-199|14.25|L 21|broken|Direct entry leaves player at (−172.07,−25.37,687.07). 3–7 cooler between barrels without her hands, 7.5 cut across town, 12–17 empty road where the truck should be. Restore arrival state on entry. Normal arrival untested.|
 |12 candles|pen|-404.68,26.99,12.53|14|L 18|broken|6.5 ink pools at nib. [7–9.25](review-scenes-1/pen.jpg) new angle shows a bare book and the right hand moving below its stand. Keep the pen and marked page through the cut. The lit approach reads well at 14.|
@@ -30,6 +31,7 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |07 rain|turtle-live|474.1,-43.92,115|12.4|A 30|repair|0–5 boots clear the turtle. 5–8.8 the army runs right past but the rain, isolated clicks and a bell dominate. I hear no matching mass of footfalls. At 9 the return briefly loses the player in black.|
 |09 roof|roof|139.85,8.15,69.89|9.5|L 14|repair|3.5 upright cup on tan ledge. 3.67–3.92 only a white arc on red metal. 4–4.25 it emerges then falls. Keep it whole across the cut. Occlusion source uncertain, two Vite 504s.|
 |09 look|down|139.5,-9,63|16.25|L 22|repair|On foot at (112,−35.61,122), back-stairs line. 10.5–16 collapse reads well but the player stands motionless as dust and debris reach the lot. 16.5–17 long horizontal slab stays apparently unsupported into fade. Show a reaction and let it settle.|
+|10 names|string@names10|-185,-23.4,697|6.75|L 34|repair|Same recording. At 21–22 “I mean, yeah. It’s a car.” over an unrelated room between roll call and the lit square. 22.5–29 crowd and light clear. Keep the return continuous and avoid stray lines.|
 |14 site|printer|-651.2,-3.5,222.8|8.6|L 13|repair|7.92 a full-height, partly transparent tree trunk crosses the centre of the return to play. Keep the lens clear of the tree. Site visible again at 8.3.|
 |06 yard|court|638,-36.1,150|12|L 16|good|3–4 zero holds into the wide shot. 9–12 a man crosses directly into the open passage ahead. Clear handoff.|
 |13 rain|rain|-592.9,14.6,-44.9|9.2|L 13|good|0–3 bus clear. 3.6–4.6 fingers meet the brim. The ramp is visible left on return at 9.5. Horn heard clearly in m13rain at 0–3, 5 and 7–9.|
@@ -38,8 +40,6 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |02 motel|tray|2750,-31,-450|14.25|—|unseen|Steward crosses with lamp and tray|
 |05 lamp|lamp|559,-38,-170|8.65|—|unseen|Light under water|
 |09 drive|brothers|110,-34,150|7.5|—|unseen|Meet at rear of van|
-|10 names|names10|-187.5,-24.6,694|16|—|unseen|Reader and crowd|
-|10 names|string|-185,-23.4,697|6.75|—|unseen|Final string|
 |12 names|names|-345.5,-3.2,35.54|12.25|—|unseen|Names at bench|
 |14 gun|recoil|-734,15.78,76|4.6|—|unseen|Fire gun|
 |15 stampede|stampede|-1075.46,22.4,85.53|4.5|—|unseen|Herd breaks loose|
@@ -111,4 +111,4 @@ Wake-live is the 1–3 reviewer’s normal start. Caught-live and title-live fro
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 Live skip-car.mp4, 02 line (2738.33,−27.48,−629.83), Space 2.00–2.92 and forward 2.83–5.50. 2.5 picture fading back, road clear at 3, moving in the same pickup at 3.5. Tray.mp4 motel start at (2740.65,−32.03,−429.51) under attack rejected the requested film. At 4 down, 7.5 retry, 16 down again.
 
-**Films** · 4 good · 8 repair · 15 broken · 11 unseen. **During play** · 3 good · 2 repair · 3 broken · 34 unseen.
+**Films** · 4 good · 9 repair · 16 broken · 9 unseen. **During play** · 3 good · 2 repair · 3 broken · 34 unseen.
