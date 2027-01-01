@@ -9,6 +9,24 @@
     "independent": "The strained first refusal breaks into a quick, credible appeal without losing words."
   },
   {
+    "key": "line.aadin.no-no-no-no-come-on",
+    "text": "No. No no no. Come on.",
+    "mission": "01",
+    "file": "casting/recast/5279e5de31573829c7cb.wav",
+    "seconds": 1.4551,
+    "director": "The four nos tumble into a real upward appeal, now a plausible teenager.",
+    "independent": "H lets the first refusal fall away into a frustrated mutter. The whole plea fits and sounds the right age."
+  },
+  {
+    "key": "line.mohit.no-no-no-no-come-on",
+    "text": "No. No no no. Come on.",
+    "mission": "01",
+    "file": "casting/recast/18d9bb8db4fb2c3be055.wav",
+    "seconds": 1.2802,
+    "director": "Low flutter and a sharp drive into come on. An urgent grab at the key.",
+    "independent": "I gathers into one urgent private plea. The last two words crack slightly without being lost."
+  },
+  {
     "key": "line.dhruv.let-s-check-downstairs-through-the-kitchen",
     "text": "Let’s check downstairs. Through the kitchen.",
     "mission": "01",
@@ -16,6 +34,24 @@
     "seconds": 2.0308,
     "director": "Light push into downstairs then a quick turn on kitchen, stays close.",
     "independent": "The private urgency carries through both clauses without a reset."
+  },
+  {
+    "key": "line.aadin.nope",
+    "text": "Nope.",
+    "mission": "01",
+    "file": "casting/recast/5b9d1bbe886066f4b8a2.wav",
+    "seconds": 0.4686,
+    "director": "Brief young defensive response, slight catch in the vowel and a closed p.",
+    "independent": "A cuts off the suggestion in one dry breath without sounding pleased with the joke."
+  },
+  {
+    "key": "line.aadin.hey-hey-buddy-whose-are-you",
+    "text": "Hey. Hey, buddy. Whose are you?",
+    "mission": "01",
+    "file": "casting/recast/7c7204c48befa4a5bb11.wav",
+    "seconds": 2.6641,
+    "director": "Breathy check on first hey, asks the question gently, best match to his other reads.",
+    "independent": "D changes from calling to coaxing with a little breath while the animal looks up."
   },
   {
     "key": "line.neighbour.no-a-horse-like-with-an-outfit",

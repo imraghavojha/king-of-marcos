@@ -20,7 +20,14 @@
     "at": 4.15,
     "window": 2,
     "source": "src/client/stage/film/scenes/wake.ts:28",
-    "scene": "film/wake"
+    "scene": "film/wake",
+    "accepted": {
+      "file": "directors/m01-04/phone-edits/breathe1.wav",
+      "seconds": 2.2686041666666665,
+      "proposedAt": 3.465958333333334,
+      "condition": "Retiming and picture review required for the whole call.",
+      "reason": "The hesitant first breath now sounds like waking someone, and the warning follows quickly. Only with a longer slot. Measured 2.27 seconds against 2.00."
+    }
   },
   {
     "key": "film.call.2",
@@ -43,7 +50,14 @@
     "at": 6.35,
     "window": 1.45,
     "source": "src/client/stage/film/scenes/wake.ts:29",
-    "scene": "film/wake"
+    "scene": "film/wake",
+    "accepted": {
+      "file": "directors/m01-04/phone-edits/breathe2.wav",
+      "seconds": 2.0003333333333333,
+      "proposedAt": 5.8505625000000006,
+      "condition": "Retiming and picture review required for the whole call.",
+      "reason": "The new breath on hundreds makes the scale of the crowd startling. Only with a longer slot. Measured 2.00 seconds against 1.45."
+    }
   },
   {
     "key": "film.call.3",
@@ -66,7 +80,14 @@
     "at": 7.95,
     "window": 1.35,
     "source": "src/client/stage/film/scenes/wake.ts:30",
-    "scene": "film/wake"
+    "scene": "film/wake",
+    "accepted": {
+      "file": "directors/m01-04/phone-edits/slot3.wav",
+      "seconds": 1.3441041666666667,
+      "proposedAt": 7.955895833333334,
+      "condition": "Retiming and picture review required for the whole call.",
+      "reason": "The voice rises in genuine disbelief at horses. B sounds like a road report. Preserve the scripted interruption and check it through the phone filter."
+    }
   },
   {
     "key": "line.raghav.no-no-no-no-come-on",
@@ -89,7 +110,12 @@
     "at": 0.7,
     "window": 1.5,
     "source": "content/missions/01-quiet-hours/lines.ts:69 + src/client/stage/film/scenes/overpass.ts:63",
-    "scene": "film/title"
+    "scene": "film/title",
+    "accepted": {
+      "file": "casting/engine/a724dea5302a997e93c4.wav",
+      "seconds": 1.4585208333333333,
+      "reason": "The strained first refusal breaks into a quick, credible appeal without losing words."
+    }
   },
   {
     "key": "line.aadin.no-no-no-no-come-on",
@@ -112,7 +138,12 @@
     "at": 0.7,
     "window": 1.5,
     "source": "content/missions/01-quiet-hours/lines.ts:69 + src/client/stage/film/scenes/overpass.ts:63",
-    "scene": "film/title"
+    "scene": "film/title",
+    "accepted": {
+      "file": "casting/recast/5279e5de31573829c7cb.wav",
+      "seconds": 1.4551,
+      "reason": "H lets the first refusal fall away into a frustrated mutter. The whole plea fits and sounds the right age."
+    }
   },
   {
     "key": "line.dhruv.no-no-no-no-come-on",
@@ -158,7 +189,12 @@
     "at": 0.7,
     "window": 1.5,
     "source": "content/missions/01-quiet-hours/lines.ts:69 + src/client/stage/film/scenes/overpass.ts:63",
-    "scene": "film/title"
+    "scene": "film/title",
+    "accepted": {
+      "file": "casting/recast/18d9bb8db4fb2c3be055.wav",
+      "seconds": 1.2802,
+      "reason": "I gathers into one urgent private plea. The last two words crack slightly without being lost."
+    }
   },
   {
     "key": "line.mate.through-the-kitchen-i-wanna-see-outside",
@@ -238,7 +274,12 @@
       "decision": "redo",
       "heard": "Close breathy whisper, two distinct takes in feel."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:13"
+    "source": "content/missions/01-quiet-hours/lines.ts:13",
+    "accepted": {
+      "file": "casting/recast/fee7214c8c7501cdd257.wav",
+      "seconds": 2.4819,
+      "reason": "B gets the first thought out on a breath then quietly adds the route for the friend beside him."
+    }
   },
   {
     "key": "line.dhruv.let-s-check-downstairs-through-the-kitchen",
@@ -258,7 +299,12 @@
       "decision": "redo",
       "heard": "Clean but bounces down on both nouns."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:13"
+    "source": "content/missions/01-quiet-hours/lines.ts:13",
+    "accepted": {
+      "file": "casting/opening/7ee7351fdb0ddea18dc8.wav",
+      "seconds": 2.0308,
+      "reason": "The private urgency carries through both clauses without a reset."
+    }
   },
   {
     "key": "line.mohit.let-s-check-downstairs-through-the-kitchen",
@@ -318,7 +364,12 @@
       "decision": "redo",
       "heard": "Drawled with a pop at the end."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:14"
+    "source": "content/missions/01-quiet-hours/lines.ts:14",
+    "accepted": {
+      "file": "casting/recast/5b9d1bbe886066f4b8a2.wav",
+      "seconds": 0.4686,
+      "reason": "A cuts off the suggestion in one dry breath without sounding pleased with the joke."
+    }
   },
   {
     "key": "line.dhruv.nope",
@@ -398,7 +449,12 @@
       "decision": "keep",
       "heard": "Waits for an ear flick and eases off on buddy."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:15"
+    "source": "content/missions/01-quiet-hours/lines.ts:15",
+    "accepted": {
+      "file": "casting/recast/7c7204c48befa4a5bb11.wav",
+      "seconds": 2.6641,
+      "reason": "D changes from calling to coaxing with a little breath while the animal looks up."
+    }
   },
   {
     "key": "line.dhruv.hey-hey-buddy-whose-are-you",
@@ -458,7 +514,12 @@
       "decision": "redo",
       "heard": "Bright intake, very high outfit with a pinched tail."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:16"
+    "source": "content/missions/01-quiet-hours/lines.ts:16",
+    "accepted": {
+      "file": "directors/m01-04/support/64bd54b7995a0a60e5d3.wav",
+      "seconds": 3.6344,
+      "reason": "A searches for outfit. B races through the word like and sounds recorded over a call."
+    }
   },
   {
     "key": "line.neighbour.i-don-t-know-some-festival-it-s-eating-our-hedge",
@@ -478,7 +539,12 @@
       "decision": "redo",
       "heard": "Carefully spaced, high sustained question, sings the last noun."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:17"
+    "source": "content/missions/01-quiet-hours/lines.ts:17",
+    "accepted": {
+      "file": "directors/m01-04/support/5cddacc7d754de2bedfd.wav",
+      "seconds": 3.6802,
+      "reason": "The breath after the first guess in A is convincing. B sounds thin and pitches each beat into a question."
+    }
   },
   {
     "key": "line.raghav.that-s-a-steel-door",
@@ -658,7 +724,12 @@
       "decision": "redo",
       "heard": "Both stops land hard, why they runs together."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:21"
+    "source": "content/missions/01-quiet-hours/lines.ts:21",
+    "accepted": {
+      "file": "directors/m01-04/first/4acbf7025f1d6a1efa61.wav",
+      "seconds": 2.3282,
+      "reason": "The sharply contained first warning and sudden louder question sound like a change of mind. B makes both phrases sound routine."
+    }
   },
   {
     "key": "line.mohit.they-stopped-why-d-they-all-stop",
@@ -804,7 +875,12 @@
     "source": "content/missions/02-toll-road/lines.ts:135",
     "at": 7,
     "window": 4.5,
-    "scene": "film/tray"
+    "scene": "film/tray",
+    "accepted": {
+      "file": "directors/m01-04/first/482b490be2f4f5f95016.wav",
+      "seconds": 2.5746,
+      "reason": "B takes a real breath while checking for another man. A goes hollow halfway through."
+    }
   },
   {
     "key": "line.aadin.there-s-a-guy-in-the-parking-lot-by-himself",
@@ -850,7 +926,12 @@
     "source": "content/missions/02-toll-road/lines.ts:135",
     "at": 7,
     "window": 4.5,
-    "scene": "film/tray"
+    "scene": "film/tray",
+    "accepted": {
+      "file": "directors/m01-04/first/dff6037e5c9cf94f6f28.wav",
+      "seconds": 2.5241,
+      "reason": "A lowers the voice as if the lone man might hear. B sounds like a second voice appears at parking lot."
+    }
   },
   {
     "key": "line.mohit.there-s-a-guy-in-the-parking-lot-by-himself",
@@ -916,7 +997,12 @@
       "decision": "redo",
       "heard": "Hollow metallic blessing, hard bed."
     },
-    "source": "content/missions/03-dine-in/lines.ts:8"
+    "source": "content/missions/03-dine-in/lines.ts:8",
+    "accepted": {
+      "file": "directors/m01-04/support/8ae35d0c81271e112d73.wav",
+      "seconds": 1.4402,
+      "reason": "The close hushed blessing feels personal. B barks it like an order."
+    }
   },
   {
     "key": "line.sergeant.slowly-slowly-the-king-wants-it-whole",
@@ -1016,7 +1102,12 @@
       "decision": "redo",
       "heard": "Sounds like rose instead of road."
     },
-    "source": "content/missions/04-new-year/lines.ts:14"
+    "source": "content/missions/04-new-year/lines.ts:14",
+    "accepted": {
+      "file": "directors/m01-04/support/499fcc29a512733141e3.wav",
+      "seconds": 1.8646,
+      "reason": "The command strains the voice right to the end and carries beyond the immediate listener. A disappears into a metallic double."
+    }
   },
   {
     "key": "line.guard.give-me-your-hands-no-one-fights-tied",
@@ -1636,7 +1727,12 @@
       "decision": "missing",
       "heard": "No entry in voice.tsv."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:61"
+    "source": "content/missions/01-quiet-hours/lines.ts:61",
+    "accepted": {
+      "file": "directors/m01-04/support/0fcd97f2fef69dadfda0.wav",
+      "seconds": 1.4765,
+      "reason": "The breath between the news and the order makes Go an urgent push to somebody already moving."
+    }
   },
   {
     "key": "line.raghav.i-m-not-stopping",
@@ -1656,7 +1752,12 @@
       "decision": "redo",
       "heard": "Hard shout on stopping."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:63"
+    "source": "content/missions/01-quiet-hours/lines.ts:63",
+    "accepted": {
+      "file": "directors/m01-04/first/c3fa6d5cb9be745c66a1.wav",
+      "seconds": 1.1038,
+      "reason": "A has a youthful flash of anger. B drops into an older booming voice. Keep the effort up in the breath."
+    }
   },
   {
     "key": "line.aadin.i-m-not-stopping",
@@ -1696,7 +1797,12 @@
       "decision": "keep",
       "heard": "Quick and set, tight finish."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:63"
+    "source": "content/missions/01-quiet-hours/lines.ts:63",
+    "accepted": {
+      "file": "directors/m01-04/first/4b41c43ce25ca4010f4b.wav",
+      "seconds": 1.5647,
+      "reason": "A has a small shaky edge of defiance. B closes down into a flat statement."
+    }
   },
   {
     "key": "line.mohit.i-m-not-stopping",
@@ -1816,7 +1922,12 @@
       "decision": "redo",
       "heard": "Small and conversational."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:66"
+    "source": "content/missions/01-quiet-hours/lines.ts:66",
+    "accepted": {
+      "file": "directors/m01-04/first/2c4b3e34ee3caaa334d8.wav",
+      "seconds": 2.1398,
+      "reason": "A strains to reach everyone. B is close and much too calm for the distance."
+    }
   },
   {
     "key": "line.mechanic.hey-take-the-sedan-the-keys-are-in-it",
@@ -1916,7 +2027,12 @@
       "decision": "redo",
       "heard": "Two hammer blows."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:74"
+    "source": "content/missions/01-quiet-hours/lines.ts:74",
+    "accepted": {
+      "file": "directors/m01-04/first/9cd6068ecc11c74c08b7.wav",
+      "seconds": 1.8798,
+      "reason": "A drives the direction home in one breath. B restarts flat after a long pause."
+    }
   },
   {
     "key": "line.mechanic.hey-i-can-t-do-this-alone",
