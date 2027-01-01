@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { SEAT, SWIM_TIME } from '../../content/missions/05-still-water/house.ts';
 import { lines } from '../../content/missions/05-still-water/lines.ts';
 import { areas, COAT, FLOOR, hall, LAKE, pocket, STAND, walk } from '../../content/missions/05-still-water/places.ts';
 import { drift } from '../../content/missions/05-still-water/quiet.ts';
+import { journal } from '../../server/friends-save.ts';
+import { hosted } from '../../server/host-sim.ts';
+import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/codec.ts';
 import { stillWater } from '../../src/client/stage/missions/05.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
@@ -234,4 +240,45 @@ test('crossbow and clerk clear the furniture at spawn and at rest', () => {
   }
   game.world.rest();
   assert.deepEqual(hits, []);
+});
+
+test('the guest sees a wreck and its replacement, and only the replacement answers after continue', t => {
+  adrift();
+  const forgiving = g.forgiving, host = hosted(g);
+  t.after(() => { g.forgiving = forgiving; });
+  // Real host snapshots omit mission tags. Acknowledge the live hull before sending the change.
+  const frame = new WorldFrame(), send = new SnapshotEncoder(1), guest = new SnapshotDecoder(1);
+  function receive() {
+    const { snapshot } = host.tick();
+    frame.update(snapshot);
+    const packet = guest.decode(send.encode(frame, { budget: 65536, stamp: snapshot.tick,
+      ref: [610, -40, -320], tolerance: new Float32Array(0), echo: null, events: [] }))!;
+    send.acknowledge(guest.ack!);
+    assert.ok(packet.vehicles.every(v => !('tag' in v)));
+    return packet.vehicles;
+  }
+  g.s.time = 900;
+  drift(c);
+  const old = c.vehicle('spare')!;
+  assert.ok(receive().find(v => v.id === old.id)!.health > 0);
+  old.health = 0;
+  g.s.time = 960;
+  drift(c);
+  const next = c.vehicle('spare')!;
+  assert.notEqual(next.id, old.id);
+  assert.ok(!('tag' in old));
+  const seen = receive();
+  assert.ok(seen.find(v => v.id === old.id)!.health <= 0);
+  assert.ok(seen.find(v => v.id === next.id)!.health > 0);
+
+  const dir = mkdtempSync(join(tmpdir(), 'still-water-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const setup = { mission, seed: 27, players };
+  journal(dir).save({ ...setup, difficulty: 'regular', campaign: {}, told: [], checkpoint: g.save() });
+  const resumed = new Game(setup, level());
+  t.after(() => resumed.world.rest());
+  hosted(resumed).loadCheckpoint!(journal(dir).load()!.checkpoint!);
+  assert.ok(!('tag' in resumed.s.vehicles.find(v => v.id === old.id)!));
+  assert.equal(resumed.runtime.vehicle('spare')?.id, next.id);
+  assert.ok(resumed.runtime.vehicle('spare')!.health > 0);
 });
