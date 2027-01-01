@@ -50,3 +50,4 @@ I reviewed sampled frames across each film, slowed down suspect passages and lis
 
 `3fdd7e0891ef65fd700275543897576c86388305`, fingerprint `15e16fc4-592cb6ca`. Same shared assets, High, solo, seed 1. Take names below use the same local folder as before.
 - **02 line · exit still fails.** Repeated the exact `hazard` keys in `hazard2` (30 s). Beside the arch at (2587.65, −25.60, −436.83), the legs still drop from tucked up to full extension in one frame at 27.433–27.467 s. The two new frames match the poses in finding 2. No page errors.
+- **02 line · rain still late.** `hazard2`, (2738.33, −27.48, −629.83). The first three shots still sound like the starter and idling motor in isolation. Rain arrives abruptly at the title. Both rain events at 11.968 s. The black wedge below the windshield is also visible again at 5 s. I have not retested the motel towel.
