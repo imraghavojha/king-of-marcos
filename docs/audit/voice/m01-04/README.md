@@ -21,11 +21,11 @@ The casting validator at `cd64c331e` accepted all 677 rows. With one take reques
 
 ## Auditions
 
-The shared manifest uses paths relative to the director’s folder and preserves all refusals. [Shortlist](shortlist.json) contains only new files where both listeners agreed. The sheet’s 22 `accepted` entries match the independent picks in `judge/accepted.json`. These include one different choice and three conditional phone edits.
+The shared manifest uses paths relative to the director’s folder and preserves all refusals. [Shortlist](shortlist.json) contains only new files where both listeners agreed. The sheet’s 24 `accepted` entries record independent choices. These include one different choice and three conditional phone edits.
 
-I heard all 262 audition files for the first 79 keys twice in shuffled groups including the incumbent where available. Casting rendered opening, engine edits and the five recast lines. I ran the first and support batches using VoxCPM2 with synthetic references, three takes each, through the model lane. For weak shouting and whispering references I called out over noise or pressed low with the urgent reference. See `originalHow`, `how` and each prompt in the shared manifest.
+I heard all 290 audition files for 84 keys twice in shuffled groups including the incumbent where available. Casting rendered opening, engine edits and the five recast lines. I ran the first and support batches using VoxCPM2 with synthetic references, three takes each, through the model lane. For weak shouting and whispering references I called out over noise or pressed low with the urgent reference. See `originalHow`, `how` and each prompt in the shared manifest.
 
-Eighteen new files have both listeners' agreement. They include the neighbour’s balcony exchange, both motel sightings by Raghav and Dhruv, the missing truck start call and four of the five recasts. The new lower Aadin and Mohit engine pleas fit 1.50 s. The independent listener picked Aadin’s kitchen read `fee7214c8c7501cdd257.wav` over my `8ce6ce0fcad40922a92d.wav`. Both are listed in the manifest. Keep the disputed Dhruv engine edit for another listener too. The roommate’s urgent reference slips into British vowels. The herald should soften the second Walter.
+20 new files have both listeners' agreement. They include the neighbour’s balcony exchange, both motel sightings by Raghav and Dhruv, the missing truck start call and four of the five recasts. The new lower Aadin and Mohit engine pleas fit 1.50 s. The independent listener picked Aadin’s kitchen read `fee7214c8c7501cdd257.wav` over my `8ce6ce0fcad40922a92d.wav`. Both are listed in the manifest. Keep the disputed Dhruv engine edit for another listener too. The roommate’s urgent reference slips into British vowels. The herald should soften the second Walter.
 
 ## Opening phone
 
@@ -39,6 +39,8 @@ All three revised reads passed the independent comparison in `judge/accepted.jso
 
 I compared the call twice dry and twice through the narrow phone filter. The first slot edit pitched “You up?” high and rushed “hundreds of”. The new question stays lower and the caller takes air before the number. The alternative trim left a stray “it”. Exact edits are in `phone-edits/manifest.json`. Use only the dry stems for the film effects pipeline. In this build `tools/audio/sfx/film.py` calls `narrow` with two arguments while `lib/phone.py` declares one. The pack owner should resolve this before rebaking. My audition used the one-argument function.
 
-## Still open
+## Follow-up and remaining work
 
-The other 551 active keys have no new takes in this review. The 88 percent cutoff stopped `directors/m01-04/next.json` before its first render. No jobs remain. The 117 entries in `next/manifest.json` are plans only. Next, run these 39 lines through the casting renderer with three takes each, `refs-v2.json` and the shared lane. They cover a conversational roommate retest, the missing ladder call and selected dialogue from 02–04. The spare sedan and tower rope calls also still lack replacements. The listener approved the new urgent Aadin and Dhruv references, but no shouts. The mission owners have the wording proposals. Preserve the same four voices across scenes when checking the assembled game.
+The short batches use `casting/refs-v2.json`, two takes per line. The first 14 lines included a second pass at eight roommate calls and the student’s rescue warning, the student’s missing ladder warning and four versions of the warning from behind in mission 02. The lower reference helped the roommate. Both ladder calls still sound like children. Casting should replace the student reference before another attempt. The spare sedan and tower ropes still need voices.
+
+546 active keys have no new takes here. 3 candidates await independent review. The 13-line orders batch is queued. Listen to the truck headcount, arena warnings and commands before the other lines in the road batch. The original next.json listed all 39 together and was split before rendering.

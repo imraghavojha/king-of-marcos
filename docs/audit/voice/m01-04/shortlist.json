@@ -160,5 +160,23 @@
     "seconds": 1.8798,
     "director": "Breath already going, spots it, pitches pool a little further. Has momentum.",
     "independent": "A drives the direction home in one breath. B restarts flat after a long pause."
+  },
+  {
+    "key": "line.raghav.they-re-behind-us-too",
+    "text": "They’re behind us, too.",
+    "mission": "02",
+    "file": "directors/m01-04/early/7a7d9f297bad6380cb3e.wav",
+    "seconds": 1.0985,
+    "director": "Quick warning on one breath, catches before too, brings it down close.",
+    "independent": "The hard push on behind lets the discovery hit before the last word. B sounds hollow."
+  },
+  {
+    "key": "line.dhruv.they-re-behind-us-too",
+    "text": "They’re behind us, too.",
+    "mission": "02",
+    "file": "directors/m01-04/early/75909b310a03c8d19199.wav",
+    "seconds": 1.2447,
+    "director": "Tight breathy close warning, sounds careful about being heard, firm end.",
+    "independent": "The held breath through behind sounds like someone trying to keep a friend from turning too fast."
   }
 ]

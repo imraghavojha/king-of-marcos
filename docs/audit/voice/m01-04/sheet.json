@@ -2192,7 +2192,12 @@
       "decision": "redo",
       "heard": "Tinny double on us."
     },
-    "source": "content/missions/02-toll-road/lines.ts:8"
+    "source": "content/missions/02-toll-road/lines.ts:8",
+    "accepted": {
+      "file": "directors/m01-04/early/7a7d9f297bad6380cb3e.wav",
+      "seconds": 1.0985,
+      "reason": "The hard push on behind lets the discovery hit before the last word. B sounds hollow."
+    }
   },
   {
     "key": "line.aadin.they-re-behind-us-too",
@@ -2232,7 +2237,12 @@
       "decision": "redo",
       "heard": "Resonance darkens midline."
     },
-    "source": "content/missions/02-toll-road/lines.ts:8"
+    "source": "content/missions/02-toll-road/lines.ts:8",
+    "accepted": {
+      "file": "directors/m01-04/early/75909b310a03c8d19199.wav",
+      "seconds": 1.2447,
+      "reason": "The held breath through behind sounds like someone trying to keep a friend from turning too fast."
+    }
   },
   {
     "key": "line.mohit.they-re-behind-us-too",
