@@ -5,7 +5,7 @@ from collections import Counter
 from pathlib import Path
 import json
 
-from sheet import DEST, build
+from sheet import DEST, SOUND, build
 from review import EFFORT, inventory
 
 TAILS = {
@@ -83,6 +83,17 @@ def auditions():
         yield dict(**r, method='FSD50K mono excerpt. 92 Hz high-pass, level and edge fades. Original pitch and speed.',
                    heard=note, decision='candidate' if keep else 'reject', delivery='levelled',
                    group='any.pain', evidence='licences/' + r['source'] + '.json')
+    for r in read('mercy/manifest.json')['takes']:
+        k = r['row']['key']
+        note = {
+            'v:household.beg.10': 'Cut into the words themselves. Both ends lost.',
+            'v:household.beg.20': 'Still sounds like an extra her after shoot.',
+            'v:guild.beg.20': 'The last no ends with an extra s.',
+            'v:pilgrims.beg.10': 'Both words sound like downs.',
+        }.get(k, 'Hiss reduced but the grainy, mechanically spaced plea is still there.')
+        yield dict(key=k, text=r['row']['text'], file='mercy/' + r['file'], seconds=r['seconds'],
+                   method='Archived Kokoro plain stem. Excise the two generated puffs, short edge fades.',
+                   trimSeconds=r['cut'], heard=note, decision='reject')
     for source, note in SCREAMS.items():
         yield dict(source=source, text='', heard=note, method='FSD50K full source audition',
                    decision='reject', evidence='licences/' + source + '.json')
@@ -93,11 +104,23 @@ def save():
     takes = list(auditions())
     if (DEST / 'casting-decisions.json').exists():
         takes.extend(read('casting-decisions.json'))
+    # A listener can refuse a candidate, including an edit with cleaner words.
+    # Match the actual file in their ballot so later retakes start with a fresh listen.
+    for report in sorted((SOUND / 'judge').glob('fight*-results.json')):
+        for trial in json.loads(report.read_text()):
+            for r in takes:
+                if not r.get('file') or r['decision'] != 'candidate':
+                    continue
+                path = str((DEST / r['file']).relative_to(SOUND))
+                if path in trial.get('paths', []):
+                    r['independent'] = dict(report=report.name, reason=trial['reason'], kept=trial['selected'] == path)
+                    if not r['independent']['kept']:
+                        r['decision'] = 'reject'
     selected = [r for r in takes if r['decision'] == 'candidate']
     assert all((DEST / r['file']).is_file() for r in selected)
     assert len({r['key'] for r in selected}) == len(selected)
     deliver = dict(build='948060b03', sheet='sheet.json', lines=rows, auditions=takes, selected=selected,
-                   status='Director candidates only. Independent listening and integration pending.',
+                   status='Candidates only. Independent listen pending where the independent field is absent. No integration.',
                    method='Packed Oggs through the silent listening tool twice. Shuffled comparisons with level matching.'
                           ' battle.wav and test-efforts.wav use mix.mjs with two carbine bursts and full mass.',
                    licence='See licences/CC0-1.0.txt and per-record JSON from Freesound via FSD50K, Fonseca et al. 2022.',

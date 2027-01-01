@@ -2,7 +2,6 @@
 import csv
 from collections import Counter
 import json
-from pathlib import Path
 from wave import open as wav
 
 from sheet import DEST, SOUND, build, script
@@ -30,6 +29,14 @@ def check():
         assert len({a['direction'] for a in [r, *r['alternatives']]}) == 3
         assert len({a['pace'] for a in [r, *r['alternatives']]}) > 1
         assert r['distance'] >= 0 and r['wants'] and r['situation']
+    heard = {r['file'] for r in handoff['auditions'] if 'file' in r}
+    for folder in ('round1', 'crew', 'field'):
+        path = DEST / folder / 'manifest.json'
+        if path.exists():
+            raw = json.loads(path.read_text())['takes']
+            pending = [t['file'] for t in raw if 'seconds' in t and folder + '/' + t['file'] not in heard]
+            if pending:
+                print(folder, len(pending), 'auditions awaiting decisions')
     selected = handoff['selected']
     assert selected == [r for r in handoff['auditions'] if r['decision'] == 'candidate']
     assert len({r['key'] for r in selected}) == len(selected)

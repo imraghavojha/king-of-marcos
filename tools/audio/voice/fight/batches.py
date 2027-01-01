@@ -1,7 +1,7 @@
 """Prepare audition batches and assess them without revealing the winning paths in advance."""
 import argparse
-import json
 from pathlib import Path
+import json
 
 from sheet import DEST, SOUND, build
 
@@ -18,11 +18,35 @@ def batch(kind):
     rows = build()
     if kind == 'round1':
         calls = [pressed(r) for r in rows if r['key'].startswith('player:')]
-        return sorted(calls, key=lambda r: (int(r['key'].split('.')[-1]), ORDER.index(r['key'].split('.')[1])))
+        primary = sorted(calls, key=lambda r: (int(r['key'].split('.')[-1]), ORDER.index(r['key'].split('.')[1])))
+        # The casting tool moves friends before other parts. The phone has to wait until then.
+        return primary + batch('phone')
     if kind == 'crew':
         return [pressed(r) for r in rows if r['key'].startswith('line.') and r['speaker'] != 'phone']
     if kind == 'phone':
         return [r for r in rows if r['speaker'] == 'phone']
+    if kind == 'field':
+        # Prioritize the hissing pleas, the broken orders and the bad tails.
+        failures = {r['key'] for r in json.loads((DEST / 'current.json').read_text())
+                    if r['current']['decision'] == 'reject'}
+        review = json.loads((SOUND / 'judge/fight-results.json').read_text())
+        accepted = {r['key'] for r in review if r['selected']}
+        retake = {r['key']: r['reason'].split('. ')[-1] for r in review if not r['selected']}
+        rows = [r for r in rows if r['key'].startswith(('v:', 'calm:')) and r['key'] not in accepted
+                and r['speaker'] not in ('champion', 'archivist') and 'parent' not in r]
+        def priority(row):
+            key = row['key']
+            return (0 if '.beg.' in key else 1 if key in failures else 2,
+                    int(key.split('.')[-1]), key.split('.')[1])
+        for row in rows:
+            language = dict(de='German', fr='French', en='English', it='Italian')[row['language']]
+            if row['key'] in retake:
+                row['direction'] = retake[row['key']]
+            row['direction'] = 'Speak in ' + language + '. ' + row['direction']
+            if '.beg.' in row['key']:
+                row['direction'] = 'Spoken in English, terrified and barely breathing. A fast, helpless plea at gunpoint.'
+            row['alternatives'] = [dict(pace='rushed', direction='Speak in ' + language + '. ' + row['direction'])]
+        return sorted(rows, key=priority)
     raise ValueError(kind)
 
 

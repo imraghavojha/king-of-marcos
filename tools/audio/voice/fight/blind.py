@@ -23,8 +23,7 @@ def read(path):
     return y * min(.86/max(1e-9, np.abs(y).max()), .10/max(1e-9, peak))
 
 
-def reels(paths, out, current):
-    out.mkdir(exist_ok=False)
+def reels(paths, out, current, first=0, end=None):
     catalog = {r['key']: r['current'] for r in json.loads((DEST / 'current.json').read_text())}
     groups = {}
     for folder in paths:
@@ -32,6 +31,11 @@ def reels(paths, out, current):
             key = r['row']['key']
             if 'seconds' in r and key in catalog:
                 groups.setdefault(key, []).append(folder / r['file'])
+    if end is not None and len(groups) < end:
+        raise ValueError(f'only {len(groups)} complete or partial lines')
+    groups = dict(list(groups.items())[first:end])
+    assert groups
+    out.mkdir(exist_ok=False)
     if current:
         for k in groups:
             groups[k].append(SOUND / 'now/voice' / catalog[k]['file'])
@@ -60,5 +64,7 @@ if __name__ == '__main__':
     p.add_argument('out')
     p.add_argument('folders', nargs='+')
     p.add_argument('--current', action='store_true')
+    p.add_argument('--first', type=int, default=0)
+    p.add_argument('--end', type=int)
     args = p.parse_args()
-    reels([DEST / f for f in args.folders], DEST / args.out, args.current)
+    reels([DEST / f for f in args.folders], DEST / args.out, args.current, args.first, args.end)
