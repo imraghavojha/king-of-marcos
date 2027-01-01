@@ -166,16 +166,24 @@ export const broken = (c: C) => c.counters['line/up'] !== undefined && (over(c) 
 // ---- The banner
 export const fallen = (c: C) => c.counters['banner/down'] !== undefined;
 export function banner(c: C) {
-  if (fallen(c) || !c.used('rope')) return;
+  if (fallen(c) || (!c.used('rope') && !c.prop('rope')?.active)) return;
+  // The mark is the bollard, 1.2 m from the mast. Follow the roof cloth's
+  // support so a bullet or a lost roof and a cut line have the same result.
+  const w = host(c).world, [x, y, z] = areas.banner.center;
+  const cloth = w.around(x, z, 2).find(j => {
+    const { panel: p, owner } = w.boxes[j];
+    return owner === j && p.surface === 'cloth' && p.center[1] > y + 1 &&
+      Math.hypot(p.center[0] - x, p.center[2] - z) < 2 && p.supports.length === 1;
+  });
+  if (cloth !== undefined) {
+    const { base, panel } = w.boxes[cloth], mast = base + panel.supports[0];
+    if (!c.used('rope') && w.hp[mast] > 0 && w.hp[cloth] > 0) return;
+    if (w.hp[mast] > 0) w.damage(host(c), mast, Infinity, [0, -10, 0], w.boxes[mast].panel.center);
+  } else if (!c.used('rope')) return;
+  c.act({ setProp: 'rope', active: false });
   mark(c, 'banner/down');
   c.act({ signal: 'banner/down' });
   tell(c, 'down', 5);
-  // The cloth hangs from the mast, and the mast from one rope.
-  const w = host(c).world, [x, y, z] = areas.banner.center;
-  for (const j of w.around(x, z, 1.2)) {
-    const { panel, owner, b } = w.boxes[j];
-    if (owner === j && w.hp[j] > 0 && panel.center[1] > y + 0.6 && panel.half[1] > 1 && Math.hypot(panel.center[0] - x, panel.center[2] - z) < 0.9) c.act({ collapse: b, panels: [j - w.panelBase(b)!] });
-  }
   const s = host(c).s;
   scatter(c, areas.banner.center, 95, 16);
   s.missiles.length = 0;
