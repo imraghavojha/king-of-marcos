@@ -11,7 +11,7 @@ import { levelFor } from './level.ts';
 import { Stage } from './witness.ts';
 
 const [which, wanted] = process.argv.slice(2), id = (CAMPAIGN as readonly string[]).find((m) => m.startsWith(which))!;
-const level = await levelFor(id), score = (await loadScore(id))!, AT = [10, 40], NEAR = 9;
+const level = await levelFor(id), score = (await loadScore(id))!, AT = [10, 40], NEAR = 9, FAR = 45;
 interface Shot { notes: Map<string, Note>; me: string; rest: Map<string, string> }
 const round = (v: unknown): unknown => typeof v === 'number' ? Math.round(v * 20) / 20 : Array.isArray(v) ? v.map(round) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)])) : v;
 const LOOKS = ['model', 'pose', 'size', 'height', 'color', 'role', 'carrier'] as const;
@@ -41,7 +41,7 @@ function play(from: ReturnType<typeof g.save>, index: number, press: boolean) {
     for (const e of last.events) news.push(e.type);
     if (!AT.includes(t)) continue;
     const q = last.snapshot.players[0];
-    shots.push({ notes: new Map(f.notes.filter((n) => Math.hypot(n.position[0] - prop.position[0], n.position[2] - prop.position[2]) < NEAR).map((n) => [n.key, structuredClone(n)])), me: JSON.stringify(round({ weapon: q.weapon, ammo: q.ammo, reserve: q.reserve, vehicle: q.vehicle, look: (q as { look?: unknown }).look, stunt: q.stunt, holds: (q as { holds?: unknown }).holds })),
+    shots.push({ notes: new Map(f.notes.filter((n) => Math.hypot(n.position[0] - prop.position[0], n.position[2] - prop.position[2]) < (n.model === 'actor' ? NEAR : FAR)).map((n) => [n.key, structuredClone(n)])), me: JSON.stringify(round({ weapon: q.weapon, ammo: q.ammo, reserve: q.reserve, vehicle: q.vehicle, look: (q as { look?: unknown }).look, stunt: q.stunt, holds: (q as { holds?: unknown }).holds })),
       rest: new Map(Object.entries(last.snapshot).filter(([k]) => !['tick', 'time', 'players', 'props', 'seq', 'acks'].includes(k)).map(([k, v]) => [k, JSON.stringify(round(v))])) });
   }
   return { shots, news, forced, done, act: was, next: g.runtime.id };

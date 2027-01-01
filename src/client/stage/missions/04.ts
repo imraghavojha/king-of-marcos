@@ -308,7 +308,9 @@ function ending(f: Frame) {
 }
 
 export const newYear: Score = (f) => {
-  if (f.active('bars')) f.put('bars', 'cageDoor', bowl(60.5, 14, 0.24), { yaw: west });
+  // He shakes them, and they rattle on their hinge and do not open.
+  const rattle = f.recent('bars/rattle', 0.7) ? Math.sin(f.age('bars/rattle') * 42) * (0.7 - f.age('bars/rattle')) * 0.05 : 0;
+  if (f.active('bars')) f.put('bars', 'cageDoor', bowl(60.5, 14, 0.24), { yaw: west + rattle });
   if (f.active('farBars')) f.put('farBars', 'cageDoor', bowl(60.5, 32, 0.24), { yaw: west });
   if (f.active('farBack')) f.put('farBack', 'cageDoor', bowl(69.5, 32, 0.24), { yaw: west });
   if (f.active('back')) f.put('back', 'plankDoor', bowl(69.5, 14, 0.24), { yaw: west });
