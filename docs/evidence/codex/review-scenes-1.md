@@ -18,6 +18,7 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |10 market|epiphany|-178.6,1.4,727.8|11.2|L 15|broken|4–6 bulb screws itself into socket at (−186,−19.6,686) without a hand. 11.5 one small silhouette in a window. In 10open at 12–13 a bell masks the end of the invoice line. Show who turns it and let the line finish.|
 |11 load|key|-171.2,-24.15,685.56|10.5|L 14|broken|At [1.5](review-scenes-1/key.jpg), 2.25 and 3 the key turns by itself and its red tag swings clear of the ring. Show a hand and keep the tag attached. The truck is easy to find at 11.|
 |12 candles|pen|-404.68,26.99,12.53|14|L 18|broken|6.5 ink pools at nib. [7–9.25](review-scenes-1/pen.jpg) new angle shows a bare book and the right hand moving below its stand. Keep the pen and marked page through the cut. The lit approach reads well at 14.|
+|14 last|pins|-579.6,2.2,142.8|18.45|L 25|broken|Enter last, wait. 5.3–9.4 shot of a bush and empty railing while the woman speaks. 9.6–16 pins already arranged, no hand empties pockets. Keep speaker at table. Direct entry may omit her approach.|
 |15 stable|broom|-1102.94,21.5,80.68|14.4|L 18|broken|1.5–3 right palm passes through handle, lower fingers spread clear, front boot skates along line. Repeat at 4. Keep both hands closed on shaft and plant the foot. Three Vite 504s.|
 |16 class|lesson@swords|-16.6,6.02,-16.22|15.5|L 37|broken|Same film, take seat at 18. At 25.5 blue jacket snaps upright onto chair. [25.9–26.25](review-scenes-1/lesson.jpg) he sits in midair above seat, as do classmates. 26.5–33 knees pierce purple skirt. Seat hips on cushions and keep knees covered.|
 |01 home|wake|3517.84,-25.36,-294.47|12.7|S 16|repair|4.5–5.5 skin comes through chest and sleeve as the elbow rises. Keep cloth outside skin. At 13 the monitor is central and the exit is unclear.|
@@ -41,7 +42,6 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |12 names|names|-345.5,-3.2,35.54|12.25|— —|unseen|Names at bench|
 |13 counted|counted|-413,0.5,246|18.85|— —|unseen|Count passengers|
 |14 gun|recoil|-734,15.78,76|4.6|— —|unseen|Fire gun|
-|14 last|pins|-579.6,2.2,142.8|18.45|— —|unseen|Firing pins on porch|
 |15 stampede|stampede|-1075.46,22.4,85.53|4.5|— —|unseen|Herd breaks loose|
 |15 last|holland|-1472,26.3,-186.5|17.85|— —|unseen|Downhill on horseback|
 |16 king|beside|-8.82,24.27,-9.55|42|— —|unseen|Sit with king for procession|
@@ -110,4 +110,4 @@ Same-build checks from the mission reviewers, with local copies here. Sound on m
 Title-live from the 1–3 reviewer, direct overpass entry and wait 30. Its JSON records both line starts. Compare `scenes/overpass.ts` and the engine beat in `01-quiet-hours/index.ts`. For lights-live, start at the star with `lab&act=star&at=645.63,-36.11,78.35`, discard first 6 seconds. Ignore the artificial start of lights.mp4 which cut out before completion.
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 
-**Films** · 4 good · 8 repair · 12 broken · 14 unseen. **During play** · 1 broken · 41 unseen.
+**Films** · 4 good · 8 repair · 13 broken · 13 unseen. **During play** · 1 broken · 41 unseen.
