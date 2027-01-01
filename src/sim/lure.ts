@@ -31,6 +31,8 @@ const SPECTATOR = 6,
   NEAR = 1.35,
   /** So many metres of the straight way must have room for him, or he takes the way round. With one metre he walked into the dead end between two chairs, turned, and walked into it again. */
   AHEAD = 6,
+  /** Metres to the thing at his shoulder up to which the fine net, two and a half metres wide, still shows the place behind it. */
+  PAST = 1.6,
   LOOK = 150,
   /** Of that he looks down at the pieces for so long, and once left and right takes him ROUND. */
   DOWN = 40,
@@ -191,16 +193,22 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
   const forget = () => { for (const name of ['/x', '/z', '/no']) if (n[key + name] !== undefined) delete n[key + name]; return undefined; };
   // At the height of a seat and of a table, and with his shoulders. At half a metre he saw over every chair, and past the next one he saw the place he wanted and had
   // no room to get there: one step to the left of it, one to the right, and so for ever.
-  if (
-    (w.boxes.length || w.lot) &&
-    (Math.abs(to[1] - y) > 0.9 || LOOKS.some((h) => w.covered(x, y + h, z, to[0], to[1] + h, to[2])) || shutOn(g, [x, y, z], to, Math.min(AHEAD, far - 0.3), BODY) !== undefined)
-  ) {
+  const hides = (w.boxes.length || w.lot) && (Math.abs(to[1] - y) > 0.9 || LOOKS.some((h) => w.covered(x, y + h, z, to[0], to[1] + h, to[2]))),
+    shut = (w.boxes.length || w.lot) && !hides ? shutOn(g, [x, y, z], to, Math.min(AHEAD, far - 0.3), BODY) : undefined;
+  if (hides || shut !== undefined) {
     let own = flows.get(g.crowd);
     if (!own) flows.set(g.crowd, (own = new Ways(4)));
     const f = own.flows[lane & 3], { land } = g;
     let at: [number, number] | undefined = n[key + '/x'] === undefined ? undefined : [n[key + '/x'], n[key + '/z']];
     if (at && (Math.hypot(at[0] - x, at[1] - z) < 0.12 || shutOn(g, [x, y, z], [at[0], y, at[1]], Infinity, BODY) !== undefined)) at = forget();
     f.update(w, ...to);
+    // He sees the place, and only his shoulder would catch on something just ahead: past that one thing, and on, if the map knows no such gap and sends him
+    // a long way round. Two men in 14 stood in a door that lies aslant between its squares, and were led back into the room.
+    const mine = land && shut !== undefined ? land.at(x, y, z, 0.91) : -1;
+    if (land && !at && !(mine >= 0 && f.cost[mine] >= 0 && f.cost[mine] < far * 1.5 + 2) && shut !== undefined && shut < PAST && far > NEAR && !(n[key + '/no'] > g.s.time) && !w.blocked(x, w.groundHeight(x, z, y + 0.2), z, BODY, 1.6)) at = finely(g, [x, y, z], BODY, (X, _, Z) => {
+      const on = ((X - x) * (to[0] - x) + (Z - z) * (to[2] - z)) / far, off = Math.abs((X - x) * (to[2] - z) - (Z - z) * (to[0] - x)) / far;
+      return on > shut + 0.5 && off < 0.3 ? Math.abs(X - to[0]) + Math.abs(Z - to[2]) : undefined;
+    });
     const j = f.next(x, z, w, y);
     if (j >= 0) {
       dx = f.tx(j) - x;

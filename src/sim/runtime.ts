@@ -487,6 +487,7 @@ export class Runtime implements MissionContext {
         at: s.time + (action.horn ? 75 : 0),
         units: action.send,
         ...(action.atDoor && { atDoor: true }),
+        ...(action.quick && { quick: action.quick }),
         from: [...g.point(action.from)],
         contingent: action.contingent,
         group: action.group ?? 'sent',

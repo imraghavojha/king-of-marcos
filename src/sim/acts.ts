@@ -319,8 +319,8 @@ function arrivals(g: Game) {
       }
     }
     // Through a door means that one, and not a place somewhere near it.
-    if (list[i].atDoor) best = land.near(from, 3);
-    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan, atDoor: list[i].atDoor })) list.splice(i--, 1);
+    if (list[i].atDoor || list[i].quick) best = land.near(from, 3);
+    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan, atDoor: list[i].atDoor, quick: list[i].quick })) list.splice(i--, 1);
   }
 }
 /** Riders need room, and climbers their wall. */
@@ -488,4 +488,5 @@ export type Send = { at: number; units: import('../shared/types.ts').UnitId[]; f
   contingent?: import('./mission.ts').Contingent;
   plan?: string;
   atDoor?: boolean;
+  quick?: number;
 };

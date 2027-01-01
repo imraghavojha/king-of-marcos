@@ -153,7 +153,8 @@ export type Action =
    * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
    */
   | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
-  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string; atDoor?: boolean }
+  /** `quick`: they start no farther from there than so many metres, if there is a place out of sight. Else they may come from ninety metres away. */
+  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string; atDoor?: boolean; quick?: number }
   /** The men of a group fight by a plan from now on. See BANDS.md. */
   | { band: string; plan: string; goal?: string; about?: import('./bands.ts').About; clumsy?: number }
   /** The director sends this one now. It comes unseen, and he counts it like his own. */

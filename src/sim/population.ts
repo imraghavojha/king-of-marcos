@@ -182,14 +182,17 @@ export interface Orders extends Task {
   open?: boolean;
   /** For a wave entering a hall, try cover close to its assigned doorway first. */
   atDoor?: boolean;
+  /** Metres from the place named, if anything out of sight lies within them. */
+  quick?: number;
 }
-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, ...task }: Orders = {}) {
+export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, quick, ...task }: Orders = {}) {
   if (!plan && stay === undefined) units = armed(g, units);
   if (g.s.time && !far) {
     const { land } = g, asked = square, within = (m: number) => (i: number) => Math.hypot(land.x[i] - land.x[asked], land.z[i] - land.z[asked]) < m;
     square = -1;
     // Close behind the door they were given, then farther out, and only then from wherever one can walk.
     if (atDoor) for (const m of [12, 45]) if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true, door: true, allows: within(m) });
+    if (square < 0 && quick) square = approachFrom(g, asked, { near: true, hunts: true, allows: within(quick) });
     if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true });
   }
   if (square < 0) return false;

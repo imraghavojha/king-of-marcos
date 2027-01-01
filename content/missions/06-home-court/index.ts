@@ -35,8 +35,8 @@ export function supplies(c: C) {
     bag(c, 'heal', x, 9.9);
   }
 }
-/** One box at each end of the walkway, on the part that hangs still: nobody can shoot a cable with an empty gun, and the engine helps whoever has nothing left only where enemies are near. */
-const walkway = (c: C) => { for (const side of [-1, 1]) c.act({ reward: 'ammo', at: court(side * 19, WALK + 0.05, BRIDGE) }); };
+/** One box on the landing at each end of the walkway, where there is room to step round it: nobody can shoot a cable with an empty gun, and the engine helps whoever has nothing left only where enemies are near. */
+const walkway = (c: C) => { for (const side of [-1, 1]) c.act({ reward: 'ammo', at: court(side * 25, WALK + 0.05, BRIDGE + 0.5) }); };
 /** Somebody alone who stays down there and fights runs out of rounds, and nobody sends him up. One box on each side at the foot of the way up, once, laid there while nobody looks. */
 const lone = (c: C) => { if (c.big === '' && crew(c) === 1 && c.tick % 15 === 0) for (const side of [-1, 1]) { const [x, y, z] = seat(side * 13.2, 9); if (c.counters['foot/' + side] === undefined && unseen(c, x, y, z) && mark(c, 'foot/' + side)) bag(c, 'ammo', side * 13.2, 9); } };
 /** The clock is out. They hear it in this very tick: told in the next act, one whose arm was up already still struck a player after zero. */

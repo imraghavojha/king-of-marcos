@@ -546,7 +546,7 @@ export default {
         { id: 'thieves', when: (c) => since(c, 'cart/moves') > 0.5 && claimants(c, 1, 'spearman', 'porter', 'spearman'), actions: [] },
         // Many hands have it at the cars in ten seconds, and one pair in twenty. Whoever arrives begins eighty metres away at least, so they set out as soon as the act begins, and
         // are there before, and look at it. Alone they were sent when it moved, and came half a minute after it stood at the cars.
-        { id: 'pair', when: (c) => c.elapsed > 1.5 && (c.act(send(['looter', 'spearman'], CORNER, THIEVES)), true), actions: [] },
+        { id: 'pair', when: (c) => c.elapsed > 1.5 && (c.act({ ...send(['looter', 'spearman'], CORNER, THIEVES), quick: 20 } as Action), true), actions: [] },
         // They have let go, and two more have seen that somebody stands there alone with it.
         { id: 'more', when: (c) => since(c, 'tug/over') > 2 && !there(c) && claimants(c, 0, 'spearman', 'porter'), actions: [] },
         { id: 'grabbers', when: (c) => (there(c) || (c.counters['cart/left'] ?? 99) < 6) && (c.act(send(['looter', 'levy'], behind(c), GRABBERS)), claimants(c, 1, 'spearman', 'porter')), actions: [] },
