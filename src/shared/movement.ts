@@ -305,6 +305,32 @@ export function stepMovement(state: PlayerState, input: InputFrame, world: Movem
   onGrid(p);
   return p;
 }
+/** Poses in which somebody sits: 1 sit, 2 eat, 6 spectate. Metres from his hips to the middle between knee and shoe, and half as wide as his two legs are together. */
+const SITS = new Set([1, 2, 6]), LAP = 0.38, SHINS = 0.2;
+/** What two people need between their middles where one goes past the other, and past a pair of knees besides the width of the legs. */
+const PASS = 0.59, KNEES = 0.34;
+export const lap: [x: number, z: number, r: number] = [0, 0, 0];
+/** The legs of somebody who sits. He was a post at his hips, as if he stood, and everybody walked through his shins. Where the next row sits close before him he takes them in, so that there is always
+ *  a way between the rows: 400 sit in the hall of mission 16 with a metre between knee and back. Fills `lap`, false if he has none in the way. */
+export function legs(b: NonNullable<Snapshot['soldiers']>, i: number): boolean {
+  if (!SITS.has(b.pose?.[i] ?? 0) || b.flags[i] & 8) return false;
+  const s = Math.sin(b.yaw[i]), c = Math.cos(b.yaw[i]), x = b.x[i] - s * LAP, z = b.z[i] - c * LAP;
+  let wide = SHINS;
+  for (let j = 0; j < b.count; j++) {
+    const X = b.x[j] - x, Z = b.z[j] - z;
+    if (X > 1.6 || X < -1.6 || Z > 1.6 || Z < -1.6 || j === i || Math.abs(b.y[j] - b.y[i]) > 1) continue;
+    // Only who is before him: between neighbours on a bench nobody goes through.
+    const d = Math.sqrt(X * X + Z * Z);
+    if (-X * s - Z * c > 0.6 * d) wide = Math.min(wide, d - PASS - KNEES);
+    // Two who sit face to face both take them in.
+    if (!SITS.has(b.pose?.[j] ?? 0)) continue;
+    const u = X - Math.sin(b.yaw[j]) * LAP, v = Z - Math.cos(b.yaw[j]) * LAP, k = Math.sqrt(u * u + v * v);
+    if (-u * s - v * c > 0.6 * k) wide = Math.min(wide, k / 2 - KNEES);
+  }
+  if (wide < 0.04) return false;
+  lap[0] = x; lap[1] = z; lap[2] = Math.floor(wide * 50) / 50;
+  return true;
+}
 /** Which way a step goes past a friend or anybody else, and no further than it would have gone. At a head-on meeting both take their own right. */
 const way: [number, number] = [0, 0];
 function past(p: PlayerState, w: MovementWorld, dx: number, dz: number) {
@@ -332,7 +358,11 @@ function past(p: PlayerState, w: MovementWorld, dx: number, dz: number) {
   if (b) for (let i = 0; i < b.count; i++) {
     if (Math.abs(b.x[i] - x) > 1 || Math.abs(b.z[i] - z) > 1 || b.flags[i] & 8 || b.engine?.[i]) continue;
     const stance = ANIMS[b.anim[i]];
-    if (stance !== 'death' && stance !== 'knockdown' && stance !== 'climb' && UNITS[b.unit[i]] !== 'dog') pass(b.x[i], b.y[i], b.z[i], 0.59);
+    if (stance !== 'death' && stance !== 'knockdown' && stance !== 'climb' && UNITS[b.unit[i]] !== 'dog') {
+      // Round hips and knees of a sitter in one: round each by itself led him into the notch between them, and there he stood.
+      const k = legs(b, i) ? lap[2] / SHINS : 0, by = (k * 0.17) / LAP;
+      pass(b.x[i] + (k && (lap[0] - b.x[i]) * by), b.y[i], b.z[i] + (k && (lap[1] - b.z[i]) * by), PASS + k * 0.16);
+    }
   }
   return way;
 }

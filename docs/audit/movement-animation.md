@@ -194,7 +194,7 @@ Looked at in time order, same start and same keys.
 **The two do not agree about sliding, and it is open which is right.** The meter finds 57 slides after the change where the counter finds 4. Most of them fall into half a second in which the front line scatters before the truck (soldiers 103 to 125, ticks 483 to 498, up to 1.3 m). The counter leaves out every foot that is faster than its man, because a toe in its swing passes a centimetre over the ground; the meter takes every sole under 2.5 cm. In the pictures the men step aside in a pack and their feet cannot be told apart. Needs one man scattering alone, from the side.
 
 **New, seen in both films:**
-- Mission 3: the players climb over boxes on which soldiers sit, through the men (ticks 510 to 538, Raghav and Dhruv). Mine: `over.ts` asks the box, not who sits on it.
+- Mission 3: the players climb over boxes on which soldiers sit, through the men (ticks 510 to 538, Raghav and Dhruv). Mine: `over.ts` asks the box, not who sits on it. **Wrong, see "the box of mission 3": nobody climbs there.**
 - Mission 2: a man thrown by the truck drags a cape or coat two to three times his length behind him (tick 512).
 - Mission 3, meter, before and after alike: each of the four drags his left shoe 0.6 to 0.75 m over the ground once as he gets on or off a box (ticks 434, 465, 491, 531), and the pistol is drawn 35 cm beside the hand for 0.7 to 1.7 s at the same place. A seated soldier's arm and a player's shin go through each other there, 50 to 85 cm.
 
@@ -236,9 +236,37 @@ Two things went wrong on the way and are repaired. At 30 pictures a second the h
 | `falls` 4, step (a) alone | green | **red** | he lies for 0.8 s, the camera is told of 1.85 s. Known from the merged state |
 | `first-picture` 4, a fall out of a sprint | red | **green** | 20, as he descends, stays red |
 | `steps` 1, down a block the hips do not sink away | green | **red** | they dip 11 cm in the picture, 3 cm without the floor of his body |
-| `steps` 2, his head dips less for it | | | takes over a minute, still waiting in the ordinary line |
+| `steps` 2, his head dips less for it | red | red | red at both: his head dips 2.09, the same with and without |
 
    The same verdicts at both: `begins` (1 red), `gives`, `shock`, `climb` (none), `under` (7), `weight` (3), `bars` (1). No limit was moved.
 3. *`critic` 4.* A shoe more than 2 cm up does not carry. Green: none of 211 steps slips. Against a man who hovers there was no ruler, `stance` reads only the flag. New beside it, "he walks on the ground": never longer than 0.24 s (the limit of `stance`) without a shoe within 2 cm of the ground. He needs 0.18 s at most; drawn 1 cm too high it is 38 s, and the test itself draws him 3 cm too high and wants to see it found.
 
 Films and pictures of this section: `/tmp/mvanim/show/1-body/` on this Mac (before is `0a402ac25`, whose game is that of `edcb21cfb`; after is `6eaa3cd63`).
+
+## 31 December, later: the box of mission 3
+
+Three faults were reported from this place. One is real, two are misreadings of the clip meter, and the cause I had written down for the first was wrong.
+
+| Reported | What it is | Done |
+|---|---|---|
+| They climb over boxes through the men who sit on them | **Nobody climbs there**: not once in 80 seconds of the recording, and not from any of eight sides with the jump key. The lab's players only jump on their way because they think they are stuck. Real is this: a sitter was a post at his hips, as if he stood. His knees and shins stand 42 cm before that, and everybody walked and landed in them. So in all sixteen missions, 2 to 580 sitters each | **Repaired, clearly seen in the film** |
+| The left shoe is dragged 60 to 75 cm (ticks 434, 465, 491, 531) | No fault. It is the leg that swings forward, its ball 3 cm over the ground, as in any step. The shoe that stands moves 0 cm. Measured on the drawn bodies of all four | Nothing |
+| The pistol is 35 cm beside the hand | No fault. It is in its holster, always 37 cm from the hips, and the empty hand swings past it. Nearer than 35 cm the meter calls it "beside the hand", further away "laid aside" | Nothing |
+
+**The rule** (`legs` in `movement.ts`, asked by `walker.ts` and by the steering round people): who sits (`sit`, `eat`, `spectate`) has a second, narrower post before his hips. Where the next row or another pair of knees is close before him he takes his legs in, so a way always stays open: in the hall of mission 16 there is 1.02 m between knee and back.
+
+| | before | after |
+|---|---|---|
+| Nearest to the middle of the shins, on foot, eight sides | 14 to 28 cm | 50 cm |
+| Along a row for 3 s, half of 48 tries: missions 3, 8, 16 | 4.4, 8.2, 8.4 m | 4.2, 7.3, 8.1 m |
+| Stopped head-on, mission 3, of 48 tries | 0 | 1 |
+| Two lab players, 120 s: missions 3, 8, 16 | supper at 118 s, storm at 91 s, wall | supper at 120 s, storm at 85 s, wall |
+
+New test `tests/sim/seated-legs.test.ts`. Run with it: `company`, `slide`, `over`, `simulation`, `acts`, `shield-walk`, `class-door-16`, `home-court-upper`, `town` in parts of 28 tests, 14 tests of `dine-in`, all green. `together` 17 (0.51 m on foot) is red with and without the change, `herd` 4 (a time) only on a busy Mac. The rest of `dine-in` takes longer than the quick lane allows and was not run. Two lines of `src/physics/walker.ts` belong to the physics owner: please look at them.
+
+**Still open here:**
+- A spectator who is approached is moved up to 36 cm while he sits (flat ground, one man; not seen in the film of mission 3). `sit` and `eat` get up and make room instead, which looks right. For the owner of `src/sim`.
+- Thighs of sitters stand 20 cm in their boxes, for the whole time and in sight (meter, mission 3: 15 men among the worst 40). Mine, drawing; belongs to body in world.
+- The clip meter, proposed: do not ask for the hand of a player whose weapon is lowered, and count a shoe as sliding only if the other one does not stand.
+
+Films: `/tmp/mvanim/show/2-box/` on this Mac. Before is `0a402ac25`, after is `ad44e04e6` with this change.
