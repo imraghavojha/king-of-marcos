@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 495a26403. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for bf4ca03de. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -14,16 +14,16 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 06 Home Court | **F** | · | · | · | **F** | r | r | **F** | · | r |
 | 07 High Water | **F** | · | · | · | · | · | · | **F** | · | r |
 | 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | r |
-| 09 Top Down | **F** | r | · | **F** | r | r | r | **F** | r | **F** |
+| 09 Top Down | **F** | r | · | **F** | **F** | r | r | **F** | r | **F** |
 | 10 Epiphany | **F** | · | · | · | · | · | · | **F** | · | r |
-| 11 Last Mile | **F** | · | **F** | · | · | · | · | r | · | r |
+| 11 Last Mile | **F** | · | **F** | · | r | · | · | r | · | r |
 | 12 Quiet Floor | **F** | **F** | · | · | r | r | r | **F** | r | r |
 | 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
 | 14 Office Hours | **F** | · | · | · | · | · | · | **F** | · | · |
 | 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 0 verified, 55 failed, 0 developer tested, 42 to be repeated, 0 not applicable, 63 not tested.
+Of 160: 0 verified, 56 failed, 0 developer tested, 42 to be repeated, 0 not applicable, 62 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -93,3 +93,5 @@ Of 160: 0 verified, 55 failed, 0 developer tested, 42 to be repeated, 0 not appl
 - 13 `queue`, interactions: Drink: he does not drink, a first aid bag comes out of nothing. r-11-12-13, 2.5 s. Finding 3. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 14 `forge`, interactions: One press, one deed holds; the gun goes and comes back without a hand. 14-take, 14-lay. Finding 2. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 16 `wall`, interactions: Getting up alone and helping hold, also at 150 ms; the bar of the one who lies there falls when help begins. two-003-1. Finding 5. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 09 `lean`, camera: He slides with the floor and the view turns by itself, 85 degrees and back, 48 in one tick; a desk before him, not drawn for 0.3 s. q09karm/0004-0005. (3cdfe20c4, camera reviewer 1; [evidence](evidence/review-camera-2.md))
+- 06 `yard`, camera: First half stands: lobby pillar, weights, wall 3, lockers. And shot down at the lockers: 0.4 s nothing of him, then his boots. Lying in the weight room good. q06d/0004, q06e/0004. (3cdfe20c4, camera reviewer 1; [evidence](evidence/review-camera-2.md))
