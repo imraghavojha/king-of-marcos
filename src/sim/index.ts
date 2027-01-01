@@ -35,6 +35,7 @@ import { reserves } from './reserves.ts';
 import { trailTick } from './continuity.ts';
 import { direct, hunt, press } from './director.ts';
 import { comeBack, goAway, keepSafe, type Away } from './away.ts';
+import { standingRoom } from './standing-room.ts';
 import { disown, giveBack, risen } from './guns.ts';
 import { actTick, mapTick, remap, retryAct, sound, startActs } from './acts.ts';
 import type { Land } from './land.ts';
@@ -287,6 +288,11 @@ export class Game implements Sim {
       side = i % 2 ? 1 : -1;
     let X = own ? x : x + side * Math.ceil(i / 2) * 1.22;
     if (this.world.blocked(X, y, z, 0.31, 1.75)) X = x;
+    // On a moving floor an unobstructed offset can be in mid-air. Look
+    // for space on the same piece, at its height now, including its tilt.
+    const deck = this.world.course;
+    const on = deck && friend && friend.vehicle === null && !own ? deck.under(friend.position, s.time) : -1;
+    const aboard = on >= 0 && friend ? standingRoom(this, friend.position, s.players.map(p => p.position), 3, on) ?? [...friend.position] as Vec3 : undefined;
     const bare = this.mission.acts && this.mission.weapons?.length === 0;
     const guns = bare
       ? []
@@ -298,7 +304,8 @@ export class Game implements Sim {
     s.players.push({
       id: member.id,
       character: member.character,
-      position: [X, Math.max(y, this.world.groundHeight(X, z, y + 0.41)), z],
+      position: aboard ?? [X, Math.max(y, this.world.groundHeight(X, z, y + 0.41)), z],
+      ...(aboard && { clock: s.time }),
       velocity: [0, 0, 0],
       yaw,
       pitch: 0,
