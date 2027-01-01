@@ -15,7 +15,7 @@
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a third time](evidence/review-driving-3.md); repaired, trees too, merged; **pause**; fourth look runs |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | merged up to the shoes; now getting up, climbing crouched; first look runs |
 | Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
-| Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10; a tool for films with sound | own branches | findings in `evidence/codex`; [repairs](audit/codex-repair.md) by others: 11 merged, 2 3 4 5 7 8 13 14 15 running |
+| Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10 | own branches | findings in `evidence/codex`; [repairs](audit/codex-repair.md): 2 5 7 8 11 14 15 and Continue merged, 3 4 13 running |
 | Weak hardware (XPS laptop), two on Codex: picture; processor, and the army's own music | there | running |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
