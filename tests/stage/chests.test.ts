@@ -52,3 +52,8 @@ test('what rolls on takes its chest along, what one of them carries off leaves n
   delete me.on; draw([gun(0.4)], [me]); const gone = draw([], [me]); assert.equal(gone.cases.length + gone.guns.length, 0);
   const again = game()([gun(0)], [me]); assert.equal(again.guns.length, 1); assert.equal(again.cases.length, 1);
 });
+test('a chest and a thing from the list of the mission in one place have two names: in 13 the flare gun lies where somebody has put a gun down', () => {
+  const s = { tick: 0, pickups: [gun(0)], players: [man(0, 5, 0)], props: [] } as unknown as Snapshot, f = new Frame(mission, s, new Map(), 'complete', 0);
+  chests(f, [{ q: s.pickups![0], index: 0 }]); const key = [0, 0, 0].join(','); for (let n = 0; n < 4; n++) f.put('pickup' + key + ':' + n, 'light', [0, 0, 0]);
+  const keys = f.notes.map((n) => n.key); assert.equal(new Set(keys).size, keys.length, keys.filter((k, i) => keys.indexOf(k) !== i).join());
+});
