@@ -12,11 +12,11 @@
 | Part | Branch `t3/…` | State |
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
-| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a third time](evidence/review-driving-3.md), repaired; fourth look runs |
+| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a third time](evidence/review-driving-3.md); repaired, trees too, merged; **pause**; fourth look runs |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | merged up to the shoes; now getting up, climbing crouched; first look runs |
 | Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
 | Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10, who read the logic 8; a tool for films with sound | own branches | findings go to `evidence/codex`, then to the teams |
-| Weak hardware (XPS laptop), two on Codex | there | starting |
+| Weak hardware (XPS laptop), two on Codex: picture; processor, and the army's own music | there | running |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; [audit](audit/camera-aiming.md) |
@@ -27,7 +27,7 @@
 | Missions 1 5 9 13 | `missions-1-5-9-13-…` | merged; now two red of 9, a rider who jumps in 1 |
 | Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) merged; now what the blind player found in 6 |
 
-Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md).
+Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit/cutscenes-progression.md), [clip meter](audit/clip-meter.md), [furniture](audit/furniture.md).
 
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54; on 1 January 100, without 9; since then 1 has 0 and 16 has 6. One bot, one seed ([counts](evidence/contact-2027-01-01.md)).
@@ -41,14 +41,14 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 4. Contacts: Ines runs into a parked car (2).
 5. Shoes still slide (1, 4, 13, 14: a third as long as before), at the ledge in 13 by up to 18 cm. Knees that bend the wrong way as he gets up.
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
-7. Driving: an enemy rider at a charge does not throw a standing horse.
+7. Driving: a charging rider reaches a standing horse too slowly to throw it.
 8. Replays that end differently in browser and Node (7, 8, 16): repaired, not proved.
 
 ## Never tested
 Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: three pages work until 19:00, then two. Nobody holds more than two places or runs longer than twenty minutes; whole runs are the lead's. Something still runs at the end of a turn: `t3_background_wait`.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: three pages work until 19:00, then two. Two places at most each, twenty minutes at most; whole runs are the lead's. Something runs at the end of a turn: `t3_background_wait`.
 
 ## Next
 1. Merge ways (42 commits) and interactions; then one whole test run on one commit, by lists of names.
