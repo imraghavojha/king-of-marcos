@@ -6,6 +6,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim as A } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { threat } from './ines.ts';
+import { bothCars } from './cart.ts';
 import { lines } from './lines.ts';
 
 // Two engines run, and that is heard. So the toll comes to them: a clerk, a lantern, and a few men who are in no hurry. Guns down, stand in
@@ -58,12 +59,13 @@ function stands(c: C, i: number, to: Vec3, look: Vec3, does: number = A.idle, pa
 }
 function come(c: C) {
   const from = FROM.find((at) => hidden(host(c), ...at)) ?? FROM[FROM.length - 1], n = Math.min(POSTS.length, 2 + c.players.length);
+  c.counters['fare/guards'] = n;
   const one = (unit: UnitId, k: number, group: string): Action => ({ spawn: { unit, at: [from[0] + 1.3 * Math.floor(k / 2), from[1], from[2] + (k % 2 ? 0.7 : -0.7)], group, yaw: Math.PI / 2, pose: 'guard', wakes: 'hurt', fixed: true } });
   for (const [k, unit] of (['sergeant', 'lantern'] as const).entries()) c.act(one(unit, k, 'fare/clerk'));
   for (let k = 0; k < n; k++) c.act(one((['spearman', 'levy', 'manAtArms'] as const)[k % 3], k + 2, 'fare'));
   c.act({ weaponsLowered: true, allowRaise: true });
   c.act({ signal: 'fare/lanterns' });
-  c.act(lines.fareComes);
+  if (bothCars(c)) c.act(lines.fareComes);
 }
 /** `ends` begins when the one before it is over. Each once, and in this order whatever happens in between. */
 function says(c: C, from: string, list: [number, Action][]) {
@@ -76,7 +78,9 @@ function turns(c: C) {
   c.act({ group: 'fare/clerk', pose: 'flee' });
 }
 /** It is over, one way or the other. Whoever has paid is left alone: they stay beside the two cars, which are theirs now, and believe that. */
-function ends(c: C, how: 'fare/over' | 'fare/broken') {
+function ends(c: C) {
+  // The receipt is good even if someone interrupts the clerk's last words.
+  const how = paid(c) ? 'fare/over' : 'fare/broken';
   if (!mark(c, how)) return;
   c.act({ weaponsLowered: false });
   for (const { id } of props) c.act({ setProp: id, active: false });
@@ -107,7 +111,13 @@ export function fare(c: C) {
   const g = host(c), n = c.counters;
   // Until a chain rattles, a car moves, or somebody shoots.
   if (n['fare/over'] !== undefined && n['fare/turns'] === undefined && (n.heard !== undefined || n['gate/down'] !== undefined || (c.noise > 24 && c.near(SPOT, 45)))) turns(c);
-  if (c.id !== 'fare' || over(c)) return;
+  if (over(c)) return;
+  // A friend at the windlass can finish the gate while the clerk has
+  // the keys. A shortcut straight into the yard also ends the count.
+  if (c.id !== 'fare' || n['gate/down'] !== undefined) {
+    if (n['fare/come'] !== undefined) ends(c);
+    return;
+  }
   // The four of them go and stand there by themselves, they have done it before.
   if (since(c, 'people/board') > 1) for (const [id, at] of Object.entries(PLACES)) {
     const h = c.person(id);
@@ -125,7 +135,7 @@ export function fare(c: C) {
   // The keys are in his hand until he has counted, and whoever has paid already has locked himself in. Their own truck is open: driving off is an answer.
   for (const id of LOCKED) { const v = c.vehicle(id); if (v && v.held === undefined && !v.occupants.length) v.held = KEYS; }
   // One gun up, one of them hurt, the chain on the gate, or nobody left to count.
-  if (!g.s.weaponsLowered || clerk.length < 2 || guards.length < Math.min(POSTS.length, 2 + c.players.length) || n.hooked !== undefined || n.towing !== undefined || gone) return ends(c, 'fare/broken');
+  if (!g.s.weaponsLowered || clerk.length < 2 || guards.length < (n['fare/guards'] ??= c.alive('fare')) || n.hooked !== undefined || n.towing !== undefined || gone) return ends(c);
 
   const heads: { at: Vec3; who?: C['players'][number] }[] = [...['walt', 'rosa', 'teo'].map((id) => ({ at: PLACES[id] })), ...[...up].sort((a, b) => a.id - b.id).map((p) => ({ at: inRow(p) ? p.position : SPOT, who: p })), { at: PLACES.ines }];
   const k = n['fare/n'] ?? 0, peeps = n['fare/counted'] !== undefined && n['fare/looked'] === undefined, head = heads[k] ?? { at: peeps ? c.vehicle('one')?.position ?? WINDOW : SPOT }, at: Vec3 = peeps ? WINDOW : [head.at[0], head.at[1], FRONT];
@@ -166,6 +176,7 @@ export function fare(c: C) {
     return;
   }
   // He wants to see the wagons as well. It ends sooner if somebody stands in his light.
+  if (!bothCars(c)) mark(c, 'fare/looked');
   if (n['fare/looked'] === undefined) {
     says(c, 'fare/counted', [[0.7, lines.fareWagons], [3.6, lines.fareBlankets]]);
     if (there) mark(c, 'fare/peeps');
@@ -203,9 +214,10 @@ export function fare(c: C) {
   }
   // He finishes his sentence, however fast somebody takes it out of his hand.
   if (!paid(c) || since(c, 'fare/paper') < 4) return;
+  if (!bothCars(c)) return ends(c);
   mark(c, 'fare/toll');
   says(c, 'fare/toll', [[0.2, lines.fareStay], [2.4, lines.fareToll], [5.5, lines.fareThanks]]);
-  if (since(c, 'fare/toll') > 7.3) ends(c, 'fare/over');
+  if (since(c, 'fare/toll') > 7.3) ends(c);
 }
 
 /** What the receipt is good for: the men under the bridge have heard that these people are done, and look away until the chain rattles. */

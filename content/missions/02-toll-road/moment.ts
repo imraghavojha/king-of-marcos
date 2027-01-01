@@ -22,7 +22,14 @@ const piece = (id: string) => course.pieces!.findIndex((p) => p.id === id);
 const line = (id: string) => course.lines!.findIndex((l) => l.id === id);
 const rungs = (id: string, from: number, apart: number): Spot[] => [0, 1, 2, 3].map((i) => ({ line: id, u: from + i * apart }));
 const four = (on: string, z: number, y = 0): Spot[] => [-1.2, 1.2, -2.4, 2.4].map((x) => ({ on, at: [x, y, z] as Vec3 }));
-const alive = (c: C) => c.players.filter((p) => p.health > 0);
+// The people on the span and those slipping off its edge. A driver
+// elsewhere neither grabs the cab nor keeps the slab waiting for him.
+const onDeck = (c: C) => c.players.filter((p) => {
+  if (p.health <= 0) return false;
+  if (p.vehicle !== null) return p.vehicle === c.counters['deck/car'] || onSpan(host(c).s.vehicles[p.vehicle].position);
+  const [x, y, z] = p.position;
+  return onSpan(p.position) || (x > LIP - SPAN - 2 && x < LIP + 2 && y > TOP - 13 && Math.abs(z - Z) < 8 && (y < TOP - 3 || !!p.stunt || lifted(p)));
+});
 const lifted = (p: PlayerState) => !p.stunt && p.vehicle === null && p.position[0] > LIP - 0.2 && p.position[1] > TOP - 0.6;
 const hanging = (p: PlayerState) => !!p.stunt && ['hang', 'held', 'pull', 'lift'].includes(p.stunt.kind);
 /** In the metres of the span. */
@@ -82,7 +89,7 @@ export const big: Big = {
     { id: 'slips', after: 2.5, matters: wall, actions: [lines.climb], stand: rungs('slab', 0.6, 0.8) },
     {
       // As soon as the first of them has the lip, and the others are off it.
-      id: 'truck', after: 1, atMost: 14, when: (c) => alive(c).some((p) => hanging(p) || lifted(p)) && !alive(c).some((p) => p.stunt?.on === line('cab') && p.stunt.kind === 'climb'),
+      id: 'truck', after: 1, atMost: 14, when: (c) => onDeck(c).some((p) => hanging(p) || lifted(p)) && !onDeck(c).some((p) => p.stunt?.on === line('cab') && p.stunt.kind === 'climb'),
       // One hears it before it goes, and looks down.
       matters: depth,
       actions: [{ piece: 'truck', do: 'then', in: 1.1 }, { signal: 'deck/falls' }],
@@ -91,7 +98,7 @@ export const big: Big = {
     },
     { id: 'hand', after: 3, matters: { ...wall, wider: 2 }, actions: [], stand: rungs('slab', 0.6, 0.8) },
     {
-      id: 'falls', after: 0.8, atMost: 14, when: (c) => alive(c).every(lifted),
+      id: 'falls', after: 0.8, atMost: 14, when: (c) => onDeck(c).every(lifted),
       matters: gap,
       // Whoever was up first has been looking elsewhere, and turning round takes more than a second. So it lets go only then.
       actions: [{ piece: 'span', do: 'then', in: 1.4 }, { piece: 'rim', do: 'start', in: 1.4 }],
@@ -99,7 +106,7 @@ export const big: Big = {
       men: 'flee',
     },
     {
-      id: 'look', after: 4.4, atMost: 11, when: (c) => alive(c).every(lifted),
+      id: 'look', after: 4.4, atMost: 11, when: (c) => onDeck(c).every(lifted),
       matters: { at: [2606, -16.4, Z], half: [9, 6, 6], pull: 1, wider: 6, back: 0.8 },
       actions: [{ signal: 'deck/over' }],
       stand: four('ramp', 2.4),
@@ -254,7 +261,7 @@ export function moment(c: C) {
   const now = c.big;
   if (!now || now === 'over') return;
   const g = host(c), { counters } = c, step = (id: string) => big.steps.findIndex((s) => s.id === id), order = step(now);
-  const car = caught(c), crew = alive(c);
+  const car = caught(c), crew = onDeck(c);
   groans(c);
   // Four seconds after it has let go, and not before: until then it has the word.
   if (now === 'look' && g.s.time - g.s.acts.big!.since > 45 && mark(c, 'said/liked')) c.act(lines.liked);
@@ -292,7 +299,7 @@ export function moment(c: C) {
   if (!car || car.held === undefined) return;
 
   // It has dropped, and everybody is on it: whoever sat in it by themselves, the others with both hands on the tailgate.
-  if (mark(c, 'deck/held')) crew.filter((p) => !p.stunt || p.vehicle !== null).forEach((p, i) => {
+  if (mark(c, 'deck/held')) crew.filter((p) => !lifted(p) && (!p.stunt || p.vehicle !== null)).forEach((p, i) => {
     const near = p.vehicle === null ? nearest(c, p) : undefined;
     // On foot he takes what is next to him, and nobody takes what somebody else has.
     if (near && !crew.some((q) => q !== p && q.stunt?.kind === 'climb' && q.stunt.on === line(near.id) && Math.abs(q.stunt.u - near.u) < 0.65)) hold(c, p, near.id, near.u);
