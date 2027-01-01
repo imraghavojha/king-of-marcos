@@ -4,7 +4,7 @@ import { hurt, wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { topple } from '../../../src/sim/kick.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
-import { CABLES, F, T } from './board.ts';
+import { CABLES, F, HOLDS, T } from './board.ts';
 import { building, court, inHall, LINE, mess, row, WALK } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { on } from './small.ts';
@@ -32,9 +32,9 @@ export const big: Big = {
     { id: 'brake', matters: { on: 'board', at: [0, 1, 0.2], half: [2.5, 2, 2.5], pull: 1, wider: 5 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'span', do: 'start' }, lines.brake], stand: bridge, lost: Infinity, men: 'busy' },
     // It sticks. What holds it is right in front of them, and spits sparks.
     { id: 'sticks', after: CABLES[0].from - 0.4, matters: cable(0), actions: [], stand: bridge, lost: Infinity, men: 'busy' },
-    { id: 'snaps', when: (c) => c.piece('board') >= T.snaps, atMost: T.snaps, matters: { on: 'board', at: [0, 1, 0], half: [2.5, 2.4, 2.5], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }], stand: bridge, lost: Infinity, men: 'look' },
+    { id: 'snaps', when: (c) => c.piece('board') >= T.snaps, atMost: T.snaps + HOLDS, matters: { on: 'board', at: [0, 1, 0], half: [2.5, 2.4, 2.5], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }], stand: bridge, lost: Infinity, men: 'look' },
     { id: 'hangs', after: CABLES[1].from - T.snaps - 0.3, matters: cable(1), actions: [], stand: bridge, lost: Infinity, men: 'look' },
-    { id: 'tears', when: (c) => c.piece('board') >= T.tears, atMost: T.tears - T.snaps, matters: { on: 'board', at: [0, -1.5, 0], half: [2.6, 3.6, 2.6], pull: 1, wider: 6 }, actions: [{ signal: 'board/tears' }, lines.runs], stand: bridge, lost: Infinity, men: 'look' },
+    { id: 'tears', when: (c) => c.piece('board') >= T.tears, atMost: T.tears - T.snaps + HOLDS, matters: { on: 'board', at: [0, -1.5, 0], half: [2.6, 3.6, 2.6], pull: 1, wider: 6 }, actions: [{ signal: 'board/tears' }, lines.runs], stand: bridge, lost: Infinity, men: 'look' },
     { id: 'drops', after: T.drops - T.tears, matters: { on: 'board', at: [0, -1, 0], half: [3, 3, 3], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], stand: bridge, lost: Infinity, men: 'busy' },
     { id: 'runs', after: T.runs - T.drops - 0.4, matters: { on: 'board', at: [-2, 0, 0], half: [5, 3, 3.2], pull: 1, wider: 8 }, actions: [{ signal: 'board/runs' }], stand: bridge, lost: Infinity, men: 'busy' },
     { id: 'hits', after: T.hits - T.runs + 0.4, matters: { at: CRASH, half: [5, 3, 4.6], pull: 0.8, wider: 6 }, actions: [], stand: bridge, lost: Infinity, men: 'busy' },
@@ -84,6 +84,13 @@ function forward(c: C, to: number) {
   const { course } = host(c).world, { starts } = course!.state, by = Math.round((to - c.piece('board')) * 30);
   if (by > 0) for (const i of ['board', 'span'].map((id) => course!.piece(id))) starts[i] = Math.max(1, starts[i] - by);
 }
+/** It hangs there and waits for a shot, at the last moment before the cable tears. */
+function waits(c: C, id: string, goes: number) {
+  const k = c.counters, key = 'holds/' + id, { course } = host(c).world, { starts } = course!.state;
+  if (c.piece('board') < goes - 0.2 || c.used(id) || (k[key] ?? 0) >= HOLDS * 30 || !upright(c).some((p) => inHall(p.position)[1] > WALK - 0.8)) return;
+  k[key] = (k[key] ?? 0) + 1;
+  for (const i of ['board', 'span'].map((id) => course!.piece(id))) starts[i]++;
+}
 /** The floor of the bridge goes away under their feet, towards the board. They step after it. */
 const SHAKES: [at: number, metres: number][] = [[T.snaps, -1.5], [T.tears, -2.1], [T.swings, 1.4]];
 /** Runs in every tick of the acts from the board on. */
@@ -98,6 +105,7 @@ export function fall(c: C) {
     const open = t > from && t < goes - 0.1;
     if (c.used(id) && open && mark(c, id)) forward(c, goes - 0.1);
     on(c, id, open && !c.used(id));
+    if (open) waits(c, id, goes);
   });
   // The mark is on the cable, and "Drop the scoreboard" does not say with what: the blind player stood below it and pressed the key.
   const { objective } = host(c).s;

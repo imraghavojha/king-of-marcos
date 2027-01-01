@@ -22,6 +22,8 @@ export const T = { level: 4.6, snaps: 14, tears: 23, drops: 25.4, swings: 26.3, 
 export const CABLES: { id: string; at: Vec3; radius: number; from: number; goes: number }[] = [
   { id: 'cable/near', at: [-2.3, 13, 2.3], radius: 0.8, from: T.level + 1.9, goes: T.snaps }, { id: 'cable/far', at: [-2.3, 12.6, -2.3], radius: 1, from: T.snaps + 1.7, goes: T.tears },
 ];
+/** Seconds each of the two holds on beyond that while somebody stands up there who could shoot it. It tore before the blind player had found it, and was nobody's deed. Then it gives way by itself: nobody is stuck up there. */
+export const HOLDS = 15;
 /** Where it ends up: across the mouth of the tunnel, leaning against the first rows. */
 export const boardAt: Vec3 = court(-11.4, 0, 0.5);
 const END: Vec3 = [-11.4, 2.72, 1.4];

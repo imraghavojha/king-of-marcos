@@ -14,7 +14,7 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, WIDE, type Side } from '../../content/missions/06-home-court/places.ts';
 import { HOLDS, LEANS, unseen } from '../../content/missions/06-home-court/army.ts';
-import { boardAt, CABLES, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
+import { boardAt, CABLES, CLOCK, course, HOLDS as WAITS, T } from '../../content/missions/06-home-court/board.ts';
 import { BARS, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { FLOOR } from '../../content/missions/06-home-court/keys.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
@@ -484,7 +484,7 @@ test('each blow goes through the floor of the bridge: it leans, they step after 
   assert.ok(moved > 1, `he feels nothing: ${moved.toFixed(1)} m/s`);
   assert.ok(Math.acos(Math.min(1, course.pose(span).r[4])) < 0.06, 'it stays askew');
 });
-test('two shots bring it down, whoever does not shoot sees it go by itself, and the clock never jumps in the picture', () => {
+test('two shots bring it down, for whoever does not shoot each cable waits fifteen seconds longer and then goes by itself, and the clock never jumps in the picture', () => {
   const times: number[] = [];
   for (const shot of [true, false]) {
     // Nobody is up there sooner: a clock cannot go back behind the first tick of the game.
@@ -500,7 +500,7 @@ test('two shots bring it down, whoever does not shoot sees it go by itself, and 
     assert.ok(jump < 0.36, `${jump.toFixed(2)} m in one tick`);
     times.push((g.s.time - at) / 30);
   }
-  assert.ok(times[0] < 18 && times[1] > times[0] + 8 && times[1] < 31, `${times.map((t) => t.toFixed(1))} s`);
+  assert.ok(times[0] < 18 && times[1] > T.hits + 2 * WAITS - 1 && times[1] < T.hits + 2 * WAITS + 2, `${times.map((t) => t.toFixed(1))} s`);
 });
 test('everything that lies on a piece or belongs to it is something the stage can draw', () => {
   const missing: string[] = [];
@@ -657,7 +657,8 @@ test('the brake holds for whoever is still on his way up, and nobody is ever put
   const late = from('board', 2), lockers = areas.lockers.center, events = run(late, 40, { at: [BRIDGE, lockers], look: BOARD, until: (e) => said(e, 'big/brake') });
   assert.ok(said(events, 'big/brake'), 'it waits for ever');
   assert.ok(events.length && late.s.players.length === 2 && !events.some((e) => e.type === 'brought'), 'somebody is put somewhere');
-  events.push(...run(late, 45, { until: (e) => said(e, 'big/over') }));
+  // The one who made it up there shoots at nothing, so each cable holds its fifteen seconds first.
+  events.push(...run(late, 45 + 2 * WAITS, { until: (e) => said(e, 'big/over') }));
   assert.ok(said(events, 'big/over') && !events.some((e) => e.type === 'brought'), 'it does not end without him, or it fetches him');
   const quick = from('board', 2);
   let waits = 0;
