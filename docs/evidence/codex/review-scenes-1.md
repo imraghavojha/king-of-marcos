@@ -33,19 +33,19 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |13 rain|rain|-592.9,14.6,-44.9|9.2|L 13|good|0–3 bus clear. 3.6–4.6 fingers meet the brim. The ramp is visible left on return at 9.5. Horn heard clearly in m13rain at 0–3, 5 and 7–9.|
 |16 wall|siege|-347.4,-2.25,45.3|11|L 15|good|Worker approaches and bends at 4.25. Fire and pointing guard lead the eye to the gate at 9. Clear basket instruction by 13.|
 |16 class|swords|6.6,-1,10.5|14.2|L 37|good|0–7.3 overhead ranks give way to equipment. Hallway resolves at 11.5, people and open arch in view at 14. Class entry omits how they assembled.|
-|02 motel|tray|2750,-31,-450|14.25|— —|unseen|Steward crosses with lamp and tray|
-|05 lamp|lamp|559,-38,-170|8.65|— —|unseen|Light under water|
-|09 drive|brothers|110,-34,150|7.5|— —|unseen|Meet at rear of van|
-|10 names|names10|-187.5,-24.6,694|16|— —|unseen|Reader and crowd|
-|10 names|string|-185,-23.4,697|6.75|— —|unseen|Final string|
-|11 porch|porch|-1513,26.4,-199|14.25|— —|unseen|Homecoming|
-|12 names|names|-345.5,-3.2,35.54|12.25|— —|unseen|Names at bench|
-|13 counted|counted|-413,0.5,246|18.85|— —|unseen|Count passengers|
-|14 gun|recoil|-734,15.78,76|4.6|— —|unseen|Fire gun|
-|15 stampede|stampede|-1075.46,22.4,85.53|4.5|— —|unseen|Herd breaks loose|
-|15 last|holland|-1472,26.3,-186.5|17.85|— —|unseen|Downhill on horseback|
-|16 king|beside|-8.82,24.27,-9.55|42|— —|unseen|Sit with king for procession|
-|16 king|absent|-11.4,24.24,-11.65|42|— —|unseen|Stay below, let men take rope|
+|02 motel|tray|2750,-31,-450|14.25|—|unseen|Steward crosses with lamp and tray|
+|05 lamp|lamp|559,-38,-170|8.65|—|unseen|Light under water|
+|09 drive|brothers|110,-34,150|7.5|—|unseen|Meet at rear of van|
+|10 names|names10|-187.5,-24.6,694|16|—|unseen|Reader and crowd|
+|10 names|string|-185,-23.4,697|6.75|—|unseen|Final string|
+|11 porch|porch|-1513,26.4,-199|14.25|—|unseen|Homecoming|
+|12 names|names|-345.5,-3.2,35.54|12.25|—|unseen|Names at bench|
+|13 counted|counted|-413,0.5,246|18.85|—|unseen|Count passengers|
+|14 gun|recoil|-734,15.78,76|4.6|—|unseen|Fire gun|
+|15 stampede|stampede|-1075.46,22.4,85.53|4.5|—|unseen|Herd breaks loose|
+|15 last|holland|-1472,26.3,-186.5|17.85|—|unseen|Downhill on horseback|
+|16 king|beside|-8.82,24.27,-9.55|42|—|unseen|Sit with king for procession|
+|16 king|absent|-11.4,24.24,-11.65|42|—|unseen|Stay below, let men take rope|
 
 ## What happens at entry and skip
 
@@ -94,7 +94,7 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 |04 The bowl|water|1275.09,-8.21,-192.38|—|Bucket between rounds|unseen|
 |04 The bowl|yield|1275.09,-8.21,-192.38|—|Champion kneels|unseen|
 |04 The bowl|king|1275.09,-8.21,-192.38|—|Approach royal box|unseen|
-|08 queue|moment/playbill|94,-34.6,267.6|—|Approach bill|unseen|
+|08 queue|m8start|94,−34.6,267.6|30|Approach bill|good · Wait 13, Shift+W 5. Four faces readable at 15–15.4, question heard at 17, approach remains clear.|
 |08 play|moment/play|146.4,-32.6,258|—|Look at stage|unseen|
 |08 play|spotted|146.4,-32.6,258|—|Interrupt show, follow spots turn|unseen|
 |10 houses|hauled|-180,-25,680|—|Pull up straggler|unseen|
@@ -111,4 +111,4 @@ Caught-live and title-live from the 1–3 reviewer, direct home and overpass ent
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 Live skip-car.mp4, 02 line (2738.33,−27.48,−629.83), Space 2.00–2.92 and forward 2.83–5.50. 2.5 picture fading back, road clear at 3, moving in the same pickup at 3.5. Tray.mp4 motel start at (2740.65,−32.03,−429.51) under attack rejected the requested film. At 4 down, 7.5 retry, 16 down again.
 
-**Films** · 4 good · 8 repair · 13 broken · 13 unseen. **During play** · 1 repair · 2 broken · 39 unseen.
+**Films** · 4 good · 8 repair · 13 broken · 13 unseen. **During play** · 1 good · 1 repair · 2 broken · 38 unseen.
