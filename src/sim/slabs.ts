@@ -18,14 +18,30 @@ export function slabTick(g: Game) {
   const c = g.world.course;
   if (!c?.def.pieces?.length) return;
   g.s.players.forEach((p, k) => {
-    if (p.health > 0) on[k] = c.under(p.position, g.s.time);
+    if (p.health > 0) on[k] = ground(g, c.under(p.position, g.s.time), ...p.position);
   });
+}
+/** So far down to the floor under a thing, metres, and it is still part of that floor: a suitcase, a box, a plank, the low end of a slab that has come down. Somebody up there is in reach from below, see `aloof` in army.ts, and whoever stands there gets down by himself. */
+const LOW = 1;
+/** The piece on which somebody at this place has come away from the rest of the ground, or -1. What only lies there is no ground of its own, or he stands on a suitcase for ever. */
+function ground(g: Game, piece: number, x: number, y: number, z: number): number {
+  const w = g.world, c = w.course!;
+  for (let n = 0; piece >= 0 && n < 4; n++) {
+    const floor = w.groundHeight(x, z, y + 0.05, true);
+    // Water between them is as good as air.
+    if (floor > y - LOW) return w.waterHeight(x, z) > floor + 0.4 ? piece : -1;
+    const next = c.top(x, z, y - 0.05, g.s.time);
+    if (next < y - LOW) return piece;
+    piece = c.found;
+    y = next;
+  }
+  return piece;
 }
 /** He and this player stand on different ground, with air in between. Nobody walks across that. */
 export function apart(g: Game, i: number, k: number) {
   const c = g.world.course;
   if (!c?.def.pieces?.length) return false;
-  const mine = g.s.army.aboard[i] - 1;
+  const b = g.s.army.view, mine = ground(g, g.s.army.aboard[i] - 1, b.x[i], b.y[i], b.z[i]);
   // Treads laid over the existing floor are continuous with it. Their
   // start tick only changes the seats the renderer shows.
   return mine !== on[k] && ((mine >= 0 && !c.def.pieces[mine].from?.keepFloor && c.age(mine) > 0) ||
