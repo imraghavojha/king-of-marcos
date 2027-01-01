@@ -47,7 +47,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. Only the lead changes the numbers.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open.
 
 ## Next
 1. Both lines short; the merged build's tests green.
