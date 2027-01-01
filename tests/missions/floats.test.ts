@@ -21,6 +21,8 @@ const HANGS: Record<string, string> = {
   '06-home-court/span': SPAN, '06-home-court/shutWest': SPAN, '06-home-court/shutEast': SPAN,
   ...Object.fromEntries(['ship', 'tree/0', 'tree/1', 'tree/2', 'tree/3', 'tower/0', 'tower/1', 'castle/1', 'castle/2', 'blade/0', 'blade/1', 'blade/2'].map((id) => ['08-command-performance/' + id, LOFT])),
   '09-top-down/stones': 'on the rope of the lift: they are its counterweight',
+  // This test puts all pieces at their last key at once, and takes none away.
+  '09-top-down/landing0': 'on floor five; taken away in the step in which the house goes (gone(6) in tower.ts), held by look-09.test.ts, "stranded"',
 };
 
 /** Points all over the skin of a block, none further than a metre from the next. */

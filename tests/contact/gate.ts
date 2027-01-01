@@ -25,7 +25,7 @@ export function classes(cases: Case[]): Record<string, number> {
 export function gate(...numbers: number[]) {
   for (const id of CAMPAIGN.filter((m) => numbers.includes(Number(m.slice(0, 2))))) test(`${id}: no class of severe contact in sight above its number`, async (t) => {
     const before = most[id]; assert.ok(before, `${id} has no numbers in tests/contact/severe.json`);
-    const level = await levelFor(id), game = await placed(() => play({ mission: id, seed: 1, crew: 1, minutes: 25, houses: false }, level, 700)), now = classes(game.cases), sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+    const level = await levelFor(id), game = await placed(() => play({ mission: id, seed: 1, crew: 1, minutes: 25, houses: false }, level, 1100 /* seconds of the clock on the wall, for a count that hangs: on a full Mac 9 was cut off at 700 in the middle of a good game */)), now = classes(game.cases), sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
     assert.ok(!game.stopped, `the game did not run: ${game.stopped}`); assert.ok(game.stage.startsWith('yes'), `the stage could not be read: ${game.stage}`);
     // KOM_CASES=<folder>: every severe case in sight with its time and place, for whoever is to repair it.
     const into = process.env.KOM_CASES;
