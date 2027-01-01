@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import gym from '../../content/missions/15-open-gym/index.ts';
+import { captain } from '../../content/missions/15-open-gym/field.ts';
 import { ROAD, saddleUp } from '../../content/missions/15-open-gym/home.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
 import { lastDoor } from '../../content/missions/15-open-gym/stairs.ts';
@@ -100,4 +101,24 @@ test('a groom has to survive to plead, and to give advice later', () => {
   c.retire(g.s.army.view.id[g.s.army.view.count - 1], true);
   g.s.time = 460;
   assert.equal(word('groom2'), false);
+});
+
+test('standing one floor above the mare cannot take the bridle or foil a whistle', () => {
+  const g = start('duel'), c = g.runtime, k = c.counters;
+  captain(c);
+  c.act({ vehicle: 'horse', at: [-1084.2, 21.09, 73], tag: 'orsola/horse' });
+  const mare = c.vehicle('orsola/horse')!;
+  c.players[0].position = [-1084.2, 24.99, 73];
+  Object.assign(k, { 'captain/there': 1, 'boss/rider/phase': 2, 'boss/rider/thrownAt': 1, 'boss/rider/calling': 1, 'boss/rider/whistle': 10 });
+  g.s.time = 200;
+  captain(c);
+  assert.ok(!k['boss/rider/ignored']);
+  assert.equal(k['captain/held'], undefined);
+  delete k['boss/rider/calling'];
+  for (const y of [24.99, 21.09]) {
+    mare.position = [-1084.2, 21.09, 73];
+    c.players[0].position = [-1084.2, y, 73];
+    for (let n = 0; n < 93; n++) { g.s.time++; captain(c); }
+    assert.equal(!!k['boss/rider/end'], y === 21.09);
+  }
 });
