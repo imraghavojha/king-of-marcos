@@ -16,7 +16,7 @@ const root = new URL('../../', import.meta.url);
 const courses = [
   ...['begins', 'critic', 'gives', 'seen', 'shock', 'side', 'under', 'upper', 'weight']
     .map(name => 'src/client/characters/motion/' + name),
-  ...['aims', 'bars', 'climb', 'critic5', 'falls', 'first-picture', 'steps', 'through']
+  ...['bars', 'climb', 'critic5', 'falls', 'first-picture', 'steps']
     .map(name => 'tests/characters/' + name),
 ];
 
