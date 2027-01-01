@@ -13,7 +13,7 @@ import { bowl } from '../../content/missions/04-new-year/places.ts';
 import { Button, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
 interface Bar {
-  mission: string; act: string; prop: string; key: string;
+  mission: string; act: string; prop: string; key: string; /** What of the story is over by then, as counters. */ over?: string[];
   /** Its two ends, in its own space, and how thick it is. */ ends: [Vec3, Vec3]; thick: number;
   /** From where he comes: metres from the prop. */ from: [number, number];
   /** What goes at the same moment, or is the thing itself, and is no wall for it. */ gone: string[];
@@ -26,6 +26,7 @@ const BARS: Bar[] = [
   { mission: '02-toll-road', act: 'strip', prop: 'bar', key: 'barAbove', ends: [[-0.94, 0.95, 0], [0.94, 0.95, 0]], thick: 0.05, from: [0.7, 1.35], gone: ['partition'] },
   plank('gateFront', [-1.05, 1.07]), plank('gateCourt', [-1.06, 1.06]), plank('gateEast', [-1.22, -0.86]),
   { mission: '16-first-day', act: 'quad', prop: 'bar', key: 'gateBar', ends: [[-0.86, 0, 0], [0.86, 0, 0]], thick: 0.05, from: [-1.5, 0], gone: ['wall', 'partition'] },
+  { mission: '10-epiphany', act: 'court', prop: 'waiting', over: ['mo', 'mo/go', 'mo/done'], key: 'bar', ends: [[-0.86, 0, -0.055], [0.86, 0, -0.055]], thick: 0.04, from: [-1.35, -0.1], gone: ['door'], clear: 0.9 },
   // Its lowest rail: the rest goes up into the ceiling of the tunnel.
   { mission: '04-new-year', act: 'The bowl', prop: 'grilleA', key: 'grilleA', ends: [[-1.4, 0.12, 0], [1.4, 0.12, 0]], thick: 0.04, from: bowlWay(-1.3, 0.3), gone: ['rail'] },
   { mission: '04-new-year', act: 'The bowl', prop: 'grilleB', key: 'grilleB', ends: [[-1.4, 0.12, 0], [1.4, 0.12, 0]], thick: 0.04, from: bowlWay(-1.3, 0.3), gone: ['rail'] },
@@ -36,6 +37,7 @@ for (const bar of BARS) test(`${bar.mission.slice(0, 2)} ${bar.key}: it goes wit
   const { mission, ...level } = (await levelFor(bar.mission))(), g = new Game({ mission: bar.mission, seed: 4, players: [{ id: 0, character: 'raghav', name: '' }] }, { ...level, mission });
   startAt(g, bar.act); g.runtime.act({ director: false });
   const score = (await loadScore(bar.mission))!, time = new Timeline(), w = g.world, prop = g.runtime.prop(bar.prop)!; uses.reset();
+  for (const k of bar.over ?? []) g.s.counters[k] = 1;
   if (!prop.active) g.runtime.act({ setProp: bar.prop, active: true });
   const p = g.s.players[0], at = prop.position, [X, Z] = [at[0] + bar.from[0], at[2] + bar.from[1]]; p.position = [X, w.groundHeight(X, Z, at[1]), Z]; p.velocity = [0, 0, 0]; p.vehicle = null;
   const yaw = Math.atan2(-(at[0] - X), -(at[2] - Z));

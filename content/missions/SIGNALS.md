@@ -1628,8 +1628,9 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | bar | A crowbar leans on a desk on ten, between two sleepers. |
 | bar/taken | It is gone from there. |
 | bar/on/n | Player n carries it. |
-| door | The jammed door on nine, for somebody with a bar. |
-| door/open | It gives. Splinters, dust, and his torch in the opening. |
+| door | The jammed door on nine, two leaves, for somebody with a bar. |
+| nineShut | No picture: as long as it is active, those leaves are shut. |
+| door/open | The two leaves give way into his room. Splinters, dust, and his torch in the opening. |
 | ten/woken | Ten is awake: blankets fly, and everybody looks for his boots. |
 | ten/sky | The ceiling of ten has gone. The sleepers stand among their cots and look at the sky. |
 | eight/desks/n | Desks slide off the hill stairs on eight (0) or off the pond stairs (1): there is a way back up. |
@@ -1849,8 +1850,9 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | dome/hit | The dome comes in on one side: her star, with a mast behind it, or for those who are in the hall already, a stone. Blue evening and snow fall through the hole. |
 | ring/falls | One end of the bridge drops, jerks, swings to the other side, and then all of it goes. |
 | ring/lands | Iron on stone. Three candles in four go out. Then it is quiet. |
-| waiting | A wooden door with a latch and light under it. |
-| court/door | The latch lifts and ten people stand up from the floor. |
+| waiting | A door of pew seats with a bar across it, in a wall of pews, and light in the cracks. |
+| waitingShut | No picture: as long as it is active, that door is shut. |
+| court/door | The bar comes out of its hooks, the door swings in, and ten people stand up from the floor. |
 | names/begin | They come out of the north door in ones and twos and stop at the snow. Those who ran are back at the edge of the light with nothing in their hands. |
 | page | The page lies on the table, with forty names on it. |
 | names/page | Somebody has picked it up. |
@@ -2045,6 +2047,7 @@ Acts: candles, quiet, dark, fire, door, names.
 | lock | The lock of that door once it is being pushed against: a shot opens it. |
 | exit | The alarmed door from inside |
 | breakIn | The alarmed door from outside |
+| exitShut | No picture: as long as it is active, that door is shut. |
 | switch | The switch on floor 4 that ends the alarm |
 | list | The list on the lectern on floor 7 |
 | names | The list on the bench |
@@ -2088,7 +2091,7 @@ Acts: candles, quiet, dark, fire, door, names.
 | hold/fire | The fire has come down the south-west stair. Nobody comes that way any more |
 | readers/hold, readers/gives | The four readers lean against the way in the east. 24 s after the push they cannot any longer |
 | door/off | Somebody has switched it off |
-| door/opens | The lock lets go |
+| door/opens | The lock lets go and both leaves swing out onto the steps |
 | names/read | A page is turned |
 | stacks/safe | The people with the books are alive |
 | stacks/lost | Fewer than four of them are. The binder is missing at the breach and in the class of January 13 |
@@ -2553,6 +2556,7 @@ Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
 | basket | The signal basket on the wall. Used, the siege begins |
 | rack | New Year's rockets on the terrace. Active while the towers roll |
 | bar | The bar of the last stockade, six seconds of work |
+| bar/lifted | It is out of its hooks. He lays it down before his feet |
 | rope | The end of the king's rope on the ridge, held with use |
 | seat | A chair in the first row of room 201 |
 | film/siege | Opening: soup, backs, a wall, a black hill |

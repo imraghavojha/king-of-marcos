@@ -428,7 +428,7 @@ export function create(): ClientModule & { film(id: string): void } {
       part('shock events', () => shock.events(events));
       part('heaving events', () => heaving.events(events, ctx));
       part('siege events', () => siege.events(events, ctx));
-      if (ctx.level?.mission.id === '15-open-gym') part('timber on the field', () => planks(events, ctx.level!.mission.structures ?? [], (specs, seed, push) => city.rubble(specs, seed, [...push])));
+      if (ctx.level?.mission.structures) part('walls of the mission', () => planks(events, ctx.level!.mission.structures ?? [], (specs, seed, push) => city.rubble(specs, seed, [...push])));
       for (const e of events) {
         if (e.type === 'brought' && e.player === ctx.local?.state.id) brought = true;
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
@@ -464,7 +464,7 @@ export function create(): ClientModule & { film(id: string): void } {
       f.low = ctx.tier === 'low';
       f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
       part('stage of the mission', () => score?.(f));
-      if (f.m.id === '15-open-gym') part('timber on the field', () => pens(f, ctx.level!.world, f.m.structures));
+      if (f.m.structures) part('walls of the mission', () => pens(f, ctx.level!.world, f.m.structures));
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();
       else part('shock', () => shock.apply(f, ctx.level!.world));

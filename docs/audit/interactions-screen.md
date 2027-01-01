@@ -247,6 +247,7 @@ Gun cases were looked at and left alone: 01 `club/case` has a key, 01 `errand/ca
 
 ## Faults of others, seen in passing
 
+- **Army.** `tests/missions/command.test.ts`, "storm goes on differently" (mission 8): `sim/breaksUp` and `sim/flank` are not in the saved game. Red on `e7b1ae6ca` too. `tests/missions/breach.test.ts` "backs away in the crush" (four players) and "where the tower throws him" are red on `7ecf8f1d2` too.
 - **Playing with friends / movement.** `tests/net/together.test.ts:278` (150 ms, mission 13) is red: a correction of 0.51 m on foot, the limit is 0.5. The same number on the merged state `3cfac7bbe` without the work of this round.
 - **Mission 14.** Wedged for four seconds between anvil and plasma cutter at (-653.5, -5.07, 229.5), free after a jump. "Get out" has no marker (`o.target = null`). The gun lies on the master's table before anybody has laid it down.
 - **Mission 6, the chains of the scoreboard.** They have to be shot; the blind player had no round left and nothing there gives any. That is what stopped them, not the key.
@@ -335,6 +336,12 @@ Done with it so far:
 | 16 | the bar of the stockade | 1.48 m further in one picture | out of its hooks, towards him, and from his hands to the ground before his feet. The lamp there went out in the picture in which the bar came free, so nobody saw it; now it goes down slowly, in 15 as well. If the engine breaks the gate it goes down with it, in its hooks |
 | 15 | the doors of the court and the east | fell to pieces when somebody opened them | the two steel leaves of the court swing out on their hinges, the rolling door goes up: the real panels of the house with their bodies, the same on every machine (`src/shared/doors.ts`). Whoever stands before them is shoved aside. Only the horses break a door that is shut. The panes beside the front bar no longer burst when it is lifted |
 | 4, 5, 8, 12, 14, 15 | switch, valves, brake, trap lever and stage wheel, switch, tap, winch of the ramp | jumped, or were gone with the press | move with the hand and stay where it leaves them (`src/client/stage/levers.ts`). The trap lever of 8 looked away from the stage, out of reach from there; switch of 4 and winch of 15 stood 1 m beside their signs |
+| 06 | the gates of the four pens | burst | slide aside along the bars, with lock and chain on them; the sign hangs on the lock |
+| 04 | the grilles of the tunnels | went up without him | his hands are on them, and they go up into the ceiling |
+| 09 | the brake of the lift | its handle looked away from him | turned to him |
+| 12 | the exit | **nothing was drawn at all**: an open doorway that stopped everybody, under a sign "Push the exit door"; the grilles of the lobby beside it the same | two leaves of steel with push bars and a lock whose lamp burns red while the alarm rings; they swing out onto the steps |
+| 10 | the waiting room | **nothing was drawn but the bar**: one saw the forty sitting behind a wall of air | the wall of church pews, a door in it, and the bar that his hands lift out and lay at the foot of the wall; the door swings in |
+| 09 | the jammed door on nine | **nothing was drawn but a crooked frame** | two leaves of veneer in it, which give way into his room |
 | all | guns to take | the lid opened by itself from 7 m, and chest and gun were gone together | the chest stands open and stays, empty; the gun comes up in his hand. A gun somebody dropped lies on the ground, without a chest |
 
 The signs of `bar` in 16 and of `gateCourt` and `gateEast` in 15 stood 1.3 to 1.8 m beside their bars, so no hand could have reached them from there; they are on the bars now (16: reach 3.2 m instead of 2.6; from outside that still begins a metre later than before).
@@ -354,7 +361,11 @@ In the sixteen missions, held uses begun from 1.5 m on four sides: 334 tried, 23
 
 Seen on film, developer tested: both doors of 15, switch of 4, switch of 12, tap of 14, winch of 15, trap lever of 8 (half hidden by a ladder). Of the brake of 5 and the valve of 4 his back hides the hand. Not seen: the stage wheel of 8 and the brake of 9 in use.
 
-Still open, seen on film: the pens of 6 burst when they are opened; the buzzer of 1 has its sign at the handle of a door, and no buzzer can be seen there; the grilles of 4 are lifted without a hand on them in the test; the brake of 9 has no valid test yet (the mission takes him back to the roof in the middle of it).
+**One cause behind three of them:** what a mission brings along as `structures` is a body only. The city draws its own houses, and nobody draws these unless the stage of the mission does. `src/client/stage/pens.ts` now draws walls of any mission by name, and what is left of them when they break. Seen on film: [exit of 12 from inside](../evidence/review-interactions-1/after/12-exit-door.jpg), [from outside](../evidence/review-interactions-1/after/12-exit-door-outside.jpg), [waiting room of 10](../evidence/review-interactions-1/after/10-waiting-room.jpg).
+
+Permanent test of every door that is opened: `tests/missions/doors.test.ts` (6, 9, 10, 12, 15): it stays whole, moves without a jump, goes through no wall, hurts nobody, and he can walk through. In 9 the first leaves stood out into the room and the guard could not get out past them (`top-down-way.test.ts`, "with the bar"); they fly back against the wall now.
+
+Still open, seen on film: the buzzer of 1 has its sign at the handle of a door, and no buzzer can be seen there.
 
 Weak: guns have no walk: one is offered from 4 m, and from there it is still his at once. Whoever has an empty gun in his hands gets the new one into them at the press, without reaching for it. If somebody stands inside the dining room of 02 and lifts the railing, it swings towards him. At the bar most of its way happens after he has let go. The gun comes back into his hands within four pictures, up to 17 cm in one (`mover/arms.ts`, also at a truce): for the owner of movement. Two players who hold the same bar at the same moment were not seen: the first in the list has his hands on it, the other stands beside it. A gun he takes ends beside the one in his hands and is gone there: what is slung on his back is drawn nowhere in the game.
 

@@ -7,7 +7,7 @@ import { Game } from '../../src/sim/index.ts';
 import { startAt } from '../../src/sim/start-at.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 
-interface Door { mission: string; act: string; prop: string; leaves: string[]; /** Where he stands, and where he wants to go. */ from: Vec3; to: Vec3 }
+interface Door { mission: string; act: string; prop: string; /** Used before. */ first?: string; /** What of the story is over by then, as counters. */ over?: string[]; leaves: string[]; /** What keeps it shut, if the leaves are not panels of a house themselves: building and panel. */ shut?: [number, number][]; /** Where somebody stands in the way of the leaves, if the prop lies a step before the door. */ inside?: Vec3; /** Where he stands, and where he wants to go. */ from: Vec3; to: Vec3 }
 const DOORS: Door[] = [
   { mission: '15-open-gym', act: 'ready', prop: 'gateCourt', leaves: ['courtLeaf0', 'courtLeaf1'], from: [-1088.35, 21.09, 71.35], to: [-1085.3, 21.09, 68.2] },
   { mission: '15-open-gym', act: 'ready', prop: 'gateEast', leaves: ['eastLeaf0', 'eastLeaf1'], from: [-1060.2, 21.09, 122.3], to: [-1056.6, 21.09, 124.8] },
@@ -15,14 +15,21 @@ const DOORS: Door[] = [
   { mission: '06-home-court', act: 'pens', prop: 'cell/SW', leaves: ['penSW'], from: [598.15, -36.05, 88.03], to: [595.05, -36.05, 88.03] },
   { mission: '06-home-court', act: 'pens', prop: 'cell/NE', leaves: ['penNE'], from: [599.19, -36.05, 72.47], to: [602.29, -36.05, 72.47] },
   { mission: '06-home-court', act: 'pens', prop: 'cell/SE', leaves: ['penSE'], from: [599.83, -36.05, 89.92], to: [602.93, -36.05, 89.92] },
+  { mission: '09-top-down', act: 'door', prop: 'door', first: 'bar', leaves: ['nineLeaf0', 'nineLeaf1'], shut: [[90041, 0]], inside: [153.02, -3.73, 53.94], from: [151.45, -3.73, 55.58], to: [153.32, -3.73, 53.23] },
+  { mission: '10-epiphany', act: 'court', prop: 'waiting', over: ['mo', 'mo/go', 'mo/done'], leaves: ['waitingLeaf'], shut: [[130012, 0]], from: [-171.3, -25.34, 717.95], to: [-166.6, -25.34, 717.9] },
+  { mission: '12-quiet-floor', act: 'door', prop: 'exit', first: 'cable', leaves: ['exitLeaf0', 'exitLeaf1'], shut: [[120001, 0]], from: [-409.7, 3.18, 60.2], to: [-410.2, 3.18, 56.2] },
 ];
 for (const d of DOORS) for (const stands of [false, true]) test(`${d.mission.slice(0, 2)} ${d.prop} ${stands ? 'shoves whoever stands before it aside' : 'opens, whole, and he walks through'}`, { timeout: 120_000 }, async () => {
   const { mission, ...level } = (await levelFor(d.mission))(), g = new Game({ mission: d.mission, seed: 4, players: [0, 1].map((id) => ({ id, character: 'raghav' as const, name: '' })) }, { ...level, mission });
   startAt(g, d.act); g.runtime.act({ director: false });
-  const w = g.world, c = w.course!, prop = g.runtime.prop(d.prop)!, ids = d.leaves.map((id) => c.piece(id)), [p, q] = g.s.players, panels = ids.flatMap((i) => c.taken[i].map((n) => w.panelBase(c.def.pieces![i].from!.building)! + n));
-  assert.equal(panels.length, d.leaves.length, 'one panel for each leaf'); assert.ok(panels.every((i) => w.hp[i] > 0), 'it is shut before');
+  const w = g.world, c = w.course!, prop = g.runtime.prop(d.prop)!, ids = d.leaves.map((id) => c.piece(id)), [p, q] = g.s.players, panels = d.shut?.map(([b, n]) => w.panelBase(b)! + n) ?? ids.flatMap((i) => c.taken[i].map((n) => w.panelBase(c.def.pieces![i].from!.building)! + n));
+  if (d.first) { const k = g.s.props.findIndex((o) => o.id === d.first); g.s.props[k].active = true; g.runtime.activate(k); }
+  for (const k of d.over ?? []) g.s.counters[k] = 1;
+  // The key for it is not asked here.
+  prop.active = true;
+  assert.equal(panels.length, d.shut?.length ?? d.leaves.length, 'one panel for each leaf'); assert.ok(panels.every((i) => w.hp[i] > 0), 'it is shut before');
   const at = prop.position, out: Vec3 = [at[0] + (d.to[0] - at[0]) * 0.28, 0, at[2] + (d.to[2] - at[2]) * 0.28], put = (o: typeof p, v: Vec3) => { o.position = [v[0], w.groundHeight(v[0], v[2], at[1]), v[2]]; o.velocity = [0, 0, 0]; o.vehicle = null; };
-  put(p, d.from); put(q, stands ? out : [d.from[0] * 2 - at[0], 0, d.from[2] * 2 - at[2]]);
+  put(p, d.from); put(q, stands ? d.inside ?? out : [d.from[0] * 2 - at[0], 0, d.from[2] * 2 - at[2]]);
   let most = 0, began = -1, last = ids.map((i) => c.poseAt(i, g.s.time)), deep = '', seq = g.s.time, ended = 0;
   const broke: string[] = [];
   for (let t = 0; t < 30 * 9; t++) {

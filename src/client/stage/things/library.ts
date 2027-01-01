@@ -94,6 +94,12 @@ export const library = {
     for (const s of sides) m.box(black, [s * 0.4, 1.04, 0.05], [0.07, 0.12, 0.05], [0, 0, 0], 0.006); m.rod(steel, [-0.4, 1.04, 0.088], [0.4, 1.04, 0.088], 0.034, 0.034, 10);
     m.box(red, [0, 1.17, 0.028], [0.5, 0.08, 0.005], [0, 0, 0], 0.001); m.rod(steel, [-0.42, 0.95, -0.03], [-0.42, 1.2, -0.03], 0.02, 0.02, 8);
   }),
+  /** One of two leaves of an office door, 77 cm, its hinge at +x: veneer, a strip of glass, a handle and a plate of steel at the foot. Foot in the middle at y = 0. */
+  officeLeaf: thing('stand', [0.77, 2.5, 0.15], (m) => {
+    const veneer = look('wood', (x, y, z) => blend(0x9a6a3c, 0x7d5230, 0.5 + 0.5 * Math.sin(x * 46 + Math.sin(y * 2.3) * 2.2 + noise(x * 3, y * 0.4, z))), { under: 0xc9a06c, wear: 0.1 }), pane = look('glass', 0x59666a, { edge: 0 });
+    m.box(veneer, [0, 0.5, 0], [0.77, 1, 0.044], [0, 0, 0], 0.004); m.box(veneer, [0, 2.3, 0], [0.77, 0.4, 0.044], [0, 0, 0], 0.004); m.box(veneer, [0.135, 1.55, 0], [0.5, 1.1, 0.044], [0, 0, 0], 0.004); m.box(veneer, [-0.345, 1.55, 0], [0.08, 1.1, 0.044], [0, 0, 0], 0.004); m.box(pane, [-0.21, 1.55, 0], [0.19, 1.1, 0.01], [0, 0, 0], 0);
+    for (const z of sides) { m.box(steel, [0, 0.12, z * 0.0235], [0.73, 0.2, 0.003], [0, 0, 0], 0.001); m.rod(steel, [-0.325, 0.94, z * 0.062], [-0.325, 1.3, z * 0.062], 0.02, 0.02, 10); for (const y of [0.98, 1.26]) m.rod(steel, [-0.325, y, z * 0.02], [-0.325, y, z * 0.062], 0.013, 0.013, 8); }
+  }),
   /** What holds the exit shut: a box of steel on the leaf with a red lamp across it. Its back is at the origin, it looks towards +z. */
   exitLock: thing('stand', [0.5, 0.2, 0.1], (m) => bolt(m, 0)),
   exitLockLit: thing('stand', [0.5, 0.2, 0.1], (m) => bolt(m, 26)),

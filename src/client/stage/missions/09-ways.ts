@@ -4,14 +4,15 @@ import { BEDS, FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../.
 import { EDGES, TARGETS } from '../../../../content/missions/09-top-down/siege.ts';
 import { CARTS } from '../../../../content/missions/09-top-down/drive.ts';
 import { COLUMNS } from '../../../../content/missions/09-top-down/life.ts';
-import { DOORWAY, FAR, RIDE, SHAFT, TO, areas, course, levels, spot, storey } from '../../../../content/missions/09-top-down/places.ts';
+import { DOORWAY, FAR, RIDE, SHAFT, TO, areas, course, levels, nineLeaves, spot, storey } from '../../../../content/missions/09-top-down/places.ts';
+import { Course, toWorld } from '../../../shared/course.ts';
 import { clamp, face, type Frame, type Model } from '../score.ts';
 
 // The long way down (above.ts, shaft.ts, below.ts, drive.ts in content/missions/09-top-down): the aerial, the door on nine, the lift, the
 // lamp and the three beds, the ropes under the hospital, and the van among their own men. Who does it is in the simulation. This is what
 // they do it with.
 
-const WARM = 0xffc27a, FIRE = 0xff9a48, DAY = 0xdfe8f0;
+const hinges = new Course(course), WARM = 0xffc27a, FIRE = 0xff9a48, DAY = 0xdfe8f0;
 
 export function ways(f: Frame) {
   const on = new Set(f.s.players.map((p) => storey(p.position[1]))), near = (...n: number[]) => n.some((k) => on.has(k));
@@ -155,6 +156,8 @@ function nine(f: Frame) {
     f.put('lintel', 'plank', spot(9, DOORWAY.x, DOORWAY.y + 0.1, 2.52), { yaw: TO.hill, pitch: 0.07, size: 0.68 });
     // From the corner of the door up to the ceiling, on the wall itself. It was the glowing split of the lake in mission 5 and hung in the doorway like a bolt of lightning.
     f.put('doorCrack', 'wallCrack', spot(9, DOORWAY.x + 0.84, DOORWAY.y + 0.075, 2.42), { yaw: TO.back, roll: 0.92, size: 0.82 });
+    if (f.s.course) hinges.state = f.s.course;
+    for (const { id, blocks } of nineLeaves) { const i = hinges.piece(id), p = hinges.poseAt(i, f.s.tick); if (!hinges.state.gone.includes(i)) f.put(id, 'officeLeaf', toWorld(p, [blocks[0].at[0], -1.26, 0]), { yaw: Math.atan2(p.r[6], p.r[8]) + (blocks[0].at[0] > 0 ? Math.PI : 0) }); }
     if (!open) f.light('doorFoot', spot(9, DOORWAY.x, DOORWAY.y + 0.5, 0.15), 70, 2.4, WARM);
     // Where somebody has set the bar.
     else for (let i = 0; i < 5; i++) f.put('splinter' + i, 'plank', f.at(sill, -0.7 + 0.35 * i, 0.02, -0.5 - 0.22 * (i % 3), TO.engines), { yaw: i * 1.3, size: 0.16 + 0.05 * (i % 2) });
