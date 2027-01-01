@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 13:26. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 13:52. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed or released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -13,11 +13,11 @@
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; points 1 to 7 repaired; now crashes that end in each other, cavalry, then a fourth |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks and ranks merged; now sliding shoes, the fall against a wall, then a review |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks, ranks and the fall against a wall merged; now sliding shoes, then a review |
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged; now 2,448 parts of 80 buildings, only drawn and in reach |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md); waits for the third |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; third review after movement's repair; [audit](audit/camera-aiming.md) |
+| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; third review next; [audit](audit/camera-aiming.md) |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; held uses and chests go with his hands, merged; now single presses, doors |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16 merged; now the riders of 4; [audit](audit/soldiers-and-bosses.md) |
@@ -34,7 +34,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Broken, shared
 1. Limbs, clothes, weapons through things in the picture.
-2. Hands: 153 uses with one press lack them; whoever is struck or shot down at a wall hangs in it.
+2. Hands: 153 uses with one press lack them. Falling at a wall, an arm or leg still goes up to 0.3 m into it.
 3. The camera loses him for 0.7 s in a corner of 9 and among the weights of 6, and dragged along in 10 and 12.
 4. Contacts: Ines runs into a parked car (2).
 5. Shoes that slide at a sprint, when he reverses and in 4; boots that slide into the standing pose (13).
@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. Nobody holds more than two places or runs longer than twenty minutes at a time; whole runs are the lead's. Whoever ends a turn while something runs says so with `t3_background_wait`, or nobody wakes him.
 
 ## Next
-1. Whole test run: 175 red, each with a helper or waiting. It missed 85 files and `tools/`; they run now.
+1. Whole test run: 175 red, each with a helper or waiting. It missed 85 files and `tools/`; run since: 27 more, 12 for want of map data.
 2. Review of movement; then wake the paused teams, one for each that ends.
 3. Count all 16 missions again, bodies and picture.
