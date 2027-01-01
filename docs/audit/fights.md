@@ -24,7 +24,7 @@ Developer tested on top of 948060b03. Tools in [music/fights](../../tools/audio/
 
 Playback used to skip ahead on lifts and repeat after two other sections. Combat and chase now each have five 20-bar performances (333.33 s), split for memory. Preserve ordered on all ten entries per cue when replacing the arrays. An ordered splice keeps the lead up. All 17 music tests passed including five uninterrupted minutes with a lift and no internal fade. Type check passed. See phrase.log and type.log in the team folder. Mission 04, seed 1, The bowl, from 0 to 85 s, dry replay build 1aebd74c-592cb6ca, no divergence or clips. Under the old score schedule approach started at 3.07 s and champion at 7.97, still playing at 85. Tape and log in reports/fights/dry. No gun in that tape. A first mission 01 run hit the quick lane timeout before making a tape.
 
-**Waiting** in the ordinary line, process 2348. The earlier 31889 is dead. Run from this worktree, with its asset and node_modules links intact. Do not queue twice.
+**Waiting** in the ordinary line at the 17:44 usage stop, process 2348. The lead collects this run. The render log was still empty. The earlier 31889 is dead. Run from this worktree, with its asset and node_modules links intact. Do not queue twice.
 
 ```sh
 F="$HOME/.t3/king-of-marcos-assets/sound/fights"
