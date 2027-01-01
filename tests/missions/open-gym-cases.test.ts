@@ -179,3 +179,17 @@ test('standing one floor above the mare cannot take the bridle or foil a whistle
     assert.equal(!!k['boss/rider/end'], y === 21.09);
   }
 });
+
+test('the loss of the supporting roof retires the rope on the next officers check', () => {
+  const g = hall(), w = g.world, base = w.panelBase(31)!;
+  for (const j of [1977, 1978, 1089, 3143]) {
+    const i = base + j;
+    if (w.hp[i] > 0) w.damage(g, i, w.hp[i], [0, -1, 0], w.boxes[i].panel.center);
+  }
+  for (const f of g.s.falls.splice(0)) w.settle(g, f.building, f.panels, f.seed, f.staged);
+  assert.equal(w.hp[base + 3499], 0);
+  assert.equal(g.runtime.prop('rope')!.active, true);
+  banner(g.runtime);
+  assert.equal(g.runtime.prop('rope')!.active, false);
+  assert.ok(g.events.some(e => e.type === 'mission' && e.phase === 'banner/down'));
+});
