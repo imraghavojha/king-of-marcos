@@ -7,8 +7,8 @@ type P = readonly [x: number, z: number];
 
 /** The brace in the east, the wedge in the west, the king post in the middle. The numbers of `wedges`. */
 export const SAW = 0, TOW = 1, POST = 2;
-/** On the narrow bridge above the crown, along its parapet, from the east end to the west one. */
-const walk: P[] = [[469.6, 38.9], [458.4, 40.1], [451, 40.7]];
+/** On the narrow bridge above the crown, along its parapet, from the east end to the west one. He bends down a step west of the wedge: straight above it the wood itself hides who saws at it. */
+const walk: P[] = [[469.6, 38.9], [456.5, 40.25], [451, 40.7]];
 const go = (to: P, pace: number): Leg => ({ to, pace, anim: 'walk' });
 const lean = (k: number, s: number): Leg => ({ s, anim: 'spot', face: [wedges[k][0], wedges[k][2] + 1], cue: 'watch/leans' });
 /** Two men at a post and a third who is supposed to help. They face each other over it, so all of them look at the wood. */

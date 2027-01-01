@@ -51,11 +51,22 @@ function way(c: C, i: number, to: Vec3, far: number, who: string): [number, numb
 export function walk(c: C, i: number, to: Vec3, near: number, step: number, who: string): boolean {
   const g = host(c), v = g.s.army.view, d = Math.hypot(to[0] - v.x[i], to[2] - v.z[i]);
   if (d <= near) return false;
-  const [X, Z] = way(c, i, to, Math.min(30, d - near), who), ex = X - v.x[i], ez = Z - v.z[i], e = Math.hypot(ex, ez) || 1;
+  const stride = ([X, Z]: readonly number[]) => {
+    const ex = X - v.x[i], ez = Z - v.z[i], e = Math.hypot(ex, ez) || 1, length = Math.min(step, e, 5.5 / 30);
+    return { X, Z, ex, ez, length, y: g.world.groundHeight(v.x[i] + ex * length / e, v.z[i] + ez * length / e, v.y[i] + 0.4) };
+  };
+  const steep = (y: number) => Math.abs(y - v.y[i]) > 0.45;
   // The map chooses the aisle. Rapier decides how much of this stride is possible.
-  const length = Math.min(step, e, 5.5 / 30), x = v.x[i] + ex * length / e, z = v.z[i] + ez * length / e;
-  const y = g.world.groundHeight(x, z, v.y[i] + 0.4);
-  if (Math.abs(y - v.y[i]) > 0.45) return false;
+  let next = stride(way(c, i, to, Math.min(30, d - near), who));
+  if (steep(next.y)) {
+    // At the very edge of the stage the straight line to the next corner can dip over it, and he ran on the spot for ever. First to the middle of his own square.
+    const own = g.land?.near([v.x[i], v.y[i], v.z[i]], 1) ?? -1;
+    if (own < 0) return false;
+    const [x, , z] = g.land!.point(own);
+    next = stride([x, z]);
+    if (steep(next.y) || next.length < 0.03) return false;
+  }
+  const { X, Z, ex, ez, y, length } = next;
   [v.x[i], v.z[i]] = tread(g, { key: who, at: [v.x[i], v.y[i], v.z[i]], man: i }, [X, y, Z], length);
   const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
   if (Math.abs(floor - v.y[i]) <= 0.45) v.y[i] = floor;

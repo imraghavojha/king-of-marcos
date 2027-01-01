@@ -17,7 +17,7 @@
 {"key":"fly/7","model":"wallStakeHalf","surface":"wood","boxes":[[-324.894,-6.862,47.824,0.128,0.137,0.958,1.539]],"when":[{"acts":[1],"from":["wall/goes",120]}]},
 {"key":"fly/8","model":"wallStakeHalf","surface":"wood","boxes":[[-326.204,-6.862,48.045,0.128,0.137,0.958,1.905]],"when":[{"acts":[1],"from":["wall/goes",120]}]},
 {"key":"fly/9","model":"wallStakeHalf","surface":"wood","boxes":[[-323.203,-6.862,47.746,0.128,0.137,0.958,1.788]],"when":[{"acts":[1],"from":["wall/goes",90]}]},
-{"key":"gate","model":"stockadeGate","surface":"wood","boxes":[[-144.88,-8.642,6.8,1.385,0.038,0.081,1.571],[-144.893,-7.252,6.8,1.385,1.332,0.094,1.571]],"when":[{"acts":[0,1,2],"until":["stockade/falls"],"at":[["bar",-146.6,-7.8,6.8]]}]},
+{"key":"gate","model":"stockadeGate","surface":"wood","boxes":[[-144.88,-8.642,6.8,1.385,0.038,0.081,1.571],[-144.893,-7.252,6.8,1.385,1.332,0.094,1.571]],"when":[{"acts":[0,1,2],"until":["stockade/falls"]}]},
 {"key":"keg0","model":"powderKeg","surface":"wood","boxes":[[-316.015,-7.095,41.201,0.212,0.309,0.21,0]],"when":[{"acts":[0,1,2],"until":["wall/goes"]}]},
 {"key":"keg1","model":"powderKeg","surface":"wood","boxes":[[-315.979,-7.094,42.999,0.212,0.309,0.21,1.4]],"when":[{"acts":[0,1,2],"until":["wall/goes"]}]},
 {"key":"keg2","model":"powderKeg","surface":"wood","boxes":[[-315.949,-7.093,44.599,0.212,0.309,0.21,2.8]],"when":[{"acts":[0,1,2],"until":["wall/goes"]}]},

@@ -13,6 +13,7 @@ import { crew } from '../../content/missions/07-high-water/lakeside.ts';
 import { afloat, CLING, COUNTER, crewOf, EACH, EDGE, GROUND, kayak, KAYAK, LANDS, queue, QUEUE, TRIP, vests, VESTS, type Is } from '../../content/missions/07-high-water/shallows.ts';
 import { highWater } from '../../src/client/stage/missions/07.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
+import { handed } from './handed.ts';
 
 // The edge of the lake: three small situations that go on whether anybody comes by or not.
 const level = await levelFor('07-high-water');
@@ -82,11 +83,11 @@ test('five stand in line for a tube, and look at whoever does not', () => {
   let e = run(g, 6, { stand: [474, 209] });
   assert.ok(said(e, 'lake/queue'));
   assert.equal(g.s.props.find((p) => p.id === 'lake/tube')!.active, true);
-  const pickups = g.s.pickups.length;
-  e = run(g, 3, { stand: [COUNTER[0] - 0.9, COUNTER[1] - 1.2], buttons: Button.use, until: (x) => said(x, 'lake/pushy') });
-  assert.ok(said(e, 'lake/pushy'));
-  run(g, 1.5, { stand: [474, 209] });
-  assert.ok(g.s.pickups.length >= pickups, 'something hot was on the counter');
+  assert.deepEqual(handed(g, () => {
+    e = run(g, 3, { stand: [COUNTER[0] - 0.9, COUNTER[1] - 1.2], buttons: Button.use, until: (x) => said(x, 'lake/pushy') });
+    assert.ok(said(e, 'lake/pushy'));
+    run(g, 1.5, { stand: [474, 209] });
+  }), { heal: [60], ammo: [], lies: 0 }, 'something hot was on the counter');
   const v = g.s.army.view;
   assert.ok([3, 4].every((k) => v.anim[man(g, 4 + k)] === ANIMS.indexOf('spot')));
   // It goes on all the same, and in the end five men sit on the grass in five tubes.

@@ -2,7 +2,7 @@ import { Button as B, type PlayerState, type Thing, type UseAction, type Vec3 } 
 import { eyeHeight } from '../shared/movement.ts';
 import { handling, hull } from '../shared/vehicle.ts';
 import { isJunk } from '../shared/toss.ts';
-import { NEAR as STANDS } from '../shared/nears.ts';
+import { level, NEAR as STANDS } from '../shared/nears.ts';
 import { throughHull } from '../shared/under.ts';
 import { fainted } from './burden.ts';
 import { canReach } from './drag.ts';
@@ -338,7 +338,7 @@ function walksUp(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
   if (!was) {
     if (far < STANDS + 0.1 || far > WALKS || Math.abs(at[1] - p.position[1]) > 2.2) return;
     // The floor is the same all the way, or he stays.
-    let y = p.position[1]; for (let d = 0.25; d < far - STANDS; d += 0.25) { const floor = g.world.groundHeight(p.position[0] + (dx / far) * d, p.position[2] + (dz / far) * d, y + 0.5); if (Math.abs(floor - y) > 0.25) return void (k.nears = [0, STUCK_AT]); y = floor; }
+    if (!level(g.world, p.position, dx / far, dz / far, far - STANDS)) return void (k.nears = [0, STUCK_AT]);
     k.nears = [far, 0]; p.nears = [at[0], at[2]]; return;
   }
   // A drum that rolls, a cart that is pulled: he goes after it.

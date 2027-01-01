@@ -101,6 +101,8 @@ export const SHAPES = {
       { at: [0, 0.62, 0.19], half: [0.38, 0.07, 0.19], yaw: 0 },
     ],
   },
+  // A door like a tray, hinged at its edge. The fitted boxes stood slantwise in it.
+  lowLockerDoor: { boxes: [{ at: [0.177, 0.48, -0.004], half: [0.177, 0.405, 0.016], yaw: 0 }] },
   haywain: noShafts,
   housewain: noShafts,
   // The loose stalks of the hay lie anyhow, and the fitted boxes took their turn: the trough and the rail came out twice as deep as they are drawn.

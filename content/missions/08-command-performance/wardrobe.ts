@@ -179,6 +179,8 @@ export function shown(c: C) {
     }
     const to = (m[id] === 1 ? areas.shop : areas.studio).center as Vec3;
     if (!walk(c, i, to, 1.5, 3.4 / 30, id)) continue;
+    // The mission walks him out. The army would go on driving him away from the players, and the two pulled at him until he stayed.
+    a.coast[i] = 0;
     a.vx[i] = a.vz[i] = 0; v.anim[i] = ANIMS.indexOf('run'); v.phase[i] = (v.phase[i] + 0.06) % 1;
   }
 }

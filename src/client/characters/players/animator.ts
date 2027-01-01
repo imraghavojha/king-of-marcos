@@ -256,7 +256,7 @@ export class Animator {
     const { p } = this.pose; return [[B.footL, B.toeL], [B.footR, B.toeR]].map(([a, b]) => ({ yaw: this.yaw + Math.atan2(-(p[b * 3] - p[a * 3]), -(p[b * 3 + 2] - p[a * 3 + 2])) }));
   }
   /** Feet, getting up and hands of motion/, none while their switches are off: see motion/switch.ts. */
-  private own: Body | null;
+  /** Hands at things, feet, mass. */ readonly own: Body | null;
 
   /** Nobody is turned round in one picture, however far the view has gone while he looked elsewhere: a half turn takes him a third of a second and more, and his feet go along. */
   private swings(by: number, dt: number, quick: boolean) { const most = quick ? SWINGS[1] : SWINGS[0], to = clamp(by / Math.max(dt, 1e-3), -most, most); this.swung = clamp(to, Math.min(0, this.swung) - 110 * dt, Math.max(0, this.swung) + 110 * dt); return this.swung * dt; } private swung = 0;
