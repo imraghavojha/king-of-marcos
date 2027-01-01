@@ -51,7 +51,7 @@ const BEHIND = -3.75;
 /** Wounds so far, whatever gave them to him. */
 export const hits = (c: C) => (silenced(c) ? WOUNDS : (c.counters['boss/herald/wounds'] ?? 0));
 export const silenced = (c: C) => ended(c, 'herald') !== null;
-export const spent = (c: C, by: string) => c.counters['by/' + by] !== undefined;
+export const spent = (c: C, by: string) => c.counters['by/' + by] !== undefined || (by === 'trap' && c.counters['trap/1'] !== undefined);
 export const fighting = (c: C) => c.counters['fight'] !== undefined;
 const left = (c: C) => rigs.filter((r) => !spent(c, r.by));
 /** Also in the tick in which somebody believes that he has killed him. The bosses' own file knows better. */

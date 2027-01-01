@@ -126,10 +126,11 @@ function perform(c: C) {
 
 /** Doors that open under people. Anyone of the four who is over one is gone. */
 function trapdoors(c: C) {
-  const w = host(c).world, base = w.panelBase(106);
+  const w = host(c).world, base = w.panelBase(building);
   if (base === undefined) return;
   for (const [n, area] of [[1, 'trapEast'], [0, 'trapWest']] as const) if (w.hp[base + traps[n]] <= 0 && mark(c, 'trap/' + n)) {
     c.counters['trap/open' + n] = c.tick;
+    if (n === 1) c.act({ signal: 'trap/open' });
     const [x, , z] = areas[area].center;
     if (!stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2)) mishap(c);
     caught(c, 'trap', x, z, 1.9);
@@ -191,10 +192,12 @@ function herald(c: C) {
 export const ties = ['tie/0', 'tie/1', 'tie/2'] as const;
 /** True on the tick after somebody has pulled it. */
 function pulled(c: C, id: string) {
-  const at = host(c).s.told.find((t) => t.id === id)?.at, m = c.counters;
+  // Either the handle or a knife starts the bridge. Use the same clock as the stage.
+  const signal = id === 'rig/swing' ? 'rig/swung' : id;
+  const at = host(c).s.told.find((t) => t.id === signal)?.at, m = c.counters;
   if (at === undefined || at <= (m['told/' + id] ?? -1)) return false;
   m['told/' + id] = at;
-  m[id] = c.tick;
+  m[id] = id === 'rig/swing' ? at : c.tick;
   return true;
 }
 const rested = (c: C, id: string) => (c.counters[id] === undefined ? 99 : since(c, id));
@@ -206,20 +209,26 @@ function machines(c: C) {
     // The floor is held shut by a counterweight. It opens under somebody, and under nobody it only knocks.
     if (now && by === 'trap') {
       const [x, , z] = areas.trapEast.center, four = !stopped(c) && host(c).s.people.some((h) => (cast as readonly string[]).includes(h.id) && Math.hypot(h.position[0] - x, h.position[2] - z) < 2);
-      if (four || onIt(c, [x, STAGE, z], 1.7)) { c.act({ collapse: building, panels: [traps[1]] }); c.act({ signal: 'trap/open' }); } else c.act({ signal: 'trap/knocks' });
+      if (four || onIt(c, [x, STAGE, z], 1.7)) c.act({ collapse: building, panels: [traps[1]] }); else c.act({ signal: 'trap/knocks' });
     }
     // In a scene there is only one rope that spoils it, and it has the lamp.
-    if (sceneOf(c) || c.id === 'death' || c.id === 'fall') { const on = (lamp(c) === by || real(c)) && rested(c, prop) > PAUSE[by]; if (!!c.prop(prop)?.active !== on) c.act({ setProp: prop, active: on }); } else if (!fighting(c) && !c.prop(prop)?.active && since(c, prop) > PAUSE[by] && (by !== 'trap' || base === undefined || w.hp[base + traps[1]] > 0)) c.act({ setProp: prop, active: true });
+    if (by === 'trap' && base !== undefined && w.hp[base + traps[1]] <= 0) {
+      if (c.prop(prop)?.active) c.act({ setProp: prop, active: false });
+    } else if (sceneOf(c) || c.id === 'death' || c.id === 'fall') {
+      const on = (lamp(c) === by || real(c)) && rested(c, prop) > PAUSE[by];
+      if (!!c.prop(prop)?.active !== on) c.act({ setProp: prop, active: on });
+    } else if (!fighting(c) && !c.prop(prop)?.active && since(c, prop) > PAUSE[by]) c.act({ setProp: prop, active: true });
   }
-  const him = c.boss('herald')?.health ? host(c).s.army.view : null, i = him ? him.id.indexOf(c.boss('herald')!.id) : -1, [u, v] = i >= 0 ? across(him!.x[i], him!.z[i]) : [99, 99];
-  if (swing(c, Math.abs(v - SWING.lane) < 1.5 ? u : undefined)) caught(c, 'swing', him!.x[i], him!.z[i], 1);
+  const boss = c.boss('herald'), army = host(c).s.army.view, i = boss?.health ? army.id.indexOf(boss.id) : -1;
+  const here = i >= 0 ? across(army.x[i], army.z[i]) : null;
+  if (swing(c, here && Math.abs(here[1] - SWING.lane) < 1.5 ? here[0] : undefined)) caught(c, 'swing', army.x[i], army.z[i], 1);
   // The four are quicker off a moving stage than anybody.
   if (!stopped(c) && (since(c, 'rig/swing') >= 0 && since(c, 'rig/swing') < SWING.seconds || since(c, 'rig/deck') >= 0 && since(c, 'rig/deck') < 1)) mishap(c);
   spin(c);
   if (since(c, 'rig/deck') > 0.6 && since(c, 'rig/deck') < SPIN.seconds) caught(c, 'deck', X, Z, 2.3);
   for (const n of [0, 1, 2]) if (c.used('fly/' + n) && mark(c, 'fell/' + n)) { m['fell/at' + n] = c.tick; mishap(c); }
   for (const [n, area] of [[0, 'fly0'], [1, 'fly1'], [2, 'fly2']] as const) if (since(c, 'fell/at' + n) > 0.4 && since(c, 'fell/at' + n) < 0.9) caught(c, 'flats', areas[area].center[0], areas[area].center[2], 3.1);
-  if (ties.every((id) => c.used(id)) && mark(c, 'curtain')) { c.act({ signal: 'curtain/fall' }); mishap(c); if (v > 0.8) caught(c, 'curtain', him!.x[i], him!.z[i], 1); }
+  if (ties.every((id) => c.used(id)) && mark(c, 'curtain')) { c.act({ signal: 'curtain/fall' }); mishap(c); if (here && here[1] > 0.8) caught(c, 'curtain', army.x[i], army.z[i], 1); }
   const down = land(c, 0.8, 1.7, 165, 30);
   if (down) caught(c, 'weight', down[0], down[1], 1.9);
   // Until he writes with it, the follow spot belongs to the play.
