@@ -132,10 +132,12 @@ export function bells(c: C) {
     if (!silent(c, i)) {
       if (c.used(key)) { mark(c, 'still/' + i); c.counters['hand/' + i] = c.tick; cue(c, 'bell/hush/' + i); }
       // Nobody left to ring it.
-      else if (since(c, 'lake/people') > 1 && !c.alive(key)) { mark(c, 'still/' + i); cue(c, 'bell/hush/' + i); }
+      else if (since(c, 'lake/people') > 1 && !c.alive(key)) { mark(c, 'still/' + i); c.act({ setProp: key, active: false }); cue(c, 'bell/hush/' + i); }
       else if (c.tick % (RING * 30) === i * 64 + 1) cue(c, 'bell/' + i);
       return;
     }
+    // Killing the last ringer or walking round the lake silences it without using the clapper.
+    if (c.prop(key)?.active) c.act({ setProp: key, active: false });
     // A second touch rings it.
     // While it swings, the key beside it means the boat again.
     const can = since(c, 'still/' + i) > 2 && (since(c, 'rang/' + i) < 0 || since(c, 'rang/' + i) > 14), pull = c.prop('pull' + i)!;

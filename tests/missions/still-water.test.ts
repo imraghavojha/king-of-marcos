@@ -1512,7 +1512,8 @@ test('the fourth bell: its coat keeps the motor quiet, and after that it rings',
   const g = from('lake');
   use(g, 'coat');
   run(g, 4);
-  use(g, 'coat');
+  assert.ok(!ctx(g).prop('coat')!.active && ctx(g).prop('pull3')!.active);
+  use(g, 'pull3');
   const e = run(g, 8);
   assert.ok(said(e, 'coat/rings') && said(e, 'lake/calls') && !said(e, 'coat/falls'));
 });

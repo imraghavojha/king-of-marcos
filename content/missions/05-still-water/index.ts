@@ -117,7 +117,7 @@ export default {
     { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
-    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'reedman0', 'reedman1', 'reedman2', 'reedman3', 'lever', ...SUNK, ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'pull3', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'reedman0', 'reedman1', 'reedman2', 'reedman3', 'lever', ...SUNK, ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
     { reward: 'crossbow', at: 'booth' },
     // What is left of a New Year's party that went swimming.
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
@@ -165,6 +165,7 @@ export default {
     { id: 'line', at: [LINE[0], LINE[1] + 0.9, LINE[2]], via: 'use', radius: 2.4, work: 1.5, says: 'Haul line', actions: [] },
     { id: 'cup', says: 'Drink with him', at: CUP, via: 'use', radius: 2, repeat: true, actions: [] },
     { id: 'coat', says: 'Take the coat', at: [COAT[0], COAT[1] + 0.9, COAT[2]], via: 'use', radius: 5, repeat: true, actions: [] },
+    { id: 'pull3', says: 'Ring bell', at: [COAT[0], COAT[1] + 0.9, COAT[2]], via: 'use', radius: 5, repeat: true, actions: [] },
     { id: 'skiff', says: 'Take the bandage', at: WAY[0], via: 'use', radius: 5, repeat: true, actions: [] },
     { id: 'ring', says: 'Give him the ring', at: RING, via: 'use', radius: 2.2, repeat: true, actions: [] },
   ],
@@ -291,7 +292,7 @@ export default {
       enter: 'done',
       beacon: wayDown,
       quiet: true,
-      arrive: [cue('sky/opens'), cue('house/opens')],
+      arrive: [cue('sky/opens'), cue('house/opens'), { setProp: 'coat', active: false }, { setProp: 'pull3', active: false }],
       beats: [
         alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, pipes, (c) => deep(c, below), trails, wells, goesUnder, over, breaths, knocks,
           // They stand at their strings before the current has brought anybody there.
@@ -329,7 +330,7 @@ export default {
       region: ['far'],
       beacon: 'lamp',
       quiet: true,
-      arrive: [cue('far/lamp'), { throttle: 'glass', enabled: true }, { reward: 'heal', at: 'steps' }],
+      arrive: [cue('far/lamp'), { setProp: 'coat', active: false }, { setProp: 'pull3', active: false }, { throttle: 'glass', enabled: true }, { reward: 'heal', at: 'steps' }],
       population: [
         { id: 'pierMen', kind: 'guard', at: [573, -36.9, -141], count: [1, 2, 3, 4], units: ['lantern', 'crossbowman', 'netter'], contingent: 'lantern', pose: 'guard', yaw: Math.PI / 2 },
         { id: 'pupil', kind: 'patrol', at: POOL[0], count: 1, units: ['lantern'], contingent: 'lantern', route: POOL, calm: true },

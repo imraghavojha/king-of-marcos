@@ -213,15 +213,14 @@ export function coat(c: C) {
   const k = c.counters, off = k['coat/off'] !== undefined;
   k.coat ??= c.tick;
   if (!off && beat(c, 'coat', 7, 5)) cue(c, 'coat/knock');
-  if (pressed(c, 'coat')) {
-    if (!off) { mark(c, 'coat/off'); mark(c, 'coat/have'); cue(c, 'coat/have'); }
-    else if (since(c, 'rang/coat') < 0 || since(c, 'rang/coat') > 14) ring(c);
-  }
+  if (pressed(c, 'coat')) { mark(c, 'coat/off'); mark(c, 'coat/have'); cue(c, 'coat/have'); }
+  else if (pressed(c, 'pull3')) ring(c);
   // Every stroke pulls at it. After two minutes and a half it is in the water, and the bell rings, and nobody has touched it.
   else if (!off && (since(c, 'coat') > 150 || violence(c, COAT, 9))) { mark(c, 'coat/off'); cue(c, 'coat/falls'); ring(c); }
   const swings = since(c, 'rang/coat');
   if (swings >= 0 && swings < 9 && c.tick % 24 === 0) cue(c, 'coat/rings');
-  on(c, 'coat', !(swings >= 0 && swings < 14) && !(since(c, 'coat/off') >= 0 && since(c, 'coat/off') < 2));
+  on(c, 'coat', k['coat/off'] === undefined);
+  on(c, 'pull3', since(c, 'coat/off') >= 2 && (swings < 0 || swings >= 14));
 }
 const ring = (c: C) => { c.counters['rang/coat'] = c.tick; };
 

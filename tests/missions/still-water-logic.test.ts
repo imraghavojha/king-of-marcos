@@ -113,3 +113,36 @@ for (const act of ['coats', 'hall', 'lake']) test('the shore route from ' + act 
   stillWater(f);
   assert.ok(!f.notes.some(n => n.key === 'swimmer'));
 });
+
+test('after the ringers die the first press rings their bell', () => {
+  start('lake');
+  step();
+  const a = g.s.army;
+  for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === 'bell0') c.retire(a.view.id[i], true);
+  step(40);
+  step(70);
+  const p = put(0, [796, LAKE - 1.2, -477]);
+  p.swimming = true;
+  p.yaw = Math.PI / 2;
+  const hand = offer(g, p, g.s.kit[0]);
+  assert.equal(hand?.on?.[0], 'prop');
+  assert.equal(g.s.props[hand!.on![1]].id, 'pull0');
+  assert.ok(!c.prop('bell0')!.active);
+});
+test('the fourth bell offers a coat once and then a pull', () => {
+  start('lake');
+  step();
+  use('coat');
+  step();
+  step(61);
+  const p = put(0, [COAT[0] + 2, LAKE - 1.2, COAT[2]]);
+  p.swimming = true;
+  p.yaw = Math.PI / 2;
+  const hand = offer(g, p, g.s.kit[0]);
+  assert.equal(hand?.on?.[0], 'prop');
+  const i = hand!.on![1];
+  assert.equal(g.mission.props![i].says, 'Ring bell');
+  assert.ok(c.activate(i));
+  step();
+  assert.equal(c.counters['rang/coat'], c.tick);
+});
