@@ -15,7 +15,7 @@ const MOVED = 6;
 /** Metres round a place in which it may have its ground. A sign hangs high, a bar lies across a door. */
 const GROUND = 5;
 /** Metres. So near he has reached a corner. So many squares of the way are looked at for the next one. */
-const REACHED = 2.5, FAR = 45, NEAR = 25, WALL = 9;
+const REACHED = 2.5, FAR = 45, NEAR = 25, WALL = 9, /** Free for so far before a corner gives way to the far place again, or the two take turns with every step. */ WHOLE = 60;
 /** How many more squares the way to a place may have than an open field would, if he is to run straight at it. The map goes along its lines, not across. */
 const DETOUR = 1.2, STEP = 2, SHOULDER = 0.28, KNEE = 0.6;
 /** Far off in the open the place itself is shown, as long as the walk is no more than so many times the straight line. A corner once shown stays until it is less than the first. */
@@ -220,7 +220,7 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   const round = rest(land, way, here), longer = !p.way && p.far !== undefined ? 1 : LONGER;
   if (!end && round > flat * longer + 5 && round > across(g, p.position, target, flat) * longer + 5) return straight;
   // Under a roof there is no open country: there he was shown the place through three walls, as long as none of them stood within nine metres (6, from the locker room to the gym).
-  if (!end && flat > NEAR && land.kind(here) !== 'room' && round < flat * (p.way ? ABOUT : ROUND) + 2 && !walled(g, p, dx / flat, dz / flat) && fits(g, p.position, target, p.way ? WALL * 3 : WALL)) return { far: round };
+  if (!end && flat > NEAR && land.kind(here) !== 'room' && round < flat * (p.way ? ABOUT : ROUND) + 2 && !walled(g, p, dx / flat, dz / flat) && fits(g, p.position, target, p.way ? WHOLE : WALL)) return { far: round };
   // The one he is going to stays until he is there, or has lost sight of it.
   if (p.way && (p.way[0] - x) ** 2 + (p.way[2] - z) ** 2 > REACHED * REACHED) {
     const at = land.near(p.way, 1, part);
