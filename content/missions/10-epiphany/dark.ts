@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { bang, cast, doing, one, rise, seek, tell } from './cast.ts';
+import { bang, cast, doing, one, rise, seek, tell, tread } from './cast.ts';
 import { flat, slots } from './trial.ts';
 
 // Three pulls at the cord, and each of them lights the whole street for a second. In the first one a single man stands at its far end
@@ -36,6 +36,18 @@ const place = (at: Vec3, k: number, r: number): Vec3 => { const a = 0.1 + k * 0.
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 const men = (c: C) => { const a = host(c).s.army; return slots(c, DARK).filter((i) => a.hp[i] > 0); };
 const at = (c: C, i: number): Vec3 => { const v = host(c).s.army.view; return [v.x[i], v.y[i], v.z[i]]; };
+/** Metres between the middles of two of them: as wide as they are (src/sim/authority.ts), and a hand. */
+const ROOM = 0.6;
+/** Is somebody closer to that place than that? Whoever is too close already may go away from him. */
+function elbows(g: ReturnType<typeof host>, i: number, x: number, z: number, room: number) {
+  const a = g.s.army, v = a.view;
+  for (let j = 0; j < v.count; j++) {
+    if (j === i || !(a.hp[j] > 0) || Math.abs(v.x[j] - x) > room || Math.abs(v.z[j] - z) > room || Math.abs(v.y[j] - v.y[i]) > 1.4) continue;
+    const d = Math.hypot(v.x[j] - x, v.z[j] - z);
+    if (d < room && d < Math.hypot(v.x[j] - v.x[i], v.z[j] - v.z[i])) return true;
+  }
+  return false;
+}
 /** Check the ground on which he will actually stand. A wall at the
  * written point used to push him two metres onto the street in view. */
 function entrance(c: C, [x, y, z]: Vec3, distance: number) {
@@ -118,8 +130,15 @@ export function dark(c: C, engine: Vec3, n: number, t: number) {
     const k = counters['dark/k' + a.view.id[i]] ?? 0, d = far.get(i)!, wants = !pulls && n < front - fights && d < 30;
     // Whoever has come this far does not lie down at the first bang. For five seconds.
     if (d < (pulls ? 0.7 : wants ? (loud ? 14 : 5) : 1.5)) { rise(c, DARK, i); a.rage[i] = 150; return; }
-    const to = wants ? beside(i)!.position : place(engine, k, pulls ? REACH - 0.5 + (k % 3) * 0.6 : close ? REACH + (k % 3) * 0.8 : HALF + (k % 3) * 1.6);
-    if (seek(c, 'dark/' + a.view.id[i], i, to, pulls ? 3.8 : wants ? 2.4 : close ? 1.8 : 2.5)) doing(c, i, 'stand', engine);
+    const to = wants ? beside(i)!.position : place(engine, k, pulls ? REACH - 0.5 + (k % 3) * 0.7 : close ? REACH + (k % 3) * 0.8 : HALF + (k % 3) * 1.6);
+    const v = a.view, pace = pulls ? 3.8 : wants ? 2.4 : close ? 1.8 : 2.5, [x, y, z] = at(c, i);
+    if (seek(c, 'dark/' + v.id[i], i, to, pace)) doing(c, i, 'stand', engine);
+    else if (elbows(g, i, v.x[i], v.z[i], ROOM)) {
+      // Not into somebody: whoever is pushed out of somebody else goes on moving when the light comes. He goes round him, or waits.
+      const dx = v.x[i] - x, dz = v.z[i] - z, d = Math.hypot(dx, dz);
+      [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+      if (d > 0.001 && !tread(g, i, dx / d, dz / d, d, (X, Z) => elbows(g, i, X, Z, ROOM))) doing(c, i, 'stand', engine);
+    }
   });
 }
 /** The light has stayed on. They stand in it, all of them at once, and see it, and see each other. Then they go. */
