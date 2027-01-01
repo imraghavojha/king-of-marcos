@@ -22,3 +22,9 @@ Each row has the exact line, intended listener, action, lead-in, next beat and a
 * On the roof each helper slot is 2.6 units of pull apart. Multiple hands advance the counter faster. Check the spacing with more than one player. The seat question starts at 3.2 s, the bag moves at 3.91–5.25 s, and Dhruv answers at 6 s. Keep the teacher ordinary after the quiet until 11.5 s.
 
 **Handoff.** The casting team supplies the model and references. Only auditioned choices in the working manifest may be considered for replacement. A separate listener should compare those with the current files and check the accepted ones in play. The lead handles speaker changes and pack exchange.
+
+## Recording status
+
+The first scene batch is queued through the shared audio lane. No new performance has yet been selected. The restart at 16:53 replaced a dead queue entry with no files. The working folder contains `round1a.json`, `round1a.log`, and the listening tools. Check for live work and rendered files there before resuming. The renderer writes `round1a/manifest.json` incrementally. At submission, references covered 49 of the 79 priority cues, with three deliveries per cue. Several supporting speakers still need casting, including the king, master, surgeon and former jailer.
+
+Next, compare completed WAVs twice against the current files with the order shuffled. Write choices and rejection reasons into the working manifest. Hold any missing, misread or weak material. Do not replace the mission 9 window warning twice. No speaker output, mission edits or changes to the built pack.
