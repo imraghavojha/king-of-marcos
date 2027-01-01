@@ -172,3 +172,20 @@ test('it goes further aside only where that does not push it at him', () => {
   for (let i = 0; i < 240; i++) { me.velocity = i > 60 && i < 200 ? [0, 0, -1.5] : [0, 0, 0]; me.position[2] += me.velocity[2] / 60; const w = town(i < 100 ? list : [list[1]].map(([a, b, c, d]) => [a, b, c + me.position[2], d + me.position[2]] as Box)); view.update(1 / 60, me, me.position, w, lens); const far = lens.position.z - me.position[2]; if (i > 30) most = Math.max(most, was - far); was = far; }
   assert.ok(most < 0.1, `it came ${(most * 100).toFixed(0)} cm nearer in one picture`);
 });
+test('he dives and stands upright in the water: the lens is beside the head one sees, below the surface, and comes up with it once', async () => {
+  // 05 `house`, 637.3, -41, -381.2: under water he counts as crouching, and is drawn upright with his head at 1.66 m. The lens looked at his hips, and he was gone for 3 s.
+  const { World: Real } = await import('../../sim/world.ts'), { installUnder } = await import('../../shared/under.ts'), LEVEL = 2.3;
+  for (const face of [0, 1.5, 3, -1.5]) {
+    const world = new Real(); world.waterHeight = () => LEVEL; installUnder(world, { under: [{ center: [0, 0, 0], radius: 40 }] });
+    const me = man({ stance: 'crouch', under: true, swimming: true } as never), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); view.yaw = face; let sides = 0, was = true, y = 0, jump = 0;
+    for (let i = 0; i < 300; i++) {
+      // Two seconds below, one on the way up, and for a third of a second the game still has him below.
+      const up = Math.max(0, Math.min(1, (i - 120) / 60)) * 1.04; me.position[1] = up; if (i > 200) Object.assign(me, { stance: 'stand', under: false });
+      view.down = { hips: [0, 0.95, 0], head: [-Math.sin(face) * 0.1, 1.66, -Math.cos(face) * 0.1], falls: false }; view.turn(i < 120 ? 0.03 : 0, 0); view.update(1 / 60, me, me.position, world, lens); if (i < 60) { /* He is put into the water: softly up to his head first. */ y = lens.position.y; continue; }
+      const wet = lens.position.y < LEVEL, at = `facing ${face}, picture ${i}`; if (wet !== was) sides++; was = wet; jump = Math.max(jump, Math.abs(lens.position.y - y)); y = lens.position.y;
+      if (i < 120) { assert.ok(wet, `${at}: the lens is out of the water`); assert.ok(Math.abs(lens.position.y - 1.66) < 0.35, `${at}: the lens is at ${lens.position.y.toFixed(2)} m, his head at 1.66`); } if (i > 190) assert.ok(!wet, `${at}: his head is out, the lens is not`);
+      const q = new Vector3(view.down.head[0], up + 1.66, view.down.head[2]).project(lens); assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && q.z < 1, `${at}: his head at ${q.x.toFixed(2)} ${q.y.toFixed(2)}`);
+    }
+    assert.equal(sides, 1, `facing ${face}: ${sides} times through the surface`); assert.ok(jump < 0.75, `facing ${face}: ${jump.toFixed(2)} m at the surface`);
+  }
+});
