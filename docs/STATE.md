@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 04:01. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 04:35. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -23,7 +23,7 @@
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
 | Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1 and the end of 9 seen on film; now the raiders on nothing in 9 |
-| Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) merged: the map knows shut doors; now the captain of 10, who no longer sits down |
+| Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) merged: the map knows shut doors; the captain of 10 gets out of his chair; now what the blind player found in 6 |
 
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md).
 
