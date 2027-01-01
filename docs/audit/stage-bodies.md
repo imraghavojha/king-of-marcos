@@ -4,7 +4,7 @@
 
 **The rule.** A thing is solid as long as it rests. It gives way if it is small (under 30 cm) or thin (poles, planks), soft, hanging or held, flat, alive, water, light or smoke, a ladder, afloat under water, to be picked up, on its way, or out of reach. Once per model: `YIELDS` and `SHAPES` in [solid.mjs](../../tools/sets/solid.mjs).
 
-**How it works.** `node tools/sets/build.mjs` plays each score, fits boxes to what it draws, writes `content/missions/<id>/set.json`, with the acts and signals it stands in. The world takes it as one building ([stage-set.ts](../../src/sim/stage-set.ts)), so simulation, prediction, map, shots, throws and lens read one list. Whoever changes a score builds its set again. [The tests](../../tests/missions/sets/bodies.mjs) fail for a picture without a body, a body without a picture, and a dragged thing held by its own body; each was seen to fail on a fault.
+**How it works.** `node tools/sets/build.mjs` plays each score, fits boxes to what it draws, writes `content/missions/<id>/set.json`, with the acts and signals it stands in. The world takes it as one building ([stage-set.ts](../../src/sim/stage-set.ts)), so simulation, prediction, map, shots, throws and lens read one list. Whoever changes a score builds its set again. [The tests](../../tests/missions/sets/bodies.mjs) fail for a picture without a body, a body without a picture, and a dragged thing held by its own body. The first two put a crate on a stage and take one away, and expect to miss it; the third was red before its repair.
 
 **Things with no body, before → now** (independent scan, before the last moves in 2, 5, 7; partly covered: 1,023 → 634)
 
@@ -16,7 +16,7 @@ Most of what is left gives way by the rule (lamps, garlands, reeds, flags, cloth
 
 **Processor time of a tick,** with / without, ms, one man walking, two games in turn: 01 3.95 / 4.04, 05 0.72 / 0.59, 11 1.82 / 1.98, 15 1.23 / 1.10, 09 4.21 / 3.60. First act only. A load costs about 0.1 s once in 14.
 
-**Ways** before and after: none closed in 01 03 06 08 09 16 at the end, in the others at an earlier state. 05, 07, 02 and 14 were not repeated after their last moves.
+**Ways** before and after: no closed way found; last run over all 16 in the afternoon (17:30), 01 03 06 08 09 16 once more in the evening. Not repeated after the last moves in 02, 05, 07, 09 and 14.
 
 **Seen in films:** a man at a set thing in 02 04–12 14–16, 03 in part. **No film in 01 and 13.** Nobody has played it with keys from start to end.
 
@@ -27,11 +27,8 @@ Most of what is left gives way by the rule (lamps, garlands, reeds, flags, cloth
 
 ## Not mine
 - **Movement, one number:** `tangent` in [lure.ts](../../src/sim/lure.ts) tries 82° at most, and a man against a round trunk stands for ever (14, the fish; also without bodies, seeds 1 and 3). With 12 directions instead of 10 all arrived, seeds 1–5, with and without. Not changed by me; `life-14:392` stays red until then.
-- Red without bodies too: `life-13` luggage, `life-16` "on foot, quad" (no way to the English desk), `life-12:394`, `life-14:231`, `way-14:233`, `breach:371, 449`, `shelter-13`, `kick`, `trees:142`, `hand`, `gladiator`, `office-bench`, `dead-lie`. Files that ran into ten minutes were not each compared: `home-court`, `quiet-hours`, `dine-in`, `gate-1`, `-4`, `-8`. `herd:83` (14 ms) was not compared, the Mac was full.
+- Red without bodies too, or on the [waiting list](waiting.md) before: `life-13` luggage, `life-16` "life 5" and "on foot, quad" (no way to the English desk), `life-12:394`, `top-down-life:74`, `life-14:231`, `way-14:233`, `breach:371, 449`, `shelter-13`, `kick`, `trees:142`, `hand`, `gladiator`, `office-bench`, `dead-lie`. Files that ran into ten minutes were not each compared: `home-court`, `quiet-hours`, `dine-in`, `gate-1`, `-4`, `-8`. `herd:83` (a time) was red once in the long run and green alone.
 - Mission 2: five men sunk at the trestle (y −18.6), with and without bodies. `src/sim/bosses/ride.ts:183`.
-
-## Tried and dropped
-Taking a body away to open a way; finer boxes everywhere (slower, no gain); a thing that becomes solid while somebody walks through it.
 
 ## Next
 What belongs to buildings and not to the stage: seats and aisle rails of the stands, lockers, pillar and weight plates in 06; desks, whiteboard, cooler, poster stand, stair rail in 09. `tools/furniture/mesh.mjs`, `tools/city/buildings/rails.ts`, `tools/city/heroes/jc-kellam/`.

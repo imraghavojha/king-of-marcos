@@ -75,9 +75,8 @@ export function towards(c: C, i: number, at: Vec3, pace = 1.35, seat = false): b
   const g = host(c), v = g.s.army.view, dx = at[0] - v.x[i], dz = at[2] - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.12) return true;
   if (seat && ontoSeat(g, i, at, pace)) return false;
-  const k = Math.min(1, pace / 30 / d), [x, z] = past(c, i, dx * k, dz * k), 
-    // Up from a chair he steps out of it on the floor, and not over its seat.
-    y = g.world.groundHeight(x, z, v.y[i] + (g.world.inThing(v.x[i], v.y[i] + 0.1, v.z[i]) ? 0.2 : 0.6));
+  // Up from a chair he steps out of it on the floor and not over its seat, and does not linger in it.
+  const up = g.world.inThing(v.x[i], v.y[i] + 0.1, v.z[i]), k = Math.min(1, (up ? Math.max(pace, 1.8) : pace) / 30 / d), [x, z] = past(c, i, dx * k, dz * k), y = g.world.groundHeight(x, z, v.y[i] + (up ? 0.2 : 0.6));
   [v.x[i], v.z[i]] = [x, z];
   v.y[i] += Math.max(-0.12, Math.min(0.12, y - v.y[i]));
   turn(c, i, -dx, -dz);
