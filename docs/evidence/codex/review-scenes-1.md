@@ -9,33 +9,33 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |Mission and act|Film|XYZ|Cue|Take / s|Verdict|What happens and when|
 |---|---|---|---:|---|---|---|
 |04 Below|below|1353.7,-35.91,-215.34|10.6|L 15|broken|0–3 daylight between sleeping head and straw. [10.5–14.5](review-scenes-1/below.jpg) three people sit with empty space under them, clearest in orange right and blue left. Give head and hips visible support. Gate easy to find.|
-|10 market|epiphany|-178.6,1.4,727.8|11.2|L 15|broken|4–6 bulb screws itself into socket at (−186,−19.6,686) without a hand. 11.5–14.5 the “Listen to those two” act returns facing brick and stairs with neither speaker visible. Show who turns it and where the voices are.|
+|08 queue|playbill|93.7,-33.5,269.2|12|L 16|broken|[6.25–6.5](review-scenes-1/playbill.jpg) green disc swallows bare foot to shin and the first man loses a shoe in the stage. Kneeling starts at 7.75 and is cut off at 8. Repeated in m8start at 6–6.7. Keep soles on both surfaces and show the landing.|
+|10 market|epiphany|-178.6,1.4,727.8|11.2|L 15|broken|4–6 bulb screws itself into socket at (−186,−19.6,686) without a hand. 11.5 one small silhouette in a window. In 10open at 12–13 a bell masks the end of the invoice line. Show who turns it and let the line finish.|
 |11 load|key|-171.2,-24.15,685.56|10.5|L 14|broken|At [1.5](review-scenes-1/key.jpg), 2.25 and 3 the key turns by itself and its red tag swings clear of the ring. Show a hand and keep the tag attached. The truck is easy to find at 11.|
 |12 candles|pen|-404.68,26.99,12.53|14|L 18|broken|6.5 ink pools at nib. [7–9.25](review-scenes-1/pen.jpg) new angle shows a bare book and the right hand moving below its stand. Keep the pen and marked page through the cut. The lit approach reads well at 14.|
 |01 home|wake|3517.84,-25.36,-294.47|12.7|S 16|repair|[4.5](review-scenes-1/wake.jpg)–5.5 skin comes through chest and sleeve as the elbow rises. Keep cloth outside skin. At 13 the monitor is central and the exit is unclear.|
+|02 line|hazard|2736.38,-27.7,-631.11|11.4|L 15|repair|Vehicle 0 throughout at (2738.33,−27.48,−629.83). 4.5–7 a solid black oval interrupts the hood below the windshield. Keep paint continuous. Grip and road return read well. Four Vite 504s, cause uncertain.|
+|03 among|soup|2737,-32.2,-400|11.6|L 15|repair|0–3.5 a detached lump of steam hangs above the cart. 4.4–6.4 three lengths of rope end against sky above the violet sign. No pullers visible. Show the connection that sets up supper.|
+|05 shore|still|907,-36,-480|11|L 15|repair|1.5–4 a black bracket hangs clear of both overhead beam and hull beside the lamp. 7.6–8.5 underwater distortion persists over dry land. At 13 “Try the boat by the dock” faces a bush. Clear the lens on cut and show the route.|
 |07 rain|turtle-live|474.1,-43.92,115|12.4|A 30|repair|0–5 boots clear the turtle. 5–8.8 the army runs right past but the rain, isolated clicks and a bell dominate. I hear no matching mass of footfalls. At 9 the return briefly loses the player in black.|
+|09 roof|roof|139.85,8.15,69.89|9.5|L 14|repair|3.5 upright cup on tan ledge. 3.67–3.92 only a white arc on red metal. 4–4.25 it emerges then falls. Keep it whole across the cut. Occlusion source uncertain, two Vite 504s.|
 |14 site|printer|-651.2,-3.5,222.8|8.6|L 13|repair|[7.92](review-scenes-1/printer.jpg) a full-height, partly transparent tree trunk crosses the centre of the return to play. Keep the lens clear of the tree. Site visible again at 8.3.|
+|13 rain|rain|-592.9,14.6,-44.9|9.2|L 13|good|0–3 bus clear. 3.6–4.6 fingers meet the brim. The ramp is visible left on return at 9.5. Horn heard clearly in m13rain at 0–3, 5 and 7–9.|
 |16 wall|siege|-347.4,-2.25,45.3|11|L 15|good|Worker approaches and bends at 4.25. Fire and pointing guard lead the eye to the gate at 9. Clear basket instruction by 13.|
 |01 overpass|title|2577,-25.5,-426|22.05|— —|unseen|Look from pickup to host|
-|02 line|hazard|2736.38,-27.7,-631.11|11.4|— —|unseen|Rain, truck and bridge|
 |02 motel|tray|2750,-31,-450|14.25|— —|unseen|Steward crosses with lamp and tray|
-|03 among|soup|2737,-32.2,-400|11.6|— —|unseen|Cup, glove and queue|
 |03 home|caught|around player|7.7|— —|unseen|Net, captors and drag|
-|05 shore|still|907,-36,-480|11|— —|unseen|Boat and knocking|
 |05 lamp|lamp|559,-38,-170|8.65|— —|unseen|Light under water|
 |06 yard|court|638,-36.1,150|12|— —|unseen|Watch clock reach zero|
 |06 star|lights|599.31,-35.45,83.86|13.65|— —|unseen|Lights out|
 |07 after|brown|435.37,-42.2,197.39|9.45|— —|unseen|Bridge and boot|
-|08 queue|playbill|93.7,-33.5,269.2|12|— —|unseen|Bill, captives and audience|
 |08 page|page|142,-36,324|13|— —|unseen|Bus interior and script|
-|09 roof|roof|139.85,8.15,69.89|9.5|— —|unseen|Cup, drop and radio|
 |09 drive|brothers|110,-34,150|7.5|— —|unseen|Meet at rear of van|
 |09 look|down|139.5,-9,63|16.25|— —|unseen|Tower falls, two possible lines|
 |10 names|names10|-187.5,-24.6,694|16|— —|unseen|Reader and crowd|
 |10 names|string|-185,-23.4,697|6.75|— —|unseen|Final string|
 |11 porch|porch|-1513,26.4,-199|14.25|— —|unseen|Homecoming|
 |12 names|names|-345.5,-3.2,35.54|12.25|— —|unseen|Names at bench|
-|13 rain|rain|-592.9,14.6,-44.9|9.2|— —|unseen|Horn, face and road|
 |13 counted|counted|-413,0.5,246|18.85|— —|unseen|Count passengers|
 |14 gun|recoil|-734,15.78,76|4.6|— —|unseen|Fire gun|
 |14 last|pins|-579.6,2.2,142.8|18.45|— —|unseen|Firing pins on porch|
@@ -62,7 +62,7 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 |01 run|set piece|3576.2,-30.8,-300.87|—|corner/front/slab/lot/wing/quiet|unseen|
 |02 out|set piece|2618.9,-18.6,-428|—|groans/gives/trestle/hangs/abyss/climb/slips/truck/hand/falls/look|unseen|
 |03 supper|set piece|2662.96,-31.3,-329.38|—|seat/count/boy/knock/terms/groan/roof/through/down/look back|unseen|
-|04 The tower|set piece|1275.09,-8.21,-192.38|—|climb/midnight/mast/tips/thousands/tunnel/look back (tower and lookback)|unseen|
+|04 The tower|m4tower|1244.48,-32.38,-172.24|54|climb/midnight/mast/tips/thousands/tunnel/look back (tower and lookback)|broken · 14–19 crate hides body at (1261.55,−22.07,−177.28). 26 “Climb” while falling. [43.5](review-scenes-1/tower.jpg) soldier’s waist disappears into seat backs, 44.5–46 sprint through rows. Worse than known legs. Keep people in aisles.|
 |05 hall|set piece|850.9,-30.35,-549.12|—|listen/gives/slides/flood/out/sinks|unseen|
 |06 board|set piece|598.85,-25,85.18|—|brake/sticks/snaps/hangs/tears/drops/runs/hits/shuts/quiet|unseen|
 |07 water|set piece|464.2,-43.8,50|—|pin/gives/run/swept/bridge/lookback|unseen|
@@ -106,5 +106,6 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 
 Use `node tests/stage/film.mjs --scene wake --seconds 16 --fps 12 --tier medium --size 768x432 --out reports/review-scenes-1/wake` for the bedroom stand-in. The recorder starts with a gameplay frame. Do not charge that splice to the mission. The other jobs are in `jobs.json`. Silent, clock-stepped captures. Video Understanding overview and denser frame passes across the duration, with detail checks. No real-time input timing, sound, multiplayer or full mission claim.
 A = same-build mission 7 capture from the 7–9 reviewer, `reports/seen/m7start.mp4`, 30 fps, build 1aebd74c-592cb6ca, wait 13 then W+Shift 7. I reviewed 0–15 s including its sound. All other takes are silent.
+Same-build checks from the mission reviewers, with local copies here. Sound on m8start, 10open and m13rain only checked around the cuts cited. Silent m4tower from the 4–6 reviewer starts at (1265.18,−36.07,−177.81). After 0.1 s, W+E 2, W 10, wait 30, turn 168° right and 8° down over 2, Shift+W 6, wait 4. See m4tower.jsonl. The clip ends before the last step.
 
-**Films** · 1 good · 3 repair · 4 broken · 30 unseen. **During play** · 42 unreviewed.
+**Films** · 2 good · 7 repair · 5 broken · 24 unseen. **During play** · 1 broken · 41 unseen.
