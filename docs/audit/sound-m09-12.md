@@ -1,0 +1,11 @@
+# Voices for 09–12
+
+**Scope.** Direction and dialogue proposals only, based on 948060b03. The [sheet](../../tools/audio/voice/directors/m09-12/sheet.json) and [proposals](../../tools/audio/voice/directors/m09-12/lines.md) are ready to merge. No changes to game code or audio packs. The working folder is `~/.t3/king-of-marcos-assets/sound/directors/m09-12/`. Its `manifest.json` tracks listening and selection.
+
+**Heard.** Two passes in opposite orders through 393 current recordings from the read-only inventory, with no speaker output. Replayed the van, trial, names, drill, truck and fire as voice-only sequences. No integrated play or full mix. The night guard and mason share a female voice. The trial judge sounds doubled, the truck passenger changes voice at the wheel and the fire alarm dies away on the third cry. A different actor takes both lines of the male archivist. The library PA holds up in isolation.
+
+**Count.** 395 unique keys. 100 in 09, 214 in 10, 39 in 11 and 44 in 12, with two shared warnings. Includes seven place keys and five dynamic generator helpers missing from the script extractor. No direct use found for four stored entries, marked inactive. Distances are acting estimates to the intended listener. Simulated times are relative to the local beat. Every key matches the client slug and the source text, including both variants of Walt’s name. 342 redos, 33 wording changes, 18 possible keeps and two absent from the pack. The missing lines are the red lock and cover calls in 12. Crew chatter and army barks belong to the shared teams.
+
+**Developer tested.** Run `node --experimental-strip-types tools/audio/voice/directors/m09-12/rehearse.mjs`. The uninterrupted Harvers drill scene drops Luis’s last question, even without competing speech. Faster performances alone cannot fix a scheduler driven by subtitle length. All seven turns survive with the proposed cuts. The two calls for Walt differ in punctuation, so both survive but share one audio file. The 12 prisoner replies repeat against unrelated charges. The mission author owns those pairings and timing changes.
+
+**Next.** Use casting’s selected synthetic references when released. Hear candidates twice blind against the current takes. Only an independent listener can accept them.
