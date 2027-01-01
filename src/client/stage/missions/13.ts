@@ -77,7 +77,9 @@ const shelter = [lobby(8.25, -20.06, 7.34), lobby(8.25, -21.95, 7.34), lobby(8.2
   lobby(8.25, -27.55, 9.56), lobby(5.1, -27.55, 9.56), lobby(5.1, -26.2, 9.56),
   lobby(5.1, -21.95, 11.915), lobby(5.1, -20.8, 11.915), lobby(7.72, -20.8, 11.915),
   lobby(7.72, -21.95, 11.915), lobby(7.72, -26.2, 14.27), lobby(7.72, -27.2, 14.27),
-  lobby(14, -27.2, 14.27), lobby(14, -5, 14.27), lobby(9, -5, 14.27)];
+  lobby(14, -27.2, 14.27), lobby(14, -5, 14.27),
+  // In at the door, and to their friends by the aisle: straight on he ran through two rows of chairs.
+  lobby(10.4, -5, 14.27), lobby(10.4, -7.5, 14.27), lobby(-0.5, -7.5, 14.27)];
 /** In a split party another player may find the ballroom first. The
  * students still have to cover the distance to it before joining the line.
  * Return how far they can have run beyond their places in the room. */

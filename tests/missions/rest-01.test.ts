@@ -6,7 +6,7 @@ import { CHARACTERS } from '../../src/shared/constants.ts';
 import { court, LANE, MOUTH } from '../../content/missions/01-quiet-hours/places.ts';
 import { big, run } from '../../content/missions/01-quiet-hours/run.ts';
 
-test('a brief stop under the falling house is not a request to be pulled along', async () => {
+test('whoever stops under the falling house is not pulled along, and the ceiling of the passage waits for him', async () => {
   const level = await levelFor('01-quiet-hours');
   for (const step of ['slab', 'lot']) {
     const { game } = new Session({ mission: '01-quiet-hours', seed: 1, players: CHARACTERS.slice(0, 4).map((character, id) => ({ id, character, name: '' })), act: 'run' }, level());
@@ -27,7 +27,9 @@ test('a brief stop under the falling house is not a request to be pulled along',
       assert.deepEqual(last.position, at, step + ' tick ' + tick);
       s.time++;
     }
-    for (let i = 0; i < 50; i++, s.time++) run(game.runtime);
-    assert.notDeepEqual(last.position, at, 'an idle friend still comes along');
+    // Since 24b5dae9f nobody is put anywhere else, however long he stands there: the ceiling waits for him instead.
+    for (let i = 0; i < 150; i++, s.time++) run(game.runtime);
+    assert.deepEqual(last.position, at, step + ': he was moved');
+    if (inside) assert.equal(s.counters['run/slab/shuts'], undefined, 'and the ceiling does not come down on him');
   }
 });
