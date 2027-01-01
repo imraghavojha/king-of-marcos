@@ -8,7 +8,7 @@ import { dist } from './state.ts';
 import { grips, propInReach } from './offers.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
-import { markShifted } from './heave.ts';
+import { markShifted, markSwung } from './heave.ts';
 import { remapSet, setTick } from './stage-set.ts';
 import { arrived, feedTick, nearDoor } from './feed.ts';
 import { hunters, limitOf } from './director.ts';
@@ -376,6 +376,7 @@ export function remap(g: Game) {
   if (c) c.state.starts.forEach((start, i) => {
     if ((start && start < g.s.time) || c.state.gone.includes(i)) markShifted(g, i);
   });
+  for (const [i, share] of c?.state.opens ?? []) if (share) markSwung(g, i);
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
   // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps

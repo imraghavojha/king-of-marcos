@@ -11,6 +11,10 @@ export interface Errand extends Walk {
   pace?: number;
   /** Metres of his way that lead round a car: there he keeps to the middle of it. */
   narrow?: number;
+  /** Where he was sent. */
+  to?: Vec3;
+  /** There is no way there just now: he goes as near as he can, waits, and asks again when something has opened, fallen or moved. */
+  short?: true;
 }
 /** Five who are sent to one place do not stand in each other there: a step beside whoever has it already, or is on his way to it. Nothing if it is free. */
 function place(g: Game, id: string, at: readonly number[]): Vec3 | [] {
@@ -40,23 +44,31 @@ export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
     { land } = g;
   if (!h) return;
   for (const p of g.s.players) if (p.carrying === id) return;
-  const from = land?.near(h.position, 6) ?? -1,
-    goal = from < 0 ? -1 : land.near(to, 10, land.part[from]);
-  if (goal < 0) {
+  const from = land?.near(h.position, 6) ?? -1;
+  if (from < 0 || land.near(to, 10, land.part[from]) < 0) {
     // No map here. The old way of walking has to do.
     h.mode = 'hide';
     h.hideAt = [...to];
     return;
   }
-  land.spread(from, 2000, goal);
-  const route = land.route(goal) ?? [];
-  route.push(...place(g, id, route.length ? [route[route.length - 3], route[route.length - 2], route[route.length - 1]] : h.position));
   h.mode = 'wait';
   delete h.player;
-  g.s.errands[id] = { way: [...h.position, ...route], done: 0, run };
+  g.s.errands[id] = { ...wayTo(g, h, to), done: 0, run };
+}
+/** The state of the map in which somebody who waits has asked last. Only a store: without it he asks once more and gets the same answer. */
+const asked = new WeakMap<Errand, number>();
+/** From where he stands to the place, or to the door that is shut before it. */
+function wayTo(g: Game, h: { id: string; position: Vec3 }, to: Vec3): Pick<Errand, 'way' | 'to' | 'short'> {
+  const { land } = g, from = land.near(h.position, 6), goal = from < 0 ? -1 : land.near(to, 10, land.part[from]);
+  if (from < 0) return { way: [...h.position, ...h.position], to: [...to], short: true };
+  const { steps, there } = land.toward(from, goal, to, 2000), route = land.corners(steps), end = route.slice(-3);
+  route.push(...place(g, h.id, end));
+  return { way: [...h.position, ...route], to: [...to], ...(!there && { short: true as const }) };
 }
 /** Ticks somebody stands before a car until he takes the way round it, and how far from its side he walks. */
 const LOOKS = 9, CLEAR = 0.55;
+/** Ticks he is held up before he looks for another way altogether. */
+const BARRED = 24;
 /**
  * The map of ways knows the town and no car. Whoever is held up by one that stands goes round its corners, on the shorter side, and then on.
  * The engine only led him round what is narrow: before the broad side of a car he walked against it until his way was over.
@@ -119,8 +131,15 @@ export function errandTick(g: Game) {
     // A new order from the mission or a player ends the errand.
     const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }, 0.2) : null;
     if (h && e.held && e.held % 30 === LOOKS) past(g, h, e);
+    // A door has been shut before him, or opened while he waited at it.
+    if (h?.mode === 'wait' && e.to && (e.held === BARRED || (e.short && (g.s.time + n * 5) % 15 === 0 && asked.get(e) !== g.land.revision))) {
+      const next = wayTo(g, h, e.to);
+      asked.set(e, g.land.revision);
+      if (!next.short || !e.short) { errands[id] = { ...next, done: 0, run: e.run, ...(e.pace !== undefined && { pace: e.pace }) }; continue; }
+    }
     // Sent to a car, or to where others stand already, he is there when he can get no nearer.
     const there = !!h && (e.held ?? 0) > 60 && Math.hypot(e.way[e.way.length - 3] - h.position[0], e.way[e.way.length - 1] - h.position[2]) < 1.4;
+    if (h?.mode === 'wait' && e.short && (there || at === null)) continue;
     if (!h || there || at === null || !along(e.way, at)) {
       delete errands[id];
       continue;

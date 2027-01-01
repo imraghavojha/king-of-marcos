@@ -393,6 +393,8 @@ export interface Act {
   cars?: VehicleId[];
   /** The thing in the world that is the goal. It may move. */
   beacon: Place | null | ((ctx: MissionContext) => Place | null);
+  /** A place for this one player instead of the beacon, for whoever has lost the others: the car that is left, and not the road they drive on. Undefined: the beacon. Asked three times a second. */
+  mark?: (ctx: MissionContext, player: PlayerState) => Place | undefined;
   /** Runs once when the act becomes current. Must be safe from any state. */
   arrive?: Action[];
   /** The state this act would have left behind. Runs instead when players skip the rest of it. */

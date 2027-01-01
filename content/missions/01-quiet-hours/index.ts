@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { batteryCharge, flatPhone, officeAmmo, yardBrick, areas, away, BOX, BUZZER, court, front4, LANE, HUDDLE, CROSS, MECHANIC, look, on, PARENT, PORCH, starts, START, truckAt, truckYaw } from './places.ts';
-import { departure, drive, lingers, onward, shut, sights, waits } from './drive.ts';
+import { departure, drive, lingers, onward, shut, sights, spareFor, waits } from './drive.ts';
 import { dress, parked, press, shy } from './dropped.ts';
 import { alarm, approachingArch, atClub, back, direction, ENTRY, feedBeat, guide, homeward, kitchen, leadOut, leave, leader } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -670,6 +670,7 @@ export default {
       goal: 'Reach the overpass',
       region: away,
       beacon: onward,
+      mark: spareFor,
       arrive: [
         { throttle: 'truck', enabled: true },
         { throttle: 'left0', enabled: true },

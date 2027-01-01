@@ -24,6 +24,11 @@ export class Land {
   y = new Float32Array(4096);
   z = new Float32Array(4096);
   links = new Int32Array(4096 * LINKS).fill(-1);
+  /**
+   * Shut doors: where a step would lead if the piece in between were not there, by its place in `links`. Nobody walks through one. Whoever finds no way without them
+   * is told by `toward` before which one he has to wait, and the mark (way.ts) leads to it. Doors that never open (`shut` in course.ts) are walls and not in here.
+   */
+  gates = new Map<number, number>();
   /** One bit per act whose region holds the square. */
   acts = new Uint16Array(4096);
   /** Squares with the same number can reach each other. */
@@ -66,7 +71,7 @@ export class Land {
       return Int32Array.from(list);
     });
     // Copied while it is loading, not in the tick in which the first wall falls.
-    this.original = { count: this.count, y: this.y.slice(0, this.count), links: this.links.slice(0, this.count * LINKS), part: this.part.slice(0, this.count) };
+    this.original = { count: this.count, y: this.y.slice(0, this.count), links: this.links.slice(0, this.count * LINKS), part: this.part.slice(0, this.count), gates: new Map(this.gates) };
   }
   /** Each area once, with a bit for every act that uses it. */
   private areas: { area: Area; acts: number }[];
@@ -155,8 +160,11 @@ export class Land {
       if (y === GONE) continue;
       const ramp = cols.hasRamp(w, x, z);
       this.links.fill(-1, i * LINKS, i * LINKS + LINKS);
+      if (this.gates.size) for (let o = i * LINKS, e = o + LINKS; o < e; o++) this.gates.delete(o);
       // A low wall of the ground is thinner than a square and may stand between two of them. Nobody steps over it, so beside one a real step is tried as well.
-      let walled = !!w.ground?.nearby(x, z).length;
+      // The same beside a piece of the course: the columns know nothing of gates and doors that are no part of a house.
+      const piece = !!w.course?.beside(x, y, z, 1.5);
+      let walled = piece || !!w.ground?.nearby(x, z).length;
       for (let d = 0; d < 8; d++) {
         // Doors in houses that stand at an angle can only be walked through diagonally.
         if (d === 4 && !walled && !ramp) break;
@@ -174,7 +182,10 @@ export class Land {
         if (j < 0) continue;
         // Half a metre between samples is enough for a chair leg. Next to walls a real step is tried.
         if (walled) steps--;
-        if (walled && !this.passes(i, j)) this.links[o] = -1;
+        if (walled && !this.passes(i, j)) {
+          this.links[o] = -1;
+          if (piece && !this.dead(i, j) && this.passes(i, j, true)) this.gates.set(o, j);
+        }
         else if (this.part[j] !== this.part[i]) this.merge(this.part[j], this.part[i]);
       }
       steps -= 0.25;
@@ -206,7 +217,17 @@ export class Land {
     if (w.ground?.nearby(u, v).length && w.blocked(u, h, v, 0.29, 1.7)) return -1;
     return this.add(u, h, v, cell, this.part[i]);
   }
-  private passes(i: number, j: number) {
+  /** Is it one of the doors that nobody ever opens? Any other piece may be taken away. Halfway between the two squares, and a little before and behind. */
+  private dead(i: number, j: number) {
+    const c = this.world.course!;
+    for (let k = 1; k < 4; k++) {
+      const t = k / 4, x = this.x[i] + (this.x[j] - this.x[i]) * t, y = this.y[i] + (this.y[j] - this.y[i]) * t, z = this.z[i] + (this.z[j] - this.z[i]) * t;
+      if (c.overlap(x, y, z, 0.13, 1.6) > 0.03 && c.def.pieces![c.found].shut) return true;
+    }
+    return false;
+  }
+  /** `bare`: as if no piece of the course and no car stood there. */
+  private passes(i: number, j: number, bare = false) {
     const w = this.world;
     // Three looks along a step miss a railing twenty centimetres wide. People ran against it for the rest of the evening (10, both railings of the west street).
     if (w.ground?.fenced(this.x[i], this.y[i], this.z[i], this.x[j], this.y[j], this.z[j], STEP, 1.6)) return false;
@@ -216,8 +237,8 @@ export class Land {
         z = this.z[i] + (this.z[j] - this.z[i]) * t,
         y = this.y[i] + (this.y[j] - this.y[i]) * t,
         // Feet find the step. Only what stands above it can stop him.
-        h = w.groundHeight(x, z, y + 0.42);
-      if (Math.abs(h - y) > 0.6 || w.blocked(x, h, z, 0.13, 1.6)) return false;
+        h = w.groundHeight(x, z, y + 0.42, bare);
+      if (Math.abs(h - y) > 0.6 || w.blocked(x, h, z, 0.13, 1.6, bare)) return false;
     }
     return true;
   }
@@ -240,7 +261,7 @@ export class Land {
     if (!log.length || log[0][0] > since + 1) return true;
     return log.some((c) => c[0] > since && Math.abs(c[1] - x) < reach && Math.abs(c[2] - z) < reach);
   }
-  private original: Pick<Land, 'count' | 'y' | 'links' | 'part'>;
+  private original: Pick<Land, 'count' | 'y' | 'links' | 'part' | 'gates'>;
   /**
    * Squares of the undamaged town. They keep their numbers, whatever falls, comes or goes, so whoever draws one by chance draws from these:
    * `count` depends on everything that has happened before, and a saved game would go on differently.
@@ -327,6 +348,7 @@ export class Land {
     this.y.set(o.y);
     this.links.set(o.links);
     this.part.set(o.part);
+    this.gates = new Map(o.gates);
     this.pending = [];
     this.done = 0;
     this.revision++;
@@ -424,8 +446,8 @@ export class Land {
     }
     return (this.saddle[i] ||= this.world.blocked(this.x[i], this.y[i] + 0.45, this.z[i], 0.55, 2.2) ? 2 : 1) === 1;
   }
-  /** Fills `reached` with every square within this many steps, nearest first, and returns how many there are. `mounted`: only where a horse has room. */
-  spread(start: number, limit: number, goal = -1, mounted = false) {
+  /** Fills `reached` with every square within this many steps, nearest first, and returns how many there are. `mounted`: only where a horse has room. `doors`: through shut ones as well, to see which one is in the way. */
+  spread(start: number, limit: number, goal = -1, mounted = false, doors = false) {
     this.mounted = mounted;
     if (this.mark.length < this.count) {
       const room = this.x.length;
@@ -446,7 +468,8 @@ export class Land {
       if (i === goal) break;
       if (this.steps[i] >= limit) break;
       for (let d = 0; d < LINKS; d++) {
-        const j = this.links[i * LINKS + d];
+        let j = this.links[i * LINKS + d];
+        if (j < 0 && doors) j = this.gates.get(i * LINKS + d) ?? -1;
         if (j < 0 || this.mark[j] === stamp || this.y[j] === GONE || (mounted && !this.rides(j))) continue;
         this.mark[j] = stamp;
         this.steps[j] = this.steps[i] + 1;
@@ -459,6 +482,31 @@ export class Land {
   /** Steps to a square in the last spread, or -1. */
   cost(i: number) {
     return i >= 0 && this.mark[i] === this.stamp ? this.steps[i] : -1;
+  }
+  /** Is there a step from one square to the one beside it, and no shut door? */
+  linked(a: number, b: number) {
+    for (let d = 0; d < LINKS; d++) if (this.links[a * LINKS + d] === b) return true;
+    return false;
+  }
+  /**
+   * The way to a square as far as he can go it: every square of it, and whether that is all of it. Before a shut door he stops. If not even open doors would
+   * bring him there, it ends where he is nearest to `to`.
+   */
+  toward(start: number, goal: number, to: Vec3, limit: number): { steps: number[]; there: boolean } {
+    const n = this.spread(start, limit, goal);
+    if (this.cost(goal) >= 0) return { steps: this.trail(goal), there: true };
+    let near = start, best = Infinity;
+    for (let k = 0; k < n; k++) {
+      const i = this.reached[k], d = (this.x[i] - to[0]) ** 2 + (this.z[i] - to[2]) ** 2 + 4 * (this.y[i] - to[1]) ** 2;
+      if (d < best) { best = d; near = i; }
+    }
+    const nearest = this.trail(near);
+    if (goal >= 0 && this.gates.size) {
+      this.spread(start, limit, goal, false, true);
+      const all = this.trail(goal), shut = all.findIndex((i, k) => k + 1 < all.length && !this.linked(i, all[k + 1]));
+      if (shut >= 0) return { steps: all.slice(0, shut + 1), there: false };
+    }
+    return { steps: nearest, there: false };
   }
   private joined(a: number, b: number) {
     for (let d = 0; d < 4; d++) if (this.links[a * LINKS + d] === b) return true;
@@ -547,6 +595,8 @@ export class Field {
   /** The squares it reaches, nearest first. */
   seen = new Int32Array(0);
   count = 0;
+  /** Goes through shut doors too: for the mark, which then stands before the first of them. */
+  doors = false;
   /** Starts from the player's square. Squares inside the closed disc are left out. */
   fill(land: Land, start: number, x: number, z: number, shutX: number, shutZ: number, shut: number, reach = NEAR, most = Infinity) {
     if (this.cost.length < land.x.length) {
@@ -582,7 +632,8 @@ export class Field {
         next = cost[i] + 1;
       if (next > reach * 3) break;
       for (let o = i * LINKS, e = o + LINKS; o < e; o++) {
-        const j = links[o];
+        let j = links[o];
+        if (j < 0 && this.doors) j = land.gates.get(o) ?? -1;
         if (j < 0 || cost[j] >= 0) continue;
         const u = land.x[j],
           v = land.z[j];

@@ -616,6 +616,21 @@ export class Course {
     const p = this.def.pieces?.[i];
     return !!p && (!!p.shut || (!!p.hinge && !this.begun(i) && this.opened(i) < 0.1));
   }
+  /** Metres from its pivot within which all of it is, however far it stands open. */
+  span(i: number) {
+    return Math.max(0, ...this.def.pieces![i].blocks.map(({ at, half }) => Math.hypot(...at) + Math.hypot(...half)));
+  }
+  /** Is a piece of it so near, wherever its blocks are exactly? */
+  beside(x: number, y: number, z: number, r: number, tick = this.now) {
+    const all = this.whole(tick);
+    if (x + r < all.min[0] || x - r > all.max[0] || z + r < all.min[2] || z - r > all.max[2]) return false;
+    for (let i = 0; i < this.count; i++) {
+      if (!this.here(i)) continue;
+      const { min, max } = this.placed(i, tick);
+      if (x + r >= min[0] && x - r <= max[0] && z + r >= min[2] && z - r <= max[2] && y + 2 >= min[1] && y - 1 <= max[1]) return true;
+    }
+    return false;
+  }
   /** Is this a board or a stair somebody laid there to be walked on? It never moves, so its slope is no floor that tips over. */
   laid(i: number) {
     const p = this.def.pieces?.[i];
