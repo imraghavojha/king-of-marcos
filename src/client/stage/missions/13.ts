@@ -270,6 +270,13 @@ export const busLoop: Score = (f) => {
     const docked = f.has('tower/bridge') && f.age('tower/bridge') > 2.3, foot = came < ROLL ? rolling(Math.max(0, came)) : rolling(ROLL), top: Vec3 = docked ? aboard(0, 13.6, 0.8) : [foot[0], foot[1] + 13.6, foot[2]];
     f.light('towerFire', top, 1500 + Math.sin(f.t * 11) * 260, 15, 0xff822e, 220);
     if (docked && !f.has('bridge/tips')) {
+      // When nobody crossed, the petrol fire flares up the loaded corner
+      // post before the tilt. The cable stays slack and drops away.
+      if (f.has('big/taut') && !f.has('hook/taut')) {
+        const flare = clamp(f.age('big/taut') / 0.7);
+        f.put('burningPost', 'blaze', aboard(2.05, 11.5, -2.35), { size: 1 + 1.6 * flare });
+        f.put('burningJoint', 'sparks', aboard(2.05, 13.8, -2.35), { size: flare });
+      }
       // Firelight reflected off the stone at the near end, behind the crossing.
       const firePower = 1 + 36 * clamp(f.age('tower/bridge') - 2.3) * (f.has('hook/taut') ? clamp(1 - f.age('hook/taut')) : 1);
       f.light('bridgeFire', edge(12.8, -0.7, 27.4), (420 + Math.sin(f.t * 9) * 80) * firePower, 10, 0xffb47b, 120);
