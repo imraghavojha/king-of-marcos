@@ -164,7 +164,7 @@ export class Land {
       // A low wall of the ground is thinner than a square and may stand between two of them. Nobody steps over it, so beside one a real step is tried as well.
       // The same beside a piece of the course: the columns know nothing of gates and doors that are no part of a house.
       const piece = !!w.course?.beside(x, y, z, 1.5);
-      let walled = piece || !!w.ground?.nearby(x, z).length;
+      let walled = !!w.ground?.nearby(x, z).length;
       for (let d = 0; d < 8; d++) {
         // Doors in houses that stand at an angle can only be walked through diagonally.
         if (d === 4 && !walled && !ramp) break;
@@ -181,8 +181,8 @@ export class Land {
           j = this.links[o];
         if (j < 0) continue;
         // Half a metre between samples is enough for a chair leg. Next to walls a real step is tried.
-        if (walled) steps--;
-        if (walled && !this.passes(i, j)) {
+        if (walled || piece) steps--;
+        if ((walled || piece) && !this.passes(i, j)) {
           this.links[o] = -1;
           if (piece && !this.dead(i, j) && this.passes(i, j, true)) this.gates.set(o, j);
         }

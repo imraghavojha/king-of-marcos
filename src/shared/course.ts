@@ -626,8 +626,10 @@ export class Course {
     if (x + r < all.min[0] || x - r > all.max[0] || z + r < all.min[2] || z - r > all.max[2]) return false;
     for (let i = 0; i < this.count; i++) {
       if (!this.here(i)) continue;
-      const { min, max } = this.placed(i, tick);
-      if (x + r >= min[0] && x - r <= max[0] && z + r >= min[2] && z - r <= max[2] && y + 2 >= min[1] && y - 1 <= max[1]) return true;
+      const { min, max, solids } = this.placed(i, tick);
+      if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + 2 < min[1] || y - 1 > max[1]) continue;
+      // A scoreboard with its cables is as large as its hall.
+      for (const s of solids) if (Math.abs(x - s.c[0]) <= s.rx + r && Math.abs(z - s.c[2]) <= s.rz + r) return true;
     }
     return false;
   }
