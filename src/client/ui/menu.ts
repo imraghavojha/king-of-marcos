@@ -60,8 +60,8 @@ export function settingsPanel(back: () => void, running = false): HTMLElement {
   const tier = el('div', 'row'), tiers = ['low', 'medium', 'high'] as const;
   const draw = () => redraw(tier, tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, pickTier() === t)));
   draw();
-  return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), whole(), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Softer loud sounds', 'night'), tick('Mono sound', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
-    slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Motion blur', 'motionBlur'), tick('Invert look', 'invertY'), pick('Back', back));
+  return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), whole(), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Softer loud sounds', 'night'), tick('Mono sound', 'mono'), slide('Look', 'sensitivity', 0.2, 3, 0.05),
+    slide('Aim', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Motion blur', 'motionBlur'), tick('Invert look', 'invertY'), pick('Back', back));
 }
 
 /**
@@ -165,7 +165,7 @@ export function showMenu(ui: HTMLElement) {
       return row;
     }));
     draw();
-    show('play', list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Alone', () => go({ mission: chosen })),
+    show('play', list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Start solo', () => go({ mission: chosen })),
       save.done.length ? pick('New campaign', anew) : null, desktop ? pick('Explore', explore) : pick('With friends', () => go({ host: chosen })), pick('Back', home));
   };
   const anew = () => show('anew', el('p', '', 'You begin again on December 29. What you decided before is forgotten. The missions you have finished stay open.'),
@@ -181,7 +181,7 @@ export function showMenu(ui: HTMLElement) {
       redraw(skies, SKIES.map(([name, weather]) => pick(name, () => { at.weather = weather; draw(); }, weather === at.weather)));
     };
     draw();
-    show('explore', list, hours, skies, who(), pick('Alone', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
+    show('explore', list, hours, skies, who(), pick('Start solo', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
   };
   const join = () => {
     const code = codeField((text) => {
@@ -274,9 +274,12 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
 export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void) {
   const title = next ? TITLES[next] : undefined;
   const onward = title ? pick(`${title.date}, ${title.place}`, () => {
-    // With friends the host's computer builds the mission first. Until then the button has been pressed, and does not ask to be pressed again.
-    onward!.disabled = true;
-    setTimeout(() => { onward!.disabled = false; }, 8000);
+    // With friends the host's computer builds the mission first. Until then the button has been pressed, and pressing it again does nothing. It keeps the light, or the next press would leave.
+    if (onward!.ariaDisabled) return;
+    const name = onward!.textContent;
+    onward!.ariaDisabled = 'true';
+    const long = setTimeout(() => { onward!.textContent = 'Starting…'; }, 700);
+    setTimeout(() => { clearTimeout(long); onward!.textContent = name; onward!.ariaDisabled = null; }, 8000);
     proceed();
   }) : null;
   const waiting = el('div', '', 'Waiting for the host to start the next mission…');

@@ -23,15 +23,21 @@ export function plain(says: string | undefined): string {
   const word = (says ?? '').replace(/^hold(:| to) ?/i, '').replace(/ (?:the|a|an)(?= )/gi, '').trim();
   return word ? word[0].toUpperCase() + word.slice(1) : WORDS.work;
 }
+/** Whether he has once got up by himself. Until then he is told how, because there is no time to find out. */
+const ROSE = 'kom-rose';
+const knows = () => { try { return !!globalThis.localStorage?.getItem(ROSE); } catch { return false; } };
+const learnt = () => { try { localStorage.setItem(ROSE, '1'); } catch { /* Private window: he is told again. */ } };
 export function word(p: PlayerState, s: Snapshot, defs: Mission['props']): string {
   const use = p.use!, [kind, id] = p.on ?? ['', -1];
   if (kind === 'prop') return use === 'drag' && !defs?.[id]?.says ? WORDS.drag : plain(defs?.[id]?.says);
   if (use === 'drive') {
+    // He stands on its deck already: only the wheel is left to take.
+    if (p.vehicle === null && p.deck === id) return 'Steer';
     const kind = s.vehicles.find((v) => v.id === (p.vehicle ?? id))?.kind, astride = kind === 'horse' || kind === 'dirtBike';
     return p.vehicle !== null ? (astride ? 'Get off' : 'Get out') : kind === 'horse' ? 'Ride' : astride ? 'Get on' : WORDS.drive;
   }
   if (kind === 'pickup') { const what = s.pickups?.[id]?.reward; return what ? `${WORDS.take} ${THINGS[what] ?? what}` : WORDS.take; }
-  if (use === 'help' && !p.on && p.stance === 'downed') return 'Get up';
+  if (use === 'help' && !p.on && p.stance === 'downed') return knows() ? 'Get up' : 'Hold to get up';
   return WORDS[use];
 }
 
@@ -99,9 +105,20 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
     const px = (at.x * 0.5 + 0.5) * innerWidth, py = (0.5 - at.y * 0.5) * innerHeight;
     return at.z > 1 || px < rim || py < rim || px > innerWidth - rim || py > innerHeight - rim ? null : [px, py];
   };
+  /** For a thing outside the picture: at the rim on its side, and which way out it lies, in degrees from the right, clockwise. */
+  const rim = (camera: THREE.PerspectiveCamera, [x, y, z]: Vec3, wide: number): [number, number, number] => {
+    at.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    const behind = at.z > -0.1, side = at.x;
+    at.applyMatrix4(camera.projectionMatrix);
+    const px = behind ? (side < 0 ? -1 : innerWidth + 1) : (at.x * 0.5 + 0.5) * innerWidth, py = behind ? innerHeight * 0.7 : (0.5 - at.y * 0.5) * innerHeight;
+    const out = Math.atan2(py - innerHeight / 2, px - innerWidth / 2), right = Math.cos(out) > 0.5;
+    return [Math.max(right ? wide + 20 : 60, Math.min(innerWidth - (right ? 60 : wide + 20), px)), Math.max(60, Math.min(innerHeight - 60, py)), (out * 180) / Math.PI];
+  };
+  let lay = false;
   return {
     root,
     show(own: PlayerState | undefined, me: PlayerState, s: Snapshot, was: Snapshot | null, alpha: number, camera: THREE.PerspectiveCamera, defs: Mission['props'], pad: boolean, bare = false) {
+      if (me.stance === 'downed') lay = own?.use === 'help' && !own.on && !!own.done && own.done > 0.8; else if (lay) { lay = false; if (me.health > 0) learnt(); }
       const now = performance.now(), on = own?.on, leaves = wouldLeave(now, me, s), use = own?.no === 'dead' || (own?.use === 'drive' && !on && !leaves) ? null : own?.use;
       rocks.classList.toggle('on', rocked(now, me, s.vehicles)); rocks.classList.toggle('pad', pad);
       // Whoever asks for a bag that he has not got hears it once, or he goes on trying the key.
@@ -125,9 +142,14 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
         if (key.data !== name) key.data = name;
         if (said.textContent !== words) { said.textContent = words; width = 0; }
         held = down;
-        const place = on && whereIs(on, s, was, alpha, me.position), p = place && project(camera, place, 40);
+        const place = on && whereIs(on, s, was, alpha, me.position), seen = place && project(camera, place, 40);
+        width ||= node.offsetWidth;
+        const p = seen ?? (place && rim(camera, place, width)), out = seen ? undefined : p?.[2];
         // Key and word wholly in the picture, and beside whatever else is written there.
-        if (p) { width ||= node.offsetWidth; [p[0], p[1]] = clear(Math.min(p[0], innerWidth - width - 8), p[1], 24, width, 24, 24); }
+        const left = out !== undefined && Math.cos((out * Math.PI) / 180) > 0.5;
+        if (p) [p[0], p[1]] = left ? clear(p[0], p[1], width, 24, 34, 34) : clear(Math.min(p[0], innerWidth - width - 8), p[1], 24, width, out === undefined ? 24 : 34, out === undefined ? 24 : 34);
+        node.classList.toggle('aside', out !== undefined); node.classList.toggle('left', left);
+        if (out !== undefined) node.style.setProperty('--out', `${out.toFixed(0)}deg`);
         node.classList.toggle('there', !!p);
         node.style.left = p ? `${p[0].toFixed(1)}px` : ''; node.style.top = p ? `${p[1].toFixed(1)}px` : '';
         // Alone on the ground: the ring is the time he has left, until he begins to get up. Then it fills.

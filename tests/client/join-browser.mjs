@@ -1,6 +1,6 @@
 // Joining a friend with the pad alone, with the keys and by Paste, on both pages where one can join. A real page without a picture.
 //   KOM_QUICK=1 sh tools/heavy.sh node tests/client/join-browser.mjs        Half a minute, no graphics chip. SHOTS=folder keeps pictures.
-import assert from 'node:assert/strict';
+import assert from './assert-all.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 

@@ -23,7 +23,7 @@ const visit = async (name) => {
   await page.evaluate((t) => localStorage.setItem('kom-settings', JSON.stringify({ tier: t })), tier);
   await page.reload();
   await page.click('text=Play');
-  await page.click('text=Alone');
+  await page.click('text=Start solo');
   log(`${name}: clicked Alone`);
   await until(page, 'the game to load', () => window.__game?.ready === true, 90_000);
   log(`${name}: loaded`);

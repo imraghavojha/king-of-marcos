@@ -12,7 +12,7 @@ import { room } from './room.ts';
 import { prompts, THINGS } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { saysNothing } from '../../shared/goals.ts';
-import { onStageCut } from '../stage/lines.ts';
+import { ofArmy, onStageCut, onStageLine } from '../stage/lines.ts';
 import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { NetTransport } from '../core/transport.ts';
@@ -20,13 +20,20 @@ import { el, opened } from './dom.ts';
 
 const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv: 'Dhruv', mohit: 'Mohit' };
 
+/** `marshal` as Marshal, `manAtArms` as Man at arms. Which of the captains it is his voice and his men say. */
+const title = (speaker: string) => { const s = speaker.replace(/^.+Captain$/, 'captain').replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`); return s[0].toUpperCase() + s.slice(1); };
+/** Whether a friend is saying already what the goal says: a long word is in both. */
+export const sameCue = (goal: string, said: string) => { const words = (t: string): string[] => t.toLowerCase().match(/[a-zà-ÿ]{6,}/g) ?? [], heard = words(said); return words(goal).some((w) => heard.includes(w)); };
+/** Metres within which one sees who is speaking. */
+const SEEN = 12;
+
 /** Only what a player needs in a fight, and only while they need it. */
 const DEATH = ANIMS.indexOf('death');
 
 export function create(): ClientModule {
   const cross = el('div', 'cross', el('i'), el('i'), el('i'), el('i')), ticks = [...cross.children] as HTMLElement[];
   const clip = document.createTextNode(''), spare = el('small'), gain = el('em'), ammo = el('div', 'ammo', clip, spare, gain);
-  const hurt = el('div', 'hurt'), goal = el('div', 'goal'), metres = el('b'), mark = el('div', 'mark', metres), line = el('div', 'line');
+  const hurt = el('div', 'hurt'), goal = el('div', 'goal'), metres = el('b'), mark = el('div', 'mark', metres), whose = el('b'), said = document.createTextNode(''), line = el('div', 'line', whose, said);
   const hands = prompts((...sign) => taken.clear(...sign)), tossKey = el('kbd', '', 'G'), toss = el('div', 'key toss', tossKey, 'Throw');
   const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
   toss.append(bagHint);
@@ -45,7 +52,7 @@ export function create(): ClientModule {
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
   let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0;
-  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, gainUntil = 0;
+  let goalUntil = 0, lineUntil = 0, spoken = '', shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, gainUntil = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -83,7 +90,13 @@ export function create(): ClientModule {
     init(ctx) {
       if (ctx.level) ctx.ui.append(root);
       // Whoever dies in the middle of his sentence has said it.
-      onStageCut((cut) => { if (cut && line.textContent === cut.id) lineUntil = 0; });
+      onStageCut((cut) => { if (cut && said.data === cut.id) lineUntil = 0; });
+      // He is there, near enough to be seen talking: then nobody needs to be told who it is.
+      onStageLine((speech) => {
+        if (!speech || speech.id !== said.data || !whose.textContent || (speech.source !== 'soldier' && speech.source !== 'actor')) return;
+        const me = ctx.local?.state.position, [x, y, z] = speech.position, at = project(ctx, x, y, z);
+        if (me && at && Math.hypot(x - me[0], z - me[2]) < SEEN && at[0] > 0 && at[0] < innerWidth && at[1] > 0 && at[1] < innerHeight) whose.textContent = '';
+      });
     },
     events(events, ctx) {
       for (const e of events) {
@@ -94,7 +107,13 @@ export function create(): ClientModule {
           damage = worn = 0; lineUntil = 0;
           for (const blow of blows) blow.left = 0;
         }
-        else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
+        else if (e.type === 'line') {
+          const foe = ofArmy(e.speaker);
+          whose.textContent = foe ? `${title(e.speaker)}: ` : ''; said.data = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55;
+          // The same once is enough. Whoever gets nowhere or asks is told the rest.
+          spoken = foe ? '' : e.id;
+          if (spoken && performance.now() < goalUntil && sameCue(goal.textContent ?? '', spoken)) goalUntil = 0;
+        }
         // What he walked over: how much it was, and for which gun if it is not the one whose number stands there.
         else if (e.type === 'supply' && e.player === ctx.transport.playerId && e.reward === 'ammo') {
           const now = performance.now(), own = ctx.local?.state.weapon, gun = own && e.weapon && e.weapon !== own ? ` ${THINGS[e.weapon] ?? e.weapon}` : '';
@@ -174,7 +193,7 @@ export function create(): ClientModule {
       // The two phases of the bench conversation share a single instruction.
       const words = ctx.level?.mission.id === '14-office-hours' && (goalText === 'Answer him' || goalText === 'Nod, or shake')
         ? 'Nod or shake your head' : goalText;
-      if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words ? now + 4000 : 0; nearest = Infinity; reminded = 0; }
+      if (id + words !== shownGoal) { shownGoal = id + words; goalUntil = words && !(now < lineUntil && sameCue(words, spoken)) ? now + 4000 : 0; nearest = Infinity; reminded = 0; }
       // One text at a time in that corner: the goal is said when the name of the mission has faded.
       if (ctx.film?.names) { nameUntil = now + 900; if (now < goalUntil) goalUntil = now + 4900; }
       // Steps of the older missions have no goal of their own. They show only to someone who asks.

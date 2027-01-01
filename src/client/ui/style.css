@@ -9,7 +9,7 @@
 .cross i:nth-child(-n+2) { width: 8px; height: 2px; top: -1px; }
 .cross i:nth-child(n+3) { width: 2px; height: 8px; left: -1px; }
 .ammo { position: absolute; right: 36px; bottom: 30px; font-size: 40px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; transition: opacity .4s; }
-.ammo small { font-size: 20px; font-weight: 500; color: var(--dim); margin-left: 9px; }
+.ammo small { font-size: 20px; font-weight: 600; color: rgb(238 233 221 / .88); text-shadow: 0 0 2px rgb(0 0 0 / .9), 0 1px 5px rgb(0 0 0 / .9); margin-left: 9px; }
 .ammo.low { color: #ff9a7d; }
 .ammo em { position: absolute; right: 100%; bottom: 4px; margin-right: 16px; font-size: 20px; font-style: normal; font-weight: 650; color: var(--paper); white-space: nowrap; opacity: 0; transition: opacity .3s; } .ammo em.on { opacity: 1; }
 .hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 68%, rgb(150 8 4 / .3) 86%, rgb(150 8 4 / .8) 112%); }
@@ -28,7 +28,7 @@
 .blow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
 .blow::before { content: ''; position: absolute; width: 260px; height: 260px; margin: -130px; border-radius: 50%; border: 7px solid transparent; border-top-color: rgb(196 40 24 / .9); box-sizing: border-box; -webkit-mask: linear-gradient(#000 22%, transparent 34%); mask: linear-gradient(#000 22%, transparent 34%); }
 .line { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; font-size: 21px; opacity: 0; transition: opacity .2s; }
-.line.on { opacity: 1; }
+.line.on { opacity: 1; } .line b { font-weight: inherit; color: #ffb59c; }
 .key { position: absolute; bottom: 24%; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 600; white-space: nowrap; opacity: 0; transition: opacity .2s; }
 .key kbd { font: inherit; font-weight: 700; min-width: 20px; padding: 4px 7px 1px; text-align: center; border: 2px solid var(--paper); border-radius: 6px; background: rgb(0 0 0 / .35); }
 .key.on { opacity: 1; }
@@ -44,6 +44,9 @@
 .use.holds kbd { border-radius: 50%; } .use.raised kbd { color: transparent; background: rgb(12 13 15 / .45); box-shadow: none; }
 .use svg { display: none; position: absolute; inset: -7px; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke: rgb(255 255 255 / .38); stroke-width: 4; filter: drop-shadow(0 0 2px rgb(0 0 0 / .9)); }
 .use .fill { stroke: var(--paper); stroke-width: 4; } .use.runs .fill { stroke: #ff7a57; }
+/* The thing is outside the picture: the key at the rim, and which way it lies. */
+.use.aside::before { content: ''; position: absolute; left: 15px; width: 12px; height: 16px; margin: 0 -6px; background: var(--paper); clip-path: polygon(0 0, 100% 50%, 0 100%); transform: rotate(var(--out)) translateX(31px); filter: drop-shadow(0 0 2px #000); }
+.use.aside.left { flex-direction: row-reverse; translate: calc(30px - 100%) 0; } .use.aside.left::before { left: auto; right: 15px; }
 .use.holds svg { display: block; } .use.holds { gap: 15px; }
 /* A car on its side: both keys, or the left stick, above the place of the use key. */
 .use.rocks { top: 66%; } .use.rocks:not(.there) { transform: translateX(-65px); } .rocks kbd + kbd { margin-left: -4px; } .rocks .stick { position: relative; display: none; margin: 0 14px; border-radius: 50%; } .rocks.pad .keyed { display: none; } .rocks.pad .stick { display: block; }
@@ -79,9 +82,12 @@
 .pick:focus { outline: 0; }
 .menu > .pick:focus, .days .pick:focus, .invite > .pick:focus { background: linear-gradient(var(--rust), var(--rust)) -0px 50% / 4px 62% no-repeat; padding-left: 16px; margin-left: -16px; }
 .row .pick:focus { background: rgb(238 233 221 / .14); box-shadow: 0 0 0 8px rgb(238 233 221 / .14); border-radius: 2px; }
+.pick[aria-disabled=true] { color: var(--dim); cursor: default; }
 .pick[disabled] { opacity: .35; pointer-events: none; }
-.days { overflow: auto; max-height: 58vh; display: grid; margin: 0 0 20px -16px; padding-left: 16px; }
+.days { overflow: auto; max-height: 58vh; max-height: round(down, 58vh, 39px); display: grid; margin: 0 0 20px -16px; padding-left: 16px; }
 .days .pick { display: grid; grid-template-columns: 8.2em 1fr; font-size: 20px; padding: 6px 0; }
+/* Chosen is the one on a ground of its own. The stroke before a line only says where the hand is. */
+.days .pick:focus:not(.on) { color: var(--dim); } .days .pick.on { text-decoration: none; background-color: rgb(238 233 221 / .18); box-shadow: -8px 0 0 rgb(238 233 221 / .18); }
 .row { display: flex; gap: 26px; align-items: baseline; flex-wrap: wrap; margin: 6px 0 18px; }
 .row .pick { font-size: 20px; }
 .menu input[type=text] { width: 9em; padding: 8px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid var(--dim); outline: 0; }

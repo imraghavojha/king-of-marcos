@@ -1,6 +1,6 @@
 // The menu in a real page without a picture: keys, pad, a new campaign, and what stands there once everything is finished.
 //   sh tools/heavy.sh node tests/client/menu-browser.mjs        Half a minute, no graphics chip.
-import assert from 'node:assert/strict';
+import assert from './assert-all.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
@@ -57,7 +57,13 @@ try {
   await keys.keyboard.press('KeyS'); assert.deepEqual(await at(), ['Start mission', null]);
   await press(keys, 12); await press(keys, 14); assert.deepEqual(await at(), ['Regular', 'true'], 'the pad goes the same ways');
   if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/play.png` });
+  // The hand on another date: one date is chosen, and it does not look as if there were two.
+  { await keys.evaluate(() => { document.querySelectorAll('.days .pick')[0].focus(); });
+    const looks = await keys.evaluate(() => [...document.querySelectorAll('.days .pick')].map((n) => { const s = getComputedStyle(n); return { on: n.classList.contains('on'), ground: s.backgroundColor !== 'rgba(0, 0, 0, 0)', bright: s.color, hand: n === document.activeElement }; }));
+    assert.deepEqual(looks.map((l) => [l.on, l.ground, l.hand]), [[false, false, true], [true, true, false]]); assert.notEqual(looks[0].bright, looks[1].bright, 'the line under the hand is as bright as the chosen one');
+    if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/dates.png` }); }
   await keys.keyboard.press('Escape'); await keys.getByRole('button', { name: 'Settings' }).click();
+  assert.deepEqual(await keys.locator('.menu label').allInnerTexts().then((t) => t.map((x) => x.split('\n')[0].trim()).filter((x) => /Mouse|Look|Aim/i.test(x))), ['Look', 'Aim', 'Invert look']);
   if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/settings.png` });
   await keys.keyboard.press('Escape'); await keys.getByRole('button', { name: 'Play alone' }).waitFor();
 
@@ -104,6 +110,10 @@ try {
   await keys.evaluate(() => window.__end());
   assert.match((await at())[0], /December 30/, 'the next mission is one key away');
   await keys.keyboard.press('Enter'); assert.deepEqual(await keys.evaluate(() => window.__calls), ['resume', 'next']);
+  // The host's computer takes its time: it says so, keeps the light, and a second press neither asks again nor leaves. If nothing comes of it, he can try again at once.
+  await keys.waitForTimeout(900); assert.equal((await at())[0], 'Starting…'); if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/starting.png` });
+  await keys.keyboard.press('Enter'); await press(keys, 0); assert.deepEqual(await keys.evaluate(() => window.__calls), ['resume', 'next']);
+  await keys.waitForTimeout(7600); assert.match((await at())[0], /December 30/, 'the light is back on the next mission'); await keys.keyboard.press('Enter'); assert.deepEqual(await keys.evaluate(() => window.__calls), ['resume', 'next', 'next']);
   await keys.context().close();
 
   // All sixteen are finished.
