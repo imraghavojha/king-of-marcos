@@ -19,8 +19,8 @@ type At = [x: number, y: number];
 /** Ropes on the shores: when all three saws are through, somebody pulls, and the front of the house sits down. */
 export const ROPES: At[] = [[-9.4, 10], [5.4, 10.2], [-4.9, -9.6]];
 export const CAPSTAN: At = [-1.2, 13.4];
-/** The windlass stands on the canopy in front of the windows, or on the lawn if there is no canopy any more. Two men are at it. */
-export const windlass = (fallen: boolean, x = 0): Vec3 => spot(2, CAPSTAN[0] + x, fallen ? 24 : 17, fallen ? -3.94 : 0);
+/** The windlass stands at the front windows, and two men are at it. It stays there whatever the stones take outside: put out on the lawn it left the two cranking in the air. */
+export const windlass = (x = 0): Vec3 => spot(2, CAPSTAN[0] + x, 17);
 /** The cot of the last man, and where they put him down. */
 export const COT: At = [-1.2, 3];
 const here = (c: C, level: number) => living(c).filter((p) => floorOf(p) === level);
