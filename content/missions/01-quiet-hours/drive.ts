@@ -1,4 +1,4 @@
-import type { Vec3 } from '../../../src/shared/types.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { enter } from '../../../src/sim/vehicles.ts';
 import { type Car } from '../../../src/sim/state.ts';
@@ -150,6 +150,11 @@ function left(c: C) {
   // Twice: what the others shout in that second takes the first one's place, and the same sentence is not said again within twenty seconds.
   const t = since(c, 'drive/spare');
   if ((t > 0.8 && mark(c, 'drive/spare/called')) || (t > 24 && mark(c, 'drive/spare/again'))) c.act(lines.spare);
+}
+/** The mark of whoever they have left behind leads to the sedan, and not along the road after the truck. */
+export function spareFor(c: C, p: PlayerState): Vec3 | undefined {
+  const spare = c.vehicle('left0');
+  return p.health > 0 && p.vehicle === null && c.counters['drive/spare'] !== undefined && spare && spare.health > 0 && !spare.occupants.length && inLot(spare) && far(p.position, spare.position) < CALLED ? spare.position : undefined;
 }
 /** No horse has ever heard a V8 without a muffler, and no pilgrim either. Whoever is near it runs, and whoever keeps one of them from coming, until they are gone. */
 function scare(c: C, at: Vec3) {

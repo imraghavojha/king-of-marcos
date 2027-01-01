@@ -67,8 +67,9 @@ export const tug: Plan<{ at: Vec3; home: Vec3 }> = {
   begin: (c) => ({ at: [...c.g.runtime.prop('cart/pull')!.position], home: [...c.g.mission.props!.find((p) => p.id === 'cart/pull')!.at as Vec3] }),
   think(c, s) { s.at = [...c.g.runtime.prop('cart/pull')!.position]; },
   place(c, i, s, out) {
-    const b = c.g.s.army.view, pace = c.g.s.players.length > 1 ? 6.6 : 5;
-    const d0 = Math.hypot(b.x[i] - s.at[0], b.z[i] - s.at[2]);
+    const b = c.g.s.army.view, d0 = Math.hypot(b.x[i] - s.at[0], b.z[i] - s.at[2]);
+    // As fast as they can, until they are at it: a jog of five became three metres a second when people began to run like people, and the cart was gone before them.
+    const pace = d0 > WAIT || c.g.s.players.length > 1 ? 7.6 : 5;
     // Nobody has touched it yet: they stand there and look at it, and one sees them stand.
     if (c.g.s.counters['cart/moves'] === undefined && d0 < WAIT + c.in('rope').indexOf(i)) { out.yaw = Math.atan2(b.x[i] - s.at[0], b.z[i] - s.at[2]); return; }
     if (d0 > 6) {
@@ -164,7 +165,7 @@ export function theirEnd(c: C) {
   if (n['tug/over'] !== undefined) return;
   // It ends while they have run past the cart and cannot reach it, too. Walt waits for that.
   if (pulling(c) && since(c, 'tug/pull') > 45) return lets(c, 'gone');
-  if (n['tug/at'] === undefined) { if (gather(c, THIEVES, 'tug', 60)) { mark(c, 'tug/at'); tells(c, 'tug', 'come', cart.position); } return; }
+  if (n['tug/at'] === undefined) { if (gather(c, THIEVES, 'tug', 130)) { mark(c, 'tug/at'); tells(c, 'tug', 'come', cart.position); } return; }
   // Shot at while they still stood there and looked: that settles it as well.
   const two = rope(c), home = g.mission.props!.find((p) => p.id === 'cart/pull')!.at as Vec3;
   if (!two.length) return lets(c, 'hit');

@@ -23,9 +23,20 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 /** How far a door stands open, 0 to 1. */
 export function openPiece(g: Game, id: string, share: number) {
-  const c = g.world.course!, i = c.piece(id);
-  c.state.opens = [...(c.state.opens ?? []).filter(([n]) => n !== i), [i, Math.round(share * 100) / 100]];
+  const c = g.world.course!, i = c.piece(id), to = Math.round(share * 100) / 100, was = c.state.opens?.find(([n]) => n === i)?.[1] ?? 0, tells = !!g.land && swung(was) !== swung(to);
+  c.state.opens = [...(c.state.opens ?? []).filter(([n]) => n !== i), [i, to]];
+  // Not in every tick of a door somebody pushes at, or everybody near it would think again thirty times a second.
+  if (!tells) return;
+  g.world.revision++;
+  markSwung(g, i);
 }
+/** The map looks at all the ground a leaf can stand on: where it was and where it is now. */
+export function markSwung(g: Game, i: number) {
+  const c = g.world.course!, { p: [x, , z] } = c.pose(i, g.s.time), r = c.span(i) + 0.5;
+  g.world.stale.push([x - r, z - r, x + r, z + r]);
+}
+/** Shut, ajar, wide enough for a man, open. */
+const swung = (share: number) => (share < 0.1 ? 0 : share < 0.45 ? 1 : share < 0.9 ? 2 : 3);
 export function startPiece(g: Game, id: string, seconds = 0, then = false) {
   const c = g.world.course!, i = c.piece(id), at = g.s.time + Math.max(LEAD, Math.round(seconds * 30)), { starts, thens } = c.state;
   if (then && !c.def.pieces![i].then) throw new Error(id + ' has nothing to do then');

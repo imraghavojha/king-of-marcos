@@ -541,9 +541,9 @@ export default {
         { id: 'cartSeen', gap: 4, when: (c) => c.elapsed > 8 && c.counters['cart/moves'] === undefined, actions: [lines.cartSeen] },
         // They hear the wheels on the gravel, and want it back: two for the cart, see tug.ts, and from another side those who want to talk to whoever took it.
         { id: 'thieves', when: (c) => since(c, 'cart/moves') > 0.5 && claimants(c, 1, 'spearman', 'porter', 'spearman'), actions: [] },
-        // Many hands have it at the cars in ten seconds. So with friends they are there before, and look at it. From the road it is a hundred metres
-        // to where nobody sees them begin, and they came when it was over. So they come round the house.
-        { id: 'pair', when: (c) => (c.players.length > 1 ? c.elapsed > 1.5 : since(c, 'cart/moves') > 3) && (c.act(send(['looter', 'spearman'], c.players.length > 1 ? CORNER : behind(c), THIEVES)), true), actions: [] },
+        // Many hands have it at the cars in ten seconds, and one pair in twenty. Whoever arrives begins eighty metres away at least, so they set out as soon as the act begins, and
+        // are there before, and look at it. Alone they were sent when it moved, and came half a minute after it stood at the cars.
+        { id: 'pair', when: (c) => c.elapsed > 1.5 && (c.act(send(['looter', 'spearman'], CORNER, THIEVES)), true), actions: [] },
         // They have let go, and two more have seen that somebody stands there alone with it.
         { id: 'more', when: (c) => since(c, 'tug/over') > 2 && !there(c) && claimants(c, 0, 'spearman', 'porter'), actions: [] },
         { id: 'grabbers', when: (c) => (there(c) || (c.counters['cart/left'] ?? 99) < 6) && (c.act(send(['looter', 'levy'], behind(c), GRABBERS)), claimants(c, 1, 'spearman', 'porter')), actions: [] },

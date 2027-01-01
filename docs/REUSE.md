@@ -29,8 +29,9 @@ Every new substantial system gets a line here before it is written.
 
 | Part | Decision | Reason with its number |
 |---|---|---|
-| Map | Ours stays, and takes one idea: a step between two squares is tried with the width of the body, not with 0.13 m | Recast's map is better (0 to 166 of 1,000 ways brush something solid, ours 368 to 697). But with its ways in the real game nobody arrived sooner or stood less, a broken wall costs it 22 to 141 ms against 2 to 4, and for missions 13 and 14 it is too large to send |
+| Map | Ours stays, and takes one idea: a step between two squares is tried with the width of the body, not with 0.13 m (done on 31 December: 0.3 m, and building the map of 6 takes 800 ms instead of 500) | Recast's map is better (0 to 166 of 1,000 ways brush something solid, ours 368 to 697). But with its ways in the real game nobody arrived sooner or stood less, a broken wall costs it 22 to 141 ms against 2 to 4, and for missions 13 and 14 it is too large to send |
 | Search | Ours stays | 1,500 men with one goal: 1 to 2 ms, recast 14 to 17 |
+| Shut doors | Ours, and takes recast's idea: a door keeps its place in the map and is marked, each search says whether it may cross one, and whoever does not get there is given the way as far as it goes | A door that opens is a change of the map like a wall that breaks: 22 to 141 ms with a navmesh, 1.7 to 3.9 with ours. Cutting a hole, as Unity's obstacles do, would leave nobody knowing that a door is there. [Counts](audit/ways.md) |
 | Avoidance | Ours stays | 40 men past a bus in 8 s, recast 11 to 12.5; recast's crowd cannot be saved and loaded. Eight against eight in a door jam with all three: that needs a rule of our own, who waits |
 
 **Animation** (experiment B, by somebody who did not write ours; the lead decided on 31 December). No library replaces a part of ours as a whole, and no new package goes into the game.
