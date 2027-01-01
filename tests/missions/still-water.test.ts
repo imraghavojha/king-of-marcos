@@ -985,7 +985,18 @@ test('whoever has sunk the boat and does not want another swims to every bell an
     const side = [0, 1, 2, 3, 4, 5, 6, 7].map((k): Vec3 => [to[0] + Math.sin(k * 0.785) * 17, -40, to[2] + Math.cos(k * 0.785) * 17]).find((q) => g.world.groundHeight(q[0], q[2], -38) < -41.5)!;
     assert.ok(side, `bell ${i} has no deep water round it`);
     run(g, 0.5, { at: side });
-    const events = run(g, 25, { look: to, forward: 1, buttons: Button.sprint | Button.use, until: (e) => said(e, 'bell/hush/' + i) });
+    // Until 1 January he pressed the key ten times in three seconds the whole way, at an empty boat that came by as well, and got away from her only because W broke that off. He does not want her: he presses where the sign of the bell is.
+    // And he swam straight on, against her hull: the walk to her side had led him round her. Where he does not get on he swims round her nearer end.
+    const events: SimEvent[] = [], hands = g.s.players[0]; let was = [...hands.position], round: Vec3 | undefined;
+    for (let k = 0; k < 25 * 30 && !said(events, 'bell/hush/' + i); k++) {
+      if (round && flat(round, hands.position) < 0.8) round = undefined;
+      if (k % 30 === 29) {
+        const at = hands.position, v = g.s.vehicles.filter((q) => q.health > 0).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
+        if (flat(was, at) < 0.4 && flat(v.position, at) < 7) round = [6, -6].map((n): Vec3 => [v.position[0] - n * Math.sin(v.yaw), to[1], v.position[2] - n * Math.cos(v.yaw)]).sort((a, b) => flat(a, at) + flat(a, to) - flat(b, at) - flat(b, to))[0];
+        was = [...at];
+      }
+      events.push(...run(g, 1 / 30, { look: round ?? to, forward: 1, hold: true, buttons: k % 10 ? 0 : hands.use === 'work' ? Button.sprint | Button.use : Button.sprint }));
+    }
     assert.ok(said(events, 'bell/hush/' + i), `bell ${i}: still ${flat(g.s.players[0].position, to).toFixed(1)} m away`);
   }
 });

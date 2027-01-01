@@ -31,6 +31,8 @@ export interface Panel {
   furniture?: Furniture[];
   /** This panel is itself a piece of furniture. */
   furnishing?: boolean;
+  /** It stands on the ground and a car knocks it over, whatever its health: a sign, a chair, a barrel. Its `mass` is all that costs. */
+  tips?: true;
   kind: PanelKind;
   surface: SurfaceId;
   build: BuildId;

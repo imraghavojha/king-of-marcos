@@ -32,6 +32,11 @@ export const hold = (q: number, slide: number) => { const g = (2 * q) / (1 + q *
 const ALONG = 0.11, ACROSS = 0.14;
 /** Nobody floors it backwards: the weight goes off the wheels that pull, and they would only spin. */
 const BACKWARDS = 0.75;
+/** But up a bank. There he gives it all, and reverse pulls like first gear: who had gone down one against a tree stood there with the foot down and the wheels did not even turn. From this slope on. */
+const BANK = 0.12;
+/** Help no real car gives: hung up on its belly, on a garden wall or the edge of a porch, it drags itself along slowly with this share of what lies on the belly. Its wheels hung in the air and spun, and no key
+ * brought it off again. */
+const HAULS = 0.6;
 /** Share of the g at which it would go over that a turned wheel may ask for. */
 const UPRIGHT = 0.68;
 /** What a foot on the brake uses of the grip there is: 50 km/h is gone after ten metres, as in GTA V. */
@@ -308,13 +313,13 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   }
   // On soft ground and slowly the axle in front is driven as well, as whoever sits in a pickup would put it in. From behind alone, in the rain, it stood on a grass bank of a fifth
   // with howling wheels, and a ditch held it. On a road, at speed and with the handbrake it stays what it is.
-  const four = s.awd + (0.5 - s.awd) * (hand ? 0 : soft * (1 - clamp((fast - CRAWLS) / CRAWLS, 0, 1)));
+  const locks = hand ? 0 : soft * (1 - clamp((fast - CRAWLS) / CRAWLS, 0, 1)), four = s.awd + (0.5 - s.awd) * locks;
   // Wheels that spin take the engine with them, up to where it cuts out. Counted from the road alone they would run away.
-  const spun = four ? (tread[0] + tread[1] + tread[2] + tread[3]) / 4 : (tread[2] + tread[3]) / 2, spin = (Math.abs(spun) / s.radius) * gearRatio * (60 / TURN);
+  const inFront = s.awd ? 0.5 : four, spun = ((tread[0] + tread[1]) * inFront + (tread[2] + tread[3]) * (1 - inFront)) / 2, spin = (Math.abs(spun) / s.radius) * gearRatio * (60 / TURN);
   const stall = s.red * 0.34, rpm = Math.max(stall, turns, spin), off = (rpm - s.best) / (s.red * 0.92), most2 = c.gear < 0 ? s.back : s.most;
   // The converter pulls harder while it slips. Near the top speed the foot comes off by itself.
   let pull = rpm > s.red * 1.04 ? 0 : s.torque * (1 - off * off) * (1 + 0.5 * (1 - Math.min(1, turns / stall))) * c.gas;
-  pull *= clamp((most2 - fast) / 1.5, 0, 1) * (c.shift ? 0.1 : 1) * (v.health < 60 ? 0.6 : 1) * (c.gear < 0 ? BACKWARDS : 1) * (1 - help * HELP_GAS);
+  pull *= clamp((most2 - fast) / 1.5, 0, 1) * (c.shift ? 0.1 : 1) * (v.health < 60 ? 0.6 : 1) * (c.gear < 0 ? BACKWARDS + (s.gears[0] / s.reverse - BACKWARDS) * clamp(-slopeF / BANK, 0, 1) : 1) * (1 - help * HELP_GAS);
   const thrust = ((pull * gearRatio * 0.88) / s.radius) * (c.gear < 0 ? -1 : 1), engineBrake = c.gas > 0.05 ? 0 : (s.torque * 0.09 * gearRatio) / s.radius;
   // Straight ahead the foot gives what the tyres hold and little more, or on wet grass the car stands there with howling wheels. In a full
   // bend, with the handbrake or the tail out it does not: that is how one slides on purpose.
@@ -341,6 +346,11 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       const f1 = (press[0] - press[1]) * bars * 1.25, f2 = (press[2] - press[3]) * bars * 0.75;
       if (load[0] > 0 && load[1] > 0) { load[0] += f1; load[1] -= f1; } else if (press[0] > -0.4 && press[1] > -0.4) { load[0] += load[0] > 0 ? f1 : 0; load[1] -= load[1] > 0 ? f1 : 0; }
       if (load[2] > 0 && load[3] > 0) { load[2] += f2; load[3] -= f2; } else if (press[2] > -0.4 && press[3] > -0.4) { load[2] += load[2] > 0 ? f2 : 0; load[3] -= load[3] > 0 ? f2 : 0; }
+    }
+    // And there the two wheels of an axle are tied to each other, but for what a bend needs. One hind wheel without weight ran at 47 m/s and took the whole engine with it, and the other three stood.
+    if (locks) for (let i = 0; i < 4; i += 2) {
+      const apart = (tread[i] - tread[i + 1]) / 2, more = (apart - clamp(apart, -TIED, TIED)) * locks;
+      tread[i] -= more; tread[i + 1] += more;
     }
     grounded = false; slipping = 0;
     for (let i = 0; i < 4; i++) {
@@ -373,6 +383,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     // not turn a car over. Kerbs, ramps, ditches and blows still do.
     Mp += Mu * h * cr; Mr += Mw * h * cr * (1 - SHORT * clamp((Math.abs(roll) - 0.16) / 0.14, 0, 1));
     // The belly, and when it lies on its side or its roof, the edges of the body.
+    let hung = 0;
     if (under > up + s.belly - 0.02 || roll > 0.75 || roll < -0.75 || pitch > 0.35 || pitch < -0.35) {
       for (let j = 0; j < 9; j++) {
         const a = j === 8 ? 0 : (j < 4 ? s.long : -s.long) * 0.9 - ahead, b0 = j === 8 ? 0 : (j % 2 ? s.wide : -s.wide) * (j % 4 > 1 ? 0.82 : 1) - right, e = (j < 8 && j % 4 > 1 ? s.tall : s.belly) - h;
@@ -380,9 +391,11 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
         const at = j === 8 ? under : ground + slopeF * a + slopeR * lat, deep = at - (up + h + high);
         if (deep <= 0) continue;
         const rate = vy + a * vp + lat * vr, N = clamp(deep * m * 260 - rate * m * 9, 0, m * G * 3), px = u + r * lat, pw = w - r * a, sl = Math.sqrt(px * px + pw * pw), drag = (N * 0.5) / Math.max(sl, 1.2);
+        if (j === 8 || j % 4 < 2) hung += N;
         Fy += N; Fu -= drag * px; Fw -= drag * pw; Mz += a * drag * pw - lat * drag * px; Mp += a * N - drag * px * (h + high) * 0.3; Mr += lat * N - drag * pw * (up + h - at) * 0.5; grounded = true;
       }
     }
+    if (hung && c.gas && !hand && Math.abs(roll) < 0.6) Fu += (c.gear < 0 ? -1 : 1) * c.gas * HAULS * Math.min(hung, m * G) * (1 - clamp((fast - CRAWLS) / CRAWLS, 0, 1));
     const du = (Fu - air) / m + -w * r, dw = Fw / m + u * r;
     u += du * dt; w += dw * dt;
     r += (Mz / Iz - r * (grounded ? calm : 0.05)) * dt;
@@ -443,6 +456,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
 const BROKEN = 0.6;
 /** Metres a second up to which all four wheels pull on soft ground. At twice that only its own do. */
 const CRAWLS = 6;
+/** Half of what the two wheels of an axle may differ in speed on soft ground, metres a second. The tightest bend at a walking pace needs so much. */
+const TIED = 0.5;
 /** Of the speed at which it runs into a slope of earth, so much is left backwards. */
 const BOUNCE = 0.12;
 const at: Motion = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vz: 0, turn: 0 };

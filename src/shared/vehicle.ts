@@ -194,7 +194,7 @@ function snaps(v: DrivingState, W: VehicleWorld, at: Motion, mass: number, stems
   if (!t || v.kind === 'horse') return;
   for (const i of stems) {
     const was = Math.abs(v.speed), rest = was * was - (2 * t.energy(i)) / mass;
-    if (i >= t.trees || !t.gives(i) || !(rest > 0)) continue;
+    if (!t.gives(i) || !(rest > 0)) continue;
     const left = Math.sqrt(rest);
     t.fell(i, at.vx, at.vz);
     v.health = Math.max(0, v.health - (was - left) * SPLINTERS);

@@ -38,7 +38,7 @@ Developer tested. The [second review](../evidence/review-camera-2.md) keeps it a
 | Turning in 03, 05, 09, 11, 14: without him / jumps | 4.97 % / 142 | 4.26 % / 135 |
 | walls near the lens there | 6.85 % | **7.83 %**, worse |
 
-On film (`reports/lens5/king-of-marcos-play/a5`, the reviewer's orders): weight room twice, his head outside for 1 tick of 368 (`a4`: 29 of 184 in one). `wall` 3: none of 334. The plates of the rack, which have no body, hide him for about 0.3 s in the first weight room film and 0.1 s in the second. The concourse is not repaired: 0.37 s without his head, his face large (fault 5).
+On film (`reports/lens5/king-of-marcos-play/a5`, the reviewer's orders): weight room twice, his head outside for 1 tick of 368 (`a4`: 29 of 184 in one). `wall` 3: none of 334. The plates of the rack, which had no body then, hide him for about 0.3 s in the first weight room film and 0.1 s in the second. The concourse is not repaired: 0.37 s without his head, his face large (fault 5).
 
 What is left in the fights: in fight 7 of `wall` his head is thrown back against a slanting wall, 20 cm before the lens and 60 beside it. No place shows him there or only the very edge does.
 
@@ -60,7 +60,7 @@ The last column and `a8f8215ce` were counted in 16 parts (`reports/lens6/aim.sh`
 - `scuffle.test.ts`: fight 7, 7.5 % where 5 are allowed, 0.30 s where 0.1.
 - `aims.test.ts`: the table above.
 - `through.test.ts`, 7 of 11, the same seven as on `a8f8215ce` with the reviewer's new demand. Too near with room behind him: 9 1.40 → 1.38 s, 12 2.42 → 2.07, `run20` 2.72 → 2.17, `run16` 5.75 → 5.55, arba 1.60 → 1.63. New in `run20`: the lens in him for 0.07 s; his head cut by the edge there 0.57 → 0 s.
-- `inside.test.ts` for 2, 12, arba and one part of `wheel.test.ts`: red before.
+- `inside.test.ts` for 12 and arba: red, see below.
 - `steps.test.ts`, both: red in the movement list before this repair. They were not run on `a8f8215ce`.
 
 **The big moments and the hand, my own fault of `e20e29613`.** *Seen:* whoever looked away from a scene saw 0 to 2 % of "warning", "fall", "look back" (`tests/lab/moments.test.ts`). *Cause:* once the hand had turned 0.2 rad away, that scene never asked again. *Not the cause:* the pace, all reds are the same with and without the old fixture. *Now:* the hand wins while it moves and for 0.6 s after; whoever aims, or shot within half a second, is left alone; then the view goes back softly, 97 degrees a second at most (up to 195 before `e20e29613`). Six of the eight are green. My own test in `arm.test.ts` demanded the lock and is rewritten to this rule: somebody else should check it. Film 9 `lean` (`reports/lens5/king-of-marcos-play/n1/0004.mp4`, `reports/lens6/nine.sh`): hand 150 degrees away, 0.6 s nothing, back in about 2 s, he sees the floor go; in the second turn nothing pulls against the hand.
@@ -109,23 +109,44 @@ For movement: in 16 the friend's hand closes on air beside his (`h2/0007-strip-2
 | turns round while aiming, 16: over 80 degrees wide, two samples | 37 / 55 % | 6 / 14 % |
 | backs against something, hand still, 16 / 9 / 10 / 5: without him | 2.2 / 8.4 / 2.6 / 2.0 % | 1.1 / 5.0 / 1.3 / 1.2 % |
 | turns round at rest, 38 places: without him / large and cut off at the edge | not counted | 0 to 0.4 % / 0 to 0.4 % |
-| aiming survey: over the cross / in the circle / to the other shoulder | 22 / 425 / 249 | 22 / 429 / **326**, worse |
+| aiming survey: over the cross / in the circle / to the other shoulder / leaps | 22 / 425 / 249 / 9 | 22 / 431 / **327**, worse / 4 |
 
-Films: `w3/0005` (aiming in the gap), `f16/0004` (the reviewer's turn there: his whole head throughout), `f07/0004` (concourse). **Still open:** in the concourse he backs into the wall and is gone for 7 ticks (the reviewer: 0.37 s), and then his face is large, a quarter of the picture, but whole. The lens has 22 cm there; nothing it can do makes that head smaller. Worst place counted: a corner in 9, 0.73 s. Not filmed: the hall door of `run20`, the door in 9; counted there 0 s. Tried without gain: no change of shoulder once his back is at the wall.
+Films: `w3/0005` (aiming in the gap), `f16/0004` (the reviewer's turn there: his whole head throughout), `f07/0004` (concourse). **Still open:** in the concourse he backs into the wall and is gone for 7 ticks (the reviewer: 0.37 s), and then his face is large, a quarter of the picture, but whole. The lens has 22 cm there; nothing it can do makes that head smaller. The corner in 9 and this one: see below. Tried without gain: no change of shoulder once his back is at the wall.
 
-**Fault 8, the shelves of 12, and the weights of 6**, looked at again on `0aa1e3951` with the reviewer's orders; nothing was changed for them, earlier repairs did it. *12 `quiet`* (`s13/0004`): in the picture in all 184, never half clear. *6, the weights* (`w6/0004`): at the end of the turn he is there with head and body, not only his arms. Three men strike him: twice outside for 4 ticks. The plates of the racks still cover him, they have no body (scenery helper).
+**Fault 8, the shelves of 12.** `s13/0004`: in the picture in all 184, never half clear. Nothing was changed for it, earlier repairs did it.
 
-**`inside.test.ts`, red for 2, 12, arba: for the reviewer to decide.** Looked at picture by picture (`reports/lens6/in2-*.log`). It calls 5 % in size within two pictures a leap; the old lens went round him instead of coming nearer. What it finds is this lens coming in, evenly, at 5 to 7 m/s: in 12 1.2 m in 0.2 s, in 2 0.5 m in 0.1 s. Two were real: on the stairs of Arba it went 16 cm aside, a wall stood behind it there, and it came half a metre nearer in four pictures, 29 %. Repaired (`stand` in `arm.ts`), now 16 %. The other is in 9, where the test is green: 27 cm in one picture at 28.05 s. **Open.** The test is not touched. A measure that fits could be centimetres a picture.
+**`inside.test.ts`: 2 is green again, 12 and arba are red, for the reviewer to decide.** It calls 5 % in size within two pictures a leap and allows six; the limits are as they were. What a player sees there (way of the lens per picture from `reports/lens6/step9.sh`, not a film):
+- *12* (6 leaps, the largest 22 %): at the corners a wall comes behind the lens and it moves evenly nearer, at most 10 cm a picture; twice, at 32.2 and 33.9 s while he turns at 240 degrees a second, it also goes over to the other shoulder and the picture opens to 77 degrees.
+- *Arba* (16 leaps, the largest 16 %; it stands 1.82 m off, 1.9 wanted): through each door and along the narrow corridor it goes from 1.7 to 0.9 m and out again, 4 to 10 cm a picture.
 
-**Two tests.** `lens.test.ts` has a stand with the backs of its seats now: as firm as they look none covers him, and only drawn they do. In the real stand of 4 they still have no body (`reports/lens6/row.ts`: nothing but a smooth slope), so fault 10 stays until the scenery helper gives them one. `strikes.test.ts` says now that `BlowLens` belongs to the old lens, and a new test there holds that the walking lens never asks it. It goes with the old lens.
+**The step of 27 cm in 9 (28.05 s) is repaired.** The lens comes in early for a wall he turns towards, but reckoned with 137 degrees a second at most. He turned at 240: it came too late and was pushed. Now it reckons with the speed he really turns at (`FLICK` in `arm.ts`); up to 137 degrees a second nothing changes. Largest way in one picture, before and after: 9 30 to 13 cm, 2 11 to 6, arba 13 to 10, 12 10 to 10. Turning at 240 degrees a second on the spot in 41 places (`face2.ts`): he is out of the picture or cut no longer than before. Test: `arm.test.ts`, "he turns round fast beside a wall" (16 cm before, 11 after, limit 13). **Left:** under the sky, 240 degrees a second with a wall 0.9 m beside him still moves it 21 cm in one picture (27 before). From three metres behind him there is not time enough to come in.
+
+**Two tests.** `lens.test.ts` has a stand with the backs of its seats: as firm as they look none covers him, and only drawn they do. `strikes.test.ts` says now that `BlowLens` belongs to the old lens, and a new test there holds that the walking lens never asks it. It goes with the old lens.
+
+**05, the flooded house: 3 s without him** (`706b0fc39`). *Seen* (`h5/0004`): diving, trousers for 2.7 s. *Cause:* under water he counts as crouching and is drawn upright, his head at 1.66 m; the lens looked at his hips. *Now* it stands beside the head one sees, below the surface, and goes through the surface when that head does, once. Eight turns at 637.3, -41, -381.2: without him 15.7 to 1.0 %, longest 2.00 to 0.20 s. Films `h6/0004`, `h6/0005`. Passing the surface it goes 0.6 to 0.7 m in one picture; on the surface itself it cannot stand. Test in `arm.test.ts`, red before.
+
+**The key for the other shoulder, my own fault of `4ae17583f`, seen by nobody.** While he aimed it did nothing: 8 cm aside for one picture, and back. Walking it did nothing with a wall within a metre of the other side, in every corridor. Now it goes wherever the lens has room, 0.6 s aiming and 0.4 s walking, and stays there until it must leave; without room he stays. Film `q16/0004`, over and back while aiming. In the hall of 01 (`q01/0004`) a wall stands at his other shoulder: there it stays. Two tests, red before. **The way over while aiming** rose by 24 cm in one picture: eight of the ten leaps of `aims`. Now up first, and aside as far as that carries it.
+
+**Fault 10, the seats of 4, and the weights of 6, with what now has bodies.** *4 `bowl`* (`s4/0004`, `s4/0005`): in the picture in all 184 and 316. The backs hide him up to the chest for about 0.4 s of the turn, never his head; going down beside the wall at the end his head is at the lower edge for about a second and a half. *6, the weights* (`wt6/0004`): the plates stop the lens; they hide his head for about 0.3 s, until it has come in. **New there:** struck among the machines he is gone for 14 ticks, and over ten seeds (`reports/lens6/turn6.ts`) for 4.8 % of the turn, longest 0.77 s. In 67 of those 85 pictures there is no place behind his drawn head: it hangs 0.5 to 0.7 m off his feet for one to two seconds, *in* the machine or right before it. That is the same as at the lockers, standing. For movement.
+
+**Gone in a corner: 9** (145.3, -7.4, 70.4; 0.73 s) **and the concourse of 6** (0.33 s). Not repaired. In 9 somebody strikes him with 32 to 40 cm behind him, and his head is thrown to where the lens would stand: in 132 of 143 such pictures at three places of 9 no place behind his head is left. In the concourse he runs backwards into the wall and his head swings back as he stops; 26 of 49 at seven places of 6. Three tries, none shortened it (above).
 
 **`tests/lab/person.test.ts`, the close blow:** the lens now stays at his right shoulder at the first place, so the test tried nothing there. New place 0.7 m beside it, the nearest of a search at which the lens does leave the shoulder, chosen before the blow was tried (`reports/lens6/places.ts`). Same demand on the blow, green. Somebody else should check it.
 
-**Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near.
+**Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near. For the corners below: opening the picture before he is there (his head whole more often, but half again as many pictures wider than 80 degrees), the same only within 0.6 m, and not minding a short swing of his head.
 
-**Next, in this order:** 1. 05, 3.0 s without him, and walls near the lens. 2. The step of 27 cm in 9 (`inside.ts 9`, 28.05 s). 3. Corners in 9 and 10 where he backs in and is gone for up to 0.7 s (`reports/lens6/back.ts door`, `ten`).
+**Next, in this order:** 1. Walls near the lens (7.8 %), after the review. 2. Dragged in 10 and the cloth in 12.
 
-**For the camera reviewer, worse since the repair of fault 2:** the longest stretch without him, `wall` 0.27 to 0.33 s and `backed` 0.07 to 0.20 s; jumps, `wall` 81 to 95 and `backed` 64 to 81; walls near the lens 6.9 to 7.8 %.
+**For the camera reviewer, third look. What is worse, or was not seen:**
+
+- *Changes of shoulder while aiming, 249 to 327* of 105,600 pictures. A place at which the picture would have to open costs more while he aims, so the other shoulder wins more often. How dear the way across the cross is decides both: cheaper, 408 changes; dearer, his head on the cross in 26 to 30 pictures instead of 22. Most at place 19 of `aims.json` (16, 13 times).
+- *Leaps while aiming:* ten, now four: 02 at 2367.2, -352.4 and 2368.6, -349.6 (twice), 01 at 3533.7, -366.3. There a wall pushes it while it goes over.
+- *`inside.test.ts`, red for 12 and arba:* above. Limits not touched.
+- *9, 27 cm in one picture* at 28.05 s of that walk: repaired, above.
+- *The two doors, filmed now.* Hall door of 01, your order (`dr1/0004`): in the picture in all 181, face large at the left edge for about 0.3 s. 09 `lean` (`dr9/0004` to `0006`): one picture without him in 753; just before that his head is large and cut off at the left edge.
+- *Fights, longest without him, head and shoulders:* `wall` 0.27, 0.33, now 0.13 s (test allows 0.10, red). `backed` 0.07, 0.20, **now 0.27 s: newly red** (`scuffle-backed.test.ts`). Not from this round: with the camera of `18a769475` and of `706b0fc39` it is the same 0.27 s. The lockers have a body since the merge. It is fight 3 alone: his head hangs about 0.7 m behind his feet for half a second, close before the lockers, and is itself out of the picture for 0.53 s. Jumps now `wall` 79, `backed` 69; walls near the lens 7.8 %.
+- *Red in the run before this handover* (`84fbd85c5`, logs `reports/lens6/hand-*.log`): `inside` 2, 12, arba; `wheel` "fast, it stands a metre"; the two fights; `aims` (22 on the cross, all at place 197); the two big moments. All others of `src/client/core` (169) and `tests/core` (73) green.
+- *Since then, file by file in the quick lane* (logs `reports/lens6/q/`): `inside` 2 and `wheel` are green, 12 and arba red. Green: `arm`, `camera`, `lens`, `near`, `solid`, `vehicles/view`, `drive-orbit`, `reduced-orbit`, `keeps-him`, `low-room`, `handoff-view`, `inside` 9. `aims` as before (22 on the cross, 4 leaps). The whole folders, the fights and the two big moments were not run again.
 
 **Before every handover:** `aims`, and all of `src/client/core` and `tests/core`, once in the ordinary line.
 
@@ -175,11 +196,11 @@ New: commit 9b4ceb370. The other two columns did not change since they were coun
 - Only bodies fade: an axe or an arm right before the lens covers him for a moment.
 - He drops off a ledge: the lens follows with up to 1.7 m in a tick.
 - Thrown down in a narrow place (`down.falls`) it is still the old lens, and there the view does not follow the hand. So do the scenes that hold the lens away from him (07, 09, 16).
-- `wheel.test.ts`, "fast, it stands a metre or more farther back", is red with both lenses.
+- `wheel.test.ts`, "fast, it stands a metre or more farther back": green again, see the cars at speed below.
 - No source says how The Last of Us or Left 4 Dead treat people between lens and player. That people fade instead of moving the lens rests on our fights only.
 - Seen on film: 01 `home`, 04, 06 (yard, gym fight), 05 boarding, 09 `lean`. Not filmed: lying on the ground, and the last two changes (shoulders in the picture, 2 cm more air).
 
-**Faults of others:** weight plates in the gym of 06 (about x 609, z 119) have no body, so they cover him (bodies for the stage). Leaves of the office plants in 09 are part of the building's surface without a mark (`tools/city/heroes/jc-kellam/offices.mjs` 76-91), so nothing can fade them: mark them and discard them near the lens, as `world/buildings/material.ts` does for bulbs (building surfaces).
+**Faults of others:** Leaves of the office plants in 09 are part of the building's surface without a mark (`tools/city/heroes/jc-kellam/offices.mjs` 76-91), so nothing can fade them: mark them and discard them near the lens, as `world/buildings/material.ts` does for bulbs (building surfaces).
 
 **Next:** the reviewer's second look. Once accepted, take the old walking way out. Then from the driving review: 13 `out`, the bus in a building, only rooms for 2.7 s; 05 `lake`, the enemy boat's cabin through the lens; the bus roof over the road ahead; 15 `field`, the drainpipe scene; 05, the houseboat's hull cut open.
 
@@ -289,6 +310,8 @@ Developer tested. The reviewer's orders (`docs/evidence/review-driving-1.md`) we
 | 1, 15 `field`, a wall behind the rider: the lens in his face | No room behind him, and a rider has no shoulder | It stands beside his head and turns towards him: rider whole, cross free (film `horse4`). **Open:** on the way there the crown of a small tree hides him for about half a second |
 
 **An enemy boat drives through the lens** in the second boat order. That is the other boat's way, not the camera's.
+
+**A car at speed falls back again.** The bound made for the dirt bike (1539b4715) also held every car: the pickup stood nearer when fast, 6.4 to 5.0 m, always the same size. It now holds only for whoever sits in the open (bike, horse). Pickup, computed: 6.8 m and 56 degrees at 2 m/s, 8.1 m and 68 degrees at 24 m/s, 23 to 15 % of the picture's height; the bike as before. Seen in 02 `line` up to 18.7 m/s (`reports/lens5/king-of-marcos-play/car3/0004.mp4`, `all.jpg`): it falls back evenly from 6.8 to 9.5 m and comes in again while braking, no jump, truck whole. Not seen: faster, and other cars. `wheel.test.ts` is green, untouched.
 
 **The dirt bike at speed (11 `chase`).** One limit in the existing drive orbit bounds distance and field of view together (1539b4715). Rider and bike as a share of the picture's height, with the wide road shot:
 

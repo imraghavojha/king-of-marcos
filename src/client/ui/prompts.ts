@@ -69,6 +69,8 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
     const v = me.vehicle === null ? undefined : s.vehicles.find((c) => c.id === me.vehicle);
     if (!v) { rides = false; return true; }
     if (!rides) { rides = true; rode = false; boarded = stood = now; }
+    // It burns. There is nothing more urgent to say, and it is said as long as he sits in it.
+    if (!(v.health > 0)) return true;
     const speed = Math.hypot(v.velocity[0], v.velocity[2]);
     if (speed > 4) rode = true;
     if (speed > 1.5) stood = now;
@@ -93,7 +95,7 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
       if (id && (id !== shown || now - seen > 4000)) { shown = id; since = now; }
       if (id) seen = now; else { tapped = ''; held = !!((me.motion?.buttons ?? 0) & Button.use); }
       // About himself it is said once, for a moment, unless he needs it. At a thing it stays as long as he stands before it.
-      const lasting = !!on || own?.holds || use === 'pull' || raised;
+      const lasting = !!on || own?.holds || use === 'pull' || raised || (me.vehicle !== null && s.vehicles.some((v) => v.id === me.vehicle && !(v.health > 0)));
       node.classList.toggle('on', !!id && (lasting || now - since < 3000));
       if (id && own) {
         const holds = !!own.holds || raised, down = !!((me.motion?.buttons ?? 0) & Button.use);

@@ -1,7 +1,7 @@
 import { FIELDS } from '../shared/car-grid.ts';
 import { CARS } from '../shared/car-specs.ts';
 import { strike } from '../shared/movement.ts';
-import { Button as B, type Vec3 } from '../shared/types.ts';
+import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { contactPlayer } from './body.ts';
 import { bruise, hurt } from './combat.ts';
 import { bails, fell, RUNS } from './felled.ts';
@@ -146,11 +146,18 @@ export function broken(g: Game, v: Car, was: Vec3) {
     return;
   }
   const since = g.s.time - (n[key] ??= g.s.time);
-  if (since >= CLIMBS_OUT && Math.hypot(v.velocity[0], v.velocity[2]) < STANDS) { for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) exit(g, p, true); } if (!v.occupants.length) delete n[key]; return; }
+  if (since >= CLIMBS_OUT && Math.hypot(v.velocity[0], v.velocity[2]) < STANDS) { for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) { exit(g, p, true); if (p.vehicle === null) shies(p, v); } } if (!v.occupants.length) delete n[key]; return; }
   if (since < HEATS || (since - HEATS) % SCORCHES) return;
   for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) hurt(g, p, BURNS, [v.position[0] - Math.sin(v.yaw) * 1.5, v.position[1] + 1, v.position[2] - Math.cos(v.yaw) * 1.5]); }
 }
 
+/** Out of a fire he takes two steps away from it. He stood half a metre from it with the flames at his arm (mission 3). */
+function shies(p: PlayerState, v: Car) {
+  const s = Math.sin(v.yaw), c = Math.cos(v.yaw), right = (p.position[0] - v.position[0]) * c - (p.position[2] - v.position[2]) * s, side = Math.abs(right) < 0.2 ? 0 : Math.sign(right) * SHIES;
+  if (side) strike(p, side * c, -side * s, 0, 9);
+}
+/** Metres a second. */
+const SHIES = 4.6;
 /** Metres per second in one blow that nobody holds on to a handlebar against: 25 km/h. */
 const HOLDS_ON = 7;
 /** A bike that stops dead does not stop its rider. He goes on the way it went, and lies: by the one rule for falls (felled.ts), so not through what stopped it. It costs him, but never his life. */
