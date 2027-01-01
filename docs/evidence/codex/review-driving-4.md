@@ -11,18 +11,23 @@ The camera goes below the street, the bank cuts through the boat and the car you
 | Kerbs, walls, jumps, landing | Refused. The planter launches the sedan. The lake bank goes through the helm. |
 | Sticking and reverse | Accepted for the café, yellow house, stadium parking row, bus trees and lake bank. No claim for every ditch or tight space. |
 | Crashes, other cars and people | Refused. Two cars disappear. Crash damage reaches the driver. No repeated drain observed. Interpenetration of the two bodies unproved. |
-| Rollover and passengers | Open. The old planter path now lands upright. |
+| Rollover and passengers | Rollover open. Accepted for two-player entry and passenger bailout on the follow-up build below. |
 | Chase camera | Refused. The bus exit fails even at rest. |
 | Engine and tyres | Accepted for the pickup bend and Suburban approach. Refused for impact clarity in the mix. |
 
 ## Follow-up on build `3fdd7e089` — still refused
 
-Checkout `fdd1c700e` has the fetched build plus this review, simulation `15e16fc4-592cb6ca`. Seed 1. The three earlier cases below use the same recorded keys and starting commands in a fresh Session. Positions in `reports/dr4/compare.log` and `<order>.new.json`. This is a new measurement alongside the original pictures. It cannot clear a rendering fault.
-- **5, lake — shore penetration remains.** At tick 710, matching the [2.30 s picture](driving-4/shore.jpg) in lake/0004, the standing player's feet are at (827.615, −38.270, −518.129). The world reports ground at −37.116 there, 1.15 m above his feet. Still 0.56 m above him at tick 745. The centre-only shore check is unchanged.
+Checkout `fdd1c700e` has the fetched build plus this review, simulation `15e16fc4-592cb6ca`. Seed 1. The four earlier cases below use the same recorded keys and starting commands in a fresh Session. Positions in `reports/dr4/compare.log` and `<order>.new.json`. This is a new measurement alongside the original pictures. It cannot clear a rendering fault.
+- **5, lake — shore penetration remains.** [Key tape](driving-4/lake/recording.json) · [New measurements](driving-4/lake/measured.json). At tick 710, matching the [2.30 s picture](driving-4/shore.jpg) in lake/0004, the standing player's feet are at (827.615, −38.270, −518.129). The world reports ground at −37.116 there, 1.15 m above his feet. Still 0.56 m above him at tick 745. The centre-only shore check is unchanged.
 - **13, out — bus exit still open.** Same stationary bus, same exit to (−594.265, 13.401, −49.915) by tick 440 as in [coach/0010](driving-4/coach.jpg). I found no change to the boarding animation or camera that would explain a different result. No new view under the pavement confirmed.
 
 - **11, chase — disappearing cars still open.** Same path through [road/0016](driving-4/cars.jpg). All ten player samples at ticks 576–623 match to within a centimetre, including (−235.64, −26.24, 730.80) at tick 607. The parked car renderer in `src/client/vehicles/parked.ts` is unchanged. The path alone cannot tell us whether the cars were drawn.
-- **11, chase — launch at CYCLO remains.** In [road/0007](driving-4/planter.jpg) the same keys again deliver 18.55° pitch at tick 227 then −45.59° at tick 242, driver health 100. This is the same physical motion, independently of the camera.
+- **11, chase — launch at CYCLO remains.** [Key tape](driving-4/planter/recording.json) · [New measurements](driving-4/planter/measured.json). In [road/0007](driving-4/planter.jpg) the same keys again deliver 18.55° pitch at tick 227 then −45.59° at tick 242, driver health 100. This is the same physical motion, independently of the camera.
+
+The lake and planter tapes keep their original fingerprints. On the new build, use the inputs and lab commands in a fresh Session, as in `reports/dr4/tool/compare.mjs`. Measurements list tick, player XYZ, vehicle ID, health, vehicle kind, vehicle XYZ, yaw, forward m/s, pitch in degrees and ground Y under the player for the boat. The pitch change is 64.14° in 0.5 s.
+
+**Two players, 11 chase — accepted for the filmed passenger action.** [Two-player tape on the new build](driving-4/passenger/recording.json). Film `reports/dr4/latestpair/passenger.mp4`, 12 s, passenger view, Low. One local Session with two manually timed input tracks, played through the lab with `as=1` and recorded with the game mix. No bot, network or second client. The first 0.3 s include setup. Lab placed the players either side of the Suburban at (−159.64, −25.76, 687.63) and (−160.36, −25.76, 692.37).
+- Driver E, wait 2, W+A 0.8, W 2.2, W+D 1.5, W 2.7, S 2. Passenger waits 0.3, E, waits 6.8, E, waits. Both doors open, both sit. Passenger door opens around 7.75 s before he falls at (−119.04, −27.71, 703.14), tick 238, 58 km/h, health 100 to 73. At 8.15–9.1 s he rolls away as the driver continues into the parked vehicles and reverses. No snap back into the seat. Heard the tyre squeal and impact. The first camera turn on sitting follows the recorded look, so this tape cannot judge automatic camera motion.
 
 ## Reproduce on the first build
 
@@ -103,6 +108,6 @@ I also watched and heard the mission reviewer's `reports/seen-m10-12/11garage.mp
 
 Stopped at the lead’s quota cutoff. No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the direct arrow sign impact, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. At the café the planter stopped the Suburban before I could repeat the original pickup impact. Flat test-plane measurements from earlier reviews did not get a blanket pass.
 
-Two players — I saved `reports/dr4/pair11`, two sets of hand-written key durations in a local Session, opposite doors and a passenger bailout. The passenger film did not run. The input log alone cannot verify what a passenger sees. The one-page rule in [the round brief](../../audit/codex-round.md) excludes the two concurrent browser pages of together.mjs.
+The [one-page rule](../../audit/codex-round.md) excludes simultaneous browser clients. The follow-up above covers a passenger on a shared simulation only.
 
 For recheck, start with the stationary bus exit, then the second lake impact and the two disappearing parked cars. Driving and physics own the contacts, camera owns the lost view, animation owns the rider and rifle transitions. Review only. No game changes. No sessions left open.
