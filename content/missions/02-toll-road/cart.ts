@@ -37,8 +37,10 @@ const EMPTY = 91;
 /** Where his hands are when he works on it. */
 const beside = (id: Hood): Vec3 => [HOODS[id][0] + 0.7, HOODS[id][1] - 0.6, HOODS[id][2] + 0.9];
 
+/** That near to the middle of the cart he stands at it. It is solid: at 1.3 m he waited beside it for ever. */
+const AT_IT = 1.7;
 /** Sends Walt somewhere at his own pace, and lets him duck while one of them is at arm's length. True when he is there. */
-function walt(c: C, to: Vec3, pace: number) {
+function walt(c: C, to: Vec3, pace: number, near = 1.3) {
   const g = host(c), h = c.person('walt');
   if (!h) return false;
   if (threat(c, h.position, 2.4) && (c.counters['walt/ducks'] = (c.counters['walt/ducks'] ?? 0) + 1) < 600) {
@@ -47,7 +49,7 @@ function walt(c: C, to: Vec3, pace: number) {
     return false;
   }
   if (h.mode === 'hide') h.mode = 'wait';
-  if (flat(h.position, to) < 1.3) { delete g.s.errands.walt; return true; }
+  if (flat(h.position, to) < near) { delete g.s.errands.walt; return true; }
   const e = g.s.errands.walt;
   if (!e) { if (c.tick % 20 === 0) c.act({ person: 'walt', to, pace: 'run' }); return false; }
   e.pace = pace;
@@ -69,11 +71,11 @@ function pulls(c: C) {
   n['cart/last'] ??= c.tick;
   // First she has something to say to him.
   if (n['said/inesHome'] === undefined && c.elapsed < 7 && c.person('ines')) return;
-  if (theirs) walt(c, cart.position, 3);
+  if (theirs) walt(c, cart.position, 3, AT_IT);
   else if (n['cart/walt'] === undefined) {
     // Nobody takes it, or nobody any more: he spits in his hands, and from then on he stays with it.
     // He follows the cart, but he does not take the shafts while the thieves pull it back to the fence. They can be driven off sooner.
-    if (walt(c, cart.position, 3) && !pulling(c) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
+    if (walt(c, cart.position, 3, AT_IT) && !pulling(c) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
       n['cart/walt'] = c.tick;
       if (mark(c, 'said/waltPulls')) c.act(lines.waltPulls);
     }

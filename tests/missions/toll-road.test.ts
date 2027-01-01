@@ -10,6 +10,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
 import { led } from '../../src/lab/adapter.ts';
 import { poses } from '../../src/sim/roles.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.ts';
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
@@ -903,8 +904,14 @@ test('the three horses at the picket stand on the road, clear of everything and 
   const w = start().world, rail = placeOf(things.find((t) => t.id === 'picket')!);
   for (const { position: [x, y, z], yaw } of tied) {
     assert.ok(Math.abs(w.groundHeight(x, z, y + 0.9) - y) < 0.05, 'in the air or in the ground');
+    // Since 31 December the horse itself is solid. Without it nothing else may stand where it stands: not the rail, not the next horse.
+    const own = w.boxes.findIndex((b) => b.b === SET_ID && Math.hypot(b.panel.center[0] - x, b.panel.center[2] - z) < 0.05), hp = w.hp[own];
+    assert.ok(own >= 0 && w.blocked(x, y, z, 0.35, 1.6), 'one walks through it');
+    w.hp[own] = 0;
     // Head to tail 2.54 m, as in src/shared/vehicle.ts.
-    for (const k of [-1, -0.5, 0, 0.5, 1]) assert.ok(!w.blocked(x + k * Math.sin(yaw), y, z + k * Math.cos(yaw), 0.35, 1.6), 'inside something');
+    // The muzzle may hang over the trough and the hay, half a metre high and solid since 31 December. No leg may stand in them.
+    for (const k of [-1, -0.5, 0, 0.5, 1]) { const over = k < -0.5 ? 0.6 : 0; assert.ok(!w.blocked(x + k * Math.sin(yaw), y + over, z + k * Math.cos(yaw), 0.35, 1.6 - over), 'inside something'); }
+    w.hp[own] = hp;
     const ahead = -Math.sin(yaw) * (rail[0] - x) - Math.cos(yaw) * (rail[2] - z);
     assert.ok(ahead > 1.27 && ahead < 2.2, `the rail is ${ahead.toFixed(2)} m in front of it`);
   }

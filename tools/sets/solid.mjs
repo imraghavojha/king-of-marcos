@@ -103,6 +103,16 @@ export const SHAPES = {
   },
   haywain: noShafts,
   housewain: noShafts,
+  // The loose stalks of the hay lie anyhow, and the fitted boxes took their turn: the trough and the rail came out twice as deep as they are drawn.
+  tollPicket: {
+    boxes: [
+      { at: [-1.3, 0.3, -0.62], half: [0.75, 0.23, 0.33], yaw: 0 },
+      { at: [1.2, 0.36, -0.5], half: [0.42, 0.34, 0.28], yaw: 0 },
+      { at: [0, 1.1, 0], half: [2.6, 0.06, 0.05], yaw: 0 },
+      { at: [2.1, 1.05, 0], half: [0.31, 0.25, 0.31], yaw: 0 },
+      ...[-2.4, 0, 2.4].map((x) => ({ at: [x + 0.02, 0.55, 0], half: [0.06, 0.6, 0.06], yaw: 0 })),
+    ],
+  },
   tollTentA: laced(2.2),
   tollTentB: laced(1.9),
   tollTentC: laced(2.1),
