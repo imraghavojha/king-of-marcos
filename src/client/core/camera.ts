@@ -148,6 +148,8 @@ const OVER_MEN = 0.36;
 /** Metres within which somebody can strike at him, and degrees the picture may open for that one beyond the player's own width while he aims. */
 /** Metres the lens keeps from him as he is drawn, and how far it stands off for that at most. */
 const OFF = 0.18, SHY = 0.3;
+/** His head as the lens beside him follows it: metres it may hang away from where he stands, from the joint of his head up to its middle, and the least height over his feet the lens turns about. So far below the middle it may stand, for each metre before the lens, half the way to the edge of the usual picture; metres a second down with him, and up again. */
+const TILTS = 0.75, /** What of that the lens leaves to him. */ PUSHED = 0.15, /** Metres behind him up to which it goes with the rest of it, and from which not at all. */ WITHIN_ = [0.8, 1.4], BROW = 0.06, LEAST = 0.75, FRAMED = 0.35, DUCKS = 3, RISES = 1.5;
 const BESET = 2.2, OPENS = 7, /** Degrees it may open when he does not aim: his back to a wall, the lens at his ear, and whoever strikes from the side is outside of 60. */ CORNER = 78;
 /** Metres behind him, straight or half to a side, within which a wall counts as one at his back, and above him under which he is in a room. */
 const BACKED = 5, ROOFED = 12;
@@ -1157,6 +1159,15 @@ export class ChaseCamera {
     const l = Math.hypot(...to); if (l > 1e-4) { const room = Math.min(1, SHY / l, Math.max(0, free(eye, [to[0] / l, to[1] / l, to[2] / l], l + 0.12) - 0.12) / l); for (let i = 0; i < 3; i++) to[i] *= room; }
     const by = Math.hypot(to[0] - this.shy[0], to[1] - this.shy[1], to[2] - this.shy[2]), k = fresh || by < 1e-5 ? 1 : Math.min(1, ((l > Math.hypot(...this.shy) ? 4 : 0.8) * dt) / by); for (let i = 0; i < 3; i++) this.shy[i] += (to[i] - this.shy[i]) * k;
   }
+  /** Metres the lens goes down with his head: he ducks among men, and a blow bends him by half a metre. Only as much as keeps the head, as it is drawn, in the picture: near him that is nearly all of it, two metres behind him nothing, so it does not nod in the open. */
+  private ducks_ = 0;
+  private stoops(dt: number, head: Readonly<Vec3> | undefined, shown: Vec3, upright: number, yaw: number, pitch: number, fresh: boolean) {
+    const e = this.arm.eye, c = Math.cos(pitch), n = Math.sin(pitch); let to = 0; if (head) {
+      const x = shown[0] + head[0] - e[0], y = shown[1] + head[1] + BROW - e[1], z = shown[2] + head[2] - e[2], flat = -x * Math.sin(yaw) - z * Math.cos(yaw), deep = Math.max(0.1, flat * c + y * n), high = y * c - flat * n;
+      to = Math.max(0, Math.min(upright - shown[1] - LEAST, this.ducks_ + (-FRAMED * deep - high) / (c + FRAMED * n)));
+    }
+    this.ducks_ = fresh ? to : this.ducks_ + Math.max(-RISES * dt, Math.min(DUCKS * dt, to - this.ducks_));
+  }
   private readonly arm = new Arm(); /** Where his head hangs as he is drawn, metres from where he stands, softly. */ private readonly inclines = [0, 0]; private onArm = false;
   /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
   /** On his feet, and nothing else is the matter: then the lens is that of arm.ts. In the air between a slide and the edge he catches the other one goes on, or it would be two leaps. Shot down he can still look round, crawl and shoot: the same lens at the height of his head there. */
@@ -1172,9 +1183,13 @@ export class ChaseCamera {
     const back = Math.min(steep, far + (mix(1.25, 1.75, this.open) - far) * z + (0.14 * this.pace + this.further * (0.3 + 0.7 * this.open)) * (1 - z)), wet = !!world?.under && depthAt(world, ...shown) > -0.3, under = !!player.under, level = wet ? head[1] + depthAt(world!, ...head) : 0;
     // The surface is a floor to somebody whose head is above it, and a ceiling to somebody under it: the lens stays with him.
     const free = (o: Vec3, d: Vec3, l: number) => { const far = this.untilFrame(world, o, d, l); if (!wet || (under ? d[1] <= 0 : d[1] >= 0)) return far; return Math.min(far, Math.max(0, (level + (under ? -LENS_GAP : LENS_GAP) - o[1]) / d[1])); };
+    if (fresh) this.ducks_ = 0; head[1] -= this.ducks_;
     if (wet && !under) head[1] = Math.max(head[1], level + LENS_GAP + 0.02);
-    const h = this.down?.head, l = fresh ? 1 : 1 - Math.exp(-8 * dt); for (const i of [0, 1]) this.inclines[i] += (Math.max(-0.35, Math.min(0.35, h ? h[i * 2] : -(i ? Math.cos(yaw) : Math.sin(yaw)) * LEANS)) - this.inclines[i]) * l;
-    this.arm.stand({ dt, free, leans: -(this.inclines[0] * Math.sin(yaw) + this.inclines[1] * Math.cos(yaw)), sways: this.inclines[0] * Math.cos(yaw) - this.inclines[1] * Math.sin(yaw), firm: (o, d, l) => this.untilFrame(world, o, d, l), head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.18 * z, shoulder: this.shoulder, aims: z, fresh });
+    const h = this.down?.head, l = fresh ? 1 : 1 - Math.exp(-14 * dt); for (const i of [0, 1]) this.inclines[i] += (Math.max(-TILTS, Math.min(TILTS, h ? h[i * 2] : -(i ? Math.cos(yaw) : Math.sin(yaw)) * LEANS)) - this.inclines[i]) * l;
+    // Pushed aside he is drawn up to half a metre from where he stands for the game: the lens goes with his head, or he is pushed into it. What his head does at every step it leaves to him, and from further behind all of it: there it would only be carried behind the next pillar.
+    const [ix, iz] = this.inclines, hang = Math.hypot(ix, iz), goes = hang > PUSHED ? clamp((WITHIN_[1] - this.arm.back) / (WITHIN_[1] - WITHIN_[0])) * Math.min(hang - PUSHED, Math.max(0, free(head, [ix / hang, 0, iz / hang], hang - PUSHED + 0.15) - 0.15)) / hang : 0, lx = ix * (1 - goes), lz = iz * (1 - goes); head[0] += ix * goes; head[2] += iz * goes;
+    this.arm.stand({ dt, free, leans: -(lx * Math.sin(yaw) + lz * Math.cos(yaw)), sways: lx * Math.cos(yaw) - lz * Math.sin(yaw), drops: h ? Math.max(0, head[1] - shown[1] - h[1] - BROW) : 0, firm: (o, d, l) => this.untilFrame(world, o, d, l), head, velocity: player.velocity, yaw, pitch, back, side: SIDE + 0.18 * z, shoulder: this.shoulder, aims: z, fresh });
+    this.stoops(dt, h, shown, head[1] + this.ducks_, yaw, pitch, fresh);
     for (let i = 0; i < 3; i++) this.stood[i] = shown[i]; this.keepsOff(dt, shown, free, fresh, z); for (let i = 0; i < 3; i++) this.position[i] = this.arm.eye[i] + this.shy[i];
     if (shove * punch > 0.001) { const d = direction(yaw, pitch), l = Math.min(shove * punch, Math.max(0, free(this.position, [-d[0], -d[1], -d[2]], shove * punch + 0.06) - 0.06)); for (let i = 0; i < 3; i++) this.position[i] -= d[i] * l; }
     if (world && !world.under) this.position[1] = Math.max(this.position[1], surface(null, this.position[0], this.position[2], this.position[1] + 0.6) + 0.12);

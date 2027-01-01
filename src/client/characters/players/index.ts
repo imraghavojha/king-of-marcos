@@ -310,10 +310,10 @@ export class Body {
     this.worn.update(dt, a, this.rig.rest, this.skeleton.boneMatrices!, this.group, Math.min(3, level + spare), s.seat === null && !p.swimming && (!p.stunt || p.stunt.kind === 'skid'), filmed);
     if (level !== this.level || spare !== this.spare) { this.level = level; this.spare = spare; this.meshes.forEach((mesh, i) => { const g = this.shapes[i][/cloth|limb/.test(mesh.name) ? Math.min(3, level + spare) : level]; mesh.visible = full(g); if (mesh.visible) mesh.geometry = g; }); }
   }
-  /** Tells the lens where hips and head were drawn, seen from his feet, and whether he is on the ground. */
+  /** Tells the lens where hips and head were drawn, seen from where he stands for the game, and whether he is on the ground. Under a blow and among men he is drawn up to 0.4 m beside that (see `yielded`): told from his drawn feet the lens made room for a head that was not there. */
   private tells(me: NonNullable<ClientContext['local']>, a: Animator): void {
-    const d = (me.down ??= { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false }), c = Math.cos(a.yaw), s = Math.sin(a.yaw), { p } = a.pose; d.falls = this.flesh.falls; d.floor = a.floor; this.group.updateMatrix(); outline(a.pose, this.group.matrix, this.shown.position, (d.outer ??= []));
-    for (const [to, b] of [[d.hips, B.pelvis * 3], [d.head, B.head * 3]] as const) { to[0] = p[b] * c + p[b + 2] * s; to[1] = p[b + 1]; to[2] = p[b + 2] * c - p[b] * s; }
+    const d = (me.down ??= { hips: [0, 1, 0], head: [0, 1.6, 0], falls: false }), c = Math.cos(a.yaw), s = Math.sin(a.yaw), { p } = a.pose; d.falls = this.flesh.falls; d.floor = a.floor; this.group.updateMatrix(); const at = this.shown.position, on = this.shown.seat === null && me.state.vehicle === null ? me.position : at; outline(a.pose, this.group.matrix, on, (d.outer ??= []));
+    for (const [to, b] of [[d.hips, B.pelvis * 3], [d.head, B.head * 3]] as const) { to[0] = at[0] - on[0] + p[b] * c + p[b + 2] * s; to[1] = at[1] - on[1] + p[b + 1]; to[2] = at[2] - on[2] + p[b + 2] * c - p[b] * s; }
   }
   private readonly gone = new Gone<string>(); private readonly self = new Self(); private stowed = false;
   /** His line is gone, or he is. 1 there, 0 gone. Nobody lies about frozen meanwhile. True: that is all. */
@@ -341,7 +341,7 @@ export class Body {
   /** 0 there, 1 gone, and 0.15 s between them: the player himself when the lens is inside him, a friend while the lens touches him. Not in a film. */
   private leaves(dt: number, ctx: ClientContext, own: boolean, filmed: boolean, chest: number, head: number): number {
     if (filmed || ctx.film?.active || !ctx.local) { this.gone.clear(); this.self.clear(); return 0; } const s = this.shown, me = ctx.local, lens = ctx.camera.position;
-    if (own) return me.gone = this.self.ask(chest, head, skin([lens.x, lens.y, lens.z], s.position, me.down?.outer), me.state.aiming, dt, me.atHim); if (s.state.vehicle !== null || me.state.vehicle !== null || me.state.stance === 'downed') return this.gone.ask('friend', 9, dt);
+    if (own) return me.gone = this.self.ask(chest, head, skin([lens.x, lens.y, lens.z], s.seat === null && me.state.vehicle === null ? me.position : s.position, me.down?.outer), me.state.aiming, dt, me.atHim); if (s.state.vehicle !== null || me.state.vehicle !== null || me.state.stance === 'downed') return this.gone.ask('friend', 9, dt);
     if (linked(s.state, me.state)) return this.gone.ask('friend', inside(chest, head) ? 0 : 9, dt);
     const tall = s.state.stance === 'crouch' ? 1.25 : s.state.stance === 'downed' ? 0.6 : 1.85, up = Math.max(lens.y - s.position[1] - tall, s.position[1] - lens.y, 0), far = Math.hypot(Math.max(0, Math.hypot(lens.x - s.position[0], lens.z - s.position[2]) - 0.26), up);
     return this.gone.ask('friend', this.gone.soon('friend', far, dt), dt, 1, !!me.atHim && hides([lens.x, lens.y, lens.z], me.position, s.position, tall));
