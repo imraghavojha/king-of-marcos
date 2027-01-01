@@ -1,0 +1,109 @@
+# Scenes across the sixteen missions
+
+Independent review on `948060b03749fb449dcdf103aaaeab497b33446b`. No game changes. Local recordings, logs and reproduction arguments in `reports/review-scenes-1/`. The film column gives the MP4 stem. Times are seconds from the first recorded frame. XYZ is the player start, subject or set anchor in world metres.
+
+## Films, worst first
+
+The stage registry has 29 named films and 9 completion films. “Cue” is authored control release or fade start. S = staged, L = running mission in the recorder. With direct act entry the preceding play is missing. Unseen rows describe intent from code only. Good means no obvious fault in this take. Repair means a visible defect. Broken means the action or return is lost.
+
+|Mission and act|Film|XYZ|Cue|Take / s|Verdict|What happens and when|
+|---|---|---|---:|---|---|---|
+|01 home|wake|3517.84,-25.36,-294.47|12.7|S 16|repair|[4.5](review-scenes-1/wake.jpg)–5.5 skin comes through chest and sleeve as the elbow rises. Keep cloth outside skin. At 13 the view faces a monitor, not an obvious exit.|
+|01 overpass|title|2577,-25.5,-426|22.05|— —|unseen|Look from pickup to host|
+|02 line|hazard|2736.38,-27.7,-631.11|11.4|— —|unseen|Rain, truck and bridge|
+|02 motel|tray|2750,-31,-450|14.25|— —|unseen|Steward crosses with lamp and tray|
+|03 among|soup|2737,-32.2,-400|11.6|— —|unseen|Cup, glove and queue|
+|03 home|caught|around player|7.7|— —|unseen|Net, captors and drag|
+|04 Below|below|1353.7,-35.91,-215.34|10.6|— —|unseen|Get up in cell|
+|05 shore|still|907,-36,-480|11|— —|unseen|Boat and knocking|
+|05 lamp|lamp|559,-38,-170|8.65|— —|unseen|Light under water|
+|06 yard|court|638,-36.1,150|12|— —|unseen|Watch clock reach zero|
+|06 star|lights|599.31,-35.45,83.86|13.65|— —|unseen|Lights out|
+|07 rain|turtle|474.1,-43.92,115|12.4|— —|unseen|Army passes turtle|
+|07 after|brown|435.37,-42.2,197.39|9.45|— —|unseen|Bridge and boot|
+|08 queue|playbill|93.7,-33.5,269.2|12|— —|unseen|Bill, captives and audience|
+|08 page|page|142,-36,324|13|— —|unseen|Bus interior and script|
+|09 roof|roof|139.85,8.15,69.89|9.5|— —|unseen|Cup, drop and radio|
+|09 drive|brothers|110,-34,150|7.5|— —|unseen|Meet at rear of van|
+|09 look|down|139.5,-9,63|16.25|— —|unseen|Tower falls, two possible lines|
+|10 market|epiphany|-178.6,1.4,727.8|11.2|— —|unseen|Star, bulb and glove|
+|10 names|names10|-187.5,-24.6,694|16|— —|unseen|Reader and crowd|
+|10 names|string|-185,-23.4,697|6.75|— —|unseen|Final string|
+|11 load|key|-171.2,-24.15,685.56|10.5|— —|unseen|Key, driver and car|
+|11 porch|porch|-1513,26.4,-199|14.25|— —|unseen|Homecoming|
+|12 candles|pen|-404.68,26.99,12.53|14|— —|unseen|Scribe and sheet|
+|12 names|names|-345.5,-3.2,35.54|12.25|— —|unseen|Names at bench|
+|13 rain|rain|-592.9,14.6,-44.9|9.2|— —|unseen|Horn, face and road|
+|13 counted|counted|-413,0.5,246|18.85|— —|unseen|Count passengers|
+|14 site|printer|-651.2,-3.5,222.8|8.6|— —|unseen|Captive and workshop|
+|14 gun|recoil|-734,15.78,76|4.6|— —|unseen|Fire gun|
+|14 last|pins|-579.6,2.2,142.8|18.45|— —|unseen|Firing pins on porch|
+|15 stable|broom|-1102.94,21.5,80.68|14.4|— —|unseen|Hall and horses|
+|15 stampede|stampede|-1075.46,22.4,85.53|4.5|— —|unseen|Herd breaks loose|
+|15 last|holland|-1472,26.3,-186.5|17.85|— —|unseen|Downhill on horseback|
+|16 wall|siege|-347.4,-2.25,45.3|11|— —|unseen|Soup line to siege|
+|16 king|beside|-8.82,24.27,-9.55|42|— —|unseen|Sit with king for procession|
+|16 king|absent|-11.4,24.24,-11.65|42|— —|unseen|Stay below, let men take rope|
+|16 class|swords|6.6,-1,10.5|14.2|— —|unseen|Fluorescents to classroom|
+|16 class|lesson|-16.6,6.02,-16.22|15.5|— —|unseen|Sit at desk|
+
+## What happens at entry and skip
+
+Measured with `probe.ts` using the mock page from `tests/stage/film/film.test.ts`, two players in one snapshot, no painted sets. Start with a live objective for named films, completed for automatic endings. Hold Space at 0, 1.2 or 3.1 s, separately. All 38 released at frame 14 of 30 per second. At +0.5 s the nine completed endings stayed dark and all live films cleared. This checks controller state only.
+A dead or downed teammate prevented all 29 live starts. With that teammate in vehicle 0 only title, hazard, page, brothers, down, rain and stampede started. All nine completed endings played in all three cases. 03 home revives a fallen player on the catch tick in `hall.ts`, so the snapshot the client receives matters.
+Standing in the way, synthetic test at (10,2,5) on a flat floor. Blocking moved a walk, wait, run or stand extra to (9.37,2,4.89) but accepted read and sit at the player’s exact point. Inferred risk for seated actors and hand poses, no proof of a rendered intersection. The live camera can also cut away when a visible standing extra has no space.
+
+## Sequences during play
+
+All 18 act.big scripts, with their ordered step IDs, then the other walk, moment signals and separate camera cues. The forge walk and its script share one row. Variable waits and branching make a fixed length misleading. Coordinates identify the setup, not a measured collision. Ordinary barks, combat AI and individual prop uses are outside this count.
+
+|Mission and act|Sequence|XYZ|Seconds|Steps or trigger|Review|
+|---|---|---|---:|---|---|
+|01 run|set piece|3576.2,-30.8,-300.87|—|corner/front/slab/lot/wing/quiet|unseen|
+|02 out|set piece|2618.9,-18.6,-428|—|groans/gives/trestle/hangs/abyss/climb/slips/truck/hand/falls/look|unseen|
+|03 supper|set piece|2662.96,-31.3,-329.38|—|seat/count/boy/knock/terms/groan/roof/through/down/look back|unseen|
+|04 The tower|set piece|1275.09,-8.21,-192.38|—|climb/midnight/mast/tips/thousands/tunnel/look back (tower and lookback)|unseen|
+|05 hall|set piece|850.9,-30.35,-549.12|—|listen/gives/slides/flood/out/sinks|unseen|
+|06 board|set piece|598.85,-25,85.18|—|brake/sticks/snaps/hangs/tears/drops/runs/hits/shuts/quiet|unseen|
+|07 water|set piece|464.2,-43.8,50|—|pin/gives/run/swept/bridge/lookback|unseen|
+|08 death|set piece|147.14,-33.67,262.85|—|king/first/second/fall/cut/rise/theirs|unseen|
+|08 fall|set piece|147.14,-33.67,262.85|—|sparks/mast/trees/castle/grid/look back (fire)|unseen|
+|09 lean|set piece|145.34,-6.64,60.03|—|splits/slides/hangs and falls|unseen|
+|10 star|set piece|-182.42,-15.6,647.75|—|light/whistle/falls/bridge/sinks/planks/down (hauled)|unseen|
+|11 garage|set piece|-600.3,13.4,-64.4|—|in/up/first/higher/second/light/leap/behind/falls/look|unseen|
+|12 fire|set piece|-412.31,27,17.38|—|nods/line/beam/spark/far/banner/slide/smoke/rows/cane/sheet/bell/pages|unseen|
+|13 tower|set piece|-605.39,25.6,-39.91|—|street/comes/rams/across/taut/tips/falls/look back|unseen|
+|14 site|set piece|-788.98,25,267.88|—|hook/out/round/rope/street/in/quiet|unseen|
+|14 forge|set piece|-652.23,-5.07,224.68|—|talk walk + bench rule/come/talk/end/loud|unseen|
+|15 ride|set piece|-1086.6,21.09,93.8|—|saddles/go/corner/wall/pool/sun/grass/free|unseen|
+|16 breach|set piece|-318.4,-4.3,46.5|—|light/goes/silence/meet/crush/hand/hold/turns/look|unseen|
+|01 home|dogs|3517.84,-25.36,-294.47|—|Get up and wait for barking to stop|unseen|
+|01 home|power|3517.84,-25.36,-294.47|2.27|Repeated light dips|unseen|
+|01 home|tv|3520.2,-25.36,-295.6|—|Look at television|unseen|
+|01 home|glow|3517.41,-25.36,-300.07|—|Look out at explosion|unseen|
+|01 home|horse|3503.7,-32.7,-318.4|—|See hedge|unseen|
+|01 home|neighbour|3509.61,-25.36,-291.13|6|Look at other balcony for phone and wave|unseen|
+|01 home|arrow|3504.31,-31.46,-281.05|—|Inspect door|unseen|
+|01 home|dryer|3512.88,-31.86,-283.48|—|Find kneeling man|unseen|
+|01 home|lights|3520,-31.4,-446|—|Watch lanterns stop|unseen|
+|01 home → run|horn|3503.7,-32.7,-318.4|—|Horse bolts|unseen|
+|01 run|run|3500,-32.6,-303|14|Neighbours scatter, one doubles back|unseen|
+|01 run|stone|3576.2,-30.8,-300.87|—|Building corner hit|unseen|
+|01 drive|truck|3494,-32.37,-397|—|Horn, headlamps and horses|unseen|
+|04 Below|tunnel|1348.1,-35.01,-217.05|—|Rattle bars, walk to boards and emerge on turf|unseen|
+|04 The bowl|water|1275.09,-8.21,-192.38|—|Bucket between rounds|unseen|
+|04 The bowl|yield|1275.09,-8.21,-192.38|—|Champion kneels|unseen|
+|04 The bowl|king|1275.09,-8.21,-192.38|—|Approach royal box|unseen|
+|08 queue|moment/playbill|94,-34.6,267.6|—|Approach bill|unseen|
+|08 play|moment/play|146.4,-32.6,258|—|Look at stage|unseen|
+|08 play|spotted|146.4,-32.6,258|—|Interrupt show, follow spots turn|unseen|
+|10 houses|hauled|-180,-25,680|—|Pull up straggler|unseen|
+|10 power|dark|-142.4,-26.4,676.4|—|Look to end of street in flash|unseen|
+|11 chase → ride|lens|-600.3,13.4,-64.4|—|Mounted pursuer, roadblock, look back after garage|unseen|
+|16 king|rope|-11.4,24.24,-11.65|—|Pull yourself, king alive or dead|unseen|
+
+## Scope and count
+
+Use `node tests/stage/film.mjs --scene wake --seconds 16 --fps 12 --tier medium --size 768x432 --out reports/review-scenes-1/wake` for the bedroom stand-in. The recorder starts with a gameplay frame. Do not charge that splice to the mission. The other jobs are in `jobs.json`. Silent, clock-stepped captures. Video Understanding overview and denser frame passes across the duration, with detail checks. No real-time input timing, sound, multiplayer or full mission claim.
+
+**Films** · 0 good · 1 repair · 0 broken · 37 unseen. **During play** · 42 unreviewed.
