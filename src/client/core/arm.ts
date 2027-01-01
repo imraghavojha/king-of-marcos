@@ -33,20 +33,22 @@ const SEEN = 0.95;
 const HOLDS = 0.6, STAYS = 0.35;
 /** Out again: seconds of pause, metres a second. */
 const /** Metres of length it reckons with before it has them. */ AHEAD = 0.2, PAUSE = 0.35, OUT = 1.6, /** Nearer than CLOSE he hardly fits into the picture: from there it goes out at once, FIRST metres a second. */ CLOSE = 0.5, FIRST = 3;
+/** Metres a second down again from over his head. */
+const DOWN = 2.4;
 /** Metres a second to the side: over to the other shoulder, or as a door frame comes past. */
 const ACROSS = 2.4;
 /** The widest picture for that, degrees, and where his head may stand in it, as a share of its half width. */
 const WIDE = 100, EDGE = 0.8, /** Half its height for each metre before the lens. */ HIGH = Math.tan((WIDE * Math.PI) / 360);
 
 export interface Ask {
-  dt: number; free: Free; /** The same without the water: that is a floor to the lens and no wall in the picture. */ firm: Free; /** The middle of his head, as he would hold it standing still. */ head: Vec3; velocity: Readonly<Vec3>; /** Metres his head hangs away from the lens: less than nothing if he faces it. */ leans: number; /** Metres it hangs to the right: aiming he lays it to the gun. */ sways: number; yaw: number; pitch: number;
+  dt: number; free: Free; /** The same without the water: that is a floor to the lens and no wall in the picture. */ firm: Free; /** The middle of his head, as he would hold it standing still. */ head: Vec3; velocity: Readonly<Vec3>; /** Metres his head hangs away from the lens: less than nothing if he faces it. */ leans: number; /** Metres it hangs to the right: aiming he lays it to the gun. */ sways: number; /** Metres it is drawn lower than `head`. */ drops?: number; yaw: number; pitch: number;
   /** Metres it would like behind him and beside him. */ back: number; side: number; /** 1 right, -1 left. */ shoulder: number; /** 0 to 1: he aims. */ aims: number;
   /** He is somewhere else at once, or the lens comes from another way of seeing him. */ fresh: boolean;
 }
 export class Arm {
   /** Metres behind him and to the side, above him to come past his head, as it stands. */
   back = 1.7; side = SIDE; up = 0;
-  /** Metres of room behind the place it goes to. */ private there = 0; /** Metres from the lens forward to his head. */ private deep = 1.7; private wait = 0; private held = 0; /** The shoulder it goes back to: the one he chose, and while he aims the one it had to go to, or it crosses behind his head, and he the cross, only to be home. */ private home = 0; private chosen = 0;
+  /** Metres of room behind the place it goes to. */ private there = 0; /** Metres from the lens forward to his head, and how far that is below the one it stands beside. */ private deep = 1.7; private drops = 0; private wait = 0; private held = 0; /** The shoulder it goes back to: the one he chose, and while he aims the one it had to go to, or it crosses behind his head, and he the cross, only to be home. */ private home = 0; private chosen = 0;
   readonly eye: Vec3 = [0, 0, 0];
 
   private ray(q: Ask, from: Vec3, x: number, y: number, z: number, far: number) { const l = Math.hypot(x, y, z); return l < 1e-4 || far <= 0 ? far : Math.min(far, q.free(from, [x / l, y / l, z / l], far)); }
@@ -112,11 +114,11 @@ export class Arm {
     const { dt, head, yaw, pitch } = q, place = this.place(q), /** As far out as he is still in the picture from where it stands now, or will in a moment: in a corner the room behind it is out there. */ most = q.fresh ? 1 : Math.max(0.15, (Math.max(this.back, Math.min(this.there, this.back + AHEAD)) + q.leans) * EDGES), to = Math.max(-most, Math.min(most, place)), way = Math.sign(this.side) || 1;
     // Everything to the side is a movement. Only out of a wall it goes at once.
     if (q.fresh) this.side = to; else { const most = ACROSS * dt; this.side += Math.max(-most, Math.min(most, to - this.side)); const held = this.room(q, head, yaw, way, Math.abs(this.side), BESIDE); if (Math.abs(this.side) > held + 0.04 && Math.sign(this.side) === way) this.side = way * held; }
-    this.up = this.rise(q, this.side, this.back); let far = this.length(q, this.side, this.up, q.back); while (far > SEEN && this.filled(q, this.side, this.up, far)) far = Math.max(SEEN, far - 0.2);
+    const over = this.rise(q, this.side, this.back), still = this.up - DOWN * dt; this.up = q.fresh || over >= still ? over : Math.max(over, Math.min(still, this.ray(q, head, 0, 1, 0, still + 0.12) - 0.12)); let far = this.length(q, this.side, this.up, q.back); while (far > SEEN && this.filled(q, this.side, this.up, far)) far = Math.max(SEEN, far - 0.2);
     if (!q.fresh && far < this.back) far = Math.max(far, Math.min(this.behind(q, head, yaw, this.side, this.up, this.back), this.back - (IN + Math.min(1, (this.back - far) * 4)) * dt));
     if (q.fresh || far <= this.back) { this.wait = far < this.back - 0.01 ? PAUSE : this.wait; this.back = far; } else if (this.back < CLOSE) this.back = Math.min(far, this.back + FIRST * dt); else if ((this.wait -= dt) <= 0) this.back = Math.min(far, this.back + Math.min(OUT, (far - this.back) * 5 + 0.05) * dt);
-    this.deep = this.back + q.leans; const c = Math.cos(pitch); this.eye[0] = head[0] + Math.cos(yaw) * this.side + Math.sin(yaw) * c * this.back; this.eye[1] = head[1] + this.up - Math.sin(pitch) * this.back; this.eye[2] = head[2] - Math.sin(yaw) * this.side + Math.cos(yaw) * c * this.back; return this.eye;
+    this.deep = this.back + q.leans; this.drops = q.drops ?? 0; const c = Math.cos(pitch); this.eye[0] = head[0] + Math.cos(yaw) * this.side + Math.sin(yaw) * c * this.back; this.eye[1] = head[1] + this.up - Math.sin(pitch) * this.back; this.eye[2] = head[2] - Math.sin(yaw) * this.side + Math.cos(yaw) * c * this.back; return this.eye;
   }
   /** Degrees the picture needs so that his head is in it, and his shoulders, over which he is else a cap at its lower edge while the lens goes across behind him. */
-  field(aspect: number) { return this.deep < 0.05 ? WIDE : Math.min(WIDE, (Math.atan(Math.max(Math.max(Math.abs(this.side) / aspect, this.up) / (this.deep * EDGE), (this.up + NECK) / Math.max(0.1, this.back))) * 360) / Math.PI); }
+  field(aspect: number) { return this.deep < 0.05 ? WIDE : Math.min(WIDE, (Math.atan(Math.max(Math.max(Math.abs(this.side) / aspect, this.up + this.drops) / (this.deep * EDGE), (this.up + this.drops + NECK) / Math.max(0.1, this.back))) * 360) / Math.PI); }
 }
