@@ -18,7 +18,7 @@
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; the rest accepted where filmed; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | pushed or shot down, he stays in the picture; slide of 9 and all stunts follow his hand; now narrow places and aiming in the gap of 16, then a third review; [audit](audit/camera-aiming.md) |
-| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; bars, held uses and chests go with his hands, merged; now single presses, levers, doors |
+| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; held uses and chests go with his hands, merged; now single presses, doors |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
