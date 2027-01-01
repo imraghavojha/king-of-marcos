@@ -60,6 +60,8 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 - **The Suburban crash is audible** at 7.77 s in `road/cafe` (matching `0002`, start tick 11). Engine start and tyre squeals are audible among the voices.
 - **Confusing second impact.** `lake/bank` is `lake/0003` with the matching replay from tick 310. I hear a thump and a high scraping sound at 0.33 s (log, car.crash), then a much louder clatter around 2 s while the boat is almost still against the bank at (821, −38, −513). The log puts two trunk.knock sounds at 2.03 and 2.38 s and a hull creak between them. I heard what sounded like another collision. I saw no corresponding second blow of that size. The motor is distinct as she backs away.
 
+- **The bus squeals twice in a single bend.** `coach/bus3` and `bus4`, matching through tick 909, with audio from ticks 275 and 609. In `bus4` W+D 2, W 8. Between (−632, 10.6, −97) and (−639, 9.5, −127) I heard two very similar short high squeals about a second apart over steady rain. The log shows one continuous tire.skid loop 0.37–2.37 s. Inferred audible repetition. The thud at 4.97 matches the tree. While W stays down at the tree the engine settles to the lowest diesel loop alone by 7.67. I could hardly tell from the sound that I was still trying to drive.
+
 ### 15 Open Gym, field — horse, Low
 
 - Starts mounted at (−1258.1, 21.9, −7.8). `0002` wait 0.5, W 1, W+Shift 4, W+Shift+A 1.5, wait 0.5, S 2. `0003` W+Shift 5, wait 1, W 3 turning 180° right, W 2. Good at the yellow house. Stops short (−1275.4, 22.3, −24.8), turns in place, backs up and rides away. Review 1's fatal wedge did not recur.
@@ -75,7 +77,7 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 ### Earlier footage checked separately
 
 These are comparisons, **not passes on this commit**. I looked at the films in the earlier reviewers’ reports folders and the driving builder’s `reports/driving-4`. The old [review 1](../review-driving-1.md) sedan blinks in `drc/0004` at 5.09, the camera cuts the Suburban open in `new-nsu/0003` at 9.17 and the second cabin crosses it in `new-nb2/0003` at 7.83.
-[Review 2](../review-driving-2.md) shows the father upright at the bumper (`father/0003` 5–6.2), repeated damage flashes in `pays/0003` and `cart2/0005`. [Review 3](../review-driving-3.md) shows the fire in `g2/0005`, rooms in `bu/0006`, the wedge in `sub/0004` and going overboard in `bo/0002`. Its passenger bails in `pb/003-1` and stands on deck in `pd/003-1`.
+[Review 2](../review-driving-2.md) shows the father upright at the bumper (`father/0003` 5–6.2), repeated damage flashes in `pays/0003` and `cart2/0005`. [Review 3](../review-driving-3.md) shows the fire in `g2/0005`, rooms in `bu/0006`, the wedge in `sub/0004` and going overboard in `bo/0002` and `gl/0003`, both people falling in `fb/0002` 5.23 and the unsupported sedan resting on its side with only “Get out” in `sd/0003`. Its passenger bails in `pb/003-1` and stands on deck in `pd/003-1`.
 In the builder’s films the sedan shows A/D and rolls back (`11-rock-it-over` 3–8), the jump follows an open door (`11-jump-out-after` 8.2–8.7), the ditch is crossed from rest (`ditch/0016` 0–5) and two horses fall (`15-horses-fall-after/0004` 0.7–2). The pickup shoves the queue (`02-queue` 1–4) and tips the arrow sign (`01-sign` 7–7.5). Different takes and builds matter here.
 
 ### Coverage limits so far
