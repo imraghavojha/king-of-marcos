@@ -1,11 +1,11 @@
 # Driving review 4 — Refused
 
 Attack review on `948060b03749fb449dcdf103aaaeab497b33446b`, seed 1. [Driving bar](../../ACCEPTANCE.md), [reference numbers](../../../src/shared/CAR.md).
-The camera goes below the street, the boat swallows the bank and the car you are pushing can vanish in front of you. **Refused for the whole driving line.** Accepted below applies only to the named manoeuvres in the films.
+The camera goes below the street, the bank cuts through the boat and the car you are pushing can vanish in front of you. **Refused for the whole driving line.** Accepted below applies only to the named manoeuvres in the films.
 
 | Driving check | Verdict on this build |
 |---|---|
-| Enter from where I stand | Accepted in the filmed upright bus approaches, pickup, sedan, Suburban, bike, cart and boat entries. Unseen approaches stay open. |
+| Enter from where I stand | Accepted in the filmed upright bus approaches, sedan, Suburban, bike, cart and boat entries. Unseen approaches stay open. |
 | Leave safely, including at speed | Refused. Horse and bike skip straight from seat to ground. Reverse exit loses the driver behind the door. The fast pickup exit works. |
 | Weight, grip, speed, steering, hard brake, handbrake | Accepted for the pickup bend, correction and stop. No impossible top speed or flat-road tip seen. Full speed across the fleet unproved. |
 | Kerbs, walls, jumps, landing | Refused. The planter launches the sedan. The lake bank goes through the helm. |
@@ -17,7 +17,7 @@ The camera goes below the street, the boat swallows the bank and the car you are
 
 ## Reproduce on this build
 
-Local films in `reports/dr4/<name>/<four digits>.mp4`. Seconds from each film's start. Each folder has the keys in run.log, positions in log.jsonl and the input tape at each order in `<number>.json`.
+Local films live in `reports/dr4/<name>/<four digits>.mp4`. Seconds from each film's start. Each folder has the keys in run.log, positions in log.jsonl and the input tape at each order in `<number>.json`.
 I used the game's key listeners and clock in a local copy of tools/play, batched the orders, saved lab tapes and logged the vehicles. No pilot. Films at 30 fps, 768 × 432. Positions below are player coordinates in metres unless marked car. Speeds are from the snapshots alongside the films. Feel is judged from motion at game speed, without a physical controller or an input latency measurement.
 
 ### 13 Bus Loop, out — coach, Low
@@ -31,7 +31,7 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 
 **The bank comes into the boat up to his waist.** [Sequence](driving-4/shore.jpg). Starting beside glassBoat at (873.8, −39.3, −518.7), play these three orders in succession.
 - `0002` Space 1.5, E, wait 1.5, W 5, W+D 2. `0003` W+A 3, W 1, S 5, W+D 2. `0004` W 2, E, wait 0.5, Space 0.3, wait 1.2, D+Space 0.8, wait 1, E, wait 4.
-- At 2 s in `0004` he stands up at the wheel at 37 km/h. At 2.30 s (827.6, −38.3, −518.1), earth fills the bow. By 2.43 s the steering console, lower body and much of the lifebuoy are buried. Already visible before the jump. By 4.05 s the helm has come back out. The boat should ground bow first and keep soil below the deck. Likely contributor, the shore check in [vehicle.ts](../../../src/shared/vehicle.ts#L398) samples the centre, even with 4.7 m of bow ahead.
+- At 2 s in `0004` he stands up at the wheel at 37 km/h. At 2.30 s (827.6, −38.3, −518.1), earth fills the bow. By 2.43 s the steering console, lower body and much of the lifebuoy are buried. Already visible before the jump. By 4.05 s the helm has come back out. The boat should ground bow first and keep soil below the deck. I suspect the shore check in [vehicle.ts](../../../src/shared/vehicle.ts#L398) because it samples the centre, with 4.7 m of bow ahead.
 - **Improved** — W before reaching the helm works (`0002`, seated at 4.47 s). The first bank strike costs 14 health at 50 km/h, S frees it and the other boat passes on the left without swallowing the view (`0003`, 6–9 s). The view still crosses the canopy during turns. From 5.3 m aft along the centreline (877.4, −38.8, −520.4), E, wait 2, W 5, S 3 gets him in via the stern in 4.1 s but the roof hides him at 3 s (`0009`). From 5.3 m forward (868, −40, −515.6), E, wait 5, W 2, E, wait 2, he swims round and boards by 5.5 s, then stands on deck (`0014`).
 
 ### 11 Last Mile, chase — road, High
@@ -46,7 +46,6 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
    **Improved** — the first impact here is with the café planter beside the white pickup. 100 to 82 once, no drain while pushing. Reversing in `0003` 4–7 s frees it, with no camera whip. The empty Suburban rolls on about 5 m. In `0015` the lamp in the hedge still stops the sedan (5.4 s, 100 to 90), the parking row gives way (9.3 s, 90 to 88). A different pole falls in `0016` 8.3 s. The old fast exit keys in `0017` now hit a wall before E. He gets out without entering that wall.
 
 ### 2 Toll Road, line — truck, Low
-
 - **Good brake, reverse and moving exit.** Pickup, Space 1.5, wait 0.3, W 4.2, W+D 1, S 3.2, wait 1.4. In `0002` at 6 s it reaches 60 km/h in about 4.2 s under power (CAR.md 4.1 dry). It takes a wet bend, leans, straightens and reverses without snapping the view. Car positions 7–9 s (2702.06, −27.18, −589.58) to (2687.57, −26.90, −583.44), 60 to just backwards in 15.7 m straight-line distance (dry reference 15.6 m). One run, road sloping, no claim of equal grip.
 - `0003` W 8, E, wait 3. Down the bank at 4–6 s, it rolls with the slope and settles without tipping. At (2587.5, −31.3, −560.9), 85 km/h, door opens at 8.1 s, he comes out after it, rolls and loses 47 health. Truck keeps going. This addresses the door order and free exit in reviews 1–3 for this pickup.
 - `0011`, from rolling at 28 km/h, W 1, A+C 1.1, W+D 0.75, S 3.5, W 2, E. At (2727.4, −27.3, −616) and 41 km/h the tail steps out promptly, the nose turns left, the opposite input catches it without a spin (1–3 s). Less obvious body movement than the big steering change suggests. No unexplained rollover.
@@ -56,16 +55,11 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 - `truck/brake` and `truck/bail` are `0002–3` with the offline stereo replay of the same inputs, aligned at ticks 6 and 355. All 689 ticks passed the replay check. Approximate chase microphone and fallback contacts per [REPLAY](../../../tools/audio/listen/REPLAY.md). Never through the speakers.
 - **Good in isolation.** On the wet road I hear cranking, a rising engine note, a dip then another rise, short squeal in the bend (brake 6–7 s), then the motor dies down as he slows. The event log has tire.skid at 6.33–7.40 s against steering at 6–7. On the bank the log changes from rolling to gravel (bail 5.1 s).
 - **Weak in the action.** At the bailout (8–9.5 s) I hear the shouted order then the player's calm tactical line over the fall. The engine recedes but the door, landing and loss of almost half his health are hard to pick out. Hurt and slide are in the log. A distinct impact should survive the dialogue. Excluded sedan `road/15.json` from sound judgement because the replay diverged at tick 210.
-
 - **The Suburban crash is audible** at 7.77 s in `road/cafe` (matching `0002`, start tick 11). Engine start and tyre squeals are audible among the voices.
 - **Confusing second impact.** `lake/bank` is `lake/0003` with the matching replay from tick 310. I hear a thump and a high scraping sound at 0.33 s (log, car.crash), then a much louder clatter around 2 s while the boat is almost still against the bank at (821, −38, −513). The log puts two trunk.knock sounds at 2.03 and 2.38 s and a hull creak between them. I heard what sounded like another collision. I saw no corresponding second blow of that size. The motor is distinct as she backs away.
-
 - **The bus squeals twice in a single bend.** `coach/bus3` and `bus4`, matching through tick 909, with audio from ticks 275 and 609. In `bus4` W+D 2, W 8. Between (−632, 10.6, −97) and (−639, 9.5, −127) I heard two very similar short high squeals about a second apart over steady rain. The log shows one continuous tire.skid loop 0.37–2.37 s. Inferred audible repetition. The thud at 4.97 matches the tree. While W stays down at the tree the engine settles to the lowest diesel loop alone by 7.67. I could hardly tell from the sound that I was still trying to drive.
-
 - **Horse** — in `horse/wall` the irregular hoof beats and breathing build up to the halt, then recede behind dialogue. A loud whinny at 2.5 s in `horse/turn` comes as he stops again, the beat picks up as he leaves at 8–10 s. Other horses nearby, so I cannot isolate whose voice it is. Matching replay through tick 624, starting at ticks 9 and 294.
-
 - **Bike** — `road/hedge` from tick 12, matched through 316. A sharp rush rises under the two voices as the bike picks up speed. The thud as he comes off (5.67 s) and the drop in motor sound line up. A second engine on the street makes judging the bike alone difficult. The log names the same car.crash cue on bike, bus, Suburban and boat.
-
 - **Cart** — `cart/row` from tick 894, matched through 1209. The metallic clunk at 4.93 s fits contact with the parked car. Crowd, score and rattling dominate. I hear little tyre or motor feedback as I reverse and pull away. The log has engine.cart throughout that manoeuvre and no tyre cue.
 
 ### 15 Open Gym, field — horse, Low
@@ -77,16 +71,16 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 ### 4 New Year, The bowl — cart, Low
 
 - From (1315.17, −36.07, −163.45), wait 9, `0003` E, wait 2, W+A 4, W 3.9. Then `0004` and `0005` each S 1.5, W 3, S 1.5, W 3, S 1.5. Review 3's fire keys now take it up beside the stands, between supports and a tree, down the slope and into a parked vehicle. A strong lean at (1377, −31.4, −164) around 9 s in `0004`, then it settles without overturning. At (1404, −36.9, −172), `0005` 5–9 s, a glancing crash costs the cart 11, S frees it and it drives on. No fire here.
-
 - **Fire exit improved in a staged wreck.** Reset, wait 9, left side. `0009` E, wait 2, W+A 4, then `0010` W 4.4, W+D 0.9, W 2.2, S 2. Again drove up beside the stand rather than into it. Lab wrecked vehicle 1 at (1370.3, −30.7, −162.4), then no keys for 6 s. In `0012` “Get out” is visible as the cart burns, he leaves automatically around 1.2 s and is safely beside it at 100 health. Does not establish a voluntary exit at speed or rule out damage while pinned against a wall.
 
 ### Earlier footage checked separately
 
-These are comparisons, **not passes on this commit**. I looked at the films in the earlier reviewers’ reports folders and the driving builder’s `reports/driving-4`. The old [review 1](../review-driving-1.md) sedan blinks in `drc/0004` at 5.09, the camera cuts the Suburban open in `new-nsu/0003` at 9.17 and the second cabin crosses it in `new-nb2/0003` at 7.83.
+These are comparisons, **excluded from passes on this commit**. I looked at the films in the earlier reviewers’ reports folders and the driving builder’s `reports/driving-4`. The old [review 1](../review-driving-1.md) sedan blinks in `drc/0004` at 5.09, the camera cuts the Suburban open in `new-nsu/0003` at 9.17 and the second cabin crosses it in `new-nb2/0003` at 7.83.
 [Review 2](../review-driving-2.md) shows the father upright at the bumper (`father/0003` 5–6.2), repeated damage flashes in `pays/0003` and `cart2/0005`. [Review 3](../review-driving-3.md) shows the fire in `g2/0005`, rooms in `bu/0006`, the wedge in `sub/0004` and going overboard in `bo/0002` and `gl/0003`, both people falling in `fb/0002` 5.23 and the unsupported sedan resting on its side with only “Get out” in `sd/0003`. Its passenger bails in `pb/003-1` and stands on deck in `pd/003-1`.
 In the builder’s films the sedan shows A/D and rolls back (`11-rock-it-over` 3–8), the jump follows an open door (`11-jump-out-after` 8.2–8.7), the ditch is crossed from rest (`ditch/0016` 0–5) and two horses fall (`15-horses-fall-after/0004` 0.7–2). The pickup shoves the queue (`02-queue` 1–4) and tips the arrow sign (`01-sign` 7–7.5). Different takes and builds matter here.
 
-### Coverage limits so far
+### Coverage limits
 
-No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the father's fall and recovery, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. Repeated damage at the café involved a planter this time. Flat test-plane measurements from earlier reviews did not get a blanket pass.
-Two players — I saved `reports/dr4/pair11`, two sets of hand-written key durations in a local Session, opposite doors and a passenger bailout. Unfilmed so far. The one-page rule in [the round brief](../../audit/codex-round.md) excludes the two concurrent browser pages of together.mjs.
+No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the father's fall and recovery, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. At the café the planter stopped the Suburban before I could repeat the original pickup impact. Flat test-plane measurements from earlier reviews did not get a blanket pass.
+
+Two players — I saved `reports/dr4/pair11`, two sets of hand-written key durations in a local Session, opposite doors and a passenger bailout. The input log alone cannot verify what a passenger sees. The one-page rule in [the round brief](../../audit/codex-round.md) excludes the two concurrent browser pages of together.mjs.
