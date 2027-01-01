@@ -1,0 +1,12 @@
+# Office Hours progression repairs
+
+Developer tested, seed 1. [Original probes and findings](../evidence/codex/logic-m13-14.md) give each location, tick and input. The Office Hours items reproduced at `8e9000083`, including the two marked “read”. The 26 fault cases in [office-split](../../tests/missions/office-split.test.ts) failed before the repairs. All 27 cases, including the student route, passed on the changes through `c2a4cbc62`. Type checks passed before each commit.
+
+* `09581b55a` changes shared `src/sim/index.ts` and `standing-room.ts`. New guests find room on their friend's supporting course piece. Three guests joined the rider at the right rail and stayed supported for twelve full ticks.
+* `1c18a4786` changes shared `src/sim/big.ts` and `mission.ts`. Optional scenes can require participants and finish an action before a regional skip. `ed7b613a5` applies that to the crane, removes the empty departure and checks the trebuchet still throwing. The horn no longer starts with both gone.
+* `36e6f88c8` keeps the workshop together through a split and save, releases it after the outcome, checks the smith and chain, limits nods to visible participants and uses only the question on foot. It respects the cut bell, aligns pressure and damage, waits for the repeat filter and tracks the gun by player ID and slot generation. Leaving returns it at the next mission tick. Checking the interval before that tick separately.
+* `8db64406e` gives the gun and stage the recoil camera's nearest bearing, keeps unstruck props, fixes the fuse target, dispatches one version of each attack and requires the student at the match to light it. The last scene requires one player under the lamp, the other living players within the existing 16 m approach and the student at the porch. Moved four pickups onto separate clear floors. With the workshop doors closed the route probe stopped in Ingram. The mission opens them and the route passed after the map update.
+
+Open checks include the old chalk test, which failed on the second leg at tick 16 back in the starting yard. Its “late joiner” means a new stage timeline. The actual guest join is covered separately. The original act-only Continue finding belongs to the shared start-at repair. No changes to offers, acts, players, runtime or start-at.
+
+Next, repeat the split and reload in four live clients, join on the swing and play the last run with staggered arrivals. The simulation checks do not establish rendered movement, sound or independent acceptance. No full mission suite run here.
