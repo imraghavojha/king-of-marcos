@@ -19,7 +19,16 @@ Use the tune as little as possible. The leap and the half step suffice. Recorded
 
 ## Handover
 
-All four cues are ready for independent review in `~/.t3/king-of-marcos-assets/sound/theme/`. Use `theme.wav` for the shared tune and `theme.full.wav` for the menu. The production choice is (a) so the lead can change individual notes and the director can open any layer. The manifest names all 95 WAVs including the listening mixes. No live bank has changed. The private bank check passed on 6db2f160d. The model audition and shuffled key are pending while the shared lane finishes a voice job. Compare all four minutes twice before making an artistic recommendation.
+All four cues are ready for independent review in `~/.t3/king-of-marcos-assets/sound/theme/`. Use `theme.wav` for the shared tune and `theme.full.wav` for the menu. The production choice is (a) so the lead can change individual notes and the director can open any layer. The manifest names all 95 WAVs including the listening mixes. No live bank has changed. The private bank check passed on 6db2f160d. The four title trials are in the same folder. The musical choice below is a developer recommendation. The next step is an independent in-game listen.
+
+## Which minute to use
+
+Use **(a), take 4**, for the score. I listened twice in mono at −21 LUFS with the filenames shuffled, first 2, 3, 4, 1 and then 4, 3, 2, 1. I wrote the preference in `listen.txt` before opening `key.json`. I recognized my own tune and one of the other guitarists, so this is no independent blind review.
+
+* **4, written.** Three bare guitar notes come back high on the upright. That change made the street feel empty. I could still sing it after the other three. The bow obscured part of the middle, so the production mix tames that swell.
+* **1, ACE-Step.** Best blend of steel strings and bow, especially the first rough bow entrance. Bright chiming notes keep leading me back to a safe, warm scene. The top line goes watery. This take has no independent layers. The MPS run used seed 2612 and took 25.375 seconds of reported computation. I retained the WAV and log and removed the unused model weights by name.
+* **3, edited performance with Cowboy Dreams.** Best thumb rhythm. I can hear the room change when the fast picking drops out. The edit back to the same high answer draws attention to itself.
+* **2, edited Freesound performances.** The most worrying low sound. The low figure repeats too often before the sliding answer and sounds submerged by the end.
 
 ## What I heard in the installed score
 
