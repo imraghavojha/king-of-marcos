@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 85b0f9e15. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 2c48ea51e. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -11,8 +11,8 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 03 Dine In | **F** | · | · | · | · | · | · | · | · | r |
 | 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
 | 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | · | r | · |
-| 06 Home Court | **F** | · | · | · | **F** | **V** | **V** | · | · | r |
-| 07 High Water | **F** | · | · | · | · | · | · | · | · | r |
+| 06 Home Court | **F** | · | · | · | **F** | r | r | · | · | r |
+| 07 High Water | **F** | · | **F** | · | · | · | · | · | · | r |
 | 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | r |
 | 09 Top Down | **F** | r | · | **F** | r | r | r | · | r | **F** |
 | 10 Epiphany | **F** | · | · | · | · | · | · | · | · | r |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
 
-Of 160: 2 verified, 47 failed, 0 developer tested, 41 to be repeated, 0 not applicable, 70 not tested.
+Of 160: 0 verified, 48 failed, 0 developer tested, 43 to be repeated, 0 not applicable, 69 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -86,3 +86,11 @@ Of 160: 2 verified, 47 failed, 0 developer tested, 41 to be repeated, 0 not appl
 - 01 `drive`, camera: At the pickup a horse's head hides him for 0.6 s while a lance takes 40 from him. n01c/0003, tick 285-302. Finding 5. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
 - 05 `coats`, camera: Between the houseboats the hull is cut open from inside, he is gone for 0.6 s in a turn. n05/0003, 0004. Finding 4. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
 - 05 `lake`, camera: Boarding the glass boat: the view swings 138 degrees away and 115 back by itself, he is out of the picture twice for 0.3 s. Under way it is good. n05v/0003. Finding 6. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
+- 01 `drive`, driving: A thin arrow sign stops the pickup from 34 to 3 km/h; father and daughter now fall and get up. fa/0002, fb/0002. Finding 3. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
+- 02 `line`, driving: The pickup stays in a shallow grass ditch at full throttle, every restart puts it back there; a row of parked cars is rock. ditch/0006-0009, m02b. Findings 1, 3. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
+- 04 `The bowl`, driving: The broken golf cart burns him to death sitting still, no Get out on the screen. g2/0004-0005. Finding 7. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
+- 05 `lake`, driving: W two seconds after E: he walks over the side instead of to the wheel. bo/0002. Two at the key and jumping on deck hold, pd. Finding 2. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
+- 07 `lake`, driving: The same walk overboard; from the stern E does nothing. gl/0003. Finding 2. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
+- 11 `chase`, driving: Suburban wedged after a crash, reverse does not free it; he is outside before the door opens; nothing says how to right a car. sub/0003-0004, se/0005, sd. Findings 4, 5, 6. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
+- 13 `out`, driving: A bare young tree stops the bus from 58 to 3 km/h; the camera goes through rooms. bu/0004, bu/0006. Finding 3. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
+- 15 `field`, driving: On film the horse is good: brakes at walls, turns where it stands, comes through trees, clean dismount. But at 47 km/h into a rider it stops dead and nobody falls (measured). ho, m15b. Finding 8. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
