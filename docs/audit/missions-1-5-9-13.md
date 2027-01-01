@@ -130,7 +130,7 @@ For physics: "Broken body: soldier 30" comes in mission 11, act garage, started 
 - **For physics or ways** (errands.ts, `errandTick`): somebody on an errand gets the height of his way, not of the floor under him. On anything that moves he sinks or jumps.
 - **Never tried:** several players, who cross one after another; a checkpoint loaded in the middle of it.
 
-**Raiders on nothing and on laps, things in the air, rope pullers, bulbs, the dying man (0184 to 0460).** Before and after from the same cameras in `reports/r6/list-09`. New tests: hung-09 (4), heap-09. Played with keys from `--act drive` to the menu: list21 to 23.mp4. Developer tested, alone.
+**Raiders on nothing and on laps, things in the air, rope pullers, bulbs, the dying man (0184 to 0460).** Before and after from the same cameras in `reports/r6/list-09`. New tests: hung-09 (4), heap-09. Played with keys from `--act drive` to the menu: list31 to 33.mp4; each place by itself: now-*.mp4. Developer tested, alone.
 
 | Seen | Cause | Change |
 | --- | --- | --- |
@@ -141,8 +141,10 @@ For physics: "Broken body: soldier 30" comes in mission 11, act garage, started 
 | A door through the whiteboard on six | Placed at half its height | Door and plasterboard stand on the floor and lean |
 | Lumps of concrete beside the player all the way down the shaft (0342 to 0346) | They lay on the upper edge of the two grilles of the lift, which nobody sees | `holds` on both (places.ts): they hold bodies back, and nothing can lie on them. Shots pass now as well; before they stopped in the empty air. In my own runs no lump came to lie there, so this rests on the player's pictures (always the same place beside him, just over his head) and on the test |
 | Rope pullers crank at nothing (0396) | When the front is hit the stage drew the windlass out on the lawn, and the two stayed where they were | It stays with them (`windlass` in below.ts) |
+| Two bare bulbs before the bumper of the van (0450, 0454). **An earlier report of mine said they were gone: wrong,** I had filmed the van only from behind | They were put 9 cm below and 20 cm before the lens | `lampOf` in 09-ways.ts, measured in the model; also for the van on the hill road |
+| Lena sits on nothing beside the bonnet while nobody has taken the wheel | In the picture she is in, in the simulation still on her way, and `arrivals.ts` put her back in front of the side of the van | The note belongs to that van (`dismount`), as the wounded man's does. Test in van-09: before she sat 2.24 m from its middle |
 
-Bulbs at the van (0450, 0454) and the dying man through its door (0432, 0459) were repaired with the end of 9 and are gone in the new film of the real drive.
+The dying man through the door of the van (0432, 0459) was repaired with the end of 9 and is right in the new film of the real drive.
 
 Still there: about four men of the ranks, who stand half a metre apart beside the lane, crouch touching each other between parked cars. Three shots at the rope pullers without effect (0398): not looked at. The flames of 0460 burn on a car far off, not in the air.
 
@@ -170,8 +172,8 @@ Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 
 
 ## Next
 
-1. 01, `quiet-hours.test.ts:266`, "for two: when the first shot can fall, nobody of theirs is between them and the men": runner2 is in the way. Green on `cf40cf880`, red on `83c21f343`.
-2. 05 `lake`: two hunters appear out of nothing (`behind()` in quiet.ts, at 770, -464, with the boat out of the fog; three games of nine).
-3. 9, two reds from the lead on `e63d27fe5`: `top-down-way.test.ts:300`, "the lift with 4" (one of four stands on four and not on three when the lift is down), and `:256`, "the bales" ("1: load1 is at 1,3"). First find out whether the game or the test is wrong; for the first, film four people in that lift.
+1. 9, `top-down-way.test.ts:300`, "the lift with 4": one of four stands on floor 4 when the lift is down; `:256`, "the bales" ("1: load1 is at 1,3"); `ledge-09.test.ts:8`, the guard at the lip. First find out whether the game or the test is wrong: film four people in that lift. The bot's whole game of 9 was not finished after 700 s: slow or stuck?
+2. 1, the bot's game on `c90c1ff63`: after 150.7 s (`run`) a car stands for 48 s in the fallen wing at 3582.6/-331.4; in `drive` after 265 s a rider of `overrun` stands in the parked car 2701 (3477/-407) and is thrown out twice, 2.3 and 3.7 m. `quiet-hours.test.ts:266` is red alone (1, the mate) and for two (4, `runner2`); green on `cf40cf880`.
+3. 05 `lake`: two hunters appear out of nothing (`behind()` in quiet.ts, at 770, -464, with the boat out of the fog; three games of nine).
 4. The rest of 9: `top-down-crate.test.ts:47` is red, and was before; "For the team of mission 9" in interactions-screen.md.
 5. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`; 1, `pool-turn-01.test.ts:43`, `door-bodies-01.test.ts:9`, `use-key.test.ts:37`.

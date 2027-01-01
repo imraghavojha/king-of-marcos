@@ -315,6 +315,8 @@ function archive(f: Frame) {
 }
 
 // ---- The van among them, and their carts
+/** Where the bulb of the van's own head lamp is, measured in its model: half in the glass, which is at -2.485. */
+export const lampOf = (side: number): Vec3 => [0.7 * side, 0.97, -2.455];
 function lane(f: Frame) {
   const van = f.s.vehicles.find((v) => v.kind === 'suburban');
   if (!van) return;
@@ -326,7 +328,7 @@ function lane(f: Frame) {
     const [x, y, z, w] = van.rotation, yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
     for (const s of [-1, 1]) {
       // In its own two lamps, not two bulbs with their sockets hanging before the bumper.
-      f.put('lamp' + s, 'ledWhite', f.at(van.position, 0.72 * s, 0.88, -2.6, yaw), { size: 2, far: 260 });
+      f.put('lamp' + s, 'ledWhite', f.at(van.position, ...lampOf(s), yaw), { size: 1.5, far: 260 });
       f.light('beam' + s, f.at(van.position, 0.72 * s, 0.9, -3.6, yaw), 1900, 16, 0xffe6b8, 240);
     }
     // The light is on inside, so that anybody can see who it is.
