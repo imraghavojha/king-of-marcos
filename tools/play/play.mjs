@@ -1,6 +1,6 @@
 // Plays the real game turn by turn, with keys, mouse and pictures only. For players who do not know the way: see README.md here.
 //
-//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle's left door; glassBoat:water beside it in the water, glassBoat.2 at the second of them, dirtBike:broken behind one that breaks as he comes
+//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle. --at 599.3,-36.1,62.5: the same, at that place's left door; glassBoat:water beside it in the water, glassBoat.2 at the second of them, dirtBike:broken behind one that breaks as he comes
 //   node tools/play/play.mjs do <name> "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1" [--every 0.5] [--film]
 //   node tools/play/play.mjs facts <name> [--last 20]      what the simulation knows, for whoever checks a session and never for whoever plays it
 //   node tools/play/play.mjs stop <name>
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const HOME = join(process.env.PLAY_HOME ?? tmpdir(), 'king-of-marcos-play'), [order, name, ...rest] = process.argv.slice(2);
 const option = (key, or) => { const i = rest.indexOf(`--${key}`); return i < 0 ? or : rest[i + 1]?.startsWith('--') || rest[i + 1] === undefined ? 'true' : rest[i + 1]; };
-if (!['start', 'do', 'facts', 'stop', 'serve'].includes(order) || !/^[\w-]{1,24}$/.test(name ?? '')) { console.error('start | do | facts | stop, and a short name. See the top of tools/play/play.mjs'); process.exit(2); }
+if (!['start', 'do', 'beside', 'facts', 'stop', 'serve'].includes(order) || !/^[\w-]{1,24}$/.test(name ?? '')) { console.error('start | do | facts | stop, and a short name. See the top of tools/play/play.mjs'); process.exit(2); }
 const dir = join(HOME, name), socket = join(HOME, `${name}.sock`), log = join(dir, 'log.jsonl');
 
 const ask = (message) => new Promise((resolve, reject) => {
@@ -36,6 +36,7 @@ if (order === 'start') {
   }
   console.log(JSON.stringify(await ask({ say: 'wait 0.1' }), null, 1));
 } else if (order === 'do') console.log(JSON.stringify(await ask({ say: rest[0] ?? 'wait 0.1', every: Number(option('every', 0.5)), film: option('film') === 'true' }).catch((error) => ({ error: `No session called ${name}: ${error.message}` })), null, 1));
+else if (order === 'beside') console.log(JSON.stringify(await ask({ beside: rest[0] }).catch((error) => ({ error: `No session called ${name}: ${error.message}` }))));
 else if (order === 'facts') console.log(readFileSync(log, 'utf8').trim().split('\n').slice(-Number(option('last', 20))).join('\n'));
 else if (order === 'stop') { await ask({ stop: true }).catch(() => {}); rmSync(socket, { force: true }); console.log(`Over. Pictures and log: ${dir}`); }
 else await serve().catch((error) => { console.error(error); writeFileSync(join(dir, 'failed'), ''); process.exit(1); });
@@ -46,7 +47,16 @@ async function serve() {
   const { open, takeTurn } = await import('../bench/page.mjs');
   const { KEYS, MOUSE, FRAME, IDLE, LONGEST, FILMED, PIXEL, before, read } = await import('./hands.mjs');
   const menu = option('menu') === 'true';
-  const beside = option('beside'), query = menu ? '' : `${option('act') || beside ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
+  const beside = option('beside'), place = option('at'), query = menu ? '' : `${option('act') || beside || place ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
+  const standAt = (asked) => {
+    // Before a thing one uses: prop:<id>[:metres[:degrees round it]]. Without an angle from wherever there is a floor and nothing between.
+    if (asked === 'unhurt') return window.__game.lab.command({ do: 'god', on: true });
+    if (asked === 'alone') return window.__game.lab.command({ do: 'alone', on: true });
+    const [, id, far = 1.6, round] = asked.split(':'), { ctx, view, lab } = window.__game, { world } = ctx.level, q = ctx.snapshot.props.find((o) => o.id === id); if (!q) throw new Error(`No ${id} here: ${ctx.snapshot.props.map((o) => o.id).join(' ')}`);
+    const [X, Y, Z] = q.position, stand = (a) => { const x = X + Math.sin(a) * far, z = Z + Math.cos(a) * far; return [x, world.groundHeight(x, z, Y + 0.3), z]; }, all = Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8);
+    const a = round === undefined ? all.find((b) => { const [x, y, z] = stand(b); return Y - y < 2 && !world.covered(x, y + 1, z, X, Y, Z) && !world.covered(x, y + 0.5, z, X, y + 0.5, Z); }) ?? 0 : (round * Math.PI) / 180, to = stand(a);
+    lab.command({ do: 'teleport', player: 0, to: [to[0], to[1] + 0.05, to[2]] }); view.yaw = a; view.pitch = Math.max(-0.7, Math.min(0.5, Math.atan2(Y - to[1] - 1.5, +far + 1.2)));
+  };
   const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
   const session = await turn(async () => {
     const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before });
@@ -55,7 +65,8 @@ async function serve() {
     await opened.page.evaluate(() => window.__game.pause(true));
     await opened.page.waitForFunction(() => window.__game.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => {});
     await opened.page.waitForTimeout(3000);
-    if (beside) await opened.page.evaluate((asked) => {
+    if (beside?.startsWith('prop:')) await opened.page.evaluate(standAt, beside);
+    else if (beside) await opened.page.evaluate((asked) => {
       const [named, where] = asked.split(':'), [want, nth = 1] = named.split('.'), { ctx, view, lab } = window.__game, v = ctx.snapshot.vehicles.filter((o) => o.kind === want)[nth - 1]; if (!v) throw new Error(`No ${want} here: ${ctx.snapshot.vehicles.map((o) => o.kind).join(' ')}`);
       const x = Math.cos(v.yaw), z = -Math.sin(v.yaw), [X, Y, Z] = v.position, floor = (a, c) => ctx.level.world.groundHeight(a, c, Y + 0.6);
       // Left of it, else right: where there is a floor at its height. A boat has water beside it, and he began at the bottom of the lake: there he starts aboard.
@@ -64,6 +75,7 @@ async function serve() {
       if (where === 'broken') lab.command({ do: 'wreck', vehicle: ctx.snapshot.vehicles.indexOf(v) });
       lab.command({ do: 'teleport', player: 0, to }); view.yaw = where === 'water' ? v.yaw - Math.PI / 2 : aboard || where === 'broken' ? v.yaw : v.yaw + side * (Math.PI / 2);
     }, beside);
+    if (place) await opened.page.evaluate((to) => window.__game.lab.command({ do: 'teleport', player: 0, to }), place.split(',').map(Number));
     await opened.page.evaluate(() => { document.querySelector('canvas').requestPointerLock(); window.__clock.start(); window.__game.pause(false); });
     return opened;
   });
@@ -82,7 +94,7 @@ async function serve() {
   const facts = () => page.evaluate(() => {
     const g = window.__game, s = g?.ctx?.snapshot, me = s?.players.find((p) => p.id === g.ctx.transport?.playerId) ?? s?.players[0]; if (!me) return null;
     const c = g.ctx.camera.position, f = (v) => +v.toFixed(2);
-    return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, on: me.on, no: me.no, around: me.around, marks: document.querySelectorAll('.usable.on').length, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f) };
+    return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, on: me.on, no: me.no, around: me.around, marks: document.querySelectorAll('.usable.on').length, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f), way: me.way?.map(f), far: me.far };
   });
   async function play(text, every = 0.5, film = false) {
     const steps = read(text), total = steps.reduce((a, b) => a + b.seconds, 0); if (total > LONGEST) throw new Error(`At most ${LONGEST} seconds in one order`); if (film && total > FILMED) throw new Error(`At most ${FILMED} seconds in one order with --film`);
@@ -132,7 +144,7 @@ async function serve() {
       text += d; if (!text.includes('\n')) return;
       const message = JSON.parse(text); last = Date.now();
       if (message.stop) { line.end('{}'); void over(); return; }
-      busy = busy.then(() => play(message.say, message.every, message.film)).then((answer) => line.end(JSON.stringify(answer)), (error) => line.end(JSON.stringify({ error: String(error.message ?? error) }))).then(() => { last = Date.now(); });
+      busy = busy.then(() => (message.beside ? page.evaluate(standAt, message.beside).then(() => play('wait 0.2')) : play(message.say, message.every, message.film))).then((answer) => line.end(JSON.stringify(answer)), (error) => line.end(JSON.stringify({ error: String(error.message ?? error) }))).then(() => { last = Date.now(); });
     });
   }).listen(socket);
   setInterval(() => { if (Date.now() - last > IDLE) void over(); }, 30_000);

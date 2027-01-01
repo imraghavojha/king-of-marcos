@@ -8,6 +8,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, formed, GATE, LINE_YAW, line } from './places.ts';
 import { COUNT, EMPTY, horse, WAYS, type Way } from './herd.ts';
 import { shout, tell } from './words.ts';
+import { solid } from '../06-home-court/solid.ts';
 
 // The herd, the line of riders and the banner. All memory is in the saved counters.
 type C = MissionContext;
@@ -32,6 +33,8 @@ export function regroup(c: C) {
 
 // ---- The doors
 const PROP: Record<Way, string> = { front: 'gateFront', court: 'gateCourt', east: 'gateEast' };
+/** The leaves of the front stand open, and the bar lies across between them at the height of a belt. Whoever wants to go out there lifts it or jumps over it. */
+export const frontBar = solid(150090, 'gateFront', 'wood', [{ at: [-1109.87, 21.93, 43.6], half: [1.2, 0.12, 0.06], yaw: -0.777 }]);
 export function breakGate(c: C, way: Way) {
   const w = host(c).world;
   for (const [x, y, z] of GATE[way])

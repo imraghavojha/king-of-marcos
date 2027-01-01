@@ -47,7 +47,7 @@ export interface PlayerState {
   holds?: boolean;
   done?: number;
   /** He has just tried the key at something nobody can use, and why. */
-  no?: 'locked' | 'wreck' | 'full' | 'dead' | 'empty' | 'well';
+  no?: 'locked' | 'wreck' | 'full' | 'dead' | 'empty' | 'well' | 'far';
   /** What he could use a few steps on. */
   around?: Thing[];
   /** The next door, corner or stair on his way to the target, and how many metres are left. Metres alone: he can go straight at the target. */
@@ -114,6 +114,8 @@ export interface PlayerState {
   vehicle: EntityId | null;
   /** He walks round a vehicle to its door, see boards.ts. */
   boards?: import('./boards.ts').Boards;
+  /** He walks up to what he has hold of: where it is, x and z. See nears.ts. */
+  nears?: [number, number];
   /** Online, his line is stuck: so many ticks he should have moved on already. His friends show him that much further. */
   behind?: number;
   /** Last input the sim has applied, for client prediction. */

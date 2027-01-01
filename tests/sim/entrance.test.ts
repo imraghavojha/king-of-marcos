@@ -249,3 +249,24 @@ for (const height of [1.7, 3]) test(`the director needs cover from the camera fo
   assert.equal(pictured(g, p, ...g.land.point(square)), height < 2);
   assert.equal(muster(g, ['manAtArms', 'crossbowman'], square, 'director'), height > 2);
 });
+
+test('whoever gets no further while he leaves is given a way of his own once, and no list of them ever grows', () => {
+  type Row = { group: number; ids: number[]; last: number[]; was: number[] };
+  const g = street(), v = g.s.army.view, first = v.count;
+  tick(g);
+  for (let k = 0; k < 5; k++) g.runtime.act({ spawn: { unit: 'levy', at: [k * 0.8 - 1.6, 0, 38], fixed: true, stays: true } });
+  const men = Array.from({ length: v.count - first }, (_, k) => first + k), spots = men.map((i) => at(g, i));
+  assert.equal(men.length, 5);
+  for (const i of men) g.runtime.retire(v.id[i]);
+  // Something holds every one of them where he is, for a minute.
+  for (let t = 0; t < 1800; t++) {
+    tick(g);
+    men.forEach((i, k) => { [v.x[i], v.y[i], v.z[i]] = spots[k]; });
+    const rows = (g.s as unknown as { leaving: Row[] }).leaving, ids = rows.flatMap((l) => l.ids.filter((id) => g.s.army.group[v.id.indexOf(id)] === l.group));
+    assert.equal(new Set(ids).size, ids.length, `tick ${t}: one man is in the lists more than once`);
+    for (const l of rows) assert.ok(l.ids.length <= men.length && l.last.length === l.ids.length && l.was.length === l.ids.length, `tick ${t}: ${l.ids.length} entries for ${men.length} men`);
+  }
+  // Let go, each of them still gets away.
+  for (let t = 0; t < 1800; t++) tick(g);
+  for (const [k, i] of men.entries()) assert.ok(Math.hypot(v.x[i] - spots[k][0], v.z[i] - spots[k][2]) > 8, `${k} still stands there`);
+});

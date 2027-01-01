@@ -430,11 +430,19 @@ test('the lesson: seen from close by they put their hands up and go', () => {
 test('the lesson: a shot, and they fight. Without cartridges they do not', () => {
   const g = start('learned'), empty = start('learned'), here: Vec3 = [shooter(1)[0] + 13, 4.5, shooter(1)[2] + 4];
   alone(g); alone(empty);
+  // He has shot himself dry, and takes the box. It is in his hand, and what he then shoots with comes out of it. Until 31 December it lay on the ground.
+  const p = empty.s.players[0], lie = picks(empty, CARTRIDGES);
+  p.ammo = 0; p.reserve = 0; empty.s.kit[0].spare.fill(0);
   press(empty, 'life/aim');
+  const got = hold(empty, 0.2, AWAY.learned).filter((e) => e.type === 'supply');
+  assert.ok(got.length === 1 && got[0].type === 'supply' && got[0].reward === 'ammo' && got[0].amount > 0 && got[0].player === p.id, JSON.stringify(got));
+  assert.equal(p.ammo + p.reserve, got[0].amount);
+  hold(empty, 6, AWAY.learned, { buttons: Button.reload, until: () => p.ammo > 0 && !p.reloading });
+  assert.ok(p.ammo > 0, 'he can load with it');
   for (const x of [g, empty]) { shoot(x, here); assert.ok(told(x, 'life/aim/over')); hold(x, 2, AWAY.learned); }
   assert.equal(fight(g, 'life/aim'), 3);
   assert.equal(fight(empty, 'life/aim'), 0);
-  assert.equal(picks(empty, CARTRIDGES) > 0, true);
+  assert.equal(picks(empty, CARTRIDGES), lie, 'and no box lies there');
 });
 
 test('saved in the middle and taken up again, all ten go on the same to the last step', () => {

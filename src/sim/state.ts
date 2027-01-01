@@ -201,6 +201,8 @@ export interface Inventory {
   /** What the prompt shows, and what he has had hold of since he pressed the use key. See offers.ts. */
   on?: import('../shared/types.ts').Thing;
   grip?: import('../shared/types.ts').Thing | 'spent';
+  /** On his way to it: how near he has come, and for how many ticks he has not come nearer. */
+  nears?: [far: number, stuck: number];
   /** Until when a press counts that found nothing: he was half a step too soon. */
   early?: number;
   no?: { why: NonNullable<import('../shared/types.ts').PlayerState['no']>; until: number };

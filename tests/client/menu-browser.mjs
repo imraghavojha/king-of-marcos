@@ -37,6 +37,8 @@ try {
   assert.ok(await first.evaluate(() => { const c = document.querySelector('.controls').getBoundingClientRect(), b = [...document.querySelectorAll('button')].at(-1).getBoundingClientRect(); return c.top >= 0 && b.bottom <= innerHeight && c.right <= innerWidth; }), 'the whole table is on the screen');
   await press(first, 1);
   await first.getByRole('button', { name: 'Play alone' }).waitFor();
+  assert.equal(await first.evaluate(() => document.activeElement?.textContent), 'Controls', 'back to the line he came from');
+  for (let i = 0; i < 3; i++) await press(first, 12);
   await press(first, 0);
   await first.getByRole('button', { name: 'Start mission' }).waitFor();
   const start = await names(first);
@@ -59,6 +61,26 @@ try {
   if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/settings.png` });
   await keys.keyboard.press('Escape'); await keys.getByRole('button', { name: 'Play alone' }).waitFor();
 
+  // With Enter alone: on every page one line is lit, it is the one that is chosen there, and back again he stands where he left.
+  const lit = () => keys.evaluate(() => {
+    const n = document.activeElement, r = n.getBoundingClientRect(), s = getComputedStyle(n), box = n.closest('.days')?.getBoundingClientRect() ?? { left: 0 };
+    // The stroke before a line lies left of its words, and a list that scrolls must not cut it off.
+    return { text: n.textContent, seen: n.matches('#ui .screen .pick') && (s.backgroundImage !== 'none' || s.boxShadow !== 'none') && r.left >= box.left - 0.5, on: n.classList.contains('on') || ![...document.querySelectorAll('.screen .pick.on')].length, high: n.textContent };
+  });
+  const to = async (name) => { for (let i = 0; i < 24 && (await lit()).text !== name; i++) await keys.keyboard.press('ArrowDown'); assert.equal((await lit()).text, name); await keys.keyboard.press('Enter'); await keys.waitForTimeout(150); };
+  await keys.evaluate(async () => { const { saveSettings } = await import('/src/client/core/settings.ts'); saveSettings({ tier: 'high' }); });
+  for (const page of ['Settings', 'Controls', 'Credits']) {
+    await to(page); const l = await lit(); assert.ok(l.seen && l.on, `${page}: ${JSON.stringify(l)}`); if (page === 'Settings') assert.equal(l.text, 'High');
+    if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/${page}.png` });
+    await keys.keyboard.press('Escape'); await keys.waitForTimeout(100); assert.equal((await lit()).text, page, `back from ${page}`);
+  }
+  await to('Play alone'); { const l = await lit(); assert.ok(l.seen && l.on && /December 30/.test(l.text), JSON.stringify(l)); }
+  if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/play-enter.png` });
+  await to('Explore'); { const l = await lit(); assert.ok(l.seen && l.on, JSON.stringify(l)); }
+  if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/explore.png` });
+  await keys.keyboard.press('Escape'); await keys.waitForTimeout(200); assert.equal((await lit()).text, 'Explore');
+  await keys.keyboard.press('Escape'); await keys.waitForTimeout(200); assert.equal((await lit()).text, 'Play alone');
+
   // The pause and the end, as the game opens them.
   const paused = await keys.evaluate(async () => {
     const { pauseScreen, endScreen } = await import('/src/client/ui/menu.ts'), ui = document.querySelector('#ui'), calls = [], hud = document.createElement('div'); hud.className = 'hud'; hud.textContent = 'said'; ui.replaceChildren(hud);
@@ -71,9 +93,10 @@ try {
   assert.equal(await keys.locator('.hud').isVisible(), false, 'cross, marker and what is said do not stand behind the settings');
   assert.equal((await at())[0], 'Resume');
   await keys.keyboard.press('ArrowDown'); await keys.keyboard.press('Enter'); assert.equal((await at())[0], 'Go back');
-  await keys.keyboard.press('Escape'); assert.equal((await at())[0], 'Resume', 'out of the question, not out of the pause');
-  await press(keys, 13); await press(keys, 13); await press(keys, 0); await keys.getByText('Field of view').waitFor();
-  await press(keys, 1); assert.equal((await at())[0], 'Resume');
+  await keys.keyboard.press('Escape'); assert.equal((await at())[0], 'Last checkpoint', 'out of the question, not out of the pause');
+  await press(keys, 13); await press(keys, 0); await keys.getByText('Field of view').waitFor();
+  await press(keys, 1); assert.equal((await at())[0], 'Settings', 'back to the line he came from');
+  for (let i = 0; i < 2; i++) await press(keys, 12);
   await keys.keyboard.press('Escape'); assert.deepEqual(await keys.evaluate(() => window.__calls), ['resume']);
   assert.equal(await keys.locator('.hud').isVisible(), true);
   await keys.evaluate(() => window.__end());

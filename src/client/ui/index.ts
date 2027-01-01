@@ -8,6 +8,7 @@ import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, Snapshot, Vec3 } from '../../shared/types.ts';
+import { room } from './room.ts';
 import { prompts, THINGS } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { saysNothing } from '../../shared/goals.ts';
@@ -26,7 +27,7 @@ export function create(): ClientModule {
   const cross = el('div', 'cross', el('i'), el('i'), el('i'), el('i')), ticks = [...cross.children] as HTMLElement[];
   const clip = document.createTextNode(''), spare = el('small'), gain = el('em'), ammo = el('div', 'ammo', clip, spare, gain);
   const hurt = el('div', 'hurt'), goal = el('div', 'goal'), metres = el('b'), mark = el('div', 'mark', metres), line = el('div', 'line');
-  const hands = prompts(), tossKey = el('kbd', '', 'G'), toss = el('div', 'key toss', tossKey, 'Throw');
+  const hands = prompts((...sign) => taken.clear(...sign)), tossKey = el('kbd', '', 'G'), toss = el('div', 'key toss', tossKey, 'Throw');
   const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
   toss.append(bagHint);
   const life = el('i'), health = el('div', 'health', life), crew = el('div', 'crew');
@@ -44,7 +45,7 @@ export function create(): ClientModule {
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
   let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0;
-  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, said: DOMRect | null = null, page = 0, gainUntil = 0;
+  let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, gainUntil = 0;
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -60,14 +61,9 @@ export function create(): ClientModule {
     const u = Math.max(36, Math.min(innerWidth - 36, px)), v = Math.max(36, Math.min(innerHeight - 36, py));
     return px === u && py === v ? [u, v] : [u, v, behind ? (side < 0 ? 180 : 0) : (Math.atan2(py - v, px - u) * 180) / Math.PI];
   };
-  /** What is being said stays readable: a mark or a name that would lie on it goes above it. `half`: how wide it is to each side, `below`: how far it reaches down. */
-  const clear = <P extends [number, number, number?]>(p: P | null, half: number, below: number, now: number) => {
-    if (!p || now > lineUntil) return p;
-    if (page !== innerWidth + innerHeight) { page = innerWidth + innerHeight; said = null; }
-    said ??= line.getBoundingClientRect();
-    if (p[0] + half > said.left && p[0] - half < said.right && p[1] + below > said.top && p[1] - 12 < said.bottom) p[1] = said.top - below;
-    return p;
-  };
+  /** One rule for everything that is drawn at a place in the world (room.ts): it stands above whatever is written on the screen, never on it. */
+  const taken = room([...[line, goal, health, toss].map((n) => [n, () => n.classList.contains('on')] as const), [ammo, () => shownAmmo !== '' && ammo.style.opacity !== '0'], [crew, () => crew.textContent !== '']]);
+  const clear = <P extends [number, number, number?]>(p: P | null, half: number, below: number) => { if (p) [p[0], p[1]] = taken.clear(p[0], p[1], half, half, 12, below); return p; };
   const place = (node: HTMLElement, p: [number, number, number?] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0]}px`; node.style.top = `${p[1]}px`; } };
 
   /** Everybody else at a glance, in a corner that never moves: how he is, and one word when he cannot fight. */
@@ -78,7 +74,7 @@ export function create(): ClientModule {
     const helped = down && s.players.some((q) => q !== p && q.on?.[0] === 'player' && q.on[1] === p.id && !!q.done);
     const does = p.stance === 'dead' ? 'Dead' : helped ? 'Getting up' : down ? 'Down' : caught ? 'Caught' : helps ? 'Helping' : '';
     if (r.does.data !== does) r.does.data = does;
-    r.bar.style.width = `${Math.max(0, Math.min(1, down ? p.done ?? p.bleeds ?? 0 : p.health / 100)) * 100}%`;
+    r.bar.style.width = `${Math.max(0, Math.min(1, down ? p.bleeds ?? p.done ?? 0 : p.health / 100)) * 100}%`;
     r.row.className = `mate${down || caught || p.stance === 'dead' ? ' down' : ''}${p.stance === 'dead' ? ' gone' : ''}`;
   };
 
@@ -98,7 +94,7 @@ export function create(): ClientModule {
           damage = worn = 0; lineUntil = 0;
           for (const blow of blows) blow.left = 0;
         }
-        else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); said = null; lineUntil = performance.now() + 1500 + e.id.length * 55; }
+        else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
         // What he walked over: how much it was, and for which gun if it is not the one whose number stands there.
         else if (e.type === 'supply' && e.player === ctx.transport.playerId && e.reward === 'ammo') {
           const now = performance.now(), own = ctx.local?.state.weapon, gun = own && e.weapon && e.weapon !== own ? ` ${THINGS[e.weapon] ?? e.weapon}` : '';
@@ -215,7 +211,7 @@ export function create(): ClientModule {
       // The mark stays three seconds longer than the words: by then he has turned round to it.
       // On the ground he goes nowhere: only if he asks. Whoever asks is shown it from three metres away as well: he has not got there.
       const spot = target && !unknown && (step?.way || away > 5 || asks) && (asks || (me.health > 0 && (guided ? lost : now < goalUntil + 3000))) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
-      place(mark, clear(spot, 28, 42, now));
+      place(mark, clear(spot, 28, 42));
       // At the edge of the picture it is an arrow that points out of it, and not the mark that stands on the place itself.
       mark.classList.toggle('aside', spot?.[2] !== undefined);
       if (spot?.[2] !== undefined) mark.style.setProperty('--out', `${spot[2]}deg`);
@@ -234,7 +230,7 @@ export function create(): ClientModule {
       // How he is himself: only while he is hurt, and three seconds longer.
       if (me.health < 99.5) wellAt = now + 3000;
       // On the ground it is the time he has left.
-      life.style.width = `${me.stance === 'downed' ? 100 * (own?.done ?? own?.bleeds ?? 0) : Math.max(0, Math.min(100, me.health))}%`;
+      life.style.width = `${me.stance === 'downed' ? 100 * (own?.bleeds ?? own?.done ?? 0) : Math.max(0, Math.min(100, me.health))}%`;
       health.classList.toggle('on', alive && now < wellAt); health.classList.toggle('low', me.health < 35);
       // The first seconds with something in the hand. Whoever keeps it longer knows. In a flat where nothing has happened yet the first key a game teaches is not throwing: there it waits until the act has a goal.
       // While everybody keeps his hands down the key does nothing, or ends the truce: it is said when they are up again.
@@ -258,11 +254,11 @@ export function create(): ClientModule {
         lastAt.set(p.id, [p.position[0], p.position[1] + 2.05, p.position[2]]);
         // Somebody who needs help can be found from anywhere: the name sits on the edge of the screen on their side.
         const taken = p.hooked !== undefined || !!p.netTicks, lost = taken || p.stance === 'downed';
-        tag.style.setProperty('--left', String(p.stance === 'downed' ? p.done ?? p.bleeds ?? 1 : 0)); tag.classList.toggle('helped', !!p.done);
+        tag.style.setProperty('--left', String(p.stance === 'downed' ? p.bleeds ?? p.done ?? 1 : 0)); tag.classList.toggle('helped', !!p.done);
         tag.classList.toggle('down', lost); tag.classList.toggle('taken', taken);
         const spot = p.stance === 'dead' ? null : (lost ? edge : project)(ctx, p.position[0], p.position[1] + (p.stance === 'downed' ? 0.9 : 2.05), p.position[2]);
         // Two behind each other: one name above the other, or neither can be read.
-        if (spot) { clear(spot, 40, 14, now); for (const [x, y] of taller) if (Math.abs(x - spot[0]) < 70 && Math.abs(y - spot[1]) < 20) spot[1] = y - 20; taller.push(spot); }
+        if (spot) { clear(spot, 40, 14); for (const [x, y] of taller) if (Math.abs(x - spot[0]) < 70 && Math.abs(y - spot[1]) < 20) spot[1] = y - 20; taller.push(spot); }
         place(tag, spot);
       }
       const { roster } = ctx.transport as Partial<NetTransport>;

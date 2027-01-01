@@ -104,7 +104,9 @@ export function below(ctx: MissionContext) {
   // The herald calls when he is ready, or the guard has had enough of the noise.
   if (c.gate === undefined) {
     if (c.rattles) {
-      openGate(ctx);
+      // First they rattle, and one sees it. Whoever goes on does not have to wait.
+      mark(ctx, 'shaken');
+      if (c.rattles > 1 || since(ctx, 'shaken') > 0.7) openGate(ctx);
     } else if (t > 38) {
       say(ctx, lines.bring);
       openGate(ctx);

@@ -19,10 +19,10 @@
 
 Developer tested, alone; of two players only what the lab's standing friends show. Films: `reports/r6/m01`.
 
-- **The riders' way `search`** went through the nose of the parked sedan. It now passes 1.6 m before it (places.ts). Test: `ways-01`, all ways with the whole horse. If nobody is seen he is let loose after 15 s, which is about 3 m short of the sedan; the last metres are ridden only by one who comes sooner. **Not seen in the picture:** two films (`r-1`, `s-1`) do not show him, because the men of the line strike the player down and stand before the sedan.
-- **Whoever drops from the balcony and comes in again below.** The friend did not come: he ran on the spot for 30 s before the locked fire door `southLeaf` and then sank through the floor to the one below. The west wing is shut off from his stair on every floor, and the only open way is the slanting passage on the south side. He now goes down his own stair, out by the street doors, in at the passage, is there after 34 s, and leads out to the arch the same way (guide.ts, `detour`). Test: `ways-01`, extended by the way out. Seen in the film (`m-1`, `m-2`): he comes, waves and waits. The way out is shown by the test only, because the player in the film stood against the counter.
+- **The riders' way `search`** went through the tail of the parked sedan. It now passes 1.6 m behind it (places.ts). Test: `ways-01`, all ways with the whole horse. If nobody is seen he is let loose after 15 s, which is about 3 m short of the sedan; the last metres are ridden only by one who comes sooner. Seen with the free camera and an invincible player (`rider`): he comes along the cars, stops short of the sedan, turns and goes round behind it.
+- **Whoever drops from the balcony and comes in again below.** The friend did not come: he ran on the spot for 30 s before the locked fire door `southLeaf` and then sank through the floor to the one below. The west wing is shut off from his stair on every floor, and the only open way is the slanting passage on the south side. He now goes down his own stair, out by the street doors, in at the passage, is there after 34 s, and leads out to the arch the same way (guide.ts, `detour`). Test: `ways-01`, extended by the way out. Seen in the film (`way-out`), played with keys: he comes, leads, and after 57 s both are out in the yard.
 - **The ammunition in the clubhouse** lay behind a table and a chair. It lies 2.4 m further along the same wall, beside the door, with the open case behind it. Test: `detours-01`, unchanged.
-- **Friends left behind** were not told of the spare sedan. When the truck has gone 16 m and somebody on foot is more than 20 m from it, the mechanic runs to the bonnet of the sedan, points and calls, and its lamps flash until somebody sits in it (drive.ts, `left`; signal `drive/spare`). He calls a second time after 24 s, because a companion's `must` line empties the list of what waits (src/client/core/turns.ts). Test: new `spare-01`. Seen in the films: he stands at the bonnet and points, the lamps flash (`f-2`), one gets in (`t-1`). They were taken with the truck still standing in the lot (the 16 m switched off for the film only). **Not seen in the picture:** his words, which another line displaced in `f-1`, and the whole scene with a truck that really drives away.
+- **Friends left behind** were not told of the spare sedan. When the truck has gone 16 m and somebody on foot is more than 20 m from it, the mechanic runs to the bonnet of the sedan, points and calls, and its lamps flash until somebody sits in it (drive.ts, `left`; signal `drive/spare`). He calls a second time after 24 s, because a companion's `must` line empties the list of what waits (src/client/core/turns.ts). Test: new `spare-01`. Seen in the film (`truck-leaves`), with a second player who really drives the truck off: it is gone at 5.5 s, the words stand on the screen from 7 s, he waits at the bonnet, one gets in and drives on. The pointing arm and the lamps closer: `f-2`.
 - **Two runners stood 0.5 m apart** (42 behind 40, crowd.ts) where `pool-turn-01` asks for 0.7 m. 42 waits 1.1 m further on. Test: `pool-turn-01`.
 
 Left in shared systems:
@@ -83,6 +83,53 @@ Still open there, both in shared systems:
 - Reversing uphill the van makes 0.8 m/s, so whoever hits a tree needs five seconds to get off it (cars).
 - While the house tips (0157 to 0162), the lens hangs in his own face or in a desk. Seen again from a start at `lean` without a key pressed: he slides into the low corner, (151.8, −11.3, 75.2), wall at his back, yaw 1.03, and from tick 580 on the lens is 0.6 to 0.85 m from him, 1.9 m before. The view turns the right way, up the slope to the torn edge; the wall takes the distance (camera). Nothing changed in lean.ts.
 
+Third round, the lead's four points after those films. Films in time order from the real drive (`--act drive`) and on foot (`--act look`): `reports/r6/end09`, drive-1-brothers-3, drive-2-fall-3, drive-3-heap-3, foot-1-fall-3, heap-3.png. Tests: fall-09 (now also the state of a whole game), brothers-09, handover, gestures, things, c-signals, film, all of top-down and top-down-life. Developer tested, alone.
+
+| Seen | Cause | Change |
+| --- | --- | --- |
+| The puller's hands close on nothing, his cap in the tailgate | He had the clip of somebody who pushes, close under the tailgate. The clip that pulls brings a chest of its own, which lay on the cloth | He stands 3.85 m behind the middle of the van and pulls (`drag`). `cloakCorner` runs from the boot to his fists. `inHand.bare` in stage/gestures.ts leaves out the thing of a gesture for somebody who holds something of the stage. The second take stands further back, so that his hands are in it |
+| The front turns lighter when it begins to move | What a house gives to a moving piece left the map of heights, so its front stood in the open: 72 to 77 in the same place, from one picture to the next. Proved by putting it back while time stood still | Shared, for all missions: `Layer.roof` in render/shadows.ts, `roofs()` in stage/heave.ts. The pieces stay in the map and it follows them. Now 48.3, 48.5, 49.1. What that costs, and mission 11: next section |
+| The dust starts as a hard white dome | Eleven full clouds beside each other, one for each storey, and one more from the film | One front (`cloud` in places.ts) that starts low at the foot of the arches and runs out. Before it dust out of each storey that still stands (`air2` to `air10`; `wide` and `sinks` of `blows` in shared/course.ts) |
+| No heap afterwards | Every storey went to dust when it struck | The highest storey that still has floors breaks in five and comes to lie: the roof (`heap0` to `4`) where the tower was whole, storey five (`low0` to `4`) where the stones have taken what was above it |
+
+Ruled out: to judge the end from `--act look` alone. There the whole tower stands. In a game only two to five and the two shafts are left by then, and dust came out of storeys that were not there. To start the front further back (tower y 9): the wing holds it on every side.
+
+Seen and not repaired: looked at from above with a free camera, in a state made by hand, ladders and one body hang where the upper floors were. In the film of the real drive nothing of it is in view. To be looked at with "things in the air".
+
+### What the light repair costs, and mission 11 with it
+
+Measured on `295d0eaf2`, 1 January, nothing changed yet. Films and figures: `reports/r6/light-11` (`cost.mjs` is the tool, run from the root of the tree). In 11 the front of the garage keeps its light when it starts to fall, in the normal picture (High) and on Low. Low has a renderer of its own without this map: there the repair does nothing and costs nothing.
+
+"Ten times a second" was wrong. Every piece has its own clock, the clocks are not in step, and each of them has the whole map drawn again. Milliseconds, median, 120 pictures with and 120 without, by turns, at the same standstill:
+
+| | Main thread, whole picture, with / without | Difference in pairs | Graphics chip: map + returned light | Pictures with a redraw while a part moves |
+| --- | --- | --- | --- | --- |
+| 9 High | 17.8 / 15.8 | 1.9 | 1.05 + 1.01 | 70 of 107 |
+| 9 Medium | 15.3 / 13.5 | 1.6 | 0.87 + 1.01 | 84 of 107 |
+| 11 High | 13.4 / 11.6 | 1.7 | 0.77 + 0.16 | 290 of 495 |
+| 11 Medium | 13.5 / 11.3 | 2.0 | 0.81 + 0.20 | 322 of 495 |
+
+So it costs more than 1 ms in each picture that draws it. Not explained: the time of the whole picture on the graphics chip came out 0.4 to 2 ms lower with the redraw than without. That figure is not used; the two passes were timed by themselves. In 9 Medium ten of the 120 pictures "without" drew the map too, so its difference is a little too small.
+
+**Changed, on the lead's word:** one clock for everybody who asks for the map, five times a second at most, and the last change is always drawn. It sits in `Cover` (`update`, `EVERY` in render/shadows.ts) and not in `roofs()` of heave.ts, as first proposed. Tried there, the map was still drawn in 79 of 107 pictures of 9: panels that break (Buildings.update) asked five times as often as the pieces. So the repair of the light was only a part of this cost. Who comes to another part of the town, and a shader that came late, still get the map at once.
+
+Counted again on High while a part moves: 9 in 18 of 107 pictures (before 70), 11 in 81 of 495 (before 290). Filmed again at 30 pictures a second: 9-high-film-5, 11-high-film-5. No steps in the light: the front of 9 changes by 0.3 of 255 at most from one picture to the next until the dust comes; the jumps in 11 are the shake of the camera. Test: handover (7), which fails if the clock is taken out. Not looked at: Medium, and whether a wall broken by a shot gets its light 0.2 s late to the eye.
+
+For physics: "Broken body: soldier 30" comes in mission 11, act garage, started there with `--act garage`, snapshot tick 756 (24.9 s), the same in three runs on High and one on Medium.
+
+### The blind player's list
+
+**The night man in the wall and in the air (0187 to 0221).** Gone in the picture, at the same place from the same start: `reports/r6/night-09/before-after.jpg`, films n-old-after, n-new-after (he is put behind the stairs when it has begun, as in that game) and n-new-self (nobody puts him anywhere). `night.mjs` makes them.
+
+- **What one saw:** from the tipping of eight until the end of the act he stood in the wall of the stairs and, from outside, in the air beside it, 2.2 to 2.7 m under the floor.
+- **Cause:** at the split lean.ts sent him across over the map of ways, and that knows only level floors. The floor under him was rising. He sank through it, came up again 2.5 m higher in one tick, and if he had stood behind the stairs he was pressed into their wall and stayed. With the old script three sets of starts (24, 12 and 3) showed it again and again: through the floor, 2.5 m up in one tick, or in the wall for good.
+- **Change:** `across` in content/missions/09-top-down/lean.ts. He runs to the boards when the stone has struck, takes his own steps on the floor that moves from the split on, and drops over the edge like everybody else, where neither the wall nor the crates stand in the way. Whoever is too late climbs over the lip from seven, as before.
+- **Proof:** new test lean-guard-09 (three starts). A sweep of 24 starts: 22 ran to the end and in all of them he stands on eight, two were cut off by the minute of the quick lane (the version before the last change; that one only makes him start later). Green: lean-guard-09 (3), ledge-09, lift-guard-09, van-09 (2), all of top-down (27) and top-down-life (11). With the old script all three of lean-guard-09 are red. Played with keys beside him, n-keys: he is over at 4.7 s and waits; the player jumps short, climbs, and is across at 8.9 s. Developer tested.
+- **Ruled out:** to cross at y -1.4: there he lands on the crates at the foot of the stairs.
+- **For physics** (authority.ts, `lost`): a person who walks over an edge by himself does not fall. In the tick in which he moves he is let off, and after that he is no longer among those who stood, so nobody looks again. He stood in the air for good. Here the mission starts his fall (`falls`).
+- **For physics or ways** (errands.ts, `errandTick`): somebody on an errand gets the height of his way, not of the floor under him. On anything that moves he sinks or jumps.
+- **Never tried:** several players, who cross one after another; a checkpoint loaded in the middle of it.
+
 ## 13 Bus Loop
 
 Earlier boarding reached the door on foot but the camera cut away from the seat. Video in round4/king-of-marcos-play/bus13/0005.mp4. Driving and camera owners have that transition. The waiter at 7425, soldier 293 at 14452 and the whole bus drive need fresh play.
@@ -105,6 +152,6 @@ Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 
 
 ## Next
 
-1. The end of 9, the lead's four points after the films of 01fcf5c73: the puller's hands on the cloth and his cap clear of the tailgate (drive-1-brothers-2, last 4 s); the front of the house keeps its light in the moment it begins to move (foot-1-fall-2, from 9 s); the dust begins at the foot and the floors and spreads, not as a hard white dome; a heap of rubble afterwards.
-2. The rest of 9: `top-down.test.ts:187` is red (three at the feast on eleven where more than three are expected), and was so before the end of 9 was done again at 37bc899ac. Then the lead's list, and "For the team of mission 9" in interactions-screen.md.
+1. The blind player's list for 9 (waiting.md, row "Missions 1 5 9 13"). The night man is done. Next: raiders on nothing and on laps (0424, 0453 to 0456), things in the air, the rope pullers, the bulbs at the van and the dying man through its door. `set-09` and `set-bodies` once in the ordinary line before that is handed over.
+2. The rest of 9: `top-down-crate.test.ts:47` is red, and was before; `top-down.test.ts:187` is green since the merge of 31 December. Then the lead's list, and "For the team of mission 9" in interactions-screen.md.
 3. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`.

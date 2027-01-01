@@ -1,5 +1,5 @@
 import type { Area } from '../../../src/sim/mission.ts';
-import type { Block, CourseDef, Loose } from '../../../src/shared/course.ts';
+import { multiply, rotation, toWorld, type Block, type CourseDef, type Loose } from '../../../src/shared/course.ts';
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
@@ -369,7 +369,7 @@ const car: Block[] = (() => {
  * same way. Taken apart where it stood (stages.ts), it hung in the air for three seconds and then went full of holes.
  */
 const DEEP = levels[11] + 3 - levels[0], DOWN = Math.sqrt((2 * DEEP) / (0.75 * 9.81));
-export const STOREYS = levels.slice(1).map((_, i) => 'storey' + (i + 2));
+export const STOREYS = levels.slice(1, -1).map((_, i) => 'storey' + (i + 2));
 /** The half that leans over long before the end (`half` below). Whoever begins at the end has never seen it go: then it still stands, and comes down with the rest. */
 export const UPPER = [7, 8, 9, 10].map((n) => 'upper' + n);
 const falls = (id: string, n: number, upper: boolean): NonNullable<CourseDef['pieces']>[number] => {
@@ -379,10 +379,55 @@ const falls = (id: string, n: number, upper: boolean): NonNullable<CourseDef['pi
     // The low wings beside it stay behind on the ground. Above them the shafts stand a little outside the tower.
     from: { building, ...(upper && { shared: true as const }), boxes: [{ at: spot(1, upper ? (HALF.from + HALF.crack - 1.05) / 2 : n < 4 ? -3 : 0, -1.8, (low + high) / 2 - levels[0]), half: [upper ? (HALF.crack - HALF.from + 0.95) / 2 : wide, (high - low) / 2, upper ? 15 : wide], yaw: TURN }] },
     keys: [{ t: DOWN, move: [-1.5, -DEEP, 0], turn: [0, 0.05, 0.17], ease: 'fall' }],
-    cues: [{ t: lands, what: 'break', at: [upper ? HALF.x : 0, low - levels[0], 0], energy: n < 7 ? 1 : 0.6, dust: n < 7 ? 1 : 0.3 }],
+    // No cloud of its own, only what flies off: eleven white domes stood beside each other on the car park. The one cloud of the whole house is `cloud`.
+    cues: [{ t: lands, what: 'break', at: [upper ? HALF.x : 0, low - levels[0], 0], energy: n < 7 ? 1 : 0.6, dust: 0.3 }],
   };
 };
-const storeys = [...STOREYS.map((id, i) => falls(id, i + 2, false)), ...UPPER.map((id, i) => falls(id, i + 7, true))];
+/**
+ * The air out of storey `n`, along the front that one sees from the car park: first while the joints give, from below upwards, and once more where it is crushed.
+ * A piece for itself, because by the end the stones have mostly taken everything above five: then it came out of storeys that were not there, and hung in the sky.
+ */
+export const airOf = (n: number) => 'air' + n;
+const air = (n: number): NonNullable<CourseDef['pieces']>[number] => {
+  const y = levels[n - 1] - levels[0], lands = DOWN * Math.sqrt((y - 0.6) / DEEP);
+  return {
+    id: airOf(n), late: true, at: spot(1, 0, 0), yaw: TURN, blocks: [], keys: [{ t: DOWN, move: [-1.5, -DEEP, 0], turn: [0, 0.05, 0.17], ease: 'fall' }],
+    blows: [{ t: 0.12 + 0.11 * (n - 2), force: 0.75, wide: 3.2, sinks: true as const }, { t: lands - 0.05, force: 1.15, wide: 5 }].map((b) => ({ ...b, a: [-15.5, y - 0.1, -12.2], b: [10, y - 0.1, -12.2], out: [0, -1] })),
+  };
+};
+/**
+ * The top storey with the roof does not go to dust: it is what lies on the heap. It comes down with everything under it, breaks in five along its joints, and each part comes to
+ * lie for itself, on what is left of the ten below. From where to where in tower metres, how far it slides and how high above the ground the middle of its floor
+ * ends up, and how it leans: `front` down towards the engines, `hill` up towards the hill.
+ */
+const PARTS: { id: string; x: [number, number]; y: [number, number]; slides: [number, number]; up: number; front: number; hill: number }[] = [
+  { id: 'heap0', x: [-45, -5.1], y: [0.6, 45], slides: [-2.5, 3], up: -0.6, front: 0.3, hill: 0.2 },
+  { id: 'heap1', x: [-5.1, 3.1], y: [0.6, 45], slides: [0.3, 1.5], up: 1.6, front: 0.2, hill: -0.07 },
+  { id: 'heap2', x: [3.1, 45], y: [0.6, 45], slides: [3, 2.5], up: -1, front: 0.34, hill: -0.3 },
+  { id: 'heap3', x: [-45, -1], y: [-45, 0.6], slides: [-2, -1.5], up: 1.2, front: -0.24, hill: 0.16 },
+  { id: 'heap4', x: [-1, 45], y: [-45, 0.6], slides: [2, -2], up: 2.2, front: -0.13, hill: -0.22 },
+];
+export const HEAP = PARTS.map((p) => p.id);
+/** When the stones have taken the crown, the fifth is the highest that is sure to have its floors. Then it is what comes to lie there, in place of `storey5`, and the heads of the shafts lie on it. */
+export const LOW = PARTS.map((_, i) => 'low' + i);
+const settles = ({ id, x, y, slides, up, front, hill }: (typeof PARTS)[number], n = 11): NonNullable<CourseDef['pieces']>[number] => {
+  const low = levels[n - 1] - 0.6, high = n < 11 ? levels[n] - 0.6 : levels[11] + 9, h = low + 0.6 - levels[0], [x0, x1] = [Math.max(HALF.from, x[0]), Math.min(10.7, x[1])], [y0, y1] = [Math.max(HALF.low, y[0]), Math.min(HALF.high, y[1])];
+  const middle: Vec3 = [(x0 + x1) / 2, h, -(y0 + y1) / 2], k = (h - up - 1.1) / DEEP, lands = DOWN * Math.sqrt(k), turn: Vec3 = [0.03, -front, hill];
+  const at = spot(1, 0, 0), to = spot(1, middle[0] + slides[0], -middle[2] + slides[1], up), from = toWorld({ r: multiply(rotation(TURN, 0, 0), rotation(turn[0], turn[1], turn[2])), p: at }, middle);
+  return {
+    id, at, yaw: TURN, whole: true,
+    // For feet and bullets it is full, a storey high.
+    blocks: [{ at: [middle[0], h + 2.1, middle[2]], half: [(x1 - x0) / 2 - 0.2, 2.1, (y1 - y0) / 2 - 0.2], look: 'none', surface: 'concrete' }],
+    from: { building, ...(n < 11 && { shared: true as const }), boxes: [{ at: spot(1, (x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (low + high) / 2 - levels[0]), half: [(x[1] - x[0]) / 2, (high - low) / 2, (y[1] - y[0]) / 2], yaw: TURN }] },
+    // Until it strikes, the way of all the others.
+    keys: [{ t: lands, move: [-1.5 * k, -DEEP * k, 0], turn: [0, 0.05 * k, 0.17 * k], ease: 'fall' }, { t: lands + 0.45, move: [to[0] - from[0], to[1] - from[1], to[2] - from[2]], turn, ease: 'stop' }],
+    cues: [{ t: lands, what: 'hit', at: middle, energy: 1, dust: 0.3 }],
+  };
+};
+/** One cloud for the whole house. It comes out low at the foot of the arches when the first storeys are crushed, and runs out over the car park, nearly as far as who stands there. Further back the wing
+ * still stood and held it on every side. */
+const cloud: NonNullable<CourseDef['pieces']>[number] = { id: 'cloud', late: true, at: spot(1, 1, 31, 0.3), yaw: TURN, blocks: [], keys: [{ t: 0.9, move: [0, 0, 0] }], fronts: [{ t: 0.9, at: [0, 0, 0], far: 42, speed: 15, high: 6, push: 0, tongues: true }] };
+const storeys = [...STOREYS.map((id, i) => falls(id, i + 2, false)), ...UPPER.map((id, i) => falls(id, i + 7, true)), ...PARTS.map((p) => settles(p)), ...PARTS.map((p, i) => settles({ ...p, id: LOW[i], up: p.up - 0.5, front: p.front * 0.8, hill: p.hill * 0.8 }, 5)), ...STOREYS.map((_, i) => air(i + 2)), cloud];
 export const course: CourseDef = {
   pieces: [
     { id: 'mastBar', at: spot(12, 1.1, -5.4, 2.83), yaw: TO.ponds, keys: [], blocks: [] },

@@ -358,7 +358,8 @@ test('30 Hz handoffs preserve the drawn pelvis across both sides of the gate', {
         feet:[[-.2,.25,-.51],[.2,.25,-.51]], window:-1, recline:.12 } : null;
       const last = a.pose.root.slice(), q = a.pose.q.slice(0,4), yaw = a.yaw;
       a.update(1/30,s,null,null);
-      assert.equal(a.mover!.active,!on || ['blast','reload','carry','help'].includes(kind));
+      // 'help' left this list on 31 December: he kneels down to his friend with his whole body, and the recorded stance has no part in it.
+      assert.equal(a.mover!.active,!on || ['blast','reload','carry'].includes(kind));
       if (i<25) continue;
       const turn = yaw-a.yaw, c = Math.cos(turn), t = Math.sin(turn), [x,y,z] = last;
       const [u,v,w] = a.pose.root, cm = 100*Math.hypot(c*x+t*z-u,y-v,c*z-t*x-w);

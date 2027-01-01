@@ -29,12 +29,18 @@ function round(q: Flat, i: number, base: Flat, up: Flat, radians: number, least:
   for (let k = 0; k < 4; k++) q[i+k] = base[k]*a+q[i+k]*b;
   return true;
 }
+/** Does the short way from `base` to `q` lead through what this joint may not do, though it may be at both ends? */
+function across(q: Flat, i: number, base: Flat, up: Flat, least: number) {
+  qinvmul(was, 0, up, 0, base, 0); qinvmul(shall, 0, up, 0, q, i);
+  return Math.abs(shall[3]) >= least && (base[0]*q[i]+base[1]*q[i+1]+base[2]*q[i+2]+base[3]*q[i+3])*(was[3] < 0 ? -1 : 1)*(shall[3] < 0 ? -1 : 1) < 0;
+}
 const was = new Float32Array(4), shall = new Float32Array(4), above = new Float32Array(4);
 
 export class Limits {
   private previous = new Float32Array(112);
   private yaw = 0;
-  private ready = false;
+  private ready = false; /** Seconds for which each joint has been held at the wrong edge. */ private readonly stuck = new Float32Array(28);
+  /** How far the chest may turn beyond the hips just now, degrees. */ private cap = 34;
   clipped = 0;
 
   reset() { this.ready = false; }
@@ -52,6 +58,8 @@ export class Limits {
     const { q, local } = pose;
     qaxis(turn, 0, 0,1,0, this.yaw-yaw);
     this.clipped = 0;
+    // It opens at once and closes like a movement: in the picture somebody let go of the sights his chest sprang back by ten degrees, and with it the hand he hung by, 5 cm along the edge.
+    const cap = seated || (aiming ? 44 : 34); this.cap = this.ready ? Math.max(cap,this.cap-60*dt) : cap;
     for (let j = 0; j < 28; j++) {
       const i = 4*j;
       if (j && constrain(local, i, real, (degrees[j]-.15)*halfRad)) this.clipped++;
@@ -60,7 +68,10 @@ export class Limits {
         qmul(from, 0, turn, 0, this.previous, i);
         const most = halfRad*(j ? rates[j]*dt*(j < 20 ? .85 : .985) : rolls ? dt*1400 : Math.min(14.75,dt*440));
         if (j) for (let k = 0, p = rig.parent[j]*4; k < 4; k++) above[k] = q[p+k];
-        if (j && round(q, i, from, above, most, Math.cos((degrees[j]-30)*halfRad)) || constrain(q, i, from, most)) {
+        // Stuck at the far edge with a place to go to that is allowed, for longer than a moment: then it goes round however near to the edge that place is.
+        // On the first rung of a tilted ladder he held on for most of a second with his left hand turned the wrong way, 160 degrees.
+        this.stuck[j] = j && across(q,i,from,above,Math.cos((degrees[j]-3)*halfRad)) ? this.stuck[j]+dt : 0;
+        if (j && round(q, i, from, above, most, Math.cos((degrees[j]-(this.stuck[j] > .1 ? 3 : 30))*halfRad)) || constrain(q, i, from, most)) {
           rig.place(pose, j, q, i);
           if (j) constrain(local, i, real, (degrees[j]-.15)*halfRad);
           rig.joint(pose, j);
@@ -69,7 +80,7 @@ export class Limits {
       }
       if (j === 3) {
         qinvmul(from,0,q,0,q,i);
-        const yaw = wrap(2*Math.atan2(from[1],from[3])), cap = (seated || (aiming ? 44 : 34))*2*halfRad;
+        const yaw = wrap(2*Math.atan2(from[1],from[3])), cap = this.cap*2*halfRad;
         if (Math.abs(yaw) > cap) {
           qaxis(twist,0,0,1,0,clamp(yaw,-cap,cap)-yaw);
           qmul(from,0,twist,0,from,0); qmul(from,0,q,0,from,0);

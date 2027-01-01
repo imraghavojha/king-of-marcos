@@ -99,7 +99,7 @@ const broken = (c: C, id: Id, at: Vec3, metres: number) => bang(c, at, metres) |
 // ---- 1 The shirts. She had the towels of eleven rooms. Classes begin at eight, and nobody goes in what they wore at the wall.
 function shirts(c: C) {
   if (loud(c, BOARD) && !within(c, 'shirts', 'spoiled', 9)) cue(c, 'shirts', 'spoiled');
-  if (pressed(c, group('shirts')) && first(c, 'shirts', 'used')) c.act({ reward: 'heal', at: [BOARD[0] - 1.4, BOARD[1] + 0.1, BOARD[2] - 0.8] });
+  if (pressed(c, group('shirts')) && first(c, 'shirts', 'used')) c.act({ give: 'heal', by: group('shirts'), at: [BOARD[0] - 1.4, BOARD[1] + 0.1, BOARD[2] - 0.8] });
   on(c, group('shirts'), !had(c, 'shirts', 'used') && !within(c, 'shirts', 'spoiled', 9));
 }
 
@@ -120,7 +120,7 @@ function english(c: C) {
   if (!had(c, id, 'used') && !had(c, id, 'spoiled')) {
     if (broken(c, id, CHAIR, 13)) { cue(c, id, 'spoiled'); rise(c, who); }
     // Whoever sits down opposite is the first who has.
-    else if (pressed(c, who)) { cue(c, id, 'used'); c.act({ reward: 'ammo', at: [DESK[0], DESK[1] + 0.1, DESK[2] + 0.9] }); }
+    else if (pressed(c, who)) { cue(c, id, 'used'); c.act({ give: 'ammo', by: who, at: [DESK[0], DESK[1] + 0.1, DESK[2] + 0.9] }); }
     else {
       const p = seen(c, [CHAIR[0], CHAIR[1] + 1.2, CHAIR[2]], 7);
       if (p && !had(c, id, 'met')) cue(c, id, 'met');
@@ -227,7 +227,7 @@ function receipts(c: C) {
   first(c, id, 'opens');
   if (!cast(c, who).length) { if (hurt(c, who)) first(c, id, 'ends'); return on(c, who, false); }
   if (!busy && bang(c, COUNTER, 15)) cue(c, id, 'spoiled');
-  if (pressed(c, who) && first(c, id, 'used')) c.act({ reward: 'heal', at: [COUNTER[0] + 0.1, COUNTER[1] + 0.1, COUNTER[2] - 0.9] });
+  if (pressed(c, who) && first(c, id, 'used')) c.act({ give: 'heal', by: who, at: [COUNTER[0] + 0.1, COUNTER[1] + 0.1, COUNTER[2] - 0.9] });
   const t = turn(id, c.tick / 30)[0] % 12;
   // A page takes him nine seconds now. It took him twenty two.
   play(c, who, 0, busy ? [[0, 'duck', CLERK, COUNTER]] : within(c, id, 'used', 7) ? [[0, 'work', CLERK, COUNTER]] : [[0, 'work', CLERK, COUNTER], [9, 'point', CLERK, SWORDS]], t);

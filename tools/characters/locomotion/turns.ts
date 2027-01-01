@@ -10,6 +10,7 @@ import { Self } from '../../../src/client/core/near.ts';
 import { Session } from '../../../src/lab/session.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { World } from '../../../src/sim/world.ts';
+import { Drawn } from './drawn.ts';
 import { levelFor } from '../../lab/level.ts';
 import PLACES from './turns.json' with { type: 'json' };
 
@@ -21,13 +22,14 @@ export class Eye {
   private readonly self = new Self(); private run = 0; private was: { off: Vec3; hand: number; pitch: number; yaw: number; tilt: number } | null = null; private readonly q = new Vector3(); private readonly d = new Vector3();
   /** Is that point in the picture? */
   spot(lens: PerspectiveCamera, x: number, y: number, z: number) { const { q, d } = this; q.set(x, y, z); d.copy(q).applyMatrix4(lens.matrixWorldInverse); q.project(lens); return d.z < -0.05 && Math.abs(q.x) < 1 && Math.abs(q.y) < 1; }
-  look(dt: number, view: ChaseCamera, lens: PerspectiveCamera, me: PlayerState, world: World, counts = true) {
+  look(dt: number, view: ChaseCamera, lens: PerspectiveCamera, me: PlayerState, world: World, counts = true, /** As he is drawn. Without it a man who stands upright is taken, and a blow or a raised arm is not seen. */ drawn?: Drawn) {
     lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); const [X, Y, Z] = me.position, eye = lens.position.toArray() as Vec3, tall = me.under ? 0.5 : me.stance === 'crouch' ? 0.72 : 1, /** Metres from where he stands to his head; under water he lies. */ top = 1.62 * tall, e = lens.matrixWorld.elements;
     const off: Vec3 = [eye[0] - X, eye[1] - Y, eye[2] - Z], yaw = Math.atan2(e[8], e[10]), tilt = -Math.asin(Math.max(-1, Math.min(1, e[9])));
-    // As the game takes him out of the picture, see near.ts. His skin is left out: that counts too little, never too much.
+    // As the game takes him out of the picture, see near.ts, and as it draws him.
     const lean = 0.16 * (me.stance === 'stand' ? 0.5 : 1), sin = Math.sin(view.yaw), cos = Math.cos(view.yaw), h = view.down?.head, hx = h ? X + h[0] : X - sin * lean, hz = h ? Z + h[2] : Z - cos * lean, away = (h: number) => Math.hypot(eye[0] - hx, eye[1] - Y - h * tall, eye[2] - hz);
-    const share = this.self.ask(away(1.25), away(1.62), 9, me.aiming, dt, view.atHim), head = this.spot(lens, hx, Y + top, hz), neck = this.spot(lens, X, Y + top - 0.2 * tall, Z);
-    const shut = (h: number) => { const p: Vec3 = [hx - eye[0], Y + h * tall - eye[1], hz - eye[2]], l = Math.hypot(...p); return l > 0.3 && solidRay(world, eye, p.map((c) => c / l) as Vec3, l - 0.25, true) < l - 0.26; }, hidden = shut(1.62) && shut(1.25);
+    const H: Vec3 = drawn?.head ?? [hx, Y + top, hz], N: Vec3 = drawn?.neck ?? [X, Y + top - 0.2 * tall, Z], C: Vec3 = drawn?.chest ?? [hx, Y + 1.25 * tall, hz];
+    const share = drawn ? drawn.gone : this.self.ask(away(1.25), away(1.62), 9, me.aiming, dt, view.atHim), head = this.spot(lens, ...H), neck = this.spot(lens, ...N);
+    const shut = (at: Vec3) => { const p: Vec3 = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], l = Math.hypot(...p); return l > 0.3 && solidRay(world, eye, p.map((c) => c / l) as Vec3, l - 0.25, true) < l - 0.26; }, hidden = shut(H) && shut(C);
     this.say = share > 0.5 ? 'not drawn' : !head && !neck ? 'outside' : hidden ? 'behind a wall' : ''; const lost = !!this.say, edge = lost || !head || !neck; let near = 0;
     const t = Math.tan(lens.fov * Math.PI / 360); for (let a = 0; a < 10; a++) for (let b = 0; b < 5; b++) { const u = ((a + 0.5) / 5 - 1) * t * lens.aspect, v = (1 - (b + 0.5) / 2.5) * t, r: Vec3 = [e[0] * u + e[4] * v - e[8], e[1] * u + e[5] * v - e[9], e[2] * u + e[6] * v - e[10]], m = Math.hypot(...r); if (solidRay(world, eye, r.map((c) => c / m) as Vec3, 0.8, true) < 0.8) near++; }
     let step = 0, spun = 0; const w = this.was; if (w) { const a = wrap(view.yaw - w.hand), c = Math.cos(a), s = Math.sin(a); step = Math.hypot(off[0] - w.off[0] * c - w.off[2] * s, off[1] - w.off[1], off[2] - w.off[2] * c + w.off[0] * s); spun = Math.hypot(wrap(yaw - w.yaw - a), tilt - w.tilt - (view.pitch - w.pitch)) * DEG; }
@@ -52,11 +54,11 @@ const TURN = [[0, 0.5, 0], [-1, 1.6, 0], [0, 0.6, 0], [0, 3, 360], [0, 0.4, 0]] 
 export async function turn(level: Awaited<ReturnType<typeof levelFor>>, mission: string, act: string, at: Vec3, dirs: readonly number[], made: readonly Make[], trace = false): Promise<Eye[][]> {
   const game = new Session({ mission, act, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, level()), world = game.game.world, out: Eye[][] = []; let seq = 0; game.do({ do: 'god', on: true });
   for (const dir of dirs) {
-    game.do({ do: 'teleport', player: 0, to: at }); const lenses = made.map((make) => { const view = make(); view.yaw = dir * Math.PI / 4; return { view, lens: new PerspectiveCamera(56, 16 / 9, 0.08, 500), eye: new Eye() }; }); let since = 0, hand = dir * Math.PI / 4, /** The way he faces: where he walked last. Backwards that is into the lens, and his head hangs towards it. */ faces = hand;
+    game.do({ do: 'teleport', player: 0, to: at }); const lenses = made.map((make) => { const view = make(); view.yaw = dir * Math.PI / 4; return { view, lens: new PerspectiveCamera(56, 16 / 9, 0.08, 500), eye: new Eye() }; }); const men: Drawn[] = []; for (const _ of lenses) { void _; men.push(await Drawn.of(world, game.game.s.players[0])); } let since = 0, hand = dir * Math.PI / 4;
     for (const [y, secs, degrees] of TURN) for (let n = Math.round(secs * 30), i = 0; i < n; i++) {
-      const by = -degrees / DEG / n; hand += by; const { snapshot: s } = game.step([{ seq: ++seq, moveX: 0, moveY: y, buttons: 0, yaw: hand, pitch: 0, weaponSlot: 0 }]), me = s.players[0], [vx, , vz] = me.velocity; since++; if (Math.hypot(vx, vz) > 0.5) { const a = Math.atan2(-vx, -vz); faces += wrap(a - faces) * 0.35; }
+      const by = -degrees / DEG / n; hand += by; const { snapshot: s, events } = game.step([{ seq: ++seq, moveX: 0, moveY: y, buttons: 0, yaw: hand, pitch: 0, weaponSlot: 0 }]), me = s.players[0]; since++;
       for (const [k, { view, lens, eye }] of lenses.entries()) {
-        view.turn(by, 0); view.down = me.stance === 'stand' && !me.stunt && !me.floored ? { hips: [0, 0.95, 0], head: [-Math.sin(faces) * 0.08, 1.62, -Math.cos(faces) * 0.08], falls: false } : null; view.others = s as never; view.army = s.soldiers; const t0 = performance.now(); view.update(1 / 30, me, me.position, world, lens); (spent[k] ??= []).push(performance.now() - t0); eye.look(1 / 30, view, lens, me, world, since >= 14);
+        view.turn(by, 0); view.down = men[k].down; view.others = s as never; view.army = s.soldiers; const t0 = performance.now(); view.update(1 / 30, me, me.position, world, lens); (spent[k] ??= []).push(performance.now() - t0); men[k].step(1 / 30, me, me.position, s, events, view, lens.position.toArray() as Vec3); eye.look(1 / 30, view, lens, me, world, since >= 14, men[k]);
         if (trace) console.log(`${dir * 45}° ${k} ${(since / 30).toFixed(2)} ${me.position.map((c) => c.toFixed(2)).join(' ')} hand ${(view.yaw * DEG).toFixed(0)} back ${Math.hypot(lens.position.x - me.position[0], lens.position.z - me.position[2]).toFixed(2)} over ${(lens.position.y - me.position[1] - 1.62).toFixed(2)} fov ${lens.fov.toFixed(0)} ${me.stance}${me.stunt ? ' ' + me.stunt.kind : ''}${me.floored ? ' floored' : ''}${view.atHim ? '' : ' other lens'} ${eye.say}`);
       }
     }

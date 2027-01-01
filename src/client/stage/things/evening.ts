@@ -34,26 +34,27 @@ const hornCase = (open: boolean): Draw => (m) => {
   m.box(look('plastic', 0xc9c4b4), [0.02, 0.034, -0.07], [0.2, 0.026, 0.026], [0, 0, 0], 0.003); for (let i = 0; i < 6; i++) { const x = -0.06 + i * 0.032; m.rod(brass, [x, 0.045, -0.07], [x, 0.05, -0.07], 0.012, 0.012, 7); m.tube(look('rubber', [0xa82a20, 0xd0a020, 0x2a5a9a, 0x1f2124, 0xb8b4a8, 0x3a7a3a][i], { edge: 0 }), [[x, 0.049, -0.07], [x - 0.01, 0.075 + 0.02 * w(i), -0.035], [x - 0.05 + 0.03 * w(i), 0.08, 0.005], [-0.09 + 0.012 * (i - 2.5), 0.074, 0.03]], 0.005, 5, 9); }
 };
 /** A low locker of grey steel, one of many: 0.4 wide, 0.92 high, 0.45 deep. Its door turns to the left. */
-const locker = (open: boolean): Draw => (m) => {
-  const X = 0.2, H = 0.92, Z = 0.225, t = 0.008, paint = look('lacquer', (x, y, z) => (soot(x, y, z) > 0.72 ? 0x4c5a62 : 0x5d6e78), { rough: 0.5, under: 0x7a7468, underMetal: 1, wear: (_, y) => 0.05 + 0.4 * clamp((0.1 - y) * 8) });
+const lockerPaint = look('lacquer', (x, y, z) => (soot(x, y, z) > 0.72 ? 0x4c5a62 : 0x5d6e78), { rough: 0.5, under: 0x7a7468, underMetal: 1, wear: (_, y) => 0.05 + 0.4 * clamp((0.1 - y) * 8) });
+const locker: Draw = (m) => {
+  const X = 0.2, H = 0.92, Z = 0.225, t = 0.008, paint = lockerPaint;
   m.box(paint, [0, 0.05, 0], [X * 2, 0.02, Z * 2], [0, 0, 0], 0.003); m.box(paint, [0, H - 0.01, 0], [X * 2, 0.02, Z * 2], [0, 0, 0], 0.004); m.box(paint, [0, H / 2, Z - t / 2], [X * 2, H - 0.04, t], [0, 0, 0], 0.002);
   for (const s of sides) { m.box(paint, [s * (X - t / 2), H / 2, 0], [t, H, Z * 2], [0, 0, 0], 0.003); m.box(paint, [s * (X - 0.016), H / 2, -Z + 0.006], [0.032, H, 0.012], [0, 0, 0], 0.002); }
   m.box(paint, [0, 0.64, 0], [X * 2 - 0.01, 0.008, Z * 2 - 0.02], [0, 0, 0], 0.002);
-  m.at([-X + 0.022, 0, -Z - 0.002], [0, open ? 1.9 : 0, 0], () => {
-    const W = 0.354, y0 = 0.075, y1 = H - 0.035;
-    m.box(paint, [W / 2, (y0 + y1) / 2, 0], [W, y1 - y0, 0.012], [0, 0, 0], 0.003);
-    // Louvres above and below, a plate without anything but its two figures, a handle bent by many boots.
-    for (const y of [0.17, 0.72]) for (let i = 0; i < 4; i++) m.box({ ...paint, c: 0x4a5860 }, [W / 2, y + i * 0.026, -0.009], [0.2, 0.012, 0.012], [0.55, 0, 0], 0.003);
-    m.box(brass, [W / 2, 0.63, -0.008], [0.062, 0.034, 0.005], [0, 0, 0], 0.002);
-    for (const x of [-0.011, 0.011]) m.at([W / 2 - x, 0.63, -0.0107], [0, Math.PI, 0], () => m.stroke(look('lacquer', 0x15130f, { edge: 0 }), [[-0.006, 0.006], [0, 0.01], [0.006, 0.005], [0, -0.003], [-0.006, -0.01], [0.007, -0.01]], 0.003, 0, 12));
-    m.box(steel, [W - 0.04, 0.47, -0.012], [0.03, 0.11, 0.014], [0, 0, 0.05], 0.004); m.box({ ...steel, wear: 0.6 }, [W - 0.04, 0.455, -0.026], [0.018, 0.055, 0.02], [0.2, 0, 0.05], 0.005);
-    m.box(look('paper', 0xc8b46a, { edge: 0 }), [0.09, 0.53, -0.0068], [0.07, 0.05, 0.001], [0, 0, 0.13], 0); for (const y of [0.17, 0.78]) m.rod(steel, [-0.004, y - 0.03, 0.002], [-0.004, y + 0.03, 0.002], 0.012, 0.012, 7);
-  });
-  if (!open) return;
   // What was in it: a towel, two books, and on the shelf an empty place in the dust.
   const cloth = look('cloth', (x, y) => (Math.sin(x * 70) > 0.6 ? 0x7a2f2a : 0xb8b2a2), { edge: 0 });
   m.box(cloth, [0.03, 0.078, 0.02], [0.27, 0.036, 0.22], [0, 0.15, 0], 0.014); m.box({ ...cloth, c: 0xa9a292 }, [0.02, 0.112, 0.02], [0.25, 0.034, 0.2], [0, -0.08, 0], 0.014);
   m.box(look('paper', 0x2c4a6a, { under: 0xb0a890, wear: 0.15 }), [-0.09, 0.665, 0.05], [0.15, 0.035, 0.21], [0, 0.1, 0], 0.004); m.box(look('paper', 0x7a3a2a, { under: 0xb0a890, wear: 0.15 }), [-0.085, 0.696, 0.05], [0.14, 0.028, 0.2], [0, -0.12, 0], 0.004); m.box(look('earth', 0x8a8a84, { rough: 0.95 }), [0.1, 0.6445, -0.02], [0.13, 0.001, 0.2], [0, 0, 0], 0);
+};
+/** Its door. Origin at the foot of its hinges, the handle at x 0.314, 0.455 up; it opens with `yaw`. */
+const lockerDoor: Draw = (m) => {
+  const W = 0.354, y0 = 0.075, y1 = 0.885, paint = lockerPaint;
+  m.box(paint, [W / 2, (y0 + y1) / 2, 0], [W, y1 - y0, 0.012], [0, 0, 0], 0.003);
+  // Louvres above and below, a plate without anything but its two figures, a handle bent by many boots.
+  for (const y of [0.17, 0.72]) for (let i = 0; i < 4; i++) m.box({ ...paint, c: 0x4a5860 }, [W / 2, y + i * 0.026, -0.009], [0.2, 0.012, 0.012], [0.55, 0, 0], 0.003);
+  m.box(brass, [W / 2, 0.63, -0.008], [0.062, 0.034, 0.005], [0, 0, 0], 0.002);
+  for (const x of [-0.011, 0.011]) m.at([W / 2 - x, 0.63, -0.0107], [0, Math.PI, 0], () => m.stroke(look('lacquer', 0x15130f, { edge: 0 }), [[-0.006, 0.006], [0, 0.01], [0.006, 0.005], [0, -0.003], [-0.006, -0.01], [0.007, -0.01]], 0.003, 0, 12));
+  m.box(steel, [W - 0.04, 0.47, -0.012], [0.03, 0.11, 0.014], [0, 0, 0.05], 0.004); m.box({ ...steel, wear: 0.6 }, [W - 0.04, 0.455, -0.026], [0.018, 0.055, 0.02], [0.2, 0, 0.05], 0.005);
+  m.box(look('paper', 0xc8b46a, { edge: 0 }), [0.09, 0.53, -0.0068], [0.07, 0.05, 0.001], [0, 0, 0.13], 0); for (const y of [0.17, 0.78]) m.rod(steel, [-0.004, y - 0.03, 0.002], [-0.004, y + 0.03, 0.002], 0.012, 0.012, 7);
 };
 /** A cage on four wheels for basketballs, 1.42 × 0.86 × 1.06; the balls come from the mission. `open`: its gate at +x hangs down. */
 const cage = (open: boolean): Draw => (m) => {
@@ -110,8 +111,8 @@ export const evening = {
   }),
   hornCase: thing('stand', [0.582, 0.224, 0.359], hornCase(false)),
   hornCaseOpen: thing('stand', [0.582, 0.499, 0.489], hornCase(true)),
-  lowLocker: thing('stand', [0.4, 0.92, 0.492], locker(false)),
-  lowLockerOpen: thing('stand', [0.519, 0.92, 0.788], locker(true)),
+  lowLockerBox: thing('stand', [0.4, 0.92, 0.45], locker),
+  lowLockerDoor: thing('stand', [0.361, 0.81, 0.046], lockerDoor),
   /** Six plates off a barbell, one on the other, none quite over the one below. A dumbbell goes on top at 0.41. */
   plateStack: thing('stand', [0.452, 0.41, 0.457], (m) => {
     let y = 0;

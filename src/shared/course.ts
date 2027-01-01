@@ -116,8 +116,9 @@ export interface Piece {
   swings?: { model: 'lamp' | 'door' | 'water' | 'lantern'; at: Vec3; yaw?: number }[];
   /** Walls of dust that run out along the ground from where the piece strikes. They stagger people and take their sight for a moment, and hurt nobody. */
   fronts?: Front[];
-  /** Dust that is pressed out of a gap, along a line from `a` to `b` in the piece's metres in second t, towards `out`: between two decks as one strikes the other. Fast, flat and gone in two seconds. Only for the eye. */
-  blows?: { t: number; a: Vec3; b: Vec3; out: [x: number, z: number]; force?: number }[];
+  /** Dust that is pressed out of a gap, along a line from `a` to `b` in the piece's metres in second t, towards `out`: between two decks as one strikes the other. Fast, flat and gone in two seconds. Only for the eye.
+   * `wide`: for a whole house seen from far away, in clouds so many metres wide that run into each other. With `sinks` they go down with the piece as fast as it falls. */
+  blows?: { t: number; a: Vec3; b: Vec3; out: [x: number, z: number]; force?: number; wide?: number; sinks?: true }[];
   /** Water from a burst pipe, from second t on. Only for the eye. */
   jets?: { t: number; at: Vec3; dir: Vec3; lasts?: number }[];
   /** The small signs before anything big. From second t: dust falls in a line from the ceiling, a crack runs along the floor, a thing slides from its place and drops. Only for the eye. */
@@ -325,11 +326,11 @@ interface Whole {
 }
 
 /** Ry(yaw) * Rx(pitch) * Rz(roll), like panels. */
-function rotation(yaw: number, pitch: number, roll: number) {
+export function rotation(yaw: number, pitch: number, roll: number) {
   const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch), e = Math.cos(roll), f = Math.sin(roll);
   return [a * e + b * d * f, c * f, a * d * f - b * e, b * d * e - a * f, c * e, b * f + a * d * e, b * c, -d, a * c];
 }
-function multiply(a: number[], b: number[]) {
+export function multiply(a: number[], b: number[]) {
   const o: number[] = [];
   for (let j = 0; j < 9; j += 3) for (let i = 0; i < 3; i++) o.push(a[i] * b[j] + a[i + 3] * b[j + 1] + a[i + 6] * b[j + 2]);
   return o;
@@ -615,6 +616,23 @@ export class Course {
   shuts(i: number) {
     const p = this.def.pieces?.[i];
     return !!p && (!!p.shut || (!!p.hinge && !this.begun(i) && this.opened(i) < 0.1));
+  }
+  /** Metres from its pivot within which all of it is, however far it stands open. */
+  span(i: number) {
+    return Math.max(0, ...this.def.pieces![i].blocks.map(({ at, half }) => Math.hypot(...at) + Math.hypot(...half)));
+  }
+  /** Is a piece of it so near, wherever its blocks are exactly? */
+  beside(x: number, y: number, z: number, r: number, tick = this.now) {
+    const all = this.whole(tick);
+    if (x + r < all.min[0] || x - r > all.max[0] || z + r < all.min[2] || z - r > all.max[2]) return false;
+    for (let i = 0; i < this.count; i++) {
+      if (!this.here(i)) continue;
+      const { min, max, solids } = this.placed(i, tick);
+      if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + 2 < min[1] || y - 1 > max[1]) continue;
+      // A scoreboard with its cables is as large as its hall.
+      for (const s of solids) if (Math.abs(x - s.c[0]) <= s.rx + r && Math.abs(z - s.c[2]) <= s.rz + r) return true;
+    }
+    return false;
   }
   /** Is this a board or a stair somebody laid there to be walked on? It never moves, so its slope is no floor that tips over. */
   laid(i: number) {

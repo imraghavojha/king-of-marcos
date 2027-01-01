@@ -34,7 +34,9 @@ export class Gone<K> {
 /** Whoever has gone for the lens takes the shadow with them: a shadow without a horse or a man looks like a fault. `share`: how far it has gone. */
 export const casts = (share: number): boolean => share <= HALF;
 /** Metres from the lens to the middle of his head or his chest at which he himself goes for it, and at which he comes back. And metres to the nearest part of him at which the picture would begin inside him, at its corners too: there he is gone at once. */
-export const SELF = 0.45, RETURNS = 0.6, TOUCHES = 0.13;
+export const SELF = 0.45, RETURNS = 0.6, TOUCHES = 0.13, /** The same while the lens stands beside him: an arm or his pack that comes near it dissolves by itself, see MELTS, and he stays. */ INTO = 0.02;
+/** Metres from the lens at which what is drawn of the player is gone and at which it is whole, while the lens stands beside him. */
+export const MELTS = [0.11, 0.24] as const;
 /**
  * The player himself before the lens: 0 there, 1 gone. Never there and cut open. `skin`: metres from the lens to the nearest part of him as he is drawn. Aiming, the lens hangs at his shoulder and is
  * meant to: then he only goes when it is inside him.
@@ -42,9 +44,9 @@ export const SELF = 0.45, RETURNS = 0.6, TOUCHES = 0.13;
 export class Self {
   private gone = 0; private going = false; private was = 9;
   ask(chest: number, head: number, skin: number, aims: boolean, dt: number, /** The lens of arm.ts stands beside his head wherever there is no room, as it does while he aims. */ beside = false): number {
-    const near = Math.min(chest, head), v = dt > 0 ? (this.was - near) / dt : 0, soon = near < RETURNS && v > 0.5 && v < RUNS ? near - Math.min(v, 4) * OWN_TAKES : near; this.was = near;
-    this.going = aims || beside ? chest < 0.36 || head < 0.27 || (!aims && skin < TOUCHES) : skin < TOUCHES || (this.going ? near < RETURNS : soon < SELF);
-    this.gone = clamp01(this.gone + (this.going ? dt : -dt) / OWN_TAKES); if (!aims && skin < TOUCHES) this.gone = 1; return this.gone;
+    const near = Math.min(chest, head), touches = beside ? INTO : TOUCHES, v = dt > 0 ? (this.was - near) / dt : 0, soon = near < RETURNS && v > 0.5 && v < RUNS ? near - Math.min(v, 4) * OWN_TAKES : near; this.was = near;
+    this.going = aims || beside ? chest < 0.36 || head < 0.27 || (!aims && skin < touches) : skin < touches || (this.going ? near < RETURNS : soon < SELF);
+    this.gone = clamp01(this.gone + (this.going ? dt : -dt) / OWN_TAKES); if (!aims && skin < touches) this.gone = 1; return this.gone;
   }
   clear() { this.gone = 0; this.going = false; this.was = 9; }
 }

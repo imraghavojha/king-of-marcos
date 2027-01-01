@@ -89,7 +89,7 @@ export default {
     { id: 'horn2', at: POST2, via: 'use', radius: 2, says: 'Take the horn', repeat: true, actions: [] },
     { id: 'wave', at: [598.3, -35, 118.6], via: 'use', radius: 4, says: 'Wave them over', repeat: true, actions: [] },
     { id: 'locker', at: LOCKER, via: 'use', radius: 1.9, says: 'Take her inhaler', work: 0.6, actions: [] },
-    { id: 'bar', at: [598.4, -35.1, 150.6], via: 'use', radius: 2.4, says: 'Hold: lift the bar', work: 1.2, actions: [] },
+    { id: 'bar', at: [598.4, -35.1, 150.9], via: 'use', radius: 2.4, says: 'Hold: lift the bar', work: 1.2, actions: [] },
     // The same beam as a thing in the way, see settle() in solid.ts. Nobody uses this one.
     { id: 'gateBar', at: [598.21, -35.11, 150.94], via: 'shot', radius: 0.01, actions: [] },
     ...things.map((t) => ({ id: t.id, at: t.at, via: 'use' as const, radius: 2.2, says: t.says, work: t.work, actions: [] })),

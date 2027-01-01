@@ -92,6 +92,33 @@ export function boxGives(g: Game, p: PlayerState, k: Inventory, i: number): { sl
   if (loose && available + (slot === k.slot ? p.ammo : k.clips[slot]) > Math.max(3, WEAPON_STATS[weapon].magazine)) return 'full';
   return { slot, amount: Math.min(carries(weapon, plan) - available, loose ?? inBox(weapon, plan, !rounds(g, g.playerIndex(p.id)).left)) };
 }
+/**
+ * What the key gives at a thing (`{ give }` in a mission): it goes to whoever pressed it. He drinks and feels better; he takes cartridges and has them.
+ * Before, a bag or a chest appeared out of nothing beside the cup. Who is well drinks all the same, and who carries all he can finds the cartridges lying there.
+ */
+export function give(g: Game, reward: 'heal' | 'ammo', by: string, spare: Vec3) {
+  const at = g.s.props.find((q) => q.id === by)?.position;
+  if (!at) return;
+  let p: PlayerState | undefined, best = Infinity;
+  for (const q of g.s.players) {
+    const d = q.health > 0 ? dist(q.position, at) : Infinity;
+    if (d < best) [p, best] = [q, d];
+  }
+  if (!p) return;
+  if (reward === 'heal') {
+    const amount = 100 - p.health;
+    p.health = 100;
+    if (amount > 0) g.events.push({ type: 'supply', player: p.id, reward, amount });
+    return;
+  }
+  const k = g.s.kit[g.playerIndex(p.id)], plan = g.mission.supplies, slot = ammoSlot(p, k, plan);
+  if (slot < 0) return void g.s.pickups.push({ reward, position: [...spare] });
+  const weapon = k.guns[slot], has = (slot === k.slot ? p.reserve : k.spare[slot]) + packed(p.pack, weapon);
+  const amount = Math.min(carries(weapon, plan) - has, inBox(weapon, plan, !rounds(g, g.playerIndex(p.id)).left));
+  if (slot === k.slot) p.reserve += amount;
+  else k.spare[slot] += amount;
+  g.events.push({ type: 'supply', player: p.id, reward, amount, weapon });
+}
 function collect(g: Game, p: PlayerState, k: Inventory) {
   const items = g.s.pickups;
   for (let i = 0; i < items.length; i++) {

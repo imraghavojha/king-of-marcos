@@ -3,7 +3,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, CORNERS, DOOR, FURNITURE, HOARDING, inTower, ladders, levels, lift, piles, RAILINGS, spot, storey, STOREYS, UPPER, floorOf } from './places.ts';
+import { airOf, areas, building, clearance, CORNERS, DOOR, FURNITURE, HEAP, HOARDING, inTower, ladders, levels, lift, LOW, piles, RAILINGS, spot, storey, STOREYS, UPPER, floorOf } from './places.ts';
 import { settled, split } from './lean.ts';
 import { stages } from './stages.ts';
 
@@ -172,8 +172,11 @@ export function finale(c: C, at: number) {
   if (fell(c, 6)) return ground(c);
   if (occupied(c, 6) || c.elapsed < at) return;
   // They leave the building before anything under them breaks, or it would take them out one by one.
-  const leant = host(c).world.course!, tipped = leant.begun(leant.piece('half'));
-  for (const piece of tipped ? STOREYS : [...STOREYS, ...UPPER]) c.act({ piece, do: 'start' });
+  const { course, hp } = host(c).world, base = host(c).world.panelBase(building)!, left = (id: string) => course!.taken[course!.piece(id)].filter((p) => hp[base + p] > 0).length;
+  const tipped = course!.begun(course!.piece('half')), roof = left('heap1') > 0;
+  // By now the stones have mostly taken everything above five, and of the rest only the shafts are left: seven to fourteen panels each.
+  const storeys = roof ? STOREYS : [...STOREYS.filter((id) => id !== 'storey5'), ...LOW], breathes = STOREYS.filter((id) => left(id) > 20).map((id) => airOf(STOREYS.indexOf(id) + 2));
+  for (const piece of [...storeys, ...(tipped ? [] : UPPER), ...HEAP, ...breathes, 'cloud']) c.act({ piece, do: 'start' });
   // What stands in it on a floor of its own goes too: three chairs of the slant hung in the sky, where whoever began at the end had never seen it tip.
   for (const piece of tipped ? ['car', 'gate', 'bale0', 'bale1'] : ['things', 'stub', 'car', 'gate', 'bale0', 'bale1']) c.act({ piece, do: 'remove' });
   for (const n of [0, 1, 2, 3, 4, 5, 6]) if (!fell(c, n)) gone(c, n, true);

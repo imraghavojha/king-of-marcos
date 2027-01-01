@@ -62,6 +62,16 @@ With the camera's team: the lens under the roof of the boat, the picture that wh
 | Boat (lead): whoever jumps on her at 14 m/s comes down 9 m behind | The deck carried only whoever stood on it | He stays with her as long as he is over her boards, and over the stern he has her speed (`d173b85b5`, also in `src/shared/movement.ts`). Online the same, 80 and 150 ms | `boat-jump.test.ts`, 3 of 3; `tests/net/deck-jump.test.ts` | 5 `lake`, two jumps, he lands where he jumped, but she hardly moved any more: **at full speed only tested** |
 | Two press the key on deck together: one sits at the wheel, the other one stands before the well for good | His way to a passenger's place led through the friend at the wheel | Round behind the well (`117e80bfb`) | `boat-helm.test.ts`, 16 cases; `simulation.test.ts` 14 was red since `3ecddfcb5` | not filmed |
 
+## Refused by the third review, repaired since, not yet reviewed again
+
+| What the reviewer saw | Cause | Now | Check that was red before |
+|---|---|---|---|
+| 2 `line`: a shallow grass ditch held the pickup for three minutes, at 1 km/h with the foot down, and every restart put him back in | Not the ditch. Mission 2 took 18 % of a car's speed in every tick, and nine metres on all of it, as soon as it left a square round the town that nobody can see (`caltrops()`, "spikes", none drawn). The ditch lies across that line | The line is gone, with its words. Driven out on all four sides: real things stop a car there, the world goes on | `tests/missions/ditch-02.test.ts` |
+| From rest on banks of 16 to 24 % in 2 less than 3 m in 3 s, in 27 of 29 tries; in 11 and 1 hardly ever | Rain, grass and the rear wheels alone: 1.0 m up 20 %. In 11 it was dry and the suburban was measured, which drives some in front: 8.5 m | On soft ground all four wheels pull up to 22 km/h, less and less up to 43: 10.7 m, and 30 % in the rain too. All five kinds; roads, speed and handbrake as before | `tests/sim/driving/climb.test.ts`, numbers from `hill.ts` |
+| Mission 3 waited for ever for the wreck to be left; a burning golf cart killed him sitting still | Since drivers stay in a wreck nobody put them out | One rule for all missions: a wreck that stands is left by the doors, 1.3 s after it broke at the earliest, before the fire hurts. While it still rolls he stays, burns after 2 s, or jumps. And a broken car steers and brakes again, by itself too: it rolled on for eight seconds and would have burned him to death (seen in the first film of 3, not in any test). Mission 3 no longer counts somebody in a wreck as driving | `tests/sim/driving/breaks.test.ts`, `tests/missions/dine-in.test.ts` |
+
+Films, looked at by me: `reports/driving-4/ditch/0008.mp4` (2 `line`: at 60 km/h through the ditch and up to the next road), `0016.mp4` (from rest at its bottom past the reviewer's spot onto the road, 46 km/h), `reports/driving-4/wreck/ride.mp4` (3 `ride`, lab: the taco car is broken at full speed by a command, stops, he gets out by the door, the act "home" begins). Before: the reviewer's `ditch/0006–0009`. **Only tested:** four in a wreck, the other kinds, slopes in the rain with four aboard. The reviewer's golf cart of 4 did not break with the same orders this time, so a burning one was not seen.
+
 ## Since 11:45, not reviewed by anybody else
 
 | What one saw | Cause | Now | Check that was red before | Film |
@@ -116,6 +126,8 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 17. Red with and without these repairs: `tests/net/together.test.ts` 17, one correction of 0.51 m on foot where 0.50 is allowed, probably number 1 of this list; `tests/missions/captains-kept.test.ts` 1, red on `cf40cf880` as well, not ours.
 18. The roof of the glass boat has no body for whoever stands on her deck: when he jumps his head goes through it (5 `lake`, seen).
 19. **Somebody else should check the new ruler** of `tests/missions/door-bodies-01.test.ts`: it measured from the saddle of the horse in the hedge, 1.1 m, and now measures 0.65 m from the line between breast and croup. Whoever bumps into its rump slides round it since the movement of 31 December and goes on along its flank, never in it.
+20. Mission 11, the falling garage front: in two of three films the page reported "Broken body: soldier 30, his physical body was lost and is made again" (seen by the team of missions 1 5 9 13, who describe how to repeat it in `missions-1-5-9-13.md`). Cause not looked for yet.
+21. Newly red in the full run on `83c21f343`, not looked at yet: `tests/sim/truck.test.ts:34` (the lorry with a brick on the pedal is too fast at the end) and `tests/missions/water-chair.test.ts:42` (7: at 32 s the door with the angler is in the bank at 452.9, -41.5, 190.6).
 
 **Looked for and no fault:** the exit of the yard in mission 1 (3545.19, -31.86, -283.81) is an ordinary corner, the door is 1.3 m wide and its edge 29 cm to the right of him; square on he goes through. People of the story under falling pieces: all 16 missions, nobody stands where one comes down in play.
 

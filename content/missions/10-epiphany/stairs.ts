@@ -96,6 +96,19 @@ export function climbers(c: C, t: number, all: number) {
   for (const group of [UP, CARRY, UNLIT]) for (const i of slots(c, group)) if (c.tick % 15 === 0 && a.hp[i] > 0 && !v.pose[i] && up(c).some((p) => flat(p.position, [v.x[i], 0, v.z[i]]) < 10 && Math.abs(p.position[1] - v.y[i]) < 2.5)) a.rage[i] = 30;
   return n;
 }
+/** Her fuse is out, and nobody leads them any more. Whoever was still on his way is a soldier from now on: one stood in the only way out of her corner, and she did not get to the court. */
+export function climbed(c: C) {
+  for (const group of [UP, UNLIT]) if (cast(c, group).length) rise(c, group);
+  if (c.counters['beam/s'] !== undefined && c.counters['beam/down'] === undefined) lets(c);
+}
+/** They let go of the beam, and it lies where it was. */
+function lets(c: C) {
+  const g = host(c), it = g.s.props.find((p) => p.id === 'beam'), { at } = along(c.counters['beam/s']);
+  mark(c, 'beam/down');
+  if (it) it.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.6) + 0.12, at[2]];
+  c.act({ signal: 'ladder/fall' });
+  rise(c, CARRY);
+}
 function beam(c: C) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, it = g.s.props.find((p) => p.id === 'beam');
   // An evening saved before there was one.
@@ -112,11 +125,7 @@ function beam(c: C) {
   for (const i of crew) if (a.calm[i] !== 1) { a.steady[i] = 4e9; a.calm[i] = 1; }
   // Two can carry it, one cannot. And in her room they let go of it, because now they need their hands.
   if (crew.length < 2 || s >= LENGTH) {
-    mark(c, 'beam/down');
-    const { at } = along(s);
-    it.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.6) + 0.12, at[2]];
-    c.act({ signal: 'ladder/fall' });
-    rise(c, CARRY);
+    lets(c);
     return;
   }
   const turned = across(s);

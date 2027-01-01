@@ -130,7 +130,6 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | wall/broken | The middle of the wall is gone, the rest runs or comes. |
 | volley/line, volley/exit, volley/gap | A sergeant calls, every second shield steps back, crossbows shoot through the gaps, the wall closes. 1.9 s in all. On the interstate, on the trestle, and from the pier across the gap. |
 | toll/broken | The toll beam comes down behind the truck. |
-| road/caltrops | A car runs onto the spikes at the edge of town. It grinds to a halt and still goes back. |
 | sign/horn | A car horn under the burger sign. Repeats. |
 | bar | The rail across the dining room door. |
 | bar/off | It falls. |
@@ -1701,6 +1700,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | bridge/up | All of them have theirs up again. Nobody moves. |
 | bridge/pushed | A hand comes from beside the boy and pushes his bow down. The others lower theirs. |
 | last/home | He lies on a litter up the bank, beside the van. |
+| last/held | One of theirs has a corner of his cloak in both hands and draws him to the edge of the boot. |
+| last/loose | He has let go of the cloak. |
 | pact/broken | Somebody has fired. The crossbows come up again. |
 | drive/off | The van starts, with its lights on. |
 | drive/halt | A sergeant stands in the lane between the blocks with his hand up. A wagon stands across it behind him. |

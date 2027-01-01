@@ -115,6 +115,7 @@ the place of `07`. A patch that is in is deleted here.
 | `plumbLine` | The bob on 2.94 m of line | 0.042 × 2.985 × 0.042 | 364 | the hand | swings: `roll`, `pitch` | the nail |
 | `plumbNail` | The nail, in a block wedged under the ceiling | 0.18 × 0.11 × 0.08 | 262 | the hand |  | the nail |
 | `laidCloak` | A soldier's cloak under somebody who lies, another in green and yellow over him, his kettle helmet beside his head | 1.02 × 0.38 × 2.33 | 2008 | standing | one corner goes over an edge, for whoever pulls at it | the floor, under his middle, head towards +z |
+| `cloakCorner` | The corner of it that somebody holds, gathered and taut from the edge down to two fists | 0.9 × 0.1 × 0.9 | 336 | standing | grows from 0.45 while it is picked up | where it lifts off `laidCloak` |
 | `chalkTick` | 12 cm of chalk, does not shine | 0.12 × 0.002 × 0.013 | 12 | the hand |  | its middle, lying |
 | `windowCradle` | Window cleaner's cradle: deck, rails, two stirrups with blocks | 2.62 × 1.52 × 0.68 | 3128 | standing | goes up and down | middle of the deck, open side towards -z |
 | `cradleRopes` | Its two ropes with upper blocks and hooks | 2.574 × 3.782 × 0.426 | 1004 | standing | goes with it | the cradle's own |
@@ -227,8 +228,8 @@ the place of `07`. A patch that is in is deleted here.
 | `hornCase` | Steel box with a lock, a cable going in at its side | 0.582 × 0.224 × 0.359 | 1302 | standing |  | ground, front −z |
 | `hornCaseOpen` | The same with its lid back: relay, coil, six wires | 0.582 × 0.499 × 0.489 | 2370 | standing | take the place of the shut one | the same |
 | `trophyCase` | Oak case with three shelves, its panes broken out, two cups left | 1.76 × 1.94 × 0.5 | 2528 | standing |  | ground, front −z |
-| `lowLocker` | Number twenty-two: louvres, a bent handle | 0.4 × 0.92 × 0.492 | 996 | standing |  | ground, front −z |
-| `lowLockerOpen` | Its door open: a towel, two books, an empty place in the dust | 0.519 × 0.92 × 0.788 | 1184 | standing | takes the place of the shut one | the same |
+| `lowLockerBox` | Number twenty-two without its door: a towel, two books, an empty place in the dust | 0.4 × 0.92 × 0.45 | 540 | standing |  | ground, front −z |
+| `lowLockerDoor` | Its door: louvres, a bent handle | 0.363 × 0.81 × 0.048 | 644 | the hand | opens: `yaw` up to 1.9 about its hinge at x 0 | its place in the box: −0.178, 0, −0.227 |
 | `plateStack` | Six plates off a barbell, none quite over the one below | 0.452 × 0.41 × 0.457 | 3888 | standing |  | ground; a dumbbell goes on top at 0.41 m |
 | `ballCage` | Cage on four wheels; the balls come from the mission | 1.488 × 1.052 × 0.87 | 2492 | standing |  | ground; floor of the cage at 0.12 m, its gate at +x |
 | `ballCageOpen` | The same, its gate down | 2.371 × 1.053 × 0.87 | 2600 | standing | takes the place of the shut one | the same |

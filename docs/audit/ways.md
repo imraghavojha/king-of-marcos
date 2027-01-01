@@ -1,0 +1,108 @@
+# Ways: shut doors, and the mark
+
+For whoever looks after `src/sim/land.ts`, `errands.ts` and `way.ts`. Developer tested, nobody independent has looked at it. Counted with [tools/lab/ways.ts](../../tools/lab/ways.ts), one seed each.
+
+## What was broken
+| | How one sees it | Cause |
+|---|---|---|
+| 1 | Whoever of the story is sent through a shut door runs on the spot before it and sinks through; the mark points at the goal behind a locked door | The map asked the columns of the town, and those know no piece of a course: no hinged door, no gate, no fallen board. Nor did anybody tell it when one opened |
+| 2 | One mark for all: whoever was left behind in 1 was shown the road and not the car | One way was worked out for the whole team |
+| 3 | Beside stairs and walls the mark jumps to and fro, and he runs to and fro with it (6, [631.5, -36.1, 88.5]) | A field is filled from the goal, and everybody walks along it the other way. In 6, 8,450 of 196,626 steps exist in one direction only. Soldiers took them too |
+| 4 | He runs against the end of a wall for good (6, [583.5, -36.1, 89.8], [580.1, -36.1, 89.2]) | A step between two squares was tried with 0.13 m, a man is 0.3. And the mark was worked out from the middle of his square, not from where he stands |
+| 5 | The mark stands behind a wall (6, [599.4, -36.1, 66.9]) | "Far off in the open the place itself is shown" held under a roof too, as long as no wall stood within nine metres |
+| 6 | The far goal and the next corner take turns with every step (8, [86.3, -35.1, 267.7]: 14 starts) | The far goal was shown as soon as the next metres were free |
+| 7 | He is led to the one spot of a plank where he cannot get up (5, [875.5, -38.7, -534.4]) | Soldiers climb 47 cm, a player 41 without a jump |
+| 8 | He steps to and fro in the yard of 10 ([-203, -24.3, 674]) and below the court ([-176, -25.4, 696]) | Came with the net of 25 cm: halfway round, the squares called him back |
+
+## What was done
+- **The map knows shut doors** (`gates` in `land.ts`). A step that only a movable piece bars is kept apart. It is no way, but the map knows where it would lead, and asks again when the piece swings, breaks or is moved (`openPiece` in `heave.ts`, `remap` in `acts.ts` after a checkpoint). Doors that never open (`shut` in the course) are walls.
+- **Shut is shut for everybody.** Soldiers go on breaking doors and windows of houses as before (`ways.ts`, `breakIn`); they do not open doors of a course.
+- **Whoever is sent and finds no way** goes to the door that bars it, or as near as he gets, and waits. He asks again when the map has changed (`errands.ts`, `short`). Nobody goes through anything.
+- **The mark** leads each player by himself, round the door if there is a way, else to the door, else to the nearest place. A mission may give each player a place of his own (`Act.mark`; used in 1, `drive`: to the sedan).
+- **The mark tries its next three metres with the player's own body**: his width, his height, the step he can take, from where he really stands. If nothing wide fits, it looks on a net of 25 cm, and stays on it until his next five steps lie straight before him. Whoever is led by a corner sees the far goal again only when the whole line is free, up to 60 m.
+- **A step of the map is tried with 0.3 m**, in its middle, up to 30 cm beside it, or in a bend (without the bend the gap past the cloth in the cellar of 9 was shut, and with it a whole stair), as decided in [REUSE](../REUSE.md).
+
+## Count: whoever does nothing but run at the mark
+Every act begins, and from sixteen places he sprints at the mark. No jump, no step aside. Nobody else is about, because the world stands still in this count. *Stands*: no nearer for four seconds. *Late*: still on his way after 90 s.
+
+| Mission | Starts | Arrive before (`132f1ab08`) | Arrive now (`aa4be6ad5`) | Now: stands | no way known | late |
+|---|---|---|---|---|---|---|
+| 1 | 64 | 39 | 48 | 1 | 5 | 10 |
+| 2 | 144 | 135 | 140 | 1 | 0 | 3 |
+| 3 | 128 | 124 | 127 | 0 | 1 | 0 |
+| 4 | 80 | 67 | 80 | 0 | 0 | 0 |
+| 5 | 176 | 96 | 99 | 25 | 24 | 28 |
+| 6 | 176 | 118 | 176 | 0 | 0 | 0 |
+| 7 | 144 | 99 | 107 | 25 | 7 | 5 |
+| 8 | 112 | 73 | 108 | 4 | 0 | 0 |
+| 9 | 185 | 176 | 181 | 3 | 1 | 0 |
+| 10 | 208 | 156 | 199 | 9 | 0 | 0 |
+| 11 | 128 | 98 | 109 | 4 | 15 | 0 |
+| 12 | 96 | 65 | 79 | 17 | 0 | 0 |
+| 13 | 64 | 49 | 60 | 3 | 0 | 1 |
+| 14 | 79 | 65 | 68 | 11 | 0 | 0 |
+| 15 | 94 | 74 | 88 | 0 | 0 | 6 |
+| 16 | 79 | 52 | 77 | 1 | 0 | 1 |
+| **All** | **1957** | **1486** | **1746** | **104** | **53** | **54** |
+
+A start that does not arrive is not always the mark's fault: some places lie across water or a climb (5 `reeds`, 7 `horse`), and there the map ends.
+
+## Count: people of the story
+Whole games by the bot, one player, seed 1. *Sent through*: orders whose way leads through something solid at that moment. *Waits*: ticks in which somebody on his way was held up for more than a second.
+
+| Mission | Sent through | now | Ticks in something solid | now | Waits | now | Seconds with the mark behind something | now | The bot's game | now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 17 of 125 | 2 of 120 | 21 | 69 | 2414 | 0 | 17 of 191 | 4 of 170 | 6.2 min | 6.0 min |
+| 2 | 0 of 19 | 0 of 29 | 0 | 0 | 0 | 0 | 47 of 412 | 49 of 411 | 15.3 min | 15.7 min |
+| 6 | 3 of 63 | 1 of 72 | 0 | 0 | 0 | 0 | 212 of 917 | 82 of 622 | not finished in 16.0 (`roof`) | 11.1 min |
+| 7 | 0 of 2 | 0 of 2 | 37 | 34 | 0 | 0 | 112 of 425 | 79 of 431 | not finished in 16.0 (`drift`) | 13.2 min |
+| 8 | 5 of 15 | 4 of 15 | 280 | 282 | 0 | 0 | 48 of 580 | 10 of 453 | 12.5 min | 10.9 min |
+| 9 | ? | 2 of 8 | 1047 | 464 | 0 | 0 | 86 of 656 | 63 of 692 | 13.5 min | 14.2 min |
+| 10 | 1 of 151 | 1 of 150 | 0 | 2 | 0 | 0 | 161 of 771 | 49 of 768 | 12.9 min | 12.9 min |
+| 12 | 0 of 12 | 0 of 12 | 3 | 4 | 1504 | 0 | 52 of 372 | 16 of 537 | 6.2 min | 9.1 min |
+| 14 | 2 of 2 | 2 of 4 | 0 | 0 | 0 | 0 | 398 of 940 | 61 of 513 | not finished in 16.0 (`store`) | 8.9 min |
+
+`?`: orders were not counted yet when that game was played. Now: `b11f694e5`. 3, 4, 5, 11, 13, 15 and 16 were counted only before, and there nobody stood in anything solid. One game each, and a bot that loses its way plays another game: single numbers say little, the whole column says something. **What is left:** in 1, 7 and 8 people stand in the car or boat that picks them up. In 9 the sister stands in the car and the guard, hiding, in a wall ([134.2, -22, 51.9], [143.6, -12.9, 51.7]); somebody who hides is put there and does not walk: owner of 9. The orders that still lead through something solid cross a curtain that gives way (1), or an edge or low wall he steps over (8, 9, 10); two in 14 go through wall 37/1719 at [-622.2, -5.5, 217.8] and one in 9 through a partition at [153.7, -3.7, 54.9]: not looked into.
+
+## What it costs
+| Mission 6 | before | now |
+|---|---|---|
+| Building the map | 450 to 780 ms | 750 to 1,100 ms |
+| One question for the mark: median, 99 %, worst | 0.01, 0.33, 7.8 ms | 0.04, 1.3, 9.3 ms |
+
+Measured on a busy Mac, in turns, three builds each. The width of the body is what costs.
+
+## Why not somebody else's
+Order of 31 December: existing solutions first. Recast and navcat were tried in the game the same day ([experiment D](reuse-navigation.md)), and that settles the map: a wall that breaks costs a navmesh 22 to 141 ms, ours 1.7 to 3.9. A door that opens is the same kind of change. **Taken from Recast** (zlib) is how it treats doors: a polygon keeps its place in the mesh and gets a flag, each search says which flags it may cross (`dtQueryFilter`, `setPolyFlags`), and a search that does not arrive gives the way to the nearest place it reached. Ours does the same with `gates`, a search with and one without them, and `toward`. Unity's NavMeshObstacle cuts a hole instead: then nobody knows that a door is there, and the mark cannot lead to it. Valve's pages refused to be read and Unreal's page on Smart Links came empty, so nothing is said about them.
+What a navmesh would do better is the last metre: on slanted stairs our squares of one metre are too coarse. The net of 25 cm round the player makes up for it, for the mark only.
+
+## Still broken, and whose
+- **5, steps to the lake house, [853.2, -34.7, -540.1] (stage or walking, team of 1 5 9 13):** he stops about 60 cm below the porch, walking and sprinting, from two places straight at it, and it was so before. At a sprint a jump takes him up, at a walk not even that. So no start in `shore`, `coats` and `hall` arrives that comes from outside.
+- **6, [636.5, -36.6, 41.5]:** a kerb of 46 cm. Soldiers take it, a player has to jump.
+- **14, [-691.4, 14.0, 211.9]:** four starts end before a wall, because the map knows no way up from there. Not looked into.
+- **14, [-781.1, 17.2, 105.4]:** the same with 42 cm. The map takes steps of 47 cm for everybody; the mark would need a map that knows the player's 41.
+- **14, [-637.9, -5.7, 232.9]:** a trench half a metre wide between two slabs. The map takes its floor for a way and a player gets stuck in it: three starts of `site`. Mine, next time.
+- **7, [461.3, -43.4, 46.9], `bed`:** seven starts. The goal is near and above, he is told to climb to it, two steps further to go round, and so to and fro. Whoever jumps gets up. Mine, next time.
+- Soldiers still go along the squares and not with their own bodies. Two sides in one door: nobody gives way.
+- Detours that missions carry because of the old map were left alone: `ROUND` in `06-home-court/lead.ts` and `10-epiphany/door.ts`, `detour` in `01-quiet-hours/guide.ts`. Each has to go with its own count.
+
+**The largest groups that do not arrive, from the last count** (not looked into unless it says so above):
+- 1: fifteen starts of one act end at [3362, -32, -295], where the map knows no way on or they walk about there (team of 1 5 9 13).
+- 5: ten end at the edge [711.8, -40, -248.6], the way goes through water; nine walk about at [722.6, -39.2, -464.1].
+- 7: eleven stand at wall 7384/17, [473, -40.3, 154.3], with the mark five metres above them.
+- 10: five stand before a low wall or an edge with the mark straight ahead: the mark expects a jump there. Mine.
+- 11: fifteen have no way at [-1037.7, 20.2, 60.6]. 12: ten stand at walls of building 26 with the mark 14 m behind.
+- The mark goes by what soldiers can climb (47 cm), a player takes 41 without a jump.
+
+## What proves it
+`tests/sim/shut-doors.test.ts` (5) and `tests/missions/marks.test.ts` (5: two places in 6, one each in 9, 10, 15). Each was red on the state that had the fault: 6 and the doors before the repair, 9 and 10 on `b7c77d77e`, 15 on `b11f694e5`, the last two states being my own. The yard of 10 has no test: whether he is caught there is chance. `tests/sim/way.test.ts` 6 of 6, `tests/sim/land-railings.test.ts`: no way over a railing in 10.
+**Film, the real game, same start and same keys** (he turns to the mark twice a second and runs): `reports/ways/06-keys-cheek-before.mp4` (build `132f1ab08`: nine seconds at the plank wall under the stands, 19 to 21 m from the goal all the time) and `06-keys-cheek-after.mp4` (`eb38d6f84` and the map's faster look: round its end, from 33 m to 5). `reports/ways/02-walt-cart.mp4` (`b11f694e5` and later): Walt takes the battery cart and pulls it past the player. Not filmed: somebody of the story before a shut door, two players with different marks, 1 with the sedan.
+**26 test files about ways, doors, guides and lanes, on `fc4db0351`:** 187 tests pass, eight are red, and the same eight were red on `132f1ab08`: `epiphany-door` (1), `ines-02` (1), `under-walk-16` (1), `top-down-way` (2: the bales, the lift with four), `way-14` (3, one fewer than before). Around the two repairs in 2 and 6: `tug` 8 of 8, the nineteen of `home-court` about horn, keys and gates all green. **Not run:** the whole suite, and every mission's own tests beyond these; the map is asked by everybody, so that run is the lead's.
+Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, `people-…`).
+
+**The trees:** every count and test here, before and now, ran with the release files of the builder. The integrated branch has newer ones (`~/.t3/king-of-marcos-assets/built-2`), in which trunks stand elsewhere. Not counted with those.
+
+## Next
+1. `way-14` (3) and `epiphany-door` (1), `ines-02` (1) are in my missions; the other three are not. With them the trench and the wall of 14.
+2. Starts that want a jump (10, [-212.9, -24.8, 701.8]): either the way goes round or the picture says "jump".
+3. The map knows one height of step for all, 47 cm. A player takes 41.

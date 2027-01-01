@@ -2,6 +2,7 @@ import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../.
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { dazzled } from './dark.ts';
 import { areas, barAt, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
+import { climbed } from './stairs.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
 import { bulbs, down, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer, points } from './houses.ts';
@@ -389,6 +390,7 @@ export default {
 } satisfies Mission;
 /** Whoever is set down right here, by the menu or the lab, finds it as if they had come the whole way. */
 function before(c: C, five: number) {
+  if (c.id !== 'wire') climbed(c);
   if (!lit(c)) {
     if (!stopped(c)) stop(c, AWNING, DOCK);
     for (const key of ['canvas', 'hers/runs', 'hers/there', 'hers/lit']) mark(c, key);

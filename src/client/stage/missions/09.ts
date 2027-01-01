@@ -4,6 +4,7 @@ import { HALF, LAMPS, LENA, NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, cour
 import { tell } from '../film/scenes/top-down.ts';
 import { clamp, face, mix, type Frame, type Note, type Score } from '../score.ts';
 import { along, embrace, since } from '../meet.ts';
+import { gestured, inHand, MORE } from '../gestures.ts';
 import { floors, openings } from './09-floors.ts';
 import { free, life } from './09-life.ts';
 import { ways } from './09-ways.ts';
@@ -120,6 +121,11 @@ function tail(f: Frame, van: Van) {
   // One of theirs: on his cloak, in the green of his house, and the helmet he had on beside his head. Seen from the moment he lies.
   if (f.is('last') || z > 2.2) return;
   f.put('last/cloak', 'laidCloak', f.at(at, 0, 0.02, 0, yaw), { yaw });
+  // He pulls at the cloth, and not at the chest that else belongs to somebody who bends like that.
+  const men = f.s.soldiers;
+  for (let i = 0; i < men.count; i++) if (gestured(men, i) === MORE.drag && Math.hypot(men.x[i] - van.position[0], men.z[i] - van.position[2]) < 8) inHand.bare.add(men.id[i]);
+  // One corner of it in both hands of the man who draws him out. He has picked it up in a moment.
+  if (f.has('last/held') && !f.has('last/loose')) f.put('last/corner', 'cloakCorner', f.at(at, -0.15, 0.033, 1.1, yaw), { yaw, size: Math.min(1, 0.45 + f.age('last/held') / 0.35) });
 }
 /** They have found each other, and then they get in. */
 function greets(f: Frame, she: Note, he: Note | undefined, van: Van, t: number, near: Vec3 | null) {

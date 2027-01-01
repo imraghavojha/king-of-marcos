@@ -119,6 +119,7 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 - The two tall cars carry their weight 6 to 8 cm lower than in truth, and past 9 degrees of lean the tyres lever them over with a shorter arm. So no zigzag on a flat road turns a car over (480 tried). Kerbs, ramps and blows do.
 - Whoever holds the key while the nose pushes wide gets help, as from the stability control of a real car: the engine eases off and the rear wheel on the inside brakes. Not with the handbrake or with the tail out.
 - Soft ground holds better than in truth. A pickup with four people leaves wet grass, leaves or mud by itself, 3 m in two seconds, forwards and back. With real values it rocked on a verge for ever.
+- On soft ground all four wheels pull, up to 22 km/h, and up to 43 km/h less and less (`CRAWLS` in `car.ts`): what a driver does with the lever of a real pickup. From behind alone it came 1.0 m in 3 s up 20 % of wet grass, now 10.7 m; the suburban, which always drove some in front, 8.5 m then and 9.3 m now (`tests/sim/driving/hill.ts` prints all kinds, grounds and slopes). On roads, at speed and with the handbrake nothing has changed.
 - Near straight ahead the foot gives only what the tyres hold. In a full bend, with the handbrake or the tail out, all of it.
 - Walls take three times the energy that one blow of the front would give them in the damage rules, as they did before: missions count on cars that go through houses.
 - No tyre temperature, no wear, no clutch, no locked differential. One tyre curve for all kinds of tyre.

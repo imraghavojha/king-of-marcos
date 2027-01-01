@@ -37,8 +37,8 @@ const EMPTY = 91;
 /** Where his hands are when he works on it. */
 const beside = (id: Hood): Vec3 => [HOODS[id][0] + 0.7, HOODS[id][1] - 0.6, HOODS[id][2] + 0.9];
 
-/** That near to the middle of the cart he stands at it. It is solid: at 1.3 m he waited beside it for ever. */
-const AT_IT = 1.7;
+/** Metres from the middle of the cart: nobody gets nearer, it is as solid as it looks. From there his hands reach the shafts. Then it rolls behind him at this distance, and no faster than so many metres each time the act thinks (every third tick): without that it jumped to him when he took hold. */
+const GRIP = 1.6, BEHIND = 1.2, ROLLS = 0.12;
 /** Sends Walt somewhere at his own pace, and lets him duck while one of them is at arm's length. True when he is there. */
 function walt(c: C, to: Vec3, pace: number, near = 1.3) {
   const g = host(c), h = c.person('walt');
@@ -71,11 +71,11 @@ function pulls(c: C) {
   n['cart/last'] ??= c.tick;
   // First she has something to say to him.
   if (n['said/inesHome'] === undefined && c.elapsed < 7 && c.person('ines')) return;
-  if (theirs) walt(c, cart.position, 3, AT_IT);
+  if (theirs) walt(c, cart.position, 3, GRIP);
   else if (n['cart/walt'] === undefined) {
     // Nobody takes it, or nobody any more: he spits in his hands, and from then on he stays with it.
     // He follows the cart, but he does not take the shafts while the thieves pull it back to the fence. They can be driven off sooner.
-    if (walt(c, cart.position, 3, AT_IT) && !pulling(c) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
+    if (walt(c, cart.position, 3, GRIP) && !pulling(c) && since(c, 'cart/last') > (n['cart/moves'] === undefined ? LEAVES : AGAIN)) {
       n['cart/walt'] = c.tick;
       if (mark(c, 'said/waltPulls')) c.act(lines.waltPulls);
     }
@@ -84,7 +84,7 @@ function pulls(c: C) {
     const h = c.person('walt');
     if (h) {
       const dx = h.position[0] - cart.position[0], dz = h.position[2] - cart.position[2], d = Math.hypot(dx, dz);
-      if (d > 1.2) { const x = cart.position[0] + dx * (1 - 1.2 / d), z = cart.position[2] + dz * (1 - 1.2 / d); cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z]; }
+      if (d > BEHIND) { const t = Math.min(d - BEHIND, ROLLS) / d, x = cart.position[0] + dx * t, z = cart.position[2] + dz * t; cart.position = [x, g.world.groundHeight(x, z, cart.position[1] + 0.6), z]; }
     }
   }
   if (n['cart/moves'] === undefined && n['cart/walt'] === undefined) ([[12, lines.waltBack], [17, lines.waltWaits]] as const).forEach(([at, line], k) => { if (since(c, 'cart/last') > at && mark(c, 'said/waltWaits/' + k)) c.act(line); });

@@ -88,7 +88,7 @@ function seat(c: C) {
   const [t] = round(c, 'seat', BRUSH), post = by(SEAT, -1.5, 0.5);
   if (!over(c, 'seat') && spoiled(c, 'seat', SEAT)) mark(c, 'seat/over');
   if (over(c, 'seat')) { if (c.counters['seat/fight'] === undefined) leave(c, 'seat', [[-232, -25.6, 700], [-262, -24.45, 694]], 4.4); else rise(c, 'seat'); return; }
-  if (c.used('flask') && mark(c, 'seat/taken')) { c.act({ signal: 'seat/shared' }); c.act({ reward: 'heal', at: by(SEAT, 0.7, 0.9) }); }
+  if (c.used('flask') && mark(c, 'seat/taken')) { c.act({ signal: 'seat/shared' }); c.act({ give: 'heal', by: 'flask', at: by(SEAT, 0.7, 0.9) }); }
   // Asked for it, he pours. It is what it is there for.
   const asked = since(c, 'seat/taken');
   if (asked >= 0 && asked < 7) { play(c, 'seat', 0, [[0, 'salute', post, c.nearest(SEAT)?.position], [3, 'kneel', undefined, SEAT]], asked); return; }

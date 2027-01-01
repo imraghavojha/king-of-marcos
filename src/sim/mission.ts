@@ -140,6 +140,11 @@ export type Action =
   | { collapse: number; panels?: number[]; alone?: true }
   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
   | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string; hint?: string }
+  /**
+   * What the key gives at a thing goes to whoever pressed it: he drinks and feels better, he takes the cartridges and has them. Nothing appears beside the
+   * thing. `by`: the prop. Only who has no room for cartridges finds them lying at `at`.
+   */
+  | { give: 'heal' | 'ammo'; by: string; at: Vec3 | string }
   | { alert: boolean }
   | { signal: string }
   /** Acts: a group that arrives out of sight, from the direction of a place. The horn sounds first. */
@@ -393,6 +398,8 @@ export interface Act {
   cars?: VehicleId[];
   /** The thing in the world that is the goal. It may move. */
   beacon: Place | null | ((ctx: MissionContext) => Place | null);
+  /** A place for this one player instead of the beacon, for whoever has lost the others: the car that is left, and not the road they drive on. Undefined: the beacon. Asked three times a second. */
+  mark?: (ctx: MissionContext, player: PlayerState) => Place | undefined;
   /** Runs once when the act becomes current. Must be safe from any state. */
   arrive?: Action[];
   /** The state this act would have left behind. Runs instead when players skip the rest of it. */

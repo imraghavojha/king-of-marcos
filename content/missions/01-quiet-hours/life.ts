@@ -253,7 +253,7 @@ const mended = (c: C, g: string) => { const v = host(c).s.army.view, [i] = cast(
 
 // ---- 7. A cooking fire, exactly between two white lines. They have swept up. It has been given a notice all the same.
 function fire(c: C, k: Clock) {
-  if (pressed(c, 'fire')) c.act({ reward: 'heal', at: by(FIRE, -1.5, -1.3) });
+  if (pressed(c, 'fire')) c.act({ give: 'heal', by: 'life/fire', at: by(FIRE, -1.5, -1.3) });
   if (c.used('life/pot') && k.age('life/fire/spoiled') < 0) { tell(c, 'fire/spoiled', FIRE); c.act({ setProp: 'life/fire', active: false }); }
 }
 
@@ -293,7 +293,11 @@ export function nurse(k: Clock): Folk | null {
 function burnt(c: C, k: Clock) {
   const g = group('nurse', c.id), gone = k.age('life/nurse/spoiled'), t = k.t % NURSE_ROUND;
   // One for whoever asks, and one for whoever has come along.
-  if (pressed(c, 'nurse')) for (let n = 0; n < Math.min(2, c.players.length); n++) c.act({ reward: 'heal', at: by(KIT, 0.5 - n * 0.9, 0.7, 0.1) });
+  if (pressed(c, 'nurse')) {
+    c.act({ give: 'heal', by: 'life/nurse', at: KIT });
+    // What she has for the second one stays there for him.
+    if (c.players.length > 1) c.act({ reward: 'heal', at: by(KIT, -0.4, 0.7, 0.1) });
+  }
   if (ended(c, k, 'nurse', g, NURSE, 24)) {
     if (gone >= 0 && gone < 1.8) play(c, g, 0, [[0, 'stand', one1(-0.1, 4.4), one1(9, 0)]], gone, 3);
     else leave(c, g, [one1(-2.2, 1), one1(-9.6, 0), one1(-10.4, 0), one1(-10.6, 5)], 3.8);
@@ -318,7 +322,7 @@ export function dweller(k: Clock): Folk | null {
   return person('dweller', [[0, 'shawl', DWELLER, LAMP], [9, 'listen', undefined, LAMP], [18, 'glance', out, LAMP], [20.6, 'wave', undefined, LAMP], [24.4, 'shawl', DWELLER, LAMP], [32, 'cold', undefined, LAMP]], k.t % LAMP_ROUND);
 }
 function lamp(c: C, k: Clock) {
-  if (pressed(c, 'lamp')) c.act({ reward: 'ammo', at: by(LAMP, 0.9, 1.6, 0.1) });
+  if (pressed(c, 'lamp')) c.act({ give: 'ammo', by: 'life/lamp', at: by(LAMP, 0.9, 1.6, 0.1) });
   if (k.age('life/lamp/spoiled') >= 0) return;
   if (c.used('life/bulb')) { tell(c, 'lamp/spoiled', LAMP); return c.act({ setProp: 'life/lamp', active: false }); }
   const last = k.age('life/lamp/trips');

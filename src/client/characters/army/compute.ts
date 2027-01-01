@@ -441,6 +441,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
     // Put carried weapons at rest next to the seat. The audience keeps its hands free.
     P[30]=place+qrot(face,vec3f(.35,.09,.08));G[30]=qmul(face,between(shaftR,Z));
     P[31]=place+qrot(face,vec3f(-.36,.38,.1));G[31]=face;
+    // A pavise is as high as he is when he sits: laid down like the others it lay across him and his neighbour. It stands on its foot behind his seat.
+    if(planted>0.0){P[31]=place+qrot(face,vec3f(0.,.905,.47)*tall);G[31]=qmul(face,normalize(vec4f(-.069,.7213,-.5156,-.4573)));}
   }
   if(drop>0.0) {
     for(var b=30u;b<=31u;b++) {
@@ -475,7 +477,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
         let kl=dot(P[21]-P[20],forward);
         let kr=dot(P[25]-P[24],forward);
         let bendL=select(kr,kl,i==2u);
-        let swing=select(select(min(kl,kr),max(kl,kr),i==0u),bendL,i>=2u);
+        let swing=select(select(min(0.0,min(kl,kr)),max(kl,kr),i==0u),bendL,i>=2u);
         let gait=bitcast<f32>(commands[c+31u])*6.283;
         let flutter=sin(gait*2.+f32(i)*2.1+beat*.33)*.033;
         let flare=select(-1.,1.,i==3u)*(.04+.17*abs(swing));
@@ -483,7 +485,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       } var tip = cloth[o].xyz; var last = cloth[o + 1u].xyz;
       if (fresh || !near || distance(tip, anchor) > 2.0) { tip = home; last = home; }
       let step = min(frame.dt, 0.033); let gust = frame.wind.xyz * (0.55 + 0.45 * sin(frame.time * 2.3 + place.x * 0.7 + place.z * 0.9 + f32(i)));
-      var next = tip + (tip - last) * 0.93 + (vec3f(0.0, -9.8, 0.0) + (home - tip) * select(26.0, 60.0, i < 4u || i == 7u) + gust * select(1.6, 0.25, i < 4u || i == 7u)) * step * step;
+      var next = tip + (tip - last) * select(0.93, exp(-2.76 * step), i >= 4u && i < 7u) + (vec3f(0.0, -9.8, 0.0) + (home - tip) * select(26.0, 60.0, i < 4u || i == 7u) + gust * select(1.6, 0.25, i < 4u || i == 7u)) * step * step;
       if (i<4u && drop==0.) {
         // Limit cloth lag in a sprint. The front hem clears the leading thigh.
         let drift=next-home;
@@ -494,10 +496,20 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
           next+=forward*max(0.,knee+.09-dot(next-anchor,forward));
         }
       }
-      // Cloaks stay behind the back and the legs.
-      if (i >= 4u && i < 7u) { let back = qrot(face, Z); let legs = max(dot(P[21], back), dot(P[25], back)) + 0.1; let depth = dot(next, back); let floorAt = max(dot(anchor, back) - 0.02, select(-1e9, legs, i >= 5u)); if (depth < floorAt) { next += back * (floorAt - depth); } }
+      // Cloaks stay behind the back as it is, bent or not. Below the hips they and the back of a coat stay behind the legs, at the height where they hang. Straight back from the neck to behind the knees they stood over a bent man like a tent.
+      // Running lifts a cloak, it does not fly: the lower end of his pointed at the sky.
+      if (i >= 4u && i < 7u) { next.y = min(next.y, anchor.y - 0.55 * down); }
+      if (i >= 4u && i < 7u) { let spine = qrot(G[select(0u, 3u, i == 4u)], Z); next += spine * max(0.0, dot(anchor - next, spine) - 0.02); }
+      if ((i == 1u && drop == 0.0) || i == 5u || i == 6u) {
+        let back = qrot(face, Z); var legs = -1e9;
+        for (var k = 20u; k <= 24u; k += 4u) {
+          let low = select(k, k + 1u, next.y < P[k + 1u].y); let fall = P[low].y - P[low + 1u].y;
+          legs = max(legs, dot(mix(P[low], P[low + 1u], clamp((P[low].y - next.y) / max(fall, 0.05), 0.0, 1.0)), back));
+        }
+        next += back * max(0.0, legs + 0.1 - dot(next, back));
+      }
       let d = normalize(next - anchor); next = anchor + d * down; cloth[o] = vec4f(next, cloth[o].w); cloth[o + 1u] = vec4f(tip, cloth[o + 1u].w);
-      let was = normalize(home - anchor); G[b] = qmul(between(was, d), G[p]);
+      let was = select(normalize(home - anchor), qrot(G[p], hang), i == 1u); G[b] = qmul(between(was, d), G[p]);
       if (i >= 4u && i < 6u) { P[b + 1u] = anchor + qrot(G[b], restAt(b + 1u) - restAt(b)) * tall; }
     }
   }

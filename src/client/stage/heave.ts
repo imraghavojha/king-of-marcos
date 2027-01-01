@@ -9,7 +9,7 @@ import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import { TICK_RATE } from '../../shared/constants.ts';
 import type { ClientContext } from '../core/context.ts';
 import { combatFor } from '../combat/index.ts';
-import { Layer, render } from '../render/api.ts';
+import { Layer, render, toLayer } from '../render/api.ts';
 import { heave as shed } from '../combat/heave.ts';
 import { TILE } from '../combat/particles.ts';
 import { city } from '../world/buildings/api.ts';
@@ -81,7 +81,7 @@ const near = (at: Vec3, eye: T.Vector3) => Math.hypot(at[0] - eye.x, at[2] - eye
 interface Thing { mesh: T.Mesh; spin: Vec3 }
 /** A piece that breaks where it strikes (landing.ts). Until then `whole` is drawn, from then on one group for each part. */
 interface Broken { at: Cracks; parts: T.Group[]; whole: T.Mesh[]; struck: Struck[]; /** Which breaks have thrown out their crumbs, of the last blow. */ shed: number }
-interface Taken { still?: T.Matrix4; held?: number; meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean; drawn: boolean; lent: boolean; lost: number[] }
+interface Taken { still?: T.Matrix4; held?: number; /** Where it was when the map of heights was last drawn with it. */ roof?: { matrix: T.Matrix4; shown: boolean; box: T.Box3 }; meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean; drawn: boolean; lent: boolean; lost: number[] }
 export class Heaving {
   private readonly group = new T.Group();
   private course: Course | null = null;
@@ -105,6 +105,7 @@ export class Heaving {
   private readonly fragmentPose = new T.Matrix4();
   private heardAt = new Map<string, number>();
   private readonly m = new T.Matrix4();
+  private readonly roofBox = new T.Box3();
   private readonly q = new T.Quaternion();
   /** What has gone over an edge, by piece and thing: since when, and its way down (fall.ts). */
   private falls = new Map<string, { off: number; late: number; go: (t: number) => Vec3; way: Way }>();
@@ -131,6 +132,7 @@ export class Heaving {
           m.name = `heave/${def.id}/part`;
           meshes.push({ mesh: m, ranges: data.ranges, index: data.index.slice() });
           this.pieces[i].add(m);
+          for (const o of [m, ...(this.breaking[i]?.parts ?? []).flatMap((g) => g.children.filter((c) => c.userData.of === m))]) o.layers.enable(Layer.roof);
         };
         part.solid.forEach((d) => add(d, solid));
         part.glass.forEach((d, k) => { add(d, glass, part.slots[k]); meshes[meshes.length - 1].mesh.castShadow = false; for (const g of this.breaking[i]?.parts ?? []) for (const o of g.children) if (o.userData.of === meshes[meshes.length - 1].mesh) o.castShadow = false; });
@@ -368,7 +370,7 @@ export class Heaving {
   }
   // The collapsed building can sit untouched for minutes. Keep the
   // large solid panels in the static shadow maps while their transform
-  // holds. They still use dynamic lighting and never enter the roof map.
+  // holds. They still use dynamic lighting.
   private shadows(part: Taken, piece: T.Group, stopped: boolean, dt: number) {
     const still = stopped && piece.visible && part.drawn;
     if (!still || !part.still?.equals(piece.matrix)) {
@@ -379,9 +381,26 @@ export class Heaving {
     for (const { mesh } of part.meshes) {
       if (!mesh.castShadow) continue;
       const layer = mesh.visible && (part.held ?? 0) >= 0.3 ? Layer.settled : Layer.dynamic;
-      if (!mesh.layers.isEnabled(layer)) { mesh.layers.set(layer); changed = true; }
+      if (!mesh.layers.isEnabled(layer)) { toLayer(mesh, layer); changed = true; }
     }
     if (changed) { render.sun?.changed(); render.lampShadow?.changed(); }
+  }
+  /**
+   * How much of the sky a wall sees is read from the map of heights (Cover in render/shadows.ts). A house that had just begun to move was no longer in
+   * it: from one picture to the next its own front stood in the open, half as bright again. So what was taken from a house goes along in that map.
+   * Here it only says that it has moved: how often that is drawn is the map's own affair.
+   */
+  private roofs(part: Taken, piece: T.Group, breaks: boolean) {
+    const shown = piece.visible && part.lent, r = (part.roof ??= { matrix: new T.Matrix4(), shown: false, box: new T.Box3() });
+    if (!shown && !r.shown) return;
+    const moved = breaks || piece.matrix.elements.some((v, n) => Math.abs(v - r.matrix.elements[n]) > (n < 12 ? 0.002 : 0.05));
+    if (shown === r.shown && !moved) return;
+    const box = r.box.clone();
+    r.matrix.copy(piece.matrix); r.shown = shown; r.box.makeEmpty();
+    if (shown) for (const { mesh: m } of part.meshes) {
+      r.box.union(m.geometry.boundingSphere!.getBoundingBox(this.roofBox).applyMatrix4(m.matrix).applyMatrix4(piece.matrix));
+    }
+    render.groundChanged(box.union(r.box));
   }
   update(dt: number, ctx: ClientContext) {
     const { course } = this;
@@ -417,7 +436,11 @@ export class Heaving {
       place(piece.matrix, course.poseAt(i, clock));
       const moving = course.moving(i, Math.floor(clock));
       const borrowed = this.parts[i];
-      if (borrowed && !isLean(ctx)) this.shadows(borrowed, piece, begun && !moving, dt);
+      if (borrowed && !isLean(ctx)) {
+        this.shadows(borrowed, piece, begun && !moving, dt);
+        const struck = this.breaking[i]?.struck.at(-1);
+        this.roofs(borrowed, piece, !!struck && clock - struck.blow.hit < 90);
+      }
       // The unbroken panels above are hidden after impact. Their children
       // share vertices but have separate indices and settle at different times.
       const broken = this.breaking[i];

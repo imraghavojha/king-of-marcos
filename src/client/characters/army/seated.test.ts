@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { COMMAND_WORDS } from './compute.ts';
+import { Quaternion, Vector3 } from 'three/webgpu';
 import { Man, pose } from './march.ts';
 import { Rig } from './rig.ts';
 import { Seated } from './seated.ts';
@@ -70,4 +71,19 @@ test('whoever has a box of his own sits on its lid and not in it, and on the gro
   }
   const at = new Seated(), m = { position: [7, 2, -3], yaw: 0, outfit: { look: { height: 1 } } }, world = { floorBelow: () => 2, groundHeight: () => 2 };
   at.fit(world, m, true); const ground = at.seat; at.fit(world, m, true, 2.38); assert.ok(at.seat > ground + .2, 'the box came'); at.fit(world, m, true); assert.equal(at.seat, ground, 'the box went');
+});
+
+/** The long side of a pavise in the resting pose, measured in its points. */ const LONG = new Vector3(0.3612, 0.4649, -0.8083);
+// Seen in mission 16 on 31 December: thirty seated men held shields of 1.24 m across their chests like boards, each into his neighbour. One renderer laid them down askew, the other not at all.
+test('a pavise stands on its foot behind the seat of a man who sits, and before one who stands', { skip }, () => {
+  for (const seat of [0, 1, 2, 6]) for (const yaw of [0, 1.1, 3]) {
+    const m = new Man(data, dressUp(data, lookOf('pavise', 33)), 1, 0, 33); assert.equal(m.outfit.look.shield, 'pavise');
+    m.slot = 1; m.alive = true; m.anim = 0; m.distance = 4; m.position = [7, 2, -3]; m.yaw = yaw; m.staging = seat;
+    pose({ data, commands }, m, 0, { world: { floorBelow: () => 2, groundHeight: () => 2 } } as unknown as ClientContext, 1 / 60, 0, true, true, seat); rig.sample(m, 0);
+    const h = m.outfit.look.height, p = rig.p[31], x = p.x - 7, z = p.z + 3, behind = x * Math.sin(yaw) + z * Math.cos(yaw), aside = x * Math.cos(yaw) - z * Math.sin(yaw), which = `seat ${seat}, yaw ${yaw}: `;
+    assert.ok(Math.abs(p.y - 2 - 0.905 * h) < 0.01, which + `its strap is ${p.y - 2} m high`);
+    assert.ok(seat ? behind > 0.4 && Math.abs(aside) < 0.05 : behind < -0.5 && Math.abs(aside) < 0.2, which + `${behind} m behind him, ${aside} aside`);
+    // The long side of the board: in the resting pose it hangs askew on the arm, here it has to stand upright.
+    const long = LONG.clone().applyQuaternion(rig.q[31]); assert.ok(Math.abs(long.y) > 0.97, which + `it stands at ${Math.abs(long.y)} of upright`);
+  }
 });

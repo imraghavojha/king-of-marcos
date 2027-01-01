@@ -8,7 +8,7 @@ import { anim } from '../../../src/sim/state.ts';
 import { gesture } from '../../../src/sim/gesture.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, slots } from './trial.ts';
-import { ontoSeat } from '../../../src/sim/stage-set.ts';
+import { offSeat, ontoSeat } from '../../../src/sim/stage-set.ts';
 
 // Men with something to do before they see anybody. A situation is a list of steps for each man in it: from this second
 // on, this, there, looking that way. He walks from one place to the next himself, so nothing jumps after a restart, and
@@ -52,7 +52,9 @@ export function tread(g: Game, i: number, ux: number, uz: number, step: number, 
   const { world: w } = g, v = g.s.army.view, x = v.x[i], y = v.y[i], z = v.z[i];
   // Whoever is in something already, because it fell on his place, may leave it.
   const caught = w.blocked(x, y + 0.03, z, 0.1, 1.5);
-  for (const [wide, room] of taken ? [[0.24, 0.45], [0.24, 0.36], [0.13, 0.36]] : [[0.24, 0], [0.13, 0]])
+  const up = offSeat(g, [x, y, z], ux, uz, step * 30);
+  if (up && !taken?.(up[0], up[2], 0.36)) { [v.x[i], v.y[i], v.z[i]] = up; return true; }
+  for (const [wide, room] of taken ? [[0.24, 0.58], [0.24, 0.45], [0.24, 0.36], [0.13, 0.36]] : [[0.24, 0], [0.13, 0]])
     for (const a of TURNS) {
       const c = Math.cos(a), s = Math.sin(a), X = x + (ux * c - uz * s) * step, Z = z + (ux * s + uz * c) * step, h = w.groundHeight(X, Z, y + 0.5);
       if (Math.abs(h - y) > 0.55 || (!caught && w.blocked(X, Math.max(h, y) + 0.03, Z, wide, 1.5)) || taken?.(X, Z, room)) continue;
@@ -75,8 +77,9 @@ export function towards(c: C, i: number, at: Vec3, pace = 1.35, seat = false): b
   const g = host(c), v = g.s.army.view, dx = at[0] - v.x[i], dz = at[2] - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.12) return true;
   if (seat && ontoSeat(g, i, at, pace)) return false;
-  // Up from a chair he steps out of it on the floor and not over its seat, and does not linger in it.
-  const up = g.world.inThing(v.x[i], v.y[i] + 0.1, v.z[i]), k = Math.min(1, (up ? Math.max(pace, 1.8) : pace) / 30 / d), [x, z] = past(c, i, dx * k, dz * k), y = g.world.groundHeight(x, z, v.y[i] + (up ? 0.2 : 0.6));
+  // Up from a chair he steps out of it on the floor and not over its seat. Not when he is going to something he is to stay in.
+  const inIt = g.world.inThing(v.x[i], v.y[i] + 0.1, v.z[i]), up = inIt && !g.world.inThing(at[0], v.y[i] + 0.1, at[2]) ? offSeat(g, [v.x[i], v.y[i], v.z[i]], dx, dz, pace) : undefined,
+    k = Math.min(1, (inIt ? Math.max(pace, 1.8) : pace) / 30 / d), [x, z] = up ? [up[0], up[2]] : past(c, i, dx * k, dz * k), y = up ? up[1] : g.world.groundHeight(x, z, v.y[i] + (inIt ? 0.2 : 0.6));
   [v.x[i], v.z[i]] = [x, z];
   v.y[i] += Math.max(-0.12, Math.min(0.12, y - v.y[i]));
   turn(c, i, -dx, -dz);
