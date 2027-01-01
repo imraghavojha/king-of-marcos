@@ -17,6 +17,7 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |08 page|page|142,-36,324|13|L 16|broken|Vehicle 0, also m8page at 7. 0–6 pack swings across lens. [6.75](review-scenes-1/page.jpg) scroll passes straight through sheet. 7–13 page suspended beside empty seat. Put both on the bag and keep the carrier visible.|
 |10 market|epiphany|-178.6,1.4,727.8|11.2|L 15|broken|4–6 bulb screws itself into socket at (−186,−19.6,686) without a hand. 11.5 one small silhouette in a window. In 10open at 12–13 a bell masks the end of the invoice line. Show who turns it and let the line finish.|
 |11 load|key|-171.2,-24.15,685.56|10.5|L 14|broken|At [1.5](review-scenes-1/key.jpg), 2.25 and 3 the key turns by itself and its red tag swings clear of the ring. Show a hand and keep the tag attached. The truck is easy to find at 11.|
+|11 porch|porch|-1513,26.4,-199|14.25|L 21|broken|Direct entry leaves player at (−172.07,−25.37,687.07). 3–7 cooler between barrels without her hands, 7.5 cut across town, 12–17 empty road where the truck should be. Restore arrival state on entry. Normal arrival untested.|
 |12 candles|pen|-404.68,26.99,12.53|14|L 18|broken|6.5 ink pools at nib. [7–9.25](review-scenes-1/pen.jpg) new angle shows a bare book and the right hand moving below its stand. Keep the pen and marked page through the cut. The lit approach reads well at 14.|
 |13 counted|counted|-413,0.5,246|18.85|L 25|broken|Start counted on foot (−420,−4.55,225), wait. 10.25 Tower Hall. 11–12.25 completely black, then same room snaps back. 15–19 “Eighteen” shows a lone passenger. Keep room legible. Recheck passenger count after full bus run.|
 |14 last|pins|-579.6,2.2,142.8|18.45|L 25|broken|Enter last, wait. 5.3–9.4 shot of a bush and empty railing while the woman speaks. 9.6–16 pins already arranged, no hand empties pockets. Keep speaker at table. Direct entry may omit her approach.|
@@ -39,7 +40,6 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |09 drive|brothers|110,-34,150|7.5|—|unseen|Meet at rear of van|
 |10 names|names10|-187.5,-24.6,694|16|—|unseen|Reader and crowd|
 |10 names|string|-185,-23.4,697|6.75|—|unseen|Final string|
-|11 porch|porch|-1513,26.4,-199|14.25|—|unseen|Homecoming|
 |12 names|names|-345.5,-3.2,35.54|12.25|—|unseen|Names at bench|
 |14 gun|recoil|-734,15.78,76|4.6|—|unseen|Fire gun|
 |15 stampede|stampede|-1075.46,22.4,85.53|4.5|—|unseen|Herd breaks loose|
@@ -111,4 +111,4 @@ Wake-live is the 1–3 reviewer’s normal start. Caught-live and title-live fro
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 Live skip-car.mp4, 02 line (2738.33,−27.48,−629.83), Space 2.00–2.92 and forward 2.83–5.50. 2.5 picture fading back, road clear at 3, moving in the same pickup at 3.5. Tray.mp4 motel start at (2740.65,−32.03,−429.51) under attack rejected the requested film. At 4 down, 7.5 retry, 16 down again.
 
-**Films** · 4 good · 8 repair · 14 broken · 12 unseen. **During play** · 3 good · 2 repair · 2 broken · 35 unseen.
+**Films** · 4 good · 8 repair · 15 broken · 11 unseen. **During play** · 3 good · 2 repair · 2 broken · 35 unseen.
