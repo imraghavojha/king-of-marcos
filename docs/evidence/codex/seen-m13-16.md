@@ -4,6 +4,11 @@ Independent review of `948060b03749fb449dcdf103aaaeab497b33446b`, solo, High, 83
 Local films and matching input, position and sound logs in `reports/seen1316/<name>.mp4` and `.json` in this checkout. Times in seconds from film start, positions are the player.
 Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline game mix, 30 steps/s. Reviewed with Video Understanding, sampled across each film, then closely around faults. No wall-clock timing or whole-game sign-off.
 
+## Retest status on fetched `build` at `3fdd7e0891ef65fd700275543897576c86388305`
+
+**Needs revalidation for all three.** No new film establishes whether the raised rifle in 16, wall in the lens in 15 or high shoe in 13 survived the repairs. The first rifle launch failed because my temporary snapshot initially omitted the root credits file. Restored from that commit, the retry was still waiting for the GPU at the second cutoff. I withdrew it before the ride and drop could start. No jobs remain.
+Next, replay the exact `m16wall`, `m15ride` and `m13rain` orders below on the integrated game, in that order. Record the lens direction at the first shot. The original footage establishes the side and target, not numerical camera angles. Code changes alone cannot establish what the player sees.
+
 ## First round, original captures
 
 Six films with sound. All four openings, the crane ride and the indoor horse ride. The first cutoff cancelled the bus recording.
