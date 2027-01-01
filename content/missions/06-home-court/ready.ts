@@ -24,15 +24,21 @@ export const done = (c: C, id: string) => c.used(id);
 export const count = (c: C) => things.filter((t) => done(c, t.id)).length;
 /** Everything is where it should be, and they are not in yet. Seconds after the first of it, and at the latest. */
 const HEARS = 6, LATEST = 62, MORE = 13;
+/** Somebody has his hands on one of them now. What was begun and left again counted as well: after one tick at the rack nobody ever came. */
+const busy = (c: C) => { const t = since(c, 'ready/hands'); return t >= 0 && t < 0.5; };
 /** All four: then one sits there and hears the ram, three times. Otherwise they come sooner to whoever does nothing, and nobody is taken away from what he has in his hands. */
-export const enough = (c: C) => since(c, 'ready/all') > HEARS || (since(c, 'ready/at') > LATEST + MORE * count(c) && count(c) < things.length && !things.some((t) => c.work(t.id) > 0));
+export const enough = (c: C) => since(c, 'ready/all') > HEARS || (since(c, 'ready/at') > LATEST + MORE * count(c) && count(c) < things.length && !busy(c));
 export const next = (c: C): Vec3 | null => {
   const all = up(c);
   if (!all.length) return null;
   return things.filter((t) => !done(c, t.id)).map((t) => ({ at: t.at, d: Math.min(...all.map((p) => flat(p.position, t.at) + Math.abs(p.position[1] - t.at[1]) * 2)) })).sort((a, b) => a.d - b.d)[0]?.at ?? null;
 };
 export function ready(c: C) {
+  const k = c.counters;
   mark(c, 'ready/at');
+  const sum = things.reduce((n, t) => n + c.work(t.id), 0);
+  if (sum > (k['ready/work'] ?? 0)) k['ready/hands'] = c.tick;
+  k['ready/work'] = sum;
   if (count(c) === things.length && mark(c, 'ready/all')) c.act(lines.now);
   for (const t of things) {
     on(c, t.id, !done(c, t.id) && c.big === '' && (c.id === 'ready' || c.id === 'board'));

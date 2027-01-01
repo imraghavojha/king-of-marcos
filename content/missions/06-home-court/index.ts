@@ -14,7 +14,7 @@ import { lines, voices } from './lines.ts';
 import { when, balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
-import { flat, up } from './small.ts';
+import { flat, on, up } from './small.ts';
 import { fences, GATES, stout } from './pens.ts';
 import { SHUTTERS } from './gates.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
@@ -23,8 +23,11 @@ import set from './set.json' with { type: 'json' };
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
+/** What can be taken gives something. Where the part that answers no longer runs, there is nothing to press: the second horn hung there for the rest of the game, and the phones after the way out. */
+const TENDED: Record<string, string[]> = { horn2: ['yard'], ...Object.fromEntries(['phones', 'belt', 'saint', 'horn'].map((id) => [id, ['yard', 'doors', 'keys', 'pens', 'out']])) };
+const tidy = (c: C) => { for (const id in TENDED) if (!TENDED[id].includes(c.id)) on(c, id, false); };
 /** Not an event: something that lives while its act runs. */
-const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { seats(c); for (const part of parts) part(c); return false; }, actions: [] });
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { seats(c); tidy(c); for (const part of parts) part(c); return false; }, actions: [] });
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 /** One box on each stair for the whole climb. Going up the other side
  * still pays. The nurse can keep bringing dressings and the janitor
@@ -80,7 +83,7 @@ export default {
     // Behind the scorer's table and not in it: he looks at the book that lies there.
     { spawn: { at: [605.87, -36.05, 84.05], unit: 'priest', pose: 'work', group: 'mess', fixed: true, wakes: 'seen' } },
     ...sides.flatMap((s) => held[s].map((id, i): Action => ({ person: id, kind: 'prisoner', at: id === 'NW0' ? TUTOR : i ? [areas[`cell${s}`].center[0] - 0.8, areas[`cell${s}`].center[1], areas[`cell${s}`].center[2] + 0.9] : `cell${s}` }))),
-    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
+    ...[...CABLES.map(({ id }) => id), 'breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
     { person: 'father', kind: 'neighbour', at: WALL },
     { reward: 'bottle', at: water },
     { person: 'mascot', kind: 'neighbour', at: SAINT },
@@ -362,24 +365,24 @@ export default {
       settle: [cue('front/coats')],
       arrive: [cue('strahan/power'), cue('front/open'), ...['breaker', 'motor', 'buzzer', 'balls', 'splice'].map((id): Action => ({ setProp: id, active: false }))],
       beats: [
-        alive('star', once('all/free', freeAll), register, father, ring, ball, hound, strays, zero, fall, climb, home, goHome, onRoad, leave),
+        alive('star', once('all/free', freeAll), once('sat/down', sitDown), register, father, ring, ball, hound, strays, zero, fall, climb, home, goHome, onRoad, leave),
         { id: 'rope', gap: 3, when: (c) => since(c, 'zero') > 3 && !!wayDown(c), actions: [lines.rope] },
         { id: 'same', when: (c) => since(c, 'zero') > 2, actions: [lines.same] },
         { id: 'walk', gap: 6, when: (c) => since(c, 'zero') > 5, actions: [lines.walk] },
       ],
       nudge: () => [lines.idleStar],
       // Whoever has gone for a drink does not keep the others here for ever. With everybody here it goes on once he has had her in his arms, or after 14 s if he does not come.
-      done: (c) => { const up = c.players.filter((p) => p.health > 0), there = up.filter((p) => Math.hypot(p.position[0] - areas.star.center[0], p.position[2] - areas.star.center[2]) < 7); if (there.length && since(c, 'there') < 0) c.counters.there = c.tick; return since(c, 'zero') > 4 && there.length > 0 && ((there.length === c.players.length && (since(c, 'father/meets') > 8 || since(c, 'there') > 14)) || since(c, 'there') > 25); },
+      done: (c) => { const up = c.players.filter((p) => p.health > 0), there = up.filter((p) => Math.hypot(p.position[0] - areas.star.center[0], p.position[2] - areas.star.center[2]) < 7); if (c.id === 'star' && there.length && since(c, 'there') < 0) c.counters.there = c.tick; return since(c, 'zero') > 4 && there.length > 0 && ((there.length === c.players.length && (since(c, 'father/meets') > 8 || since(c, 'there') > 14)) || since(c, 'there') > 25); },
     },
   ],
 } satisfies Mission;
 
-/** Begun here by a save or by somebody who skipped the rest: the stands are shut and the board lies in the tunnel. */
+/** Begun here by a save or by somebody who skipped the rest: the stands are shut and the board lies in the tunnel, and has for a while. */
 function sitDown(c: C) {
   if (c.piece('board') > 0) return;
   for (const key of ['board/lay', 'board/hits', 'board/near', 'board/shock', 'board/swings', 'board/lies', 'rows/loose', 'rows/shut']) mark(c, key);
   empty(c);
-  for (const piece of ['board', 'span', 'rowsSouth', 'rowsNorth', 'slideSouth', 'slideNorth']) c.act({ piece, do: 'start' });
+  for (const piece of ['board', 'span', 'rowsSouth', 'rowsNorth', 'slideSouth', 'slideNorth']) c.act({ piece, do: 'done' });
   c.act({ piece: 'joint', do: 'remove' });
   c.counters.flood = c.tick;
   c.counters['flood/shut'] = c.tick;

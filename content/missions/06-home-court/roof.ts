@@ -156,8 +156,10 @@ export function climb(c: C) {
   if (mark(c, 'ladder/open')) { c.act({ course: 'ladder', open: true }); cue(c, 'ladder/open'); }
   on(c, 'hatch', open);
   on(c, 'rope', c.id === 'star');
-  if (pressed(c, 'hatch')) for (const p of up(c)) if (!p.stunt && flat(p.position, FOOT) < 2.4 && Math.abs(p.position[1] - FOOT[1]) < 2) c.act({ sweep: 'rungs', near: ahead(p, 0.4), radius: 0.9 });
-  if (pressed(c, 'rope')) for (const p of up(c)) if (!p.stunt && flat(p.position, EDGE) < 3.2 && above(p.position)) { c.act({ sweep: 'banner', near: [...p.position], radius: 0.4 }); cue(c, 'rope/down'); break; }
+  // Whoever has pressed, and nobody beside him: of two at the rope the other one went.
+  const by = (prop: string) => up(c).filter((p) => c.usedBy(prop) === undefined || p.id === c.usedBy(prop));
+  if (pressed(c, 'hatch')) for (const p of by('hatch')) if (!p.stunt && flat(p.position, FOOT) < 2.4 && Math.abs(p.position[1] - FOOT[1]) < 2) c.act({ sweep: 'rungs', near: ahead(p, 0.4), radius: 0.9 });
+  if (pressed(c, 'rope')) for (const p of by('rope')) if (!p.stunt && flat(p.position, EDGE) < 3.2 && above(p.position)) { c.act({ sweep: 'banner', near: [...p.position], radius: 0.4 }); cue(c, 'rope/down'); break; }
   if (someone(c).length && mark(c, 'roof/up')) cue(c, 'roof/up');
   void s;
 }

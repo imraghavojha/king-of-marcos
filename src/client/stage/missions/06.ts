@@ -62,7 +62,7 @@ function heads(f: Frame) {
 const away = (f: Frame) => f.is('out') || (f.is('missing') && !f.has('one/breathes'));
 function prison(f: Frame) {
   // The dust hangs in the light and nowhere else.
-  const trodden = f.is('board') && steel.state.starts[BOARD] > 0;
+  const trodden = f.is('board') && !!steel.state.starts[BOARD];
   // Through the north doors the hall draws whoever carries the horn past it.
   const west = heads(f);
   if (!dark(f) && !f.from('star') && !trodden) SHAFTS.forEach(([x, z], i) => {
@@ -85,7 +85,7 @@ function prison(f: Frame) {
   }
   for (const s of sides) f.put('penFence' + s, 'penFence', fenceAt(s), { yaw: HALL + Math.PI / 2 });
   // Their bowls, for as long as they have a table.
-  if (!(steel.state.starts[BOARD] > 0) && f.is(...EARLY, 'board')) for (const s of [-1, 1]) for (const [i, x] of [-2.72, -1, 0.9, 2.78].entries()) if (!steel.state.gone.includes(steel.piece('bench' + Math.round((s * x) / 2.6)))) f.put('soup' + s + i, i === 2 ? 'soupBowlEmpty' : 'soupBowl', court(s * x, 0.91, s * 0.41), { yaw: x, far: 40 });
+  if (!steel.state.starts[BOARD] && f.is(...EARLY, 'board')) for (const s of [-1, 1]) for (const [i, x] of [-2.72, -1, 0.9, 2.78].entries()) if (!steel.state.gone.includes(steel.piece('bench' + Math.round((s * x) / 2.6)))) f.put('soup' + s + i, i === 2 ? 'soupBowlEmpty' : 'soupBowl', court(s * x, 0.91, s * 0.41), { yaw: x, far: 40 });
   scorer(f);
 }
 const gate = (k: number): Vec3 => [[-1, 0, -6.6], [-1, 0, 6.8], [1.2, 0, -8.8], [1.2, 0, 8.6]][k] as Vec3;
@@ -159,7 +159,8 @@ function scoreboard(f: Frame) {
 /** The clock on the broken board still runs. In the dark it is the only light in the hall, and it reads from the seats and from the court. */
 function clock(f: Frame, at: (p: Vec3) => Vec3) {
   if (!f.has('clock/run') || !(dark(f) || f.recent('buzzer/zero', 8))) return seconds(f);
-  const zero = f.has('buzzer/zero'), left = zero ? 0 : Math.max(0, Math.ceil(CLOCK - f.age('clock/run')));
+  // Whoever holds the buzzer long enough is there before the clock. Then it reads zero, as he hears.
+  const zero = f.has('buzzer/zero'), left = zero || f.has('zero/nothing') ? 0 : Math.max(0, Math.ceil(CLOCK - f.age('clock/run')));
   if (zero && f.t % 1 > 0.6) return seconds(f);
   seconds(f, left);
   for (const side of [-1, 1] as const) {
@@ -286,13 +287,13 @@ function inHouse(f: Frame) {
   if (!f.is(...NIGHT) && close(f, HOOP, 50)) {
     const down = f.age('ball/helmet'), y = down < 0 ? HOOP[1] - 0.32 : Math.max(-35.9, HOOP[1] - 0.32 - 4.9 * down * down);
     f.put('stake', 'helmet', [HOOP[0] + (down < 0 ? 0 : Math.min(0.8, down)), y, HOOP[2] - (down < 0 ? 0 : Math.min(0.5, down * 0.6))], { pitch: down < 0 ? 2.8 : Math.min(3.1, 2.8 + down), yaw: 0.4 });
-    if (!(steel.state.starts[BOARD] > 0)) for (let i = 0; i < 20; i++) f.put('score' + i, 'chalkTick', court(2.2 + 0.09 * (i % 11), 0.001, i < 11 ? 9.4 : 9.8), { yaw: HALL + Math.PI / 2, size: 2 });
+    if (!steel.state.starts[BOARD]) for (let i = 0; i < 20; i++) f.put('score' + i, 'chalkTick', court(2.2 + 0.09 * (i % 11), 0.001, i < 11 ? 9.4 : 9.8), { yaw: HALL + Math.PI / 2, size: 2 });
   }
   const goes = f.age('ball/goes'), misses = f.age('ball/misses'), hit = goes >= 0 && (misses < 0 || goes < misses), t = hit ? goes : misses;
   if (!f.is('yard', 'doors')) {
     if (t >= 0 && t < FLIES) { const u = t / FLIES, p = mix([THROW[0], THROW[1] + 1.7, THROW[2]], [HOOP[0] + (hit ? 0 : 0.27), HOOP[1], HOOP[2] - (hit ? 0 : 0.2)], u); f.put('ballFlies', 'basketball', [p[0], p[1] + 5.2 * u * (1 - u), p[2]], { pitch: -t * 9 }); }
     else if (t >= FLIES && t < ROLLS) { const u = clamp((t - FLIES) / (ROLLS - FLIES)), p = mix(HOOP, THROW, u), fall = t - FLIES; f.put('ballRolls', 'basketball', [p[0], Math.max(-35.93 + 0.9 * Math.abs(Math.sin(fall * 6)) * Math.exp(-fall * 2), HOOP[1] - 4.9 * fall * fall), p[2]], { pitch: t * 7 }); }
-    else if (!(f.id === 'board' && steel.state.starts[BOARD] > 0)) f.put('ball', 'basketball', [THROW[0], -35.93, THROW[2]], { yaw: 0.6 });
+    else if (!(f.id === 'board' && !!steel.state.starts[BOARD])) f.put('ball', 'basketball', [THROW[0], -35.93, THROW[2]], { yaw: 0.6 });
   }
   // Two seats with coats on them. They have not been back since.
   if (!f.is('yard', 'doors', 'star')) {
@@ -340,7 +341,7 @@ function south(f: Frame) {
 function inFront(f: Frame) {
   if (f.active('coat')) f.put('coatParcel', 'parcel', f.at('coat', -0.25, 0.1, 0.1), { yaw: 0.4 });
   if (f.has('father/hides') && !f.has('father/gives') && !f.is('star')) f.put('coatNote', 'paper', f.at(WALL, 0.5, 0.01, -0.4), { yaw: 1 });
-  if (f.is(...EARLY) && close(f, PHONES, 34)) {
+  if (f.is(...EARLY, 'out') && close(f, PHONES, 34)) {
     const box: Vec3 = [PHONES[0], -36.1, PHONES[2]], taken = f.has('phones/have');
     f.put('phoneBox', 'crate', box, { yaw: 0.2, size: 0.9 });
     const lit = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => f.recent('phones/lights/' + i, 7)) ?? -1, covered = f.recent('phones/covers', 5);
