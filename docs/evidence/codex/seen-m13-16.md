@@ -4,16 +4,28 @@ Independent review of `948060b03749fb449dcdf103aaaeab497b33446b`, solo, High, 83
 Local films and matching input, position and sound logs in `reports/seen1316/<name>.mp4` and `.json` in this checkout. Times in seconds from film start, positions are the player.
 Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline game mix, 30 steps/s. Reviewed with Video Understanding, sampled across each film, then closely around faults. No wall-clock timing or whole-game sign-off.
 
-## Failures
+## Reviewed so far
+
+| Mission | Seen and heard | Not covered |
+|---|---|---|
+| 13 Bus Loop | rain, including sprint, aim, fire, reload and drop | queue, tower, out, counted |
+| 14 Office Hours | None yet | site, forge, store, gun, learned, last |
+| 15 Open Gym | stable, including broom, approach, firing and reload | ready, stampede, ride, field, duel, officers, ridge, last |
+| 16 First Day | wall, including gate approach, jump, firing and reload | breach, quad, hill, king, class |
+
+## Failures in order of impact
+
+- **13 rain · shoe kicks up beside his head.** `m13rain` 25.9–26.27, (-506.48, 4.83, 32.31). Sprint off the paving by the tree into the covered walk, release W and press Tab. Seen frame by frame. At 26.00 the paving hides everything below his neck. At 26.03 the camera jumps close, then a trouser leg and shoe swing up beside the pack to ear height, drop, rise again and disappear. He stays upright throughout. Unlike the earlier turn report, this happens on landing as forward input ends. Camera and animation should follow the drop with both feet below his hips. [26.13](m13-drop.jpg)
+
+- **15 stable · the first line gets cut off mid-question.** `m15stable` 14.21–17.50, (-1084.02, 18.77, 6.09). Let the opening run and sprint from 14.8. Heard “Is that… does” then a flutter and footsteps. The full question stays on screen. The original 2.206 s clip (`farm-source.mp4`, voice.bin offset 3094462, 11524 bytes) audibly finishes “the gym smell like a farm?” Let the player hear that too. Likely shared cause, inferred. At a normal ending `stage/film/film.ts:298,207` sends the same null as skip. `client/audio/film.ts:106` cuts every `line.` within 40 ms. Here the opening finishes at 14.9 while Dhruv is still speaking.
 
 - **16 wall · the cue sends me away from the basket.** `m16wall` 15.90–17.57 at (-324.45, -5.76, 41.47). Run down the left of the centre rail. As the mechanic says “Basket by the gate”, the white diamond jumps from 5 m above the gate to 1 m over the bystander on the left, then 2 m on the rail. The basket and its small use ring are clearly visible on the right. The word “Light” stays on while I pass it. Keep the actionable cue on the visible basket. Have the man carry a taper across to the right rail or gesture there. [16.23](m16-basket.jpg)
 
-- **15 stable · the first line gets cut off mid-question.** `m15stable` 14.21–17.50, (-1084.02, 18.77, 6.09). Let the opening run and sprint from 14.8. Heard “Is that… does” then a flutter and footsteps. The full question stays on screen. The original 2.206 s clip (`farm-source.mp4`, voice.bin offset 3094462, 11524 bytes) audibly finishes “the gym smell like a farm?” Let the player hear that too. Likely shared cause, inferred. At a normal ending `stage/film/film.ts:298,207` sends the same null as skip. `client/audio/film.ts:106` cuts every `line.` within 40 ms. Here the opening finishes at 14.9 while Dhruv is still speaking.
-- **15 stable · hands off the broom.** Same start, player (-1084, 18.77, 6), gym close-up. Seen at 1.5–1.9 and 3.9, the sweeper pushes with both palms open, lower hand clear of the handle, then pulls it back with fingers still spread. At 6.6 a passing weapon crosses his head. Give the broom weight through closed fingers and keep the practice swings out of this shot. [1.80](m15-broom.jpg)
+- **13 rain · the first burst sounds like one shot.** `m13rain`, 16.50–17.50, (-488.18, 6.75, 38.15). Hold both mouse buttons on the tree. Seen, the counter steps from 20 to 12. Heard, one thump, then a sustained horn covers the rifle and the end of “driving a bus”. Measured, eight rifle starts from 16.53 to 17.47, `horn.pilgrims` at 16.57. The second burst at 18.53 has a clear rhythm. Keep that rhythm audible through the call.
 
-1. **13 rain · landing breaks the silhouette.** `m13rain` 25.9–26.27, (-506.48, 4.83, 32.31). Sprint off the paving by the tree into the covered walk, release W and press Tab. Seen frame by frame. At 26.00 the paving hides everything below his neck. At 26.03 the camera jumps close, then a trouser leg and shoe swing up beside the pack to ear height, drop, rise again and disappear. He stays upright throughout. Unlike the earlier turn report, this happens landing without turning. Camera and animation should follow the drop with both feet below his hips. [26.13](m13-drop.jpg)
-2. **13 rain · the first burst sounds like one shot.** Same film, 16.50–17.50, (-488.18, 6.75, 38.15). Hold both mouse buttons on the tree. Seen, the counter steps from 20 to 12. Heard, one thump, then a sustained horn covers the rifle and the end of “driving a bus”. Measured, eight rifle starts from 16.53 to 17.47, `horn.pilgrims` at 16.57. The second burst at 18.53 has a clear rhythm. Keep that rhythm audible through the call.
-3. **13 rain · weather cuts in at handover.** Same film, wait through opening, (-466.17, 4.43, 51.87). Rain visibly streaks the bus, face and walk. Listen at 7.7–10.5. A faint patter becomes a roar in one step as control returns on the same wet path. Both rain beds start at 9.70 in the log. Carry the storm under the shots and ease up to play level.
+- **15 stable · hands off the broom.** `m15stable`, player (-1084, 18.77, 6), gym close-up. Seen at 1.5–1.9 and 3.9, the sweeper pushes with both palms open, lower hand clear of the handle, then pulls it back with fingers still spread. At 6.6 a foreground weapon hides his face. Give the broom weight through closed fingers and keep the practice swings out of this shot. [1.80](m15-broom.jpg)
+
+- **13 rain · weather cuts in at handover.** `m13rain`, wait through opening, (-466.17, 4.43, 51.87). Rain visibly streaks the bus, face and walk. Listen at 7.7–10.5. A faint patter becomes a roar in one step as control returns on the same wet path. Both rain beds start at 9.70 in the log. Carry the storm under the shots and ease up to play level.
 
 ## Coverage and repeat
 
