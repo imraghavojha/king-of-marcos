@@ -6,11 +6,17 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 
 ## Failures
 
+- **15 stable · the first line gets cut off mid-question.** `m15stable` 14.21–17.50, (-1084.02, 18.77, 6.09). Let the opening run and sprint from 14.8. Heard “Is that… does” then a flutter and footsteps. The full question stays on screen. The original 2.206 s clip (`farm-source.mp4`, voice.bin offset 3094462, 11524 bytes) audibly finishes “the gym smell like a farm?” Let the player hear that too. Likely shared cause, inferred. At a normal ending `stage/film/film.ts:298,207` sends the same null as skip. `client/audio/film.ts:106` cuts every `line.` within 40 ms. Here the opening finishes at 14.9 while Dhruv is still speaking.
+- **15 stable · hands off the broom.** Same start, player (-1084, 18.77, 6), gym close-up. Seen at 1.5–1.9 and 3.9, the sweeper pushes with both palms open, lower hand clear of the handle, then pulls it back with fingers still spread. At 6.6 a passing weapon crosses his head. Give the broom weight through closed fingers and keep the practice swings out of this shot. [1.80](m15-broom.jpg)
+
 1. **13 rain · landing breaks the silhouette.** `m13rain` 25.9–26.27, (-506.48, 4.83, 32.31). Sprint off the paving by the tree into the covered walk, release W and press Tab. Seen frame by frame. At 26.00 the paving hides everything below his neck. At 26.03 the camera jumps close, then a trouser leg and shoe swing up beside the pack to ear height, drop, rise again and disappear. He stays upright throughout. Unlike the earlier turn report, this happens landing without turning. Camera and animation should follow the drop with both feet below his hips. [26.13](m13-drop.jpg)
 2. **13 rain · the first burst sounds like one shot.** Same film, 16.50–17.50, (-488.18, 6.75, 38.15). Hold both mouse buttons on the tree. Seen, the counter steps from 20 to 12. Heard, one thump, then a sustained horn covers the rifle and the end of “driving a bus”. Measured, eight rifle starts from 16.53 to 17.47, `horn.pilgrims` at 16.57. The second burst at 18.53 has a clear rhythm. Keep that rhythm audible through the call.
 3. **13 rain · weather cuts in at handover.** Same film, wait through opening, (-466.17, 4.43, 51.87). Rain visibly streaks the bus, face and walk. Listen at 7.7–10.5. A faint patter becomes a roar in one step as control returns on the same wet path. Both rain beds start at 9.70 in the log. Carry the storm under the shots and ease up to play level.
 
 ## Coverage and repeat
+
+- `m15stable` 0–30 from start. The gym entrance reads well on the right. Heard the same hollow clatter in close pairs outdoors at 10.69/12.19 and 19.51/21.01 (`tell.hooves`). It sounds like knocking on a hollow tube. A moving, uneven series of hoof strikes inside the entrance would help me place it.
+- `wait 14.8; w+shift 6; w 1 turn 18 3; rmb 1; rmb+lmb 1; a+rmb 1 turn -30 0; rmb+lmb 1; r 2; w+shift 2.2`.
 
 - `m13rain` 0–30 from mission start. The opening shows the bus clearly, but at 9.5 the cross points up two retaining walls and the usable stair runs away at far left. A warm pool at the rail and somebody hurrying up it would connect the views.
 - `wait 9.5; w+shift 5.5; w 1.5 turn -28 0; rmb+lmb 1; rmb 1 turn 25 4; rmb+lmb 1.5; r 2; w+shift 4 turn -20 -2; tab 1; w 3`.
