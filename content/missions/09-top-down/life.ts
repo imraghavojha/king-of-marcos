@@ -44,14 +44,15 @@ export const PHONE: At = [-4.95, 8.9];
 export const PANE: At = [0.675, -15.35];
 export const COPIER = { at: [6.4, 3.2] as At, wall: [3.1, 4.7] as At };
 export const COLUMNS: At[] = [[-5.2, 6.3], [2.4, 6.3]];
-export const MESS = { pot: [-18.6, 10.4] as At, bowl: [-15, 12.3] as At, stands: [-15, 11.2] as At };
+/** The long table with the pot stands beside the counter of the lobby, with its bench on the far side. At a slant it stood through it. */
+export const MESS = { pot: [-19.6, 11.3] as At, bowl: [-15, 12.3] as At, stands: [-15, 11.2] as At };
 /** On top of the plant box beside the radio. */
 export const CHAIR = { at: [4.4, 6.6] as At, up: 2.27 };
 
 const by = ([x, y]: At, dx: number, dy: number): At => [x + dx, y + dy];
 const { cot, other, sits, turns } = BOOTS, { at: copier, wall } = COPIER, { pot, bowl, stands } = MESS;
-/** Beside the table the pot stands on. He used to kneel in the middle of it. */
-const AT_POT = by(pot, 0.5, -0.95);
+/** Between the table the pot stands on and the counter. He used to kneel in the middle of the one, then of the other. */
+const AT_POT = by(pot, 0.5, -0.8);
 const foot = by(copier, -0.9, -0.7), glass = by(copier, -0.05, 0), top = 1.03;
 export const plays: Play[] = [
   {
@@ -91,7 +92,7 @@ export const plays: Play[] = [
     loop: [
       { for: 4, men: [[AT_POT, 'kneel', pot]] }, { for: 1.4, men: [[stands, 'grab', bowl]], cue: 'bowl/down' }, { for: 6, men: [[stands, 'pray', bowl]] },
       { for: 3, men: [[stands, 'idle', bowl]] }, { for: 1.2, men: [[stands, 'grab', bowl]], cue: 'bowl/up' }, { for: 3, men: [[AT_POT, 'operate', pot]] },
-      { for: 9, men: [[by(pot, 1.1, -1.3), 'kneel', bowl]] },
+      { for: 9, men: [[by(pot, 1.1, -0.8), 'kneel', bowl]] },
     ],
   },
 ];
@@ -422,7 +423,7 @@ function seventh(c: C) {
   }
   if (since(c, key + '/eaten') >= 0) return;
   const at = where(c, i);
-  lies(c, 'bowl', down ? spot(1, ...MESS.bowl, 0.62) : q.step < 1 || q.step > 5 ? spot(1, ...by(pot, 0.5, 0.35), 0.02) : hand(c, i, 0.42, 1.02), down);
+  lies(c, 'bowl', down ? spot(1, ...MESS.bowl, 0.62) : q.step < 1 || q.step > 5 ? spot(1, ...by(pot, 0.2, -0.1), 0.785) : hand(c, i, 0.42, 1.02), down);
   // He has a ladle. He ducks, and looks whether it is over, and it has to go on, because it gets cold.
   if (comes(c, 1, at, 4.6) && since(c, key + '/ducks') < 0) mark(c, key + '/ducks');
   const t = since(c, key + '/ducks');

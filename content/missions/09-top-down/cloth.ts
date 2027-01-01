@@ -1,7 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
-import { building, inTower, levels, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
+import { building, inTower, levels, SEWN, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
 import { drop, hurl, living, lowest } from './tower.ts';
 import { lines } from './lines.ts';
 
@@ -15,7 +15,7 @@ const FIRST: Side[] = ['nets', 'front'];
 export const LAST = 3;
 export const ROLLS = ['roll0', 'roll1', 'roll2'];
 /** Where the cloth lies ready on the fifth floor. */
-export const rolls = [spot(5, -7.4, 3, 0.9), spot(5, 1.4, 3.4, 0.9), spot(5, 7.6, -5, 0.9)];
+export const rolls = SEWN.map(([x, y]) => spot(5, x, y, 0.9));
 /** They have to turn the engines first when they have been made fools of once. */
 const TURNS = 6;
 const turning = (c: C) => ((c.counters['cloth/times'] ?? 0) === 1 ? TURNS : 0);
