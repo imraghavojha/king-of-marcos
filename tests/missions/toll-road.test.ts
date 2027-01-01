@@ -45,9 +45,15 @@ test('a recovery route through the ramp stops at the concrete before a soldier n
   g.runtime.act({ spawn: { unit: 'levy', at: [x, y, z], fixed: true, stays: true } });
   assert.equal(b.count, i + 1);
   assert.deepEqual([b.x[i], b.z[i]], [x, z]);
-  // The street map leads straight south through the fill of the new ramp (four, seed 1).
+  // A map from before the ramp leads straight south through its fill (four, seed 1). The map of today knows the concrete (next test), so the old way is written down here.
   const goal: Vec3 = [x, y, -435.5], field = new Field();
   field.fill(land, land.near(goal, 2), x, goal[2], 0, 0, 0);
+  for (let v = z, n = 13; v > goal[2]; v--, n--) {
+    const from = land.at(x, y, v), to = land.at(x, y, v - 1);
+    assert.ok(from >= 0 && to >= 0);
+    field.cost[from] = n;
+    field.parent[from] = to;
+  }
   g.crowd.near[i] = 0;
   g.crowd.flows[0].field = field;
   a.rail[i] = 7;
@@ -59,6 +65,26 @@ test('a recovery route through the ramp stops at the concrete before a soldier n
   }
   assert.ok(b.z[i] < z - 0.2 && b.z[i] > -423.3);
   assert.equal(a.rail[i], 0);
+});
+
+test('the map leads a recovering soldier round the ramp, and he gets to the other side of it', () => {
+  const g = start(1, 'out'), { land, world } = g, a = g.s.army, b = a.view;
+  const x = 2707.5, z = -422.5, y = world.groundHeight(x, z, -31.7), i = b.count;
+  g.runtime.act({ spawn: { unit: 'levy', at: [x, y, z], fixed: true, stays: true } });
+  assert.equal(b.count, i + 1);
+  const goal: Vec3 = [x, y, -435.5], field = new Field(), end = land.near(goal, 2);
+  field.fill(land, end, x, goal[2], 0, 0, 0);
+  g.crowd.near[i] = 0;
+  g.crowd.flows[0].field = field;
+  a.railTo[i] = land.at(x, y, z);
+  // Rails end after seven squares. Here he gets the next ones at once, so that he walks the whole way on them.
+  for (let t = 0; t < 900 && a.railTo[i] !== end; t++) {
+    a.rail[i] = 7;
+    recover(g, i, goal, true);
+    assert.ok(a.rail[i], `refused at ${b.x[i]}, ${b.z[i]}`);
+    assert.ok(!world.blocked(b.x[i], b.y[i], b.z[i], 0.28, 1.66), `step ${t} at ${b.x[i]}, ${b.z[i]}`);
+  }
+  assert.ok(Math.hypot(b.x[i] - goal[0], b.z[i] - goal[2]) < 1.2, `ends at ${b.x[i]}, ${b.z[i]}`);
 });
 
 test('marching cavalry leave the street route before it leads inside the ramp', () => {

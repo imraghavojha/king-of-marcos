@@ -5,6 +5,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import { more } from '../../../src/sim/bosses/way.ts';
+import { offSeat } from '../../../src/sim/stage-set.ts';
 import { strike } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { hidden } from '../../../src/sim/director.ts';
@@ -60,8 +61,10 @@ function turn(c: C, i: number, x: number, z: number, rate: number) {
 function step(c: C, i: number, x: number, z: number, pace: number) {
   const g = host(c), v = g.s.army.view, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
   if (d < 0.05) return true;
-  const k = Math.min(1, pace / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = g.world.groundHeight(X, Z, v.y[i] + 0.5);
-  if (g.world.blocked(X, Y, Z, 0.3, 1.8) || Math.abs(Y - v.y[i]) > 0.7) {
+  // Up from his chair first: its back is on the side he wants to go to.
+  const up = offSeat(g, [v.x[i], v.y[i], v.z[i]], dx, dz, pace), k = Math.min(1, pace / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = g.world.groundHeight(X, Z, v.y[i] + 0.5);
+  if (up) [v.x[i], v.y[i], v.z[i]] = up;
+  else if (g.world.blocked(X, Y, Z, 0.3, 1.8) || Math.abs(Y - v.y[i]) > 0.7) {
     // Past whatever stands there, and sideways through a door that is narrower than he is.
     if (!tread(g, i, dx / d, dz / d, Math.min(d, pace / 30))) return false;
   } else [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
