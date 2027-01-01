@@ -73,3 +73,28 @@ tools/heavy.sh "$P" "$D/test_perform.py"
 Use one directory per batch. Rerunning the same command resumes from saved WAVs and transcripts. Change `--salt` for new seeds and keep old batches in separate directories. For the fight sheet, `alternatives` is an optional array with `direction` and/or `pace` overrides for take two, three and so on. `--concise` uses only delivery and direction when a reference is present. Wordless efforts, inactive rows and missing roles are explicitly deferred. `--no-check` postpones transcription to a separate lane run of `recognize.py manifest.json` in the existing vtts environment.
 
 For the blind comparison, redirect `casting.py` with no arguments to a sheet, render three takes with each of `--model qwen`, `--model vox` and `--model moss` without references, then run `audition.py OUT QWEN_FOLDER VOX_FOLDER MOSS_FOLDER` with sibling directories. For the actual first side only I included three old-system controls as well, via the extra shuffle in `casting/listen.py`. Their slow MPS run stopped after the first side. No controls from the old system on the other eleven. MLX memory grew to 32 GB on the first Qwen run. Exhausting generators and bounding the cache held the resumed batch to 6.3 GB reported peak in MLX. Do not revert to taking only the first yield.
+
+## Decision and evidence
+
+**Developer tested, failed as a complete replacement.** On the casting branch, `daadbf976` through `ba64efd24` rendered all 117 full-comparison stems plus three Chatterbox controls. I heard the twelve shuffled scenes twice before opening the answer key. In `casting/blind/` the WAV number is the side, `notes.json` holds one-based choices and every rejection, and `answers.json` maps slots to original files. The pairs at the end overlap only in the reel.
+
+| Side | Closest slot | What I heard |
+|---|---|---|
+| 01 deposit | Qwen 6 | Quiet reproach under his breath. Other takes had clicks, a growl or an audible change of room. |
+| 02 street | Vox 8 | Two quick projected attacks, no waiting for the return fire. |
+| 03 sprint | Qwen 4 | Small intake after the first thought. Still too clean. Better panting came with an extra word. |
+| 04 pain | Vox 8 | Catches before “don't”, then goes too high. |
+| 05 hidden fear | Qwen 6 | Air escapes on the first yes, he hurries through the second. |
+| 06 door | Vox 3 | Tired catch, little drawl. |
+| 07 knight | Vox 6 | Hoarse, older, accented command. This is the marshal's anchor. |
+| 08 whisper | Qwen 3 | Hissed and hurried, still partly voiced. |
+| 09 Duck | Qwen 8 | Abrupt, short and intelligible. |
+| 10 fork | Qwen 7 | Laugh starts too early but sounds involuntary. |
+| 11 father | MOSS 2 | The memory turns into another thought without resetting. Thin recording. |
+| 12 lock | Qwen 4 | Exasperated exhale and convincing cut-in. Slightly crushed answer. |
+
+Qwen came closest on seven scenes but changes identity even within the same description. Use it to invent a calm voice, then give that synthetic sound and a performance direction to VoxCPM2. MOSS regularly added a hum, dead air, a syllable or a change of room. Its one good long line did not justify restoring those weights when the shared cache was cleared. All three ran on this Mac via MLX. Whisper-small ran in MPS.
+
+`casting/READY.md` and `refs.json` list the four friends and twelve supporting roles. The individual descriptions are in `casting.py`. I heard both alternatives twice for each reference. The marshal's two calm designs failed and his order was used to build the four other modes. The independent listener in `judge/casting-trials.json` kept only Raghav urgent and whispering and Mohit urgent and hurt. Every shout failed. Aadin sounds like a child when pushed. Most whispers have tone and the mate changes accent. These files are working references for experiments only.
+
+`cd64c331e` made the opening test from the 01–04 sheet. Three takes each of four lines per friend plus ten shorter edits for the engine dying in the overpass scene. The originals all exceeded the 1.5 s window. `casting/tight.py` kept consonants around internal gaps and used ffmpeg atempo only when still too long. Exact cuts, speed and duration in `engine/manifest.json`. I listened twice to all 58 and Whisper checked the 48 originals. At 16:48 `judge/opening-winners.json` preferred new engine edits for Raghav and Dhruv and Dhruv's kitchen direction. Six old takes won and seven keys had no winner. The actor test does not establish timing, mix or fit in play. Nothing was packed or installed.
