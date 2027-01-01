@@ -106,6 +106,9 @@ export class Mover {
     this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
   }
 
+  /** Something in him was no number: he begins again from the pose that is shown. */
+  anew() { const on = this.active; this.reset(); this.active = on; this.toes.fill(NaN); this.toeV.fill(0); }
+
   /** Metres before his hips to the next thing a shoe would go into: from the shin to the hip, for a table is not a wall. */
   private before(world: World | null, s: Shown) {
     let free = 9; if (!world?.ray) return free;

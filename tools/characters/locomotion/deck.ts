@@ -7,6 +7,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
 import { B, grips } from '../../../src/client/characters/players/data.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { played } from './recorded.ts';
 
 const from = fileURLToPath(new URL('../../../assets/built/characters/players/', import.meta.url)), deg = 180 / Math.PI;
 /** Until when, metres a second squared forwards, radians a second it turns, radians its nose goes up. */
@@ -14,7 +15,7 @@ export const RIDE: [number, string, number, number, number][] = [[2, 'stands', 0
 export interface Beat { t: number; leg: string; v: number; hips: number; lean: number; aside: number; drop: number; down: boolean[]; /** Right and back in the frame of the truck, metres from his place. */ feet: [number, number][]; knees: number[]; body: number }
 export function ride(rate = 60, facing = 0, aims = false, legs = RIDE): Beat[] {
   const read = (n: string) => readFileSync(from + n), ints = (n: string) => { const b = read(n); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, json = (n: string) => JSON.parse(read(n).toString()), info = json('motion.json'), had = gait.on; gait.on = true;
-  const rig = new Rig({ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json'))), a = new Animator(rig), place = [-0.45, 0.72, 1.35], out: Beat[] = [];
+  const rig = new Rig({ ...played(), frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json'))), a = new Animator(rig), place = [-0.45, 0.72, 1.35], out: Beat[] = [];
   const state = { id: 0, weapon: 'carbine', stance: 'stand', health: 100, velocity: [0, 0, 0], position: [0, 0, 0], motion: newMotion(), vehicle: 1, aiming: aims } as unknown as Shown['state'], shown = { state, position: [...place], yaw: facing, pitch: 0, zoom: aims ? 1 : 0, shoulder: 1, seat: { pose: 'stand', hands: [[0, 0, 0], [0, 0, 0]], feet: [[0, 0, 0], [0, 0, 0]], drives: false, window: 0, recline: 0 }, helping: false, lowered: false, safe: !aims, cold: false, friend: null, watched: false } as unknown as Shown;
   // The truck as the game has it, thirty times a second; the picture lies between two of those.
   interface Car { p: number[]; yaw: number; v: number; nose: number; leg: string } const now: Car = { p: [0, 0, 0], yaw: 0, v: 0, nose: 0, leg: '' }; let old: Car = { ...now, p: [...now.p] }, tick = 0; const last = legs[legs.length - 1][0];

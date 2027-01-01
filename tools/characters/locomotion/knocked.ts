@@ -17,7 +17,6 @@ import { arena, config } from '../../../tests/sim/arenas.ts';
 import { Crew, rig } from '../contact/crew.ts';
 import { dice } from '../physical/course.ts';
 import { load, Picture, sheet } from '../physical/picture.ts';
-import { recorded } from './recorded.ts';
 
 export type Cause = 'car' | 'blast' | 'horse';
 export interface Knocked {
@@ -30,7 +29,7 @@ export interface Knocked {
 /** Without the fingers: they are loose. */ const JOINTS = [0, 1, 2, 3, 4, 5, 7, 8, 9, 14, 15, 16, 20, 21, 22, 23, 24, 25, 26, 27];
 
 export async function knocked(cause: Cause, from: number, o: { rhythm?: number[]; /** With the recorded falls only, as from 27 to 31 December. */ recorded?: boolean; sheet?: string; speed?: number; /** Every picture from the first push that the game tells of, whether he falls or not: seconds since. */ each?: (b: Body, since: number, p: PlayerState) => void; /** How he walks meanwhile, 0 to 1. */ goes?: number } = {}): Promise<Knocked | null> {
-  await readyEngine(); dice(); rig.motion.clean = recorded(); const had = cars.on; cars.on = true;
+  await readyEngine(); dice(); const had = cars.on; cars.on = true;
   const a = (from * Math.PI) / 180, dx = Math.sin(a), dz = -Math.cos(a), START = 14, rhythm = o.rhythm ?? [1];
   const g = new Game(config(1), { mission: arena({ setup: (cause === 'car' ? [{ vehicle: 'sedan', at: [dx * START, 0, dz * START], tag: 'car' }] : []) as never }), capacity: 32 } as never); g.tick();
   if (cause === 'horse') g.runtime.act({ spawn: { unit: 'cavalry', at: [dx * START, 0, dz * START], fixed: true, group: 'a' } });

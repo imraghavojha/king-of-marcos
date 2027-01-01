@@ -6,9 +6,10 @@ import { Button as K, type PlayerState, type Vec3 } from '../../../src/shared/ty
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
 import { B, grips, type Clip, type Motion } from '../../../src/client/characters/players/data.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { played } from '../locomotion/recorded.ts';
 
 const folder = new URL('../../../assets/built/characters/players/', import.meta.url), info = JSON.parse(readFileSync(new URL('motion.json', folder), 'utf8')), bin = readFileSync(new URL('motion.bin', folder));
-const motion: Motion = { frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+const motion: Motion = { ...played(), frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
 const held = JSON.parse(readFileSync(new URL('grips.json', folder), 'utf8')), rig = new Rig(motion, grips(held)), box: MovementWorld = { groundHeight: (x, z, max) => (z < -6 && z > -7 && Math.abs(x) < 3 && max > 0.9 ? 0.9 : z < -14 && z > -17 && max > 1.7 ? 1.7 : 0) };
 // Twelve steps of 17 by 28 cm up, a landing, and down again; a ramp of one in four up and down.
 const stairs: MovementWorld = { groundHeight: (_x, z) => { const d = -z - 3; return d < 0 ? 0 : d < 3.36 ? 0.17 * Math.ceil((d + 1e-6) / 0.28) : d < 6 ? 2.04 : d < 9.36 ? 2.04 - 0.17 * Math.ceil((d - 6 + 1e-6) / 0.28) : 0; } };

@@ -12,12 +12,13 @@ import { Animator, type Shown } from './players/animator.ts';
 import { grips } from './players/data.ts';
 import { Hang } from './players/hang.ts';
 import { Pose, Rig } from './players/skeleton.ts';
+import { played } from '../../../tools/characters/locomotion/recorded.ts';
 
 const built = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' }, quiet = <T>(run: () => T): T => { const was = console.error; console.error = () => {}; try { return run(); } finally { console.error = was; } };
 const from = fileURLToPath(new URL('../../../assets/built/characters/players/', import.meta.url));
 function skeleton() {
   const ints = (n: string) => { const b = readFileSync(from + n); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, json = (n: string) => JSON.parse(readFileSync(from + n, 'utf8')), info = json('motion.json');
-  return new Rig({ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
+  return new Rig({ ...played(), frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
 }
 const rig = built.skip ? (null as never) : skeleton(), world = { groundHeight: () => 0, blocked: () => false } as unknown as World;
 
@@ -30,21 +31,25 @@ test('who begins to walk with one of the first pictures of the recordings, or wi
   }
 });
 
-function walker() {
+/** With the body of the game, or with the older gait, which shows while the recordings have not loaded. */
+function walker(drawn = true) {
   const state = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, -4], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', aiming: false, reloading: false, vehicle: null, floored: 0, motion: { ...newMotion(), wish: [0, -4] } } as unknown as Shown['state'];
-  const s = { state, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown, a = new Animator(rig);
+  const s = { state, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown, a = new Animator(drawn ? rig : new Rig({ ...rig.motion, clean: undefined }, rig.grips));
   const go = (n: number) => { for (let i = 0; i < n; i++) { s.position[2] -= 4 / 60; state.position[2] = s.position[2]; a.update(1 / 60, s, world, null); } }; go(60); return { a, go, inner: a as unknown as Record<string, any> };
 }
 test('a body with something in it that is no number keeps its last good pose, goes on, and is counted once', built, () => quiet(() => {
-  for (const breaks of [(o: any) => { o.lean = NaN; }, (o: any) => { o.dip = NaN; }, (o: any) => { o.walk.carriage.level = NaN; }, (o: any) => { o.eyeX = NaN; }, (o: any) => { o.inertia.fill(NaN); o.settle = 0; }]) {
-    const { a, go, inner } = walker(), was = broken.length, hips = [...a.pose.root]; breaks(inner); go(1);
+  // 31 December: these five broke the older gait alone. The net did not hang under the body of the game at all.
+  const older = [(o: any) => { o.lean = NaN; }, (o: any) => { o.dip = NaN; }, (o: any) => { o.walk.carriage.level = NaN; }, (o: any) => { o.eyeX = NaN; }, (o: any) => { o.inertia.fill(NaN); o.settle = 0; }];
+  const mover = [(o: any) => { o.mover.yaw = NaN; }, (o: any) => { o.mover.turn = NaN; }, (o: any) => { o.mover.left.offset.fill(NaN); }, (o: any) => { o.mover.stride = NaN; }, (o: any) => { o.mover.lower = NaN; }];
+  for (const [drawn, breaks] of [...older.map((f) => [false, f] as const), ...mover.map((f) => [true, f] as const)]) {
+    const { a, go, inner } = walker(drawn), was = broken.length, hips = [...a.pose.root]; breaks(inner); go(1);
     assert.ok(sound(a.pose.local, a.pose.q, a.pose.p, a.pose.root, a.mountPosition, a.mountQuaternion), 'the broken pose was handed on'); assert.equal(broken.length, was + 1, 'not counted'); assert.match(broken.at(-1)!.who, /raghav/); assert.ok(Math.hypot(...hips.map((v, i) => v - a.pose.root[i])) < 0.1, 'he jumped');
     go(120); assert.equal(broken.length, was + 1, `it broke again: ${broken.at(-1)!.what}`); assert.ok(sound(a.pose.local, a.pose.p));
   }
 }));
 test('hips metres away from him are not handed on', built, () => quiet(() => {
-  const { a, go, inner } = walker(), was = broken.length, one = inner.advance; inner.advance = function (...x: unknown[]) { one.apply(this, x); a.pose.root[0] = 3; }; go(1); delete inner.advance;
-  assert.ok(Math.abs(a.pose.root[0]) < 0.3); assert.equal(broken.length, was + 1); assert.match(broken.at(-1)!.what, /3\.0 m/); go(60); assert.equal(broken.length, was + 1);
+  for (const drawn of [true, false]) { const { a, go, inner } = walker(drawn), was = broken.length, o = drawn ? inner.mover : inner, name = drawn ? 'update' : 'advance', one = o[name]; o[name] = function (...x: unknown[]) { one.apply(this, x); a.pose.root[0] = 3; }; go(1); delete o[name];
+  assert.ok(Math.abs(a.pose.root[0]) < 0.3); assert.equal(broken.length, was + 1); assert.match(broken.at(-1)!.what, /3\.0 m/); go(60); assert.equal(broken.length, was + 1); }
 }));
 test('nothing is caught of a man who walks', built, () => { const was = broken.length, { go } = walker(); go(300); assert.equal(broken.length, was); });
 test('clothes come back after one picture without numbers', built, () => quiet(() => {

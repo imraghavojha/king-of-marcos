@@ -134,7 +134,39 @@ Counted by `tools/characters/contact/play.ts --seed 1`: people play the mission,
 
 - **Weapons in neighbours, sliding feet: one cause.** `army/index.ts` worked out both for the nearest dozen only; in a crowd everybody behind them skated and put his spear through the next man. Now everybody within 25 m. For 220 men 0.1 ms and 0.12 to 0.32 ms of the processor (`contact/cost.ts`); the graphics chip was not measured. Mission 3, first half minute: feet 81.5 s in sight, now 0.8; weapons in a comrade 6.9 s, now 2.6. Mission 2, 40 s: feet 5.6, now 1.4. New and small: both feet off the ground for 1 to 4 ticks at a change of step, 0.4 s in mission 3.
 - **The second hand in a blow.** The clips `hit_*` threw both arms about whatever he held: a crossbow, a halberd or a fork hung in one hand, the other up to 93 cm away. Who has a weapon for two hands keeps both on it. Mission 2: 4.6 s in sight, now 1.8.
-- **The contact counter drew the players with the older gait** (`crew.ts` never loaded the recordings). Every count of the players before `86fa31988` is about a body nobody has seen. (`docs/evidence/contact-2026-12-31.md` is counted in the simulation and not touched by this.) Probably the same, not looked at yet: `players/ground.ts`, `hands.ts`, `mien.ts`, `locomotion/cuts.ts`, `wear/fit.ts`, `models/vehicles/riders.ts`, and the tests `outline` and `wear`.
+- **The contact counter drew the players with the older gait** (`crew.ts` never loaded the recordings). Every count of the players before `86fa31988` is about a body nobody has seen. (`docs/evidence/contact-2026-12-31.md` is counted in the simulation and not touched by this.) The others: next section.
 - **The player's jog dragged its shoes and set them down twice. Three causes.** (1) Friends run shoulder to shoulder; the bodies hold each other back, but the speed the simulation reports stays that of the keys: 3.0 m/s said, 2.3 made, or made in another direction. The jog was played for the 3.0. Now his legs run the way he really makes (`getsOn` in `mover/index.ts`), once it differs for a tenth of a second; what a moving floor does is not counted. (2) The recorded jog sets its shoe down while it still glides, the drawn one stands from the first touch. 23 cm from the recorded one it was let go in the middle of the support. It may now be 36 cm away until the leg pushes off, as it already could for half of the step. Waiting for the recorded touch instead was tried and taken back: the shoe then skims before it lands. (3) Leaving the ground, the toe was held down for three pictures more. Half a minute, four players, slides / over 10 cm / seconds in sight: mission 12 59 / 16 / 5.0, now 27 / 2 / 1.8; mission 14 39 / 16 / 3.1, now 28 / 7 / 2.1; mission 8 49 / 8 / 3.6, now 30 / 6 / 2.8; mission 3 42 / 4 / 2.9, now 35 / 2 / 2.8. Mission 4 against the older commit `d3ff27b95`: 106 / 29 / 12.2, now 71 / 18 / 9.7; mission 1 16 / 0 / 1.1, now 19 / 0 / 1.2, no better. Test: "held back by a friend at his shoulder" in `mover.test.ts`, 3.6 cm of slide a metre and a shoe down again after 0.13 s before, 0.1 to 0.2 cm and 0.57 s now.
 - **A mistake of mine, taken back in part.** `19032281f` turned the shoulders of a jog so far that free elbows swung nearly as far as in a sprint; `seen.test.ts` was red from then on and I had not run it. 15 degrees against the hips now, 23 with that commit, 11 before it.
 - **Open:** starts and stops (`stairs.ts` on the flat) still land a shoe twice within 0.45 s: 20 of 142 landings in mission 14, half a minute, four players. Mission 4 still has 18 slides over 10 cm in half a minute. Shields in packed ranks. A staff laid on the ground into a car (mission 3).
+
+## 31 December, evening: what the rulers were worth
+
+The Mover has owned his legs, trunk and arms since the recordings came in. `loadRig` and a dozen rulers beside it built the player without them and measured the older gait, which the game shows only until the recordings have loaded. Now `loadRig` brings what the game loads (`played` in `locomotion/recorded.ts`), and so do `bed`, `deck`, `riding`, `weight`, `aims`, `habits`, `measure`, `stunts`, `players/measure`, `motion-pose`, `tests/stage/film/rig.ts` and the tests `broken`, `critic`, `reaction`. Still on the older gait on purpose: `upper`, `under`, one clause of `leaps`. Not changed: `stopping.ts`, `motion/bench/today.ts`.
+
+**The same verdict on the real body:** `ground`, `hang`, `whole`, `riders`, `nudges`, `hang-moved`, `outline`, `gives`, `riding`, `ride` but for one clause, `motion`, `lens`, `tower-04`, the three film tests.
+
+**Real faults nobody had seen, repaired.** All three because only the older gait did the work:
+- **Nobody blinked.** Standing, walking and running the four had a frozen face: no blink, no pain, no shout, no strain, no eyes shut when blinded. Now 20 blinks a minute, pain goes in 2.4 s (`lives` in `players/animator.ts`).
+- **The net for broken bodies did not hang under them.** A pose with something in it that is no number would have gone to the screen, and "the net caught 0" under every count meant nothing. It hangs there now. Missions 4 and 12, half a minute, four players: 0 caught.
+- **The free hand** was half a fist at rest and never a whole one at a run. Loose at rest, closed 0.2 s after he runs.
+
+**Blind rulers, repaired:** `weight` and `critic` read the shoes from a step counter that stands still in the game. `uneven` replays the film of 26 December with both bodies; its trigger sits in the search of the older one and is asked for only there.
+
+**Red now, real, open.** No limit was moved.
+
+| Test | What he does | Limit |
+|---|---|---|
+| `wear`: coats, vest | In the crouch the belly comes 1 cm through Raghav's coats (3.8 % of it), the chest through Mohit's vest (4.2 %) | 3 % |
+| `weight` 1, `critic` 6, `begins` 1 | He sits down as he sets off at a jog: head 20 cm lower, thigh up to 64 degrees | head 4 %, thigh 55 to 60 |
+| `critic` 5 | A walk: 0.15 s until a shoe moves | 0.13 s |
+| `weight` 3 | Into a turn his hips go before his head: 0.35 s against 0.48 s | head by 0.13 s |
+| `weight` 2 | Sprint: the head goes up and down 6.6 cm, the shoulders twist 12.7 degrees | 10.5 cm, 14 degrees |
+| `critic` 7 | In a bend the chest leans a fifth as far as the legs | two thirds |
+| `critic` 1 | At an easy jog the left elbow hardly travels: 2 cm | see test |
+| `critic` 3, 8 | No hand on a wall he passes. Left alone he does not change from one leg to the other. Nods, looks at friends, hand to the strap: gone for the same reason | |
+| `critic` 4 | Four steps of the long course slip 2.1 to 3.0 cm | two over 2 cm |
+| `reaction` 17 | From a falling wall he turns and runs instead of backing away from it | |
+| `ride` 13 | Thrown against the wall of a truck bed he is still 9 cm down when he walks on | 0.36 s |
+| `players-stunts` | Hanging by one hand, as he stops aiming, that hand slips 3.5 cm off the lip | |
+
+Not run on the real body: `aims.test.ts` and `steps.test.ts`, they take longer than the quick lane allows. None of this has been looked at in the running game yet, the face first.
