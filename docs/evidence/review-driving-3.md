@@ -11,6 +11,7 @@ Films lie in `reports/driving-3/<session>/<order>.mp4` (not in git). *Seen*: on 
 **2. Thin things stand like rock.**
 - Seen, 1 `drive`, pickup, second review's order, `fa/0002`, tick 218–228: a thin arrow sign stops it from 34 to 3 km/h. [Picture](driving-3/02-sign-stops-pickup.jpg)
 - Seen, 13 `out`, `w+d 2; w 8`, `bu/0004`, tick 640–656: a bare young tree stops the bus from 58 to 3 km/h, he loses 15, and 8 s of W do nothing. [Picture](driving-3/05-young-tree.jpg)
+- Seen, 2 `line`, pickup, `m02/0010–0014`, tick 4544–5018: full throttle against a row of parked cars, 15 s, not a hand's breadth. Real vehicles are shoved 4 to 60 m (measured); these look the same and are scenery. [Picture](driving-3/10-parked-cars-rock.jpg)
 - In [GTA IV, V and VI](https://www.youtube.com/watch?v=NNF7nz09-gs) (6:39–7:06) posts break off and the car drives on.
 
 **3. Reverse does not always free a car.** Seen, 11 `chase`, suburban: after the second review's crash `w 4; s 3; w+d 4`, then `s+a 2; s+d 2; w+a 2; s 3` (`sub/0003–0004`). Held between planter, street sign, lamp post and parked pickup, it moves less than a metre in 20 s, and for about 10 s the picture is the car's roof. [Picture](driving-3/01-suburban-wedged.jpg) ACCEPTANCE names this. Measured in fast careless drives: 4 of 44 crashes held for 16 s of every combination. Getting out always works.
