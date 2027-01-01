@@ -33,3 +33,10 @@ Read this and your task. Skip the three pages CLAUDE.md names, except [the owner
 
 ## Handing over
 `manifest.json` in your folder: for every file its key, text or cue, how it was made, what you heard, rejected takes with the reason. Commit tools and text on your branch. Your last message is at most 120 words: what is ready, what is still bad, where it lies. Say what you did not hear. Nobody judges his own takes finally: a listener who made none of them does.
+
+## For the exchange of the packs (the lead)
+
+A voice goes in only if the judge accepted it **and** its director hears it fit among its neighbours.
+* 13 to 16: the nine in `directors/m13-16/candidates.json`. Held although accepted: four of the student in 14 (school, thanks, wolves, twelve) and the driver's call about the cable in 13. They change her age against the lines beside them, or last longer than the scene gives.
+* 1: retakes of five opening lines, `casting/recast`; the judge names the winner.
+* 16: the jailer gets the speaker `jailer`; the prisoner of 6 keeps `line.neighbour.…`.
