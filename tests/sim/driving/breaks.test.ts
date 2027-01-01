@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { Button as B, type VehicleId } from '../../../src/shared/types.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, config } from '../arenas.ts';
+import { outline } from '../../../src/shared/vehicle.ts';
 import { keys } from './both.ts';
 
 const rolls = (kind: VehicleId, kmh: number, crew = 1) => {
@@ -26,6 +27,12 @@ for (const [kind, crew] of [['pickup', 4], ['suburban', 4], ['sedan', 2], ['bus'
   const { g, v, go } = rolls(kind, 3); v.health = 0; go(150);
   assert.equal(v.occupants.length, 0, 'empty'); for (const p of g.s.players) { assert.equal(p.vehicle, null); assert.equal(p.health, 100); assert.ok(p.stance === 'stand' && !p.floored, p.stance); }
   for (const p of g.s.players) for (const q of g.s.players) if (p.id < q.id) assert.ok(Math.hypot(p.position[0] - q.position[0], p.position[2] - q.position[2]) > 0.5, 'nobody in anybody');
+});
+// Seen in the film of mission 3: he got out of it by himself and stood half a metre from the fire, with the flames at his arm.
+for (const kind of ['pickup', 'suburban', 'sedan', 'golfCart'] as const) test(`${kind}: whoever has climbed out of a wreck steps away from the fire, and obeys his keys again after a third of a second`, () => {
+  const { v, go, p } = rolls(kind, 20), gap = () => Math.abs((p.position[0] - v.position[0]) * Math.cos(v.yaw) - (p.position[2] - v.position[2]) * Math.sin(v.yaw)) - outline[kind].wide;
+  v.health = 0; for (let t = 0; t < 200 && p.vehicle !== null; t++) go(1); go(12); assert.ok(gap() > 1.1, `${gap().toFixed(2)} m from it`);
+  const at = [...p.position]; go(12, { moveY: 1, yaw: 0 }); assert.ok(at[2] - p.position[2] > 0.5, 'he walks where he wants to');
 });
 // Seen in the film of mission 3: broken at 40 km/h it rolled on for eight seconds, burned him all the way, and neither brake nor wheel obeyed.
 for (const [kind, kmh] of [['pickup', 45], ['suburban', 45], ['sedan', 45], ['golfCart', 30], ['bus', 40]] as const) test(`${kind}: it breaks at ${kmh} km/h, he touches nothing or holds the gas, and is out of it alive and hardly burned`, () => {
