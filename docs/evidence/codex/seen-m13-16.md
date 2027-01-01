@@ -9,7 +9,7 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 | Mission | Seen and heard | Not covered |
 |---|---|---|
 | 13 Bus Loop | rain, including sprint, aim, fire, reload and drop | queue, tower, out, counted |
-| 14 Office Hours | None yet | site, forge, store, gun, learned, last |
+| 14 Office Hours | site opening, yard, fence, firing and jump | stair ascent, crane, forge, store, gun, learned, last |
 | 15 Open Gym | stable, including broom, approach, firing and reload | ready, stampede, ride, field, duel, officers, ridge, last |
 | 16 First Day | wall, including gate approach, jump, firing and reload | breach, quad, hill, king, class |
 
@@ -23,11 +23,20 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 
 - **13 rain · the first burst sounds like one shot.** `m13rain`, 16.50–17.50, (-488.18, 6.75, 38.15). Hold both mouse buttons on the tree. Seen, the counter steps from 20 to 12. Heard, one thump, then a sustained horn covers the rifle and the end of “driving a bus”. Measured, eight rifle starts from 16.53 to 17.47, `horn.pilgrims` at 16.57. The second burst at 18.53 has a clear rhythm. Keep that rhythm audible through the call.
 
+- **14 site · another burst lost under another horn.** `m14site` 17.89–19.03 at (-769.93, -1.97, 282.27). Aim against the cement wall and hold fire for one second. Seen, the counter drops from 20 to 12, cases fly and concrete chips. Heard, Raghav starts “Every door”, a horn dominates his words and I cannot pick out the eight shots. Measured, the rifle cues run 18.03–18.97 and `horn.guild` starts at 18.07. Preserve the local rifle rhythm and let the line finish clearly.
+
+- **14 site · a tree flashes over the camera handover.** Same start, (-745, -4.28, 296). No input. At 8.03–8.20 a stippled, see-through trunk sweeps from right across the centre to the left. It briefly masks the lit tower and the yard before control returns. Keep a clear line of sight as the camera pulls back. [8.07](m14-tree.jpg)
+
+- **14 site · the shop assembles in view.** Same start, first camera near (-648.3, -3.33, 218.95). Trees and daylight fill the space behind the forge. A wall and columns materialise by 0.33. Show the enclosed room from the first visible frame. Seen in a direct recording, loading behaviour in ordinary play unconfirmed. [0.10](m14-room.jpg) and [0.40](m14-solid.jpg)
+
 - **15 stable · hands off the broom.** `m15stable`, player (-1084, 18.77, 6), gym close-up. Seen at 1.5–1.9 and 3.9, the sweeper pushes with both palms open, lower hand clear of the handle, then pulls it back with fingers still spread. At 6.6 a foreground weapon hides his face. Give the broom weight through closed fingers and keep the practice swings out of this shot. [1.80](m15-broom.jpg)
 
 - **13 rain · weather cuts in at handover.** `m13rain`, wait through opening, (-466.17, 4.43, 51.87). Rain visibly streaks the bus, face and walk. Listen at 7.7–10.5. A faint patter becomes a roar in one step as control returns on the same wet path. Both rain beds start at 9.70 in the log. Carry the storm under the shots and ease up to play level.
 
 ## Coverage and repeat
+
+- `m14site` 0–30 from start. The high load is clear. Sprint past the blue container toward that light and at 24.92 the call for outside stairs plays over a blank wall. Mark the turn at ground level with matching light on the first tread and the side of the container.
+- `wait 9; w+shift 5; w+space 1; w+shift 2; rmb 1; rmb+lmb 1; a+rmb 1 turn -22 1; rmb+lmb 1; r 2; tab 1; w+shift 4 turn 30 2; w+space 1; w 1`.
 
 - `m16wall` 0–30 from start. The gate is easy to spot against the fire. At 0–4.4 the framing crops out the cook's work as the spoon clinks. The cook's line at 7.19 comes over the view of the wall after he is out of shot. Start it on him so I can place the speaker.
 - `wait 11.4; w+shift 4; w 1.2 turn -8 -3; w+space 1; w 1; e 1.4; rmb 1; rmb+lmb 1; d+rmb 1.5 turn 28 3; rmb+lmb 1.5; r 2; tab 1; w+shift 2`. The shot at the logs coincides with the switch to holding the wall. Cannot credit E from there. Noise can also start it (`night.ts:285`).
