@@ -62,23 +62,23 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 |01 run|set piece|3576.2,-30.8,-300.87|—|corner/front/slab/lot/wing/quiet|unseen|
 |02 out|set piece|2618.9,-18.6,-428|—|groans/gives/trestle/hangs/abyss/climb/slips/truck/hand/falls/look|unseen|
 |03 supper|set piece|2662.96,-31.3,-329.38|—|seat/count/boy/knock/terms/groan/roof/through/down/look back|unseen|
-|04 The tower|m4tower|1244.48,-32.38,-172.24|54|climb/midnight/mast/tips/thousands/tunnel/look back (tower and lookback)|broken · 14–19 crate hides body at (1261.55,−22.07,−177.28). 26 “Climb” while falling. [43.5](review-scenes-1/tower.jpg) soldier’s waist disappears into seat backs, 44.5–46 sprint through rows. Worse than known legs. Keep people in aisles.|
-|05 hall|m5hall|853.33,−32.66,−544.2|56|listen/gives/slides/flood/out/sinks|repair · Start beside key 1.3, E 1, turn right 105° at 3–6 then wait. 17.33 on stage, 17.5 only crown at lower right, 17.83 on floor in crowd. Keep descent visible. Space 27–29 carries him through roof opening, but bandstand cue works.|
+|04 The tower|m4tower|1244.48,-32.38,-172.24|54|climb/midnight/mast/tips/thousands/tunnel/look back (tower and lookback) (set piece)|broken · 14–19 crate hides body at (1261.55,−22.07,−177.28). 26 “Climb” while falling. [43.5](review-scenes-1/tower.jpg) soldier’s waist disappears into seat backs, 44.5–46 sprint through rows. Worse than known legs. Keep people in aisles.|
+|05 hall|m5hall|853.33,−32.66,−544.2|56|listen/gives/slides/flood/out/sinks (set piece)|repair · Start beside key 1.3, E 1, turn right 105° at 3–6 then wait. 17.33 on stage, 17.5 only crown at lower right, 17.83 on floor in crowd. Keep descent visible. Space 27–29 carries him through roof opening, but bandstand cue works.|
 |06 board|set piece|598.85,-25,85.18|—|brake/sticks/snaps/hangs/tears/drops/runs/hits/shuts/quiet|unseen|
 |07 water|set piece|464.2,-43.8,50|—|pin/gives/run/swept/bridge/lookback|unseen|
 |08 death|set piece|147.14,-33.67,262.85|—|king/first/second/fall/cut/rise/theirs|unseen|
 |08 fall|set piece|147.14,-33.67,262.85|—|sparks/mast/trees/castle/grid/look back (fire)|unseen|
 |09 lean|set piece|145.34,-6.64,60.03|—|splits/slides/hangs and falls|unseen|
 |10 star|set piece|-182.42,-15.6,647.75|—|light/whistle/falls/bridge/sinks/planks/down (hauled)|unseen|
-|11 garage|11garage|−604.39,12.98,−70.07|68|in/up/first/higher/second/light/leap/behind/falls/look|broken · Wait 8 from act start. 2.17 on foot beside pickup, 2.33 black with crosshair, 2.5 in moving bed without input. Show boarding. At 43.8 attacking soldier sweeps past lens on jump. Collapse reads well from 52.|
+|11 garage|11garage|−604.39,12.98,−70.07|68|in/up/first/higher/second/light/leap/behind/falls/look (set piece)|broken · Wait 8 from act start. 2.17 on foot beside pickup, 2.33 black with crosshair, 2.5 in moving bed without input. Show boarding. At 43.8 attacking soldier sweeps past lens on jump. Collapse reads well from 52.|
 |12 fire|set piece|-412.31,27,17.38|—|nods/line/beam/spark/far/banner/slide/smoke/rows/cane/sheet/bell/pages|unseen|
 |13 tower|set piece|-605.39,25.6,-39.91|—|street/comes/rams/across/taut/tips/falls/look back|unseen|
 |14 site|set piece|-788.98,25,267.88|—|hook/out/round/rope/street/in/quiet|unseen|
 |14 forge|set piece|-652.23,-5.07,224.68|—|talk walk + bench rule/come/talk/end/loud|unseen|
 |15 ride|set piece|-1086.6,21.09,93.8|—|saddles/go/corner/wall/pool/sun/grass/free|unseen|
 |16 breach|set piece|-318.4,-4.3,46.5|—|light/goes/silence/meet/crush/hand/hold/turns/look|unseen|
-|01 home|dogs|3517.84,-25.36,-294.47|—|Get up and wait for barking to stop|unseen|
-|01 home|power|3517.84,-25.36,-294.47|2.27|Repeated light dips|unseen|
+|01 home|wake-live|3517.48,−25.36,−295.16|30|Get up and wait for barking to stop (dogs)|good · Wait 15, W 1.5. Dogs cut across caller at 9.87 and stop together about 12. A separate bark at 16 as he moves.|
+|01 home|wake-live|3518.16,−25.36,−295.33|30|Repeated light dips (power)|good · Turn from desk at 24. Lamp and hall dip with a clunk at 25. Brief flash 27.1, dark 27.2, both return by 27.4. Exit still readable.|
 |01 home|tv|3520.2,-25.36,-295.6|—|Look at television|unseen|
 |01 home|glow|3517.41,-25.36,-300.07|—|Look out at explosion|unseen|
 |01 home|horse|3503.7,-32.7,-318.4|—|See hedge|unseen|
@@ -94,7 +94,7 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 |04 The bowl|water|1275.09,-8.21,-192.38|—|Bucket between rounds|unseen|
 |04 The bowl|yield|1275.09,-8.21,-192.38|—|Champion kneels|unseen|
 |04 The bowl|king|1275.09,-8.21,-192.38|—|Approach royal box|unseen|
-|08 queue|m8start|94,−34.6,267.6|30|Approach bill|good · Wait 13, Shift+W 5. Four faces readable at 15–15.4, question heard at 17, approach remains clear.|
+|08 queue|m8start|94,−34.6,267.6|30|Approach bill (moment/playbill)|good · Wait 13, Shift+W 5. Four faces readable at 15–15.4, question heard at 17, approach remains clear.|
 |08 play|moment/play|146.4,-32.6,258|—|Look at stage|unseen|
 |08 play|spotted|146.4,-32.6,258|—|Interrupt show, follow spots turn|unseen|
 |10 houses|hauled|-180,-25,680|—|Pull up straggler|unseen|
@@ -111,4 +111,4 @@ Caught-live and title-live from the 1–3 reviewer, direct home and overpass ent
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 Live skip-car.mp4, 02 line (2738.33,−27.48,−629.83), Space 2.00–2.92 and forward 2.83–5.50. 2.5 picture fading back, road clear at 3, moving in the same pickup at 3.5. Tray.mp4 motel start at (2740.65,−32.03,−429.51) under attack rejected the requested film. At 4 down, 7.5 retry, 16 down again.
 
-**Films** · 4 good · 8 repair · 13 broken · 13 unseen. **During play** · 1 good · 1 repair · 2 broken · 38 unseen.
+**Films** · 4 good · 8 repair · 13 broken · 13 unseen. **During play** · 3 good · 1 repair · 2 broken · 36 unseen.
