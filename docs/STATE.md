@@ -1,10 +1,10 @@
 # State
 
-1 January 2027, 15:54. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 16:15. Written by the lead, never a diary. Orders in force: [1 January](owner/2027-01-01.md): Codex as reviewers, new score and voices, weak hardware. [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed or released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
-**Owner's order:** the lead only coordinates, merges and reviews. One helper for physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test; [what waits for paused teams](audit/waiting.md).
+**Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. Only as many as the Mac can test; [what waits for paused teams](audit/waiting.md). Until 19:00 more, for the Codex round.
 
 **Independently verified: almost nothing:** [matrix](VERIFICATION.md). Driving, camera and interactions were each refused by a reviewer of their own.
 
@@ -12,9 +12,11 @@
 | Part | Branch `t3/…` | State |
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
-| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; points 1 to 7, crashes and cavalry repaired; now car trunks, then a fourth |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks, ranks, the fall against a wall, shoes merged; now getting up, climbing crouched, patrols; then a review |
+| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a third time](evidence/review-driving-3.md), repaired; fourth look runs |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | merged up to the shoes; now getting up, climbing crouched; first look runs |
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged; of 2,448 parts of buildings those of 9 and 8 too; now 04, 13, then one exchange |
+| Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10, who read the logic 8; a tool for films with sound | own branches | findings go to `evidence/codex`, then to the teams |
+| Weak hardware (XPS laptop), two on Codex | there | starting |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; [audit](audit/camera-aiming.md) |
@@ -28,7 +30,7 @@
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md).
 
 ## Established
-- Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54; on 1 January 100, half in two scenes, without 9. One bot, one seed ([counts](evidence/contact-2027-01-01.md)).
+- Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54; on 1 January 100, without 9; since then 1 has 0 and 16 has 6. One bot, one seed ([counts](evidence/contact-2027-01-01.md)).
 - **In the picture little arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228. 
 - Cars roll on tyres; a crash reaches the driver; a boat's hull stops people; nobody walks through seated men's knees. Developer tested.
 
@@ -46,9 +48,9 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. Nobody holds more than two places or runs longer than twenty minutes at a time; whole runs are the lead's. Whoever ends a turn while something runs says so with `t3_background_wait`, or nobody wakes him.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: three pages work until 19:00, then two. Nobody holds more than two places or runs longer than twenty minutes at a time; whole runs are the lead's. Whoever ends a turn while something runs says so with `t3_background_wait`, or nobody wakes him.
 
 ## Next
 1. Merge ways (42 commits) and interactions; then one whole test run on one commit, by lists of names.
-2. Reviews: camera works, then driving, movement, interactions. A paused team wakes for each that ends.
+2. Reviews: findings of the Codex round to the teams; a paused team wakes for each.
 3. Count all 16 missions again, bodies and picture.
