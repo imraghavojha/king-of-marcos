@@ -24,7 +24,7 @@ const ABOUT = 1.07, ROUND = 1.15;
  *  is worth so many on foot, a climb as well, and only a way round that is a good deal longer than that sends him across. */
 const WET = 0.7, SWIM = 2.5, DROP = 3, CLIMB = 1.15, CLIMBS = 8, LONGER = 1.3, ACROSS = 90;
 /** So many metres of his next steps are tried with a body so wide. */
-const BODY = 3, SLIM = 0.27, /** Metres from the middle of his square. */ ASIDE = 0.2;
+const BODY = 3, SLIM = 0.31, /** Metres from the middle of his square. */ ASIDE = 0.2;
 /** Steps within which he looks for the nearest place, where no way leads to the place itself. */
 const FARTHEST = 1200;
 
@@ -160,8 +160,7 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
     if (aim >= 0 && land.gates.size) {
       const open = reach(g, aim, here, p.id, true);
       if (!open) return null;
-      // The field was filled from the place, so each step is asked in that direction: some slanted ones exist in one only.
-      if (open !== 'none') { const way = open.field.way(here, 1 << 14), shut = way.findIndex((i, k) => k + 1 < way.length && !land.linked(way[k + 1], i)); if (shut >= 0) stop = way[shut]; }
+      if (open !== 'none') { const way = open.field.way(here, 1 << 14), shut = way.findIndex((i, k) => k + 1 < way.length && !land.linked(i, way[k + 1])); if (shut >= 0) stop = way[shut]; }
     }
     if (stop < 0) stop = nearest(g, here, target, p.id);
     if (stop === here || (land.x[stop] - x) ** 2 + (land.z[stop] - z) ** 2 < REACHED * REACHED) return straight;

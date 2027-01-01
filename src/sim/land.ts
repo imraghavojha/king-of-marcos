@@ -9,6 +9,8 @@ export type Ground = 'street' | 'yard' | 'room' | 'roof';
 /** Height of a square that no longer exists. */
 const GONE = 1e6;
 const dirs = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
+/** The same step from the other side. */
+const BACK = [1, 0, 3, 2, 7, 6, 5, 4];
 const LINKS = 8,
   // Paths may cut a corner outside the regions by this much.
   MARGIN = 6;
@@ -19,7 +21,7 @@ const LINKS = 8,
  * the same after a restart. It is what population, patrols and director stand on.
  */
 /** Metres: half a man across, and how far beside the middle of a step he may go to get through. */
-const BODY = 0.27, BESIDE = [0, 0.15, -0.15];
+const BODY = 0.3, BESIDE = [0, 0.15, -0.15];
 export class Land {
   count = 0;
   x = new Float32Array(4096);
@@ -645,6 +647,10 @@ export class Field {
         let j = links[o];
         if (j < 0 && this.doors) j = land.gates.get(o) ?? -1;
         if (j < 0 || cost[j] >= 0) continue;
+        // It is filled from the place, and whoever walks along it comes the other way: that step has to be there too. A slanted one beside a wall is often there in one direction only,
+        // and a mark that led along it jumped to and fro before a step of the stairs (6, 8,450 of 196,626).
+        const back = j * LINKS + BACK[o & 7];
+        if (links[back] !== i && !(this.doors && land.gates.get(back) === i)) continue;
         const u = land.x[j],
           v = land.z[j];
         if (Math.abs(u - x) > reach || Math.abs(v - z) > reach || land.y[j] === GONE) continue;
