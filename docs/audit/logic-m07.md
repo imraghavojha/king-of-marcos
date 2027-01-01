@@ -16,4 +16,4 @@ The new cases failed before repair. At `20dd6c332` all 14 in [water-decisions](.
 
 * The shared act-only Continue repair owns the blocked `after` and the duplicate rescues in `horse` and `drift`. A direct `after` remained on the lawn after 20.03 s. A real cross-build save was not tried.
 * The interactions owner needs to deliver the successful single-press `touch` event with player and prop. Then use it in `life.ts` for the jacket and repeat the two-player test in the findings. Proximity cannot identify the user.
-* No shared simulation files changed. No full game, network clients or sound check. The rendered pin check is queued. Next, check the delayed pull in play and repeat the three open cases once the shared work lands.
+* No shared simulation files changed. No full game, network clients or sound check. The silent play check was still seventh in the GPU queue approaching the 20-minute job limit. It was withdrawn before a page opened. Next, start at `water` beside `prop:pin:1.5:0`, wait 39 seconds, then hold Use for 3 seconds. Check the prompt and the release on screen. Repeat the three open cases once the shared work lands.
