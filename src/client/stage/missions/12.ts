@@ -115,7 +115,7 @@ function house(f: Frame) {
     for (const [i, b] of BROTHERS.entries()) {
       const wick = WICKS.find((w) => w.of === b.id);
       // Whoever walks carries his light with him. The engine draws that one.
-      if (b.way || (!b.lamp && i % 2) || (wick && !f.active(wick.id))) continue;
+      if (b.way || (wick ? !f.active(wick.id) : !b.lamp && i % 2)) continue;
       const [x, y, z] = b.at, own = b.id === 'atlas', h = b.pose === 'guard' ? 0.02 : own ? 0.8 : 0.74;
       // Between the shelves no desk stands but the one he has brought. The others sit at those of the house.
       if (own) f.put('table' + b.id, 'table', [x - Math.sin(b.yaw) * 0.67, y, z - Math.cos(b.yaw) * 0.67], { yaw: b.yaw });

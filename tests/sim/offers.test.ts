@@ -255,7 +255,7 @@ test('half a step too far says so, a whole room further off does not, and with t
   const tries = (z: number, yaw = 0) => { p.position = [0, 0, z]; p.velocity = [0, 0, 0]; delete g.s.kit[0].no; turn(g, yaw); turn(g, yaw, B.use); const said = p.no; for (let i = 0; i < 12; i++) turn(g, yaw); return said; };
   assert.equal(tries(0.6), 'far'); assert.equal(tries(3), undefined); assert.equal(tries(0.6, 1.5), undefined, 'he looks past it');
   p.position = [0, 0, 0.6]; turn(g, 0); turn(g, 0, B.use); turn(g, 0); assert.equal(p.no, 'far');
-  p.position = [0, 0, 0]; turn(g, 0); assert.ok(p.use && !p.no);
+  p.position = [0, 0, -0.4]; turn(g, 0); assert.ok(p.use && !p.no);
   g.s.props[0].active = false; turn(g, 0); assert.equal(p.no, undefined, 'nothing is too far any more');
 });
 test('a friend two and a third metres off is helped, and the rifle beside him is not taken instead', () => {

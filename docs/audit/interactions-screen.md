@@ -84,7 +84,14 @@ Not ways, although they sound like it: 03 `breakerPin`, `pullChain`, `cutCords`,
 
 ### Word against picture
 
-@@WORDS@@
+Asked in three ways. `tools/lab/uses-seen.ts` presses each use once and plays the same moment without the press beside it: what does the stage draw otherwise, what has he got, what is only said? That covers 272 uses of 400, in all 16 missions; the other 128 become usable only later in an act or need something done first, and nothing was asked of them. By eye, in the game's own picture: some thirty, in 01 `truck`, 02 `strip`, 08, 09 `ward`, 13 `queue`, 15 `ready` and 16 `wall`. And where the tool saw nothing although the word promises something to see, in the code.
+
+- **231 of 272** change something the stage draws, somebody who answers, or his own count. That something is drawn does not say that one notices it: that only an eye can say.
+- **Untrue and repaired:** 15 "Open the doors" at doors that stand open (now "Lift the bar"); 02 `bar`, 06 `bar`, 15 `gateFront`, 05 `knock` (table above); 08 "Kill the lights"; 09 "Light the lamp"; everything one eats, drinks or takes (29 uses); 04 "Rattle bars", where nothing rattled; 14 "Lend a hand", where no bucket was set down; 12 "Put the light out" at the desk of the maps, where no candle was ever drawn (this one the tool found).
+- **Nothing to see with the tool, by their names because only his hands would show it** (the next piece; the names are the reason, not each was looked at): 01 "Hold the door", "Take the bandage"; 02 "Beat the drum", "Drink the tea"; 03 "Warm your hands", "Hold the light", "Hold the line"; 04 "Bow", "Tap his chest", "Loosen the girth"; 05 "Knock" (two); 07 "Take a hot drink"; 08 "Applaud", "Sew the coat shut", "Buy a ticket"; 09 "Brace the post"; 10 "Pick up" (the telephone); 11 and 16 "Stroke the dog"; 16 "Sit down" (two).
+- **The tool saw nothing, the code draws it** (not seen in the picture): 02 "Tip the pot over", 04 "Push the door", 07 "Shelter the candle", 08 "Repaint the smile" and "Make thunder", 10 "Put it straight", 15 "Send the signal" (a lantern answers after 3.4 s) and "Stop the belt" (the pilgrim gets off).
+- **The tool saw nothing and nobody has looked since:** 07 "Pull him in" and "Pull them in", 08 "Open trapdoor", 09 "Pull clear", 10 "Open the door" at the waiting room. "Listen" in 10 (four) is heard, and that is what it says. The bar of 02 was seen in the picture.
+- **Left by somebody else a few seconds later** (04 `life/hidden`, 06 nurse and janitor, 10 basket and bread, 13 number and soup, 14 printer, clock and fish, 15 wall and washing, 16 pupils and chess, 01 door): a bag or chest still appears on the ground there without anybody putting it down. It is their thanks and not what the key said, so it is not repaired here; it belongs to the hands as well.
 
 ## Tests that stay
 
@@ -97,7 +104,7 @@ Not ways, although they sound like it: 03 `breakerPin`, `pullChain`, `cutCords`,
 | `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
 | `tests/missions/ways-hold.test.ts` | a way the key opens that is open already, or that stays shut after it (red on 02, 05, 06 and 15 before the repairs) |
 | `tests/missions/given-by-hand.test.ts` | a bag or a chest that appears beside what he has just used |
-| `tests/missions/words-true.test.ts` | the lights of 08, the lamp of 09, the last pin of 07 |
+| `tests/missions/words-true.test.ts` | the lights of 08, the lamp of 09, the five candles of 12, the last pin of 07 |
 | `tests/stage/sign-room.test.ts` | a sign on a word |
 | `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, no "Throw" during a truce, a key that does not outlive its thing, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
 
@@ -290,6 +297,8 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 
 ## Not checked, or still open
 
+- Two long tests are red. `life-13` "9 luggage" (`cases/taken` not within 14 s) was red before this work as well. `life-16` "on foot, quad: one gets to each of them" ends with "Map maximum size exceeded" in the search for a way; nobody has run it on the state before, so whose it is stays open.
+- Repaired and not yet seen in the picture: the bar of 06 lifted, the knock of 05, the bars of 04, the bucket of 14, the candle of 12, the crossbow of 05 `shore` over the ammo count, a sign and a subtitle of 08 at the same moment.
 - The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
 - The horn of 6 after its repair, in the picture.
 - The marker as above: table, films, cost since the last change.

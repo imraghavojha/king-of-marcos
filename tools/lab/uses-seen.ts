@@ -51,7 +51,7 @@ function play(from: ReturnType<typeof g.save>, index: number, press: boolean) {
   return { shots, news, forced, done, act: was, next: g.runtime.id };
 }
 const tried = new Set<string>(), [part, parts] = (process.env.PART ?? '0/1').split('/').map(Number);
-// Half of the stage is built act by act: what shows nothing is asked again in the next acts, three times.
+// Half of the stage is built act by act: what shows nothing is asked again in every act in which it can be used.
 const mine = new Map<string, boolean>(), again = new Map<string, number>();
 let nth = 0;
 for (const act of (level().mission.acts ?? level().mission.objectives).map((a) => a.id)) {
@@ -79,7 +79,7 @@ for (const act of (level().mission.acts ?? level().mission.objectives).map((a) =
       const more = [...new Set(b.news)].filter((e) => b.news.filter((n) => n === e).length > a.news.filter((n) => n === e).length);
       const verdict = things.size ? 'THING' : people.size ? 'PEOPLE' : [...other].some((o) => o.startsWith('HE')) ? 'HE' : more.length || other.size ? 'ONLY' : 'NOTHING';
       const n = (again.get(prop.id) ?? 0) + 1; again.set(prop.id, n);
-      if ((verdict === 'ONLY' || verdict === 'NOTHING') && n < 3) tried.delete(prop.id);
+      if ((verdict === 'ONLY' || verdict === 'NOTHING') && n < 9) tried.delete(prop.id);
       console.log(`${verdict.padEnd(8)}${id.slice(0, 2)} ${act} ${prop.id} "${def.says}"${def.heavy ? ' heavy' : def.hold ? ' hold' : ''}${b.done ? '' : ' REFUSED'}${b.next !== b.act ? ' ->' + b.next : ''} | ${[...things].slice(0, 5).join(' ')} | ${[...people].slice(0, 3).join(' ')} | ${[...other].slice(0, 6).join(' ').slice(0, 160)} | ${more.slice(0, 6).join(' ')}`);
     } catch (error) { console.log(`ERROR   ${act} ${prop.id} ${String(error).slice(0, 120)}`); }
   }
