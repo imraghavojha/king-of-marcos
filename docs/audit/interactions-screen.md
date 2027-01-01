@@ -368,7 +368,7 @@ Seen on film from the side: [railing of 02](../evidence/review-interactions-1/af
 
 In the sixteen missions, held uses begun from 1.5 m on four sides: 334 tried, 235 end with the hands on the thing (within 0.77 m), 36 do not get nearer because something stands in the way or the floor is uneven, the rest stop in between or are still on their way; none loses the use. 3, 9 and 15 were given 1.2 s for it, the others 0.8 s.
 
-Seen on film, developer tested: both doors of 15, switch of 4, switch of 12, tap of 14, winch of 15, trap lever of 8 (half hidden by a ladder). Of the brake of 5 and the valve of 4 his back hides the hand. Not seen: the stage wheel of 8 and the brake of 9 in use.
+Seen on film, developer tested: both doors of 15, switch of 4, switch of 12, tap of 14, winch of 15, trap lever of 8 (half hidden by a ladder). Of the brake of 5, the valve of 4 and the pin of the bridge in 8 his back hides the hand. Not seen: the stage wheel of 8, the weight of 8, the light switch of 6 and the brake of 9 in use.
 
 **One cause behind three of them:** what a mission brings along as `structures` is a body only. The city draws its own houses, and nobody draws these unless the stage of the mission does. `src/client/stage/pens.ts` now draws walls of any mission by name, and what is left of them when they break. Seen on film: [exit of 12 from inside](../evidence/review-interactions-1/after/12-exit-door.jpg), [from outside](../evidence/review-interactions-1/after/12-exit-door-outside.jpg), [waiting room of 10](../evidence/review-interactions-1/after/10-waiting-room.jpg).
 
