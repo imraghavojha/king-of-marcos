@@ -1,0 +1,4619 @@
+[
+  {
+    "key": "line.driver.fifteen-sixteen-seventeen",
+    "text": "Fifteen. Sixteen. Seventeen.",
+    "speaker": "driver",
+    "wants": "Check off people for yourself.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Count faces on one breath. Delay seventeen and keep air for a number that won't come.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Engine dies in rain → bag hides a passenger",
+    "current": {
+      "file": "line.driver.fifteen-sixteen-seventeen.ogg",
+      "seconds": 2.05,
+      "decision": "redo",
+      "heard": "Quick even steps down, buzzy tail. No hitch at seventeen."
+    },
+    "at": 5.4,
+    "window": 3.4
+  },
+  {
+    "key": "line.driver.eighteen",
+    "text": "Eighteen.",
+    "speaker": "driver",
+    "wants": "Let the missing rider know you see them.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Let the breath out on eight. Keep the last syllable just for them.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Face behind bag → cut away",
+    "current": {
+      "file": "line.driver.eighteen.ogg",
+      "seconds": 0.81,
+      "decision": "redo",
+      "heard": "Bright hard attack and a bounce up, like a fresh count."
+    },
+    "at": 15.2,
+    "window": 2
+  },
+  {
+    "key": "line.student.that-s-every-one-they-made-every-firing-pin",
+    "text": "That’s every one they made. Every firing pin.",
+    "speaker": "student",
+    "wants": "Convince Dhruv you got them all.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Offer every on the exhale. Recount under your breath as you finish within 2.8s.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Pins spill under lamp → inspect row",
+    "current": {
+      "file": "line.student.that-s-every-one-they-made-every-firing-pin.ogg",
+      "seconds": 2.64,
+      "decision": "redo",
+      "heard": "Precise duplicate emphasis on every. No uncertainty."
+    },
+    "at": 5,
+    "window": 2.8
+  },
+  {
+    "key": "line.dhruv.there-s-a-gap",
+    "text": "There’s a gap.",
+    "speaker": "dhruv",
+    "wants": "Make her check without accusing her.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Let a little air escape before gap. Close the P cleanly within 1.6s.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Counting in silence → she looks again",
+    "current": {
+      "file": "line.dhruv.there-s-a-gap.ogg",
+      "seconds": 1.06,
+      "decision": "redo",
+      "heard": "Ends with an extra vowel, almost gavel."
+    },
+    "at": 10.2,
+    "window": 1.6
+  },
+  {
+    "key": "line.student.there-were-twelve",
+    "text": "There were twelve.",
+    "speaker": "student",
+    "wants": "Try to make your own count hold.",
+    "how": "hurt",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Take in air to argue. Only manage twelve. Leave the rest of 1.8s empty.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Dhruv finds gap → silence",
+    "current": {
+      "file": "line.student.there-were-twelve.ogg",
+      "seconds": 1.12,
+      "decision": "redo",
+      "heard": "Gentle tidy fall with a soft hiss on twelve."
+    },
+    "at": 12.6,
+    "window": 1.8
+  },
+  {
+    "key": "line.student.you-coming-in-she-s-about-to-start",
+    "text": "You coming in? She’s about to start.",
+    "speaker": "student",
+    "wants": "Bring the lingering boy inside.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Ask while walking. Toss start back with a short breath before going in.",
+    "language": "en",
+    "mission": "16",
+    "situation": "By classroom door → take a seat",
+    "current": {
+      "file": "line.student.you-coming-in-she-s-about-to-start.ogg",
+      "seconds": 2.02,
+      "decision": "keep",
+      "heard": "Two connected everyday phrases, an easy lift and release."
+    }
+  },
+  {
+    "key": "line.student.is-anybody-sitting-here",
+    "text": "Is anybody sitting here?",
+    "speaker": "student",
+    "wants": "Ask Dhruv for the seat without disturbing class.",
+    "how": "calm",
+    "distance": 0.8,
+    "pace": "normal",
+    "direction": "Lean in on a small breath. Leave here lightly open, finish before 6s.",
+    "language": "en",
+    "mission": "16",
+    "situation": "3.2s into lesson, glance at empty chair → wait for answer",
+    "current": {
+      "file": "line.student.is-anybody-sitting-here.ogg",
+      "seconds": 1.75,
+      "decision": "redo",
+      "heard": "Strong stress on anybody and a rather public question."
+    },
+    "at": 3.2,
+    "window": 2.8
+  },
+  {
+    "key": "line.dhruv.no-go-ahead",
+    "text": "No. Go ahead.",
+    "speaker": "dhruv",
+    "wants": "Welcome the stranger beside you.",
+    "how": "calm",
+    "distance": 0.8,
+    "pace": "slow",
+    "direction": "Come back from somewhere on no. The bag is already moved. Breathe and meet her eye on ahead.",
+    "language": "en",
+    "mission": "16",
+    "situation": "6s, classmate asks → teacher at 11.5s",
+    "current": {
+      "file": "line.dhruv.no-go-ahead.ogg",
+      "seconds": 1.2,
+      "decision": "redo",
+      "heard": "Sounds like go aheads, low buzz and a hiss after the final consonant."
+    },
+    "at": 6,
+    "window": 5.5
+  },
+  {
+    "key": "line.teacher.all-right-who-did-the-reading",
+    "text": "All right. Who did the reading?",
+    "speaker": "teacher",
+    "wants": "Get one student to volunteer.",
+    "how": "calm",
+    "distance": 6.0,
+    "pace": "normal",
+    "direction": "Settle the last chair on all right. Take an ordinary teaching breath, scan faces on who.",
+    "language": "en",
+    "mission": "16",
+    "situation": "11.5s, room seated → leave them waiting",
+    "current": {
+      "file": "line.teacher.all-right-who-did-the-reading.ogg",
+      "seconds": 1.63,
+      "decision": "redo",
+      "heard": "Light distant filtered voice, question rushes straight off all right."
+    },
+    "at": 11.5,
+    "window": 4.5
+  },
+  {
+    "key": "line.king.you-took-your-time-so-did-we",
+    "text": "You took your time. So did we.",
+    "speaker": "king",
+    "wants": "Get the stranger to stay and listen.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "slow",
+    "direction": "Allow a dry breath after time. Concede we to him without a smile.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Meet among wounded → walk together",
+    "current": {
+      "file": "line.king.you-took-your-time-so-did-we.ogg",
+      "seconds": 2.05,
+      "decision": "redo",
+      "heard": "Low buzzing resonance on time and a theatrical dark drop on we."
+    }
+  },
+  {
+    "key": "line.king.my-wounded-cannot-climb-i-have-one-rope-and-no-hands-left",
+    "text": "My wounded cannot climb. I have one rope and no hands left.",
+    "speaker": "king",
+    "wants": "Ask an enemy to lend his hands.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Face the wounded on climb. Swallow the cost of asking, turn to the boy on no hands.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Hand on ladder or waiting above → offer rope",
+    "current": {
+      "file": "line.king.my-wounded-cannot-climb-i-have-one-rope-and-no-hands-left.ogg",
+      "seconds": 3.94,
+      "decision": "redo",
+      "heard": "Breath breaks are audible, but growling resonance clouds the first syllable and hands."
+    }
+  },
+  {
+    "key": "line.raghav.give-me-the-rope",
+    "text": "Give me the rope.",
+    "speaker": "raghav",
+    "wants": "Relieve the king of the burden.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Reach before you speak. Keep rope level with one working breath.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Hand closes on rope → hauling starts",
+    "current": {
+      "file": "line.raghav.give-me-the-rope.ogg",
+      "seconds": 1.03,
+      "decision": "redo",
+      "heard": "Coarse double tone, sounds like a demand."
+    }
+  },
+  {
+    "key": "line.king.yes-afterwards-they-go-first",
+    "text": "Yes. Afterwards. They go first.",
+    "speaker": "king",
+    "wants": "Make the shooter wait his turn.",
+    "how": "hurt",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Take the hit into yes. Find air for afterwards and spend it on they.",
+    "language": "en",
+    "mission": "16",
+    "situation": "King hit → wounded still waiting",
+    "current": {
+      "file": "line.king.yes-afterwards-they-go-first.ogg",
+      "seconds": 2.18,
+      "decision": "redo",
+      "heard": "First two run together, uniform deep rumble on first."
+    }
+  },
+  {
+    "key": "line.surgeon.then-he-goes-with-them-somebody-take-the-rope-please",
+    "text": "Then he goes with them. Somebody take the rope. Please.",
+    "speaker": "surgeon",
+    "wants": "Find someone to take his place.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Make the decision on them. Pull air to call out, let please escape to one face.",
+    "language": "en",
+    "mission": "16",
+    "situation": "King killed before turn → continue rescue",
+    "current": {
+      "file": "line.surgeon.then-he-goes-with-them-somebody-take-the-rope-please.ogg",
+      "seconds": 2.56,
+      "decision": "redo",
+      "heard": "Three clauses blurred into a muffled plea, please tacked on."
+    }
+  },
+  {
+    "key": "line.surgeon.he-was-the-last-one-he-said-he-would-be",
+    "text": "He was the last one. He said he would be.",
+    "speaker": "surgeon",
+    "wants": "Tell the boy what the king promised.",
+    "how": "hurt",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Spend the breath on last. Restart quietly as if quoting him to yourself.",
+    "language": "en",
+    "mission": "16",
+    "situation": "King killed on last walk → sky stays open",
+    "current": {
+      "file": "line.surgeon.he-was-the-last-one-he-said-he-would-be.ogg",
+      "seconds": 2.11,
+      "decision": "redo",
+      "heard": "Both thoughts on one mechanically sustained vowel sound."
+    }
+  },
+  {
+    "key": "line.dhruv.is-that-a-horse",
+    "text": "Is that a horse?",
+    "speaker": "dhruv",
+    "wants": "Get your friend to confirm what passed.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Speak through the pull. Let horse lift on the breath you have left.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Riderless horse crosses at 17 pull units → last man",
+    "current": {
+      "file": "line.dhruv.is-that-a-horse.ogg",
+      "seconds": 1.24,
+      "decision": "redo",
+      "heard": "A big full-voiced question with a buzzy horse."
+    }
+  },
+  {
+    "key": "line.king.i-said-i-would-be-last",
+    "text": "I said I would be last.",
+    "speaker": "king",
+    "wants": "Keep a promise to the bearers.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Meet one pair of eyes. Let last go on an unforced exhale, then leave.",
+    "language": "en",
+    "mission": "16",
+    "situation": "At 23 pull units → king crosses at 26",
+    "current": {
+      "file": "line.king.i-said-i-would-be-last.ogg",
+      "seconds": 1.59,
+      "decision": "redo",
+      "heard": "Heavy filtered rasp on said, gravelly fall on last."
+    }
+  },
+  {
+    "key": "line.surgeon.take-the-rope-here-or-sit-with-him",
+    "text": "Take the rope here, or sit with him.",
+    "speaker": "surgeon",
+    "wants": "Give the stranger a choice without shaming him.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Offer here with a little space for a hand. Soften sit on a second breath.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Player hesitates nearby → help or sit",
+    "current": {
+      "file": null,
+      "seconds": null,
+      "decision": "missing",
+      "heard": "No matching key or audio in the current pack."
+    }
+  },
+  {
+    "key": "line.cook.that-was-a-long-hour",
+    "text": "That was a long hour.",
+    "speaker": "cook",
+    "wants": "Let the boy recognize you from breakfast.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Exhale through long under load. Offer him the smallest smile.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Cook joins pull → others take hold",
+    "current": {
+      "file": "line.cook.that-was-a-long-hour.ogg",
+      "seconds": 1.76,
+      "decision": "redo",
+      "heard": "Smooth deep intimate voice feels separate from the grainy cook at breakfast."
+    }
+  },
+  {
+    "key": "line.mechanic.that-lawn-won-t-come-back-before-april",
+    "text": "That lawn won’t come back before April.",
+    "speaker": "mechanic",
+    "wants": "Give the crew one ordinary thing to worry about.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Glance down as you pull. Spend the strain on April within one breath.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Groundsman grips rope → haul",
+    "current": {
+      "file": "line.mechanic.that-lawn-won-t-come-back-before-april.ogg",
+      "seconds": 2.56,
+      "decision": "redo",
+      "heard": "Real breath at entry but grainy tail and almost all the 2.6s interval used."
+    }
+  },
+  {
+    "key": "line.neighbour.where-do-you-want-me",
+    "text": "Where do you want me?",
+    "speaker": "neighbour",
+    "wants": "Get a place beside the puller.",
+    "how": "urgent",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Ask on the last air of a run. Lift me to get an answer.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Forward arrives → make room",
+    "current": {
+      "file": "line.neighbour.where-do-you-want-me.ogg",
+      "seconds": 1.14,
+      "decision": "keep",
+      "heard": "Bright pointed question, reaches for a reply immediately."
+    }
+  },
+  {
+    "key": "line.neighbour.somebody-held-one-of-these-for-me",
+    "text": "Somebody held one of these for me.",
+    "speaker": "neighbour",
+    "wants": "Let the boy know why you’re here.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Set your hands on held. Breathe through me without asking for thanks.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Swimmer grips rope → repay rescue",
+    "current": {
+      "file": "line.neighbour.somebody-held-one-of-these-for-me.ogg",
+      "seconds": 2.08,
+      "decision": "redo",
+      "heard": "Thin airy opening grows strangely doubled on for me."
+    }
+  },
+  {
+    "key": "line.owner.full-house",
+    "text": "Full house.",
+    "speaker": "owner",
+    "wants": "Acknowledge the packed line to the next pair of hands.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Allow one private chuckle through your nose, spend little breath on house.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Theatre owner joins → crowd pulls",
+    "current": {
+      "file": "line.owner.full-house.ogg",
+      "seconds": 0.98,
+      "decision": "redo",
+      "heard": "Boxy clipped two-word announcement."
+    }
+  },
+  {
+    "key": "line.student.please-nobody-sneeze",
+    "text": "Please. Nobody sneeze.",
+    "speaker": "student",
+    "wants": "Keep the person ahead from shifting.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Catch please between pulls. Slip the rest under the effort on one breath.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Binder joins crowded rope → steady line",
+    "current": {
+      "file": "line.student.please-nobody-sneeze.ogg",
+      "seconds": 2.31,
+      "decision": "redo",
+      "heard": "Very young whisper, long theatrical gap before nobody."
+    }
+  },
+  {
+    "key": "line.aadin.oh-no",
+    "text": "Oh no.",
+    "speaker": "aadin",
+    "wants": "Let your nearest friend feel what you just realized.",
+    "how": "whispering",
+    "distance": 0.7,
+    "pace": "slow",
+    "direction": "Let air drain on oh. Barely form no and leave silence.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Heads rise → two seconds to stampede",
+    "current": {
+      "file": "line.aadin.oh-no.ogg",
+      "seconds": 0.63,
+      "decision": "redo",
+      "heard": "Bouncy little oh no with a neat stop."
+    }
+  },
+  {
+    "key": "line.raghav.get-off-the-floor",
+    "text": "Get off the floor!",
+    "speaker": "raghav",
+    "wants": "Get the furthest boy clear.",
+    "how": "shouting",
+    "distance": 12.0,
+    "pace": "rushed",
+    "direction": "Explode on off, keep floor cutting through hooves in one breath.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Herd moves → doors give",
+    "current": {
+      "file": "line.raghav.get-off-the-floor.ogg",
+      "seconds": 1.19,
+      "decision": "redo",
+      "heard": "Soft bass instruction ends in a grainy murmur."
+    }
+  },
+  {
+    "key": "line.raghav.hold-tight-i-ve-never-done-this",
+    "text": "Hold tight. I’ve never done this.",
+    "speaker": "raghav",
+    "wants": "Brace a friend before admitting inexperience.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "rushed",
+    "direction": "Grip on tight. Let the confession tumble out with the first bounce.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Pens open → break into ride",
+    "current": {
+      "file": "line.raghav.hold-tight-i-ve-never-done-this.ogg",
+      "seconds": 1.73,
+      "decision": "keep",
+      "heard": "Strong tight and a quick lower admission, believable turn."
+    }
+  },
+  {
+    "key": "line.mohit.that-s-the-pool-that-s-the-pool",
+    "text": "That’s the pool. That’s the POOL!",
+    "speaker": "mohit",
+    "wants": "Get the others to turn before water.",
+    "how": "shouting",
+    "distance": 4.0,
+    "pace": "rushed",
+    "direction": "First pool in stunned recognition. Gulp and pitch the second up over hooves.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Round corner → hit pool",
+    "current": {
+      "file": "line.mohit.that-s-the-pool-that-s-the-pool.ogg",
+      "seconds": 1.68,
+      "decision": "redo",
+      "heard": "Second pool distinctly smaller and lower."
+    }
+  },
+  {
+    "key": "line.dhruv.everybody-still-on",
+    "text": "Everybody still on?",
+    "speaker": "dhruv",
+    "wants": "Get a head count behind you.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "quick",
+    "direction": "Bounce with the saddle, spend remaining breath sending on backward.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Glass cleared → reach field",
+    "current": {
+      "file": "line.dhruv.everybody-still-on.ogg",
+      "seconds": 1.12,
+      "decision": "keep",
+      "heard": "Bright, projecting upward question, easy to hear an answer coming."
+    }
+  },
+  {
+    "key": "line.dhruv.did-somebody-touch-something-who-touched-something",
+    "text": "Did somebody touch something? Who touched something?",
+    "speaker": "dhruv",
+    "wants": "Find who released the brake.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "rushed",
+    "direction": "Pitch up with the lurch. Lose half a breath and accuse on who.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Load starts → swings out",
+    "current": {
+      "file": "line.dhruv.did-somebody-touch-something-who-touched-something.ogg",
+      "seconds": 2.34,
+      "decision": "redo",
+      "heard": "First question tails into a low processed second."
+    }
+  },
+  {
+    "key": "line.aadin.down-they-can-see-us",
+    "text": "Down! They can see us!",
+    "speaker": "aadin",
+    "wants": "Fold the boys onto the beam.",
+    "how": "shouting",
+    "distance": 3.0,
+    "pace": "rushed",
+    "direction": "Punch down on impact. Fire the reason from your crouch on leftover air.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Shot crosses load → duck",
+    "current": {
+      "file": "line.aadin.down-they-can-see-us.ogg",
+      "seconds": 1.73,
+      "decision": "redo",
+      "heard": "Hard down followed by a breathy close whisper."
+    }
+  },
+  {
+    "key": "line.mohit.cable-snapped-hold-on",
+    "text": "Cable snapped! Hold on!",
+    "speaker": "mohit",
+    "wants": "Get every hand onto the beam.",
+    "how": "shouting",
+    "distance": 4.0,
+    "pace": "rushed",
+    "direction": "Launch snapped over wind. Snatch air as the load drops, haul on hold.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Support gives → brace",
+    "current": {
+      "file": "line.mohit.cable-snapped-hold-on.ogg",
+      "seconds": 1.76,
+      "decision": "keep",
+      "heard": "Clear forceful snapped and a good second burst, both carry."
+    }
+  },
+  {
+    "key": "line.raghav.door-door-door",
+    "text": "Door. Door. DOOR!",
+    "speaker": "raghav",
+    "wants": "Get your friends’ heads down before impact.",
+    "how": "shouting",
+    "distance": 2.0,
+    "pace": "rushed",
+    "direction": "First through teeth, second higher, third tears out in one lungful.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Swing lines up → smash through",
+    "current": {
+      "file": "line.raghav.door-door-door.ogg",
+      "seconds": 1.24,
+      "decision": "redo",
+      "heard": "Three short even low doors, last smaller."
+    }
+  },
+  {
+    "key": "line.master.down-put-it-down-all-of-you-that-shelf-is-powder",
+    "text": "Down! Put it down, all of you! That shelf is powder.",
+    "speaker": "master",
+    "wants": "Freeze every armed person in the room.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "rushed",
+    "direction": "Blast down past the boys to your own men. Grab air and point to powder.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Beam through shop → weapons lower",
+    "current": {
+      "file": "line.master.down-put-it-down-all-of-you-that-shelf-is-powder.ogg",
+      "seconds": 2.39,
+      "decision": "words",
+      "heard": "First consonant faint, bass rattles through the hurried last clause."
+    }
+  },
+  {
+    "key": "line.master.come-here-slowly-hands-on-my-table",
+    "text": "Come here. Slowly. Hands on my table.",
+    "speaker": "master",
+    "wants": "Bring the boys within reach.",
+    "how": "urgent",
+    "distance": 5.0,
+    "pace": "normal",
+    "direction": "Draw them toward here. Brake them with slowly, breathe, then place their hands.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Weapons lowered → approach table",
+    "current": {
+      "file": "line.master.come-here-slowly-hands-on-my-table.ogg",
+      "seconds": 2.05,
+      "decision": "redo",
+      "heard": "Come here slowly runs together under a rough bass buzz."
+    }
+  },
+  {
+    "key": "line.master.that-was-my-door",
+    "text": "That was my door.",
+    "speaker": "master",
+    "wants": "Make the intruder own the damage.",
+    "how": "calm",
+    "distance": 4.0,
+    "pace": "slow",
+    "direction": "Count the pieces on an exhale. Weight my and wait.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Called to table after crash → first question",
+    "current": {
+      "file": "line.master.that-was-my-door.ogg",
+      "seconds": 1.19,
+      "decision": "redo",
+      "heard": "Big hollow door with a hard pitch drop."
+    }
+  },
+  {
+    "key": "line.master.you-come-through-my-door-on-a-beam-are-you-smiths",
+    "text": "You come through my door on a beam. Are you smiths?",
+    "speaker": "master",
+    "wants": "Test the intruders’ story.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Follow the wreckage back to beam. Let air in and ask smiths for real.",
+    "language": "en",
+    "mission": "14",
+    "situation": "At bench → first nod or shake",
+    "current": {
+      "file": "line.master.you-come-through-my-door-on-a-beam-are-you-smiths.ogg",
+      "seconds": 2.31,
+      "decision": "redo",
+      "heard": "Hollow low register suddenly gets lighter at smiths."
+    }
+  },
+  {
+    "key": "line.master.then-i-have-seen-better-landings",
+    "text": "Then I have seen better landings.",
+    "speaker": "master",
+    "wants": "Make a supposed colleague squirm.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Give better the air of a small private laugh. Move on.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Nod to smiths → ask who sent them",
+    "current": {
+      "file": "line.master.then-i-have-seen-better-landings.ogg",
+      "seconds": 1.65,
+      "decision": "redo",
+      "heard": "Low doubled vowel on landings."
+    }
+  },
+  {
+    "key": "line.master.no-a-smith-knocks",
+    "text": "No. A smith knocks.",
+    "speaker": "master",
+    "wants": "Make the boy acknowledge his manners.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Agree on no. Hold the breath just long enough to tap knocks.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Head shake → second question",
+    "current": {
+      "file": "line.master.no-a-smith-knocks.ogg",
+      "seconds": 1.25,
+      "decision": "redo",
+      "heard": "No merges with a, knocks has a grainy hiss."
+    }
+  },
+  {
+    "key": "line.master.you-have-a-head-use-it",
+    "text": "You have a head. Use it.",
+    "speaker": "master",
+    "wants": "Extract a nod from the quiet boy.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Clip head. Spend one short exhale on use.",
+    "language": "en",
+    "mission": "14",
+    "situation": "First silence → await next gesture",
+    "current": {
+      "file": "line.master.you-have-a-head-use-it.ogg",
+      "seconds": 1.29,
+      "decision": "redo",
+      "heard": "Buzzy emphasis on head and use at equal volume."
+    }
+  },
+  {
+    "key": "line.master.has-somebody-sent-you-for-my-scholar",
+    "text": "Has somebody sent you for my scholar?",
+    "speaker": "master",
+    "wants": "Find out who sent the boys.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Hold eye contact. Save the air and the weight for my scholar.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Trade question answered → second gesture",
+    "current": {
+      "file": "line.master.has-somebody-sent-you-for-my-scholar.ogg",
+      "seconds": 1.97,
+      "decision": "redo",
+      "heard": "Even rounded pitch rise, muffled sibilants."
+    }
+  },
+  {
+    "key": "line.master.good-one-who-doesn-t-lie-to-me",
+    "text": "Good. One who doesn’t lie to me.",
+    "speaker": "master",
+    "wants": "Reward the boy where the scholar can hear.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Release good with air. Tip lie toward her.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Admits rescue → turn to forge",
+    "current": {
+      "file": "line.master.good-one-who-doesn-t-lie-to-me.ogg",
+      "seconds": 1.59,
+      "decision": "redo",
+      "heard": "Good glues to one in the same rough pitch."
+    }
+  },
+  {
+    "key": "line.master.nobody-you-hear-that-scholar",
+    "text": "Nobody. You hear that, scholar?",
+    "speaker": "master",
+    "wants": "Undermine the scholar in front of the boys.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "normal",
+    "direction": "Drop nobody like a verdict. Turn and carry scholar to her in one breath.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Denies rescue → turn away",
+    "current": {
+      "file": "line.master.nobody-you-hear-that-scholar.ogg",
+      "seconds": 1.68,
+      "decision": "redo",
+      "heard": "Nobody runs into you, last word sinks away."
+    }
+  },
+  {
+    "key": "line.master.so-i-must-guess",
+    "text": "So I must guess.",
+    "speaker": "master",
+    "wants": "Make the boy fear your conclusion.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Inhale through the nose. Leave guess hanging behind you.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Second silence → examine fire",
+    "current": {
+      "file": "line.master.so-i-must-guess.ogg",
+      "seconds": 1.0,
+      "decision": "redo",
+      "heard": "Fast compact downward sweep with a hiss."
+    }
+  },
+  {
+    "key": "line.student.he-s-not-looking-listen-whatever-you-do-don-t-look-left",
+    "text": "He’s not looking. Listen. Whatever you do, don’t look left.",
+    "speaker": "student",
+    "wants": "Keep the boys’ eyes off the tank.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "rushed",
+    "direction": "Catch one boy with listen. Spend one stolen breath warning him.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Master looks away → private question",
+    "current": {
+      "file": "line.student.he-s-not-looking-listen-whatever-you-do-don-t-look-left.ogg",
+      "seconds": 3.02,
+      "decision": "words",
+      "heard": "Full conversational volume with three neat stops."
+    }
+  },
+  {
+    "key": "line.student.did-anybody-notice-i-was-gone-at-school-i-mean",
+    "text": "Did anybody notice I was gone? At school, I mean.",
+    "speaker": "student",
+    "wants": "Get one name out of a boy from school.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Risk gone on a shallow breath. Rush to cover the question with school.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Master turns to fire → player answers",
+    "current": {
+      "file": "line.student.did-anybody-notice-i-was-gone-at-school-i-mean.ogg",
+      "seconds": 2.79,
+      "decision": "redo",
+      "heard": "Clear flat question then a neatly enunciated correction."
+    }
+  },
+  {
+    "key": "line.student.who-no-you-can-t-nod-a-name",
+    "text": "Who? No. You can’t nod a name.",
+    "speaker": "student",
+    "wants": "Catch the name then spare him the answer.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "rushed",
+    "direction": "Let who leap out. Stop for half a breath as you see the nod.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Boy nods somebody noticed → explain work",
+    "current": {
+      "file": "line.student.who-no-you-can-t-nod-a-name.ogg",
+      "seconds": 1.81,
+      "decision": "redo",
+      "heard": "Who no sounds joined, the rest is a smooth recital."
+    }
+  },
+  {
+    "key": "line.student.okay-thanks-for-not-lying",
+    "text": "Okay. Thanks for not lying.",
+    "speaker": "student",
+    "wants": "Keep the boy from taking it back.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Swallow after okay. Let thanks meet his eyes, spend little on lying.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Nobody noticed → explain staying",
+    "current": {
+      "file": "line.student.okay-thanks-for-not-lying.ogg",
+      "seconds": 1.77,
+      "decision": "redo",
+      "heard": "Okay and thanks ride one bright matter-of-fact breath."
+    }
+  },
+  {
+    "key": "line.student.right",
+    "text": "Right.",
+    "speaker": "student",
+    "wants": "Close the subject with the boy.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Let the held breath run through the vowel and turn away.",
+    "language": "en",
+    "mission": "14",
+    "situation": "School question unanswered → defend work",
+    "current": {
+      "file": "line.student.right.ogg",
+      "seconds": 0.72,
+      "decision": "keep",
+      "heard": "Soft, breathy, short fall shuts the question down."
+    }
+  },
+  {
+    "key": "line.student.here-i-say-something-and-thirty-people-write-it-down",
+    "text": "Here I say something and thirty people write it down.",
+    "speaker": "student",
+    "wants": "Make them understand why you stayed.",
+    "how": "calm",
+    "distance": 1.5,
+    "pace": "quick",
+    "direction": "Lean toward the boy. Hold back a proud smile on thirty, finish in a breath.",
+    "language": "en",
+    "mission": "14",
+    "situation": "School answer → defence of work",
+    "current": {
+      "file": "line.student.here-i-say-something-and-thirty-people-write-it-down.ogg",
+      "seconds": 2.84,
+      "decision": "redo",
+      "heard": "Careful stress on thirty then drops evenly to down."
+    }
+  },
+  {
+    "key": "line.student.and-it-s-for-wolves-they-told-me-it-s-for-wolves",
+    "text": "And it’s for wolves. They told me it’s for wolves.",
+    "speaker": "student",
+    "wants": "Get one of them to believe the excuse.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Say wolves to him. Refill and say told to yourself.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Pride slips → find proof",
+    "current": {
+      "file": "line.student.and-it-s-for-wolves-they-told-me-it-s-for-wolves.ogg",
+      "seconds": 2.47,
+      "decision": "redo",
+      "heard": "Two virtually matching wolves endings."
+    }
+  },
+  {
+    "key": "line.raghav.gun-on-the-right-put-it-on-the-table",
+    "text": "Gun on the right. Put it on the table.",
+    "speaker": "raghav",
+    "wants": "Send your friend for proof unnoticed.",
+    "how": "whispering",
+    "distance": 0.6,
+    "pace": "quick",
+    "direction": "Point with right through your teeth. Whisper the rest without air between.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Wolves excuse → fetch gun",
+    "current": {
+      "file": "line.raghav.gun-on-the-right-put-it-on-the-table.ogg",
+      "seconds": 2.24,
+      "decision": "redo",
+      "heard": "Sharp theatrical husk, table projects strongly."
+    }
+  },
+  {
+    "key": "line.student.if-there-s-something-i-should-see-bring-it-here",
+    "text": "If there’s something I should see, bring it here.",
+    "speaker": "student",
+    "wants": "Get the hesitating boy to cross the room.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Speak past him for cover. Slip here out low on the exhale.",
+    "language": "en",
+    "mission": "14",
+    "situation": "No gun after 11s → master turns",
+    "current": {
+      "file": "line.student.if-there-s-something-i-should-see-bring-it-here.ogg",
+      "seconds": 2.4,
+      "decision": "redo",
+      "heard": "Polished request with even breath and a mild ending."
+    }
+  },
+  {
+    "key": "line.master.careful-that-one-has-been-out",
+    "text": "Careful. That one has been out.",
+    "speaker": "master",
+    "wants": "Stop him mishandling a used gun.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Snag him on careful. Let “out” go heavy as you recognize it.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Boy lifts gun → lay it down",
+    "current": {
+      "file": "line.master.careful-that-one-has-been-out.ogg",
+      "seconds": 1.57,
+      "decision": "redo",
+      "heard": "Metallic crackle on careful, then a pushed out."
+    }
+  },
+  {
+    "key": "line.student.how-many-of-these-did-i-make",
+    "text": "How many of these did I make?",
+    "speaker": "student",
+    "wants": "Get the boy to contradict your count.",
+    "how": "hurt",
+    "distance": 0.8,
+    "pace": "slow",
+    "direction": "Trace the marks with a held breath. Let make nearly fail.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Notched gun lands → decision",
+    "current": {
+      "file": "line.student.how-many-of-these-did-i-make.ogg",
+      "seconds": 1.94,
+      "decision": "redo",
+      "heard": "Pitch jumps to a different, much younger sounding voice. Make is punched."
+    }
+  },
+  {
+    "key": "line.student.i-could-break-all-of-it-then-i-m-nobody-again-you-re-sure",
+    "text": "I could break all of it. Then I’m nobody again. You’re sure?",
+    "speaker": "student",
+    "wants": "Make the boy share the cost of sabotage.",
+    "how": "hurt",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Run out of breath at again. Reach back with a tiny lift on sure.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Notches counted → final gesture",
+    "current": {
+      "file": "line.student.i-could-break-all-of-it-then-i-m-nobody-again-you-re-sure.ogg",
+      "seconds": 2.83,
+      "decision": "redo",
+      "heard": "Three smooth, almost equally brisk falls, sure sounds settled."
+    }
+  },
+  {
+    "key": "line.student.okay-okay-stand-back-from-it",
+    "text": "Okay. Okay. Stand back from it.",
+    "speaker": "student",
+    "wants": "Move them clear while you commit.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "First okay to yourself. Take air for the second and drive back outward.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Final yes → evacuate workers",
+    "current": {
+      "file": "line.student.okay-okay-stand-back-from-it.ogg",
+      "seconds": 2.06,
+      "decision": "redo",
+      "heard": "Two near-identical okays, instruction fades."
+    }
+  },
+  {
+    "key": "line.student.me-neither-i-m-doing-it-anyway",
+    "text": "Me neither. I’m doing it anyway.",
+    "speaker": "student",
+    "wants": "Release the boy from your decision.",
+    "how": "urgent",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Share neither under your breath. Step in on doing with fresh air.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Blunt truth then no → sabotage",
+    "current": {
+      "file": "line.student.me-neither-i-m-doing-it-anyway.ogg",
+      "seconds": 1.84,
+      "decision": "redo",
+      "heard": "Single smooth wry sentence, no audible shift of resolve."
+    }
+  },
+  {
+    "key": "line.student.say-something",
+    "text": "Say something!",
+    "speaker": "student",
+    "wants": "Break the boy’s silence before the master sees.",
+    "how": "urgent",
+    "distance": 1.0,
+    "pace": "rushed",
+    "direction": "Push say out on the last air you dare use.",
+    "language": "en",
+    "mission": "14",
+    "situation": "No final answer → ask again",
+    "current": {
+      "file": "line.student.say-something.ogg",
+      "seconds": 1.1,
+      "decision": "redo",
+      "heard": "Drawn-out something dies away gently."
+    }
+  },
+  {
+    "key": "line.student.everybody-out-break-ten-minutes-leave-it-go",
+    "text": "Everybody out! Break! Ten minutes, leave it, go!",
+    "speaker": "student",
+    "wants": "Clear the workers without alerting the master.",
+    "how": "shouting",
+    "distance": 14.0,
+    "pace": "rushed",
+    "direction": "Project out over machines. Refill on break, wave the slowest out with go.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Sabotage agreed → shop empties",
+    "current": {
+      "file": "line.student.everybody-out-break-ten-minutes-leave-it-go.ogg",
+      "seconds": 2.49,
+      "decision": "redo",
+      "heard": "Small list read in one downward sweep."
+    }
+  },
+  {
+    "key": "line.mohit.those-are-firing-pins-they-re-printing-firing-pins",
+    "text": "Those are firing pins. They’re printing firing pins.",
+    "speaker": "mohit",
+    "wants": "Make your friend see what they can manufacture.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Name the part under your breath. Come back hard on printing.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Printers spotted or shop clears → boiler",
+    "current": {
+      "file": "line.mohit.those-are-firing-pins-they-re-printing-firing-pins.ogg",
+      "seconds": 2.69,
+      "decision": "words",
+      "heard": "Two level matching pins endings."
+    }
+  },
+  {
+    "key": "line.student.i-told-them-it-s-a-water-heater-it-s-not-a-water-heater-run",
+    "text": "I told them it’s a water heater. It’s not a water heater. Run!",
+    "speaker": "student",
+    "wants": "Get the whole room running.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "rushed",
+    "direction": "Race both heater phrases in one gulp. Throw run through the door before 3s.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Valve opens → 3 or 7 seconds to blast",
+    "current": {
+      "file": "line.student.i-told-them-it-s-a-water-heater-it-s-not-a-water-heater-run.ogg",
+      "seconds": 3.4,
+      "decision": "words",
+      "heard": "Run is a quiet afterthought after two identical heater endings."
+    }
+  },
+  {
+    "key": "line.master.hands-on-the-table",
+    "text": "Hands. On the table.",
+    "speaker": "master",
+    "wants": "Pin one boy’s hands in place.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Stop air on hands. Wait for movement before finishing lower.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Hands stray → compliance or penalty",
+    "current": {
+      "file": "line.master.hands-on-the-table.ogg",
+      "seconds": 1.19,
+      "decision": "redo",
+      "heard": "One brisk phrase with no stop after hands."
+    }
+  },
+  {
+    "key": "line.master.what-is-there-to-see",
+    "text": "What is there to see?",
+    "speaker": "master",
+    "wants": "Make the boy look back at you.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Allow a short breath through your nose. Settle on see and wait.",
+    "language": "en",
+    "mission": "14",
+    "situation": "First glance at tank → warning",
+    "current": {
+      "file": "line.master.what-is-there-to-see.ogg",
+      "seconds": 1.14,
+      "decision": "redo",
+      "heard": "Fast, thick question, there carries the accent."
+    }
+  },
+  {
+    "key": "line.master.who-has-shut-this-valve-scholar-who-has-shut-it",
+    "text": "Who has shut this valve? Scholar. Who has shut it?",
+    "speaker": "master",
+    "wants": "Force the scholar to account for it.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Ask the room on one breath. Find her on scholar and narrow the repeat to her.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Second glance → valve opened",
+    "current": {
+      "file": "line.master.who-has-shut-this-valve-scholar-who-has-shut-it.ogg",
+      "seconds": 2.38,
+      "decision": "redo",
+      "heard": "Scholar runs into the repeated question in a gravelly monotone."
+    }
+  },
+  {
+    "key": "line.master.not-the-chain",
+    "text": "Not the chain.",
+    "speaker": "master",
+    "wants": "Stop that hand without looking up.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Check the breath on not. Make chain very small.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Hand reaches → chain stays blocked",
+    "current": {
+      "file": "line.master.not-the-chain.ogg",
+      "seconds": 0.95,
+      "decision": "redo",
+      "heard": "Broad rounded chain fills the clip."
+    }
+  },
+  {
+    "key": "line.master.in-here-in-here",
+    "text": "In here? In HERE?",
+    "speaker": "master",
+    "wants": "Make the gunman realize he risks the powder.",
+    "how": "shouting",
+    "distance": 3.0,
+    "pace": "rushed",
+    "direction": "First here catches in disbelief. Take air and throw the second across the room.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Weapon drawn → bell",
+    "current": {
+      "file": "line.master.in-here-in-here.ogg",
+      "seconds": 1.16,
+      "decision": "redo",
+      "heard": "Sounds like in here then here. Second goes lower."
+    }
+  },
+  {
+    "key": "line.master.enough-the-scholar-goes-on-the-wagon-and-ring-the-bell",
+    "text": "Enough. The scholar goes on the wagon. And ring the bell.",
+    "speaker": "master",
+    "wants": "Dispatch the guards.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "quick",
+    "direction": "Cut everyone off with enough. Send wagon one way, ring the other, quick breath between.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Walkout or patience spent → reinforcements",
+    "current": {
+      "file": "line.master.enough-the-scholar-goes-on-the-wagon-and-ring-the-bell.ogg",
+      "seconds": 2.6,
+      "decision": "redo",
+      "heard": "Enough loses its start. Bell falls into a murmur."
+    }
+  },
+  {
+    "key": "line.student.then-i-d-rather-stay-where-i-m-useful-sorry",
+    "text": "Then I’d rather stay where I’m useful. Sorry.",
+    "speaker": "student",
+    "wants": "Send the rescuer away before you relent.",
+    "how": "calm",
+    "distance": 1.5,
+    "pace": "normal",
+    "direction": "Hold your breath through useful. Let sorry slip after turning.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Kind answer then doubt → she stays",
+    "current": {
+      "file": "line.student.then-i-d-rather-stay-where-i-m-useful-sorry.ogg",
+      "seconds": 2.48,
+      "decision": "redo",
+      "heard": "Clear separate sorry but same poise throughout."
+    }
+  },
+  {
+    "key": "line.student.he-s-hurt-and-it-ll-come-down-right-on-him-get-him-back-from",
+    "text": "He’s hurt, and it’ll come down right on him! Get him back from the wall!",
+    "speaker": "student",
+    "wants": "Recruit two people to drag him now.",
+    "how": "shouting",
+    "distance": 6.0,
+    "pace": "rushed",
+    "direction": "Get hurt through a gulp. Shove back across the noise.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Man by parapet → move him",
+    "current": {
+      "file": "line.student.he-s-hurt-and-it-ll-come-down-right-on-him-get-him-back-from.ogg",
+      "seconds": 3.86,
+      "decision": "words",
+      "heard": "High bright alarm, good bite on right and wall, but a long lead-in."
+    }
+  },
+  {
+    "key": "line.driver.i-need-that-iron-eye-and-somebody-s-winding-it-up-get-him-of",
+    "text": "I need that iron eye, and somebody’s winding it up! Get him off that winch!",
+    "speaker": "driver",
+    "wants": "Make the roof crew stop the operator.",
+    "how": "shouting",
+    "distance": 18.0,
+    "pace": "rushed",
+    "direction": "Start mid-pull. Snatch air as the eye moves and bark winch.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Winch starts → fight for eye",
+    "current": {
+      "file": "line.driver.i-need-that-iron-eye-and-somebody-s-winding-it-up-get-him-of.ogg",
+      "seconds": 3.97,
+      "decision": "words",
+      "heard": "Audible breath before get, long mild first clause, winch sounds soft."
+    }
+  },
+  {
+    "key": "line.aadin.ladders-on-the-left-push-them-off",
+    "text": "Ladders! On the left! Push them off!",
+    "speaker": "aadin",
+    "wants": "Bring friends to the left edge.",
+    "how": "shouting",
+    "distance": 7.0,
+    "pace": "rushed",
+    "direction": "Break their focus with ladders. Spend the rest of the lung on push.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Ladders rise → repel boarders",
+    "current": {
+      "file": "line.aadin.ladders-on-the-left-push-them-off.ogg",
+      "seconds": 1.69,
+      "decision": "redo",
+      "heard": "Quiet even directions. Left barely separates."
+    }
+  },
+  {
+    "key": "line.driver.there-s-the-eye-get-my-cable-on-it-and-i-ll-do-the-rest",
+    "text": "There’s the eye. Get my cable on it and I’ll do the rest!",
+    "speaker": "driver",
+    "wants": "Get the roof crew to trust your pull.",
+    "how": "shouting",
+    "distance": 14.0,
+    "pace": "quick",
+    "direction": "Put air behind eye. Fly through the promise without resetting.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Eye exposed → cable goes on",
+    "current": {
+      "file": "line.driver.there-s-the-eye-get-my-cable-on-it-and-i-ll-do-the-rest.ogg",
+      "seconds": 2.84,
+      "decision": "redo",
+      "heard": "Faint swishing tone. Cable and the promise run level together."
+    }
+  },
+  {
+    "key": "line.driver.got-it-hold-on-no-don-t-hold-on-run",
+    "text": "Got it! Hold on. No. Don’t hold on. Run!",
+    "speaker": "driver",
+    "wants": "Undo your own order before anyone grabs on.",
+    "how": "shouting",
+    "distance": 16.0,
+    "pace": "rushed",
+    "direction": "Fire got it on a grunt. Choke on no and give run everything left.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Cable catches → deck gives way",
+    "current": {
+      "file": "line.driver.got-it-hold-on-no-don-t-hold-on-run.ogg",
+      "seconds": 2.22,
+      "decision": "redo",
+      "heard": "All five beats slide together. Run hardly rises above hold on."
+    }
+  },
+  {
+    "key": "line.dhruv.back-down-to-the-bus",
+    "text": "Back down to the bus!",
+    "speaker": "dhruv",
+    "wants": "Turn the gawkers toward the exit.",
+    "how": "shouting",
+    "distance": 6.0,
+    "pace": "quick",
+    "direction": "Start moving on back. Let bus trail behind your turn.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Tower goes over → descend",
+    "current": {
+      "file": "line.dhruv.back-down-to-the-bus.ogg",
+      "seconds": 1.3,
+      "decision": "redo",
+      "heard": "Hard close onset, emphatic bus but little carry."
+    }
+  },
+  {
+    "key": "line.raghav.the-one-with-the-light-stop-him",
+    "text": "The one with the light. Stop him!",
+    "speaker": "raghav",
+    "wants": "Put the shooters on the torch carrier.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "rushed",
+    "direction": "Pick him out on light. Punch stop on the same air.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Lit runner appears → intercept",
+    "current": {
+      "file": "line.raghav.the-one-with-the-light-stop-him.ogg",
+      "seconds": 1.85,
+      "decision": "redo",
+      "heard": "Dry opening recedes into a low hushed stop him."
+    }
+  },
+  {
+    "key": "line.dhruv.he-dropped-it-he-dropped-it-in-their-own",
+    "text": "He dropped it. He dropped it in their own—",
+    "speaker": "dhruv",
+    "wants": "Tell a friend where the flame landed.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "rushed",
+    "direction": "Rush the repeat on a single startled breath. Cut the vowel short on own, no release.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Runner falls → interrupted realization",
+    "current": {
+      "file": "line.dhruv.he-dropped-it-he-dropped-it-in-their-own.ogg",
+      "seconds": 2.02,
+      "decision": "redo",
+      "heard": "Ends with a spurious z sound like owns, repeat turns hollow."
+    }
+  },
+  {
+    "key": "line.mohit.back-get-back-from-the-wall",
+    "text": "Back! Get back from the wall!",
+    "speaker": "mohit",
+    "wants": "Pull the front rank back.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "rushed",
+    "direction": "Blast back once. Refill shallowly and reach wall before impact.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Flame near wall → blast after 2.4s",
+    "current": {
+      "file": "line.mohit.back-get-back-from-the-wall.ogg",
+      "seconds": 1.57,
+      "decision": "redo",
+      "heard": "First word sounds like bags, then a low instruction."
+    }
+  },
+  {
+    "key": "line.cook.through-the-gap-out-to-the-field",
+    "text": "Through the gap! Out to the field!",
+    "speaker": "cook",
+    "wants": "Steer survivors through the opening.",
+    "how": "shouting",
+    "distance": 13.0,
+    "pace": "quick",
+    "direction": "Plant gap over debris. Refill and throw field beyond it.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Breach over → field",
+    "current": {
+      "file": "line.cook.through-the-gap-out-to-the-field.ogg",
+      "seconds": 2.28,
+      "decision": "redo",
+      "heard": "Has volume but takes on a very different higher accent from soup."
+    }
+  },
+  {
+    "key": "line.raghav.that-s-a-bus-somebody-s-actually-driving-a-bus",
+    "text": "That’s a bus. Somebody’s actually driving a bus.",
+    "speaker": "raghav",
+    "wants": "Get Dhruv to listen again.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Catch the first bus under your breath. Borrow air for actually.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Horn across wet mall → track sound",
+    "current": {
+      "file": "line.raghav.that-s-a-bus-somebody-s-actually-driving-a-bus.ogg",
+      "seconds": 3.05,
+      "decision": "words",
+      "heard": "A man's low clear start turns hollow and distant mid-line."
+    }
+  },
+  {
+    "key": "line.dhruv.he-s-got-a-shopping-cart-of-candles",
+    "text": "He’s got a shopping cart. Of candles.",
+    "speaker": "dhruv",
+    "wants": "Show Raghav without tipping off the thief.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Snag on cart. Let candles escape in the same breath.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Looters at shop → slip past",
+    "current": {
+      "file": "line.dhruv.he-s-got-a-shopping-cart-of-candles.ogg",
+      "seconds": 2.17,
+      "decision": "redo",
+      "heard": "Cart runs straight into of, metallic double voice."
+    }
+  },
+  {
+    "key": "line.raghav.behind-the-student-center-follow-the-horn",
+    "text": "Behind the student center. Follow the horn.",
+    "speaker": "raghav",
+    "wants": "Steer the others by ear.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "normal",
+    "direction": "Point as you say behind. Listen before horn.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Second horn → turn the building",
+    "current": {
+      "file": "line.raghav.behind-the-student-center-follow-the-horn.ogg",
+      "seconds": 2.88,
+      "decision": "redo",
+      "heard": "Two solemn separate commands, second much louder."
+    }
+  },
+  {
+    "key": "line.student.up-here-up-come-on",
+    "text": "Up here! Up! Come on!",
+    "speaker": "student",
+    "wants": "Pull stragglers up to your landing.",
+    "how": "shouting",
+    "distance": 10.0,
+    "pace": "rushed",
+    "direction": "Cup a hand on here. Punch the second up while turning to run.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Crew below desk → guide climbs",
+    "current": {
+      "file": "line.student.up-here-up-come-on.ogg",
+      "seconds": 1.51,
+      "decision": "redo",
+      "heard": "Small conversational voice, both ups run together."
+    }
+  },
+  {
+    "key": "line.dhruv.somebody-just-turned-a-light-on-upstairs",
+    "text": "Somebody just turned a light on. Upstairs.",
+    "speaker": "dhruv",
+    "wants": "Get the last friend looking up.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Let light interrupt your pant. Toss upstairs over a shoulder.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Still below after call → stairs light the way",
+    "current": {
+      "file": "line.dhruv.somebody-just-turned-a-light-on-upstairs.ogg",
+      "seconds": 2.33,
+      "decision": "redo",
+      "heard": "Low hollow drone drops on upstairs."
+    }
+  },
+  {
+    "key": "line.driver.i-ve-got-room-for-eighteen-and-i-count-zero",
+    "text": "I’ve got room for eighteen and I count zero.",
+    "speaker": "driver",
+    "wants": "Shame the boys into filling the seats.",
+    "how": "urgent",
+    "distance": 7.0,
+    "pace": "normal",
+    "direction": "Call across rain in one lungful. Bite zero while counting empty hands.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Empty bus → send search parties",
+    "current": {
+      "file": "line.driver.i-ve-got-room-for-eighteen-and-i-count-zero.ogg",
+      "seconds": 2.26,
+      "decision": "redo",
+      "heard": "Room rattles and zero has the same tinny ring as eighteen."
+    }
+  },
+  {
+    "key": "line.driver.ballroom-jackson-second-floor-four-on-the-garage-roof",
+    "text": "Ballroom. Jackson, second floor. Four on the garage roof.",
+    "speaker": "driver",
+    "wants": "Divide the search between boys.",
+    "how": "shouting",
+    "distance": 10.0,
+    "pace": "normal",
+    "direction": "Give Ballroom to one face, Jackson to the next. Top up before four.",
+    "language": "en",
+    "mission": "13",
+    "situation": "No group called → crew splits",
+    "current": {
+      "file": "line.driver.ballroom-jackson-second-floor-four-on-the-garage-roof.ogg",
+      "seconds": 3.98,
+      "decision": "redo",
+      "heard": "Four clipped upward calls. Four on blurs toward four in."
+    }
+  },
+  {
+    "key": "line.driver.jackson-second-floor-then-the-garage-roof",
+    "text": "Jackson, second floor. Then the garage roof.",
+    "speaker": "driver",
+    "wants": "Redirect the nearest runner.",
+    "how": "urgent",
+    "distance": 6.0,
+    "pace": "quick",
+    "direction": "Use one breath. Lean through second floor into then.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Shorter route prompt → next pickup",
+    "current": {
+      "file": "line.driver.jackson-second-floor-then-the-garage-roof.ogg",
+      "seconds": 2.72,
+      "decision": "redo",
+      "heard": "Mechanical stops after Jackson and floor."
+    }
+  },
+  {
+    "key": "line.driver.four-it-s-a-start",
+    "text": "Four. It’s a start.",
+    "speaker": "driver",
+    "wants": "Keep the first group moving.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Count past them. Breathe a small concession on start.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Four line up → more expected",
+    "current": {
+      "file": "line.driver.four-it-s-a-start.ogg",
+      "seconds": 1.15,
+      "decision": "redo",
+      "heard": "Four bleeds into a hiss on it's."
+    }
+  },
+  {
+    "key": "line.driver.five-who-s-next",
+    "text": "Five. Who’s next?",
+    "speaker": "driver",
+    "wants": "Draw the next group out.",
+    "how": "urgent",
+    "distance": 5.0,
+    "pace": "quick",
+    "direction": "Clip five. Cast next across the road.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Five waiting → scan for the next",
+    "current": {
+      "file": "line.driver.five-who-s-next.ogg",
+      "seconds": 1.25,
+      "decision": "redo",
+      "heard": "Five and who's almost one word, clipped end."
+    }
+  },
+  {
+    "key": "line.driver.nine-that-s-half",
+    "text": "Nine. That’s half.",
+    "speaker": "driver",
+    "wants": "Reassure a rider there is room.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Touch nine lightly. Let half out with a breath.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Ninth in line → check empty seats",
+    "current": {
+      "file": "line.driver.nine-that-s-half.ogg",
+      "seconds": 1.19,
+      "decision": "redo",
+      "heard": "Nine and that's come out pinched in one pitch band."
+    }
+  },
+  {
+    "key": "line.driver.thirteen-i-m-not-leaving-on-thirteen",
+    "text": "Thirteen. I’m not leaving on thirteen.",
+    "speaker": "driver",
+    "wants": "Stop the boys closing the door.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "normal",
+    "direction": "Take in the unlucky number. Clamp down on leaving, spend no extra air on the repeat.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Thirteen ready → hold departure",
+    "current": {
+      "file": "line.driver.thirteen-i-m-not-leaving-on-thirteen.ogg",
+      "seconds": 2.13,
+      "decision": "redo",
+      "heard": "Stress lands on both numbers with a fizzy echo."
+    }
+  },
+  {
+    "key": "line.driver.fourteen-keep-them-coming",
+    "text": "Fourteen. Keep them coming.",
+    "speaker": "driver",
+    "wants": "Wave the searchers back out.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "quick",
+    "direction": "Take air before fourteen. Carry keep straight over the count.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Fourteen in → four to go",
+    "current": {
+      "file": "line.driver.fourteen-keep-them-coming.ogg",
+      "seconds": 1.56,
+      "decision": "redo",
+      "heard": "Count has a hard edge and coming droops."
+    }
+  },
+  {
+    "key": "line.student.is-it-a-real-bus",
+    "text": "Is it a real bus?",
+    "speaker": "student",
+    "wants": "Make the rescuer promise transport.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Ask on leftover air. Hang on real, watch his eyes.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Ballroom found → join queue",
+    "current": {
+      "file": "line.student.is-it-a-real-bus.ogg",
+      "seconds": 1.34,
+      "decision": "keep",
+      "heard": "Clear close question, real carries the doubt."
+    }
+  },
+  {
+    "key": "line.student.we-thought-you-were-them",
+    "text": "We thought you were them.",
+    "speaker": "student",
+    "wants": "Explain to rescuers why you hid.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Start through a relieved exhale. Barely voice “them”.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Jackson door opens → group runs",
+    "current": {
+      "file": "line.student.we-thought-you-were-them.ogg",
+      "seconds": 1.42,
+      "decision": "redo",
+      "heard": "Crisp word by word with a settled fall on them."
+    }
+  },
+  {
+    "key": "line.student.i-am-not-leaving-the-car-okay-i-m-leaving-the-car",
+    "text": "I am not leaving the car. Okay. I’m leaving the car.",
+    "speaker": "student",
+    "wants": "Get a friend to wait, then catch up.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "rushed",
+    "direction": "Plant NOT. Break off for a startled intake and tumble through okay.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Found on garage deck → abandon car",
+    "current": {
+      "file": "line.student.i-am-not-leaving-the-car-okay-i-m-leaving-the-car.ogg",
+      "seconds": 2.87,
+      "decision": "redo",
+      "heard": "Two tidy car endings, no change of mind in between."
+    }
+  },
+  {
+    "key": "line.driver.down-everybody-down",
+    "text": "Down! Everybody down!",
+    "speaker": "driver",
+    "wants": "Get the very back row flat.",
+    "how": "shouting",
+    "distance": 15.0,
+    "pace": "rushed",
+    "direction": "Hit down with the whole chest. Snatch air and send the repeat further.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Incoming danger → queue ducks",
+    "current": {
+      "file": "line.driver.down-everybody-down.ogg",
+      "seconds": 1.45,
+      "decision": "redo",
+      "heard": "Soft downward two-note instruction with a fuzzy edge."
+    }
+  },
+  {
+    "key": "line.driver.and-up-same-order-who-was-behind-you",
+    "text": "And up. Same order. Who was behind you?",
+    "speaker": "driver",
+    "wants": "Make one passenger recover the order.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Sweep them up on one breath. Turn to one kid on who.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Danger passes → reform line",
+    "current": {
+      "file": "line.driver.and-up-same-order-who-was-behind-you.ogg",
+      "seconds": 2.25,
+      "decision": "redo",
+      "heard": "Sing-song up then a flat compressed question."
+    }
+  },
+  {
+    "key": "line.dhruv.what-is-that-what-is-that-behind-jackson",
+    "text": "What is that? What is that behind Jackson?",
+    "speaker": "dhruv",
+    "wants": "Get Raghav to confirm the silhouette.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Spend little air on the first question. Drive the repeat past him at Jackson.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Tower rolls into view → follow it",
+    "current": {
+      "file": "line.dhruv.what-is-that-what-is-that-behind-jackson.ogg",
+      "seconds": 2.15,
+      "decision": "redo",
+      "heard": "Strong first that, then the voice recedes into a hollow murmur."
+    }
+  },
+  {
+    "key": "line.driver.they-re-coming-out-by-themselves-cover-them",
+    "text": "They’re coming out by themselves. Cover them!",
+    "speaker": "driver",
+    "wants": "Put the boys between runners and fire.",
+    "how": "shouting",
+    "distance": 14.0,
+    "pace": "rushed",
+    "direction": "Call through moving feet. Grab breath directly before cover.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Group bolts alone → cover crossing",
+    "current": {
+      "file": "line.driver.they-re-coming-out-by-themselves-cover-them.ogg",
+      "seconds": 2.45,
+      "decision": "redo",
+      "heard": "Almost polite small second sentence in a metallic room."
+    }
+  },
+  {
+    "key": "line.driver.i-can-wait-that-thing-can-t",
+    "text": "I can wait. That thing can’t.",
+    "speaker": "driver",
+    "wants": "Turn the would-be driver around.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Let wait hang for the engine. Cut can't off hard.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Player at bus too soon → tower closes",
+    "current": {
+      "file": "line.driver.i-can-wait-that-thing-can-t.ogg",
+      "seconds": 1.77,
+      "decision": "words",
+      "heard": "Sings up on wait and can't in a thin buzz."
+    }
+  },
+  {
+    "key": "line.driver.eighteen-up-the-lit-stairs-garage-roof",
+    "text": "Eighteen. Up the lit stairs! Garage roof!",
+    "speaker": "driver",
+    "wants": "Send rescuers straight upstairs.",
+    "how": "shouting",
+    "distance": 12.0,
+    "pace": "quick",
+    "direction": "Blow the count out. Refill and give both directions in one call.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Queue full → roof fight",
+    "current": {
+      "file": "line.driver.eighteen-up-the-lit-stairs-garage-roof.ogg",
+      "seconds": 3.2,
+      "decision": "redo",
+      "heard": "Staccato list with long gaps, roof tails off."
+    }
+  },
+  {
+    "key": "line.driver.that-s-my-seat-the-garage-is-that-way",
+    "text": "That’s my seat. The garage is that way.",
+    "speaker": "driver",
+    "wants": "Back a kid off your wheel.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Block him on my. Throw away the rest on one exhale.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Player tries seat → return to garage",
+    "current": {
+      "file": "line.driver.that-s-my-seat-the-garage-is-that-way.ogg",
+      "seconds": 2.34,
+      "decision": "redo",
+      "heard": "Two identical pitched falls in the boxy driver sound."
+    }
+  },
+  {
+    "key": "line.driver.top-deck-it-s-going-to-put-that-bridge-down-on-the-top-deck",
+    "text": "Top deck! It’s going to put that bridge down on the top deck!",
+    "speaker": "driver",
+    "wants": "Get the last boy up to the deck.",
+    "how": "shouting",
+    "distance": 15.0,
+    "pace": "rushed",
+    "direction": "Spend one breath pointing up. Accelerate through bridge.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Still below → bridge descends",
+    "current": {
+      "file": "line.driver.top-deck-it-s-going-to-put-that-bridge-down-on-the-top-deck.ogg",
+      "seconds": 2.9,
+      "decision": "words",
+      "heard": "Rushes the explanation then lands very gently on deck."
+    }
+  },
+  {
+    "key": "line.student.that-was-for-the-car",
+    "text": "That was for the car.",
+    "speaker": "student",
+    "wants": "Let the boy who saw your car hear the score.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "One breath after the hit. Keep car down close to your chest.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Tower burns → regroup",
+    "current": {
+      "file": "line.student.that-was-for-the-car.ogg",
+      "seconds": 1.4,
+      "decision": "keep",
+      "heard": "Quiet, contained, slightly bitter fall onto car."
+    }
+  },
+  {
+    "key": "line.driver.you-drive-i-ll-count",
+    "text": "You drive. I’ll count.",
+    "speaker": "driver",
+    "wants": "Make the kid take your seat.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Offer drive on the exhale. Already look away on count.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Hand over wheel → check passengers",
+    "current": {
+      "file": "line.driver.you-drive-i-ll-count.ogg",
+      "seconds": 1.4,
+      "decision": "redo",
+      "heard": "Clean split of duties but a grainy electronic edge to both vowels."
+    }
+  },
+  {
+    "key": "line.driver.comanche-first-left-on-woods",
+    "text": "Comanche first. Left on Woods.",
+    "speaker": "driver",
+    "wants": "Get the hesitant driver rolling.",
+    "how": "urgent",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Point with first, save air for left. Keep the N clear in Comanche.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Bus still → first turn",
+    "current": {
+      "file": "line.driver.comanche-first-left-on-woods.ogg",
+      "seconds": 2.03,
+      "decision": "redo",
+      "heard": "Sounds like kuh-MATCH-ee. Two bright clipped instructions."
+    }
+  },
+  {
+    "key": "line.driver.it-s-wood-it-s-only-wood-don-t-stop",
+    "text": "It’s wood. It’s only wood. Don’t stop!",
+    "speaker": "driver",
+    "wants": "Keep the driver’s foot down.",
+    "how": "shouting",
+    "distance": 1.0,
+    "pace": "rushed",
+    "direction": "Reassure yourself once. Push only faster and shout stop over the engine.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Barrier ahead → smash through",
+    "current": {
+      "file": "line.driver.it-s-wood-it-s-only-wood-don-t-stop.ogg",
+      "seconds": 2.04,
+      "decision": "redo",
+      "heard": "Buzzing level repetition, don't stop stays small."
+    }
+  },
+  {
+    "key": "line.student.there-s-one-on-the-door-there-s-one-on-the-door",
+    "text": "There’s one on the door! There’s one on the DOOR!",
+    "speaker": "student",
+    "wants": "Make the front seat hear over the motor.",
+    "how": "shouting",
+    "distance": 4.0,
+    "pace": "rushed",
+    "direction": "First call to the aisle. Haul in air and send DOOR all the way forward.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Boarder hangs on → knock him loose",
+    "current": {
+      "file": "line.student.there-s-one-on-the-door-there-s-one-on-the-door.ogg",
+      "seconds": 2.13,
+      "decision": "redo",
+      "heard": "Second repetition goes softer and lower, almost a whisper."
+    }
+  },
+  {
+    "key": "line.driver.door-s-clear-keep-going",
+    "text": "Door’s clear. Keep going.",
+    "speaker": "driver",
+    "wants": "Release the driver’s brake foot.",
+    "how": "urgent",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Exhale clear and carry on before he can answer.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Boarder gone → accelerate",
+    "current": {
+      "file": "line.driver.door-s-clear-keep-going.ogg",
+      "seconds": 1.84,
+      "decision": "redo",
+      "heard": "Scratchy lower voice, emphatic separate syllables."
+    }
+  },
+  {
+    "key": "line.driver.my-sister-s-got-a-van-she-ll-get-the-others-go",
+    "text": "My sister’s got a van. She’ll get the others. Go!",
+    "speaker": "driver",
+    "wants": "Absolve the boy looking back.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "rushed",
+    "direction": "Give him sister in one rush. Jab go through the next intake.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Riders left behind → escape",
+    "current": {
+      "file": "line.driver.my-sister-s-got-a-van-she-ll-get-the-others-go.ogg",
+      "seconds": 3.02,
+      "decision": "redo",
+      "heard": "The van promise peters out then a detached low go."
+    }
+  },
+  {
+    "key": "line.driver.i-ve-got-the-keys-to-another-one-don-t-ask",
+    "text": "I’ve got the keys to another one. Don’t ask.",
+    "speaker": "driver",
+    "wants": "Get the boys aboard without an argument.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Jingle imaginary keys on another. Drop ask under your breath.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Replacement bus appears → board again",
+    "current": {
+      "file": "line.driver.i-ve-got-the-keys-to-another-one-don-t-ask.ogg",
+      "seconds": 2.27,
+      "decision": "redo",
+      "heard": "Crunch on keys, same narrow pitch to the end."
+    }
+  },
+  {
+    "key": "line.driver.tower-hall-down-comanche-left-on-woods",
+    "text": "Tower Hall. Down Comanche, left on Woods.",
+    "speaker": "driver",
+    "wants": "Talk a lost driver through the turn.",
+    "how": "urgent",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Give the destination time to register. Run both turns on one breath.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Still parked → choose route",
+    "current": {
+      "file": "line.driver.tower-hall-down-comanche-left-on-woods.ogg",
+      "seconds": 2.58,
+      "decision": "redo",
+      "heard": "Fuzzy consonants, Comanche has a thin ch sound."
+    }
+  },
+  {
+    "key": "line.driver.don-t-shoot-they-re-not-attacking-they-re-standing-in-line",
+    "text": "Don’t shoot! They’re not attacking. They’re standing in line.",
+    "speaker": "driver",
+    "wants": "Stop a friend firing into civilians.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "rushed",
+    "direction": "Throw shoot across him. Take a smaller breath when you recognize the line.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Soldiers join queue → lower guns",
+    "current": {
+      "file": "line.driver.don-t-shoot-they-re-not-attacking-they-re-standing-in-line.ogg",
+      "seconds": 2.95,
+      "decision": "redo",
+      "heard": "Three similarly sized soft statements with a tinny ring."
+    }
+  },
+  {
+    "key": "line.driver.hear-that-nothing-nobody-shoots-at-a-line-with-his-own-peopl",
+    "text": "Hear that? Nothing. Nobody shoots at a line with his own people in it.",
+    "speaker": "driver",
+    "wants": "Get the boys to leave the line intact.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Really listen after that. Breathe the reason just to the nearest boy.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Soldiers still waiting → exploit lull",
+    "current": {
+      "file": "line.driver.hear-that-nothing-nobody-shoots-at-a-line-with-his-own-peopl.ogg",
+      "seconds": 3.79,
+      "decision": "words",
+      "heard": "One long, papery explanation follows a tiny pause."
+    }
+  },
+  {
+    "key": "line.driver.they-stand-where-my-stop-sign-stands-so-put-it-somewhere-els",
+    "text": "They stand where my stop sign stands. So put it somewhere else!",
+    "speaker": "driver",
+    "wants": "Put the sign in a boy’s hands.",
+    "how": "urgent",
+    "distance": 6.0,
+    "pace": "quick",
+    "direction": "Lean into my. Break for air as the idea hits, shove else away.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Line forms at sign → move sign",
+    "current": {
+      "file": "line.driver.they-stand-where-my-stop-sign-stands-so-put-it-somewhere-els.ogg",
+      "seconds": 3.48,
+      "decision": "words",
+      "heard": "A hiss between clauses and a careful, measured finish."
+    }
+  },
+  {
+    "key": "line.aadin.slowly-they-re-following-a-stop-sign",
+    "text": "Slowly. They’re following a stop sign.",
+    "speaker": "aadin",
+    "wants": "Keep the carrier from spooking them.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Stretch slow out between your teeth. Leak a little air on sign.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Friend takes sign → soldiers follow",
+    "current": {
+      "file": "line.aadin.slowly-they-re-following-a-stop-sign.ogg",
+      "seconds": 1.78,
+      "decision": "redo",
+      "heard": "Even voiced, no space after slowly."
+    }
+  },
+  {
+    "key": "line.dhruv.not-so-fast-you-re-losing-them",
+    "text": "Not so fast, you’re losing them.",
+    "speaker": "dhruv",
+    "wants": "Rein in your friend.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "rushed",
+    "direction": "Catch him on fast. Let the warning ride the same pant.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Gap opens → slow carrier",
+    "current": {
+      "file": "line.dhruv.not-so-fast-you-re-losing-them.ogg",
+      "seconds": 1.86,
+      "decision": "redo",
+      "heard": "Loud fast then suddenly distant, filtered ending."
+    }
+  },
+  {
+    "key": "line.raghav.stay-good-line",
+    "text": "Stay. Good line.",
+    "speaker": "raghav",
+    "wants": "Will the soldiers to stay put without being heard.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Hold your breath after stay. Reward them almost silently.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Queue led clear → leave them",
+    "current": {
+      "file": "line.raghav.stay-good-line.ogg",
+      "seconds": 1.11,
+      "decision": "redo",
+      "heard": "Stay good line fuses into a low growl."
+    }
+  },
+  {
+    "key": "line.raghav.good-afternoon-this-is-the-line-for-taxes",
+    "text": "Good afternoon. This is the line for taxes.",
+    "speaker": "raghav",
+    "wants": "Make the front man think you work here.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "normal",
+    "direction": "Give him the greeting on borrowed authority. Exhale steadily through taxes.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Address waiting soldiers → bluff",
+    "current": {
+      "file": "line.raghav.good-afternoon-this-is-the-line-for-taxes.ogg",
+      "seconds": 2.94,
+      "decision": "redo",
+      "heard": "Deep formal greeting shifts to a hollow rasp on this."
+    }
+  },
+  {
+    "key": "line.raghav.all-of-them-and-the-late-fees",
+    "text": "All of them. And the late fees.",
+    "speaker": "raghav",
+    "wants": "Shut down the first soldier’s objection.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Cut straight in on all. Remember the fees as air runs out.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Tax bluff → send them away",
+    "current": {
+      "file": "line.raghav.all-of-them-and-the-late-fees.ogg",
+      "seconds": 1.82,
+      "decision": "redo",
+      "heard": "All is clear, rest gets grainy and much darker."
+    }
+  },
+  {
+    "key": "line.driver.not-next-to-my-people",
+    "text": "Not next to my people!",
+    "speaker": "driver",
+    "wants": "Drive fighters away from passengers.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "rushed",
+    "direction": "Burst out on NOT and spend the breath on my.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Fighting near queue → crowd scatters",
+    "current": {
+      "file": "line.driver.not-next-to-my-people.ogg",
+      "seconds": 1.41,
+      "decision": "redo",
+      "heard": "Pinched bright people, more complaint than shout."
+    }
+  },
+  {
+    "key": "line.dhruv.they-re-leaving-nobody-told-them-what-it-was-for",
+    "text": "They’re leaving. Nobody told them what it was for.",
+    "speaker": "dhruv",
+    "wants": "Get a friend to quit guarding the line.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Start for the bus on leaving. Add the rest on a half laugh.",
+    "language": "en",
+    "mission": "13",
+    "situation": "Queue tires → soldiers drift off",
+    "current": {
+      "file": "line.dhruv.they-re-leaving-nobody-told-them-what-it-was-for.ogg",
+      "seconds": 2.48,
+      "decision": "words",
+      "heard": "Big drop in clarity right after leaving."
+    }
+  },
+  {
+    "key": "line.dhruv.hear-that-they-ve-got-the-machine-shop-running-during-break",
+    "text": "Hear that? They’ve got the machine shop running. During break.",
+    "speaker": "dhruv",
+    "wants": "Get Raghav to hear the impossible.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Leave room to hear it after that. Spend the last air on break.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Hammer audible → find entrance",
+    "current": {
+      "file": "line.dhruv.hear-that-they-ve-got-the-machine-shop-running-during-break.ogg",
+      "seconds": 2.83,
+      "decision": "redo",
+      "heard": "Thin doubling creeps in by machine and dominates break."
+    }
+  },
+  {
+    "key": "line.raghav.every-door-on-that-place-is-barred-but-look-what-s-hanging-u",
+    "text": "Every door on that place is barred. But look what’s hanging up there.",
+    "speaker": "raghav",
+    "wants": "Pull Aadin’s gaze up to the crane.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "normal",
+    "direction": "Wear out the first breath on barred. Find the way in on look.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Barred shop → crane idea",
+    "current": {
+      "file": "line.raghav.every-door-on-that-place-is-barred-but-look-what-s-hanging-u.ogg",
+      "seconds": 3.74,
+      "decision": "words",
+      "heard": "Audible gulp after barred, voice gets hollow mid-word."
+    }
+  },
+  {
+    "key": "line.aadin.you-want-to-go-in-by-crane",
+    "text": "You want to go in by crane.",
+    "speaker": "aadin",
+    "wants": "Give Raghav one chance to reconsider.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Hold air until crane, let that word fall flat.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Friend points up → climb",
+    "current": {
+      "file": "line.aadin.you-want-to-go-in-by-crane.ogg",
+      "seconds": 1.22,
+      "decision": "keep",
+      "heard": "Quick connected wanna, crane lands dry and clear."
+    }
+  },
+  {
+    "key": "line.raghav.he-s-going-for-the-bell-that-one-on-the-left",
+    "text": "He’s going for the bell. That one, on the left!",
+    "speaker": "raghav",
+    "wants": "Put the shooter on the correct runner.",
+    "how": "shouting",
+    "distance": 6.0,
+    "pace": "rushed",
+    "direction": "Aim bell at the friend, snatch air and drive left past him.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Bellman runs → intercept",
+    "current": {
+      "file": "line.raghav.he-s-going-for-the-bell-that-one-on-the-left.ogg",
+      "seconds": 2.69,
+      "decision": "redo",
+      "heard": "Breath and rough double sound obscure the point."
+    }
+  },
+  {
+    "key": "line.aadin.okay-so-they-know",
+    "text": "Okay. So they know.",
+    "speaker": "aadin",
+    "wants": "Let the crew abandon stealth.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Swallow okay. Spend know on a rueful exhale.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Bell rings → enemies converge",
+    "current": {
+      "file": "line.aadin.okay-so-they-know.ogg",
+      "seconds": 1.07,
+      "decision": "keep",
+      "heard": "Clean quick deflation, so they know slips right out."
+    }
+  },
+  {
+    "key": "line.mohit.top-floor-two-staircases-or-the-scaffold-round-the-back-pick",
+    "text": "Top floor. Two staircases, or the scaffold round the back. Pick one.",
+    "speaker": "mohit",
+    "wants": "Force the boys to commit to a route.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Breathe dust out on top. Bundle the choices and jab pick.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Wall struck or party stalls → choose ascent",
+    "current": {
+      "file": "line.mohit.top-floor-two-staircases-or-the-scaffold-round-the-back-pick.ogg",
+      "seconds": 3.36,
+      "decision": "words",
+      "heard": "Sounds like reading a list at steady volume."
+    }
+  },
+  {
+    "key": "line.aadin.outside-stairs-they-lead-up-to-the-crane",
+    "text": "Outside stairs! They lead up to the crane.",
+    "speaker": "aadin",
+    "wants": "Pull stragglers out of the street.",
+    "how": "shouting",
+    "distance": 7.0,
+    "pace": "quick",
+    "direction": "Send stairs wide. Take a step up and toss crane back.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Party still in street → reach crane",
+    "current": {
+      "file": "line.aadin.outside-stairs-they-lead-up-to-the-crane.ogg",
+      "seconds": 2.84,
+      "decision": "redo",
+      "heard": "Breathy stage whisper with a wide break."
+    }
+  },
+  {
+    "key": "line.raghav.step-onto-the-beams-don-t-look-down",
+    "text": "Step onto the beams. Don’t look down.",
+    "speaker": "raghav",
+    "wants": "Get a friend to trust the footing.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Step as you say beams. Keep breathing so he does too.",
+    "language": "en",
+    "mission": "14",
+    "situation": "At crane edge → step aboard",
+    "current": {
+      "file": "line.raghav.step-onto-the-beams-don-t-look-down.ogg",
+      "seconds": 3.93,
+      "decision": "redo",
+      "heard": "Very spaced out hushed commands, big wait for down."
+    }
+  },
+  {
+    "key": "line.student.no-again-you-had-it-too-hot-look-at-it",
+    "text": "No. Again. You had it too hot, look at it!",
+    "speaker": "student",
+    "wants": "Make the apprentice redo the piece.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Slap no over the hammering. Blow hot out and force him to look.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Boys outside shop → approach bench",
+    "current": {
+      "file": "line.student.no-again-you-had-it-too-hot-look-at-it.ogg",
+      "seconds": 2.35,
+      "decision": "redo",
+      "heard": "Low polite correction, no reach over a forge."
+    }
+  },
+  {
+    "key": "line.student.don-t-shoot-the-green-tank-seriously-do-not-shoot-the-green-",
+    "text": "Don’t shoot the green tank. Seriously. Do not shoot the green tank.",
+    "speaker": "student",
+    "wants": "Pull the nearest gun off green.",
+    "how": "urgent",
+    "distance": 7.0,
+    "pace": "rushed",
+    "direction": "Catch his trigger on don't. Grab air and lean on NOT when he keeps aiming.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Talk failed → tank exposed",
+    "current": {
+      "file": "line.student.don-t-shoot-the-green-tank-seriously-do-not-shoot-the-green-.ogg",
+      "seconds": 3.36,
+      "decision": "words",
+      "heard": "Seriously separates two gentle matching readings."
+    }
+  },
+  {
+    "key": "line.student.i-ve-been-wanting-to-do-that-since-tuesday",
+    "text": "I’ve been wanting to do that since Tuesday.",
+    "speaker": "student",
+    "wants": "Let one friend in on the pleasure.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Let a breath of laughter break through wanting. Drop Tuesday low.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Boiler bursts → catch breath",
+    "current": {
+      "file": "line.student.i-ve-been-wanting-to-do-that-since-tuesday.ogg",
+      "seconds": 2.39,
+      "decision": "redo",
+      "heard": "Very smooth stretched Tuesday with no air after the blast."
+    }
+  },
+  {
+    "key": "line.raghav.somebody-in-there-is-giving-them-orders-in-english-follow-th",
+    "text": "Somebody in there is giving them orders. In English. Follow the light.",
+    "speaker": "raghav",
+    "wants": "Get boys moving toward the English voice.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Listen through orders. Sneak a breath on English before pointing.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Still outside → follow lamp",
+    "current": {
+      "file": "line.raghav.somebody-in-there-is-giving-them-orders-in-english-follow-th.ogg",
+      "seconds": 3.97,
+      "decision": "words",
+      "heard": "Breaths between rough hollow phrases, light trails off."
+    }
+  },
+  {
+    "key": "line.student.supple-aquarium-hall-look-for-yellow-smoke",
+    "text": "Supple. Aquarium hall. Look for yellow smoke.",
+    "speaker": "student",
+    "wants": "Give the crew a landmark to run to.",
+    "how": "urgent",
+    "distance": 5.0,
+    "pace": "normal",
+    "direction": "Call Supple once. Group aquarium hall with smoke on the refill.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Chain used → head to store",
+    "current": {
+      "file": "line.student.supple-aquarium-hall-look-for-yellow-smoke.ogg",
+      "seconds": 4.15,
+      "decision": "redo",
+      "heard": "Very high airy voice, long empty spaces between directions."
+    }
+  },
+  {
+    "key": "line.student.one-shot-through-the-window",
+    "text": "One shot, through the window.",
+    "speaker": "student",
+    "wants": "Steady the shooter beside you.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Hold his aim on one. Exhale through window.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Window in sight → shoot",
+    "current": {
+      "file": "line.student.one-shot-through-the-window.ogg",
+      "seconds": 1.68,
+      "decision": "keep",
+      "heard": "Clear, small, measured emphasis on one fits the sight picture."
+    }
+  },
+  {
+    "key": "line.student.that-s-open-that-s-really-open-out-out-out",
+    "text": "That’s open. That’s really open. Out, out, out!",
+    "speaker": "student",
+    "wants": "Clear the room before ignition.",
+    "how": "shouting",
+    "distance": 5.0,
+    "pace": "rushed",
+    "direction": "Say open to yourself. Gasp on really, hurl each out at a different face.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Tap opens → store explodes",
+    "current": {
+      "file": "line.student.that-s-open-that-s-really-open-out-out-out.ogg",
+      "seconds": 2.63,
+      "decision": "redo",
+      "heard": "Three outs on an even descending staircase, almost no volume."
+    }
+  },
+  {
+    "key": "line.aadin.my-ears-whose-idea-was-that",
+    "text": "My ears. Whose idea was that?",
+    "speaker": "aadin",
+    "wants": "Make your friend own the damage.",
+    "how": "hurt",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Test your hearing on ears. Ask too loud on the remaining breath.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Blast fades → move on",
+    "current": {
+      "file": "line.aadin.my-ears-whose-idea-was-that.ogg",
+      "seconds": 1.56,
+      "decision": "redo",
+      "heard": "My ears slides straight into whose with no recoil."
+    }
+  },
+  {
+    "key": "line.student.aquarium-hall-shoot-the-window-by-the-yellow-smoke",
+    "text": "Aquarium hall. Shoot the window by the yellow smoke.",
+    "speaker": "student",
+    "wants": "Reorient the lost shooter.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "quick",
+    "direction": "Project hall across stone. Take fresh air and isolate yellow.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Store still intact → aim window",
+    "current": {
+      "file": "line.student.aquarium-hall-shoot-the-window-by-the-yellow-smoke.ogg",
+      "seconds": 3.67,
+      "decision": "redo",
+      "heard": "Has a breath and urgency but turns into a very high different voice."
+    }
+  },
+  {
+    "key": "line.dhruv.that-cannon-s-aimed-at-old-main",
+    "text": "That cannon’s aimed at Old Main!",
+    "speaker": "dhruv",
+    "wants": "Make the others trace its aim.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Start on a caught breath. Drive both stresses into Old Main.",
+    "language": "en",
+    "mission": "14",
+    "situation": "First sight of cannon → find hoist",
+    "current": {
+      "file": "line.dhruv.that-cannon-s-aimed-at-old-main.ogg",
+      "seconds": 1.86,
+      "decision": "keep",
+      "heard": "Clear thrust on cannon and Old Main, breaks cleanly through."
+    }
+  },
+  {
+    "key": "line.student.it-s-loaded-the-chain-hoist-turns-it-start-it-and-keep-them-",
+    "text": "It’s loaded. The chain hoist turns it. Start it and keep them off it!",
+    "speaker": "student",
+    "wants": "Give two friends separate jobs.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "quick",
+    "direction": "Warn on loaded. Refill after turns it, send start and keep to different boys.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Loaded gun found → defend chain",
+    "current": {
+      "file": "line.student.it-s-loaded-the-chain-hoist-turns-it-start-it-and-keep-them-.ogg",
+      "seconds": 3.42,
+      "decision": "words",
+      "heard": "Very calm connected explanation with a little hiss before start."
+    }
+  },
+  {
+    "key": "line.mohit.nobody-wants-to-be-in-front-of-it-look-at-them-go",
+    "text": "Nobody wants to be in front of it. Look at them go!",
+    "speaker": "mohit",
+    "wants": "Tempt a friend to exploit the opening.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Try to speak around a half laugh. Exhale through go.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Soldiers flee muzzle → follow rotation",
+    "current": {
+      "file": "line.mohit.nobody-wants-to-be-in-front-of-it-look-at-them-go.ogg",
+      "seconds": 2.47,
+      "decision": "words",
+      "heard": "Level voice drops away on go."
+    }
+  },
+  {
+    "key": "line.student.they-ve-stopped-the-chain-start-it-again",
+    "text": "They’ve stopped the chain! Start it again!",
+    "speaker": "student",
+    "wants": "Get the operator back to work.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "rushed",
+    "direction": "Bark chain toward him. Spend the next breath on again.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Hoist jammed → restart",
+    "current": {
+      "file": "line.student.they-ve-stopped-the-chain-start-it-again.ogg",
+      "seconds": 2.17,
+      "decision": "redo",
+      "heard": "Light, polite two-part prompt."
+    }
+  },
+  {
+    "key": "line.student.now-it-s-on-the-powder-wagons-light-it-or-let-it-turn",
+    "text": "Now it’s on the powder wagons. Light it, or let it turn!",
+    "speaker": "student",
+    "wants": "Give the gunner a choice before alignment slips.",
+    "how": "shouting",
+    "distance": 7.0,
+    "pace": "rushed",
+    "direction": "Lead with powder, steal air before light and rush through turn.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Wagons align → moving past",
+    "current": {
+      "file": "line.student.now-it-s-on-the-powder-wagons-light-it-or-let-it-turn.ogg",
+      "seconds": 2.91,
+      "decision": "words",
+      "heard": "Neat even explanation, weak final choice."
+    }
+  },
+  {
+    "key": "line.mohit.that-s-their-camp-right-down-the-barrel",
+    "text": "That’s their camp, right down the barrel.",
+    "speaker": "mohit",
+    "wants": "Offer your gunner the camp.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Keep camp forward. Let the rest run on its breath.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Camp aligns → choose target",
+    "current": {
+      "file": "line.mohit.that-s-their-camp-right-down-the-barrel.ogg",
+      "seconds": 2.0,
+      "decision": "redo",
+      "heard": "Clear close statement with little reach on barrel."
+    }
+  },
+  {
+    "key": "line.raghav.watchtower-all-the-way-round-light-it",
+    "text": "Watchtower. All the way round. Light it!",
+    "speaker": "raghav",
+    "wants": "Get the fuse lit at full turn.",
+    "how": "shouting",
+    "distance": 5.0,
+    "pace": "rushed",
+    "direction": "Call “watchtower” first. Grab air while pointing and strike light hard.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Tower aligns → ignite",
+    "current": {
+      "file": "line.raghav.watchtower-all-the-way-round-light-it.ogg",
+      "seconds": 2.12,
+      "decision": "words",
+      "heard": "Raspy drop into a whispered light it."
+    }
+  },
+  {
+    "key": "line.student.fine-i-ll-do-it-myself",
+    "text": "Fine. I’ll do it myself!",
+    "speaker": "student",
+    "wants": "Move a hesitating boy out of your reach.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Let fine out through teeth. Take over on myself in one stride.",
+    "language": "en",
+    "mission": "14",
+    "situation": "No volunteer → she takes fuse",
+    "current": {
+      "file": "line.student.fine-i-ll-do-it-myself.ogg",
+      "seconds": 1.57,
+      "decision": "redo",
+      "heard": "Almost playful mild finish, no effort."
+    }
+  },
+  {
+    "key": "line.student.stand-to-the-side-the-side",
+    "text": "Stand to the side. The side!",
+    "speaker": "student",
+    "wants": "Clear the friend in the recoil path.",
+    "how": "shouting",
+    "distance": 6.0,
+    "pace": "rushed",
+    "direction": "Drive side out twice, second on scarcer air and much higher.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Fuse lit → shot",
+    "current": {
+      "file": "line.student.stand-to-the-side-the-side.ogg",
+      "seconds": 1.8,
+      "decision": "redo",
+      "heard": "Second side softer and lower than the first."
+    }
+  },
+  {
+    "key": "line.student.chain-hoist-first-then-the-fuse",
+    "text": "Chain hoist first. Then the fuse.",
+    "speaker": "student",
+    "wants": "Walk the boy through the sequence.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "normal",
+    "direction": "Weight first and pause to check his hand. Breathe out fuse.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Gun idle → work controls",
+    "current": {
+      "file": "line.student.chain-hoist-first-then-the-fuse.ogg",
+      "seconds": 2.0,
+      "decision": "redo",
+      "heard": "Even instruction with a long hiss on fuse."
+    }
+  },
+  {
+    "key": "line.dhruv.was-that-a-gun-they-ve-got-guns",
+    "text": "Was that a gun? They’ve got guns?",
+    "speaker": "dhruv",
+    "wants": "Get Aadin to confirm what fired.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Break breath on gun. Turn the second question out toward the road.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Looter fires → second shot",
+    "current": {
+      "file": "line.dhruv.was-that-a-gun-they-ve-got-guns.ogg",
+      "seconds": 1.91,
+      "decision": "redo",
+      "heard": "First gun clear then a muffled doubled tail."
+    }
+  },
+  {
+    "key": "line.aadin.he-had-his-eyes-shut",
+    "text": "He had his eyes shut!",
+    "speaker": "aadin",
+    "wants": "Stop Dhruv trusting their aim.",
+    "how": "shouting",
+    "distance": 5.0,
+    "pace": "quick",
+    "direction": "Let the disbelief out in a sharp breath on shut.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Second looter shot → run",
+    "current": {
+      "file": "line.aadin.he-had-his-eyes-shut.ogg",
+      "seconds": 1.02,
+      "decision": "redo",
+      "heard": "Quiet low assertion, little surprise."
+    }
+  },
+  {
+    "key": "line.student.mccoy-down-comanche-where-the-lamp-is",
+    "text": "McCoy! Down Comanche, where the lamp is!",
+    "speaker": "student",
+    "wants": "Bring the scattered boys to your door.",
+    "how": "shouting",
+    "distance": 12.0,
+    "pace": "quick",
+    "direction": "Project McCoy uphill. Breathe and sweep down Comanche to lamp.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Road to McCoy → lamp",
+    "current": {
+      "file": "line.student.mccoy-down-comanche-where-the-lamp-is.ogg",
+      "seconds": 2.25,
+      "decision": "redo",
+      "heard": "Sounds like Coy, rest at room level."
+    }
+  },
+  {
+    "key": "line.student.mccoy-i-m-by-the-light-at-the-doors",
+    "text": "McCoy. I’m by the light at the doors.",
+    "speaker": "student",
+    "wants": "Give the last boy your exact position.",
+    "how": "shouting",
+    "distance": 10.0,
+    "pace": "normal",
+    "direction": "Send name alone. Refill and pull him toward me on I'm.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Still lost → regroup under lamp",
+    "current": {
+      "file": "line.student.mccoy-i-m-by-the-light-at-the-doors.ogg",
+      "seconds": 3.04,
+      "decision": "redo",
+      "heard": "Breathy young whisper with a long break after McCoy."
+    }
+  },
+  {
+    "key": "line.dhruv.that-s-their-horn-get-away-from-the-window",
+    "text": "That’s their horn. Get away from the window!",
+    "speaker": "dhruv",
+    "wants": "Drag a friend away from glass.",
+    "how": "shouting",
+    "distance": 4.0,
+    "pace": "rushed",
+    "direction": "Rush the recognition on one breath. Swing into away before the stone flies.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Siege horn → wall hit in 3.4s",
+    "current": {
+      "file": "line.dhruv.that-s-their-horn-get-away-from-the-window.ogg",
+      "seconds": 2.11,
+      "decision": "words",
+      "heard": "Horn rings clear, command abruptly softer and muddy."
+    }
+  },
+  {
+    "key": "line.aadin.they-ve-stopped-why-have-they-stopped-oh-no-they-want-to-wat",
+    "text": "They’ve stopped. Why have they stopped? Oh no. They want to watch.",
+    "speaker": "aadin",
+    "wants": "Get a friend to recognize the invitation.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Let the question interrupt stopped. Catch air when it clicks, lower watch.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Onlookers stop → dare begins",
+    "current": {
+      "file": "line.aadin.they-ve-stopped-why-have-they-stopped-oh-no-they-want-to-wat.ogg",
+      "seconds": 2.58,
+      "decision": "words",
+      "heard": "Four thoughts run together without a change of pitch."
+    }
+  },
+  {
+    "key": "line.student.move-with-the-barrel-stay-ahead-of-it",
+    "text": "Move with the barrel. Stay ahead of it!",
+    "speaker": "student",
+    "wants": "Keep the walker ahead of the muzzle.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "rushed",
+    "direction": "Stretch move, then spend all remaining air on ahead.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Player walks before gun → arm drops",
+    "current": {
+      "file": "line.student.move-with-the-barrel-stay-ahead-of-it.ogg",
+      "seconds": 1.7,
+      "decision": "redo",
+      "heard": "Strong but shrill and almost childlike relative to the bench."
+    }
+  },
+  {
+    "key": "line.mohit.arm-s-down-get-clear",
+    "text": "Arm’s down! Get clear!",
+    "speaker": "mohit",
+    "wants": "Drive the walker off the firing line.",
+    "how": "shouting",
+    "distance": 7.0,
+    "pace": "rushed",
+    "direction": "Throw down on a short breath. Let clear tear loose.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Arm drops → discharge threat",
+    "current": {
+      "file": "line.mohit.arm-s-down-get-clear.ogg",
+      "seconds": 1.72,
+      "decision": "keep",
+      "heard": "Two strong separated cries. Clear cuts through sharply."
+    }
+  },
+  {
+    "key": "line.aadin.they-re-lying-down-every-time-that-flag-goes-up-they-lie-dow",
+    "text": "They’re lying down. Every time that flag goes up, they lie down.",
+    "speaker": "aadin",
+    "wants": "Teach a friend when to duck.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Blurt the discovery low. Take breath before flag and drop with down.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Flag demonstration → copy soldiers",
+    "current": {
+      "file": "line.aadin.they-re-lying-down-every-time-that-flag-goes-up-they-lie-dow.ogg",
+      "seconds": 3.09,
+      "decision": "words",
+      "heard": "Two mild matching falls on down."
+    }
+  },
+  {
+    "key": "line.student.that-s-my-steel-they-re-wearing-the-forge-is-still-running",
+    "text": "That’s my steel they’re wearing. The forge is still running!",
+    "speaker": "student",
+    "wants": "Own the armour to your rescuers.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Flinch on my. Take breath and push forge past the noise.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Armoured men arrive → fight on",
+    "current": {
+      "file": "line.student.that-s-my-steel-they-re-wearing-the-forge-is-still-running.ogg",
+      "seconds": 2.85,
+      "decision": "words",
+      "heard": "Two clear soft reports, no change on my."
+    }
+  },
+  {
+    "key": "line.student.those-guns-are-from-the-printers-we-left-the-printers-on",
+    "text": "Those guns are from the printers. We left the printers on!",
+    "speaker": "student",
+    "wants": "Tell the boys what you all missed.",
+    "how": "urgent",
+    "distance": 5.0,
+    "pace": "rushed",
+    "direction": "Say printers once in recognition. Catch breath and drive we left.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Guns appear → hold cannon",
+    "current": {
+      "file": "line.student.those-guns-are-from-the-printers-we-left-the-printers-on.ogg",
+      "seconds": 2.94,
+      "decision": "words",
+      "heard": "Second printers is another calm fall."
+    }
+  },
+  {
+    "key": "line.flagman.down-everybody-down",
+    "text": "Down! Everybody down!",
+    "speaker": "flagman",
+    "wants": "Flatten the back rank.",
+    "how": "shouting",
+    "distance": 18.0,
+    "pace": "rushed",
+    "direction": "Punch down from a full chest. Send the rest further on one breath.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Flag raised → bodies drop",
+    "current": {
+      "file": "line.flagman.down-everybody-down.ogg",
+      "seconds": 1.14,
+      "decision": "redo",
+      "heard": "Low grainy instruction, everybody barely leaves the first down."
+    }
+  },
+  {
+    "key": "line.usher.number-four-hundred-and-twelve",
+    "text": "Number four hundred and twelve!",
+    "speaker": "usher",
+    "wants": "Call a distant ticket holder forward.",
+    "how": "shouting",
+    "distance": 12.0,
+    "pace": "normal",
+    "direction": "Fill lungs after the bell. Carry four over heads and sustain twelve.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Bell sounds → queue listens",
+    "current": {
+      "file": "line.usher.number-four-hundred-and-twelve.ogg",
+      "seconds": 1.83,
+      "decision": "redo",
+      "heard": "Low metallic reading, twelve gets wispy."
+    }
+  },
+  {
+    "key": "line.usher.number-sixty-seven",
+    "text": "Number sixty-seven!",
+    "speaker": "usher",
+    "wants": "Wake the inattentive row.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "quick",
+    "direction": "Snap number off, flick seven up on the same air.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Next bell → look for response",
+    "current": {
+      "file": "line.usher.number-sixty-seven.ogg",
+      "seconds": 1.51,
+      "decision": "redo",
+      "heard": "A soft even decline with a fuzzy seven."
+    }
+  },
+  {
+    "key": "line.usher.number-one-thousand-and-three",
+    "text": "Number one thousand and three!",
+    "speaker": "usher",
+    "wants": "Reach the very end of the queue.",
+    "how": "shouting",
+    "distance": 15.0,
+    "pace": "slow",
+    "direction": "Take air before number. Stretch thousand then send three out alone.",
+    "language": "en",
+    "mission": "14",
+    "situation": "Bell again → wait for claimant",
+    "current": {
+      "file": "line.usher.number-one-thousand-and-three.ogg",
+      "seconds": 1.76,
+      "decision": "redo",
+      "heard": "Same hollow downward cadence with a hard three."
+    }
+  },
+  {
+    "key": "line.dhruv.is-that-does-the-gym-smell-like-a-farm",
+    "text": "Is that… does the gym smell like a farm?",
+    "speaker": "dhruv",
+    "wants": "Check the smell with your friend.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Catch yourself inhaling after that. Finish through your mouth on farm.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Approach gym → find horses",
+    "current": {
+      "file": "line.dhruv.is-that-does-the-gym-smell-like-a-farm.ogg",
+      "seconds": 2.21,
+      "decision": "redo",
+      "heard": "Abrupt Is that, rest falls into a hollow drone."
+    }
+  },
+  {
+    "key": "line.aadin.through-the-front-meet-on-the-courts",
+    "text": "Through the front. Meet on the courts.",
+    "speaker": "aadin",
+    "wants": "Rally the others inside.",
+    "how": "urgent",
+    "distance": 6.0,
+    "pace": "quick",
+    "direction": "Wave them through on front. Carry meet on that breath.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Still by street → enter gym",
+    "current": {
+      "file": "line.aadin.through-the-front-meet-on-the-courts.ogg",
+      "seconds": 3.79,
+      "decision": "redo",
+      "heard": "Very low breathy voice, long pause splits meet from on."
+    }
+  },
+  {
+    "key": "line.mohit.that-s-every-horse-they-have-on-a-maple-floor",
+    "text": "That’s every horse they have. On a maple floor.",
+    "speaker": "mohit",
+    "wants": "Make a friend appreciate the damage.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Run short of breath counting them. Linger on maple.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Herd visible → divide jobs",
+    "current": {
+      "file": "line.mohit.that-s-every-horse-they-have-on-a-maple-floor.ogg",
+      "seconds": 2.46,
+      "decision": "redo",
+      "heard": "Maple floor attaches directly to have, no second thought."
+    }
+  },
+  {
+    "key": "line.aadin.weight-room-for-saddles-horn-s-on-the-climbing-wall",
+    "text": "Weight room for saddles. Horn’s on the climbing wall.",
+    "speaker": "aadin",
+    "wants": "Divide the work with the boy beside you.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Give him saddles. Sneak air and claim horn yourself.",
+    "language": "en",
+    "mission": "15",
+    "situation": "All jobs open → split up",
+    "current": {
+      "file": "line.aadin.weight-room-for-saddles-horn-s-on-the-climbing-wall.ogg",
+      "seconds": 3.24,
+      "decision": "redo",
+      "heard": "Deep husky delivery with an unusually long space before horn."
+    }
+  },
+  {
+    "key": "line.groom.not-so-loud-please-they-ve-been-awake-for-two-nights",
+    "text": "Not so loud. Please. They’ve been awake for two nights.",
+    "speaker": "groom",
+    "wants": "Get the boys to let the horses sleep.",
+    "how": "whispering",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Cover your own mouth after loud. Let please and the reason out with tired air.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Quiet approach → wait for trust",
+    "current": {
+      "file": "line.groom.not-so-loud-please-they-ve-been-awake-for-two-nights.ogg",
+      "seconds": 2.65,
+      "decision": "redo",
+      "heard": "Loud and please pushed hard in a brassy grainy voice."
+    }
+  },
+  {
+    "key": "line.groom.you-want-them-gone-so-do-i-take-the-four-in-the-middle-the-r",
+    "text": "You want them gone? So do I. Take the four in the middle. The rest follow the grey.",
+    "speaker": "groom",
+    "wants": "Recruit the boys to lead your herd out.",
+    "how": "whispering",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Trade the question low. Breathe before four and make grey unmistakable.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Boys stay close → choose four",
+    "current": {
+      "file": "line.groom.you-want-them-gone-so-do-i-take-the-four-in-the-middle-the-r.ogg",
+      "seconds": 3.71,
+      "decision": "words",
+      "heard": "So do I sounds fused to take, big rasp before the rest."
+    }
+  },
+  {
+    "key": "line.dhruv.four-saddles-they-ve-hung-them-on-the-treadmills",
+    "text": "Four saddles. They’ve hung them on the treadmills.",
+    "speaker": "dhruv",
+    "wants": "Tell the others where you found their kit.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Count four while lifting. Exhale a laugh through treadmills.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Saddles collected → return",
+    "current": {
+      "file": "line.dhruv.four-saddles-they-ve-hung-them-on-the-treadmills.ogg",
+      "seconds": 2.36,
+      "decision": "redo",
+      "heard": "Saddles runs into a metallic hollow tail."
+    }
+  },
+  {
+    "key": "line.raghav.got-the-horn",
+    "text": "Got the horn.",
+    "speaker": "raghav",
+    "wants": "Stop teammates climbing after you.",
+    "how": "urgent",
+    "distance": 7.0,
+    "pace": "quick",
+    "direction": "Throw got down the wall on one short breath.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Horn acquired → rejoin",
+    "current": {
+      "file": "line.raghav.got-the-horn.ogg",
+      "seconds": 1.63,
+      "decision": "redo",
+      "heard": "Forceful horn but a long empty lead before speech."
+    }
+  },
+  {
+    "key": "line.aadin.still-the-saddles-in-the-weight-room",
+    "text": "Still the saddles. In the weight room.",
+    "speaker": "aadin",
+    "wants": "Keep the nearest boy on task.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Catch him with still. Slip the room name out on the exhale.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Saddles outstanding → weight room",
+    "current": {
+      "file": "line.aadin.still-the-saddles-in-the-weight-room.ogg",
+      "seconds": 1.55,
+      "decision": "redo",
+      "heard": "First s weak, slides through both phrases."
+    }
+  },
+  {
+    "key": "line.mohit.they-water-them-in-the-pool-there-s-a-ramp-who-puts-a-ramp-i",
+    "text": "They water them in the pool. There’s a ramp. Who puts a ramp in a pool?",
+    "speaker": "mohit",
+    "wants": "Invite a friend to picture the horses swimming.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Let pool out on a laugh. Run out of breath before the question.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Winch used → pool access",
+    "current": {
+      "file": "line.mohit.they-water-them-in-the-pool-there-s-a-ramp-who-puts-a-ramp-i.ogg",
+      "seconds": 3.07,
+      "decision": "words",
+      "heard": "Rapid pool ramp ramp pool with little change."
+    }
+  },
+  {
+    "key": "line.raghav.all-that-glass-you-can-see-the-sun-go-down-from-the-water",
+    "text": "All that glass. You can see the sun go down from the water.",
+    "speaker": "raghav",
+    "wants": "Share one normal memory with a friend.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Take air looking through glass. Let water trail toward the far windows.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Beside ramp → turn back to herd",
+    "current": {
+      "file": "line.raghav.all-that-glass-you-can-see-the-sun-go-down-from-the-water.ogg",
+      "seconds": 3.51,
+      "decision": "words",
+      "heard": "Deep clear start then a rasping airy shift mid-sentence."
+    }
+  },
+  {
+    "key": "line.groom.easy-easy-they-ll-go-through-the-wall-if-you-do-that",
+    "text": "Easy. Easy! They’ll go through the wall if you do that.",
+    "speaker": "groom",
+    "wants": "Settle the mare then restrain the shooter.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "First easy on a long exhale to her. Second snaps sideways at him.",
+    "language": "en",
+    "mission": "15",
+    "situation": "First loud shot → herd stirs",
+    "current": {
+      "file": "line.groom.easy-easy-they-ll-go-through-the-wall-if-you-do-that.ogg",
+      "seconds": 2.58,
+      "decision": "redo",
+      "heard": "Easy easy has some lift, warning ends in a warbling buzz."
+    }
+  },
+  {
+    "key": "line.raghav.open-a-door-then-make-a-noise-then-don-t-stand-there",
+    "text": "Open a door. Then make a noise. Then don’t stand there.",
+    "speaker": "raghav",
+    "wants": "Give your accomplice the sequence.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Set door and noise close together. Catch breath as you picture him standing there.",
+    "language": "en",
+    "mission": "15",
+    "situation": "No exit open → create one",
+    "current": {
+      "file": "line.raghav.open-a-door-then-make-a-noise-then-don-t-stand-there.ogg",
+      "seconds": 3.03,
+      "decision": "redo",
+      "heard": "Three similar low beats with a hollow fizz behind them."
+    }
+  },
+  {
+    "key": "line.dhruv.pull-the-fire-alarm-or-shoot-the-scoreboard",
+    "text": "Pull the fire alarm or shoot the scoreboard.",
+    "speaker": "dhruv",
+    "wants": "Offer the shooter two ways to start it.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Send alarm to one side, change aim on or with no refill.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Door open → trigger herd",
+    "current": {
+      "file": "line.dhruv.pull-the-fire-alarm-or-shoot-the-scoreboard.ogg",
+      "seconds": 2.13,
+      "decision": "keep",
+      "heard": "Clean contrast between alarm and scoreboard. Carries in one phrase."
+    }
+  },
+  {
+    "key": "line.mohit.they-re-nervous-already-one-loud-thing-would-do-it",
+    "text": "They’re nervous already. One loud thing would do it.",
+    "speaker": "mohit",
+    "wants": "Convince a hesitant friend it will work.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Hold your breath listening to hooves. Put one barely above a whisper.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Door open but quiet → make noise",
+    "current": {
+      "file": "line.mohit.they-re-nervous-already-one-loud-thing-would-do-it.ogg",
+      "seconds": 2.49,
+      "decision": "words",
+      "heard": "Clear plain statement, one loud thing comes out bland."
+    }
+  },
+  {
+    "key": "line.aadin.grab-a-saddled-horse-get-on",
+    "text": "Grab a saddled horse! Get on!",
+    "speaker": "aadin",
+    "wants": "Get the boys onto equipped horses.",
+    "how": "shouting",
+    "distance": 7.0,
+    "pace": "rushed",
+    "direction": "Shout saddled over the herd. Take half a breath and shove on upward.",
+    "language": "en",
+    "mission": "15",
+    "situation": "No saddles collected → mount",
+    "current": {
+      "file": "line.aadin.grab-a-saddled-horse-get-on.ogg",
+      "seconds": 1.81,
+      "decision": "redo",
+      "heard": "Hushed breathy grab, small separate get on."
+    }
+  },
+  {
+    "key": "line.aadin.our-saddles-get-on",
+    "text": "Our saddles. Get on!",
+    "speaker": "aadin",
+    "wants": "Direct friends to your prepared mounts.",
+    "how": "shouting",
+    "distance": 5.0,
+    "pace": "quick",
+    "direction": "Claim ours in a burst. Refill as you swing up and call back.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Own saddles ready → jump up",
+    "current": {
+      "file": "line.aadin.our-saddles-get-on.ogg",
+      "seconds": 1.86,
+      "decision": "redo",
+      "heard": "First words almost whispered, then a much lighter sing-song on."
+    }
+  },
+  {
+    "key": "line.mohit.look-at-that-knights-chasing-their-own-horses",
+    "text": "Look at that. Knights, chasing their own horses.",
+    "speaker": "mohit",
+    "wants": "Get a friend laughing with you.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Exhale on look. Bite back the laugh on own.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Herd loose outside → cavalry forms",
+    "current": {
+      "file": "line.mohit.look-at-that-knights-chasing-their-own-horses.ogg",
+      "seconds": 2.19,
+      "decision": "words",
+      "heard": "One even low description, no break before knights."
+    }
+  },
+  {
+    "key": "line.dhruv.there-s-a-line-of-them-at-the-far-end-they-re-just-standing-",
+    "text": "There’s a line of them. At the far end. They’re just… standing there.",
+    "speaker": "dhruv",
+    "wants": "Get friends to watch the far end.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "normal",
+    "direction": "Point on far. Hold breath for the charge that hasn't come yet.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Riders form → first charge",
+    "current": {
+      "file": "line.dhruv.there-s-a-line-of-them-at-the-far-end-they-re-just-standing-.ogg",
+      "seconds": 2.95,
+      "decision": "words",
+      "heard": "Line starts crisp, then a hollow buzz fills the pause."
+    }
+  },
+  {
+    "key": "line.aadin.here-they-come-here-they-come",
+    "text": "Here they come. Here they come!",
+    "speaker": "aadin",
+    "wants": "Reach the friends who missed your first call.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "rushed",
+    "direction": "First aimed close, catch and throw the second come across the field.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Charge starts → evade",
+    "current": {
+      "file": "line.aadin.here-they-come-here-they-come.ogg",
+      "seconds": 1.24,
+      "decision": "redo",
+      "heard": "Two flat joined repeats, almost whispered."
+    }
+  },
+  {
+    "key": "line.raghav.there-s-a-horse-here-that-likes-me-or-hates-me-i-m-getting-o",
+    "text": "There’s a horse here that likes me. Or hates me. I’m getting on it.",
+    "speaker": "raghav",
+    "wants": "Talk yourself aboard within friends’ earshot.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Pet her through likes. Take a shallow breath when she shifts, commit on getting.",
+    "language": "en",
+    "mission": "15",
+    "situation": "On foot beside mount → remount",
+    "current": {
+      "file": "line.raghav.there-s-a-horse-here-that-likes-me-or-hates-me-i-m-getting-o.ogg",
+      "seconds": 3.6,
+      "decision": "words",
+      "heard": "Puffs between clauses but voice darkens and doubles."
+    }
+  },
+  {
+    "key": "line.raghav.that-s-not-one-of-the-others-he-s-waiting-till-we-look",
+    "text": "That’s not one of the others. He’s waiting till we look.",
+    "speaker": "raghav",
+    "wants": "Keep your friend from turning away.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Start small on that. Draw air as you meet his eye, lean on look.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Captain arrives → face him",
+    "current": {
+      "file": "line.raghav.that-s-not-one-of-the-others-he-s-waiting-till-we-look.ogg",
+      "seconds": 3.03,
+      "decision": "words",
+      "heard": "Rough double timbre after not, odd breath before he's."
+    }
+  },
+  {
+    "key": "line.mohit.it-s-not-him-it-s-the-horse-she-s-scared-of-noise",
+    "text": "It’s not him, it’s the horse. She’s scared of noise.",
+    "speaker": "mohit",
+    "wants": "Redirect the boys from rider to mare.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Cut in on him. Catch her movement with horse, breathe into noise.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Mare startles → try noise",
+    "current": {
+      "file": "line.mohit.it-s-not-him-it-s-the-horse-she-s-scared-of-noise.ogg",
+      "seconds": 2.52,
+      "decision": "redo",
+      "heard": "Smooth level explanation without a change of target."
+    }
+  },
+  {
+    "key": "line.mohit.throw-something-a-bottle-right-at-her-feet",
+    "text": "Throw something. A bottle, right at her feet.",
+    "speaker": "mohit",
+    "wants": "Get the bottle carrier to act.",
+    "how": "shouting",
+    "distance": 6.0,
+    "pace": "quick",
+    "direction": "Start before you find the object. Snatch air on bottle, aim feet.",
+    "language": "en",
+    "mission": "15",
+    "situation": "No fright after 20s → throw",
+    "current": {
+      "file": "line.mohit.throw-something-a-bottle-right-at-her-feet.ogg",
+      "seconds": 2.21,
+      "decision": "redo",
+      "heard": "Sounds like a measured suggestion, soft feet."
+    }
+  },
+  {
+    "key": "line.raghav.he-s-off-get-to-his-horse-before-he-whistles",
+    "text": "He’s off! Get to his horse before he whistles!",
+    "speaker": "raghav",
+    "wants": "Beat his recall by sending a runner.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "rushed",
+    "direction": "Burst on off and push horse out before the next stride. No refill.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Captain thrown → secure mount",
+    "current": {
+      "file": "line.raghav.he-s-off-get-to-his-horse-before-he-whistles.ogg",
+      "seconds": 2.6,
+      "decision": "words",
+      "heard": "First word carries, urgent part goes hollow and distant."
+    }
+  },
+  {
+    "key": "line.dhruv.he-s-kneeling-is-that-are-we-good",
+    "text": "He’s kneeling. Is that… are we good?",
+    "speaker": "dhruv",
+    "wants": "Check with a friend before lowering your weapon.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Let kneeling catch. Try the question twice on one breath.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Captain yields → stand down",
+    "current": {
+      "file": "line.dhruv.he-s-kneeling-is-that-are-we-good.ogg",
+      "seconds": 1.89,
+      "decision": "redo",
+      "heard": "Kneeling sounds close to nailing, processed tail on good."
+    }
+  },
+  {
+    "key": "line.raghav.he-s-leaving-he-s-had-enough-of-us",
+    "text": "He’s leaving. He’s had enough of us.",
+    "speaker": "raghav",
+    "wants": "Hold the boys back from chasing.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Spend the air on leaving. Let the last half fall as you lower your weapon.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Captain rides away → pursuit ends",
+    "current": {
+      "file": "line.raghav.he-s-leaving-he-s-had-enough-of-us.ogg",
+      "seconds": 2.13,
+      "decision": "words",
+      "heard": "Hard clear leaving turns to a low fuzzy ending."
+    }
+  },
+  {
+    "key": "line.mohit.they-re-heading-for-blanco-follow-them",
+    "text": "They’re heading for Blanco. Follow them.",
+    "speaker": "mohit",
+    "wants": "Bring the other riders after you.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "quick",
+    "direction": "Call Blanco on a stride. Refill and swing back for follow.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Field clears → Blanco",
+    "current": {
+      "file": "line.mohit.they-re-heading-for-blanco-follow-them.ogg",
+      "seconds": 2.35,
+      "decision": "keep",
+      "heard": "A clear directional call, sharp lift on Blanco, forceful follow."
+    }
+  },
+  {
+    "key": "line.raghav.banner-on-the-roof-take-it-down",
+    "text": "Banner on the roof! Take it down!",
+    "speaker": "raghav",
+    "wants": "Commit the riders to the banner.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "quick",
+    "direction": "Reach roof in one breath. Drive down through the second shout.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Roof visible → approach hall",
+    "current": {
+      "file": "line.raghav.banner-on-the-roof-take-it-down.ogg",
+      "seconds": 1.92,
+      "decision": "keep",
+      "heard": "Bright rough attack, real projection and a decisive down."
+    }
+  },
+  {
+    "key": "line.raghav.front-door-s-open-stairs-in-back",
+    "text": "Front door’s open! Stairs in back!",
+    "speaker": "raghav",
+    "wants": "Guide the first runner to the stairs.",
+    "how": "urgent",
+    "distance": 5.0,
+    "pace": "rushed",
+    "direction": "Point through open. Spend the same air softer on back as you reach the doorway.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Near entrance → get inside",
+    "current": {
+      "file": "line.raghav.front-door-s-open-stairs-in-back.ogg",
+      "seconds": 2.24,
+      "decision": "redo",
+      "heard": "Loud paired blasts exactly like the banner call."
+    }
+  },
+  {
+    "key": "line.dhruv.somebody-s-propped-the-back-door-open-with-a-keg",
+    "text": "Somebody’s propped the back door open with a keg.",
+    "speaker": "dhruv",
+    "wants": "Get the boy beside you through quietly.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Lead with back on a tight breath. Smother a laugh on keg.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Rear route found → slip in",
+    "current": {
+      "file": "line.dhruv.somebody-s-propped-the-back-door-open-with-a-keg.ogg",
+      "seconds": 2.41,
+      "decision": "words",
+      "heard": "Clear somebody's then a deep buzzing blur."
+    }
+  },
+  {
+    "key": "line.raghav.stairs-straight-ahead-at-the-back",
+    "text": "Stairs. Straight ahead, at the back.",
+    "speaker": "raghav",
+    "wants": "Guide friend past diners.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Push stairs out with little air. Point straight through to back.",
+    "language": "en",
+    "mission": "15",
+    "situation": "West entrance → cross lobby",
+    "current": {
+      "file": "line.raghav.stairs-straight-ahead-at-the-back.ogg",
+      "seconds": 1.77,
+      "decision": "redo",
+      "heard": "Goes from clear stairs to a hollow scraping tail."
+    }
+  },
+  {
+    "key": "line.raghav.stairs-on-the-right-all-the-way-up",
+    "text": "Stairs. On the right, all the way up.",
+    "speaker": "raghav",
+    "wants": "Pull rear party up the right flight.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Hit right while turning. Keep air moving all the way up.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Lower rear entry → climb",
+    "current": {
+      "file": "line.raghav.stairs-on-the-right-all-the-way-up.ogg",
+      "seconds": 1.94,
+      "decision": "redo",
+      "heard": "Same isolated stairs and buzzy decline as front route."
+    }
+  },
+  {
+    "key": "line.aadin.listen-forks-they-re-having-dinner-they-don-t-know-we-re-in-",
+    "text": "Listen. Forks. They’re having dinner. They don’t know we’re in here.",
+    "speaker": "aadin",
+    "wants": "Get your friend to move silently.",
+    "how": "whispering",
+    "distance": 0.6,
+    "pace": "slow",
+    "direction": "Stop breathing to hear forks. Let the rest out close to his ear.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Quiet lobby → pass diners",
+    "current": {
+      "file": "line.aadin.listen-forks-they-re-having-dinner-they-don-t-know-we-re-in-.ogg",
+      "seconds": 2.78,
+      "decision": "words",
+      "heard": "Rapid fully voiced chain, listen merges with forks."
+    }
+  },
+  {
+    "key": "line.mohit.that-s-not-for-dinner",
+    "text": "That’s not for dinner.",
+    "speaker": "mohit",
+    "wants": "Warn your partner stealth is over.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Cut into the ring on not. Blow dinner out while moving.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Alarm bell → defenders rise",
+    "current": {
+      "file": "line.mohit.that-s-not-for-dinner.ogg",
+      "seconds": 1.35,
+      "decision": "redo",
+      "heard": "Even, dry, lightly drawn-out dinner, little threat."
+    }
+  },
+  {
+    "key": "line.dhruv.he-s-looking-for-the-hammer-i-ve-got-his-hammer",
+    "text": "He’s looking for the hammer. I’ve got his hammer.",
+    "speaker": "dhruv",
+    "wants": "Keep your partner from shooting him.",
+    "how": "whispering",
+    "distance": 0.6,
+    "pace": "quick",
+    "direction": "Let him search during a held breath. Suppress the laugh on I've.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Bell boy searches → no alarm",
+    "current": {
+      "file": "line.dhruv.he-s-looking-for-the-hammer-i-ve-got-his-hammer.ogg",
+      "seconds": 2.3,
+      "decision": "redo",
+      "heard": "Two nearly identical fuzzy hammer endings."
+    }
+  },
+  {
+    "key": "line.dhruv.they-re-rolling-barrels-down-the-stairwell-stay-on-the-wall-",
+    "text": "They’re rolling barrels down the stairwell! Stay on the wall side!",
+    "speaker": "dhruv",
+    "wants": "Pin friends to the wall before impact.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "rushed",
+    "direction": "Call barrels down the stairwell. Steal air and send wall harder.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Barrels released → dodge",
+    "current": {
+      "file": "line.dhruv.they-re-rolling-barrels-down-the-stairwell-stay-on-the-wall-.ogg",
+      "seconds": 3.32,
+      "decision": "words",
+      "heard": "Measured description, second sentence softer than first."
+    }
+  },
+  {
+    "key": "line.aadin.it-s-the-whole-hall-on-paper-the-bell-goes-and-all-of-them-r",
+    "text": "It’s the whole hall on paper. The bell goes, and all of them run to the one staircase that’s loud.",
+    "speaker": "aadin",
+    "wants": "Show one boy how to draw guards off.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Trace the route on one breath. Let loud land like a discovery.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Plan opened → divert defenders",
+    "current": {
+      "file": "line.aadin.it-s-the-whole-hall-on-paper-the-bell-goes-and-all-of-them-r.ogg",
+      "seconds": 5.07,
+      "decision": "words",
+      "heard": "Slow five-second explanation, stresses each small word."
+    }
+  },
+  {
+    "key": "line.mohit.pots-and-pans-on-a-string-slowly",
+    "text": "Pots and pans. On a string. Slowly.",
+    "speaker": "mohit",
+    "wants": "Stop the boy behind you brushing the alarm.",
+    "how": "whispering",
+    "distance": 0.7,
+    "pace": "slow",
+    "direction": "Catch him with pans. Hold the air still, ease out slowly.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Trip line ahead → creep",
+    "current": {
+      "file": "line.mohit.pots-and-pans-on-a-string-slowly.ogg",
+      "seconds": 1.99,
+      "decision": "redo",
+      "heard": "Pans on a string slowly runs together into one description."
+    }
+  },
+  {
+    "key": "line.raghav.lights-are-out-now-somebody-has-to-come-down-here-and-find-t",
+    "text": "Lights are out. Now somebody has to come down here and find the switch.",
+    "speaker": "raghav",
+    "wants": "Prepare a friend to ambush the switch.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Exhale “out” into darkness. Keep switch barely audible.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Power cut → wait for guard",
+    "current": {
+      "file": "line.raghav.lights-are-out-now-somebody-has-to-come-down-here-and-find-t.ogg",
+      "seconds": 4.12,
+      "decision": "words",
+      "heard": "Big inhale, deep double voice washes over the second half."
+    }
+  },
+  {
+    "key": "line.mohit.there-goes-their-staircase-and-there-they-all-go-to-look-at-",
+    "text": "There goes their staircase. And there they all go to look at it.",
+    "speaker": "mohit",
+    "wants": "Send your partner to the open route.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Ride the crash on staircase. Turn on all and spend the breath moving.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Flight collapses → guards investigate",
+    "current": {
+      "file": "line.mohit.there-goes-their-staircase-and-there-they-all-go-to-look-at-.ogg",
+      "seconds": 2.7,
+      "decision": "words",
+      "heard": "Very even, second half races to a weak it."
+    }
+  },
+  {
+    "key": "line.aadin.they-re-not-coming-in-after-us-they-re-just-guarding-the-doo",
+    "text": "They’re not coming in after us. They’re just… guarding the doors.",
+    "speaker": "aadin",
+    "wants": "Warn friend the doors are covered.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Stop for breath when pursuit doesn't come. Narrow in on doors.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Held inside → check exits",
+    "current": {
+      "file": "line.aadin.they-re-not-coming-in-after-us-they-re-just-guarding-the-doo.ogg",
+      "seconds": 2.91,
+      "decision": "redo",
+      "heard": "Clear small hesitation on just, rest delivered at normal volume."
+    }
+  },
+  {
+    "key": "line.dhruv.it-s-one-rope-at-the-bottom-of-the-mast",
+    "text": "It’s one rope. At the bottom of the mast.",
+    "speaker": "dhruv",
+    "wants": "Put a runner on the fastener.",
+    "how": "shouting",
+    "distance": 6.0,
+    "pace": "quick",
+    "direction": "Throw one across the roof. Point to bottom on the next breath.",
+    "language": "en",
+    "mission": "15",
+    "situation": "On roof → release banner",
+    "current": {
+      "file": "line.dhruv.it-s-one-rope-at-the-bottom-of-the-mast.ogg",
+      "seconds": 2.15,
+      "decision": "redo",
+      "heard": "Bottom disappears into low metallic resonance."
+    }
+  },
+  {
+    "key": "line.dhruv.blanco-front-door-s-open-the-rope-s-on-the-roof-and-the-stai",
+    "text": "Blanco. Front door’s open. The rope’s on the roof, and the stairs are inside.",
+    "speaker": "dhruv",
+    "wants": "Get a lost rider off the street.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Call Blanco to catch him. Carry the route on one exhale.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Still outside → find way in",
+    "current": {
+      "file": "line.dhruv.blanco-front-door-s-open-the-rope-s-on-the-roof-and-the-stai.ogg",
+      "seconds": 3.81,
+      "decision": "words",
+      "heard": "One loud name and a long muffled explanation."
+    }
+  },
+  {
+    "key": "line.raghav.two-staircases-they-can-t-sit-on-both-of-them",
+    "text": "Two staircases. They can’t sit on both of them.",
+    "speaker": "raghav",
+    "wants": "Persuade a friend to try the other route.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "quick",
+    "direction": "Give two a little air. Take the rest close to his shoulder.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Stalled in hall → change stairs",
+    "current": {
+      "file": "line.raghav.two-staircases-they-can-t-sit-on-both-of-them.ogg",
+      "seconds": 2.97,
+      "decision": "redo",
+      "heard": "Initial hiss and breath, low crackling on both."
+    }
+  },
+  {
+    "key": "line.mohit.they-ve-stopped-they-ve-all-just-stopped",
+    "text": "They’ve stopped. They’ve all just stopped.",
+    "speaker": "mohit",
+    "wants": "Make the nearest boy check the whole field.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "slow",
+    "direction": "Stop short on stopped. Take in the scale and leak air through all.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Banner down → enemy motion stops",
+    "current": {
+      "file": "line.mohit.they-ve-stopped-they-ve-all-just-stopped.ogg",
+      "seconds": 1.74,
+      "decision": "redo",
+      "heard": "Two tight equal drops run straight together."
+    }
+  },
+  {
+    "key": "line.aadin.up-to-holland-i-want-to-see-it-from-there",
+    "text": "Up to Holland. I want to see it from there.",
+    "speaker": "aadin",
+    "wants": "Ask a friend for company.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Breathe uphill on Holland. Make the request smaller as you turn.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Hall behind → climb Holland",
+    "current": {
+      "file": "line.aadin.up-to-holland-i-want-to-see-it-from-there.ogg",
+      "seconds": 1.95,
+      "decision": "redo",
+      "heard": "Almost no break before I want, steady close voice."
+    }
+  },
+  {
+    "key": "line.raghav.all-the-way-up-past-the-water-tower",
+    "text": "All the way up. Past the water tower.",
+    "speaker": "raghav",
+    "wants": "Encourage the tired last rider.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Call up without stopping. Take one climbing breath before tower.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Climb stalls → crest by tower",
+    "current": {
+      "file": "line.raghav.all-the-way-up-past-the-water-tower.ogg",
+      "seconds": 2.34,
+      "decision": "redo",
+      "heard": "Strong clear up then a scratchy distant tail."
+    }
+  },
+  {
+    "key": "line.neighbour.under-then-pull-no-your-other-left",
+    "text": "Under, then pull. No. Your other left.",
+    "speaker": "neighbour",
+    "wants": "Coach the person tying a shoe.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Time pull to their fingers. Exhale a small laugh as they choose wrong.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Untied laces at bench → try knot",
+    "current": {
+      "file": "line.neighbour.under-then-pull-no-your-other-left.ogg",
+      "seconds": 2.41,
+      "decision": "redo",
+      "heard": "First phrase clear, second grows wispy and doubled."
+    }
+  },
+  {
+    "key": "line.aadin.ladder-by-the-east-stairs-up-to-the-roof",
+    "text": "Ladder by the east stairs! Up to the roof!",
+    "speaker": "aadin",
+    "wants": "Guide stragglers to the roof.",
+    "how": "urgent",
+    "distance": 6.0,
+    "pace": "quick",
+    "direction": "Carry east along the hall. Save roof for a quieter breath near the wounded.",
+    "language": "en",
+    "mission": "16",
+    "situation": "King climbs or dies → follow upstairs",
+    "current": {
+      "file": "line.aadin.ladder-by-the-east-stairs-up-to-the-roof.ogg",
+      "seconds": 2.42,
+      "decision": "redo",
+      "heard": "Two big bright calls, sounds like the earlier battle."
+    }
+  },
+  {
+    "key": "line.cook.eat-something-it-s-going-to-be-a-long-hour",
+    "text": "Eat something. It’s going to be a long hour.",
+    "speaker": "cook",
+    "wants": "Get the boy to take a mouthful.",
+    "how": "calm",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Set the bowl down on eat. Let long out through a tired breath.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Dawn soup → basket instructions",
+    "current": {
+      "file": "line.cook.eat-something-it-s-going-to-be-a-long-hour.ogg",
+      "seconds": 2.3,
+      "decision": "redo",
+      "heard": "Strong fuzzy eat, tail sounds boxed and distant."
+    }
+  },
+  {
+    "key": "line.mechanic.basket-by-the-gate-light-it-when-you-re-ready",
+    "text": "Basket by the gate. Light it when you’re ready.",
+    "speaker": "mechanic",
+    "wants": "Leave the decision with the boy.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "normal",
+    "direction": "Point toward gate on a breath. Ease off ready and wait.",
+    "language": "en",
+    "mission": "16",
+    "situation": "After soup → choose when to light",
+    "current": {
+      "file": "line.mechanic.basket-by-the-gate-light-it-when-you-re-ready.ogg",
+      "seconds": 2.45,
+      "decision": "redo",
+      "heard": "Commanding first burst, conspicuous sharp inhale then another bark."
+    }
+  },
+  {
+    "key": "line.dhruv.look-at-the-hill",
+    "text": "Look at the hill.",
+    "speaker": "dhruv",
+    "wants": "Turn Aadin toward the slope.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "slow",
+    "direction": "Speak into the breath beside his ear. Keep hill very small.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Hill lights appear → count begins",
+    "current": {
+      "file": "line.dhruv.look-at-the-hill.ogg",
+      "seconds": 1.17,
+      "decision": "redo",
+      "heard": "Low rounded hill grows a hollow echo."
+    }
+  },
+  {
+    "key": "line.aadin.forty-four-forty-five-why-are-some-of-them-going-up",
+    "text": "Forty-four. Forty-five. Why are some of them going up?",
+    "speaker": "aadin",
+    "wants": "Get Dhruv to explain the rising lights.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Count with your eyes. Catch breath mid-count and lift on up.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Counting lights → incoming fire",
+    "current": {
+      "file": "line.aadin.forty-four-forty-five-why-are-some-of-them-going-up.ogg",
+      "seconds": 2.46,
+      "decision": "redo",
+      "heard": "Counts run together, question comes back down calmly."
+    }
+  },
+  {
+    "key": "line.mohit.get-under-something",
+    "text": "Get under something!",
+    "speaker": "mohit",
+    "wants": "Put everyone under cover.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "rushed",
+    "direction": "Drive under straight out on one lungful and duck.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Lights arc → first impact",
+    "current": {
+      "file": "line.mohit.get-under-something.ogg",
+      "seconds": 1.18,
+      "decision": "redo",
+      "heard": "Quiet plain advice, something dwindles."
+    }
+  },
+  {
+    "key": "line.raghav.they-re-at-the-gate-and-round-the-side-watch-the-side",
+    "text": "They’re at the gate. And round the side, watch the side.",
+    "speaker": "raghav",
+    "wants": "Split friends to cover the side.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "rushed",
+    "direction": "Aim gate forward. Snap to the side on a stolen breath, harder on watch.",
+    "language": "en",
+    "mission": "16",
+    "situation": "First wave reaches gate → flank",
+    "current": {
+      "file": "line.raghav.they-re-at-the-gate-and-round-the-side-watch-the-side.ogg",
+      "seconds": 2.94,
+      "decision": "words",
+      "heard": "Clear first call goes muffled and breathy after gate."
+    }
+  },
+  {
+    "key": "line.dhruv.those-trees-are-moving",
+    "text": "Those trees are moving.",
+    "speaker": "dhruv",
+    "wants": "Get the boys to check the tree line.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "normal",
+    "direction": "Hold your breath on trees. Force moving out as they shift again.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Tower silhouettes → rockets",
+    "current": {
+      "file": "line.dhruv.those-trees-are-moving.ogg",
+      "seconds": 1.52,
+      "decision": "redo",
+      "heard": "Low metallic buzz across trees and moving."
+    }
+  },
+  {
+    "key": "line.mechanic.new-year-s-rockets-by-the-steps-light-em",
+    "text": "New Year’s rockets! By the steps. Light ’em!",
+    "speaker": "mechanic",
+    "wants": "Get a runner to the fireworks.",
+    "how": "shouting",
+    "distance": 12.0,
+    "pace": "quick",
+    "direction": "Open wide on rockets. Take air to reach the steps and punch light.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Towers close → rocket rack available",
+    "current": {
+      "file": "line.mechanic.new-year-s-rockets-by-the-steps-light-em.ogg",
+      "seconds": 3.23,
+      "decision": "keep",
+      "heard": "Strong carried vowels, useful break before the last order."
+    }
+  },
+  {
+    "key": "line.raghav.it-s-wet-hide-we-re-just-putting-holes-in-it",
+    "text": "It’s wet hide. We’re just putting holes in it.",
+    "speaker": "raghav",
+    "wants": "Stop friends wasting rounds.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Hiss wet hide through your teeth. Blow out holes over the shooting.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Shots fail on towers → change weapons",
+    "current": {
+      "file": "line.raghav.it-s-wet-hide-we-re-just-putting-holes-in-it.ogg",
+      "seconds": 2.46,
+      "decision": "redo",
+      "heard": "Second clause becomes hollow and almost whispered."
+    }
+  },
+  {
+    "key": "line.aadin.oh-my-god-look-how-many",
+    "text": "Oh my God. Look how many.",
+    "speaker": "aadin",
+    "wants": "Get the boy next to you to see the numbers.",
+    "how": "hurt",
+    "distance": 2.0,
+    "pace": "normal",
+    "direction": "Let God take the wind out. Force many out low.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Light reveals army → keep defending",
+    "current": {
+      "file": "line.aadin.oh-my-god-look-how-many.ogg",
+      "seconds": 1.25,
+      "decision": "redo",
+      "heard": "Sounds like my gods, look how many runs by."
+    }
+  },
+  {
+    "key": "line.mohit.they-re-coming-over-the-top",
+    "text": "They’re coming over the top!",
+    "speaker": "mohit",
+    "wants": "Bring defenders to the wall top.",
+    "how": "shouting",
+    "distance": 9.0,
+    "pace": "rushed",
+    "direction": "Launch coming across the rampart, save the air to hit top.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Bridge lands → repel climbers",
+    "current": {
+      "file": "line.mohit.they-re-coming-over-the-top.ogg",
+      "seconds": 1.37,
+      "decision": "redo",
+      "heard": "Small matter-of-fact report, flat end."
+    }
+  },
+  {
+    "key": "line.student.upstairs-they-re-coming-through-the-windows",
+    "text": "Upstairs! They’re coming through the windows!",
+    "speaker": "student",
+    "wants": "Draw defenders upstairs.",
+    "how": "shouting",
+    "distance": 11.0,
+    "pace": "rushed",
+    "direction": "Call downstairs on a full breath. Grab air before windows and turn to run.",
+    "language": "en",
+    "mission": "16",
+    "situation": "House threatened → reinforce windows",
+    "current": {
+      "file": "line.student.upstairs-they-re-coming-through-the-windows.ogg",
+      "seconds": 2.37,
+      "decision": "redo",
+      "heard": "Audible gasp and real projection but sharply squeaky on windows."
+    }
+  },
+  {
+    "key": "line.aadin.ladders-on-the-wall-push-em-off",
+    "text": "Ladders on the wall! Push ’em off!",
+    "speaker": "aadin",
+    "wants": "Bring hands to the parapet.",
+    "how": "shouting",
+    "distance": 10.0,
+    "pace": "rushed",
+    "direction": "Use wall to reach the group. Breathe under load and drive push hard.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Ladders set → push",
+    "current": {
+      "file": "line.aadin.ladders-on-the-wall-push-em-off.ogg",
+      "seconds": 2.38,
+      "decision": "redo",
+      "heard": "Very breathy whisper, pant splits two small phrases."
+    }
+  },
+  {
+    "key": "line.mechanic.the-rack-s-by-the-steps-it-only-needs-a-match",
+    "text": "The rack’s by the steps. It only needs a match.",
+    "speaker": "mechanic",
+    "wants": "Coax a reluctant runner into action.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Give steps on the move. Throw match back on a short breath.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Unused rack → light rockets",
+    "current": {
+      "file": "line.mechanic.the-rack-s-by-the-steps-it-only-needs-a-match.ogg",
+      "seconds": 2.48,
+      "decision": "redo",
+      "heard": "Deep muffled double voice unlike the clear rocket call."
+    }
+  },
+  {
+    "key": "line.raghav.signal-fire-ahead-get-past-that-stockade",
+    "text": "Signal fire ahead. Get past that stockade.",
+    "speaker": "raghav",
+    "wants": "Rally everyone on the distant fire.",
+    "how": "urgent",
+    "distance": 5.0,
+    "pace": "quick",
+    "direction": "Find fire while panting. Take a step and drive past forward.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Field reached → pass barrier",
+    "current": {
+      "file": "line.raghav.signal-fire-ahead-get-past-that-stockade.ogg",
+      "seconds": 3.52,
+      "decision": "redo",
+      "heard": "Two very deliberate husky clauses, big pause."
+    }
+  },
+  {
+    "key": "line.mohit.that-thing-throws-a-piano-turn-it-around",
+    "text": "That thing throws a piano. Turn it around.",
+    "speaker": "mohit",
+    "wants": "Sell the crew on turning the engine.",
+    "how": "urgent",
+    "distance": 4.0,
+    "pace": "quick",
+    "direction": "Let piano out in disbelief. Take air as you lean into turn.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Engine nearby → commandeer",
+    "current": {
+      "file": "line.mohit.that-thing-throws-a-piano-turn-it-around.ogg",
+      "seconds": 2.19,
+      "decision": "redo",
+      "heard": "Smooth recital with scarcely any surprise on piano."
+    }
+  },
+  {
+    "key": "line.mohit.fire-s-straight-ahead-up-a-bit-there",
+    "text": "Fire’s straight ahead. Up a bit. There.",
+    "speaker": "mohit",
+    "wants": "Walk the operator onto the fire.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "normal",
+    "direction": "Stretch ahead as he turns. Short breath on up and cut there sharply.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Engine taken → aim",
+    "current": {
+      "file": "line.mohit.fire-s-straight-ahead-up-a-bit-there.ogg",
+      "seconds": 1.94,
+      "decision": "redo",
+      "heard": "Up a bit there all runs together, no aiming beat."
+    }
+  },
+  {
+    "key": "line.dhruv.wrong-building",
+    "text": "Wrong building.",
+    "speaker": "dhruv",
+    "wants": "Keep the gunner from firing twice.",
+    "how": "calm",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Let one flat exhale carry both words. Close the last consonant.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Shot misses → readjust",
+    "current": {
+      "file": "line.dhruv.wrong-building.ogg",
+      "seconds": 1.17,
+      "decision": "redo",
+      "heard": "Sounds like wrong buildings with extra s and metallic ring."
+    }
+  },
+  {
+    "key": "line.raghav.lift-the-beam-off-the-gate-cover-me",
+    "text": "Lift the beam off the gate. Cover me.",
+    "speaker": "raghav",
+    "wants": "Get a friend to cover your approach.",
+    "how": "urgent",
+    "distance": 2.0,
+    "pace": "quick",
+    "direction": "Bear down on beam while running. Grab air and aim cover at the armed friend.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Party within 16m of gate → reach bar",
+    "current": {
+      "file": "line.raghav.lift-the-beam-off-the-gate-cover-me.ogg",
+      "seconds": 2.36,
+      "decision": "words",
+      "heard": "Two ringing projected orders with no strain."
+    }
+  },
+  {
+    "key": "line.raghav.lift-the-beam-off-the-gate",
+    "text": "Lift the beam off the gate.",
+    "speaker": "raghav",
+    "wants": "Brace yourself for the weight.",
+    "how": "hurt",
+    "distance": 0.4,
+    "pace": "quick",
+    "direction": "Mutter through clenched teeth. Let gate come out on a running breath.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Solo approach within 16m → reach bar",
+    "current": {
+      "file": "line.raghav.lift-the-beam-off-the-gate.ogg",
+      "seconds": 1.7,
+      "decision": "words",
+      "heard": "Same loud outward command as group version."
+    }
+  },
+  {
+    "key": "line.aadin.we-can-go-round-behind-comal-or-down-the-trail",
+    "text": "We can go round. Behind Comal, or down the trail.",
+    "speaker": "aadin",
+    "wants": "Draw the stranded boy away.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Point behind Comal. Fit trail on the tail of a walking breath.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Still blocked after 70s → detour",
+    "current": {
+      "file": "line.aadin.we-can-go-round-behind-comal-or-down-the-trail.ogg",
+      "seconds": 2.45,
+      "decision": "redo",
+      "heard": "Careful low route list with little movement."
+    }
+  },
+  {
+    "key": "line.raghav.it-s-open-it-s-open",
+    "text": "It’s open. It’s open!",
+    "speaker": "raghav",
+    "wants": "Bring the rest through the gap.",
+    "how": "shouting",
+    "distance": 8.0,
+    "pace": "quick",
+    "direction": "First open to yourself. Refill and launch the second backwards.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Stockade falls → rush through",
+    "current": {
+      "file": "line.raghav.it-s-open-it-s-open.ogg",
+      "seconds": 1.36,
+      "decision": "redo",
+      "heard": "Second open gets softer and more muffled."
+    }
+  },
+  {
+    "key": "line.aadin.they-re-not-looking-at-us",
+    "text": "They’re not looking at us.",
+    "speaker": "aadin",
+    "wants": "Get Raghav to lower his aim.",
+    "how": "whispering",
+    "distance": 1.0,
+    "pace": "normal",
+    "direction": "Hold your breath waiting for eye contact. Let us go small.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Army looks up → truce",
+    "current": {
+      "file": "line.aadin.they-re-not-looking-at-us.ogg",
+      "seconds": 1.12,
+      "decision": "keep",
+      "heard": "Even understated observation, drops cleanly onto us."
+    }
+  },
+  {
+    "key": "line.raghav.guns-down-walk-to-old-main-s-west-door",
+    "text": "Guns down. Walk to Old Main’s west door.",
+    "speaker": "raghav",
+    "wants": "Keep your friends from breaking the peace.",
+    "how": "calm",
+    "distance": 3.0,
+    "pace": "slow",
+    "direction": "Exhale down with the muzzle. Walk the rest out on quiet feet.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Truce holds → approach Old Main",
+    "current": {
+      "file": "line.raghav.guns-down-walk-to-old-main-s-west-door.ogg",
+      "seconds": 2.4,
+      "decision": "redo",
+      "heard": "Hard tactical attack then a brisk ordered march through west door."
+    }
+  },
+  {
+    "key": "line.mohit.stop-shooting-stop-they-d-stopped",
+    "text": "Stop shooting. Stop! They’d stopped!",
+    "speaker": "mohit",
+    "wants": "Make the shooter feel what he just broke.",
+    "how": "shouting",
+    "distance": 4.0,
+    "pace": "rushed",
+    "direction": "Cut across fire on stop. Catch air before the last stopped cracks.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Friend shoots during truce → response",
+    "current": {
+      "file": "line.mohit.stop-shooting-stop-they-d-stopped.ogg",
+      "seconds": 1.83,
+      "decision": "redo",
+      "heard": "Three stops almost without separation, all conversational."
+    }
+  },
+  {
+    "key": "line.aadin.still-that-horn-on-the-climbing-wall",
+    "text": "Still that horn. On the climbing wall.",
+    "speaker": "aadin",
+    "wants": "Send a climber back for the horn.",
+    "how": "urgent",
+    "distance": 3.0,
+    "pace": "normal",
+    "direction": "Point up on horn, top up as you locate the wall.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Unused horn reminder, no caller found → climb",
+    "current": {
+      "file": "line.aadin.still-that-horn-on-the-climbing-wall.ogg",
+      "seconds": 1.61,
+      "decision": "redo",
+      "heard": "Same low connected cadence as saddles."
+    },
+    "inactive": true
+  },
+  {
+    "key": "line.raghav.across-the-field-or-round-it-not-through-the-middle-of-them",
+    "text": "Across the field. Or round it. Not through the middle of them.",
+    "speaker": "raghav",
+    "wants": "Steer a friend around the line.",
+    "how": "urgent",
+    "distance": 5.0,
+    "pace": "quick",
+    "direction": "Offer across, change your mind on a breath and punch middle.",
+    "language": "en",
+    "mission": "15",
+    "situation": "Field route hint, no caller found → cross",
+    "current": {
+      "file": "line.raghav.across-the-field-or-round-it-not-through-the-middle-of-them.ogg",
+      "seconds": 3.35,
+      "decision": "words",
+      "heard": "Several breathy starts, round it dark and distorted."
+    },
+    "inactive": true
+  },
+  {
+    "key": "line.aadin.i-can-t-see-can-anybody-see",
+    "text": "I can’t see. Can anybody see?",
+    "speaker": "aadin",
+    "wants": "Locate a friend by voice.",
+    "how": "hurt",
+    "distance": 3.0,
+    "pace": "quick",
+    "direction": "Lose breath to dust on see. Try again louder through it.",
+    "language": "en",
+    "mission": "16",
+    "situation": "Dust cue, no caller found → regroup",
+    "current": {
+      "file": "line.aadin.i-can-t-see-can-anybody-see.ogg",
+      "seconds": 1.47,
+      "decision": "redo",
+      "heard": "Two questions race together in one untroubled voice."
+    },
+    "inactive": true
+  }
+]
