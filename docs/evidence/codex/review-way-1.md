@@ -1,6 +1,6 @@
 # Reading the way and the screen
 
-Independent picture review, build `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. No game changes. **18 staged arrivals. 8 right, 10 wrong, 0 no idea.** I captured three per mission through 06. I also read 17 single views from other recordings below. 13 of the requested views remain untested.
+Independent picture review, build `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. No game changes. **21 staged arrivals. 10 right, 11 wrong, 0 no idea.** I captured three per mission through 07. I also read 16 single views from other recordings below. 11 of the requested views remain untested.
 
 1. **The way out can be more convincing than the task at hand.** In 01b and 01c I stood in the same place. The yellow studs sent me down the road both times. Only the second time was it time to leave. In 02b the strongest lit door pulled me away from the light I needed. Let the work at the truck and the real pool of light win first.
 2. **Tab in pause asks for a marker instead of moving focus.** See 03c below. A 0 m mark over a rider competes with the only urgent action, getting up.
@@ -17,6 +17,7 @@ Browser, fresh profile, then local test save with all dates open. Real menu hand
 - **Tab leaks out of pause.** At 03c, lab down player 0, 14 frames, Esc → Tab → Down → Esc. Tab left Resume lit, Down lit Settings, then play showed a 0 m diamond over a distant rider while I was still on my knees. `ui/index.ts:39` captures Tab even under menus. Let focus advance as it does at title, suppress route requests when paused and zero-distance marks during self-rescue.
 - **The wrong voice looks like an instruction.** At 03b “Reach her van” shares a screen with “Into the house! Nobody gets out of that house!” It is the marshal (`03-dine-in/lines.ts:165`). Identify offscreen commands by speaker or direction. The same text on 03c may be left over from the lab reset. Body text is legible. Give bright backgrounds optional shading.
 - **04b is the clearest cut.** I picked the ladder unaided. The game also gives “Climb the watchtower”, “Watchtower! Up the lit ladder!” and a diamond on the rungs. Keep the spoken hint with its caption, reserve the other two for Tab/View. 04c still shows the old line in this reset harness, so I would retest continuity by walking there.
+- **07c tells a passenger to “Get in” while standing aboard.** The wheel is the next usable thing. Use “Steer” here. I could pick the helm from the picture but could not see the bus.
 
 - **Down and ammunition.** 03c shows the circular E and “Get up”. Keep the ring. Say “Hold E” before the first attempt here because time matters. Health and the clip count stand out. In 03b the reserve sits directly on light brown trim and is harder to read than the loaded count. Give just those small figures a darker shadow. No full death-to-reload timing test.
 - **Interaction marks.** In 01b “E Connect” is in open pavement above the studs, the hood is at the bottom edge. Point toward the offscreen cable or say “Connect leads”. Keep the key and hold progress. Prefer one nearby dot, leave distant alternatives for an explicit request.
@@ -29,7 +30,7 @@ I used staged arrivals. I did not play the intervening sections. Second, middle 
 
 Asterisk means the renderer still reported buildings loading at the first frame. Treat these readings as provisional. Table uses the actual live act. In 03c starting `hide` brought up `home`. Stills only, so the reference is the first snapshot tick. The four angles span nine more clock steps. Reproduce with `tools/play/play.mjs start NAME --mission ID --act ACT --size 1280x800`, hide #ui for the test and look around before checking facts. Unhide it for the controls. Local review files in `reports/way1` include first choices, full pictures, HUD copies and coordinates.
 
-One representative still per row, left to right, then down. Some show the HUD restored for comparison. [01a–03b](way-1/set1.jpg) · [03c–06a](way-1/set2.jpg) · [06b–06c](way-1/set3.jpg).
+One representative still per row, left to right, then down. Some show the HUD restored for comparison. [01a–03b](way-1/set1.jpg) · [03c–06a](way-1/set2.jpg) · [06b–07c](way-1/set3.jpg).
 
 |Mission and act|Entry x,y,z · tick|Read|My first choice|Task or first route checked afterwards|Smallest change or cue to keep|
 |---|---|---|---|---|---|
@@ -51,16 +52,18 @@ One representative still per row, left to right, then down. Some show the HUD re
 |06a doors|636.4,-36.1,109.8 · 35|Right|Follow 100 sign under stand ahead|Arena entrance under stands|Keep open sightline.|
 |06b ready|606.7,-36.1,141.7 · 24|Wrong|Head back into daylight past guards|Barricade hall via gap by locker 21 ahead left|Leave a tipped bench pointing into that gap.|
 |06c roof|638,-36.1,150 · 24|Right|Approach person in red by right lantern|Pass them through right gap to reach horn|Turn person toward gap.|
+|07a bed|477,-41.6,122 · 40*|Wrong|Descend to drummer and red standard|Bridge ahead but first waypoint back left|Light the near rail leading back round the crowd.|
+|07b tide|441,-41.9,214 · 36|Right|Through bright gap in reeds on left|Stay afloat, first target left|Keep strong light on water.|
+|07c drift|469.8,-39.1,159 · 24|Right|Take wheel and steer boat out|Use boat to catch bus|Show bus lights beyond bow for next leg.|
 
 ## Other reviewers’ arrivals, scored separately
 
 These are my first guesses on single, cropped stills from this round’s recordings of the same game code (film build `1aebd74c-592cb6ca`). Different cameras and resolutions. I hid the edges and bottom before viewing, with no audio. I discarded 12 quiet because the diamond remained visible. Some reticles remain. I had seen a few filenames and scene identifiers, so these are weaker evidence. Table compares what drew my eye with the authored task. It cannot establish whether a route is blocked.
 Coordinates and seconds come from matching position logs at 30 fps. Sources are under `reports/` in the named reviewers’ worktrees. `seen` is 07–09, `seen1316` is 13–16, `fights` used explicitly placed starts in 10, 15 and 16. Those show local visibility only. 16 quad also logged two resource errors. Horse is the fourth driving review’s mounted still at tick 7. Some openings use the first movement after a scene. No claim that the player was free to move in every frame.
-[07 rain to 11 run](way-1/set5.jpg) · [12 candles to 16 quad](way-1/set6.jpg). Read across each row of three then down.
+[08 queue to 12 candles](way-1/set5.jpg) · [12 fire to 16 quad](way-1/set6.jpg). Read across each row of three then down.
 
 |Mission, act, file and time|x,y,z|Read|My first choice|Actual task|Change or cue to keep|
 |---|---|---|---|---|---|
-|07 rain · seen/m7start 13.30s|503.3,-38.1,188.5|Right|Head downhill toward the small lit hut|River edge beyond hut on same bearing|Keep light as first leg.|
 |08 queue · seen/m8start 13.30s|85.4,-34.7,269.1|Right|Cross footbridge to bright red rotunda entrance|Reach theatre|Keep line of rails.|
 |09 roof · seen/m9start 11.30s|139.6,8.2,69.4|Wrong|Go down R stairwell|Reach radio on roof|Hang the handset lead over the roof box.|
 |10 market · seen-m10-12/10open 13.30s|-208,-23.9,636.5|Wrong|Enter lit middle door|Find a talking pair in the market|Stage a pair in the street opening.|
@@ -78,4 +81,4 @@ Coordinates and seconds come from matching position logs at 30 fps. Sources are 
 |15 duel · fights/15 0.33s|-1270,21.8,-12|?|Empty gap between fences|Unhorse captain|Raise his pennant above enclosure.|
 |16 quad · fights/16 0.33s|-265,-9.8,22|Right|Through crowd toward fires left of tower|Break through stockade ahead|Silhouette crossbar against fire.|
 
-**Missing views by mission** — 07 (2), 08 (2), 09 (2), 12 (1), 13 (2), 14 (2), 16 (2). A fresh four-way check is still needed for all secondary views.
+**Missing views by mission** — 08 (2), 09 (2), 12 (1), 13 (2), 14 (2), 16 (2). A fresh four-way check is still needed for all secondary views.
