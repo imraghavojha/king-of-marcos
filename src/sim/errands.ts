@@ -73,7 +73,7 @@ const BARRED = 24;
  * The map of ways knows the town and no car. Whoever is held up by one that stands goes round its corners, on the shorter side, and then on.
  * The engine only led him round what is narrow: before the broad side of a car he walked against it until his way was over.
  */
-function past(g: Game, h: { position: Vec3 }, e: Errand) {
+function past(g: Game, h: { position: Vec3 }, e: Errand): boolean {
   const [x, y, z] = h.position;
   for (const v of g.s.vehicles) {
     if (v.kind === 'glassBoat' || Math.abs(v.speed) > 0.5 || Math.abs(v.position[1] - y) > 2) continue;
@@ -117,8 +117,9 @@ function past(g: Game, h: { position: Vec3 }, e: Errand) {
     // A step ahead of him, or the first thing he did would be to turn back to where he was a tick ago.
     e.done = e.at = Math.min(0.4, far(here, best[0]));
     delete e.held;
-    return;
+    return true;
   }
+  return false;
 }
 export function errandTick(g: Game) {
   const { errands, people } = g.s;
@@ -129,8 +130,9 @@ export function errandTick(g: Game) {
     // A car has knocked him down (cars.ts). He goes on when he stands again.
     if (h?.down) continue;
     // A new order from the mission or a player ends the errand.
-    const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }, 0.2) : null;
-    if (h && e.held && e.held % 30 === LOOKS) past(g, h, e);
+    let at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }, 0.2) : null;
+    // The new way begins where he stands. Measured with the metres of the old one he was past its end, and his errand was over in the middle of the car park.
+    if (h && e.held && e.held % 30 === LOOKS && past(g, h, e)) at = e.done;
     // A door has been shut before him, or opened while he waited at it.
     if (h?.mode === 'wait' && e.to && (e.held === BARRED || (e.short && (g.s.time + n * 5) % 15 === 0 && asked.get(e) !== g.land.revision))) {
       const next = wayTo(g, h, e.to);
