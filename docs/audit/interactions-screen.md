@@ -298,6 +298,10 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 ## Not checked, or still open
 
 - Two long tests are red. `life-13` "9 luggage" (`cases/taken` not within 14 s) was red before this work as well. `life-16` "on foot, quad: one gets to each of them" ends with "Map maximum size exceeded" in the search for a way; nobody has run it on the state before, so whose it is stays open.
+- Five more are red in the last batch of 141 (life-04, life-11, life-14, home-02, top-down-way), found as the turn ended and not run on the state before (`353cabc18`):
+  - `life-04` "7, the ankles: taped" and `life-14` "the lesson: a shot, and they fight": both look for a box on the ground, and the key gives it into the hand now. So the tests have to change, as far as the code says; not yet done.
+  - `life-14` "the fish: lend a hand": one of the men from inside is 29 m away instead of at the buckets. The body of bucket 4 from the first moment (`edba196b8`) is the first suspect.
+  - `top-down-way` "the bales" (`load1 is at 1,3`) and "the lift with 4" (4 instead of 3): cause unknown. `settle()` for every mission is the first suspect.
 - Repaired and not yet seen in the picture: the bar of 06 lifted, the knock of 05, the bars of 04, the bucket of 14, the light of 12 on the floor (seen only while it still hung in the air), the crossbow of 05 `shore` over the ammo count, a sign and a subtitle of 08 at the same moment.
 - The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
 - The horn of 6 after its repair, in the picture.
