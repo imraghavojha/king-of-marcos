@@ -4,9 +4,15 @@ import type { Game } from './index.ts';
 // he ran away from the players while the mission walked him off the stage (8), and a noise called him back to where the mission had just walked him from (3).
 // So whoever a mission has walked in the last step belongs to it in this one: no noise, flight, herd or order of the army moves him. It lets go of him by no longer walking him,
 // and the army has him again with the next step. Nobody has to say so, neither when he is taken nor when he is let go.
+//
+// With somebody who fights there are two kinds. Some a mission walks (the king's guards of 4). Others it only corrects: a dog at the end of its chain (4), a man on a raft (7).
+// Those go where they like in between, and may not lose half their steps. So he is held for one step: if the mission moves him all the same, it walks him.
+// If not, it has only corrected him, and for half a second nobody holds him. Held are his legs alone. He aims, strikes and defends himself as ever.
 
 /** Metres in one step. Less is a nudge, and more than a metre is a place he is put at. */
-const LEAST = 0.005, MOST = 1;
+const LEAST = 0.005, MOST = 1,
+  /** Ticks for which somebody the mission only corrected is not held again. */
+  FREE = 15;
 let x = new Float64Array(0), z = new Float64Array(0), id = new Float64Array(0);
 
 /** Runs the mission's part of a step, and writes down whom it has walked. */
@@ -20,6 +26,7 @@ export function missionsHand(g: Game, run: (g: Game) => void) {
   for (let i = 0; i < n; i++) {
     const dx = v.x[i] - x[i], dz = v.z[i] - z[i], d = dx * dx + dz * dz;
     if (d > LEAST * LEAST && d < MOST * MOST && v.id[i] === id[i]) a.handAt[i] = s.time;
+    else if (!v.pose[i] && inHand(g, i) && s.time >= a.handFree[i]) a.handFree[i] = s.time + FREE;
   }
 }
 /** Does the mission walk him just now? */
@@ -27,3 +34,5 @@ export function inHand(g: Game, i: number): boolean {
   const at = g.s.army.handAt[i];
   return at > 0 && g.s.time - at <= 1;
 }
+/** Does the mission walk somebody who fights? Then his own legs stand still. */
+export const legsHeld = (g: Game, i: number): boolean => inHand(g, i) && g.s.time >= g.s.army.handFree[i];

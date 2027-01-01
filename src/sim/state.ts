@@ -76,6 +76,8 @@ export function army(capacity: number) {
     ledAt: new Uint32Array(capacity),
     /** The last step in which the mission walked him, see hand.ts. */
     handAt: new Uint32Array(capacity),
+    /** Until then he is not held: the mission had only corrected his place (hand.ts). */
+    handFree: new Uint32Array(capacity),
     morale: f(),
     wind: u(),
     delay: u(),

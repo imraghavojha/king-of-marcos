@@ -29,7 +29,7 @@ import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, resting, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
-import { inHand } from './hand.ts';
+import { inHand, legsHeld } from './hand.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
 import { merciful, mercyTick } from './mercy.ts';
@@ -720,6 +720,9 @@ export function armyTick(g: Game) {
       if (!a.hp[i]) continue;
     }
     if (flying(g, i) || dazed(g, i) || (s.vehicles.length && flanked(g, i)) || heeding(g, i)) continue;
+    // His mission walks him: what he had planned for the next steps is void.
+    const held = legsHeld(g, i);
+    if (held) a.coast[i] = 0;
     if (b.flags[i] & 16) {
       if (a.delay[i]) a.delay[i]--;
       b.anim[i] = A.operate;
@@ -778,7 +781,7 @@ export function armyTick(g: Game) {
     if (slot >= ACTIVE) {
       if (s.duel?.accepted) continue;
       a.wind[i] = 0;
-      if ((s.time + i) % 8 !== 0 || d < 12) continue;
+      if (held || (s.time + i) % 8 !== 0 || d < 12) continue;
       const advance = Math.min(0.78, fit(speed[u]) * 8 * dt) / d;
       const fx = (q[0] - x) * advance,
         fz = (q[2] - z) * advance;
@@ -1559,6 +1562,7 @@ export function armyTick(g: Game) {
       X -= back * Math.sin(a.lipYaw[i]);
       Z -= back * Math.cos(a.lipYaw[i]);
     }
+    if (held) { X = x; Z = z; }
     // In the ring, in the line and stepping behind something, his eyes stay on the danger.
     b.yaw[i] = lined
       ? d < 2.6
@@ -1724,7 +1728,7 @@ export function armyTick(g: Game) {
           gx = X - x,
           gz = Z - z,
           still = Math.abs(gx) + Math.abs(gz) < 0.004;
-        if (n > 0) {
+        if (n > 0 && !held) {
           const far = still || flat ? floor : w.groundHeight(X + gx * n, Z + gz * n, floor + 0.42);
           if (still || (Math.abs(far - floor) < 0.42 && (flat || (!w.blocked(X + gx * n, Math.max(floor, far), Z + gz * n, wide, tall) && !w.trees?.crosses(X, floor, Z, X + gx * n, Z + gz * n, wide))))) {
             a.coast[i] = n;
@@ -1740,7 +1744,8 @@ export function armyTick(g: Game) {
       const gx = (X - x) / dt,
         gz = (Z - z) / dt,
         had = vx * vx + vz * vz,
-        kept = had > 0.01 ? Math.max(0, Math.min(1, (gx * vx + gz * vz) / had)) : 1;
+        // Held by his mission he loses nothing of it: whoever it only corrects would begin his run anew every half second.
+        kept = held ? 1 : had > 0.01 ? Math.max(0, Math.min(1, (gx * vx + gz * vz) / had)) : 1;
       keep(g, i, legX * kept, legZ * kept, a.coast[i]);
     }
   }

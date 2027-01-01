@@ -64,3 +64,23 @@ test('whoever is called to the fight while he is walked fights as soon as the mi
   o.go(120);
   assert.ok(far() < was - 4, `he comes: ${was.toFixed(1)} to ${far().toFixed(1)}`);
 });
+test('somebody who fights is walked by the mission alone', () => {
+  const o = stage([-3, 0, -10], 'guard', (_, __, t) => t >= 10 && t < 100);
+  o.g.runtime.act({ group: 'led', pose: 'join' });
+  o.go(12);
+  o.go(88, ([x, z], t) => assert.ok(close(x, STEP) && close(z, 0), `step ${t}: ${x.toFixed(3)}, ${z.toFixed(3)}`));
+  const far = () => { const [x, z] = o.place(); return Math.hypot(x, z - 20); }, was = far();
+  o.go(60);
+  assert.ok(far() < was - 4, `he comes again: ${was.toFixed(1)} to ${far().toFixed(1)}`);
+});
+test('a chain that only pulls him back does not take his steps', () => {
+  // The chain ends at z = -6. He goes on along that line towards his man, and may not stand still in every second step because of it.
+  const o = stage([-30, 0, -10], 'guard', (g, i) => { const { z } = g.s.army.view; if (z[i] > -6) z[i] = -6; return false; });
+  o.g.runtime.act({ group: 'led', pose: 'join' });
+  let at = 0, still = 0;
+  o.go(240, ([x]) => { if (o.place()[1] < -6.001 || o.place()[0] > -6) return; at++; if (Math.abs(x) < 0.01) still++; });
+  assert.ok(at > 40, `he runs along the line: ${at} steps`);
+  assert.ok(still <= at / 10, `${still} of ${at} steps he stood`);
+  // Without the rule he is 21 m along in this time. Starting anew after each held step he got 9.
+  assert.ok(o.place()[0] > -12.5, `he has come only as far as ${o.place()[0].toFixed(1)}`);
+});
