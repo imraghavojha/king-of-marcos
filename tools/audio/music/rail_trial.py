@@ -73,8 +73,37 @@ def collage():
     sf.write(OUT/'cut.wav', mix, SR, subtype='PCM_24')
 
 
+def western():
+    # The finder's CC0 transfer, checked against found/pages/dreams.html.
+    source = OUT.parent/'found/originals/dreams.mp3'
+    mix = np.zeros((frames(60),2))
+    x,rate = sf.read(source,always_2d=True)
+    for at,begin,end,shift,v,attack,decay in [
+            (0,0,10.05,-4,.8,.08,1.35),
+            (16.4,99,108.54,-4,.65,.73,1.2),
+            (28.6,6.31,10.1,-16,.39,.56,.93),
+            (39.4,0,5.29,-4,.67,.32,.67),
+            (46.34,99.12,109.73,-4,.74,.81,2.45)]:
+        clip = x[round(begin*rate):round(end*rate)]
+        y = resample_poly(clip,1000,round(1000*rate/SR*2**(shift/12)),axis=0)
+        i = frames(at)
+        y = y[:len(mix)-i]
+        t = np.arange(len(y))/SR
+        gain = v*np.clip(np.minimum(t/attack,(t[-1]-t)/decay),0,1)
+        mix[i:i+len(y)] += y*gain[:,None]
+    # Let the distant instrument interrupt twice. Keep the first guitar alone.
+    other = sf.read(OUT/'cut.wav')[0]
+    level = np.interp(np.arange(len(mix))/SR,[0,8,11,17,22,25,29,36,42,45,48,60],
+                      [0,0,.73,.76,0,0,.77,1.04,.42,.65,0,0])
+    mix += other*level[:,None]
+    sf.write(OUT/'western.wav',mix*.79,SR,subtype='PCM_24')
+
+
 def blind():
     names = ['written','model','cut']
+    if (OUT.parent/'found/originals/dreams.mp3').exists():
+        western()
+        names.append('western')
     random.SystemRandom().shuffle(names)
     levels = {}
     for i,name in enumerate(names,1):

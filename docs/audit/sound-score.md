@@ -65,3 +65,14 @@ tools/heavy.sh "$P" "$M/rail_trial.py" collage
 tools/heavy.sh "$P" "$M/rail_render.py" trial
 tools/heavy.sh "$P" "$M/rail_trial.py" blind
 ```
+
+The second cut version uses the finder's local CC0 copy of [John Bartmann's Cowboy Dreams](https://freemusicarchive.org/music/John_Bartmann/western-skies/cowboy-dreams/), retrieved 1 January 2027. Its page is `licences/dreams.html`. The trial takes sections near 0 and 99 seconds, slows them down and edits them against the other performances. The listening key is in `key.json`. Running `blind` creates a fresh key. The original `written.wav` trial is from dc56bbc29, before trimming the slow bow swells in the production version.
+
+### Pack check
+
+```sh
+tools/heavy.sh "$P" "$M/rail_bank.py"
+"$P" tools/audio/soundpack.py "$T/proof/audio"
+```
+
+The bank check redirects both working and output paths before importing the production packer. It prints isolated copies in `proof/audio`, decodes every piece with libsndfile and checks lengths and boundary steps. These test banks contain only the four cues. The shared installation stays untouched.
