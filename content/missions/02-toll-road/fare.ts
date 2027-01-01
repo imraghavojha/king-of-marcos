@@ -6,6 +6,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim as A } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { threat } from './ines.ts';
+import { bothCars } from './cart.ts';
 import { lines } from './lines.ts';
 
 // Two engines run, and that is heard. So the toll comes to them: a clerk, a lantern, and a few men who are in no hurry. Guns down, stand in
@@ -64,7 +65,7 @@ function come(c: C) {
   for (let k = 0; k < n; k++) c.act(one((['spearman', 'levy', 'manAtArms'] as const)[k % 3], k + 2, 'fare'));
   c.act({ weaponsLowered: true, allowRaise: true });
   c.act({ signal: 'fare/lanterns' });
-  c.act(lines.fareComes);
+  if (bothCars(c)) c.act(lines.fareComes);
 }
 /** `ends` begins when the one before it is over. Each once, and in this order whatever happens in between. */
 function says(c: C, from: string, list: [number, Action][]) {
@@ -175,6 +176,7 @@ export function fare(c: C) {
     return;
   }
   // He wants to see the wagons as well. It ends sooner if somebody stands in his light.
+  if (!bothCars(c)) mark(c, 'fare/looked');
   if (n['fare/looked'] === undefined) {
     says(c, 'fare/counted', [[0.7, lines.fareWagons], [3.6, lines.fareBlankets]]);
     if (there) mark(c, 'fare/peeps');
@@ -212,6 +214,7 @@ export function fare(c: C) {
   }
   // He finishes his sentence, however fast somebody takes it out of his hand.
   if (!paid(c) || since(c, 'fare/paper') < 4) return;
+  if (!bothCars(c)) return ends(c);
   mark(c, 'fare/toll');
   says(c, 'fare/toll', [[0.2, lines.fareStay], [2.4, lines.fareToll], [5.5, lines.fareThanks]]);
   if (since(c, 'fare/toll') > 7.3) ends(c);

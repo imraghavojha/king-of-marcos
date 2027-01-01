@@ -211,19 +211,22 @@ export function ines(c: C) {
       // Fourteen seconds, and whoever hears it walks over to see which one of them it was.
       if (since(c, 'horn/at') < 14 && c.tick % 60 === 0) { c.act({ signal: 'cars/horns' }); lure(g, stoppedAt[HORN], 62); }
     }
-    if (car && !car.health) { mark(c, 'ines/open'); return stepsOut(c, car.position); }
-    if (!c.used('ines/window')) return;
+    if (car?.health && !c.used('ines/window')) return;
     mark(c, 'ines/open');
-    if (car) { delete car.held; c.counters['ines/in'] = car.id + 1; }
+    for (const { id } of props) c.act({ setProp: id, active: false });
+    if (car?.held === LOCKED) delete car.held;
+    if (g.s.objective) g.s.objective.goal = 'Bring Ines back';
+    if (!car?.health) return stepsOut(c, car?.position ?? SEDAN);
+    c.counters['ines/in'] = car.id + 1;
     c.act({ signal: 'ines/open' });
+    mark(c, 'ines/rang');
     c.act({ signal: 'car/alarm' });
     c.act(lines.inesOpens);
     // She has never used the button for that. Everybody turns round, and then they have understood.
     lure(g, SEDAN, 60);
-    c.act({ setProp: 'horn/stuck', active: false });
     return;
   }
-  if (since(c, 'ines/open') > 3.2 && mark(c, 'ines/alarm')) {
+  if (since(c, 'ines/rang') > 3.2 && mark(c, 'ines/alarm')) {
     mark(c, 'life/receipt/void');
     wake(c);
     c.act(lines.inesAlarm);

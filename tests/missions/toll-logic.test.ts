@@ -8,7 +8,10 @@ import { place, startAt } from '../../src/sim/start-at.ts';
 import { exit } from '../../src/sim/vehicles.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { fare, SPOT } from '../../content/missions/02-toll-road/fare.ts';
+import { CARS_AT } from '../../content/missions/02-toll-road/cart.ts';
 import { lines } from '../../content/missions/02-toll-road/lines.ts';
+import { Frame } from '../../src/client/stage/score.ts';
+import { tollRoad } from '../../src/client/stage/missions/02.ts';
 
 const mission = '02-toll-road';
 const players = CHARACTERS.slice(0, 4).map((character, id) => ({ id, character, name: '' }));
@@ -156,4 +159,107 @@ test('one pull on the wedding cans gives one lure, another pull gives another', 
   assert.equal(c.counters[key], 2);
   use('life/wedding'); step();
   assert.equal(c.counters[key], c.tick);
+});
+
+for (const both of [false, true]) test('no battery job or two-engine call with ' + (both ? 'two wrecks' : 'one wreck'), () => {
+  start('batteries');
+  step(301);
+  c.vehicle('one')!.health = 0;
+  if (both) c.vehicle('two')!.health = 0;
+  c.prop('cart/pull')!.position = [...CARS_AT];
+  step(); step();
+  assert.ok(!c.prop('fit/one')!.active);
+  if (!both) {
+    assert.ok(c.prop('fit/two')!.active);
+    assert.deepEqual(g.s.objective?.target, c.prop('fit/two')!.position);
+    use('fit/two'); step();
+  }
+  assert.ok(!c.prop('fit/two')!.active);
+  assert.equal(c.id, 'fare');
+  step(452);
+  assert.ok(!heard(lines.fareComes));
+  assert.ok(!signalled('battery/one'));
+});
+
+test('a wreck frees Ines without a knock, a distraction or an alarm exchange', () => {
+  start('ines');
+  step();
+  c.vehicle('ines')!.health = 0;
+  step(); step(97);
+  assert.ok(c.person('ines'));
+  assert.ok(!c.prop('ines/window')!.active && !c.prop('horn/stuck')!.active);
+  assert.ok(!heard(lines.inesAlarm));
+  assert.equal(c.counters['ines/alarm'], undefined);
+});
+
+test('Rosa does not offer the keys to a wreck', () => {
+  start('out');
+  const spare = c.vehicle('spare')!;
+  spare.health = 0;
+  place(g, 0, spare.position);
+  step(); step(301); step(156);
+  assert.ok(!heard(lines.keys));
+});
+
+test('reaching the yard retires the sedan and horn for a friend still there', () => {
+  start('ines');
+  place(g, 0, c.vehicle('ines')!.position);
+  step();
+  assert.ok(c.prop('ines/window')!.active);
+  place(g, 3, g.point('court')); step(); step();
+  assert.equal(c.id, 'out');
+  assert.ok(!c.prop('ines/window')!.active && !c.prop('horn/stuck')!.active);
+});
+
+function bar() {
+  start('strip');
+  place(g, 0, g.point('bar')); use('bar'); step();
+}
+
+test('reaching the yard ends Harold’s knock at the freezer', () => {
+  bar();
+  step(471); step(285);
+  assert.ok(c.prop('harold/knock')!.active);
+  place(g, 2, g.point('court')); step(); step();
+  assert.equal(c.id, 'out');
+  assert.ok(!c.prop('harold/knock')!.active);
+});
+
+test('the diners wait for a listener and resume when someone returns', () => {
+  bar();
+  for (const p of c.players) place(g, p.id, [2392, -28.6, -377]);
+  step(470); step(285);
+  assert.ok(!heard(lines.doorAnswer));
+  assert.equal(c.counters.freed, undefined);
+  place(g, 1, g.point('bar'));
+  step(); step(471);
+  assert.ok(c.counters.freed);
+  assert.ok(heard(lines.doorAnswer));
+  place(g, 1, [2392, -28.6, -377]);
+  step(300);
+  assert.ok(!c.prop('harold/knock')!.active);
+});
+
+test('after the knock the instruction agrees with the return to the diner', () => {
+  start('ines');
+  step(); use('ines/window'); step(); step();
+  assert.equal(g.s.objective?.goal, 'Bring Ines back');
+});
+
+test('Ines sits in the most recent ride even after the sedan burns', () => {
+  start('ines');
+  const s = g.tick().snapshot;
+  const at: Vec3 = [2470, -27, -320];
+  s.players[0].position = [...at];
+  s.vehicles[0].position = [2420, -28, -380];
+  s.vehicles[3].position = [...at];
+  const cues = new Map([['ines/afoot', 5], ['ines/in/0', 10], ['ines/in/3', 20]]);
+  for (const health of [100, 0]) {
+    s.vehicles[c.vehicle('ines')!.id].health = health;
+    const f = new Frame(g.mission, { ...s, tick: 30 }, cues, 'ines', 1);
+    tollRoad(f);
+    const seats = f.notes.filter(n => n.key === 'person:ines');
+    assert.equal(seats.length, 1);
+    assert.ok(Math.abs(seats[0].position[0] - at[0]) < 1);
+  }
 });
