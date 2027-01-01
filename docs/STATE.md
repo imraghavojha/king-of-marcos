@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 13:07. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 13:26. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed or released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -22,7 +22,7 @@
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16 merged; now the riders of 4; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 9 merged, with its rows, lift and guard; now the car in the fallen wing of 1 |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 9 merged; the car and the buzzer of 1 too; now who stands in the line of fire in 1, then 13 |
 | Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) merged; now what the blind player found in 6 |
 
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md).
