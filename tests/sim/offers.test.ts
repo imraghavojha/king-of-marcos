@@ -389,3 +389,8 @@ test('the stick, letting go, a drop, a wall or what is done with one press: none
   // Against a low wall he stops trying, and goes on working over it.
   g = world({ props: [{ ...crate, at: [0, 1.2, -2] }] }, 1, [wall([0, 0.4, -1], [2, 0.4, 0.1], { health: 1e9 })]); p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 60; i++) turn(g, 0, B.use); assert.equal(p.nears, undefined, 'he pushes against the wall for ever'); assert.ok(g.runtime.work('crate') > 0.5);
 });
+test('what rolls on while he walks up to it he goes after, and not to where it was', () => {
+  const g = world({ props: [{ id: 'drum', via: 'use', at: [0, 0.8, -1.8], radius: 2.6, work: 5, actions: [] }] }), p = g.s.players[0], drum = g.s.props[0]; turn(g, 0);
+  for (let i = 0; i < 60; i++) { if (i < 25) drum.position = [drum.position[0] + 0.03, 0.8, -1.8]; turn(g, 0, B.use); }
+  const far = Math.hypot(p.position[0] - drum.position[0], p.position[2] - drum.position[2]); assert.ok(far < 0.72, `${far.toFixed(2)} m from it`);
+});

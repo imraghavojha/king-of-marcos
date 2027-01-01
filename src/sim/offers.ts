@@ -341,6 +341,8 @@ function walksUp(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
     let y = p.position[1]; for (let d = 0.25; d < far - STANDS; d += 0.25) { const floor = g.world.groundHeight(p.position[0] + (dx / far) * d, p.position[2] + (dz / far) * d, y + 0.5); if (Math.abs(floor - y) > 0.25) return void (k.nears = [0, STUCK_AT]); y = floor; }
     k.nears = [far, 0]; p.nears = [at[0], at[2]]; return;
   }
+  // A drum that rolls, a cart that is pulled: he goes after it.
+  if (p.nears) p.nears = [at[0], at[2]];
   if (far < was[0] - 0.01) { was[0] = far; was[1] = 0; } else if (++was[1] >= STUCK_AT) delete p.nears;
 }
 
