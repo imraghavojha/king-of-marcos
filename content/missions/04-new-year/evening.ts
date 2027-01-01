@@ -14,8 +14,8 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
 import { areas, bowl, doors, east, local, north, outside, south } from './places.ts';
 import { beside, champion, enter, watch } from './champion.ts';
-import { audience, comes, descends } from './king.ts';
-import { circling, doors as doorways, rider } from './riders.ts';
+import { audience, comes, descends, releaseGaze } from './king.ts';
+import { circling, doors as doorways, endCharges, rider } from './riders.ts';
 import { arrive, dismiss, file, letIn, station, type Through } from './waits.ts';
 import { rolls, solid } from './siege.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
@@ -47,6 +47,7 @@ const CAUSES: Cause[] = ['breaker', 'show', 'box', 'prisoners', 'crowd', 'champi
 /** Whatever it was, it cannot be put back. */
 export function breakOut(ctx: MissionContext, cause: Cause) {
   if (!mark(ctx, 'broken')) return;
+  releaseGaze(ctx);
   ctx.counters.cause = CAUSES.indexOf(cause);
   // Broken before its time, the evening does not end. It is all let loose together, with the doors shut.
   if ((ctx.counters.round ?? 0) < 4) ctx.counters.early = 1;
@@ -243,17 +244,20 @@ function begin(ctx: MissionContext, round: number) {
     say(ctx, lines.saddles);
     ctx.act({ reward: 'heal', at: clear(ctx, 24, 50) });
   } else if (round === 3) {
-    say(ctx, lines.tower);
-    cue(ctx, 'tower/rolls');
-    mark(ctx, 'tower/rolls');
-    ctx.act({ group: 'tower', pose: 'join' });
-    // Green oak, and a great deal of rope.
-    stiffen(ctx, 'tower', 1700);
-    letIn(ctx, 'r3/a');
+    if (ctx.counters['tower/down'] === undefined) {
+      say(ctx, lines.tower);
+      cue(ctx, 'tower/rolls');
+      mark(ctx, 'tower/rolls');
+      ctx.act({ group: 'tower', pose: 'join' });
+      // Green oak, and a great deal of rope.
+      stiffen(ctx, 'tower', 1700);
+      letIn(ctx, 'r3/a');
+    }
     ctx.act({ reward: 'propane', at: clear(ctx, 33, 30) });
     ctx.act({ reward: 'poleaxe', at: clear(ctx, 30.4, 43) });
     ctx.act({ reward: 'heal', at: clear(ctx, 31, 24) });
   } else {
+    ctx.act({ setProp: 'life/bet', active: false });
     say(ctx, lines.champion);
     cue(ctx, 'champion/enters');
     // The field is his. Everybody else who still has something in his hand goes home, wherever he is.
@@ -402,7 +406,7 @@ function finished(ctx: MissionContext, round: number): boolean {
     return since(ctx, 'r1/c') > 3 && ctx.alive('anselm') === 0;
   }
   if (round === 2) {
-    if (due(ctx, 'said/wheels', 'r2', 38) && !ctx.players.some((p) => p.vehicle !== null)) say(ctx, lines.wheels);
+    if (due(ctx, 'said/wheels', 'r2', 38) && (ctx.vehicle('truck')?.health ?? 0) > 0 && !ctx.players.some((p) => p.vehicle !== null)) say(ctx, lines.wheels);
     // Out of the dark on every side, a second apart. Nobody knows where to look.
     const more = Math.floor(ctx.players.length / 2);
     for (const [k, late, n] of [[0, 0, 3 + more], [1, 40, 4 + more]] as const) {
@@ -506,7 +510,7 @@ function fair(ctx: MissionContext) {
   }
   // Its foot is where it is weak, and where everybody has been told to go. It has no arms down there.
   for (let i = 0; i < v.count; i++)
-    if (v.engine[i] && a.hp[i] > 0 && ctx.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 4.5)) a.delay[i] = Math.max(a.delay[i], 20);
+    if (v.engine[i] && a.hp[i] > 0 && ctx.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 4.5)) a.delay[i] = Math.max(a.delay[i], 20);
   for (const e of g.events) {
     if (e.type === 'playerDowned') {
       c['fell/' + e.player] = (c['fell/' + e.player] ?? 0) + 1;
@@ -584,6 +588,7 @@ function king(ctx: MissionContext) {
     (m) => !m.enemy && Math.hypot(m.position[0] - kx, m.position[1] - ky - 1, m.position[2] - kz) < 7,
   );
   if (!shot && c.midnight === undefined) return audience(ctx);
+  releaseGaze(ctx);
   mark(ctx, 'king/gone');
   cue(ctx, 'king/leaves');
   if (c.midnight !== undefined) return;
@@ -603,7 +608,8 @@ function hiding(ctx: MissionContext) {
     c.hid = ctx.tick;
     return;
   }
-  if (ctx.tick - (c.hid ?? ctx.tick) < 25 * 30) return;
+  c.hid ??= ctx.tick;
+  if (ctx.tick - c.hid < 25 * 30) return;
   c.hid = ctx.tick;
   cue(ctx, 'hounds/loose');
   const from = local(alive[0].position)[2] > 20 ? 'tunnelA' : 'tunnelStart';
@@ -694,6 +700,7 @@ export function field(ctx: MissionContext) {
   }
   // Somebody has raised a hand against the king. What was planned for the evening is not needed any more.
   if (c['ch/now'] && round < 4) {
+    endCharges(ctx);
     for (const group of ['r1', 'r2', 'r2/dogs', 'r3', 'tower']) if (ctx.alive(group)) ctx.act({ group, pose: group === 'tower' ? 'work' : 'flee' });
     for (let k = round; k < 4; k++) mark(ctx, 'over/' + k);
     begin(ctx, 4);
@@ -704,6 +711,7 @@ export function field(ctx: MissionContext) {
     if (!finished(ctx, round)) return;
     mark(ctx, over);
     cue(ctx, 'round/over');
+    if (round === 2) endCharges(ctx);
     if (round === 3) for (const id of ['lashing0', 'lashing1', 'knot0', 'knot1']) ctx.act({ setProp: id, active: false });
     // Whoever is left of it walks out through the nearest gate. What was asked for has been done.
     if (round < 4) for (const group of ['r1', 'anselm', 'r2', 'r2/dogs', 'r3']) if (ctx.alive(group)) ctx.act({ group, pose: 'flee' });
@@ -746,6 +754,7 @@ export function climbing(ctx: MissionContext) {
     untie(ctx);
   }
   if (mark(ctx, 'ring/burns')) {
+    endCharges(ctx);
     cue(ctx, 'ring/burns');
     // They have been told to be somewhere else. Even he has.
 const { army } = host(ctx).s,
@@ -839,7 +848,7 @@ function flicker(ctx: MissionContext) {
 /** Walking off is allowed. It is not a way out: everybody else is still in there, and there are horses. */
 function strays(ctx: MissionContext) {
   const c = ctx.counters,
-    gone = ctx.players.filter((p) => outside(p.position));
+    gone = ctx.players.filter((p) => p.health > 0 && outside(p.position));
   if (!gone.length) {
     return;
   }
