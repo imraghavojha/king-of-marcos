@@ -75,6 +75,11 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 - From (1315.17, −36.07, −163.45), wait 9, `0003` E, wait 2, W+A 4, W 3.9. Then `0004` and `0005` each S 1.5, W 3, S 1.5, W 3, S 1.5. Review 3's fire keys now take it up beside the stands, between supports and a tree, down the slope and into a parked vehicle. A strong lean at (1377, −31.4, −164) around 9 s in `0004`, then it settles without overturning. At (1404, −36.9, −172), `0005` 5–9 s, a glancing crash costs the cart 11, S frees it and it drives on. No fire here.
 - **Fire exit improved in a staged wreck.** Reset, wait 9, left side. `0009` E, wait 2, W+A 4, then `0010` W 4.4, W+D 0.9, W 2.2, S 2. Again drove up beside the stand rather than into it. Lab wrecked vehicle 1 at (1370.3, −30.7, −162.4), then no keys for 6 s. In `0012` “Get out” is visible as the cart burns, he leaves automatically around 1.2 s and is safely beside it at 100 health. Does not establish a voluntary exit at speed or rule out damage while pinned against a wall.
 
+### 1 Quiet Hours, drive — sign, Low
+
+- Pickup, left at (3492.1, −32.3, −395.5). `0002` E, wait 2, W+D 1, W 0.2, W+A 0.2, W 0.4, W+D 0.4, W 0.4, W+A 0.2, W+D 1, W+A 0.6, W 1.5. At (3487.9, −32.7, −411.8) around 5.3 s both people fall away to the left. The pickup passes to the right of the arrow sign, so that hit stays open.
+- Reset. Repeat through the second W 0.4 and instead brake with S for 1 s while turning the view 170° right. Wait 5. `0005` at (3487.1, −32.7, −412.5), 5–6.4 s, both down, both rise near the bumper at about 7–8 s, walk away by 10. The old prolonged upright shove did not recur. Their recovery is still conspicuously alike.
+
 ### Earlier footage checked separately
 
 These are comparisons, **excluded from passes on this commit**. I looked at the films in the earlier reviewers’ reports folders and the driving builder’s `reports/driving-4`. The old [review 1](../review-driving-1.md) sedan blinks in `drc/0004` at 5.09, the camera cuts the Suburban open in `new-nsu/0003` at 9.17 and the second cabin crosses it in `new-nb2/0003` at 7.83.
@@ -83,6 +88,6 @@ In the builder’s films the sedan shows A/D and rolls back (`11-rock-it-over` 3
 
 ### Coverage limits
 
-No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the father's fall and recovery, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. At the café the planter stopped the Suburban before I could repeat the original pickup impact. Flat test-plane measurements from earlier reviews did not get a blanket pass.
+No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the direct arrow sign impact, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. At the café the planter stopped the Suburban before I could repeat the original pickup impact. Flat test-plane measurements from earlier reviews did not get a blanket pass.
 
 Two players — I saved `reports/dr4/pair11`, two sets of hand-written key durations in a local Session, opposite doors and a passenger bailout. The input log alone cannot verify what a passenger sees. The one-page rule in [the round brief](../../audit/codex-round.md) excludes the two concurrent browser pages of together.mjs.
