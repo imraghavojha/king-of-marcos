@@ -209,4 +209,4 @@ Developer tested. Films named here are under `reports/r6`.
 1. Merge the integrated branch (`8eae38790`, bodies of JC Kellam) first, then 9: `top-down-way.test.ts:301`, the lift with 4, where a soldier's blow of 17 lands in the tick in which it leaves: look who stands beside the car and whether he should still reach in. `top-down.test.ts:169`, whoever is sent running keeps running: red on `32ac0509b` already. Both as the lead reported them, not looked at yet.
 2. 05 `lake`: two hunters appear out of nothing (`behind()` in quiet.ts, at 770, -464, with the boat out of the fog; three games of nine).
 3. 9: "For the team of mission 9" in interactions-screen.md.
-4. 5, the black picture after the last film; 1, `pool-turn-01.test.ts:43`, `door-bodies-01.test.ts:9`.
+4. 5, the black picture after the last film; 1, `door-bodies-01.test.ts:9`. (`pool-turn-01`, once red at 43, is green on `376a3c08a`, 5 of 5.)
