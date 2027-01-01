@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 15:01. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 15:27. Written by the lead, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed or released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -13,7 +13,7 @@
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; points 1 to 7, crashes and cavalry repaired; now car trunks, then a fourth |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks, ranks and the fall against a wall merged; now sliding shoes, then a review |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks, ranks, the fall against a wall, shoes merged; now getting up, climbing crouched, patrols; then a review |
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged; of 2,448 parts of buildings those of JC Kellam (9) too; now 08 |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
@@ -37,7 +37,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 2. Hands: 153 uses with one press lack them. Falling at a wall, an arm or leg still goes up to 0.3 m into it.
 3. The camera loses him for 0.7 s in a corner of 9 and among the weights of 6, and dragged along in 10 and 12.
 4. Contacts: Ines runs into a parked car (2).
-5. Shoes that slide at a sprint, when he reverses and in 4; boots that slide into the standing pose (13).
+5. Shoes still slide, in the counter a third as long as before in 1, 4, 13, 14; at the ledge in 13 by up to 18 cm. Knees that bend the wrong way as he gets up.
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
 7. Driving: an enemy rider at a charge does not throw a standing horse.
 8. Replays that end differently in browser and Node (7, 8, 16): repaired, not proved.
