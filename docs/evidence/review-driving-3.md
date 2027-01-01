@@ -6,7 +6,7 @@ Films lie in `reports/driving-3/<session>/<order>.mp4` (not in git). *Seen*: on 
 
 ## 1. What breaks it, most serious first
 
-**1. Whoever presses W too early walks off the boat into the water.** Seen, 7 `lake`, `e; wait 2; w 8`, `gl/0003`, tick 355–380; 5 `lake`, `bo/0002`, tick 105–136. He climbs aboard and needs about 3 s to the wheel. W during that walk cancels it without a word; the view has turned, so he walks over the side. The same order drove the boat in the second review. [Picture](driving-3/09-w-cancels-boarding.jpg) 
+**1. Whoever presses W too early walks off the boat into the water.** Seen, 7 `lake`, `e; wait 2; w 8`, `gl/0003`, tick 355–380; 5 `lake`, `bo/0002`, tick 105–136. He climbs aboard and needs about 3 s to the wheel. W during that walk cancels it without a word; the view has turned, so he walks over the side. The same order drove the boat in the second review. [Picture](driving-3/09-w-cancels-boarding.jpg) From the stern E does nothing although the screen offers the boat (measured; two films of it proved nothing, an enemy boat came between).
 
 **2. Thin things stand like rock.**
 - Seen, 1 `drive`, pickup, second review's order, `fa/0002`, tick 218–228: a thin arrow sign stops it from 34 to 3 km/h. [Picture](driving-3/02-sign-stops-pickup.jpg)
@@ -59,4 +59,9 @@ Films lie in `reports/driving-3/<session>/<order>.mp4` (not in git). *Seen*: on 
 
 ## 4. What I could not test
 
-Not written yet.
+- A swimming horse, and a hull against it: the horse in 7 belongs to the story, he cannot ride it.
+- Mission 3: both sedans refuse him at the start.
+- Cavalry hit by the bike, prisoners at 60 km/h and crossing horses: measured only, never on film.
+- Story people who must follow through a whole mission, and any mission to its end.
+- Sound, and how it feels in the hand.
+- I found no published speeds or damage figures for GTA V or Red Dead 2; I compared pictures only.
