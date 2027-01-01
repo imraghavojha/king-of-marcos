@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import gym from '../../content/missions/15-open-gym/index.ts';
+import { STAIRS } from '../../content/missions/15-open-gym/blanco.ts';
 import { captain } from '../../content/missions/15-open-gym/field.ts';
 import { ROAD, saddleUp } from '../../content/missions/15-open-gym/home.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
@@ -53,6 +54,14 @@ test('shooting the mast retires the rope and starts the same officers exit', () 
   assert.ok(!g.runtime.used('rope'));
   g.s.time += 166;
   assert.ok(gym.acts![6].done(g.runtime));
+});
+
+test('both stair watches stand clear of the bottom kegs', () => {
+  const g = hall();
+  for (const stair of Object.values(STAIRS)) for (const [x, y, z] of stair.stand) {
+    assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.5) - y) < 0.25, 'floor at ' + [x, y, z]);
+    assert.ok(!g.world.blocked(x, y + 0.06, z, 0.24, 1.56), 'blocked at ' + [x, y, z]);
+  }
 });
 
 test('the keeper feels rounds striking the door, not a volley away from it', () => {
