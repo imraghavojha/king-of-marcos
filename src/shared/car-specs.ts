@@ -49,7 +49,7 @@ export const CARS: Partial<Record<VehicleId, CarSpec>> = {
     hz: 1.3, damping: 0.3, lean: 6.8, travel: 0.11, front: 1.04, rear: 1.09, slide: 0.8, sensitive: 0.1, lock: 0.6,
     torque: 400, best: 3100, red: 5200, gears: [10.4, 5.8, 3.65, 2.6], reverse: 8.5, awd: 0, drag: 0.68, most: 34, back: 9,
     wide: 1, long: 2.7, tall: 1.8, belly: 0.27,
-    seats: [[-0.2, -0.42, 0.95], [-0.2, 0.42, 0.95], [-1.35, -0.45, 1.65], [-1.35, 0.45, 1.65]], cargo: [-1.8, 0.95], tender: 0.28,
+    seats: [[-0.2, -0.42, 0.95], [-0.2, 0.42, 0.95], [-1.35, -0.45, 1.65], [-1.35, 0.45, 1.65], [-2.24, 0, 1.65]], cargo: [-1.8, 0.95], tender: 0.28,
   },
   // Four doors, four cylinders, front wheel drive in truth. Driven from behind here: a tail that comes round is the whole pleasure.
   sedan: {

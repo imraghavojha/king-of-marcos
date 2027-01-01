@@ -11,11 +11,11 @@ import { exit } from './vehicles.ts';
 
 /**
  * People on the bed of a pickup. He holds the gun, or he holds the rail: whoever aims or shoots there stands loose, and a hard bend, a
- * jump or a blow shakes him. How loose he is stands in the car's own state (`looseL`, `looseR`), so everybody sees him sway for two
+ * jump or a blow shakes him. How loose he is stands in the car's own state (`looseL`, `looseR`, `looseBack`), so everybody sees him sway for two
  * seconds before he goes. Three ways out: he takes his finger off, he ducks, or the driver opens the corner.
  */
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
-const LOOSE = [field('looseL'), field('looseR')], ROLL = field('roll'), MOST = 63;
+const LOOSE = [field('looseL'), field('looseR'), field('looseBack')], ROLL = field('roll'), MOST = 63;
 /** What he stands without trouble, in g: with a gun in both hands, with a hand on the rail, and down behind the cab. */
 const FREE = 0.45, HOLDS = 1, DUCKS = 1.6;
 /** Share of all he can bear, per second and g above that. */
@@ -36,7 +36,7 @@ export function riders(g: Game, v: Car, was: Vec3, steps: number) {
   const down = v.velocity[1] - was[1];
   if (was[1] < -4 && down > 4) v.health = Math.max(Math.min(1, v.health), v.health - (down - 4) * 12);
   if (v.kind !== 'pickup') return;
-  for (let k = 0; k < 2; k++) {
+  for (let k = 0; k < LOOSE.length; k++) {
     const id = v.occupants[2 + k];
     if (id === undefined) { c[LOOSE[k]] = 0; continue; }
     const p = g.s.players[g.playerIndex(id)], kit = g.s.kit[g.playerIndex(id)];
@@ -45,7 +45,7 @@ export function riders(g: Game, v: Car, was: Vec3, steps: number) {
     const over = Math.abs(c[ROLL] / FIELDS[ROLL][1]) > 1.1, ducks = !!(kit.frame.buttons & B.crouch), busy = p.aiming || g.s.time - (kit.fireTick ?? -99) < BUSY;
     // Up and down he has his knees for.
     const felt = Math.sqrt(ax * ax + az * az) + Math.max(0, Math.abs(ay) - 1) * 0.5, bears = ducks ? DUCKS : busy ? FREE : HOLDS;
-    const old = c[LOOSE[k]];
+    const old = c[LOOSE[k]] ?? 0;
     // No single tick throws anybody, however hard: there is always the moment in which one sees it.
     let now = old / MOST + (felt > bears ? Math.min(0.3, (felt - bears) * SHAKEN * seconds) : -CATCHES * seconds);
     c[LOOSE[k]] = Math.max(0, Math.min(MOST, Math.round(now * MOST)));
@@ -61,9 +61,10 @@ export function riders(g: Game, v: Car, was: Vec3, steps: number) {
 
 /** When a seat is vacated, the balance belongs to the rider who moves up with it. */
 export function leaveSeat(v: Car, index: number) {
-  if (v.kind !== 'pickup' || !v.chassis || index > 3) return;
-  if (index <= 2) v.chassis[LOOSE[0]] = v.chassis[LOOSE[1]];
-  v.chassis[LOOSE[1]] = 0;
+  if (v.kind !== 'pickup' || !v.chassis || index >= 2 + LOOSE.length) return;
+  for (let k = Math.max(0, index - 2); k < LOOSE.length - 1; k++)
+    v.chassis[LOOSE[k]] = v.chassis[LOOSE[k + 1]] ?? 0;
+  v.chassis[LOOSE[LOOSE.length - 1]] = 0;
 }
 
 /** Over the side he goes, with the speed of the car, and lies there for a moment. It costs him, but never his life. */

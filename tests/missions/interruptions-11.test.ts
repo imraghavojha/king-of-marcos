@@ -3,6 +3,10 @@ import test from 'node:test';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { aboard } from '../../content/missions/11-last-mile/bed.ts';
 import { areas } from '../../content/missions/11-last-mile/places.ts';
+import { COVER, PIN, WHEEL } from '../../content/missions/11-last-mile/wagons.ts';
+import { SPECS } from '../../src/client/vehicles/specs.ts';
+import { handling } from '../../src/shared/vehicle.ts';
+import { riders } from '../../src/sim/bed.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
 import { Game } from '../../src/sim/index.ts';
 
@@ -58,4 +62,20 @@ test('a wreck needs the bonnet seen to again before thieves can drive it', () =>
   tick(g, 110);
   assert.equal(g.runtime.id, 'chase');
   assert.ok(truck.health > 0 && truck.route?.length);
+});
+
+test('four players and Ybarra have separate seats and the last rider can fall', () => {
+  const g = start('ride'), car = g.s.vehicles[g.s.counters['hers/car']];
+  assert.deepEqual(car.occupants, [WHEEL, 0, 1, 2, 3]);
+  assert.ok(car.occupants.length <= handling.pickup.seats);
+  const seats = SPECS.pickup.seats;
+  assert.ok(seats.length >= car.occupants.length);
+  for (let i = 2; i < 5; i++) for (let j = 2; j < i; j++)
+    assert.ok(Math.hypot(seats[i].hip[0] - seats[j].hip[0], seats[i].hip[2] - seats[j].hip[2]) > 0.7);
+  g.s.players[3].aiming = true;
+  // 0.9 g is safe holding on, but not with a gun in both hands.
+  car.velocity = [0, 0, 0];
+  for (let i = 0; i < 65 && g.s.players[3].vehicle !== null; i++) riders(g, car, [0.29, 0, 0], 1);
+  assert.equal(g.s.players[3].vehicle, null);
+  assert.deepEqual(car.occupants, [WHEEL, 0, 1, 2]);
 });
