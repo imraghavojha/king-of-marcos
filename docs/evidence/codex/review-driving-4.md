@@ -21,6 +21,9 @@ Checkout `fdd1c700e` has the fetched build plus this review, simulation `15e16fc
 - **5, lake — shore penetration remains.** At tick 710, matching the [2.30 s picture](driving-4/shore.jpg) in lake/0004, the standing player's feet are at (827.615, −38.270, −518.129). The world reports ground at −37.116 there, 1.15 m above his feet. Still 0.56 m above him at tick 745. The centre-only shore check is unchanged.
 - **13, out — bus exit still open.** Same stationary bus, same exit to (−594.265, 13.401, −49.915) by tick 440 as in [coach/0010](driving-4/coach.jpg). I found no change to the boarding animation or camera that would explain a different result. No new view under the pavement confirmed.
 
+- **11, chase — disappearing cars still open.** Same path through [road/0016](driving-4/cars.jpg). All ten player samples at ticks 576–623 match to within a centimetre, including (−235.64, −26.24, 730.80) at tick 607. The parked car renderer in `src/client/vehicles/parked.ts` is unchanged. The path alone cannot tell us whether the cars were drawn.
+- **11, chase — launch at CYCLO remains.** In [road/0007](driving-4/planter.jpg) the same keys again deliver 18.55° pitch at tick 227 then −45.59° at tick 242, driver health 100. This is the same physical motion, independently of the camera.
+
 ## Reproduce on the first build
 
 Local films live in `reports/dr4/<name>/<four digits>.mp4`. Seconds from each film's start. Each folder has the keys in run.log, positions in log.jsonl and the input tape at each order in `<number>.json`.
