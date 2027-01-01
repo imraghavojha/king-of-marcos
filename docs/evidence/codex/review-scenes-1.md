@@ -70,7 +70,7 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 |08 fall|set piece|147.14,-33.67,262.85|—|sparks/mast/trees/castle/grid/look back (fire)|unseen|
 |09 lean|set piece|145.34,-6.64,60.03|—|splits/slides/hangs and falls|unseen|
 |10 star|set piece|-182.42,-15.6,647.75|—|light/whistle/falls/bridge/sinks/planks/down (hauled)|unseen|
-|11 garage|set piece|-600.3,13.4,-64.4|—|in/up/first/higher/second/light/leap/behind/falls/look|unseen|
+|11 garage|11garage|−604.39,12.98,−70.07|68|in/up/first/higher/second/light/leap/behind/falls/look|broken · Wait 8 from act start. 2.17 on foot beside pickup, 2.33 black with crosshair, 2.5 in moving bed without input. Show boarding. At 43.8 attacking soldier sweeps past lens on jump. Collapse reads well from 52.|
 |12 fire|set piece|-412.31,27,17.38|—|nods/line/beam/spark/far/banner/slide/smoke/rows/cane/sheet/bell/pages|unseen|
 |13 tower|set piece|-605.39,25.6,-39.91|—|street/comes/rams/across/taut/tips/falls/look back|unseen|
 |14 site|set piece|-788.98,25,267.88|—|hook/out/round/rope/street/in/quiet|unseen|
@@ -107,7 +107,7 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 Use `node tests/stage/film.mjs --scene wake --seconds 16 --fps 12 --tier medium --size 768x432 --out reports/review-scenes-1/wake` for the bedroom stand-in. The recorder starts with a gameplay frame. Do not charge that splice to the mission. The other jobs are in `jobs.json`. Silent, clock-stepped captures. Video Understanding overview and denser frame passes across the duration, with detail checks. No real-time input timing, sound, multiplayer or full mission claim.
 A = same-build mission 7 capture from the 7–9 reviewer, `reports/seen/m7start.mp4`, 30 fps, build 1aebd74c-592cb6ca, wait 13 then W+Shift 7. I reviewed 0–15 s including its sound. A also marks other same-build captures with sound.
 Same-build checks from the mission reviewers, with local copies here. Sound on m8start, 10open and m13rain only checked around the cuts cited. Silent m4tower from the 4–6 reviewer starts at (1265.18,−36.07,−177.81). After 0.1 s, W+E 2, W 10, wait 30, turn 168° right and 8° down over 2, Shift+W 6, wait 4. See m4tower.jsonl. The clip ends before the last step.
-Title-live from the 1–3 reviewer, direct overpass entry and wait 30. Its JSON records both line starts. Compare `scenes/overpass.ts` and the engine beat in `01-quiet-hours/index.ts`. For lights-live, start at the star with `lab&act=star&at=645.63,-36.11,78.35`, discard first 6 seconds. Ignore the artificial start of lights.mp4 which cut out before completion.
+Caught-live and title-live from the 1–3 reviewer, direct home and overpass entries respectively, wait 10 for net and 30 for title. Its JSON records both line starts. Compare `scenes/overpass.ts` and the engine beat in `01-quiet-hours/index.ts`. For lights-live, start at the star with `lab&act=star&at=645.63,-36.11,78.35`, discard first 6 seconds. Ignore the artificial start of lights.mp4 which cut out before completion.
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 
-**Films** · 4 good · 8 repair · 13 broken · 13 unseen. **During play** · 1 broken · 41 unseen.
+**Films** · 4 good · 8 repair · 13 broken · 13 unseen. **During play** · 2 broken · 40 unseen.
