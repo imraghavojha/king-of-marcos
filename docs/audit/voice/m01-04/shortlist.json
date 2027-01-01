@@ -135,6 +135,15 @@
     "independent": "The first warning costs him air. The second reaches a person still moving."
   },
   {
+    "key": "line.mate.get-under-the-shutter",
+    "text": "Get under the shutter!",
+    "mission": "01",
+    "file": "directors/m01-04/early/21b35860148c826ccb3c.wav",
+    "seconds": 1.2093,
+    "director": "American vowel in shutter, fast physical attack on get and leaves the end behind.",
+    "independent": "The shove of breath through under carries the listener toward the gap before it closes."
+  },
+  {
     "key": "line.mate.the-truck-s-running-go",
     "text": "The truck’s running! Go!",
     "mission": "01",

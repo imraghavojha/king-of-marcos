@@ -1377,7 +1377,12 @@
       "decision": "redo",
       "heard": "High last stress, sounds politely insistent."
     },
-    "source": "content/missions/01-quiet-hours/lines.ts:35"
+    "source": "content/missions/01-quiet-hours/lines.ts:35",
+    "accepted": {
+      "file": "directors/m01-04/early/21b35860148c826ccb3c.wav",
+      "seconds": 1.2093,
+      "reason": "The shove of breath through under carries the listener toward the gap before it closes."
+    }
   },
   {
     "key": "line.mate.follow-the-hall-around",
