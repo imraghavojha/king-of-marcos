@@ -106,6 +106,11 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 **Two causes that were not this one:** "one that is half out" (7) put the player into the fire basket, solid since 31 December: he now stands before it, like everybody who works there. Somebody else should look at that change. The drum of 6 (`home-court` "each pen has") starts 31 or 82 m away, as chance has it, and then waited ten seconds in order behind the wall of the lobby for somebody who had never seen it: a band now only waits round a corner for somebody it has met (`met` in `groups/ground.ts`).
 **Left:** an engineer who still comes by the ordinary way hacks at the shed at 480.3/147.5 and its wall falls on him (7, seeds 5 and 6, in half of the crews). Older than this.
 
+## On an errand
+**Broken, 2, `batteries` and `fare`, from 488 to 658 s:** Ines ran on the spot into the parked sedan at 2391/-359.4, up to 0.83 m inside. Whoever got a new way round a parked car went on counting the metres of the old one: he was soon past its end, was held to have arrived, and began the next errand in the sedan. The new way now begins at its beginning (`past` in `src/sim/errands.ts`).
+**Broken, everywhere:** whoever was on an errand stood at the height his route was drawn at: in the floor of a piece that had risen, in the air over one that had sunk. The height now comes from the floor under his own feet (`errandTick`).
+**Proof:** `ines-02.test.ts` 5 of 5, its `:52` was red. `tests/sim/errand-floor.test.ts`, three; the risen platform is red without the repair. 74 other tests around errands. No whole game of the bot since, and no film.
+
 ## What it costs
 | Mission 6 | before | now |
 |---|---|---|
