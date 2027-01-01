@@ -455,7 +455,8 @@ for (let i = 0; i < 11; i++) {
   for (const k of sides) {
     // Nine has a through passage between the stairs and the guard's
     // office. A dummy lift front here cut straight through the route.
-    if (i !== 8) {
+    // On ten it is the only way out of the back half once both corners have fallen.
+    if (i !== 8 && i !== 9) {
       const q = owner(cx + k * 1.2, -3).global.at(cx + k * 0.86, -1, z);
       q.box(0, 0, 1.28, 1.61, 0.27, 2.56, black);
       for (let j of sides) q.box(0.366 * j, 0.17, 1.21, 0.71, 0.14, 2.42, steel);
@@ -615,7 +616,8 @@ for (let i of seq(6)) {
 }
 for (let j = 0; j < 9; j++) {
   const q = banquet.at(7, 1.42 + j * 1.12, 0, PI / 2);
-  if (j !== 4 && j !== 5) for (let k of seq(6)) q.box(-0.45 + k * 0.17, 0, 1.85, 0.127, 0.16, 3.7, slats);
+  // Four and five are the door. The first would leave 33 cm beside the stair core, and there people go round the end of the wall.
+  if (j && j !== 4 && j !== 5) for (let k of seq(6)) q.box(-0.45 + k * 0.17, 0, 1.85, 0.127, 0.16, 3.7, slats);
 }
 for (let i of seq(9)) {
   const q = banquet.at(-10.31 + i * 2.38, 10.93, 3.11);

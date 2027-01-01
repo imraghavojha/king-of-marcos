@@ -369,7 +369,12 @@ test('9 luggage: eleven, then two; the last can be opened, and a shot makes them
   assert.ok(!run(g, 20, { at: [CASES[5][0] - 1, 14.27, CASES[5][2] - 1] }).some((p) => p.startsWith('cases/')));
   takeAmmo(g, 'case', [CASES[10][0] - 0.8, 0, CASES[10][2] - 0.4], CASES[10], 'cases/open');
   g.s.counters['go/ballroom'] = 1;
-  assert.ok(run(g, 14, { at: AWAY }).includes('cases/taken'));
+  // At the pace of the game they need 16 s; the 14 s that stood here were for the faster one the tests had until 31 December. What counts is that they are there then.
+  let taken = false;
+  for (let k = 0; k < 20 * 30 && !taken; k++) taken = run(g, 1 / 30, { at: AWAY }).includes('cases/taken');
+  const lead = g.runtime.person('ballroom')!.position;
+  assert.ok(taken, 'nobody took them');
+  assert.ok(Math.hypot(lead[0] - CASES[5][0], lead[2] - CASES[5][2]) < 4, `taken from afar: ${lead}`);
   const h = start();
   shoot(h, [CASES[5][0] - 1.5, 14.27, CASES[5][2] - 1.5], 0.5);
   assert.ok(told(h).includes('cases/fall') && prop(h, 'case').active);

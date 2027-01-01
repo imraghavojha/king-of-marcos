@@ -108,7 +108,8 @@ export const areas = {
   gap: mark([153.2, 8.15, 68], 2),
   /** Where the red standard flies, and where the first stone goes. */
   corner: mark(spot(12, -15.2, 9.6)),
-  radio: mark(spot(12, 4.9, 5.1), 2),
+  // In the corner between the plant box and the duct beside it. It used to stand inside the duct, and only the aerial could be seen.
+  radio: mark(spot(12, 3.6, 4.95), 2),
   /** On top of the hill stairs, the highest place there is. */
   mast: mark(spot(12, 1.1, -5.4, 2.83), 2),
   // ---- Floors
@@ -192,10 +193,17 @@ export const SHELVES: [x: number, y: number, turn: number][] = [
   [-11.6, 8.6, 0], [-6.6, 8.9, 0], [0, 8.9, 0], [5, 8.9, 0], [10, 8.6, 0], [-9.2, 11.4, 0], [-3.4, 11.6, 0], [3, 11.6, 0], [8.2, 11.4, 0],
   [-12.4, 4.6, Math.PI / 2], [-12.4, -0.6, Math.PI / 2], [9.4, 4.8, Math.PI / 2], [9.4, -0.4, Math.PI / 2], [-7.4, -11, 0], [-2.4, -11, 0], [2.8, -11, 0], [7.8, -11, 0],
 ];
+/**
+ * The three sewing tables on five with a roll ready on each, in tower metres, and how they are turned. The one in the middle stands against the
+ * offices: at 3.4 it stood on the line along which the second bale goes to the lift, and the bale stuck in it.
+ */
+export const SEWN: [number, number, number][] = [[-7.4, 3, 0], [1.4, 4.25, 0], [7.6, -5, 1.571]];
+/** Laid for forty: three tables in a row, and one to serve from along the folding wall. In the row it filled the door of that wall, the only way from the hall to the strip where the ladder from the roof ends. */
+export const TABLES: [x: number, y: number, turn: number][] = [[-6.9, 7.2, 0], [-3.1, 7.2, 0], [0.7, 7.2, 0], [5.05, 2.6, Math.PI / 2]];
 /** What stands about in the big rooms: cover, and nothing anybody walks through. x, y, turn, then half its size. The stage dresses it. */
 export const FURNITURE: { id: number; level: number; stage?: number; surface: Panel['surface']; list: [x: number, y: number, turn: number, half: Vec3][] }[] = [
   { id: 90021, level: 12, stage: 0, surface: 'metal', list: rails(0) }, { id: 90022, level: 12, stage: 1, surface: 'metal', list: rails(1) }, { id: 90023, level: 12, surface: 'metal', list: rails(-1) },
-  { id: 90011, level: 11, surface: 'wood', list: [0, 1, 2, 3].map((i) => [-6.9 + 3.8 * i, 7.2, 0, [1.87, 0.39, 0.55]]) },
+  { id: 90011, level: 11, surface: 'wood', list: TABLES.map(([x, y, turn]) => [x, y, turn, [1.87, 0.39, 0.55]]) },
   // A second row of racks behind the one the building has, and one on its side.
   { id: 90012, level: 7, surface: 'metal', list: [...RACKS.map((x): [number, number, number, Vec3] => [x, -12, 0, [0.45, 1.09, 0.4]]), [-2.2, -9.3, 0.5, [1.09, 0.42, 0.4]]] },
   // The copier two of them play with.
@@ -267,9 +275,10 @@ export const holes = rungs([
   ['up11', 11, 8.6, 4.2, [0, 1]], ['up10', 10, 8.6, -2.3, [0, 1]], ['up9', 9, 6.2, 2.7, [1, 0]],
   ['shaft11', 11, -14.7, -12.2, [0, 1]], ['shaft10', 10, -10.9, -7.6, [0, -1]], ['shaft9', 9, -13.4, -9.9, [1, 0]],
 ]);
-/** Up onto the two plant boxes and the two stair heads: the highest places there are, and who stands there sees all three engines. */
+/** Up onto the two plant boxes and the two stair heads: the highest places there are, and who stands there sees all three engines. The ladder of plantA
+ * stands beside the duct that comes out of the box: it stood in the middle of it. */
 export const lookouts = rungs([
-  ['plantA', 12, -10.8, 4.85, [0, 1], 2.26], ['plantB', 12, 7.55, 6.7, [-1, 0], 2.26], ['headA', 12, -7.1, -8.65, [0, 1], 2.85], ['headB', 12, 1.1, -8.65, [0, 1], 2.85],
+  ['plantA', 12, -9.5, 4.85, [0, 1], 2.26], ['plantB', 12, 7.55, 6.7, [-1, 0], 2.26], ['headA', 12, -7.1, -8.65, [0, 1], 2.85], ['headB', 12, 1.1, -8.65, [0, 1], 2.85],
 ]);
 export const ladders = [...holes, ...lookouts];
 /**

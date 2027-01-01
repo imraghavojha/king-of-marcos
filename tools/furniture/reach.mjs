@@ -15,7 +15,13 @@ const ROWS = 'reports/hung/',
   WIDE = 0.3,
   LOW = 0.35,
   HIGH = 1.95,
-  OVER = 0.3;
+  OVER = 0.3,
+  /** Parts of the built picture that are no longer in the source, because nobody has built the city since: a body there would outlive its picture. Panel, and x where
+   * only one part of it is meant. jc-kellam, mesh of 24 December: in the source there are no lift fronts on nine (1299, they shut the way to the guard's office) and on
+   * ten (1412, the only way out of the back half once both corners have fallen), no slats at the end of the folding wall on eleven (1554, they leave 33 cm), and on
+   * eight the whiteboard and the stand are behind the desks (1197, 1205). After the next build: take the line out, run 09 again, write. */
+  STALE = { 'jc-kellam': [[1299], [1412], [1554, 137.804], [1197], [1205]] },
+  stale = (r) => STALE[r.hero]?.some(([id, x]) => id === r.id && (x === undefined || Math.abs(r.box.center[0] - x) < 0.05));
 
 /** The ground of a mission that hangs together with one of its starts or goals (land.ts), in squares of a metre: can somebody get here, or as near as an arm and a step? */
 function within(land) {
@@ -135,7 +141,7 @@ if (process.argv[1]?.endsWith('reach.mjs')) {
       fresh = {};
     for (const f of readdirSync(ROWS).sort())
       for (const r of JSON.parse(readFileSync(ROWS + f))) {
-        if (wanted.length && !wanted.includes(r.hero)) continue;
+        if ((wanted.length && !wanted.includes(r.hero)) || stale(r)) continue;
         const house = (fresh[r.house] ??= { name: r.name, panels: r.panels, rows: new Map() }),
           row = [r.id, r.surface, ...[...r.box.center, ...r.box.half, r.box.yaw].map((v) => Math.round(v * 1000) / 1000)];
         house.rows.set(JSON.stringify(row), row);

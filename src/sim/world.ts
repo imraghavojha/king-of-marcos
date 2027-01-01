@@ -49,6 +49,10 @@ const HAND = 0.035;
 const CELL = 4;
 const cell = (x: number, z: number) => Math.floor(x / 8) + 65536 * Math.floor(z / 8);
 const empty: number[] = [];
+/** Lists that have stopped growing, as long as they are. An array that is filled one by one keeps room for sixteen more: with the 315,000 panels of mission 11 that was 80 MB of nothing. */
+export const slim = (lists: Map<number, number[]>) => { for (const [k, list] of lists) lists.set(k, list.slice()); };
+/** For all that carry nothing. Never written to. */
+const NOTHING: number[] = [];
 /** Life of a panel that a moving piece has taken along. Less than nothing, but not broken. */
 export const TAKEN = -1;
 /** What rests on others. Everything else hangs on them. */
@@ -200,7 +204,7 @@ export class World implements MovementWorld {
       this.offsets.set(b.id, base);
       b.panels.forEach((p, id) => this.insertBox(p, b.id, base, id));
       b.panels.forEach((p, id) => {
-        for (const j of p.supports) this.boxes[base + j]?.above.push(base + id);
+        for (const j of p.supports) { const under = this.boxes[base + j]; if (!under) continue; if (under.above === NOTHING) under.above = [base + id]; else under.above.push(base + id); }
       });
     }
     // Keep all real panel indices stable. A child volume participates in
@@ -234,6 +238,8 @@ export class World implements MovementWorld {
         );
       }
     }
+    for (const b of this.boxes) if (b.above.length > 1) b.above = b.above.slice();
+    for (const lists of [this.feet, this.buckets, this.decks, this.entries]) slim(lists);
     if (this.boxes.some((b) => b.panel.kind === 'stair' || b.panel.kind === 'floor')) this.columns = new Columns();
     this.hp = Float32Array.from(this.boxes, (b) => b.panel.health);
     this.bounds = new Float64Array(this.boxes.length * STRIDE);
@@ -256,6 +262,7 @@ export class World implements MovementWorld {
           else this.tight.set(key, [i]);
         }
     });
+    slim(this.tight);
   }
   active(i: number) {
     return this.standing(this.boxes[i].owner);
@@ -277,7 +284,7 @@ export class World implements MovementWorld {
         s,
         cp,
         sp,
-        above: [],
+        above: NOTHING,
         minY: p.center[1] - vertical,
         maxY: p.center[1] + vertical,
         rail,

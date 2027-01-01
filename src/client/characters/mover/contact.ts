@@ -62,7 +62,7 @@ export class Contact {
     this.previousX += d[0]; this.previousZ += d[2]; this.atX += d[0]; this.atZ += d[2];
   }
 
-  update(dt: number, rig: Rig, pose: Pose, at: Vec3, c: number, s: number, world: World | null, down: boolean, airborne = false, stride = 1, lift = 0, folded = 0, alone = false, lower = false, course = 0, sprint = false, jog = false) {
+  update(dt: number, rig: Rig, pose: Pose, at: Vec3, c: number, s: number, world: World | null, down: boolean, airborne = false, stride = 1, lift = 0, folded = 0, alone = false, lower = false, course = 0, sprint = false, jog = false, riseX = 0, riseZ = 0) {
     this.dt = dt; this.c = c; this.s = s; this.air = airborne;
     this.body = Number.isFinite(this.atX) ? Math.min(6,Math.hypot(at[0]-this.atX,at[2]-this.atZ)/dt) : 0;
     this.moveX = this.body ? at[0]-this.atX : 0; this.moveZ = this.body ? at[2]-this.atZ : 0;
@@ -79,7 +79,10 @@ export class Contact {
     const step = clamp(reach*Math.cos(course)-p[b+2]-.12+(course ? (i===20 ? -.07 : .07)*aside*aside : 0),course ? -.3 : -.15,course ? .3 : .15);
     this.base[0] += wide; if (course) this.base[2] += step;
     const X0 = p[b]+wide;
-    const x = at[0]+c*X0+s*(p[b+2]+step), y = at[1]+p[b+1]-lift, z = at[2]+c*(p[b+2]+step)-s*X0;
+    const x = at[0]+c*X0+s*(p[b+2]+step), z = at[2]+c*(p[b+2]+step)-s*X0;
+    // As high over the slope as it was recorded over the floor. Counted from his own place, the shoe in front was drawn
+    // along the ground uphill, and the one behind him downhill, for three or four pictures of every stride.
+    const y = at[1]+p[b+1]-lift+clamp(riseX*(x-at[0])+riseZ*(z-at[2]),-.2,.2);
     const ground = (X: number, Z: number) => {
       const h = world ? tread(world, X, Z, at[1]+.38+(airborne ? Math.max(0,p[b+1]) : 0)) : at[1];
       return airborne ? (Number.isFinite(h) ? h : at[1]-.5) : Number.isFinite(h) && h >= at[1]-.42 ? Math.min(h,at[1]+.34) : at[1];
@@ -128,7 +131,9 @@ export class Contact {
       for (let j = 0; j < 3; j++) velocity[j] = clamp((offset[j]-this.last[j])/dt, -2, 2);
     }
     this.steps = false;
-    this.state = want;
+    // A touch that was refused, too far or too high still, is tried again in the next picture. Counted as made, it let
+    // the shoe glide through the whole support.
+    this.state = want && (this.locked || this.state);
     this.canSettle = this.locked || (!this.swing && footSpeed < .75);
     if (this.locked) {
       offset[0] = this.x-x; offset[1] = this.y-y; offset[2] = this.z-z;
