@@ -5,26 +5,29 @@ import { Quaternion, Vector3 } from 'three/webgpu';
 const FIRST = 32, MANY = 7, CLOAK = 4, DOWN = new Vector3(0, -1, 0), BACK = new Vector3(0, -1, 0.16).normalize();
 /** Way out of his body for each piece of the skirt. */ const OUT = [new Vector3(0, 0, -1), new Vector3(0, 0, 1), new Vector3(-1, 0, 0), new Vector3(1, 0, 0)];
 /** How far a skirt may be blown off his legs, and a cloak off his back. Radians. */ const LIFTS = 1.9;
+/** A world without wind: the bench of the tests. */ const CALM = [0, 0, 0];
 const anchor = new Vector3(), home = new Vector3(), next = new Vector3(), dir = new Vector3(), out = new Vector3(), leg = new Vector3(), axis = new Vector3(), v = new Vector3(), turn = new Quaternion(), NONE = new Quaternion();
 
 export class Cloth {
-  private readonly tip = Array.from({ length: MANY }, () => new Vector3()); private readonly speed = Array.from({ length: MANY }, () => new Vector3()); private known = false;
+  private readonly tip = Array.from({ length: MANY }, () => new Vector3()); private readonly speed = Array.from({ length: MANY }, () => new Vector3()); private readonly was = Array.from({ length: MANY }, () => new Vector3()); private readonly starts = new Array<boolean>(MANY).fill(false); private known = false;
   /** He is somebody else: what `Q` says of his cloth is how it hung until now. */
   forget() { this.known = false; }
   /** Turns the cloth bones in `P` and `Q`, which hold the rest of him. `loose`: 0 he stands, 1 he is thrown or lies, and nothing but the belt holds it. */
-  step(rest: readonly Vector3[], parents: readonly number[], P: Vector3[], Q: Quaternion[], h: number, dt: number, loose: number, wind: ArrayLike<number>, floor?: (x: number, z: number, max: number) => number) {
+  step(rest: readonly Vector3[], parents: readonly number[], P: Vector3[], Q: Quaternion[], h: number, dt: number, loose: number, wind: ArrayLike<number> = CALM, floor?: (x: number, z: number, max: number) => number) {
     const fresh = !this.known, steps = fresh ? 1 : Math.min(4, Math.max(1, Math.round(dt * 60))), t = Math.min(dt, 0.07) / steps; this.known = true;
     for (let n = 0; n < steps; n++) for (let i = 0; i < MANY; i++) {
       const b = FIRST + i, a = parents[b], skirt = i < CLOAK, hang = skirt ? DOWN : BACK, down = (skirt ? 0.42 : 0.36) * h, tip = this.tip[i], speed = this.speed[i];
       anchor.subVectors(rest[b], rest[a]).multiplyScalar(h).applyQuaternion(Q[a]).add(P[a]); if (skirt) { this.along(P, Q, loose); home.copy(axis); } else home.copy(hang).applyQuaternion(Q[a]); home.multiplyScalar(down).add(anchor);
-      if (fresh || tip.distanceToSquared(anchor) > 4) { tip.copy(hang).applyQuaternion(Q[b]).multiplyScalar(down).add(anchor); speed.set(0, 0, 0); } // as it was drawn until now
+// The first picture is the one that was there: as he lay, or as the shader had him. From the second on the cloth moves, and it starts with the speed he has.
+      if (fresh || tip.distanceToSquared(anchor) > 4) { tip.copy(hang).applyQuaternion(Q[b]).multiplyScalar(down).add(anchor); this.was[i].copy(anchor); this.starts[i] = true; continue; }
+      if (this.starts[i]) { this.starts[i] = false; speed.subVectors(anchor, this.was[i]).divideScalar(dt || 1).clampLength(0, 14); }
       const back = (skirt ? 60 : 26) * (1 - 0.85 * loose), slow = Math.exp(-(skirt ? 4.35 : 2.76) * t);
       // The air holds it back: `wind` is how fast the air goes, a thrown man's cloth trails behind him.
       v.set(wind[0], wind[1], wind[2]).multiplyScalar(skirt ? 0.06 : 0.35); speed.sub(v).multiplyScalar(slow).add(v);
       next.subVectors(home, tip).multiplyScalar(back * t); speed.add(next); speed.y -= 9.8 * t; next.copy(tip).addScaledVector(speed, t);
       dir.subVectors(next, anchor).normalize(); this.clear(i, P, Q, loose); next.copy(anchor).addScaledVector(dir, down);
       if (floor && loose > 0) { const g = floor(next.x, next.z, anchor.y + 0.3) + 0.03; if (next.y < g) { next.y = g; dir.subVectors(next, anchor).normalize(); next.copy(anchor).addScaledVector(dir, down); } }
-      if (fresh) speed.set(0, 0, 0); else speed.subVectors(next, tip).divideScalar(t || 1).clampLength(0, 14); tip.copy(next);
+      speed.subVectors(next, tip).divideScalar(t || 1).clampLength(0, 14); tip.copy(next);
       P[b].copy(anchor); Q[b].setFromUnitVectors(v.copy(hang).applyQuaternion(Q[a]), dir).multiply(Q[a]);
     }
   }

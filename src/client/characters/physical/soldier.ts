@@ -127,7 +127,7 @@ export class SoldierBody {
   /** Struck down again on his way up: from where he is. */
   private again() { this.up.time = -1; this.want.p.set(this.up.out.p); this.want.q.set(this.up.out.q); this.body.watch(this.want, this.dt); }
   /** True while there is something to draw. */
-  after(rig: Rig, dt = 1 / 60, ground?: Ground, wind: ArrayLike<number> = CALM) {
+  after(rig: Rig, dt = 1 / 60, ground?: Ground, wind?: ArrayLike<number>) {
     const m = this.man!, b = this.body; let o: Pose; if (b.state !== 'off') o = b.out; else if (this.up.time >= 0) { const [x, y, z] = m.position, t = this.truth; this.up.step(dt, this.want, x, y, z, m.yaw, t.vx, t.vz, 0); o = this.up.out; b.watch(o, dt); } else if (this.back >= 0) {
       // Towards the clip in which the game has him getting up. That clip only shows now: at the news he was still in the one before.
       if (this.fresh) { this.fresh = false; apart(this.gap, this.from.q, this.want.q); this.back = 0; }
@@ -150,7 +150,6 @@ export class SoldierBody {
     const hit = k.step(dt, ground!, this.lies); if (hit > 0.5) this.heard.push(i === HELD ? 1 : 2, k.p.x, k.p.y, k.p.z, hit); P1[i].copy(k.p); Q1[i].copy(k.q);
   }
 }
-/** No wind. */ const CALM = [0, 0, 0];
 const P1 = Array.from({ length: ALL }, () => new Vector3()), Q1 = Array.from({ length: ALL }, () => new Quaternion());
 
 /** As many as the machine can carry. Somebody new gets the body of whoever needs it least. */
