@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Stream } from '../../../src/shared/stream.ts';
 import type { PlayerState, Snapshot, Vec3 } from '../../../src/shared/types.ts';
+import { RISE } from './camp.ts';
 import { bowl, local } from './places.ts';
 
 // This part of the crowd is close enough to touch. Both tiers and the host evaluate it from the
@@ -9,7 +10,9 @@ export const RUN_IN = bowl(-40.1, 45.8, 0.25);
 export const FLOOD: Vec3[] = [
   RUN_IN, bowl(-38.9, 46.1, 0.6), bowl(-37.2, 46.4, 1.75), bowl(-35.3, 46.6, 0.6), bowl(-33.6, 46.7, 0.25),
   bowl(-18, 46.4, 0.25), bowl(-4, 46.4, 0.25), bowl(12, 45.2, 0.25), bowl(24, 42.4, 0.25), bowl(29.8, 41.8, 0.25), bowl(33, 43.2, 0.25),
-  bowl(41, 45.9, 0.2), bowl(52, 45.9, 0.2), bowl(57.2, 45.9, 0.2),
+  // Finish turning before the concrete walls start at x=40. The last stretch
+  // follows the same ramp as the collision panels, in centimetres above turf.
+  bowl(38, 46), ...RISE.filter(([x]) => x <= 58).map(([x, up]) => bowl(x, 46, up / 100)),
 ];
 export const WITH_YOU = 130;
 // Only changes to a runner's stride are replicated. One slot is [id + 1, metres aside, stagger].
@@ -47,7 +50,7 @@ const files = Array.from({ length: WITH_YOU }, (_, id) => {
   return { lane, speed: 5.25 + ((lane * 11) % 7) * 0.18, lead: prefix + 8 - row * 2.35 - Math.floor(row / 5) * 1.5 - ((id * 13) % 17) * 0.065 };
 });
 
-const pathPoint = { x: 0, y: 0, z: 0, dx: 0, dz: 0, sideX: 0, sideZ: 0 };
+const pathPoint = { x: 0, y: 0, z: 0, dx: 0, dz: 0, sideX: 0, sideZ: 0, offset: 0, room: 0 };
 function sample(id: number, seconds: number, out: typeof pathPoint) {
   const { lane, lead, speed } = files[id];
   let along = lead + speed * seconds;
@@ -57,8 +60,13 @@ function sample(id: number, seconds: number, out: typeof pathPoint) {
   if (k === stretches.length) return false;
   const { start, dx, dz, dy } = stretches[k], y = start[1] + dy * along;
   const mx = start[0] + dx * along, mz = start[2] + dz * along;
-  const narrow = fade(clamp((local([mx, y, mz])[0] - 21) / 8));
-  const offset = (lane - 3) * (0.91 - 0.34 * narrow) + (1 - narrow) * 0.10 * Math.sin(seconds * 2.7 + id);
+  const [across] = local([mx, y, mz]);
+  const narrow = fade(clamp((across - 21) / 8)), tunnel = fade(clamp((across - 31) / 8));
+  const offset = (lane - 3) * (0.91 - 0.34 * narrow - 0.22 * tunnel) + (1 - narrow) * 0.10 * Math.sin(seconds * 2.7 + id);
+  // At the mouth the walls are 1.46 m either side. Leave room for a shoulder
+  // even when the player makes an outside file sidestep towards the wall.
+  out.offset = offset;
+  out.room = 4 - 2.9 * tunnel;
   const u = along / stretches[k].length;
   const x = mx + (sides[k].x * (1 - u) + sides[k + 1].x * u) * offset;
   const z = mz + (sides[k].z * (1 - u) + sides[k + 1].z * u) * offset;
@@ -104,7 +112,7 @@ export function runners(seconds: number, players: readonly Body[], props: Props,
   let count = 0;
   for (let id = 0; id < files.length; id++) {
     if (!sample(id, seconds, pathPoint)) continue;
-    const { x, y, z, dx, dz, sideX, sideZ } = pathPoint, speed = files[id].speed;
+    const { x, y, z, dx, dz, sideX, sideZ, offset, room } = pathPoint, speed = files[id].speed;
     let near = false, bend = 0, stagger = 0;
     let slot = -1, free = -1;
     for (let j = first; j < first + SHOULDERS.length; j++) {
@@ -149,6 +157,7 @@ export function runners(seconds: number, players: readonly Body[], props: Props,
       }
     } else bend = stagger = 0;
     if (!near && simulate) continue;
+    bend = Math.max(-room - offset, Math.min(room - offset, bend));
     const r = list[count] ??= {} as Runner;
     r.id = id; r.near = near; r.stagger = stagger; r.bend = bend;
     r.x = x + sideX * bend - dx * stagger * 0.18;

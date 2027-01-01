@@ -730,7 +730,8 @@ function breaking(ctx: MissionContext) {
     cue(ctx, 'stadium/dark');
     ctx.act({ send: ['lantern', 'lantern', 'lantern'], from: 'westDoorA', contingent: 'lantern', group: 'lanterns' });
   }
-  if (c.early) loose(ctx, t, cause);
+  // A delayed grille drop or charge belongs to the riot, even if the way only clears later.
+  if (c.early && ctx.id === 'The bowl') loose(ctx, t, cause);
   // Then the ring is on fire, and there is one way that is not.
   if (t >= burnsAt(ctx) && ctx.players.some((p) => p.health > 0)) mark(ctx, 'burns');
   if (c.midnight !== undefined) stampede(ctx, Math.max(0, since(ctx, 'midnight') - BEAT.mast));
@@ -962,11 +963,12 @@ export function together(ctx: MissionContext): number {
 export function away(ctx: MissionContext): boolean {
   if (ctx.id !== 'Out') return false;
   // Let a runner turn back for them, but never pin the party to a doorway for a missing follower.
-  if (!ctx.players.some((p) => p.health > 0 && outside(p.position))) {
-    delete ctx.counters.outsideSince;
-    return false;
-  }
-  mark(ctx, 'outsideSince');
+  const alive = ctx.players.filter(p => p.health > 0);
+  const out = alive.filter(p => outside(p.position));
+  // Give the last rescuer the full ten seconds, including after a return for friends.
+  if (out.length && out.length === alive.length) mark(ctx, 'outsideSince');
+  else delete ctx.counters.outsideSince;
+  if (!out.length) return false;
   // One beat for the door to open and the guides to appear, even on a late join.
   const ok = since(ctx, 'leaving') > 0.3 && (together(ctx) >= 7 || since(ctx, 'outsideSince') >= 10);
   // No fireworks. What comes now begins in silence: road.ts.
