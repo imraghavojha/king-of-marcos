@@ -1,6 +1,6 @@
 # Missions 4, 8, 12 and 16
 
-State of 31 December 2026, branch `t3/missions-4-8-12-16-make-the-way-forward`. **Developer tested** is the most claimed here. Older rounds are in the history of this file.
+State of 1 January 2027, branch `t3/missions-4-8-12-16-make-the-way-forward`. **Developer tested** is the most claimed here. Older rounds are in the history of this file.
 
 ## Played with ordinary keys and pictures
 
@@ -22,6 +22,9 @@ The lab player finishes 16 in 12.3 minutes with 2 downs, 04 in 11.6 minutes with
 | `c8e43bcf3` | 08 bridge: the four ran into each other on the way to the bus | `command-departure` "keep a step" |
 | `18d128e50` | 12: people who follow came to 0.46 m of each other; now they go round each other. Shared file `roles.ts` | `contact-12`, walking and standing |
 | `b4c7b3ed0` | 16, tests only: the blast is seen on the player's body; whoever falls off the ridge | `breach` "blast is local", `roof-edge-16` "whoever falls" |
+| this commit | 16 `breach`: the crowd stood on the heap out of nothing when the wall broke, and after a restart friends were 3 to 35 m further in the next picture. Now 36 men (45 against four) of the host run up while the light runs, stand behind their shields and go into the dust. Friends and helpers come round the corner of the ruin if somebody could see their place | `breach` "the first glimpse", "begun again in the middle"; also green again: "whoever backs away", "nothing lies or stands where the lens", "where the tower throws him" |
+
+Films of the breach, 16: from the field [before](../evidence/breach-16/field-before.jpg) and [after](../evidence/breach-16/field-after.jpg), two pictures a second from 27.5 s on. In the third row the wall breaks: before, the square is empty and half a second later the heap is full. From the wall one sees no difference in where they come from; the heap hides it in both. The friends after a restart are measured, not filmed.
 
 Earlier contact cases: 04 `ours/4` in another prisoner (0.04 m) now never nearer than 0.35 m, measured in the simulation with the player among them. Not recounted with `tools/lab/contact.ts`.
 

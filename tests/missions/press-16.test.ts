@@ -26,6 +26,12 @@ test('the helpers are already on the far side of the heap before the crush', asy
   startAt(g, 'breach');
   g.tick();
   const c = g.runtime;
+  // The test passes over the blast, so the heap that hides them has to rise here.
+  c.act({ piece: 'heap', do: 'start' });
+  for (let i = 0; i < 90; i++) g.tick();
+  // Nor do the men of the press run over it here: they are past its foot, as they are when the helpers come.
+  const a = g.s.army, press = a.groups.indexOf('press');
+  for (let i = 0; i < a.view.count; i++) if (a.group[i] === press) a.view.x[i] = -310;
   g.s.players[0].position = [-324, -7.4, 43];
   g.s.acts.big!.step = big.steps.findIndex(step => step.id === 'meet');
   g.s.time = 300;
@@ -34,6 +40,7 @@ test('the helpers are already on the far side of the heap before the crush', asy
   breach(c, undefined);
   const waiting = g.s.people.filter(p => p.id.startsWith('breach/'));
   assert.equal(waiting.length, 4);
+  assert.deepEqual(Object.keys(g.s.counters).filter(k => k.startsWith('breach/way')), [], 'nobody has to come round the corner, for the heap hides them');
   g.s.acts.big!.step = big.steps.findIndex(step => step.id === 'crush');
   g.s.players[0].position = [-318, -7.4, 43];
   const from = waiting.map(h => [...h.position]);

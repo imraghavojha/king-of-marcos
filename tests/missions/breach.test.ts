@@ -535,6 +535,25 @@ test('docs/CONTACT.md: our own people walk on the ground, are never in a wall, d
   assert.deepEqual([...cases].filter(([, n]) => n > 2).concat([...cases].filter(([k, n]) => n <= 2 && /appears|goes|jumps/.test(k))), []);
 });
 
+test('begun again in the middle of it, or seen from the field, nobody of ours is in the yard in one picture and on the heap in the next, and no man of the crowd comes from nowhere', built, () => {
+  // On 1 January seven of them went 3 to 35 m from one picture to the next after a restart at the heap. `dies`: the step in which he falls. `field`: he stands outside when the wall goes.
+  for (const { dies, field } of [{ dies: 'hand', field: false }, { dies: 'crush', field: false }, { dies: '', field: true }]) {
+    const line = new Timeline(), jumps: string[] = [], was = new Map<string, Vec3>(), men = new Set<number>(); let died = false, again = 0, set = false;
+    breach(60, 'hold', (g) => {
+      const step = big.steps[g.s.acts.big?.step ?? -1]?.id, p = g.s.players[0];
+      if (field && step === 'light' && !set) { set = true; p.position = [-301, g.world.groundHeight(-301, 41, -5), 41]; }
+      if (dies && step === dies && !died) { died = true; p.health = 0; p.stance = 'dead'; }
+    }, (g, out) => {
+      const f = line.read(g.mission, out.snapshot, out.events), back = out.events.some((e) => e.type === 'mission' && e.phase === 'restore'), p = g.s.players[0], v = g.s.army.view, k = g.s.army.groups.indexOf('press'); f.notes = []; common(f, null, 1); score(f);
+      if (back) { again++; was.clear(); }
+      const eye = { at: [p.position[0] + 2.6 * Math.sin(p.yaw), p.position[1] + 1.9, p.position[2] + 2.6 * Math.cos(p.yaw)] as Vec3, yaw: p.yaw, pitch: -0.05, fov: 1.1 }, sees = (at: Vec3) => insight(g.world, eye, { key: 'f', who: 'f', shape: 'man', high: 1.8, yaw: 0, at, free: {} });
+      for (const n of f.notes) { const key = n.actorKey ?? n.key; if (!key.startsWith('friend/')) continue;
+        const o = was.get(key), at = [...n.position] as Vec3; if (o && Math.hypot(o[0] - at[0], o[2] - at[2]) > 0.7 && (sees(o) || sees(at))) jumps.push(`${key} ${o.map((q) => q.toFixed(1))} to ${at.map((q) => q.toFixed(1))} at ${big.steps[g.s.acts.big?.step ?? -1]?.id}`); was.set(key, at); }
+      for (let i = 0; i < v.count; i++) { if (g.s.army.group[i] === k && !men.has(v.id[i]) && !back) jumps.push(`man ${v.id[i]} at ${v.x[i].toFixed(1)}`); men.add(v.id[i]); }
+    });
+    assert.ok(!dies || again > 0, 'it did not begin again'); assert.deepEqual(jumps, [], `dies ${dies}, field ${field}`);
+  }
+});
 test('docs/CONTACT.md: behind the players the friends run round the houses of the Quad, on the ground, and never jump, also when he runs ahead of them', built, () => {
   const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()); startAt(g, 'quad');
   for (let i = 0; i < 200; i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); }
@@ -573,9 +592,14 @@ test('at the foot of the ruin nobody is caught: from the place where the film of
 });
 
 test('the first glimpse over the heap is of men already on their way up', built, () => {
-  const seen: number[] = [], arrived = new Set<number>();
+  const seen: number[] = [], arrived = new Set<number>(), was = new Map<number, [number, number]>(), nowhere: string[] = [];
   const { g } = breach(40, 'meet', undefined, q => {
     const a = q.s.army, v = a.view, group = a.groups.indexOf('press');
+    // On 1 January 23 of them stood there out of nothing, before the eyes of whoever was not behind the heap. Each of them has stood in the field before, and has come on his own feet.
+    for (let i = 0; i < v.count; i++) {
+      const at = was.get(v.id[i]); if (a.group[i] === group && !a.thrown[i] && (!at || Math.hypot(v.x[i] - at[0], v.z[i] - at[1]) > 0.35)) nowhere.push(`${v.id[i]} at ${v.x[i].toFixed(1)} ${v.z[i].toFixed(1)}`);
+      was.set(v.id[i], [v.x[i], v.z[i]]);
+    }
     if (group < 0) return;
     for (let i = 0; i < v.count; i++) {
       if (a.group[i] !== group || arrived.has(v.id[i])) continue;
@@ -596,6 +620,7 @@ test('the first glimpse over the heap is of men already on their way up', built,
   assert.equal(arrived.size, 36);
   assert.equal(g.s.counters['breach/crowd'], 36);
   assert.deepEqual([...new Set(seen)], []);
+  assert.deepEqual(nowhere, []);
 });
 
 test('the stair up to the gate is hollow, and nobody runs on inside the stone', built, () => {

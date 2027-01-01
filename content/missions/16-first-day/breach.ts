@@ -2,6 +2,7 @@ import { LEAD } from '../../../src/sim/heave.ts';
 import type { Block, CourseDef, Edge, Key, Piece } from '../../../src/shared/course.ts';
 import { toWorld } from '../../../src/shared/course.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
+import { UNITS } from '../../../src/shared/constants.ts';
 import { Button, type PlayerState, type UnitId, type Vec3 } from '../../../src/shared/types.ts';
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
@@ -12,7 +13,7 @@ import { blowsOf, feels } from '../../../src/shared/blow.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { Campaign } from '../campaign.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { HEAP, helpers, stands } from './friends.ts';
+import { HEAP, helpers, CORNERED, stands } from './friends.ts';
 import { areas, CREST, HANDS, towerLong, towerSpeed, towerTurn, towerWays, WALK } from './places.ts';
 import { hour, palisadeGoes, slots, torch } from './night.ts';
 import { bangs, gate, goes as wallGoes, KEGS, MAIN, PARTS, shuts, TOLD } from './wall.ts';
@@ -365,6 +366,8 @@ function blows(c: C) {
   // Fire, not earth: a stick of dynamite threw grey paving over a wall of wood, and broke it into equal crumbs.
   mark(c, 'breach/goes');
   KEGS.forEach((t, k) => { if (later(c, 'breach/keg' + k, TOLD + t)) c.act({ blast: POWDER[k], radius: 1.5 + 0.12 * k, kind: 'firePot', damage: 1 }); });
+  // Those who brought the light know what lies there: they turn and run, and the wave has them out in the field. They stood before the gate and dropped where they were; the heap came up under them, and they lay where the tower throws the players.
+  if (since(c, 'breach/blown') < 0) for (const i of group(c, 'light')) goes(c, i, v.x[i] + 4, v.z[i] + Math.max(-1, Math.min(1, (v.z[i] - 42) * 0.5)), v.y[i] + 0.8, 5.5 - 0.1 * (i % 6), anim.flee, -Math.PI / 2);
   // Every keg shoves the logs against him, and him away from them: he catches himself with a step or two, and where the walk ends he stops.
   const goesOn = since(c, 'breach/goes') - TOLD;
   // What burns there burns him as well, but nobody goes down in the air.
@@ -401,11 +404,33 @@ function blows(c: C) {
 }
 
 // ---- The gap
-const CROWD: UnitId[] = ['levy', 'spearman', 'levy', 'manAtArms', 'levy', 'penitent', 'manAtArms', 'spearman'];
 const LANES = 7, LANE = 1.02, MIDDLE = 43;
 // How far each file gets ahead of the main body before it pours through.
 const BREAKS = [0, 2.2, 0.8, 4.6, 1.2, 3.1, 0.4];
 const crowdSize = (c: C) => Math.min(45, 36 + 3 * (c.players.length - 1));
+/** Out of reach of the powder, and in the picture of whoever looks at the light: here they wait for the wall to go. Their foremost rank, and the middle of it. */
+const MUSTER = { x: -297, z: 41.8 };
+/** On their way there, between the stakes in the south and the bronze stallions. */
+const BEND = { x: -285, z: 32 };
+/** Seconds after the blast at which they run into its dust. */
+const INTO_IT = 0.35;
+/** In the order of their ranks: the first seven are the front one, from the north to the south. */
+function ranked(c: C): number[] {
+  const { id } = host(c).s.army.view, rank = (i: number) => c.counters['breach/rank/' + id[i]] ?? 999;
+  return group(c, 'press').sort((i, j) => rank(i) - rank(j) || i - j);
+}
+/** Out of the host that has stood in the field all the time, whoever is nearest. They were set down behind the heap, three ranks at once and two steps from whoever stood outside the wall. */
+function called(c: C, most: number) {
+  const a = host(c).s.army, v = a.view, sent = n(c, 'crowd');
+  const men = ['mass0', 'mass1', 'mass2', 'mass3'].flatMap((name) => group(c, name)).filter((i) => !a.boss[i] && !v.engine[i] && UNITS[v.unit[i]] !== 'longbowman')
+    .sort((i, j) => flat(v.x[i], v.z[i], BEND.x, BEND.z) - flat(v.x[j], v.z[j], BEND.x, BEND.z) || i - j).slice(0, most);
+  if (!a.groups.includes('press')) a.groups.push('press');
+  for (let from = 0; from < men.length; from += LANES) men.slice(from, from + LANES).sort((i, j) => v.z[i] - v.z[j]).forEach((i, lane) => {
+    a.group[i] = a.groups.indexOf('press'); a.herd[i] = a.coast[i] = 0; v.pose[i] = 0; a.passive[i] = 1;
+    c.counters['breach/rank/' + v.id[i]] = sent + from + lane;
+  });
+  c.counters['breach/crowd'] = sent + men.length;
+}
 /** The handrail of the stair in the yard that still stands, from its foot to its head: [x, z]. The other one, 2.3 m south of it, goes down with the gate (night.ts). */
 const RAILS: [number, number][][] = [[[-321.7, 41.45], [-325.2, 42.05]]];
 /** Where he may go across the yard: between its walls with room for a shield, and not through a handrail. Whoever comes to one passes it on his own side. */
@@ -532,28 +557,24 @@ function closes(c: C, men: readonly number[], all: readonly PlayerState[]) {
 }
 function press(c: C) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view, all = crew(c);
-  // Once the timbers have settled they cover the hollow.
-  // File in while the defenders are down, before the closest can look
-  // over the top from the front steps. Keep the rush on its old cue.
-  const blown = since(c, 'breach/blown'), forming = c.big === 'goes' || (c.big === 'silence' && since(c, 'breach/silence') <= 1.2);
-  if ((blown >= 1.6 || since(c, 'breach/silence') > 1.2) && ['goes', 'silence', 'meet', 'crush'].includes(c.big)) {
-    const count = crowdSize(c), sent = n(c, 'crowd'), last = CREST.west + (sent ? 7.8 : 6.95);
-    const row = (at: number, from: number) => { for (let k = from; k < Math.min(count, from + LANES); k++) c.act({ spawn: { unit: CROWD[k % CROWD.length], at: [at, -7.8, MIDDLE + ((k % LANES) - 3) * LANE], group: 'press', fixed: true, passive: true, contingent: k % 3 ? 'household' : 'pilgrims' } }); };
-    const free = !group(c, 'press').some((i) => v.x[i] > last - 0.85);
-    if (sent < count && free) {
-      row(last, sent);
-      counters['breach/crowd'] = Math.min(count, sent + LANES);
-    }
-  }
-  if (forming) {
-    group(c, 'press').forEach((i, k) => {
-      const x = CREST.west + 2 + Math.floor(k / LANES) * 0.85;
-      goes(c, i, x, v.z[i], CREST.top + 0.5, 2.6, v.x[i] > x + 0.1 ? anim.walk : anim.brace, Math.PI / 2, true);
+  // They follow the light out of the host at a run, and stand in the field in their ranks when the wall goes.
+  if (c.big === 'light' && since(c, 'breach/runs') >= 0 && mark(c, 'breach/called')) called(c, crowdSize(c));
+  const blown = since(c, 'breach/blown');
+  // Whoever was shot on the way is followed by the next one.
+  if (blown >= 0 && mark(c, 'breach/filled')) called(c, crowdSize(c) - group(c, 'press').length);
+  if (c.big === 'light' || c.big === 'goes' || (c.big === 'silence' && since(c, 'breach/silence') <= 1.2)) {
+    const into = blown >= INTO_IT;
+    ranked(c).forEach((i, k) => {
+      const lane = (k % LANES) - 3, row = Math.floor(k / LANES), bends = v.x[i] > BEND.x + 1;
+      const x = bends ? BEND.x : into ? CREST.west + 2 + row * 0.85 : MUSTER.x + row * 1.1, z = bends ? BEND.z + lane * 0.9 : (into ? MIDDLE : MUSTER.z) + lane * LANE;
+      const far = flat(v.x[i], v.z[i], x, z), runs = far > 1.2;
+      goes(c, i, x, z, v.x[i] < FOOT ? CREST.top + 0.5 : v.y[i] + 0.8, far > 0.25 ? ARMOURED - 0.07 * ((k * 5) % 7) : 1, runs ? anim.run : far > 0.25 ? anim.walk : (c.tick / 30 + k * 0.7) % 3 < 2 ? anim.shieldWall : anim.brace,
+        runs ? Math.atan2(v.x[i] - x, v.z[i] - z) : Math.PI / 2, true);
     });
     return;
   }
   if (!['silence', 'meet', 'crush'].includes(c.big) || !all.length) return;
-  const men = group(c, 'press'), mean = all.reduce((sum, p) => sum + p.position[0], 0) / all.length, t = since(c, 'breach/meet');
+  const men = ranked(c), mean = all.reduce((sum, p) => sum + p.position[0], 0) / all.length, t = since(c, 'breach/meet');
   const crush = c.big === 'crush', ring = crush || (c.big === 'meet' && t > ROUND) ? closes(c, men, all) : undefined, late = since(c, 'breach/pushes') > MOVES_ON;
   // Nobody is left alone behind them: whoever has had no friend near him for some seconds is let go before the others.
   // First they have to be on him: counted from the start, whoever backed off from three who push on was free before anybody had come up to him.
@@ -674,7 +695,8 @@ function press(c: C) {
     const behind = all.some((p) => v.x[i] < p.position[0] + 0.2 && Math.abs(v.z[i] - p.position[2]) < 2.6), mixed = [anim.shove, anim.shieldWall, anim.brace, anim.run][k % 4];
     // A leading shield dips for two short steps over the broken timbers.
     const slips = !crush && lead > 2.5 && v.x[i] < CREST.west + 0.95 && v.x[i] > CREST.west - 0.15;
-    const pace = calm ? 1.8 + lead * 0.44 : ARMOURED;
+    // Those who have not come up to the heap yet run on until they have.
+    const pace = calm && v.x[i] - x < 2.5 ? 1.8 + lead * 0.44 : ARMOURED;
     const how = calm && pace > 2.6 && v.x[i] - x > 0.6 ? anim.run : calm ? (v.x[i] - x > 0.12 ? anim.walk : k % 5 ? anim.idle : anim.brace) : v.x[i] - x > 1.4 ? anim.run : c.big !== 'crush' ? mixed : behind && does.how === anim.shieldWall ? anim.shove : does.how;
     const lane = c.big === 'crush' && all.some((p) => v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < 0.9);
     goes(c, i, x, z, x > CREST.west ? CREST.top + 0.5 : v.y[i] + 0.7, slips ? 1.5 : !crush || lane || parts ? pace : 2.6, slips || lane || parts ? anim.stagger : how, Math.PI / 2 + 0.3 * Math.sin(k * 2.9) + does.turn, !lane && !parts);
@@ -784,20 +806,27 @@ function hand(c: C, freed: Campaign['freed']) {
   // The last rank has cleared the foot while the players still face the
   // press. Waiting until somebody reached the lip showed four people arriving at once.
   if (c.counters['breach/helpers'] === undefined && past(c, 'meet')) {
-    const clear = since(c, 'breach/meet') >= 0.6 && n(c, 'crowd') >= crowdSize(c) &&
+    const clear = since(c, 'breach/meet') >= 0.6 && 
       group(c, 'press').every(i => g.s.army.view.x[i] < -309.1);
     if (clear || near || since(c, 'breach/pushes') > 2.5) {
       mark(c, 'breach/helpers');
       hands.forEach(({ kind = 'neighbour' }, k) => {
         if (c.counters['breach/north/' + k] !== undefined) return;
-        c.act({ person: 'breach/' + k, kind, at: [-308.1, -7.8, HANDS[k]] });
+        // Whoever of the players is out in the field would see them stand there from one moment to the next.
+        const foot: Vec3 = [-308.1, -7.8, HANDS[k]], seen = !unseen(c, foot);
+        if (seen) c.counters['breach/way/' + k] = 1;
+        c.act({ person: 'breach/' + k, kind, at: seen ? CORNERED[0] : foot });
         c.act({ person: 'breach/' + k, mode: 'wait' });
       });
     }
   }
+  hands.forEach((_, k) => {
+    const key = 'breach/way/' + k, on = c.counters[key]; if (on === undefined || on > CORNERED.length) return;
+    if (climbs(c, 'breach/' + k, CORNERED[on] ?? [-308.1, -7.8, HANDS[k]])) c.counters[key]++;
+  });
   // A metre from the edge, so that whoever comes to its foot sees who will pull him up, and hangs there for a third of a second and not for a whole one.
   if (near && !past(c, 'hold')) hands.forEach((_, k) => {
-    if (c.counters['breach/north/' + k] === undefined) climbs(c, 'breach/' + k, [CREST.at[0] - 0.4, CREST.top, HANDS[k]]);
+    if (c.counters['breach/north/' + k] === undefined && !((c.counters['breach/way/' + k] ?? 99) <= CORNERED.length)) climbs(c, 'breach/' + k, [CREST.at[0] - 0.4, CREST.top, HANDS[k]]);
   });
   // Where nobody of ours reaches down he pulls himself up.
   const reach = hands.length;
@@ -854,10 +883,12 @@ function collar(c: C) {
 const aside = (freed: Campaign['freed']) => helpers(freed).map((f, k) => ({ id: 'breach/' + k, to: stands(f, HEAP) }));
 /** Round the corner of Derrick in the north, and of Evans at the far end: out there nobody on the heap sees them until they come. */
 const CORNERS: [number, number][] = [[-301, 31], [-303, 32], [-307, 24.6], [-300, 29.4], [-308.6, 25], [-298.6, 27.6], [-287, 50], [-297, 26], [-285.4, 51]];
+/** Does no player see whoever stands there? */
+const unseen = (c: C, [x, y, z]: Vec3) => c.players.every((p) => [0.5, 1.7].every((h) => host(c).world.covered(p.position[0], p.position[1] + 2.1, p.position[2], x, y + h, z)));
 /** Where the next of them comes from: somewhere no player sees. */
 function hidden(c: C, k: number): Vec3 {
   const g = host(c), at = (j: number): Vec3 => { const [x, z] = CORNERS[j % CORNERS.length], y = g.world.groundHeight(x, z, -6.5); return [x, y, z]; };
-  for (let j = k; j < k + CORNERS.length; j++) { const [x, y, z] = at(j); if (c.players.every((p) => [0.5, 1.7].every((h) => g.world.covered(p.position[0], p.position[1] + 2.1, p.position[2], x, y + h, z)))) return [x, y, z]; }
+  for (let j = k; j < k + CORNERS.length; j++) if (unseen(c, at(j))) return at(j);
   return at(k);
 }
 /** Men in the first rush and in the second, and so many more for everybody who is not alone. */
@@ -998,7 +1029,7 @@ function overWith(c: C, i: number) {
 function shovedOver(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
   // The fire catches those coming over the heap. Keep the landing clear as they go down.
-  if (c.big === 'silence' || c.big === 'meet' || c.big === 'crush') for (const i of group(c, 'press')) if (inBed(c, i) && a.burn[i] && a.hp[i] <= FAILS && v.z[i] > BED.z && v.x[i] > CREST.west) overWith(c, i);
+  if (c.big === 'silence' || c.big === 'meet' || c.big === 'crush') for (const i of group(c, 'press')) if (inBed(c, i) && a.burn[i] && a.hp[i] <= FAILS && v.x[i] > CREST.west) overWith(c, i);
   for (const i of group(c, 'over')) {
     if ((v.x[i] < CREST.west - 0.5 && !a.burn[i]) || c.tick - c.counters['breach/over/' + v.id[i]] > 40) wound(g, i, 999, [-1, 0, 0], 'melee');
     else goes(c, i, CREST.west - 1.1, v.z[i], v.y[i] + 0.5, 4.2, anim.stagger, -Math.PI / 2, true);
