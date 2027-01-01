@@ -57,12 +57,12 @@ const shut = (w: World, x: number, y: number, z: number, firm: boolean) => w.blo
  * in it. Only head and croup were asked for, but in a mission with `firmHorses`, and with 30 cm: at a tree by its flank, or 40 cm beside the end of a wall, the rules said go and the engine
  * said no, for as long as anybody watched, and nobody counted that as being held.
  */
-const FLANK = [0.7, 0, -0.7], BROAD = 0.31, MAN = 0.52, /** Metres above the ground: his elbows, and how high from there. */ ELBOWS = 1.85, UP = 0.4, /** And so far behind the middle he sits. */ SITS = 0.08;
+const FLANK = [0.7, 0, -0.7], BROAD = 0.31, /** In the engine 56 cm round a point 8 cm behind the middle. This lies inside that whichever way it turns: with 52 one that only turned had a wall in it which the engine had left it beside. */ MAN = 0.48, /** Metres above the ground: his elbows, and how high from there. */ ELBOWS = 1.85, UP = 0.4;
 const middle = (w: World, x: number, y: number, z: number, yaw: number, own?: VehicleState) =>
   FLANK.some((f) => {
     const X = x - Math.sin(yaw) * f, Z = z - Math.cos(yaw) * f;
     return w.blocked(X, Math.max(y, w.groundHeight(X, Z, y + 0.5)) + 0.35, Z, BROAD, 1.15, false, false, own) || car(w, X, y, Z, BROAD);
-  }) || w.blocked(x + Math.sin(yaw) * SITS, y + ELBOWS, z + Math.cos(yaw) * SITS, MAN, UP, false, false, own);
+  }) || w.blocked(x, y + ELBOWS, z, MAN, UP, false, false, own);
 /**
  * solid() asks each end at the height of the ground under it. Where the bed of a river rises to a low wall, that ground lies inside the wall: its top was no more
  * than a step above it, and the horse stood with its legs in the wall for as long as it liked (Mission 7, the wall along the bed, 0.9 m high). So where the ground
