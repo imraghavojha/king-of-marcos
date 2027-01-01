@@ -322,7 +322,14 @@ function carryProof(c: C) {
   }
   const id = n['bn/carrier'];
   if (g.slotVersion(id) === n['bn/version'] && c.players.some(p => p.id === id && p.health > 0)) return;
+  returnProof(c, id);
+}
+/** Close the offer before a teammate can finish an outstanding hold. */
+export function returnProof(c: C, id: number) {
+  const n = c.counters;
+  if (n['bn/carrier'] !== id || c.used('lay') || ended(c)) return;
   delete n['bn/carrier'];
+  delete n['bn/version'];
   delete n['work/lay'];
   c.act({ setProp: 'lay', active: false });
   c.act({ setProp: 'proof', active: true });

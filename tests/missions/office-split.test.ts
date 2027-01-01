@@ -211,6 +211,9 @@ test('the gun stays with its owner across roster changes and returns when they l
   const gun = frame.notes.find(n => n.key === 'shopGun')!;
   assert.ok(Math.abs(gun.position[0] - PROOF[0]) < 2);
   g.removePlayer(2);
+  // A teammate could be one tick from finishing the hold. Work runs
+  // before mission beats, so the offer has to close on departure.
+  assert.ok(!use(g, 'lay'), 'no owner between departure and the next act tick');
   step(g);
   assert.ok(!use(g, 'lay') && g.runtime.prop('proof')!.active);
   g.s.players[1].position = [PROOF[0]+1, -5.07, PROOF[2]];

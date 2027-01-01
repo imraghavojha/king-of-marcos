@@ -5,7 +5,7 @@ import { inside } from '../../../src/sim/region.ts';
 import { areas, FELLED, hall, start, starts, structures } from './places.ts';
 import { bell, boiler, calm, doors, fired, forging, gun, hammer, impact, keeps, peace, printing, regroup, store, stored } from './works.ts';
 import { bound, course, crane, ride } from './crane.ts';
-import { bench, off, rule, things } from './bench.ts';
+import { bench, off, returnProof, rule, things } from './bench.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { gone, OTHER, stair } from './stair.ts';
 import { idle, voice } from './voice.ts';
@@ -56,6 +56,7 @@ const wave = (id: string, after: number, from: string, still: (c: C) => boolean,
 
 export default {
   id: '14-office-hours', supplies: 'army', voices,
+  departed: returnProof,
   day: 13,
   contingent: 'guild',
   armedLooters: true,
