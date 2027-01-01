@@ -16,15 +16,18 @@ export const CART: Vec3 = [2401.5, -28.7, -347.5];
 export const CARS_AT: Vec3 = [2409, -28.9, -382.8];
 export const HOODS = { one: [2413.4, -28.4, -385.2], two: [2405.4, -28.1, -388.4] } as const satisfies Record<string, Vec3>;
 type Hood = keyof typeof HOODS;
+const hoods = Object.keys(HOODS) as Hood[];
 const FIT = 4, WALT = 11;
 export const props = [
   { id: 'cart/pull', says: 'Pull the cart', at: CART, via: 'use' as const, radius: 2.3, heavy: { to: CARS_AT, within: 3 }, actions: [] as Action[] },
-  ...(Object.keys(HOODS) as Hood[]).map((id) => ({ id: 'fit/' + id, at: HOODS[id] as Vec3, via: 'use' as const, radius: 2.2, says: 'Hold: connect the battery', work: FIT, actions: [] as Action[] })),
+  ...hoods.map((id) => ({ id: 'fit/' + id, at: HOODS[id] as Vec3, via: 'use' as const, radius: 2.2, says: 'Hold: connect the battery', work: FIT, actions: [] as Action[] })),
 ];
 export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));
 export const ready = (c: C) => c.counters.ready !== undefined;
 export const there = (c: C) => c.counters['cart/there'] !== undefined;
 export const fitted = (c: C, id: Hood) => c.counters['fitted/' + id] !== undefined;
+export const bothCars = (c: C) => hoods.every(id => !!c.vehicle(id)?.health);
+export const needsBattery = (c: C, id: Hood) => !!c.vehicle(id)?.health && !fitted(c, id);
 /** Show the cars as soon as somebody takes the shafts. A short release to change hands
  * should not swing the marker back. Actual progress still governs Walt and the thieves. */
 export const cartRolls = (c: C) =>
@@ -99,11 +102,11 @@ function pulls(c: C) {
 }
 /** Two cars, and Walt at the one nobody else is at. */
 function fits(c: C) {
-  const n = c.counters, ids = Object.keys(HOODS) as Hood[];
+  const n = c.counters;
   let away = false;
-  theft(c, (id) => !fitted(c, id) && c.work('fit/' + id) < 0.25 && (n['walt/' + id] ?? 0) < WALT * 8, (at) => { away = true; return walt(c, at, 3); });
-  for (const id of ids) {
-    if (fitted(c, id) || stolen(c) === id) continue;
+  theft(c, (id) => needsBattery(c, id) && c.work('fit/' + id) < 0.25 && (n['walt/' + id] ?? 0) < WALT * 8, (at) => { away = true; return walt(c, at, 3); });
+  for (const id of hoods) {
+    if (!needsBattery(c, id) || stolen(c) === id) continue;
     if (!c.prop('fit/' + id)!.active && !c.used('fit/' + id)) c.act({ setProp: 'fit/' + id, active: true });
     if (!c.used('fit/' + id) && (n['walt/' + id] ?? 0) < WALT * 30) continue;
     mark(c, 'fitted/' + id);
@@ -113,7 +116,7 @@ function fits(c: C) {
     c.act({ signal: 'battery/' + id });
     if (mark(c, 'said/fitted')) c.act(lines.fitted);
   }
-  const open = ids.filter((id) => !fitted(c, id) && stolen(c) !== id);
+  const open = hoods.filter((id) => needsBattery(c, id) && stolen(c) !== id);
   if (!open.length || away) return;
   // He keeps to the hood he has begun, unless somebody else has more of it done.
   const his = open.reduce((a, b) => ((n['walt/' + b] ?? 0) - c.work('fit/' + b) * 900 > (n['walt/' + a] ?? 0) - c.work('fit/' + a) * 900 ? b : a));
@@ -122,13 +125,23 @@ function fits(c: C) {
 /** Lives in every act. Without batteries nobody drives these two, and after its own act somebody has seen to it. */
 export function batteries(c: C, afterwards: () => void) {
   if (ready(c)) return;
-  for (const id of ['one', 'two']) { const v = c.vehicle(id); if (v && v.held === undefined && !fitted(c, id as Hood)) v.held = EMPTY; }
+  for (const id of hoods) {
+    const v = c.vehicle(id);
+    if (v?.health && v.held === undefined && !fitted(c, id)) v.held = EMPTY;
+    if (!v?.health && c.prop('fit/' + id)?.active) c.act({ setProp: 'fit/' + id, active: false });
+  }
   const early = ['line', 'strip', 'ines'].includes(c.id);
   if (early) return;
   if (c.id === 'batteries') {
-    if (!there(c)) pulls(c);
-    else fits(c);
-    if (!(['one', 'two'] as const).every((id) => fitted(c, id))) return;
+    const missing = stolen(c);
+    if (missing && !needsBattery(c, missing)) {
+      mark(c, 'battery/home');
+      c.act({ setProp: 'battery/loose', active: false });
+      c.act({ signal: 'battery/home' });
+    }
+    if (there(c)) fits(c);
+    else if (hoods.some(id => needsBattery(c, id))) pulls(c);
+    if (hoods.some(id => needsBattery(c, id))) return;
   }
   mark(c, 'ready');
   for (const { id } of props) if (c.prop(id)?.active) c.act({ setProp: id, active: false });

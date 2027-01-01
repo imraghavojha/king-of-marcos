@@ -9,6 +9,8 @@ const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, hei
 export const start: Vec3 = [-466, 4.4, 52];
 export const starts: Vec3[] = [start, [-464.6, 4.04, 53.6], [-467.2, 4.52, 54.2], [-463.4, 4.08, 51.4]];
 export const busYaw = 0.63;
+/** The sister drops her passengers on the hall side of the drive. */
+export const VAN_STOP: Vec3 = [-419.9, -4.5, 224.6];
 
 export const areas = {
   // Ground of the acts

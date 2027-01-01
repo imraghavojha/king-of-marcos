@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { GROUND_PATH, loadHeight } from '../../../src/shared/height.ts';
+import { barkOf } from './trunks.mjs';
 
 const [dir, survey] = process.argv.slice(2), out = `${dir}/vegetation`, bytes = (p) => { const f = readFileSync(p); return f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength); };
 const land = loadHeight(bytes(`${dir}/${GROUND_PATH}`)), C = 13, d = new Float32Array(bytes(`${survey}/plants.f32`)), count = d.length / C, { trees } = JSON.parse(readFileSync(`${survey}/plants.json`, 'utf8'));
@@ -45,7 +46,7 @@ for (let i = 0; i < count; i++) {
       if (best) { [x, z] = best; said.moved++; }
       else { const s = built(x, z) ? '' : at(x, z); if (s === 'brick' || s === 'concrete' || s === 'limestone') said['kept in paving']++; else { keep = false; said['dropped from roads']++; } } // street trees do stand in wells cut into brick and concrete
     }
-    if (!keep) continue; y = high(x, z); poles.push([x, y, z, ...trunk]); said.trees++;
+    if (!keep) continue; y = high(x, z); poles.push([x, y, z, barkOf(variants[d[o + 7]].trunk, d[o + 4], d[o + 5]), trunk[1], trunk[2]]); said.trees++;
   } else {
     if (flag === WATER) { const q = depth(x, z); keep = name === 'rice' ? q > 0.32 && q < 2 : q > -0.1 && q < 0.65; y = land.terrainHeight(x, z); }
     else if (flag === BED) y = high(x, z) + 0.31;

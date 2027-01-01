@@ -744,3 +744,31 @@ test('running into the low side of a moving bed cannot walk him up over it', () 
   const jump = online(bed, [0, 1, 0], 55, (t) => ({ moveX: -1, buttons: B.sprint | (t === 9 ? B.jump : 0) }), { setup });
   assert.ok(jump.me.position[0] < -2 && jump.me.position[1] < 1, jump.me.position.join());
 });
+
+test('a batch finds the same moving floor, wall and first ray hit, preserving piece numbers and ties', () => {
+  const slab = (): NonNullable<CourseDef['pieces']>[number] => ({
+    id: 'slab', at: [0, 0, 0], blocks: [{ at: [0, 0, 0], half: [2, 0.5, 2] }],
+    keys: [{ t: 0, move: [0, 0, 0] }, { t: 1, move: [0, 3, 0] }],
+  });
+  const c = new Course({ pieces: [{ ...slab(), id: 'later', late: true }, slab(), { ...slab(), id: 'twin' }] });
+  c.state.starts[1] = c.state.starts[2] = 1;
+  c.now = 16;
+  const query = () => [
+    c.top(0, 0, 8), c.found, c.overlap(0, 0, 0, 0.31, 1.75), c.found,
+    c.ray(0, 8, 0, 0, -1, 0, 12), c.distance, c.top(0, 0, 8, 1), c.found,
+  ];
+  const expected = query();
+  assert.equal(expected[1], 1);
+  assert.equal(expected[4], 1);
+  assert.throws(() => c.sampleTops(() => {
+    c.sampleTops(() => assert.deepEqual(query(), expected));
+    throw Error('leave the batch');
+  }), /leave the batch/);
+  c.state.gone.push(1);
+  assert.equal(c.top(0, 0, 8), expected[0]);
+  assert.equal(c.found, 2);
+  c.now = 31;
+  const next = query();
+  assert.notEqual(next[0], expected[0]);
+  c.sampleTops(() => assert.deepEqual(query(), next));
+});

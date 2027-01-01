@@ -193,6 +193,16 @@ export function spareBolts(ctx: MissionContext) {
   }
 }
 
+/** Once thrown, the gift lands even if everyone has left the ring or the show has ended. */
+function landGifts(ctx: MissionContext) {
+  GIFTS.forEach(({ reward }, i) => {
+    const key = 'gift/' + i, due = ctx.counters[key];
+    if (!(due > 0 && ctx.tick >= due)) return;
+    ctx.counters[key] = -1;
+    ctx.act({ reward, at: ctx.prop('gift' + i)!.position });
+    ctx.act({ setProp: 'gift' + i, active: false });
+  });
+}
 /** Things come over the wall: food when they are bored, bottles when they are cross, weapons when they have chosen. */
 function throwing(ctx: MissionContext) {
   const c = ctx.counters,
@@ -201,15 +211,8 @@ function throwing(ctx: MissionContext) {
   // Not while the herald is still saying who they are.
   if (since(ctx, 'field') < 28) return;
   const [x, , z] = local(p.position);
-  GIFTS.forEach(({ at, block, reward }, i) => {
-    if (c['gift/' + i]) {
-      if (c['gift/' + i] > 0 && ctx.tick >= c['gift/' + i]) {
-        c['gift/' + i] = -1;
-        ctx.act({ reward, at: ctx.prop('gift' + i)!.position });
-        ctx.act({ setProp: 'gift' + i, active: false });
-      }
-      return;
-    }
+  GIFTS.forEach(({ at, block }, i) => {
+    if (c['gift/' + i]) return;
     if (Math.max(favour(ctx, block), favour(ctx, 6), favour(ctx, 5)) < at) return;
     // It lands on this side of the lists from him, in front of him, where he can see it come.
     const X = Math.max(4, x - 5),
@@ -346,6 +349,7 @@ export function crowd(ctx: MissionContext, fighting: boolean) {
   deeds(ctx);
   trespass(ctx);
   pulled(ctx);
+  landGifts(ctx);
   if (ctx.counters.broken) {
     if (ctx.counters['gift/4']) spareBolts(ctx);
     return;

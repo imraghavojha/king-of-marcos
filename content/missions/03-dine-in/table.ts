@@ -12,6 +12,12 @@ type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 export const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const alive = (c: C) => c.players.filter((p) => p.health > 0);
+// A seat is only for this tick's cues. Saved answers and portions belong to the
+// guest, including when a replacement uses the same network id.
+const guest = (c: C, i: number) => {
+  const id = c.players[i].id, version = host(c).slotVersion(id);
+  return version ? `${id}/${version}` : String(id);
+};
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** He reads aloud at this pace, and people need a moment more. */
 const spoken = (a: Action) => ('line' in a ? 0.9 + a.line.length * 0.05 : 0);
@@ -23,7 +29,8 @@ const NOD = 0.12, SHAKE = 0.17, BRISK = 0.85;
 /** A nod is down and up again. A shake goes there, back, and there. Looking at the bowl or at a friend is neither. */
 export function gestures(c: C) {
   const { counters: n } = c;
-  c.players.forEach((p, i) => {
+  c.players.forEach((p, seat) => {
+    const i = guest(c, seat);
     // Walking, the point somebody looks at jumps about. That is not an answer.
     if (Math.hypot(p.velocity[0], p.velocity[2]) > 0.8) { for (const axis of ['p', 'y']) { delete n[`head/${axis}${i}/edge`]; n[`head/${axis}${i}/dir`] = n[`head/${axis}${i}/n`] = 0; } return; }
     for (const [axis, value, size, swings, means] of [['p', p.pitch, NOD, 2, YES], ['y', p.yaw, SHAKE, 3, NO]] as const) {
@@ -43,7 +50,10 @@ export function gestures(c: C) {
   });
 }
 /** What this player's head has said since then. */
-const said = (c: C, i: number, after: number) => ((c.counters[`head/${i}/at`] ?? -1) >= after ? c.counters[`head/${i}`] : 0);
+export function said(c: C, i: number, after: number) {
+  const key = 'head/' + guest(c, i);
+  return (c.counters[key + '/at'] ?? -1) >= after ? c.counters[key] : 0;
+}
 
 // ---- Who sits, and what he sees
 /** On a bench, between it and the table. */
@@ -101,11 +111,17 @@ export function finish(c: C, way: How) {
 /** Two people have told him two things, or one person has. */
 function against(c: C, topic: string, i: number, says: number) {
   const { counters: n } = c, key = 'claim/' + topic, was = n[key];
-  if (was === undefined) { n[key] = says; n[key + '/by'] = i; return false; }
+  const id = c.players[i].id, version = host(c).slotVersion(id);
+  if (was === undefined) {
+    n[key] = says;
+    n[key + '/by'] = id;
+    n[key + '/version'] = version;
+    return false;
+  }
   if (was === says || !mark(c, key + '/caught')) return false;
   uneasy(c, 2.4);
   n['tb/told'] = 1;
-  c.act(n[key + '/by'] === i ? lines.self : lines.apart);
+  c.act(n[key + '/by'] === id && (n[key + '/version'] ?? 0) === version ? lines.self : lines.apart);
   return true;
 }
 /** Somebody has answered, or has not. */
@@ -152,7 +168,10 @@ function put(c: C, ask: Ask, to: number) {
   const { counters: n } = c, one = to < 0 ? 0 : Math.min(to, c.players.length - 1);
   n['tb/ask'] = ASKS.indexOf(ask) + 1;
   n['tb/to'] = to < 0 ? -1 : c.players[one].health > 0 ? one : Math.max(0, c.players.findIndex((p) => p.health > 0));
-  if (to >= 0) n['tb/guest'] = c.players[n['tb/to']].id;
+  if (to >= 0) {
+    n['tb/guest'] = c.players[n['tb/to']].id;
+    n['tb/version'] = host(c).slotVersion(n['tb/guest']);
+  }
   n['tb/asked'] = c.tick;
   n['tb/away'] = 0;
   delete n['tb/writes'];
@@ -166,23 +185,29 @@ export function askRound(c: C, r: number) {
   if (n['tb/ask']) {
     const ask = ASKS[n['tb/ask'] - 1];
     // A departure can move the guest to another seat, or leave his seat empty.
-    if (n['tb/to'] >= 0 && c.players[n['tb/to']]?.id !== n['tb/guest']) {
-      const seat = c.players.findIndex((p) => p.id === n['tb/guest']);
-      if (seat < 0) return put(c, ask, 0);
-      n['tb/to'] = seat;
-      c.act(cue('ask/' + seat));
+    if (n['tb/to'] >= 0) {
+      const seat = c.players.findIndex(p => p.id === n['tb/guest'] && p.health > 0 && host(c).slotVersion(p.id) === (n['tb/version'] ?? 0));
+      if (seat < 0) {
+        const standing = c.players.findIndex(p => p.health > 0);
+        if (standing >= 0) put(c, ask, standing);
+        return;
+      }
+      if (seat !== n['tb/to']) {
+        n['tb/to'] = seat;
+        c.act(cue('ask/' + seat));
+      }
     }
     const t = since(c, 'tb/asked'), talk = spoken(questions[ask].ask), to = n['tb/to'], from = n['tb/asked'] + Math.round(talk * 0.55 * 30);
     // Eyes. He asks a face.
     if (to >= 0 && t > talk * 0.6 && !eyes(c.players[to])) n['tb/away']++;
-    if (n['tb/away'] > 75 && mark(c, 'tb/eyes/' + to)) { uneasy(c, 0.8); c.act(lines.eyes); }
+    if (n['tb/away'] > 75 && to >= 0 && mark(c, 'tb/eyes/' + guest(c, to))) { uneasy(c, 0.8); c.act(lines.eyes); }
     for (let i = 0; i < c.players.length; i++) {
       if ((to >= 0 && i !== to) || c.players[i].health <= 0) continue;
       const says = said(c, i, from);
       if (says) return answer(c, ask, i, says);
     }
     // A full mouth is a reason to wait. Once.
-    const chews = to >= 0 && since(c, 'ate/' + to) >= 0 && since(c, 'ate/' + to) < 4 ? 3 : 0;
+    const last = to >= 0 ? since(c, 'ate/' + guest(c, to)) : -1, chews = last >= 0 && last < 4 ? 3 : 0;
     if (t > talk + (ask === 'terms' ? 7 : 4.4) + chews) answer(c, ask, Math.max(0, to), 0);
     return;
   }
@@ -193,7 +218,14 @@ export function askRound(c: C, r: number) {
   // Somebody is not in his place, and he can count to four.
   const away = c.players.findIndex((p, i) => p.health > 0 && !atTable(p) && c.players.some((q, k) => k !== i && sits(q)));
   if (away >= 0 && c.players.length > 1 && !covered(c) && mark(c, 'tb/absent')) return put(c, 'absent', c.players.findIndex((q, k) => k !== away && sits(q)));
-  const list = plan(c.players.length, { van: n['cold/told'] === undefined ? undefined : n['tray/cold/by'] ?? 0, wall: n['wall/told'] === undefined ? undefined : n['tray/wall/by'] ?? 0 })[r], k = n['tb/q' + r] ?? 0;
+  const server = (id: 'cold' | 'wall') => {
+    if (n[id + '/told'] === undefined) return;
+    const key = 'tray/' + id, carrier = n[key + '/carrier'];
+    if (carrier === undefined) return n[key + '/by'] ?? 0;
+    const seat = c.players.findIndex(p => p.id === carrier && host(c).slotVersion(carrier) === (n[key + '/version'] ?? 0));
+    return seat < 0 ? undefined : seat;
+  };
+  const list = plan(c.players.length, { van: server('cold'), wall: server('wall') })[r], k = n['tb/q' + r] ?? 0;
   if (k >= list.length) { n['tb/round'] = r + 1; return; }
   n['tb/q' + r] = k + 1;
   put(c, ...list[k]);
@@ -208,15 +240,15 @@ export function manners(c: C) {
   if (c.big !== 'boy') uneasy(c, 1 / 420);
   c.players.forEach((p, i) => {
     if (p.health <= 0) return;
-    const frame = g.s.kit[i].frame, pressed = !!(frame.buttons & B.use), was = n['use/' + i];
-    n['use/' + i] = pressed ? 1 : 0;
+    const who = guest(c, i), frame = g.s.kit[i].frame, pressed = !!(frame.buttons & B.use), was = n['use/' + who];
+    n['use/' + who] = pressed ? 1 : 0;
     if (sits(p)) {
-      mark(c, 'sat/' + i);
+      mark(c, 'sat/' + who);
       mark(c, 'sat');
       // The bowl. Four spoonfuls, and one of his men goes on eating too.
-      if (pressed && !was && (n['bites/' + i] ?? 0) < 4 && !(since(c, 'ate/' + i) >= 0 && since(c, 'ate/' + i) < 2)) {
-        n['bites/' + i] = (n['bites/' + i] ?? 0) + 1;
-        n['ate/' + i] = c.tick;
+      if (pressed && !was && (n['bites/' + who] ?? 0) < 4 && !(since(c, 'ate/' + who) >= 0 && since(c, 'ate/' + who) < 2)) {
+        n['bites/' + who] = (n['bites/' + who] ?? 0) + 1;
+        n['ate/' + who] = c.tick;
         p.health = Math.min(100, p.health + 8);
         uneasy(c, -0.9 / Math.sqrt(c.players.length));
         c.act(cue('bowl/' + i));
@@ -224,26 +256,26 @@ export function manners(c: C) {
       }
     }
     // A hand that goes under the table. Everybody sees it, unless he is writing.
-    if ((p.reaching ?? 0) > 0.35 && sees) { if (!(since(c, 'hand/' + i) >= 0 && since(c, 'hand/' + i) < 3)) { n['hand/' + i] = c.tick; uneasy(c, 1.5); c.act(cue('hand/' + i)); if (mark(c, 'said/hand')) c.act(lines.hand); } }
+    if ((p.reaching ?? 0) > 0.35 && sees) { if (!(since(c, 'hand/' + who) >= 0 && since(c, 'hand/' + who) < 3)) { n['hand/' + who] = c.tick; uneasy(c, 1.5); c.act(cue('hand/' + i)); if (mark(c, 'said/hand')) c.act(lines.hand); } }
     // On his feet, and somewhere he has no business.
     const out = !indoors(p.position, 0.6), gone = !atTable(p), kitchen = !out && depthOf(p.position) > -0.9;
-    if (n['sat/' + i] === undefined && since(c, 'tb/since') < 14) return;
-    if (!gone) n['off/' + i] = 0;
+    if (n['sat/' + who] === undefined && since(c, 'tb/since') < 14) return;
+    if (!gone) n['off/' + who] = 0;
     if (gone && !out && sees && !covered(c)) {
-      n['off/' + i] = (n['off/' + i] ?? 0) + 1;
+      n['off/' + who] = (n['off/' + who] ?? 0) + 1;
       uneasy(c, kitchen ? 1 / 90 : 1 / 130);
-      if (n['off/' + i] === 20 && !n['tb/ask'] && !(since(c, 'said/off') < 9 && since(c, 'said/off') >= 0)) { n['said/off'] = c.tick; c.act(lines.stands); }
+      if (n['off/' + who] === 20 && !n['tb/ask'] && !(since(c, 'said/off') < 9 && since(c, 'said/off') >= 0)) { n['said/off'] = c.tick; c.act(lines.stands); }
       // In his kitchen, and nobody has said why. It costs a little every two and a half seconds that he stays.
       // With somebody else at the table he asks first.
       const asks = c.players.length > 1 && (n['tb/absent'] === undefined || n['tb/ask'] === ASKS.indexOf('absent') + 1) && c.players.some(sits);
-      if (kitchen && !asks && n['off/' + i] > 75) { n['off/' + i] = 0; uneasy(c, 0.5); c.act(lines.kitchen); }
+      if (kitchen && !asks && n['off/' + who] > 75) { n['off/' + who] = 0; uneasy(c, 0.5); c.act(lines.kitchen); }
     }
     // Out of the door: he calls, and every time it costs more. Nobody is fetched. If he stays out there supper is soon over.
     if (out) {
-      n['out/' + i] = (n['out/' + i] ?? 0) + 1;
-      if (n['out/' + i] === 12) c.act(lines.stay);
-      if (n['out/' + i] > 75) { n['out/' + i] = 0; uneasy(c, 2.5); c.act(lines.stay); }
-    } else n['out/' + i] = 0;
+      n['out/' + who] = (n['out/' + who] ?? 0) + 1;
+      if (n['out/' + who] === 12) c.act(lines.stay);
+      if (n['out/' + who] > 75) { n['out/' + who] = 0; uneasy(c, 2.5); c.act(lines.stay); }
+    } else n['out/' + who] = 0;
   });
   room8(c);
   if (!guests.length) return;

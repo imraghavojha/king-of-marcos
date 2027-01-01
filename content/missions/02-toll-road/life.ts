@@ -102,7 +102,7 @@ export const lifeSetup: Action[] = [
 ];
 const SAYS: Record<Id, string> = { stocking: 'Tip the pot over', kettle: 'Drink the tea', receipt: 'Take a receipt', wash: 'Turn it up', phones: 'Take the phone', drill: 'Beat the drum', wedding: 'Rattle the cans', window: 'Press the key', roof: 'Take the flashlight', towels: 'Take a towel' };
 /** At the height of a hand: what lies flat on the ground is behind the ground for the engine. */
-export const lifeProps = all.map((s) => ({ id: 'life/' + s.id, at: [s.tool[0], s.tool[1] + 0.8, s.tool[2]] as Vec3, via: 'use' as const, radius: s.radius ?? 1.9, says: SAYS[s.id], work: s.work, repeat: s.id === 'wedding', actions: [] as Action[] }));
+export const lifeProps = all.map((s) => ({ id: 'life/' + s.id, at: [s.tool[0], s.tool[1] + 0.8, s.tool[2]] as Vec3, via: 'use' as const, radius: s.radius ?? 1.9, says: SAYS[s.id], work: s.work, actions: [] as Action[] }));
 export const lifeClosed: Action[] = all.map((s) => ({ setProp: 'life/' + s.id, active: false }));
 
 /** What one man of a scene does at `t` seconds of its round: an animation, and where he looks or stands if that is not where he was. */
@@ -209,6 +209,9 @@ export function life(c: C) {
   for (const s of all) {
     const prop = 'life/' + s.id, on = s.acts.includes(c.id ?? '') && !c.big, done = over(c, s.id), far = reach(c, s.at);
     const offered = on && (!done || (s.id === 'wedding' && c.counters[key(s.id, 'spoiled')] === undefined));
+    // A completed use drops the switch. Read it before offering the string
+    // again. Leaving an act also drops it, but sends no use signal.
+    const pulled = s.id === 'wedding' && !c.prop(prop)?.active && g.events.some(e => e.type === 'mission' && e.phase === prop);
     if (c.prop(prop) && c.prop(prop)!.active !== offered) c.act({ setProp: prop, active: offered });
     const t = turn(s.id, now), used = since(c, key(s.id, 'used'));
 
@@ -238,7 +241,7 @@ export function life(c: C) {
     }
     if (c.used(prop) && !done) { mark(c, key(s.id, 'used')); c.act({ signal: key(s.id, 'used') }); use(c, s); }
     // The string can be pulled again, but the ones who have been fooled sit down first.
-    if (s.id === 'wedding' && c.used(prop) && offered && !(since(c, 'life/wedding/rattle') < 9 && since(c, 'life/wedding/rattle') >= 0)) { c.counters['life/wedding/rattle'] = c.tick; c.act({ signal: 'life/wedding/rattle' }); hear(c, CANS, 26); }
+    if (pulled && offered && !(since(c, 'life/wedding/rattle') < 9 && since(c, 'life/wedding/rattle') >= 0)) { c.counters['life/wedding/rattle'] = c.tick; c.act({ signal: 'life/wedding/rattle' }); hear(c, CANS, 26); }
 
     // What happens in a round without anybody.
     if (!done && s.id === 'kettle' && Math.abs(t - 30) < 0.02) { c.act({ signal: 'life/kettle/whistles' }); hear(c, KETTLE, 24); }

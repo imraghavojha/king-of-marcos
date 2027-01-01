@@ -138,7 +138,7 @@ function go(ctx: MissionContext, i: number, x: number, z: number) {
 }
 /** The same on the horse, round what stands in the ring. At the charge he does not, and it costs him a fall. */
 function ride(ctx: MissionContext, i: number, x: number, z: number) {
-  const { x: X, z: Z } = host(ctx).s.army.view, [fx, , fz] = local([X[i], 0, Z[i]]), [tx, , tz] = local([x, 0, z]), to = bowl(...round(fx, fz, tx, tz));
+  const { x: X, z: Z } = host(ctx).s.army.view, [fx, , fz] = local([X[i], 0, Z[i]]), [tx, , tz] = local([x, 0, z]), to = bowl(...round(fx, fz, tx, tz, ctx));
   go(ctx, i, to[0], to[2]);
 }
 function mode(ctx: MissionContext, to: number) {
@@ -782,9 +782,10 @@ function lost(ctx: MissionContext, i: number): boolean {
   a.vx[i] = a.vz[i] = 0;
   v.anim[i] = anim.kneel;
   if (t > 2.5 && mark(ctx, 'king/hand')) {
-    cue(ctx, 'king/hand');
-    // Somebody has to say that there is something to decide.
-    ctx.act(lines.ask);
+    if (c['king/gone'] === undefined) {
+      cue(ctx, 'king/hand');
+      ctx.act(lines.ask);
+    }
     letIn(ctx, 'doom');
   }
   // Nobody else fights either while it is being decided, also those who have only now come through the gate, and whoever is left of an earlier round.

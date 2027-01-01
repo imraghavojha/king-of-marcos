@@ -115,6 +115,15 @@ export const targets = [
   { id: 'watch', at: areas.watch.center, from: 32, to: 35 },
 ] as const;
 export const TURN = 35;
+/** Between stops the shot and the recoil camera use the closest bearing. */
+export function shotAt(yaw: number) {
+  const [x,,z] = areas.gun.center;
+  const error = ({ at }: typeof targets[number]) => {
+    const angle = Math.atan2(x - at[0], z - at[2]) - yaw;
+    return Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
+  };
+  return targets.reduce((a, b) => error(b) < error(a) ? b : a);
+}
 /** Where it points when nobody has touched it: at Old Main, over the whole Quad. */
 export const OLD_MAIN: Vec3 = [0, 24, -11];
 

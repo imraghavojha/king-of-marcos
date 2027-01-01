@@ -37,6 +37,7 @@ export class Walker {
     this.space = new Space(town);
     const w = (this.world = Object.create(town) as MovementWorld);
     w.blocked = (x, y, z, r, h) => this.blocked(x, y, z, r, h);
+    w.hangs = (x, y, z, r, h) => this.blocked(x, y, z, r, h, SOLID & ~Kind.tree);
     w.slide = (p, dx, dz, r, h) => this.slide(p, dx, dz, r, h);
     w.push = (x, y, z, r, h) => this.push(x, y, z, r, h);
     w.reaches = (x, y, z, X, Y, Z, r, h) => this.reaches(x, y, z, X, Y, Z, r, h);
@@ -69,10 +70,10 @@ export class Walker {
     if (!c) this.round.set(id, (c = new RAPIER.Capsule(Math.max(0.01, h / 2 - r), r)));
     return c;
   }
-  blocked(x: number, y: number, z: number, r: number, h: number) {
+  blocked(x: number, y: number, z: number, r: number, h: number, kinds = SOLID) {
     this.space.near(x, y, z, r, h);
     this.space.fresh();
-    return !!this.space.inside(x, y, z, r, h, SOLID);
+    return !!this.space.inside(x, y, z, r, h, kinds);
   }
 
   /** People close enough to be met in this step. */

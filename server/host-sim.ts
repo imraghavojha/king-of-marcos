@@ -8,7 +8,7 @@ import { missionTiles } from '../src/shared/mission-tiles.ts';
 import { PARKED_PATH, type ParkedFile } from '../src/shared/parked.ts';
 import { PROPS_PATH, TRUNKS_PATH } from '../src/shared/trunks.ts';
 import { createSim, type Game } from '../src/sim/index.ts';
-import { actOf, resumeWhole, startAt } from '../src/sim/start-at.ts';
+import { actOf, resumeWhole, startSavedAct } from '../src/sim/start-at.ts';
 import type { SessionConfig } from '../src/shared/types.ts';
 import { missionFor } from '../content/missions/campaign.ts';
 import type { HostedSim, RewindSource, SimFactory } from './sim-contract.ts';
@@ -54,7 +54,7 @@ export function hosted(game: Game): HostedSim {
     savedCheckpoint: () => game.savedCheckpoint(),
     loadCheckpoint: point => resumeWhole(game, point),
     act: () => actOf(game.mission, game.s.step),
-    startAt: act => startAt(game, act),
+    startAt: act => startSavedAct(game, act),
     input: (id, frame, moves) => game.input(id, frame, moves),
     join: (member) => game.join(member),
     leave: (id) => game.leave(id),

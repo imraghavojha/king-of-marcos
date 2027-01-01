@@ -8,7 +8,18 @@ import type { ToSolo } from './solo-worker.ts';
 type Resumed = { choices: SoloChoice[]; guns: string[]; selected: number; yaw: number };
 type FromSolo = { type: 'flushed' } | { type: 'listening' } | { type: 'ready'; resumed?: Resumed } | { type: 'save-error' } | { type: 'saved' } | { type: 'failed'; message: string } | /** A step without an answer. */ { type: 'skipped' } | { type: 'tick'; snapshot: Snapshot; events: SimEvent[]; broken?: Broken };
 export type Broken = Record<number, number[]>;
-export interface SoloTransport extends Transport { flush?(): Promise<void>; resumed?: Resumed; /** Back to the last checkpoint with the next step. */ again?(): void; onReset(listener: (broken: Broken) => void): void; onSkipped?(listener: () => void): void; /** The simulation itself is gone. */ onLost?(listener: () => void): void }
+export interface SoloTransport extends Transport {
+  /** Listen immediately, but wait for the worker before reading the save or sending input. */
+  ready?: Promise<void>;
+  flush?(): Promise<void>;
+  resumed?: Resumed;
+  /** Back to the last checkpoint with the next step. */
+  again?(): void;
+  onReset(listener: (broken: Broken) => void): void;
+  onSkipped?(listener: () => void): void;
+  /** The simulation itself is gone. */
+  onLost?(listener: () => void): void;
+}
 
 export function warnUnsaved() {
   const warning = document.createElement('p');
@@ -20,7 +31,7 @@ export function warnUnsaved() {
 }
 
 /** Solo play: the simulation runs in a worker here and advances one step for every input sent. */
-export async function soloTransport(config: SessionConfig, level: { ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; trunks: ArrayBufferLike | null; props: ArrayBufferLike | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | null): Promise<SoloTransport> {
+export function startSolo(config: SessionConfig, level: { ground: ArrayBufferLike | null; tiles: ArrayBufferLike[]; parked: ParkedFile | null; trunks: ArrayBufferLike | null; props: ArrayBufferLike | null; cityIndex: CityIndex | null; cuts: GroundCut[] } | null): SoloTransport & { ready: Promise<void> } {
   const worker = new Worker(new URL('./solo-worker.ts', import.meta.url), { type: 'module', name: location.search });
   let flushed: (() => void) | undefined;
   let resumed: Resumed | undefined;
@@ -30,11 +41,13 @@ export async function soloTransport(config: SessionConfig, level: { ground: Arra
     ? (asked.has('resume') ? 'resume' : 'new') : undefined;
   const playerId = config.players[0].id;
   let snapshotListener = (_: Snapshot) => {}, eventListener = (_: SimEvent[]) => {}, resetListener = (_: Broken) => {}, skippedListener = () => {}, lostListener = () => {}, ready = false, warned = false;
-  await new Promise<void>((resolve, reject) => {
+  const opening = new Promise<void>((resolve, reject) => {
     worker.onerror = (e) => { console.error('Simulation failed:', e.message); if (ready) lostListener(); reject(new Error(e.message)); };
     worker.onmessage = ({ data }: MessageEvent<FromSolo>) => {
       if (data.type === 'listening') {
-        worker.postMessage({ type: 'start', config, save, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, trunks: level?.trunks ?? null, props: level?.props ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] } satisfies ToSolo);
+        try {
+          worker.postMessage({ type: 'start', config, save, ground: level?.ground ?? null, tiles: level?.tiles ?? [], parked: level?.parked ?? null, trunks: level?.trunks ?? null, props: level?.props ?? null, cityIndex: level?.cityIndex ?? null, cuts: level?.cuts ?? [] } satisfies ToSolo);
+        } catch (error) { reject(error); }
         return;
       }
       if (data.type === 'flushed') { flushed?.(); return; }
@@ -58,7 +71,7 @@ export async function soloTransport(config: SessionConfig, level: { ground: Arra
     };
   });
   return {
-    playerId, resumed, latencyMs: 0,
+    playerId, ready: opening, get resumed() { return resumed; }, latencyMs: 0,
     flush: save ? () => new Promise<void>(resolve => {
       // A lost worker must never trap somebody in the pause screen.
       const timer = setTimeout(() => { warnUnsaved(); resolve(); }, 4000);
