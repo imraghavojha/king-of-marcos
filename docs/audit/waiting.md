@@ -2,6 +2,8 @@
 
 What the lead's runs and the reviews found, for the part whose team pauses. When a team is woken, its list goes into its message and is deleted here. From the full run on `cf40cf880` (6,054 tests, 107 red in 55 files, ended 31 December, 16:30) and what came after it. Of its red tests 17 are green since `2844a8a78` (use key, horn; 415 tests in nine files, 3 red, all three in this list).
 
+Every severe contact of one whole game of each mission, with time and place: [1 January](../evidence/contact-2027-01-01.md).
+
 | Part | Open |
 |---|---|
 | Missions 3 7 11 15 | 7: `water-cloth.test.ts:10`, the company with the cloth does not come for somebody who is down in the bed (at 100). 3: at the cooking fires flames come out beside the can, not out of it (docs/evidence/stage-bodies/03-second-fire.jpg). 15: in the duel the rider's horse stands in a wooden post for 4.8 s (-1219, 21.9, 24; whole game of the bot on `c90c1ff63`). 11: once the smith has fled, "Repair the car" is offered and does nothing (read, not tried). `top-down-copier.test.ts:8` (mission 3): his height jumps while the soldier climbs on and off. 11, whole game of the bot on `c90c1ff63`, four severe cases in sight where two are known (the gate lets that through as chance): in `chase` after 144.9 s his pickup jumps 17.6 m with everybody in it, at -453, -242; in `wagons` after 448.1 s Ybarra, sitting, jumps 1.6 m, at -1079, 57. Captain's ride indoors in 15 and the mare of 7 never filmed. Friends left behind 7: the crew that puts the wedge back in often does not come (`water.test.ts:331`, `:353`, `:386`, each with one seed): of five builds of 31 December one green, all since red, whatever was merged between; look at the men, several seeds, not at the merge |
