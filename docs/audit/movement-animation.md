@@ -284,10 +284,10 @@ Films: `/tmp/mvanim/show/2-box/` on this Mac. Before is `0a402ac25`, after is `a
 | Present build, mission 2 | none | none | 56, 56 | 280, 280 |
 | Dragged on purpose: one shoe flat, the other stands; both shoes; the one he stands on while the other is up | | 3 of 3 found, by both rules | | |
 
-- The four steps of the known-bad build and three of the present one that left the count: the other shoe moved 0 to 1 mm a picture, the sole was 1.4 to 6.9 cm over its standing height, 3 to 17 cm a picture. Steps.
+- The four steps of the known-bad build and three of the present one that left the count: the other shoe moved 0 to 1 mm a picture, the sole was 1.4 to 6.9 cm over its standing height (measured on three of the known-bad ones), 3 to 17 cm a picture. Steps.
 - The one that stays in the present build is Raghav's right shoe, picture 99 to 101: it goes 5 cm deep through an edge. Not looked into.
 - Three versions were thrown away. The lowest corner of the sole instead of the whole sole: a step grazes the ground with its heel, and left the count only by luck. The height of the other shoe where his own is not known: that hid a real drag of soldier 125. Ending the count at a step: that lost soldier 40.
-- The three dragged shoes are now part of `tools/clip/faults.sh`, with a clean step beside them. That clean step (1.5 cm) is passed by the old rules too, so it proves nothing about the change; the eight real steps do.
+- The three dragged shoes are now part of `tools/clip/faults.sh`, with a clean step beside them. That clean step (1.5 cm) is passed by the old rules too, so it proves nothing about the change; the seven real steps do.
 - **What the meter loses:** a toe dragged with the heel up while the other shoe stands.
 - So the 56 slides of soldiers in mission 2 are not steps by this rule. That says nothing yet about who is right in the quarrel above.
 
