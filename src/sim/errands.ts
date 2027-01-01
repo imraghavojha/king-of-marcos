@@ -186,6 +186,7 @@ export function errandTick(g: Game) {
       x = h.position[0] + (x - h.position[0]) * step * 1.35 / distance;
       z = h.position[2] + (z - h.position[2]) * step * 1.35 / distance;
     }
-    h.position = [x, g.world.groundHeight(x, z, spot[1] + 0.6), z];
+    // The floor under his own feet. His route has the height it had when he set out, and a rising floor or a sinking raft is not in it.
+    h.position = [x, g.world.groundHeight(x, z, h.position[1] + 0.6), z];
   }
 }
