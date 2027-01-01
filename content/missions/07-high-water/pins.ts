@@ -160,8 +160,8 @@ export function next(c: C): Vec3 | null {
   if (low) return low;
   if (!left.length) return PIN;
   const driver = drives(c), carrier = up(c).find((p) => hauls(c, p.id));
-  // In the bus: away from here for as long as it is chained, and then it has done what it can.
-  if (driver) return out(c, TOW) ? null : road(c, driver);
+  // Once the chain is free the others can be working on the next wedge already.
+  if (driver && !out(c, TOW)) return road(c, driver);
   const k = carrier && left.includes(POST) ? POST : (left.find((o) => o === c.counters['dam/next']) ?? left[0]);
   if (k === SAW) return wedges[SAW];
   if (k === POST) return fooled(c) && !carrier ? PILE : wedges[POST];
