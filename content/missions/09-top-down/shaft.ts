@@ -200,6 +200,46 @@ function approach(c: C) {
     c.act({ person: 'guard', to: spot(5, SHAFT.x + 0.8, SHAFT.front + 0.6), pace: 'run' });
   }
 }
+/** Three metres a second. */
+const BACKS = 0.1;
+/**
+ * The brake is off and the roof gives under them. Whoever of theirs has followed onto it gets back onto five before the gate shuts, round
+ * whoever is in his way. They used to stop where they were and ride down among the four of them, with nothing to do. True when nobody is on it.
+ */
+function clears(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, off = (i: number) => 'lift/off/' + v.id[i];
+  let free = true;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.engine[i] || Math.abs(v.y[i] - levels[4]) > 1.2) continue;
+    const [x, y] = inTower(v.x[i], v.z[i]), side = Math.abs(x - SHAFT.x);
+    if (side > SHAFT.half + 0.1 || y < SHAFT.middle - 0.2 || y > SHAFT.front + 1.6) {
+      // The others stop as well. Nobody comes on while he gets off.
+      if ((!v.pose[i] || since(c, off(i)) >= 0) && side < 9 && y > SHAFT.front && y < 9) { freeze(c, i); delete c.counters[off(i)]; }
+      continue;
+    }
+    if (y < SHAFT.front + 0.3) free = false;
+    if (mark(c, off(i)) && a.exiting[i]) {
+      // Already let go (`lose`), and the way he was given leads through the shaft.
+      let code = a.groups.indexOf('after');
+      if (code < 0) code = a.groups.push('after') - 1;
+      a.group[i] = code;
+      a.exiting[i] = a.herd[i] = 0;
+    }
+    if (a.stun[i] || a.thrown[i]) continue;
+    const ahead = Math.atan2(Math.max(-1.3, Math.min(1.3, x - SHAFT.x)) + SHAFT.x - x, SHAFT.front + 2.4 - y);
+    const way = [0, 0.6, -0.6, 1.2, -1.2].map((turns): [number, number] => [x + Math.sin(ahead + turns) * BACKS, y + Math.cos(ahead + turns) * BACKS]).find(([X, Y]) => {
+      const [px, , pz] = spot(5, X, Y), closer = (qx: number, qz: number) => { const d = Math.hypot(qx - px, qz - pz); return d < 0.6 && d < Math.hypot(qx - v.x[i], qz - v.z[i]); };
+      if (living(c).some((p) => closer(p.position[0], p.position[2])) || g.world.blocked(px, levels[4] + 0.15, pz, 0.28, 1.5)) return false;
+      for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.y[j] - v.y[i]) < 1 && closer(v.x[j], v.z[j])) return false;
+      return true;
+    });
+    stay(c, i, way ? 'run' : 'idle', 0.05);
+    if (!way) continue;
+    turn(c, i, way);
+    [v.x[i], , v.z[i]] = spot(5, ...way);
+  }
+  return free;
+}
 /** Wait for the crew at the gate, then let late arrivals take the stairs. */
 function board(c: C) {
   mark(c, 'lift/ready');
@@ -210,6 +250,8 @@ function board(c: C) {
     if (Math.abs(guard.position[1] - levels[4]) < 1.5 && waits < 9) return;
     mark(c, 'lift/missed');
   }
+  mark(c, 'lift/clears');
+  if (!clears(c) && since(c, 'lift/clears') < 3) return;
   mark(c, 'lift/go');
   c.act({ signal: 'lift/go' });
   for (const piece of [...PIECES, 'gate']) c.act({ piece, do: 'start' });
@@ -288,6 +330,12 @@ function ride(c: C) {
     TWO.forEach((group, k) => c.act({ spawn: { unit: k ? 'levy' : 'engineer', at: spot(4, ...OUT[k]), group, fixed: true, pose: 'work', yaw: TO.back } }));
   }
   // Whoever was after them on four, five and six has lost them. Nobody looks into a lift shaft.
+  if (t < 2) clears(c);
+  else if (mark(c, 'lift/stands')) {
+    // Whoever has found no way past the others stops where he is, on five.
+    const { view: v, hp } = host(c).s.army;
+    for (let i = 0; i < v.count; i++) if (hp[i] > 0 && v.pose[i] === 4 && since(c, 'lift/off/' + v.id[i]) >= 0) freeze(c, i);
+  }
   if (!fast) {
     const { army: a } = host(c).s, v = a.view;
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.abs(v.x[i] - spot(5, -3, -2)[0]) < 22 && Math.abs(v.z[i] - spot(5, -3, -2)[2]) < 22) {

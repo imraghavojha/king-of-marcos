@@ -169,6 +169,9 @@ test('running away is not the end: it falls when somebody turns round, or stands
 test('whoever is sent running keeps running, however loud it gets', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0], a = g.s.army;
   t.wait(1);
+  // By their numbers: on their way they belong to a crowd of its own, round one side of the house or the other.
+  const rows = ['front', 'ranks'].map((group) => { const code = a.groups.indexOf(group); return { group, ids: [...a.view.id.slice(0, a.view.count)].filter((_, i) => a.group[i] === code && a.hp[i] > 0) }; });
+  for (const { group, ids } of rows) assert.ok(ids.length > 40, `${ids.length} of ${group}`);
   g.runtime.act({ goto: 'out' } as never);
   t.wait(0.2);
   const [x, , z] = spot(1, -3, 34);
@@ -177,10 +180,11 @@ test('whoever is sent running keeps running, however loud it gets', built, async
     t.step();
     if (k % 45 === 0) g.runtime.run([{ blast: spot(1, 10, 60), radius: 1, damage: 0 }]);
   }
-  for (const group of ['front', 'ranks']) {
-    const code = a.groups.indexOf(group), poses: Record<number, number> = {};
-    for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0) poses[a.view.pose[i]] = (poses[a.view.pose[i]] ?? 0) + 1;
+  for (const { group, ids } of rows) {
+    const poses: Record<number, number> = {};
+    for (let i = 0; i < a.view.count; i++) if (ids.includes(a.view.id[i]) && a.hp[i] > 0) poses[a.view.pose[i]] = (poses[a.view.pose[i]] ?? 0) + 1;
     assert.deepEqual(Object.keys(poses), ['7'], group + ' ' + JSON.stringify(poses));
+    assert.ok(poses[7] > ids.length * 0.9, `${poses[7]} of ${ids.length} of ${group} are still there, and not out of sight behind the house`);
   }
 });
 
