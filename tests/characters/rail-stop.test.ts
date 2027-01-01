@@ -23,7 +23,7 @@ async function stop(hz: number) {
   ] });
   course.state.starts.fill(1);
   const groundHeight = (x: number, z: number, limit = Infinity) => Math.max(-1, course.top(x, z, limit));
-  const world = { course, groundHeight, floorBelow: groundHeight, nearby: () => [], blocked: () => false };
+  const world = { course, groundHeight, floorBelow: groundHeight, nearby: () => [], around: () => [], blocked: () => false };
   const p: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0.93], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() };
   const s: Shown = { state: p, position: p.position, yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
   const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world, environment: {}, level: { world }, local: { state: p }, alpha: 1 } as unknown as ClientContext;

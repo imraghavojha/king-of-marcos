@@ -271,6 +271,8 @@ export class Mover {
       this.jogging = false; this.fell = this.dip = this.sink = this.landed = this.raised = this.unfold = 0;
       this.wasReeling = false;
       if (kneeling) {
+        // Before a wall he goes down along it. The recording went through it with his head.
+        if (down) a.yaw = wrap(a.yaw+a.makesRoom(dt,s,world,wrap(a.yaw-a.room.off)));
         const quick = this.kneel < .26 || this.kneel > .43 && this.kneel < .65;
         // With the key held from the first moment he still goes down, as far as the knee.
         const sinks = down && (!tries || this.kneel < KNEELS);

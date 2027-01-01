@@ -18,7 +18,7 @@ test('a man knocked down on a descending floor goes with it, even across a lost 
   const p = { id: 0, stance: 'stand', position: [0, 0, 0], velocity: [0, 0, 0], health: 100, weapon: 'carbine', vehicle: null, swimming: false, aiming: false, reloading: false } as unknown as PlayerState;
   const s = { state: p, position: p.position, yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false } as unknown as Shown;
   const course = { def: { pieces: [{ id: 'bridge' }] }, under: () => 0, moving: () => true, speedAt: () => [0, -10, 0] };
-  const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: { groundHeight: () => s.position[1] }, level: { mission: { id: '10-epiphany' }, world: { course, nearby: () => [] } }, environment: {} };
+  const ctx = { params: new URLSearchParams('body=2'), camera: new PerspectiveCamera(), world: { groundHeight: () => s.position[1] }, level: { mission: { id: '10-epiphany' }, world: { course, nearby: () => [], around: () => [] } }, environment: {} };
   function draw(ms: number) {
     const dt = Math.min(ms / 1000, .1);
     a.update(dt, s, null, null);
