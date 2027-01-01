@@ -16,8 +16,9 @@ interface Bar {
   /** Its two ends, in its own space, and how thick it is. */ ends: [Vec3, Vec3]; thick: number;
   /** From where he comes: metres from the prop. */ from: [number, number];
   /** What goes at the same moment, or is the thing itself, and is no wall for it. */ gone: string[];
+  /** So far from the middle of the doorway it is out of everybody's way and out of the picture of whoever walks through, metres. */ clear?: number;
 }
-const plank = (prop: string, from: [number, number]): Bar => ({ mission: '15-open-gym', act: 'ready', prop, key: prop + 'Bar', ends: [[0, 0, -1.39], [0, 0, 1.39]], thick: 0.05, from, gone: ['door', 'partition'] });
+const plank = (prop: string, from: [number, number]): Bar => ({ mission: '15-open-gym', act: 'ready', prop, key: prop + 'Bar', ends: [[0, 0, -1.39], [0, 0, 1.39]], thick: 0.05, from, gone: ['door', 'partition'], clear: 2.1 });
 const BARS: Bar[] = [
   { mission: '02-toll-road', act: 'strip', prop: 'bar', key: 'barAcross', ends: [[-0.94, 0.95, 0], [0.94, 0.95, 0]], thick: 0.05, from: [0.7, 1.35], gone: ['partition'] },
   { mission: '02-toll-road', act: 'strip', prop: 'bar', key: 'barAbove', ends: [[-0.94, 0.95, 0], [0.94, 0.95, 0]], thick: 0.05, from: [0.7, 1.35], gone: ['partition'] },
@@ -56,6 +57,7 @@ for (const bar of BARS) test(`${bar.mission.slice(0, 2)} ${bar.key}: it goes wit
     const u = uses.of(0); if (u && u.at.every((q) => Math.hypot(q[0] - p.position[0], q[2] - p.position[2]) < 0.85 && q[1] < p.position[1] + 1.9)) held++;
     was = n;
   }
+  if (bar.clear) { const near = Math.min(...points(was!, 15).map(([x, , z]) => Math.hypot(x - at[0], z - at[2]))); assert.ok(near > bar.clear, `it stays in the doorway, ${near.toFixed(2)} m from its middle`); }
   assert.ok(goes > 0, 'it has not moved'); assert.ok(!prop.active, 'it is done');
   assert.ok(bar.key === 'barAbove' || held >= 12, `his hands were within reach of it for ${held} ticks`);
 });
