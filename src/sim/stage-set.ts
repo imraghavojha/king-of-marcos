@@ -142,10 +142,12 @@ const OUTS = Array.from({ length: 32 }, (_, k) => ((k % 2 ? 1 : -1) * Math.ceil(
 export function offSeat(g: Pick<Game, 'world'>, at: ArrayLike<number>, dx: number, dz: number, pace: number, wide = 0.24): [x: number, y: number, z: number] | undefined {
   const { world: w } = g, [x, y, z] = [at[0], at[1], at[2]];
   // Between the feet of a rail or under a cloth he is in nothing that holds him.
-  if (!w.blocked(x, y + 0.03, z, Math.max(0.24, wide), 1.6)) return;
+  // From the floor, as the step asks: three centimetres higher a crate of 43 is one he could step on, and was no obstacle here and one there.
+  const feet = w.groundHeight(x, z, y + 0.2);
+  if (!w.blocked(x, feet, z, Math.max(0.24, wide), 1.6)) return;
   const inside = w.inThing(x, y + 0.1, z), look = inside ? LOOK : EDGE, room = Math.max(0.24, wide + 0.01);
   // Out of it he may still touch it, or the table beside it, a wall or a post.
-  if (!inside && !w.blocked(x, y + 0.03, z, wide, 1.6)) return;
+  if (!inside && !w.blocked(x, feet, z, wide, 1.6)) return;
   const want = Math.atan2(dx, dz);
   for (const turn of OUTS) {
     const ux = Math.sin(want + turn), uz = Math.cos(want + turn);
@@ -155,7 +157,7 @@ export function offSeat(g: Pick<Game, 'world'>, at: ArrayLike<number>, dx: numbe
       if (Math.abs(floor - y) > 0.3 || w.blocked(X, y + 0.62, Z, 0.12, 0.9)) break;
       // Whoever is out of it, or only walks by, goes away from it and never across.
       if (!inside && w.blocked(X, y + 0.1, Z, 0.03, 1.5)) break;
-      if (w.blocked(X, Math.max(floor, y) + 0.03, Z, room, 1.6)) continue;
+      if (w.blocked(X, floor, Z, room, 1.6)) continue;
       // He does not linger in it.
       const go = Math.min(d, Math.max(pace, 1.8) / 30), h = w.groundHeight(x + ux * go, z + uz * go, y + 0.2);
       return [x + ux * go, y + Math.max(-0.12, Math.min(0.12, h - y)), z + uz * go];
