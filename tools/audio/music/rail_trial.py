@@ -29,7 +29,11 @@ def model():
     from abstractmusic import MusicManager
     from abstractmusic.backends import AceStep15Backend, AceStep15BackendConfig
     from huggingface_hub import snapshot_download
-    snapshot = snapshot_download(MODEL, revision=REV, local_files_only=True)
+    from abstractmusic.runtimes.acestep15.contract import REQUIRED_FILES
+    # Match the download filter. A full-repo check would demand the unused
+    # lyrics planner and auxiliary files, even with every inference file here.
+    snapshot = snapshot_download(MODEL, revision=REV, local_files_only=True,
+                                 allow_patterns=list(REQUIRED_FILES))
     config = AceStep15BackendConfig(model_id=snapshot, local_files_only=True, device='mps',
                                     progress=lambda *args: print(args, flush=True))
     music = MusicManager(backend=AceStep15Backend(config=config))
