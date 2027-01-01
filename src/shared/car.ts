@@ -32,6 +32,8 @@ export const hold = (q: number, slide: number) => { const g = (2 * q) / (1 + q *
 const ALONG = 0.11, ACROSS = 0.14;
 /** Nobody floors it backwards: the weight goes off the wheels that pull, and they would only spin. */
 const BACKWARDS = 0.75;
+/** But up a bank. There he gives it all, and reverse pulls like first gear: who had gone down one against a tree stood there with the foot down and the wheels did not even turn. From this slope on. */
+const BANK = 0.12;
 /** Share of the g at which it would go over that a turned wheel may ask for. */
 const UPRIGHT = 0.68;
 /** What a foot on the brake uses of the grip there is: 50 km/h is gone after ten metres, as in GTA V. */
@@ -314,7 +316,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const stall = s.red * 0.34, rpm = Math.max(stall, turns, spin), off = (rpm - s.best) / (s.red * 0.92), most2 = c.gear < 0 ? s.back : s.most;
   // The converter pulls harder while it slips. Near the top speed the foot comes off by itself.
   let pull = rpm > s.red * 1.04 ? 0 : s.torque * (1 - off * off) * (1 + 0.5 * (1 - Math.min(1, turns / stall))) * c.gas;
-  pull *= clamp((most2 - fast) / 1.5, 0, 1) * (c.shift ? 0.1 : 1) * (v.health < 60 ? 0.6 : 1) * (c.gear < 0 ? BACKWARDS : 1) * (1 - help * HELP_GAS);
+  pull *= clamp((most2 - fast) / 1.5, 0, 1) * (c.shift ? 0.1 : 1) * (v.health < 60 ? 0.6 : 1) * (c.gear < 0 ? BACKWARDS + (s.gears[0] / s.reverse - BACKWARDS) * clamp(-slopeF / BANK, 0, 1) : 1) * (1 - help * HELP_GAS);
   const thrust = ((pull * gearRatio * 0.88) / s.radius) * (c.gear < 0 ? -1 : 1), engineBrake = c.gas > 0.05 ? 0 : (s.torque * 0.09 * gearRatio) / s.radius;
   // Straight ahead the foot gives what the tyres hold and little more, or on wet grass the car stands there with howling wheels. In a full
   // bend, with the handbrake or the tail out it does not: that is how one slides on purpose.
