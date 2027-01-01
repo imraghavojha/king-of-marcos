@@ -186,14 +186,22 @@ export function goHome(c: C) {
 const GUARDS = poses.indexOf('guard');
 /** In the hall: from there the way to the road leads through a wall. */
 const indoors = (x: number, z: number) => { const p = inHall([x, 0, z]); return Math.abs(p[0]) < 30 && Math.abs(p[2]) < 46; };
+/** Whoever of them was roused stands again and lets his arm sink. With a herd he goes along with the others. */
+function peace(c: C, group: string, herd = 0) {
+  const a = host(c).s.army;
+  rest(c, group);
+  eachSoldier(c, (i) => { if (a.groups[a.group[i]] === group && !a.view.pose[i]) { a.view.pose[i] = GUARDS; a.herd[i] = herd; a.wind[i] = a.hold[i] = a.cast[i] = a.second[i] = a.hurl[i] = 0; } });
+}
 export function onRoad(c: C) {
-  if (c.tick % 15 || !c.alive('host3')) return;
+  if (c.tick % 15) return;
+  // Those before the door too: after a save all four gates of the pens open at once, they heard it, and struck him under the star.
+  peace(c, 'porch');
+  if (!c.alive('host3')) return;
   const ids: number[] = [], a = host(c).s.army;
   // The horn has blown, for these as well. Whoever was roused before it went on fighting round the star: a hundred and sixty seconds and nine falls in one game with four.
-  rest(c, 'host3');
+  peace(c, 'host3', 1);
   eachSoldier(c, (i, x, y, z) => {
     if (a.groups[a.group[i]] !== 'host3') return;
-    if (!a.view.pose[i]) { a.view.pose[i] = GUARDS; a.herd[i] = 1; a.wind[i] = a.hold[i] = a.cast[i] = a.second[i] = a.hurl[i] = 0; }
     if (x < 505 || (since(c, 'host3/goes') > 8 && indoors(x, z) && unseen(c, x, y, z))) ids.push(a.view.id[i]);
   });
   for (const id of ids) c.retire(id);

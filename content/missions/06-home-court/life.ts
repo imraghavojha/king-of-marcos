@@ -209,7 +209,8 @@ export function ball(c: C) {
 }
 
 // ---- 8 The coach's dog. They took his dogs. This one has come back every time, so they have tied him up.
-export const LEASH: Vec3 = [601.4, -36.26, 40.3], PLACE: Vec3 = [benches.coach[0] + 1.1, benches.coach[1], benches.coach[2] - 1.2];
+/** Further from the gate than both hands reach: whoever wanted to chain it untied the dog. */
+export const LEASH: Vec3 = [602.35, -36.29, 38.98], PLACE: Vec3 = [benches.coach[0] + 1.1, benches.coach[1], benches.coach[2] - 1.2];
 const INTO: Vec3[] = [[599.6, -36.11, 44], court(-2.4, 0, -20), [597.6, -36.05, 73]], ABOVE: Vec3[] = [court(-2.4, 0, -2.6), court(-9.6, 0, -2.6), court(-10, 0, 8.6), seat(-18, 8.6), PLACE];
 /** Along a way that is known to be free. True once he is there. A herd would push at the players, and stumbles on the steps. */
 function runs(c: C, dog: NonNullable<ReturnType<typeof calm>>, key: string, way: Vec3[], after: string): boolean {

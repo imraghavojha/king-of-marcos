@@ -1258,8 +1258,13 @@ test('the box in the lobby: two to throw at once, and eight small lights in the 
   time.read(g.mission, shown(g), events);
   startAt(g, 'dark');
   const f = time.read(g.mission, shown(g), [...events, ...run(g, 1, { at: UP })]);
+  // The people first, as in the game: each phone is in the hand of somebody who is drawn.
+  const { common } = await import('../../src/client/stage/common.ts');
+  common(f, null, 1);
   homeCourt(f);
-  assert.equal(f.notes.filter((n) => n.key.startsWith('heldPhone')).length, 8);
+  const held = f.notes.filter((n) => n.key.startsWith('heldPhone'));
+  assert.equal(held.length, 8);
+  for (const h of held) assert.ok(f.notes.some((n) => n.key.startsWith('person:') && Math.hypot(n.position[0] - h.position[0], n.position[2] - h.position[2]) < 0.6), h.key);
 });
 test('when the horn sounds in the west nobody is left at his small business, and the dog stays where he is tied', () => {
   const g = begin();
