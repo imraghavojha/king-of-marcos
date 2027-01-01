@@ -672,6 +672,11 @@ export class Field {
     this.count = n;
     this.head = h;
   }
+  /** Would it know this square if there were a way? */
+  covers(land: Land, i: number) {
+    const [x, z, , , , reach] = this.area;
+    return this.count > 0 && Math.abs(land.x[i] - x) <= reach && Math.abs(land.z[i] - z) <= reach;
+  }
   /** The squares from here to the player, this one first. Empty if there is no way. */
   way(from: number, most: number) {
     const out: number[] = [];

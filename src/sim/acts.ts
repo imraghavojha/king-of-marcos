@@ -317,6 +317,8 @@ function arrivals(g: Game) {
         continue;
       }
     }
+    // Through a door means that one, and not a place somewhere near it.
+    if (list[i].atDoor) best = land.near(from, 3);
     if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan, atDoor: list[i].atDoor })) list.splice(i--, 1);
   }
 }

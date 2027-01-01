@@ -183,9 +183,11 @@ export interface Orders extends Task {
 export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, ...task }: Orders = {}) {
   if (!plan && stay === undefined) units = armed(g, units);
   if (g.s.time && !far) {
-    const { land } = g;
-    const near = atDoor ? approachFrom(g, square, true, (j) => Math.hypot(land.x[j] - land.x[square], land.z[j] - land.z[square]) < 12) : -1;
-    square = near < 0 ? approachFrom(g, square, true) : near;
+    const { land } = g, asked = square, within = (m: number) => (i: number) => Math.hypot(land.x[i] - land.x[asked], land.z[i] - land.z[asked]) < m;
+    square = -1;
+    // Close behind the door they were given, then farther out, and only then from wherever one can walk.
+    if (atDoor) for (const m of [12, 45]) if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true, door: true, allows: within(m) });
+    if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true });
   }
   if (square < 0) return false;
   const spots = ranks(g, square, units.length, false, true, far);

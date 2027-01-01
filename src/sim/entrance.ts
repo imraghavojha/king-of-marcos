@@ -137,7 +137,7 @@ export function comeIn(g: Game, first: number) {
         const within = inside(boundary, v.x[i], v.y[i], v.z[i]);
         allows = j => inside(boundary, g.land.x[j], g.land.y[j], g.land.z[j]) === within;
       }
-      to = approachFrom(g, g.land.near([v.x[i], v.y[i], v.z[i]], 3), false, allows);
+      to = approachFrom(g, g.land.near([v.x[i], v.y[i], v.z[i]], 3), { allows });
       // Shut in, or open country on all sides: then round the nearest corner, and not in the middle of the picture.
       if (to < 0) corner = (to = cover(g, v.x[i], v.y[i], v.z[i], false, false, allows)) >= 0;
       // Not from below a stage or off a roof: whoever walks in a formation does not find the stairs.
