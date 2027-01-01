@@ -252,8 +252,8 @@ function hours(f: Frame) {
 function fish(f: Frame) {
   const over = f.has('life/fish/over'), helped = f.has('life/fish'), gone = f.has('store/gone');
   for (let k = 0; k < BUCKETS; k++) {
-    // Three stood there before anybody came. When the men from inside have helped, all of them do.
-    const down = f.has('life/fish/down/' + k) || k < 3 || (helped && f.age('life/fish') > 14 + k);
+    // Three stood there before anybody came. The one he has carried himself stands at once. When the men from inside have helped, all of them do.
+    const down = f.has('life/fish/down/' + k) || k < 3 || (helped && (k === 4 || f.age('life/fish') > 14 + k));
     if (!down) continue;
     const at = bucket(k), tips = over && k === 6;
     f.put('life/fish/bucket' + k, tips ? 'fishBucketEmpty' : 'fishBucket', f.at(at, 0, tips ? 0.16 : 0), { yaw: odd(k), roll: tips ? 1.5 : 0, far: 60 });

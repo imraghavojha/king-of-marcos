@@ -15,7 +15,7 @@ const WORDS: Record<UseAction, string> = {
 export const THINGS: Partial<Record<string, string>> = {
   pumpShotgun: 'shotgun', doubleBarrel: 'shotgun', autoShotgun: 'shotgun', huntingRifle: 'rifle', leverAction: 'rifle', battleRifle: 'rifle', fiftyCal: 'heavy rifle', beltFed: 'machine gun', grenadeLauncher: 'launcher',
 };
-const NO = { locked: 'Locked', wreck: 'Wrecked', full: 'Full', dead: 'Won’t start', empty: 'Empty', well: 'Not hurt' } as const;
+const NO = { locked: 'Locked', wreck: 'Wrecked', full: 'Full', dead: 'Won’t start', empty: 'Empty', well: 'Not hurt', far: 'Too far' } as const;
 
 /** What a mission calls it, as short as a button is read: without the articles, and without "Hold", which the ring says already. */
 export function plain(says: string | undefined): string {
@@ -54,14 +54,16 @@ export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, al
   return i >= 0 && i < s.soldiers.count ? [s.soldiers.x[i], s.soldiers.y[i] + 1.3, s.soldiers.z[i]] : null;
 }
 
+/** Milliseconds until a word has been read. Before that it is not exchanged for "Hold". */
+const READ = 900;
 const ROUND = 2 * Math.PI * 17;
 const svg = (tag: string, more: Record<string, string>) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(more)) n.setAttribute(k, v); return n; };
 
-export function prompts() {
+export function prompts(clear: (x: number, y: number, left: number, right: number, up: number, down: number) => [number, number] = (x, y) => [x, y]) {
   const key = document.createTextNode('E'), said = el('span'), fill = svg('circle', { cx: '20', cy: '20', r: '17', class: 'fill', 'stroke-dasharray': `${ROUND}` }), ring = svg('svg', { viewBox: '0 0 40 40' });
   ring.append(svg('circle', { cx: '20', cy: '20', r: '17' }), fill);
   const node = el('div', 'use', el('kbd', '', key, ring), said), no = el('div', 'no'), marks = Array.from({ length: 4 }, () => el('i', 'usable')), root = el('div', 'prompts', ...marks, node, no), at = new Vector3();
-  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0, bagless = 0, tapped = '', pressed = 0, sayHold = Infinity;
+  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0, bagless = 0, tapped = '', pressed = 0, sayHold = Infinity, held = false, width = 0;
   /** Nobody who has just taken the wheel wants to hear how to leave it. It is said when he has come somewhere and stands, or has sat there for long without setting off. */
   const wouldLeave = (now: number, me: PlayerState, s: Snapshot) => {
     const v = me.vehicle === null ? undefined : s.vehicles.find((c) => c.id === me.vehicle);
@@ -91,20 +93,23 @@ export function prompts() {
       const raised = !use && me.stance === 'downed' && !!own?.done;
       const id = use ? `${use}/${on ?? ''}/${me.vehicle !== null}` : raised ? 'raised' : '';
       if (id && (id !== shown || now - seen > 4000)) { shown = id; since = now; }
-      if (id) seen = now; else tapped = '';
+      if (id) seen = now; else { tapped = ''; held = !!((me.motion?.buttons ?? 0) & Button.use); }
       // About himself it is said once, for a moment, unless he needs it. At a thing it stays as long as he stands before it.
       const lasting = !!on || own?.holds || use === 'pull' || raised || (me.vehicle !== null && s.vehicles.some((v) => v.id === me.vehicle && !(v.health > 0)));
       node.classList.toggle('on', !!id && (lasting || now - since < 3000));
       if (id && own) {
         const holds = !!own.holds || raised, down = !!((me.motion?.buttons ?? 0) & Button.use);
         // He has only tapped on something that wants to be held, and it is still there: then it says so. Whoever holds it from the start never reads this.
-        if (down && own.holds) { if (tapped !== id || sayHold !== Infinity) pressed = now; tapped = id; sayHold = Infinity; }
+        if (down && own.holds && (!held || tapped === id)) { if (tapped !== id || sayHold !== Infinity) pressed = now; tapped = id; sayHold = Infinity; }
         else if (tapped !== id) tapped = '';
-        else if (sayHold === Infinity) sayHold = now - pressed < 500 ? now + 150 : -Infinity;
+        else if (sayHold === Infinity) sayHold = now - pressed < 500 ? Math.max(now + 150, since + READ) : -Infinity;
         const name = pad ? 'Y' : 'E', words = raised ? 'Getting up' : tapped && now > sayHold && now < sayHold + 1800 ? 'Hold' : word(own, s, defs);
         if (key.data !== name) key.data = name;
-        if (said.textContent !== words) said.textContent = words;
+        if (said.textContent !== words) { said.textContent = words; width = 0; }
+        held = down;
         const place = on && whereIs(on, s, was, alpha, me.position), p = place && project(camera, place, 40);
+        // Key and word wholly in the picture, and beside whatever else is written there.
+        if (p) { width ||= node.offsetWidth; [p[0], p[1]] = clear(Math.min(p[0], innerWidth - width - 8), p[1], 24, width, 24, 24); }
         node.classList.toggle('there', !!p);
         node.style.left = p ? `${p[0].toFixed(1)}px` : ''; node.style.top = p ? `${p[1].toFixed(1)}px` : '';
         // Alone on the ground: the ring is the time he has left, until he begins to get up. Then it fills.
@@ -120,6 +125,7 @@ export function prompts() {
       const wide = top && foot ? (foot[1] - top[1]) * 0.17 : 0, body = top && foot && me.vehicle === null ? [Math.min(top[0], foot[0]) - wide, Math.max(top[0], foot[0]) + wide, top[1]] : null;
       marks.forEach((m, i) => {
         const thing = around[i], here = thing && !(on && thing[0] === on[0] && thing[1] === on[1]) ? whereIs(thing, s, was, alpha, me.position, true) : null, p = here && project(camera, here, 12);
+        if (p) [p[0], p[1]] = clear(p[0], p[1], 9, 9, 9, 9);
         m.classList.toggle('on', !!p);
         if (!p || !here) return;
         const far = Math.hypot(here[0] - me.position[0], here[2] - me.position[2]);

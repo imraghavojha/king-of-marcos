@@ -23,6 +23,7 @@ import type { Game } from './index.ts';
 import type { Action, Area, MissionContext } from './mission.ts';
 import { anim, dist, unit } from './state.ts';
 import { addVehicle } from './vehicles.ts';
+import { give } from './players.ts';
 
 /** Cosine of half the picture's width, with a little more for somebody who is just turning. */
 const WIDE = Math.cos((58 * Math.PI) / 180);
@@ -475,6 +476,7 @@ export class Runtime implements MissionContext {
     else if ('collapse' in action) g.world.collapse(g, action.collapse, action.panels, action.alone);
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
+    else if ('give' in action) give(g, action.give, action.by, g.point(action.at));
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at), ...(action.hint && { hint: action.hint }) });
     else if ('band' in action) bandGroup(g, action.plan, action.band, action);
     else if ('orders' in action) orderGroup(g, action.orders, action);

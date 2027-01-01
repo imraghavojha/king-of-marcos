@@ -29,7 +29,7 @@ Most of what is left gives way by the rule (lamps, garlands, reeds, flags, cloth
 - A dragged thing has no body where it is let go. People getting up step through their chair for a third of a second.
 
 ## Not mine
-- **Movement, one number:** `tangent` in [lure.ts](../../src/sim/lure.ts) tries 82° at most, and a man against a round trunk stands for ever (14, the fish; also without bodies, seeds 1 and 3). With 12 directions instead of 10 all arrived, seeds 1–5, with and without. Not changed by me; `life-14:392` stays red until then.
+- **Movement, one number, changed on the lead's word:** `tangent` in [lure.ts](../../src/sim/lure.ts) tried 82° at most, and a man against a round trunk stood for ever (14, the fish; also without bodies). Now 12 directions, up to 98°: `life-14:392` is green. 26 files of walking tests: 652 pass, 13 red, and the same 13 are red with 10 directions, for the same reasons.
 - Red without bodies too, or on the [waiting list](waiting.md) before: `life-13` luggage, `life-16` "life 5" and "on foot, quad" (no way to the English desk), `life-12:394`, `top-down-life:74`, `life-14:231`, `way-14:233`, `breach:371, 449`, `shelter-13`, `kick`, `trees:142`, `hand`, `gladiator`, `office-bench`, `dead-lie`. Files that ran into ten minutes were not each compared: `home-court`, `quiet-hours`, `dine-in`, `gate-1`, `-4`, `-8`. `herd:83` (a time) was red once in the long run and green alone.
 - Mission 2: five men sunk at the trestle (y −18.6), with and without bodies. `src/sim/bosses/ride.ts:183`.
 

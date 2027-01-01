@@ -1,0 +1,102 @@
+// What a player's hands do at a thing, and what the thing does in them. One way for every use: he turns to it, his hands go there, it moves when they are there and with
+// them, and then they come back. The stage says of a thing how it moves and where one takes it (`handled` in stage/score.ts), the snapshot says who has hold of it: `on`,
+// `done` and the key, the same as the sign (sim/offers.ts). Here both meet, once in every picture and before the bodies are drawn, so that thing and hand are in the same
+// place. The arms are characters/motion/player.ts. Only pictures: the simulation decides when a door is open, and never waits for a hand.
+import { Button, type PlayerState, type Snapshot, type Vec3 } from '../../shared/types.ts';
+
+/** Where a thing is, as on a note of the stage. */
+export interface Pose { position: Vec3; yaw?: number; pitch?: number; roll?: number }
+export interface Handled {
+  /** The prop it is about. */
+  use: string;
+  /** The simulation is through with it: it goes all the way. */
+  done: boolean;
+  /** From 0, untouched, to 1, where it stays. */
+  pose(k: number): Pose;
+  /** Where hands take it, in its own space. Two places: one for each hand. One: the hand that has no gun. A rail: from and to, both hands side by side where he stands. */
+  hold: readonly Vec3[]; rail?: boolean;
+  /** What the fingers close round, in its own space. */
+  round: Vec3;
+  /** He takes it from underneath. */
+  under?: boolean;
+  /** How far it is when the key has done its work, and how many seconds it takes from there. */
+  part?: number; seconds?: number;
+}
+/** What the body is told, in the world. */
+export interface Using { at: readonly Vec3[]; round: Vec3; under: boolean }
+
+/** Seconds a hand takes to get there at most; before that nothing moves. */ export const ARRIVES = 0.32;
+/** Metres from his middle to the place at which an arm and his back reach it, and how many seconds the thing waits at most for him to walk up to it (shared/nears.ts). */ const REACHES = 0.75, WAITS = 1.1;
+/** Metres between two hands on a rail. */ const APART = 0.5;
+/** Metres he may go while the thing still moves: then he has let go of it. */ const LEAVES = 0.7;
+/** Seconds after which a thing nobody draws any more is forgotten. */ const FORGOTTEN = 1;
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = (t: number) => t * t * (3 - 2 * t);
+
+/** A point of the thing in the world: rotation order YXZ, as the stage draws it. */
+export function placed(p: Pose, [x, y, z]: Vec3, turnOnly = false): Vec3 {
+  const { yaw = 0, pitch = 0, roll = 0 } = p, cz = Math.cos(roll), sz = Math.sin(roll), cx = Math.cos(pitch), sx = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const X = x * cz - y * sz, Y0 = x * sz + y * cz, Y = Y0 * cx - z * sx, Z = Y0 * sx + z * cx, o = turnOnly ? [0, 0, 0] : p.position;
+  return [o[0] + X * cy + Z * sy, o[1] + Y, o[2] + Z * cy - X * sy];
+}
+
+class Thing {
+  spec: Handled; k: number; pose: Pose; unseen = 0;
+  /** Who has his hands on it, for how long, and where he stood when it was done. */
+  by: number | null = null; since = 0; private late = 0; private from = 0; private begun = 0; private goes: number; private stood: Vec3 = [0, 0, 0]; private places: readonly Vec3[] = [];
+  constructor(spec: Handled) { this.spec = spec; this.goes = spec.done ? 1 : -1; this.k = spec.done ? 1 : 0; this.pose = spec.pose(this.k); }
+  private takes(p: PlayerState) {
+    this.by = p.id; this.since = this.late = 0; this.begun = p.done ?? 0; this.finds(p);
+  }
+  private finds(p: PlayerState) {
+    const { hold, rail } = this.spec; this.places = hold; if (!rail) return;
+    // On a rail he takes it where he stands, and not at its end.
+    const [a, b] = hold, A = placed(this.pose, a), B = placed(this.pose, b), d = [0, 1, 2].map((i) => B[i] - A[i]), l = Math.hypot(d[0], d[1], d[2]) || 1, half = APART / 2 / l;
+    const u = clamp(((p.position[0] - A[0]) * d[0] + (p.position[2] - A[2]) * d[2]) / (d[0] ** 2 + d[2] ** 2 || 1), Math.min(0.5, half), Math.max(0.5, 1 - half)), on = (t: number): Vec3 => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * clamp(t)) as Vec3;
+    this.places = [on(u - half), on(u + half)];
+  }
+  step(dt: number, user: PlayerState | undefined, was: PlayerState | undefined) {
+    const { spec } = this, part = spec.part ?? 0;
+    if (user && this.by !== user.id && !spec.done) this.takes(user);
+    // Before he is there his hands have nothing to do, and on a rail he takes hold where he comes to stand.
+    const he = this.by === null ? undefined : user ?? was;
+    if (he && !this.since && (this.late += dt) < WAITS) { this.finds(he); if (this.places.some((q) => { const at = placed(this.pose, q); return Math.hypot(at[0] - he.position[0], at[2] - he.position[2]) < REACHES; })) this.since = dt; } else this.since += dt;
+    if (spec.done) {
+      if (this.goes < 0) { this.goes = 0; this.from = this.k; if (was) this.stood = [...was.position]; }
+      if (this.goes < 1) { const waits = this.by !== null && this.since < ARRIVES; if (!waits) this.goes = Math.min(1, this.goes + dt / (spec.seconds ?? 0.6)); this.k = this.from + (1 - this.from) * ease(this.goes); }
+      // He has gone, aims, or was knocked down: the thing goes on alone.
+      if (this.goes >= 1 || !was || !free(was) || Math.hypot(was.position[0] - this.stood[0], was.position[2] - this.stood[2]) > LEAVES) this.by = null;
+    } else {
+      this.goes = -1; if (!user) this.by = null;
+      // What has been done already stays done when he takes hold again, and the thing comes up to there.
+      const begun = Math.min(this.begun, 0.5), far = user && this.since > ARRIVES ? ease(clamp(((user.done ?? 0) - begun) / (1 - begun))) : 0, to = part * far;
+      this.k += (to - this.k) * (1 - Math.exp(-(user ? 16 : 9) * dt));
+    }
+    this.pose = spec.pose(this.k);
+  }
+  hold(): Using { return { at: this.places.map((p) => placed(this.pose, p)), round: placed(this.pose, this.spec.round, true), under: !!this.spec.under }; }
+}
+const free = (p: PlayerState) => p.health > 0 && !p.aiming && !p.floored && !p.stunt && p.vehicle === null && (p.stance === 'stand' || p.stance === 'crouch');
+
+export class Uses {
+  private things = new Map<string, Thing>(); private held = new Map<number, Using>();
+  reset() { this.things.clear(); this.held.clear(); }
+  /** The stage, in every picture in which the thing is there. Where it is now. */
+  tell(key: string, spec: Handled): Pose {
+    const t = this.things.get(key); if (!t) { const n = new Thing(spec); this.things.set(key, n); return n.pose; }
+    t.spec = spec; t.unseen = 0; return t.pose;
+  }
+  /** Once in every picture, before the bodies. `state`: what this machine knows of somebody, which for its own player is ahead of the snapshot. */
+  step(dt: number, s: Snapshot, state: (p: PlayerState) => PlayerState = (p) => p) {
+    this.held.clear();
+    for (const [key, t] of this.things) {
+      if ((t.unseen += dt) > FORGOTTEN) { this.things.delete(key); continue; }
+      const user = s.players.find((p) => p.on?.[0] === 'prop' && s.props?.[p.on[1]]?.id === t.spec.use && free(p) && !!((state(p).motion?.buttons ?? 0) & Button.use));
+      t.step(dt, user, t.by === null ? undefined : s.players.find((p) => p.id === t.by));
+      if (t.by !== null) this.held.set(t.by, t.hold());
+    }
+  }
+  /** What he has his hands on. */
+  of(id: number): Using | null { return this.held.get(id) ?? null; }
+}
+/** One game on a page, one of these. */
+export const uses = new Uses();

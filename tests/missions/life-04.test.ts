@@ -418,9 +418,15 @@ test('7, the ankles: walked past nothing stops, whoever stays is asked to sit do
 test('7, the ankles: taped, and between the rounds there is somebody behind the lists with a bottle', { skip }, () => {
   const all = game(), { g, said, run, work, person } = all;
   run(1, NOWHERE);
+  // He is hurt, and being taped is what makes him well. Until 31 December a bag fell out of nothing beside the couch instead.
   let n = g.s.pickups.length;
+  const tick = g.tick.bind(g), p = g.s.players[0], got: number[] = [];
+  g.tick = () => { if (!got.length) p.health = 40; const r = tick(); for (const e of r.events) if (e.type === 'supply' && e.player === p.id) { got.push(e.amount); assert.equal(p.health, 100); } return r; };
   work('life/tape', 1.2, -0.5, 4);
-  assert.ok(said.includes('tape/done') && g.s.pickups.length === n + 1);
+  g.tick = tick;
+  assert.ok(said.includes('tape/done'));
+  assert.deepEqual(got, [60], 'once, and all of it');
+  assert.equal(g.s.pickups.length, n, 'and no bag lies there');
   round(all, 1);
   run(12, GRASS);
   // Behind the fence, and not where he stood before: that was in the barrels at 36.2, 44.

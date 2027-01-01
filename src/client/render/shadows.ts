@@ -273,11 +273,14 @@ export class Shadows {
   })();
 }
 
+/** Milliseconds between two drawings of the map of heights. A hair less than a fifth of a second, or six pictures at 30 a second would sometimes be seven. */
+const EVERY = 199;
+
 /** Looks straight down on everything that never moves and on the parts of houses that do (`Layer.roof`): what is under a roof, how deep a street is, where water pools. */
 export class Cover {
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 800);
   private readonly rt: THREE.RenderTarget; private readonly material = new THREE.NodeMaterial();
-  private stale = true; private readonly half = 96; private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly size: number; private readonly taps: [number, number];
+  private stale = true; private drawnAt = -Infinity; private readonly half = 96; private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly size: number; private readonly taps: [number, number];
   /** World centre x and z, half width, and the height of the camera. */
   private readonly region: Node = uniform(new THREE.Vector4(1e6, 1e6, 96, 400)).setGroup(renderGroup);
   private readonly box = new THREE.Box3();
@@ -353,22 +356,29 @@ export class Cover {
     return mix(read, vec3(1, 0, 0), smoothstep(0.42, 0.49, edge.x.max(edge.y)));
   };
 
-  changed(box?: THREE.Box3): void {
+  /** Something in the map has changed. `now`: everything has, as after a shader that came late, and the next picture needs it. */
+  changed(box?: THREE.Box3, now = false): void {
     const r = this.region.value;
+    if (now) this.drawnAt = -Infinity;
     if (!box || (box.max.x > r.x - this.half && box.min.x < r.x + this.half && box.max.z > r.y - this.half && box.min.z < r.y + this.half)) this.stale = true;
   }
 
+  /**
+   * To draw it costs the main thread about 2 ms and the graphics chip 1 to 2, however little has changed, and while a house falls something changes in
+   * every picture: pieces that move, panels that break, streets. So there is one clock for all who ask: five times a second at most. What changed in
+   * between waits for the next turn, so the last change is always drawn.
+   */
   update(eye: THREE.Vector3): void {
-    const r = this.region.value, step = 24;
+    const r = this.region.value, step = 24, now = performance.now();
     if (Math.abs(eye.x - r.x) > step || Math.abs(eye.z - r.y) > step || Math.abs(eye.y + 400 - r.w) > 200) {
       const texel = 2 * this.half / this.size * 8;
       r.x = Math.round(eye.x / texel) * texel; r.y = Math.round(eye.z / texel) * texel; r.w = Math.round(eye.y / 50) * 50 + 400;
-      this.stale = true;
+      this.stale = true; this.drawnAt = -Infinity;
     }
     // The sun creeps on. A third of a degree moves the edge of a long shadow by less than a cell.
     const sun = environment.sunDirection.value, turned = !!this.draw && this.lastSun.distanceToSquared(sun) > 3.6e-5;
-    if (!this.stale) { if (turned) { this.lastSun.copy(sun); this.draw!.render(this.gpu, this.sheet); } return; }
-    this.stale = false;
+    if (!this.stale || now - this.drawnAt < EVERY) { if (turned) { this.lastSun.copy(sun); this.draw!.render(this.gpu, this.sheet); } return; }
+    this.stale = false; this.drawnAt = now;
     const { renderer } = this.gpu, c = this.camera;
     c.position.set(r.x, r.w, r.y); c.lookAt(r.x, 0, r.y); c.updateMatrixWorld();
     const before = this.scene.overrideMaterial;

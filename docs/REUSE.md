@@ -44,6 +44,7 @@ Every new substantial system gets a line here before it is written.
 | Balance, stumbling, getting up | keep ours | No candidate does it |
 | Motion matching | keep ours | The same picture as the original in 899 of 899 searches |
 | Changes of move | keep ours | The mixer answers after 0.12 to 0.13 s (0.1 is allowed) and jolts the trunk twice as far when he turns back. Ducking is smoother with it: ours is looked at there |
+| Hands on things one uses (1 January) | our arm and the driver's back, no library | Judged by the numbers of this experiment, no new one was made: CCDIKSolver straightens elbows and jumps, THREE.IK does not load, closed-chain-ik does for the driver what ours does for 17 times the extra time. Ours: palm 0.9 cm from the place while a bar goes up |
 | Hands on the weapon | keep ours | 0.0 cm off in 99 of 100 pictures, once 2.0 |
 | CCDIKSolver, THREE.IK, xstate | no | The first straightens elbows and jumps, the second does not load with our three.js, the third gives the same states for more time |
 | ozz | not now | 0.2 ms a picture for 51 kB and a second toolchain |

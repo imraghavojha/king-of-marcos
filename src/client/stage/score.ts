@@ -1,6 +1,7 @@
 import type { SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
 import type { Mission, Action } from '../../sim/mission.ts';
 import type { Pose } from './people.ts';
+import { uses, type Handled } from '../core/uses.ts';
 import type { models } from './props.ts';
 import type { crossing } from './crossing.ts';
 import type { business } from './business.ts';
@@ -293,6 +294,10 @@ export class Frame {
   put(key: string, model: Model, mark: Mark, opts: Options = {}) {
     const position = this.at(mark);
     if (Number.isFinite(position[0])) this.notes.push({ key, model: opts.gives ? model : (PLAIN[model] ?? model), position, yaw: 0, ...opts });
+  }
+  /** A thing that moves in the hands of whoever uses it, and not by itself: core/uses.ts. */
+  handled(key: string, model: Model, how: Handled, opts: Options = {}) {
+    this.put(key, model, [0, 0, 0], { ...opts, ...uses.tell(key, how) });
   }
   actor(key: string, role: string, mark: Mark, pose: Pose = 'wait', yaw = 0, opts: Options = {}) {
     // A car has knocked him down (sim/cars.ts): whatever his scene has him do, he falls, lies, and gets up.

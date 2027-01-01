@@ -117,6 +117,7 @@ const felt: Felt = { in: 0, d: 0, kind: 'floor', force: 0, push: [0, 0] };
 export class Reaction {
   drop = 0; tip = 0; turn = 0; roll = 0;
   nod = 0; away = 0; guard = 0; balance = 0; lower = 0;
+  /** Something is coming down on him and he knows it. */ get fears() { return this.guard > 0.01 || this.drop > 0.005 || Math.abs(this.tip) > 0.01; }
   spread = 0; check = 0; shove = 0;
   rail = 0;
   brace = 0;

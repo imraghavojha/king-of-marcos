@@ -2,6 +2,7 @@ import { Button as B, type PlayerState, type Thing, type UseAction, type Vec3 } 
 import { eyeHeight } from '../shared/movement.ts';
 import { handling, hull } from '../shared/vehicle.ts';
 import { isJunk } from '../shared/toss.ts';
+import { NEAR as STANDS } from '../shared/nears.ts';
 import { throughHull } from '../shared/under.ts';
 import { fainted } from './burden.ts';
 import { canReach } from './drag.ts';
@@ -173,9 +174,11 @@ export function offer(g: Game, p: PlayerState, k: Inventory): Offer | null {
   if (friend && !square) return friend;
   return best ?? (g.runtime.canWork(p) ? { use: 'work', on: null, held: true } : null);
 }
+/** Square metres: 96 units, as far as one helps a friend in Left 4 Dead. At 2.3 m, with him right before the feet, the key took the rifle beside him. */
+const HELPS = 6;
 export function canRevive(g: Game, p: PlayerState, other: PlayerState) {
   const [x, y, z] = other.position;
-  return p.health > 0 && other.stance === 'downed' && dist(p.position, other.position) < 5 && !g.world.covered(x, y + 0.6, z, p.position[0], p.position[1] + 1, p.position[2]);
+  return p.health > 0 && other.stance === 'downed' && dist(p.position, other.position) < HELPS && !g.world.covered(x, y + 0.6, z, p.position[0], p.position[1] + 1, p.position[2]);
 }
 export function reachable(g: Game, p: PlayerState, pos: Vec3) {
   const [x, y, z] = p.position;
@@ -210,7 +213,7 @@ export function grasp(g: Game, p: PlayerState, k: Inventory, pressed: boolean): 
   if (pressed) {
     const why = found ? undefined : refusal(g, p);
     if (why) k.no = { why, until: g.s.time + SAYS_NO }; else delete k.no;
-    if (found || why) delete k.early; else k.early = g.s.time + EARLY;
+    if (found || (why && why !== 'far')) delete k.early; else k.early = g.s.time + EARLY;
   }
   if (found?.held) { if (down && found.on) k.grip = found.on; else if (pressed) delete k.grip; return pressed ? found : null; }
   if (found?.on && k.early !== undefined) { delete k.early; delete k.no; if (down) k.grip = 'spent'; return found; }
@@ -225,12 +228,22 @@ function refuses(g: Game, v: Car): 'locked' | 'wreck' | 'full' | 'dead' | undefi
   if (v.occupants.length >= handling[v.kind].seats) return 'full';
 }
 const SAYS_NO = 36, BEFORE = 1.5, EARLY = 8;
+/** So much further than his hands reach, metres, and so squarely before him, radians, a thing is meant that he does not get. */
+const SHORT = 0.9, MEANS = 0.45;
+/** He faces something the key is for and stands a step too far from it. */
+function short(g: Game, p: PlayerState) {
+  const before = (at: Vec3) => beside(p, at) < MEANS;
+  return g.s.props.some((q, i) => (g.mission.props![i].radius ?? 2) >= 0.5 && before(q.position) && propInReach(g, p, i, SHORT) && !propInReach(g, p, i) && (!!g.mission.props![i].work || g.runtime.activate(i, false)))
+    || g.s.players.some((q) => q !== p && q.stance === 'downed' && before(q.position) && dist(q.position, p.position) < 10 && !canRevive(g, p, q) && !g.world.covered(q.position[0], q.position[1] + 0.6, q.position[2], p.position[0], p.position[1] + 1, p.position[2]));
+}
+/** Radians: he looks at the bag. One that lies beside his foot while he tries the counter before him is not what he has asked about. */
+const ASKS = 0.6;
 /** He stands at a box or a bag that he takes by walking up to it, and it gives him nothing. */
 function nothingLeft(g: Game, p: PlayerState): PlayerState['no'] {
   let near = Infinity, why: PlayerState['no'];
   g.s.pickups.forEach((q, i) => {
     const d = dist(q.position, p.position);
-    if ((q.reward !== 'ammo' && q.reward !== 'heal') || d >= near || !reachable(g, p, q.position) || answers(p, q.position) === Infinity) return;
+    if ((q.reward !== 'ammo' && q.reward !== 'heal') || d >= near || !reachable(g, p, q.position) || beside(p, q.position) > ASKS) return;
     const gives = q.reward === 'heal' ? 'well' : boxGives(g, p, g.s.kit[g.s.players.indexOf(p)], i);
     if (typeof gives === 'string') { near = d; why = gives; }
   });
@@ -239,6 +252,7 @@ function nothingLeft(g: Game, p: PlayerState): PlayerState['no'] {
 /** Nothing here for the key, and yet he has tried it at something that looks as if there were: a car nobody gets into, a door that is shut for good. */
 function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   if (!p.health || p.vehicle !== null || p.stunt || p.floored) return;
+  if (short(g, p)) return 'far';
   const [x, y, z] = p.position, X = x - Math.sin(p.yaw) * BEFORE, Z = z - Math.cos(p.yaw) * BEFORE;
   for (const v of g.s.vehicles) { const why = refuses(g, v), [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
   const parked = g.world.parkedAt(X, y, Z, 0.5);
@@ -313,6 +327,25 @@ export function placeOf(g: Game, [kind, id]: Thing): Vec3 | undefined {
   return (kind === 'prop' ? s.props[id] : kind === 'pickup' ? s.pickups[id] : kind === 'person' ? s.people[id] : kind === 'player' ? s.players[g.playerIndex(id)] : undefined)?.position;
 }
 
+/** Further than this he does not walk by himself: such a thing is meant from where he stands. */ const WALKS = 2.8;
+/** Ticks without coming nearer after which he stays where he is. */ const STUCK_AT = 6;
+/** While he works at a thing that his hands do not reach from here he walks up to it, see shared/nears.ts. Never over an edge, a step or into water, and never to what he drags or holds open. */
+function walksUp(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
+  const on = o?.held && o.use === 'work' && o.on?.[0] === 'prop' && k.frame.buttons & B.use && p.health > 0 && p.stance === 'stand' && p.vehicle === null && !p.boards && !p.stunt && !p.floored && !p.swimming && !p.carrying && p.dragging === undefined ? o.on[1] : -1;
+  const def = on < 0 ? undefined : g.mission.props?.[on], at = g.s.props[on]?.position;
+  if (!def?.work || def.heavy || def.hold || !at) { delete p.nears; delete k.nears; return; }
+  const dx = at[0] - p.position[0], dz = at[2] - p.position[2], far = Math.sqrt(dx * dx + dz * dz), was = k.nears;
+  if (!was) {
+    if (far < STANDS + 0.1 || far > WALKS || Math.abs(at[1] - p.position[1]) > 2.2) return;
+    // The floor is the same all the way, or he stays.
+    let y = p.position[1]; for (let d = 0.25; d < far - STANDS; d += 0.25) { const floor = g.world.groundHeight(p.position[0] + (dx / far) * d, p.position[2] + (dz / far) * d, y + 0.5); if (Math.abs(floor - y) > 0.25) return void (k.nears = [0, STUCK_AT]); y = floor; }
+    k.nears = [far, 0]; p.nears = [at[0], at[2]]; return;
+  }
+  // A drum that rolls, a cart that is pulled: he goes after it.
+  if (p.nears) p.nears = [at[0], at[2]];
+  if (far < was[0] - 0.01) { was[0] = far; was[1] = 0; } else if (++was[1] >= STUCK_AT) delete p.nears;
+}
+
 /** At the end of a tick: what everybody is told about his own hands. */
 export function tellOffer(g: Game, i: number) {
   const p = g.s.players[i], k = g.s.kit[i], o = offer(g, p, k);
@@ -323,6 +356,7 @@ export function tellOffer(g: Game, i: number) {
   const on = now?.on ?? null;
   if (on) k.on = p.on = on; else { delete k.on; delete p.on; }
   if (now?.held) p.holds = true; else delete p.holds;
+  walksUp(g, p, k, now);
   const far = Math.min(1, done(g, p, k, now));
   if (far > 0) p.done = far; else delete p.done;
   // How long he still has, alone only as long as he can help himself. The simulation leaves him no more than that alone (actTick() in acts.ts).
@@ -331,6 +365,8 @@ export function tellOffer(g: Game, i: number) {
   // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves.
   const v = p.vehicle === null ? undefined : g.s.vehicles.find((c) => c.id === p.vehicle);
   if (v?.throttleLocked && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
+  // He has taken the half step: what was said about it is over, also when the thing is done and gone.
+  if (p.use && k.no?.why === 'far') delete k.no;
   if (k.no && g.s.time < k.no.until && (v ? k.no.why === 'dead' && v.throttleLocked : !p.use)) p.no = k.no.why; else delete p.no;
   if ((g.s.time + p.id) % EVERY) return;
   const marks = around(g, p, k);

@@ -251,7 +251,7 @@ function ward(f: Frame) {
     const at = f.at('lamp', 0, -0.32), shakes = f.has('ward/hit') && f.age('ward/hit') < 1.6 ? 0.05 * Math.sin(f.t * 26) * (1 - f.age('ward/hit') / 1.6) : 0;
     f.put('instruments', 'table', spot(3, 3.5, 4.4), { yaw: TO.hill });
     f.put('kit', 'aid', spot(3, 3.5, 4.2, 0.79), { yaw: TO.hill + 0.4 });
-    f.lamp('surgeonLamp', f.at(at, shakes, 0.02 * Math.sin(f.t * 1.1)), true, 340);
+    f.lamp('surgeonLamp', f.at(at, shakes, 0.02 * Math.sin(f.t * 1.1)), f.has('ward/light'), 340);
   }
   if (!f.has('ward/crack')) return;
   // It runs along under the ceiling over their heads, and every few seconds something comes out of it.

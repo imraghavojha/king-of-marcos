@@ -790,6 +790,13 @@ test('nobody can end an act for people who all lie on the floor', () => {
     assert.equal(act(g), id);
   }
 });
+test('the bar of the last door goes up from where it lies, no picture shows it somewhere else, and it stays clear of the floor, of heads and of the ceiling', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { homeCourt } = await import('../../src/client/stage/missions/06.ts'), { uses } = await import('../../src/client/core/uses.ts');
+  const g = from('out'), time = new Timeline(), ends = () => { const f = time.read(g.mission, shown(g), g.tick().events); common(f, null, 1); homeCourt(f); uses.step(1 / 30, shown(g)); const n = f.notes.find((q) => q.key === 'lastBar')!, a = n.roll ?? 0, y = n.yaw; return [-2.1, 2.1].map((x): Vec3 => [n.position[0] + x * Math.cos(a) * Math.cos(y), n.position[1] + x * Math.sin(a), n.position[2] - x * Math.cos(a) * Math.sin(y)]); };
+  uses.reset(); const before = ends(); g.s.props[g.mission.props!.findIndex((q) => q.id === 'bar')].active = true; use(g, 'bar'); let was = before, most = 0, high = -Infinity, low = Infinity;
+  for (let i = 0; i < 90; i++) { const now = ends(); most = Math.max(most, ...now.map((p, k) => Math.hypot(p[0] - was[k][0], p[1] - was[k][1], p[2] - was[k][2]))); high = Math.max(high, now[0][1], now[1][1]); low = Math.min(low, now[0][1], now[1][1]); was = now; }
+  uses.reset(); assert.ok(most < 0.3, `it is ${most.toFixed(2)} m further in the next picture`); assert.ok(was[1][1] - before[1][1] > 2.5, 'it is up'); assert.ok(high < -36.11 + 4.64, `${high}`); assert.ok(low > -36.11 + 0.5, `${low}`);
+});
 test('the stage follows a whole game: every thing somewhere, once, eight different people, and a clock one can read', async () => {
   const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { homeCourt } = await import('../../src/client/stage/missions/06.ts'), { roles } = await import('../../src/client/stage/people.ts');
   const g = begin(2), time = new Timeline(), seen = new Set<string>();

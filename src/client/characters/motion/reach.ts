@@ -11,9 +11,10 @@ export type Phase = 'free' | 'goes' | 'holds' | 'leaves';
 /** One hand. */
 export class Reach {
   /** Where the palm is in the world, and how much of the arm that decides: 0 leaves it to the clip. */
-  x = 0; y = 0; z = 0; weight = 0; phase: Phase = 'free';
+  x = 0; y = 0; z = 0; weight = 0; phase: Phase = 'free'; /** 0 to 1, how much of its way it has made. */ get part() { return this.phase === 'goes' ? this.t : 1; }
   /** Metres between the palm and what it claims to hold. Only counts while it holds. */
   miss = 0;
+  /** Metres from where it is to where the clip has it: the way it has before it when it lets go. */ way = 0;
   private fx = 0; private fy = 0; private fz = 0; private t = 0; private T = 0.3; private gx = 0; private gy = 0; private gz = 0; private from = 0;
   reset() { this.phase = 'free'; this.weight = 0; this.miss = 0; }
   /** The hand sets out from where the clip has it now. */
@@ -22,10 +23,10 @@ export class Reach {
   }
   /** Late joiner or restored game: the hand is already there. */
   hold(gx: number, gy: number, gz: number) { this.x = this.gx = gx; this.y = this.gy = gy; this.z = this.gz = gz; this.phase = 'holds'; this.weight = 1; this.miss = 0; }
-  drop() { if (this.phase === 'goes' || this.phase === 'holds') { this.phase = 'leaves'; this.t = 0; this.from = this.weight; this.T = 0.24; } }
-  /** Once per frame with the thing's place now and the shoulder. `size` is the size of the man. */
-  step(dt: number, gx: number, gy: number, gz: number, sx: number, sy: number, sz: number, size = 1) {
-    if (this.phase === 'free') return; const far = Math.hypot(gx - sx, gy - sy, gz - sz), arm = ARM * size;
+  drop() { if (this.phase === 'goes' || this.phase === 'holds') { this.phase = 'leaves'; this.t = 0; this.from = this.weight; this.T = Math.max(0.24, time(this.way)); } }
+  /** Once per frame with the thing's place now and the shoulder. `size` is the size of the man, `back` how many metres his back brings the shoulder nearer. */
+  step(dt: number, gx: number, gy: number, gz: number, sx: number, sy: number, sz: number, size = 1, back = 0) {
+    if (this.phase === 'free') return; const far = Math.hypot(gx - sx, gy - sy, gz - sz), arm = ARM * size + back;
     if (this.phase === 'leaves') { this.t = Math.min(1, this.t + dt / this.T); this.weight = this.from * (1 - ease(this.t)); if (this.t >= 1) this.reset(); return; }
     this.gx = gx; this.gy = gy; this.gz = gz;
     // Nobody holds what he cannot reach. The arm is not made longer, the hand comes off.

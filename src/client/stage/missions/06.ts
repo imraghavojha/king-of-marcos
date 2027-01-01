@@ -431,11 +431,20 @@ function pool(f: Frame) {
   }
   f.light('tunnelLight', f.at('passage', 0, 1.74), f.has('out/opens') ? 900 : f.is('yard') && !f.has('horn/have') ? 145 : 420, 8, f.has('out/opens') ? FLAME : DAY);
   if (f.is('ready')) return;
-  // A bar across the last door, for as long as nobody has lifted it. Then it lies beside it.
-  const off = f.has('out/opens');
-  f.put('lastBar', 'longBar', off ? [596.3, -36.04, 147.9] : [598.21, -35.11, 150.94], { yaw: off ? 1.52 : 0, size: 0.96 });
+  // A bar across the last door, for as long as nobody has lifted it. It turns about its western post like the bar of a crossing: he pushes it up, and its short end draws it on to
+  // where it stays, steeply over the post and a hand under the ceiling. It is as long as the way is wide: wherever else it lay, people would walk through it.
+  f.handled('lastBar', 'longBar', {
+    use: 'bar', done: f.has('out/opens'), hold: [[-1.6, -0.075, 0], [1.9, -0.075, 0]], rail: true, round: [1, 0, 0], under: true, part: 0.36, seconds: 1,
+    pose: (k) => { const a = 0.98 * k; return { position: [598.21 - 1.95 * (1 - Math.cos(a)), -35.11 + 1.95 * Math.sin(a), 150.94], roll: a }; },
+  }, { size: 0.96 });
   for (const s of [-1, 1]) f.put('lastPost' + s, 'barStand', [598.21 + s * 1.95, -36.11, 151], { size: 0.8 });
-  f.put('lockerDoor', f.has('one/locker') ? 'lowLockerOpen' : 'lowLocker', LOCKER, { ground: true, yaw: HALL + Math.PI / 2 });
+  // Her locker: one takes its door by the handle, and it opens with the hand.
+  const box: Vec3 = [LOCKER[0], -36.11, LOCKER[2]], front = HALL + Math.PI / 2;
+  f.put('locker', 'lowLockerBox', box, { yaw: front });
+  f.handled('lockerDoor', 'lowLockerDoor', {
+    use: 'locker', done: f.has('one/locker'), hold: [[0.314, 0.455, -0.035]], round: [0, 1, 0], part: 0.08, seconds: 0.55,
+    pose: (k) => ({ position: f.at(box, -0.178, 0, -0.227, front), yaw: front + 1.9 * k }),
+  });
   if (f.active('locker')) f.light('lockerLight', f.at(LOCKER, -0.6, 0.7), 260, 3.2, DAY);
   if (f.recent('one/locker', 6)) f.put('lockerDust', 'dust', f.at(LOCKER, -0.3, 0.1 + f.age('one/locker') * 0.1), { size: 0.5 });
 }

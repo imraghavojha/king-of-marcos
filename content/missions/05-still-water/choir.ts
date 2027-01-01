@@ -8,15 +8,19 @@ import { say } from './talk.ts';
 
 // The way in. Upstairs they let in whoever comes in a wet coat, and inside one man looks round.
 
-export const DOOR: Vec3 = hall(-0.8, FLOOR, 6.15);
+/** The two openings in the wall towards the hill, each 2.1 m wide, 1.6 m to either side of the lamp. Until 1 January one leaf of a metre stood in the first and nothing in the second. */
+export const OPENINGS = [-1.5, 1.7] as const, WIDE = 1.05;
+export const DOOR: Vec3 = hall(OPENINGS[0], FLOOR, 6.15);
 /** Shut from the inside. It stands as long as the prop `door` does. */
-export const door = solid(30006, 'door', 'wood', [{ at: DOOR, half: [0.95, 1.1, 0.07], yaw: HALL }]);
+export const door = solid(30006, 'door', 'wood', OPENINGS.map((x) => ({ at: hall(x, FLOOR, 6.15), half: [WIDE, 1.1, 0.07] as Vec3, yaw: HALL })));
 export const open = (c: C) => c.counters['door/open'] !== undefined;
 /** Knock. In one of their coats it opens. Without one the ushers come out to fight. */
 export function knock(c: C) {
   const k = c.counters;
   if (open(c)) { on(c, 'knock', false); on(c, 'door', false); return; }
-  if (c.big !== '' || c.inside('ballroom')) { mark(c, 'door/open'); return; }
+  // Somebody is in there already. The circle of the room reaches out through the door, and whoever stood before it found it open without a knock.
+  const within = c.inside('ballroom') && up(c).some((p) => { const [x, y, z] = inHall(p.position); return y > FLOOR - 1 && Math.abs(x) < 20 && z < 5.8; });
+  if (c.big !== '' || within) { mark(c, 'door/open'); return; }
   const t = since(c, 'door/knock');
   if (pressed(c, 'knock')) {
     const who = [...up(c)].sort((a, b) => Math.hypot(a.position[0] - DOOR[0], a.position[2] - DOOR[2]) - Math.hypot(b.position[0] - DOOR[0], b.position[2] - DOOR[2]))[0];

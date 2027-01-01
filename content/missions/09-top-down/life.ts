@@ -315,7 +315,7 @@ function cleaner(c: C) {
   p.mode = 'wait';
   const at = spot(6, PANE[0], PANE[1] + 0.95, 1.2);
   lies(c, 'cleaner', at, highest(c) >= 6 && low <= 7 && wipes && to === levels[5]);
-  if (gave && mark(c, 'life/cleaner/gave')) c.act({ reward: 'heal', at: spot(6, PANE[0] + 0.3, PANE[1] + 1.3, 0.05) });
+  if (gave && mark(c, 'life/cleaner/gave')) c.act({ give: 'heal', by: 'cleaner', at: spot(6, PANE[0] + 0.3, PANE[1] + 1.3, 0.05) });
   if (!shy && to === levels[5] && living(c).some((q) => floorOf(q) === 6 && c.posture(q.id) === 'fire' && near(PANE, inTower(q.position[0], q.position[2])) < 7) && mark(c, 'life/cleaner/shy')) c.act({ signal: 'six/lets-go' });
   // Once he is down he goes round the building, the long way, while nobody is looking, and is at the van before them.
   if (c.id === 'out' && y <= levels[2] + 0.06 && !c.sees(p.position, 70) && !c.near('van', 45) && mark(c, 'life/cleaner/home')) {

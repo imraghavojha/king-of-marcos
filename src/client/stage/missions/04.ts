@@ -308,10 +308,13 @@ function ending(f: Frame) {
 }
 
 export const newYear: Score = (f) => {
-  if (f.active('bars')) f.put('bars', 'cageDoor', bowl(60.5, 14, 0.24), { yaw: west });
-  if (f.active('farBars')) f.put('farBars', 'cageDoor', bowl(60.5, 32, 0.24), { yaw: west });
-  if (f.active('farBack')) f.put('farBack', 'cageDoor', bowl(69.5, 32, 0.24), { yaw: west });
-  if (f.active('back')) f.put('back', 'plankDoor', bowl(69.5, 14, 0.24), { yaw: west });
+  // He shakes them, and they rattle. Then they run aside into the wall, which is 28 cm thick and longer than they are wide: nothing is left standing in the way.
+  const rattle = f.recent('bars/rattle', 0.7) && f.active('bars') ? Math.sin(f.age('bars/rattle') * 42) * (0.7 - f.age('bars/rattle')) * 0.05 : 0;
+  for (const [id, model, x, z, opens] of [['bars', 'cageDoor', 60.5, 14, 'gate/opens'], ['farBars', 'cageDoor', 60.5, 32, 'far/open'], ['farBack', 'cageDoor', 69.5, 32, ''], ['back', 'plankDoor', 69.5, 14, 'back/open']] as const) {
+    // The prop is gone one step before the word of it arrives.
+    if (f.active(id) || (opens && f.is('Below') && !f.has(opens))) f.put(id, model, bowl(x, z, 0.24), { yaw: west + (id === 'bars' ? rattle : 0) });
+    else if (opens && f.recent(opens, 0.9)) { const u = clamp(f.age(opens) / 0.9); f.put(id + 'Runs', model, bowl(x, z + 3.05 * u * u * (3 - 2 * u), 0.24), { yaw: west }); }
+  }
   if (!f.is('complete')) under(f);
   if (f.is('complete')) return;
   box(f);

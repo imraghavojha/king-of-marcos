@@ -141,7 +141,7 @@ test('whoever is still in the tunnel when the tower comes sees the way out of it
 test('the cell marker leads through the doorway before it asks for the turn down the passage', async () => {
   const mission = '04-new-year', players = [{ id: 0, character: 'raghav' as const, name: '' }];
   const s = new Session({ mission, players, seed: 1 }, (await levelFor(mission))());
-  s.game.s.counters.rattles = 1;
+  s.game.s.counters.rattles = 3; // After one they still rattle; whoever goes on has them open at once.
   s.step([]);
   const p = s.game.s.players[0];
   for (const x of [61.4, 60.5, 60.2]) {

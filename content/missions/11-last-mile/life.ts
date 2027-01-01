@@ -168,7 +168,7 @@ function jury(c: C) {
     if (n === 3 && mark(c, 'life/jury/prize')) { cue(c, 'life/jury/prize'); car.car.health = Math.min(handling[car.car.kind].hp, car.car.health + 60); }
   }
   if (bang(c, at, 28)) again(c, 'life/jury/ducks', 3);
-  if (pressed(c, id) && mark(c, 'life/jury/cup')) { cue(c, 'life/jury/used'); c.act({ reward: 'ammo', at: CUP }); on(c, id, false); }
+  if (pressed(c, id) && mark(c, 'life/jury/cup')) { cue(c, 'life/jury/used'); c.act({ give: 'ammo', by: id, at: CUP }); on(c, id, false); }
   const t = now(c, 'jury'), low = ago(c, 'life/jury/ducks') < 5, n = [0, 1, 2, 3].find((k) => ago(c, 'life/jury/' + k) < 5), on3 = n === 3 && last > 1.4;
   slots(c, id).forEach((i, k) => {
     // Now and then one of them goes to the kerb to see whether anybody is coming at all.
@@ -255,7 +255,7 @@ function mare(c: C) {
   // Whoever comes too close gets more room.
   const room = car && car.d < 5.5 && car.fast > 2 ? LAWN.off + 4 : LAWN.off;
   off += Math.max(-0.05, Math.min(0.12, room - off));
-  if (pressed(c, id) && mark(c, key('bag'))) { cue(c, key('used')); c.act({ reward: 'ammo', at: [...prop.position] }); on(c, id, false); }
+  if (pressed(c, id) && mark(c, key('bag'))) { cue(c, key('used')); c.act({ give: 'ammo', by: id, at: [...prop.position] }); on(c, id, false); }
   if (pace > 0 || counters[key('at')] === undefined || off !== LAWN.off) {
     u = Math.min(LAWN.to, u + pace / 60);
     if (u >= LAWN.to) pace = Math.min(pace, 0.35);
@@ -320,7 +320,7 @@ function joust(c: C) {
   const id = 'life/joust', { at } = WON, far = reach(c, at);
   if (far > 150 || ago(c, 'life/joust/used') < Infinity) return;
   const dead = ago(c, 'life/joust/shot') < Infinity;
-  if (pressed(c, id) && mark(c, 'life/joust/used')) { cue(c, 'life/joust/used'); c.act({ reward: 'ammo', at: [at[0], at[1], at[2]] }); on(c, id, false); return; }
+  if (pressed(c, id) && mark(c, 'life/joust/used')) { cue(c, 'life/joust/used'); c.act({ give: 'ammo', by: id, at: [at[0], at[1], at[2]] }); on(c, id, false); return; }
   if (dead) return;
   if (bang(c, at, 9)) { cue(c, 'life/joust/shot'); lure(host(c), at, 60); return; }
   // It has been hoarse since midnight. Whoever goes past wakes it up for good.

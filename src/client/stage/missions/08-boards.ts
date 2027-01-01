@@ -208,8 +208,8 @@ const sets = new Course(course), all = Object.entries(DRAWN).map(([id, model]) =
 /** Up there they are behind the ceiling. */
 const SEEN = STAGE + 9;
 export function painted(f: Frame): void {
-  // Each takes a few hundredths of a second to make, and they come in by surprise. So one after another is made on the way to the stage, at no size at all.
-  if (f.is('queue', 'wardrobe', 'call', 'play')) { const names = Object.keys(boards) as (keyof typeof boards)[]; f.put('set/early', names[Math.floor(f.t) % names.length], stagePoint(0, 0), { size: 0, far: 200 }); }
+  // Each takes a few hundredths of a second to make, and they come in by surprise. So one after another is made on the way to the stage, at no size at all. The clock of a scene begins before nought.
+  if (f.is('queue', 'wardrobe', 'call', 'play')) { const names = Object.keys(boards) as (keyof typeof boards)[]; f.put('set/early', names[Math.max(0, Math.floor(f.t)) % names.length], stagePoint(0, 0), { size: 0, far: 200 }); }
   if (!f.s.course) return;
   sets.state = f.s.course;
   for (const { id, model, i } of all) {

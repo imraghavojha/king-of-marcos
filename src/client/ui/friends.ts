@@ -3,7 +3,7 @@ import { TITLES } from '../../../content/missions/titles.ts';
 import { CHARACTERS } from '../../shared/constants.ts';
 import { DIFFICULTIES, keep, save, standsAt } from '../core/save.ts';
 import { lastRoom, parseInvite } from '../core/transport.ts';
-import { el, go, pick } from './dom.ts';
+import { el, go, pages, pick } from './dom.ts';
 
 interface Game { code: string; address: string; port: number; blocked?: string }
 /** Where the app opens a game (server/lan.ts). */
@@ -34,10 +34,7 @@ function choices<T extends string>(items: readonly T[], current: T, choose: (val
 }
 
 export function friends(screen: HTMLElement, home: () => void) {
-  const show = (...nodes: (Node | null)[]) => {
-    screen.replaceChildren(el('div', 'menu', ...nodes));
-    screen.querySelector<HTMLElement>('input, .pick')?.focus({ preventScroll: true });
-  };
+  const turn = pages(screen), show = (page: string, ...nodes: (Node | null)[]) => turn(page, el('div', 'menu', ...nodes));
   const who = () => choices(CHARACTERS, save.character, character => keep({ character }));
   const open = () => {
     const list = el('div', 'days');
@@ -53,9 +50,8 @@ export function friends(screen: HTMLElement, home: () => void) {
       button.append(el('span', '', TITLES[id].date), el('span', '', TITLES[id].place));
       list.append(button);
     }
-    show(list, who(), choices(DIFFICULTIES, save.difficulty, difficulty => keep({ difficulty })),
+    show('open', list, who(), choices(DIFFICULTIES, save.difficulty, difficulty => keep({ difficulty })),
       pick('Open my game', () => go({ host: chosen, lobby: '1' })), pick('Back', menu));
-    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
   const browse = () => {
     const list = el('div', 'days', 'Looking for games nearby…');
@@ -79,7 +75,7 @@ export function friends(screen: HTMLElement, home: () => void) {
     };
     input.oninput = () => { wanted = ''; warning.textContent = ''; };
     input.onkeydown = e => { if (e.key === 'Enter') enter(); };
-    show(list, el('div', '', 'Enter a code or an address and code, e.g. 192.168.1.8:45000 ABCDE'), input, warning, who(), pick('Join', enter), pick('Back', menu));
+    show('join', list, el('div', '', 'Enter a code or an address and code, e.g. 192.168.1.8:45000 ABCDE'), input, warning, who(), pick('Join', enter), pick('Back', menu));
     const refresh = async () => {
       if (!list.isConnected) return;
       games = await localGame<Game[]>('nearby') ?? [];
@@ -115,7 +111,7 @@ export function friends(screen: HTMLElement, home: () => void) {
       if (!mission || !CAMPAIGN.includes(mission)) return;
       resume.append(pick('Continue · ' + TITLES[mission].place, () => go({ host: mission, lobby: '1', continue: '1' })));
     });
-    show(rejoin, resume,
+    show('friends', rejoin, resume,
       pick('Open my game', open), pick('Join', browse), pick('Back', home));
   };
   menu();

@@ -13,6 +13,29 @@ export function pick(text: string, run: () => void, on?: boolean) {
   return button;
 }
 
+/** The line that is lit when a page opens: where he writes, or what is chosen there, or the first one. `was`: the line he left this page by. */
+export function light(screen: HTMLElement, was?: string) {
+  const lines = [...screen.querySelectorAll<HTMLElement>('input, .pick')].filter((n) => !n.hidden);
+  const to = (was && lines.find((n) => n.textContent === was)) || lines.find((n) => n instanceof HTMLInputElement && n.type === 'text') || lines.find((n) => n.classList.contains('on')) || lines[0];
+  to?.focus({ preventScroll: true }); to?.scrollIntoView({ block: 'nearest' });
+}
+/** The pages of one screen. Whoever goes back comes back to the line he left by, whoever goes on finds what is chosen there. */
+export function pages(screen: HTMLElement) {
+  const way: { page: string; by?: string }[] = [];
+  let shown: Node | null = null;
+  // Keys, pad and Escape press the same buttons, so every way out of a page comes by here.
+  screen.addEventListener('click', (e) => {
+    const line = (e.target as Element).closest?.('.pick');
+    if (line && way.length && shown?.contains(line)) way.at(-1)!.by = line.textContent ?? undefined;
+  }, true);
+  return (page: string, node: Node) => {
+    const back = way.findIndex((w) => w.page === page);
+    if (back < 0) way.push({ page }); else way.length = back + 1;
+    screen.replaceChildren(shown = node);
+    light(screen, back < 0 ? undefined : way[back].by);
+  };
+}
+
 /** What fades by itself when the menu is left: the music. */
 export const leaving = new Set<() => void>();
 let gone = false;

@@ -436,7 +436,7 @@ function ankles(c: C) {
     if (stroll(c, h, at(target), 2.4) && target === LEAVES[leg]) n['tape/leaves'] = Math.min(leg + 1, LEAVES.length - 1);
     return;
   }
-  if (heard(c, 'life/tape')) { c.act({ setProp: 'life/tape', active: false }); mark(c, 'tape/done'); c.act({ signal: 'tape/done' }); c.act({ reward: 'heal', at: at(COUCH, 0.95) }); }
+  if (heard(c, 'life/tape')) { c.act({ setProp: 'life/tape', active: false }); mark(c, 'tape/done'); c.act({ signal: 'tape/done' }); c.act({ give: 'heal', by: 'life/tape', at: at(COUCH, 0.95) }); }
   const friend = n['tape/done'] !== undefined && over < 0;
   // He has never let anybody go up alone. After that he stands behind the lists with a bottle, between the rounds.
   if (friend && n.field !== undefined) {
@@ -541,7 +541,7 @@ function cart(c: C) {
   if (heard(c, 'life/blanket')) {
     n['cart/n'] = (n['cart/n'] ?? 0) + 1;
     c.act({ signal: 'cart/blanket' });
-    c.act({ reward: 'heal', at: at(off(BLANKETS, 0.9, 0.4 * n['cart/n'])) });
+    c.act({ give: 'heal', by: 'life/blanket', at: at(off(BLANKETS, 0.9, 0.4 * n['cart/n'])) });
     // One for each. The others are for whoever he went back for.
     c.act({ setProp: 'life/blanket', active: n['cart/n'] < Math.min(4, c.players.length) });
   }

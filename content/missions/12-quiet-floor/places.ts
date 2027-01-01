@@ -89,7 +89,9 @@ export const BROTHERS: Brother[] = [
 ];
 /** Desk candles that can be snuffed, and whose they are. He has to get up and fetch a light. */
 export const WICKS: { id: string; of: string }[] = [{ id: 'wick/desk', of: 'desk' }, { id: 'wick/kettle', of: 'kettle' }, { id: 'wick/maps', of: 'maps' }, { id: 'wick/ringer', of: 'ringer' }, { id: 'wick/reader', of: 'reader' }];
-export const deskOf = (b: Brother): Vec3 => [b.at[0] - Math.sin(b.yaw) * 0.8, b.at[1] + (b.pose === 'guard' ? 0.4 : 0.9), b.at[2] - Math.cos(b.yaw) * 0.8];
+/** Nobody has put a desk there: his light stands on the floor in front of him. */
+export const low = (b: Brother) => b.pose === 'guard' || b.id === 'maps';
+export const deskOf = (b: Brother): Vec3 => [b.at[0] - Math.sin(b.yaw) * 0.8, b.at[1] + (low(b) ? 0.4 : 0.9), b.at[2] - Math.cos(b.yaw) * 0.8];
 /** Two novices on floor 5. They are the blind man's eyes, and all they can see is a light. */
 export const NOVICES: { at: Vec3; yaw: number }[] = [{ at: [-405.5, 17.4, 58], yaw: 0.2 }, { at: [-397.2, 17.4, 26], yaw: 2.9 }];
 /** Their books matter more to them than you do. */

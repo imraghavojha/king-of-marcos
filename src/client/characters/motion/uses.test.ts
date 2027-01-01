@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { clipsHere, animator } from './bench/today.ts';
+import type { Shown } from '../players/animator.ts';
+import { B } from '../players/data.ts';
+import { rotate } from '../players/maths.ts';
+import { newMotion } from '../../../shared/movement.ts';
+import { Button, type PlayerState, type Snapshot, type Vec3 } from '../../../shared/types.ts';
+import { placed, Uses, type Handled } from '../../core/uses.ts';
+import { Body } from './player.ts';
+import { on } from './switch.ts';
+
+// A thing and the hands that move it, as the game draws both: the real animator with the recorded clips, sixty pictures a second.
+const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' }, dt = 1 / 60, BEGINS = 0.5;
+const BAR: Omit<Handled, 'done'> = { use: 'it', hold: [[-1.6, -0.075, 0], [1.9, -0.075, 0]], rail: true, round: [1, 0, 0], under: true, part: 0.36, seconds: 1, pose: (k) => ({ position: [-1.95 * (1 - Math.cos(0.98 * k)), 1 + 1.95 * Math.sin(0.98 * k), 0], roll: 0.98 * k }) };
+const DOOR: Omit<Handled, 'done'> = { use: 'it', hold: [[0.314, 0.455, -0.035]], round: [0, 1, 0], part: 0.08, seconds: 0.55, pose: (k) => ({ position: [-0.178, 0, -0.227], yaw: Math.PI + 1.9 * k }) };
+interface Picture { k: number; at: readonly Vec3[] | null; palms: Record<'L' | 'R', Vec3>; phases: string }
+/** He stands `far` from it, holds the key for `holds` seconds, and the simulation is through after `work`. */
+async function film(spec: Omit<Handled, 'done'>, far: number, work: number, holds = Infinity, seconds = 5): Promise<Picture[]> {
+  const { make } = await animator(), a = make(), body = (a as unknown as { own: Body | null }).own ?? new Body(a), uses = new Uses(), was = on.hands; (a as unknown as { own: Body }).own = body; on.hands = true;
+  const state = { id: 0, character: 'raghav', position: [0, 0, far], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, on: ['prop', 0], motion: newMotion() } as unknown as PlayerState;
+  const shown = { state, position: [0, 0, far], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown, snapshot = { players: [state], props: [{ id: 'it' }] } as unknown as Snapshot, out: Picture[] = [], v = new Float32Array(3);
+  try {
+    for (let f = 0, done = false; f < seconds / dt; f++) {
+      const t = f * dt - BEGINS, held = t > 0 && t < holds && !done; state.motion!.buttons = held ? Button.use : 0; state.done = held ? Math.min(1, t / work) : 0; if (held && t >= work) { done = true; delete state.on; }
+      const { k } = (uses.tell('it', { ...spec, done }), uses.step(dt, snapshot), (uses as unknown as { things: Map<string, { k: number }> }).things.get('it')!), u = uses.of(0);
+      // What players/index.ts makes of it: with both hands on it the gun is on his back, and to what is low he kneels.
+      shown.uses = u; shown.lowered = (u?.at.length ?? 0) > 1; shown.helping = !!u && u.at[0][1] < 0.72; a.update(dt, shown, null, null);
+      const { p, q } = a.pose, c = Math.cos(a.yaw), n = Math.sin(a.yaw), palm = (S: 'L' | 'R'): Vec3 => { const w = B[`hand${S}`], [x, y, z] = (a as unknown as { rig: { grip: Record<string, number[]> } }).rig.grip[S]; rotate(v, 0, q, w * 4, x, y, z); const X = p[w * 3] + v[0], Z = p[w * 3 + 2] + v[2]; return [X * c + Z * n, p[w * 3 + 1] + v[1], far - X * n + Z * c]; };
+      out.push({ k, at: u && u.at, palms: { L: palm('L'), R: palm('R') }, phases: `${body.hand.phase} ${body.right.phase}` });
+    }
+  } finally { on.hands = was; }
+  return out;
+}
+const gap = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), nearest = (p: Vec3, at: readonly Vec3[]) => Math.min(...at.map((q) => gap(p, q)));
+/** Centimetres in one picture, from the grip at the gun to where they let go. How the gun comes back into his hands afterwards is mover/arms.ts. */
+const leap = (all: Picture[]) => Math.max(...all.slice(20).map((p, i) => (i && p.phases !== 'free free' ? Math.max(gap(p.palms.L, all[i + 19].palms.L), gap(p.palms.R, all[i + 19].palms.R)) : 0)));
+
+test('a bar is lifted: it waits for both hands, goes up in them, and they come back without a jump', clips, async () => {
+  for (const far of [0.55, 0.65]) {
+    const all = await film(BAR, far, 1.6), goes = all.findIndex((p) => p.k > 0.005), up = all.filter((p) => p.at && p.k > 0.005 && p.k < 0.33);
+    assert.ok(goes > 0 && all[goes].at && ['L', 'R'].every((S) => nearest(all[goes].palms[S as 'L'], all[goes].at!) < 0.03), `${far}: it moves before his hands are there`);
+    assert.ok(up.length > 40, `${far}: ${up.length} pictures of it going up`);
+    const worst = Math.max(...up.map((p) => Math.max(nearest(p.palms.L, p.at!), nearest(p.palms.R, p.at!)))); assert.ok(worst < 0.03, `${far}: a hand is ${(worst * 100).toFixed(1)} cm off it`);
+    assert.equal(all.at(-1)!.k, 1); assert.equal(all.at(-1)!.phases, 'free free', 'he keeps nothing in his hands'); assert.ok(leap(all) < 0.13, `a hand jumps ${(leap(all) * 100).toFixed(1)} cm in one picture`);
+  }
+});
+test('a locker is opened by its handle: one hand, and the door goes with it', clips, async () => {
+  const all = await film(DOOR, 0.7, 0.6), opens = all.filter((p) => p.at && p.k > 0.1 && p.k < 0.98); assert.ok(opens.length > 15, `${opens.length}`);
+  const worst = Math.max(...opens.map((p) => nearest(p.palms.L, p.at!))); assert.ok(worst < 0.03, `the hand is ${(worst * 100).toFixed(1)} cm from the handle`); assert.ok(opens.every((p) => p.phases.endsWith('free')), 'the other hand stays where it was'); assert.equal(all.at(-1)!.k, 1);
+});
+test('out of reach no hand goes and no arm grows, and the thing still does what the simulation says', clips, async () => {
+  for (const [spec, work] of [[BAR, 1.6], [DOOR, 0.6]] as const) { const all = await film(spec, 1.5, work); assert.ok(all.every((p) => p.phases === 'free free'), 'a hand went'); assert.equal(all.at(-1)!.k, 1); }
+});
+test('let go too early it comes back down, without a leap', clips, async () => {
+  const all = await film(BAR, 0.6, 1.6, 0.9); assert.ok(Math.max(...all.map((p) => p.k)) > 0.08); assert.ok(all.at(-1)!.k < 0.001); assert.ok(all.every((p, i) => !i || Math.abs(p.k - all[i - 1].k) < 0.03)); assert.equal(all.at(-1)!.phases, 'free free');
+});
+test('whoever comes later finds it done, and nothing moves for him', () => { const u = new Uses(), p = u.tell('it', { ...BAR, done: true }); assert.deepEqual(p, BAR.pose(1)); u.step(dt, { players: [], props: [] } as unknown as Snapshot); assert.deepEqual(u.tell('it', { ...BAR, done: true }), BAR.pose(1)); });
+test('a point of a thing is where the stage draws it: turned about y, then x, then z', () => { const [x, y, z] = placed({ position: [1, 2, 3], yaw: Math.PI / 2 }, [1, 0, 0]); assert.ok(gap([x, y, z], [1, 2, 2]) < 1e-9); assert.ok(gap(placed({ position: [0, 0, 0], roll: Math.PI / 2 }, [1, 0, 0]), [0, 1, 0]) < 1e-9); });

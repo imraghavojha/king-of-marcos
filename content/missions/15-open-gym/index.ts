@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
 import { nobodyOut, passes, ridden } from './passes.ts';
-import { banner, drawUp, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
+import { banner, drawUp, frontBar, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { course, ride, stands, theRide } from './ride.ts';
 import { handrails, housePieces } from './stairs.ts';
@@ -53,7 +53,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, set: set as unknown as Mission['set'], structures: [...timber, handrails],
+  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, set: set as unknown as Mission['set'], structures: [...timber, handrails, frontBar],
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -79,7 +79,7 @@ export default {
     ...stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
   ],
   props: [
-    { id: 'gateFront', at: [-1111.3, 22.1, 45.1], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
+    { id: 'gateFront', at: [-1109.9, 22.1, 43.65], via: 'use', radius: 2.4, work: 0.8, says: 'Lift the bar', actions: [] },
     { id: 'gateCourt', at: [-1088.6, 22.1, 71.6], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
     { id: 'gateEast', at: [-1061, 22.1, 122], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
     { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.4, says: 'Pull the fire alarm', actions: [] },
