@@ -142,12 +142,13 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 | "Hold out until zero" with its clock on the fallen board | there was no other clock | both clocks over the baskets count the seconds, readable from the stands and the court |
 | 50 s at the horn without an answer; whoever fell had lost it | the goal never changed, and no point to go on from was kept | repaired before (`c51ca9ad1`), three tests |
 | 100 to 240 s without bullets | not found again: with every gun empty he has some after 2 to 33 s in nine acts when he follows the mark, by the shared rules (`ease.ts`, `salvage.ts`). Whoever stands still where nobody attacks gets none, as meant | nothing changed |
+| After the last merge, by the tests | the creak of the four pen gates woke the guards at the porch: whoever began at the star from a save was struck there after the horn. The dog was tied 1.3 m behind the gate one chains: one key for two things | the porch is at peace at the star like the men round the fires (`roof.ts`), the dog's post stands 1.6 m further out (`life.ts`) |
 | Found by me on the way | | the switch blinds only if somebody stands there; the phones are in the hands; the rope of the banner hangs in one piece; whoever begins at a later act finds the pens open and their people on the way |
 
-The leaves of the south gate hang clear of the steel handles of the stand, and the weights slide over one after the other instead of being there at once.
+The leaves of the south gate hang clear of the steel handles of the stand, and the weights slide over one after the other instead of being there at once. The first goes the furthest, so none passes through another.
 
-**Films:** `reports/pens-06/gate-slides.mp4`, `reports/clock-06/counts.mp4`, `reports/gates-06/chain.mp4`, `weights.mp4`, `banner-rope.jpg`. **Tests:** "a gate one has shut is shut…", the cables and the pens in `home-court.test.ts`.
-**Changed in old tests, for somebody else to check:** the window of "brake holds" is longer by twice `HOLDS`, because the cables hang longer; two lines at zero come in the other order, because the word not to wake them has to come first.
+**Films:** `reports/pens-06/gate-slides.mp4`, `reports/clock-06/counts.mp4`, `reports/gates-06/chain.mp4`, `weights.mp4`, `banner-rope.jpg`, `dog-post.jpg`. **Tests:** "a gate one has shut is shut…", the cables and the pens in `home-court.test.ts`.
+**Changed in old tests, for somebody else to check:** the window of "brake holds" is longer by twice `HOLDS`, because the cables hang longer; two lines at zero come in the other order, because the word not to wake them has to come first. "The box in the lobby" draws the people before the stage, as the game does, and asks that each phone lies within 0.6 m of a drawn person: in hands now, no longer on a table.
 **Not repaired, somebody else's:** one bullet of a pistol (58) fells every wooden partition (55) and table, two fell four metres of drywall, in all missions. In the closing film the camera flies backwards through walls and the same shot comes back 0.7 s after the fade: `compose.ts`, `ending()`.
 
 ## A way for his body, not for a soldier's
@@ -195,6 +196,7 @@ Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, 
 **The trees:** every count and test here, before and now, ran with the release files of the builder. The integrated branch has newer ones (`~/.t3/king-of-marcos-assets/built-2`), in which trunks stand elsewhere. Not counted with those.
 
 ## Next
+0. 6: free the dog after the north gate is chained and look: his way into the hall leads through that gate (`INTO` in `life.ts`). Not looked at yet. The railing across the first take of the closing film (`lights`, `seat(-22.4, 8.4)`).
 1. 2: the 9 severe cases left in the whole game ([waiting](waiting.md)), Ines who vanishes in `fare` first; `ines-02.test.ts:52` once more; the bar that cannot be reached (`reach-floor.test.ts:15`), the pickup's health after a checkpoint (`trap.test.ts:150`); the three places of held people seen in the picture.
 2. 14: `way-14.test.ts:99`, `:232`, `:233`. 10: `epiphany-crowd.test.ts:12`, `epiphany.test.ts:545`.
 3. Count all missions again with `tools/lab/ways.ts marks`.
