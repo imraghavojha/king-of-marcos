@@ -57,6 +57,6 @@ What a navmesh would do better is the last metre: on slanted stairs our squares 
 - Detours that missions carry because of the old map were left alone: `ROUND` in `06-home-court/lead.ts` and `10-epiphany/door.ts`, `detour` in `01-quiet-hours/guide.ts`. Each has to go with its own count.
 
 ## What proves it
-`tests/sim/shut-doors.test.ts` (5) and `tests/missions/mark-06.test.ts` (2): all seven red before, green now. `tests/sim/way.test.ts`: 6 of 6.
+`tests/sim/shut-doors.test.ts` (5) and `tests/missions/mark-06.test.ts` (2): all seven red before, green now. `tests/sim/way.test.ts`: 6 of 6. `tests/sim/land-railings.test.ts`: no way over a railing in 10. All on `b11f694e5`.
 **Film, the real game, same start and same keys** (he turns to the mark twice a second and runs): `reports/ways/06-keys-cheek-before.mp4` (build `132f1ab08`: nine seconds at the plank wall under the stands, 19 to 21 m from the goal all the time) and `06-keys-cheek-after.mp4` (`eb38d6f84` and the map's faster look: round its end, from 33 m to 5). Not filmed: somebody of the story before a shut door, two players with different marks, 1 with the sedan.
 <!-- tests -->

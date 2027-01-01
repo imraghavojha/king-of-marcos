@@ -98,10 +98,12 @@ export function ranks(c: C) {
 }
 /** On foot from place to place, by a way that is there. They have eyes on it: this is a round like any other. */
 function walks(c: C, id: string, way: Vec3[], calm = false) {
-  const q = squad(c, id), { land } = host(c);
-  if (!q || q.awake) return;
-  const stops = way.map((p) => land.near(p, 6)).filter((i) => i >= 0);
-  if (stops.length) Object.assign(q, { going: 'walk', stops, stop: 0, way: [], done: 0, pause: 0, calm });
+  const { land, s } = host(c), n = s.army.groups.indexOf(id), stops = way.map((p) => land.near(p, 6)).filter((i) => i >= 0);
+  if (n < 1 || !stops.length) return;
+  // Whoever is called out of a door comes by himself and is a squad of his own. All of them go, one behind the other: only the first did, and the others stood in the gateway
+  // for the rest of the evening, where nobody got past them.
+  let late = 0;
+  for (const q of s.acts.squads) if (s.army.group[q.first] === n && !q.awake) Object.assign(q, { going: 'walk', stops: [...stops], stop: 0, way: [], done: 0, pause: c.tick + 20 * late++, calm });
 }
 const SHIFT: UnitId[] = ['sergeant', 'levy', 'spearman', 'levy', 'crossbowman', 'levy', 'manAtArms', 'levy'];
 /** Somebody has one of them in front of him, in the open, or so near (`close`) that he hears them behind his back. */
