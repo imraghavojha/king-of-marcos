@@ -22,6 +22,9 @@ const out = resolve(args.out ?? 'reports/sound/film.mp4');
 if (!out.endsWith('.mp4')) throw Error('--out must name an MP4 file');
 mkdirSync(dirname(out), { recursive: true });
 const base = out.slice(0, -4);
+// Vite also checks this, but only after a potentially long GPU queue.
+const { whole } = await local('tools/whole.ts');
+whole();
 let recording, mission;
 const count = steps.length ? steps.reduce((n, s) => n + frames(s.seconds), 0) : Math.round(hz * Number(args.seconds ?? 12));
 if (!(count > 0 && count <= 180 * hz)) throw Error('Film between one frame and 180 seconds');
