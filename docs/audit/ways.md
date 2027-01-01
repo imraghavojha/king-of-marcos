@@ -12,14 +12,15 @@ For whoever looks after `src/sim/land.ts`, `errands.ts` and `way.ts`. Developer 
 | 5 | The mark stands behind a wall (6, [599.4, -36.1, 66.9]) | "Far off in the open the place itself is shown" held under a roof too, as long as no wall stood within nine metres |
 | 6 | The far goal and the next corner take turns with every step (8, [86.3, -35.1, 267.7]: 14 starts) | The far goal was shown as soon as the next metres were free |
 | 7 | He is led to the one spot of a plank where he cannot get up (5, [875.5, -38.7, -534.4]) | Soldiers climb 47 cm, a player 41 without a jump |
+| 8 | He steps to and fro in the yard of 10 ([-203, -24.3, 674]) and below the court ([-176, -25.4, 696]) | Came with the net of 25 cm: halfway round, the squares called him back |
 
 ## What was done
 - **The map knows shut doors** (`gates` in `land.ts`). A step that only a movable piece bars is kept apart. It is no way, but the map knows where it would lead, and asks again when the piece swings, breaks or is moved (`openPiece` in `heave.ts`, `remap` in `acts.ts` after a checkpoint). Doors that never open (`shut` in the course) are walls.
 - **Shut is shut for everybody.** Soldiers go on breaking doors and windows of houses as before (`ways.ts`, `breakIn`); they do not open doors of a course.
 - **Whoever is sent and finds no way** goes to the door that bars it, or as near as he gets, and waits. He asks again when the map has changed (`errands.ts`, `short`). Nobody goes through anything.
 - **The mark** leads each player by himself, round the door if there is a way, else to the door, else to the nearest place. A mission may give each player a place of his own (`Act.mark`; used in 1, `drive`: to the sedan).
-- **The mark tries its next three metres with the player's own body**: his width, his height, the step he can take, from where he really stands. If nothing wide fits, it looks on a net of 25 cm. Whoever is led by a corner sees the far goal again only when the whole line is free, up to 60 m.
-- **A step of the map is tried with 0.3 m**, in its middle or 15 cm beside it, as decided in [REUSE](../REUSE.md).
+- **The mark tries its next three metres with the player's own body**: his width, his height, the step he can take, from where he really stands. If nothing wide fits, it looks on a net of 25 cm, and stays on it until his next five steps lie straight before him. Whoever is led by a corner sees the far goal again only when the whole line is free, up to 60 m.
+- **A step of the map is tried with 0.3 m**, in its middle, up to 30 cm beside it, or in a bend (without the bend the gap past the cloth in the cellar of 9 was shut, and with it a whole stair), as decided in [REUSE](../REUSE.md).
 
 ## Count: whoever does nothing but run at the mark
 Every act begins, and from sixteen places he sprints at the mark. No jump, no step aside. Nobody else is about, because the world stands still in this count. *Stands*: no nearer for four seconds. *Late*: still on his way after 90 s.
@@ -49,6 +50,7 @@ What a navmesh would do better is the last metre: on slanted stairs our squares 
 - **5, steps to the lake house, [853.2, -34.7, -540.1] (stage or walking, team of 1 5 9 13):** he stops about 60 cm below the porch, walking and sprinting, from two places straight at it, and it was so before. At a sprint a jump takes him up, at a walk not even that. So no start in `shore`, `coats` and `hall` arrives that comes from outside.
 - **6, [636.5, -36.6, 41.5]:** a kerb of 46 cm. Soldiers take it, a player has to jump.
 - **14, [-691.4, 14.0, 211.9]:** four starts end before a wall, because the map knows no way up from there. Not looked into.
+- **14, [-781.1, 17.2, 105.4]:** the same with 42 cm. The map takes steps of 47 cm for everybody; the mark would need a map that knows the player's 41.
 - **14, [-637.9, -5.7, 232.9]:** a trench half a metre wide between two slabs. The map takes its floor for a way and a player gets stuck in it: three starts of `site`. Mine, next time.
 - **7, [461.3, -43.4, 46.9], `bed`:** seven starts. The goal is near and above, he is told to climb to it, two steps further to go round, and so to and fro. Whoever jumps gets up. Mine, next time.
 - Soldiers still go along the squares and not with their own bodies. Two sides in one door: nobody gives way.
