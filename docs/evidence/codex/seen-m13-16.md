@@ -6,6 +6,8 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 
 ## Failures
 
+- **16 wall · the cue sends me away from the basket.** `m16wall` 15.90–17.57 at (-324.45, -5.76, 41.47). Run down the left of the centre rail. As the mechanic says “Basket by the gate”, the white diamond jumps from 5 m above the gate to 1 m over the bystander on the left, then 2 m on the rail. The basket and its small use ring are clearly visible on the right. The word “Light” stays on while I pass it. Keep the actionable cue on the visible basket. Have the man carry a taper across to the right rail or gesture there. [16.23](m16-basket.jpg)
+
 - **15 stable · the first line gets cut off mid-question.** `m15stable` 14.21–17.50, (-1084.02, 18.77, 6.09). Let the opening run and sprint from 14.8. Heard “Is that… does” then a flutter and footsteps. The full question stays on screen. The original 2.206 s clip (`farm-source.mp4`, voice.bin offset 3094462, 11524 bytes) audibly finishes “the gym smell like a farm?” Let the player hear that too. Likely shared cause, inferred. At a normal ending `stage/film/film.ts:298,207` sends the same null as skip. `client/audio/film.ts:106` cuts every `line.` within 40 ms. Here the opening finishes at 14.9 while Dhruv is still speaking.
 - **15 stable · hands off the broom.** Same start, player (-1084, 18.77, 6), gym close-up. Seen at 1.5–1.9 and 3.9, the sweeper pushes with both palms open, lower hand clear of the handle, then pulls it back with fingers still spread. At 6.6 a passing weapon crosses his head. Give the broom weight through closed fingers and keep the practice swings out of this shot. [1.80](m15-broom.jpg)
 
@@ -14,6 +16,9 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 3. **13 rain · weather cuts in at handover.** Same film, wait through opening, (-466.17, 4.43, 51.87). Rain visibly streaks the bus, face and walk. Listen at 7.7–10.5. A faint patter becomes a roar in one step as control returns on the same wet path. Both rain beds start at 9.70 in the log. Carry the storm under the shots and ease up to play level.
 
 ## Coverage and repeat
+
+- `m16wall` 0–30 from start. The gate is easy to spot against the fire. At 0–4.4 the framing crops out the cook's work as the spoon clinks. The cook's line at 7.19 comes over the view of the wall after he is out of shot. Start it on him so I can place the speaker.
+- `wait 11.4; w+shift 4; w 1.2 turn -8 -3; w+space 1; w 1; e 1.4; rmb 1; rmb+lmb 1; d+rmb 1.5 turn 28 3; rmb+lmb 1.5; r 2; tab 1; w+shift 2`. The shot at the logs coincides with the switch to holding the wall. Cannot credit E from there. Noise can also start it (`night.ts:285`).
 
 - `m15stable` 0–30 from start. The gym entrance reads well on the right. Heard the same hollow clatter in close pairs outdoors at 10.69/12.19 and 19.51/21.01 (`tell.hooves`). It sounds like knocking on a hollow tube. A moving, uneven series of hoof strikes inside the entrance would help me place it.
 - `wait 14.8; w+shift 6; w 1 turn 18 3; rmb 1; rmb+lmb 1; a+rmb 1 turn -30 0; rmb+lmb 1; r 2; w+shift 2.2`.
