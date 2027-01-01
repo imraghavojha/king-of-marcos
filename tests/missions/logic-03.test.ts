@@ -185,3 +185,82 @@ test('the lantern counts only the hall floor', () => {
   keys(c);
   assert.equal(n['party/sat'], 0);
 });
+
+test('a wreck ends the blackout without asking anyone to get back in', () => {
+  const { c, n, next, heard } = start('ride');
+  next(310);
+  const car = c.vehicle('delivery')!;
+  Object.assign(car, { position: [2475, -30.8, -411], speed: 0, health: 0 });
+  Object.assign(n, { 'ride/at': 1, 'ride/on': 2, 'ride/off': 300, 'ride/leg': 6, 'light/out': 299 });
+  ride(c);
+  assert.ok(!c.prop('plug')!.active);
+  lit(c);
+  assert.ok(!heard(lines.again));
+  assert.ok(n['ride/lost'] !== undefined && n['light/on'] === undefined);
+});
+
+test('a detour to the bay advances the route to the wash', () => {
+  const { g, c, n, next } = start('ride');
+  next();
+  const car = c.vehicle('delivery')!;
+  car.occupants = [0];
+  car.position = bay(-10);
+  Object.assign(g.s.players[0], { vehicle: car.id, position: [...car.position] });
+  ride(c);
+  assert.ok(n['wash/near'] !== undefined);
+  assert.deepEqual(heading(c), way.at(-1));
+  assert.equal(n['ride/leg'], way.length - 1);
+});
+
+test('a swing far outside the wash gives nobody away, and only contact earns the sleeve line', () => {
+  const { g, c, n, next, heard } = start('wash', 2);
+  next(180);
+  Object.assign(n, { 'wash/near': 1, 'wash/in': 2, 'ride/on': 1, 'wash/foam': 90 });
+  c.vehicle('delivery')!.position = bay(-4);
+  g.s.players[0].position = bay(-2, 1.5);
+  place(g, 1, bay(-38, 1));
+  g.s.kit[1].meleeTick = g.s.time;
+  ride(c);
+  assert.equal(n['wash/found'], undefined);
+  next();
+  g.s.kit[0].meleeTick = g.s.time;
+  ride(c);
+  assert.ok(n['wash/found'] !== undefined && !heard(lines.found));
+  next();
+  c.act({ spawn: { unit: 'levy', at: bay(-2, 1.2), group: 'gropers', fixed: true } });
+  ride(c);
+  assert.ok(heard(lines.found));
+});
+
+test('a late guest on the moving belt has a separate seat while the doors are shut', () => {
+  const { g, c, n, next } = start('wash', 1);
+  next();
+  const car = c.vehicle('delivery')!, driver = g.s.players[0];
+  car.position = bay(-7.5);
+  car.occupants = [driver.id];
+  Object.assign(driver, { position: [...car.position], vehicle: car.id, stance: 'driving' });
+  Object.assign(n, { 'wash/near': 1, 'ride/on': 1 });
+  for (let i = 0; i < 22; i++) g.tick();
+  assert.equal(driver.stunt?.kind, 'squeeze');
+  g.join(member(1));
+  g.tick();
+  const guest = g.s.players[1];
+  assert.equal(guest.stunt?.kind, 'squeeze');
+  assert.equal(guest.stunt?.on, driver.stunt?.on);
+  assert.notEqual(guest.stunt?.u, driver.stunt?.u);
+});
+
+test('a dead mare stays where she fell and the searcher leaves on foot', () => {
+  const { g, c, n, next } = start('hide');
+  next(1800);
+  Object.assign(n, { 'wash/in': 1, 'hide/at': 1050, 'hide/down': 1150, 'hide/mounts': 1750, 'hide/foot': 1760 });
+  const at = bay(9.4, -0.6);
+  c.act({ spawn: { unit: 'sergeant', at, group: 'search', pose: 'guard', fixed: true } });
+  c.act({ vehicle: 'horse', at, yaw: 0, tag: 'mare' });
+  const horse = c.vehicle('mare')!;
+  horse.health = 0;
+  hide(c);
+  const a = g.s.army, i = a.group.indexOf(a.groups.indexOf('search'));
+  assert.ok(i >= 0 && !(a.view.flags[i] & 8));
+  assert.ok(horse.position[1] > -100 && n['hide/back'] !== undefined && n['hide/up'] === undefined);
+});

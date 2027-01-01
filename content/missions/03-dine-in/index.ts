@@ -394,10 +394,10 @@ export default {
       beats: [
         alive('van', van), alive('now', now), alive('ride', ride), alive('strays', strays), alive('life', life),
         { id: 'car', when: (c) => c.elapsed > 8 && c.counters['ride/on'] === undefined, actions: [lines.idleRide] },
-        { id: 'plug', when: (c) => dark(c) && since(c, 'light/out') > 5, actions: [lines.idlePlug] },
+        { id: 'plug', when: (c) => !!c.vehicle('delivery')?.health && dark(c) && since(c, 'light/out') > 5, actions: [lines.idlePlug] },
         { id: 'lit', when: (c) => c.used('plug') && (lit(c), true), actions: [] },
       ],
-      nudge: (c) => (atWash(c) ? [] : [dark(c) ? lines.idlePlug : boarded(c) ? lines.idleDrive : lines.idleRide]),
+      nudge: (c) => (atWash(c) || !c.vehicle('delivery')?.health ? [] : [dark(c) ? lines.idlePlug : boarded(c) ? lines.idleDrive : lines.idleRide]),
       done: rideOver,
     },
     {
