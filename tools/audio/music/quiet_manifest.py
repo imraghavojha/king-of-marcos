@@ -1,6 +1,7 @@
 """Index a complete quiet-score delivery. Keep listening decisions separate
 from the renderer so a fresh recording cannot inherit an automatic pass.
 """
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -24,7 +25,7 @@ SOURCES = [
 ]
 
 
-def make_manifest():
+def make_manifest(partial=False):
     notes = json.loads((ROOT / 'notes.json').read_text())
     files = []
     sections = []
@@ -32,6 +33,8 @@ def make_manifest():
         wanted = [r for r in csv.DictReader(f, delimiter='\t') if r['cue'] in SCORE]
     for row in wanted:
         cue, i = row['cue'], int(row['section'])
+        if partial and cue not in notes:
+            continue
         key = f'{cue}.{i}'
         prefix = f'music/{cue}/{i}'
         rec = json.loads((ROOT / f'{prefix}.json').read_text())
@@ -53,9 +56,9 @@ def make_manifest():
                               rejected=decision['rejected'], recommendation=decision['recommendation']))
     return dict(
         date='2027-01-01', source='948060b03', score='Four coats on the rail, shared team theme. Original variations.',
-        status='Developer auditions only. Independent listener decides. No changes to the game banks.',
+        status=('Work in progress. ' if partial else '') + 'Developer auditions only. Independent listener decides. No changes to the game banks.',
         credit=CREDIT,
-        sources=[dict(author=a, licence=b, url=c, copy='licences/' + d, accessed='2027-01-01') for a, b, c, d in SOURCES],
+        sources=[dict(author=a, license=b, url=c, copy='licences/' + d, accessed='2027-01-01') for a, b, c, d in SOURCES],
         format='48 kHz stereo. music/<cue>/<i>.json and matching float WAV stems at quarter level as in render.py. pack.py restores 12.04 dB. Never play the stems as mastered audio. The all.wav files are 16-bit listening mixes. Schedule at len, overlap the extra 3.5 s. Exclude all listening files when packing.',
         tests='Seams overlap the release and a replay at len. Field files approximate the first-pass gates and use a noise-vocoded version of the existing Raghav line “Nobody move. Nobody breathe.”, rain.open and foot.wet. No recorded gameplay, no speaker playback. Heard and rejected describe the combined section, not individual stems.',
         tools=['tools/audio/music/quiet.py', 'tools/audio/music/quiet_score.py', 'tools/audio/music/quiet_check.py', 'tools/audio/music/quiet_manifest.py'],
@@ -63,6 +66,8 @@ def make_manifest():
 
 
 if __name__ == '__main__':
-    manifest = make_manifest()
+    cli = argparse.ArgumentParser()
+    cli.add_argument('--partial', action='store_true')
+    manifest = make_manifest(cli.parse_args().partial)
     (ROOT / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, allow_nan=False, indent=2) + '\n')
     print(len(manifest['sections']), 'sections,', len(manifest['files']), 'audio files')
