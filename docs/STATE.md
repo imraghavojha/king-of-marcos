@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 18:20. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+31 December 2026, 18:45. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -14,7 +14,7 @@
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | merged, **pauses** while [it](audit/physics-driving.md) is reviewed |
 | Third review of driving | none | working since 18:20 |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance; its rulers measured an older body until `444604cd3`, now they show the one in the game: 16 honest reds |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance; its rulers measure the drawn body since `444604cd3`: 34 honest reds. A repair counts when one sees it on film |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; hands over next |
 | First review of the camera, aiming, selection | none | first stage done (6, 12, 1, 5); **pause** until the repairs are in |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
@@ -30,7 +30,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54, one bot, one seed ([counts](evidence/contact-2026-12-31.md)).
-- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228, most of them poses, clothes and weapons.
+- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228; today's repairs took 2 from 344 to 323 and 3 from 241 to 241. Most are bodies, clothes, weapons.
 - Cars roll on tyres and stand on slopes; people walk to a door, climb over the side of a boat and get out beside it; a crash reaches the driver; a boat's hull stops people. Developer tested.
 
 ## Broken, shared
