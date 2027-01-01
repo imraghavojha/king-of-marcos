@@ -1701,6 +1701,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | bridge/up | All of them have theirs up again. Nobody moves. |
 | bridge/pushed | A hand comes from beside the boy and pushes his bow down. The others lower theirs. |
 | last/home | He lies on a litter up the bank, beside the van. |
+| last/held | One of theirs has a corner of his cloak in both hands and draws him to the edge of the boot. |
+| last/loose | He has let go of the cloak. |
 | pact/broken | Somebody has fired. The crossbows come up again. |
 | drive/off | The van starts, with its lights on. |
 | drive/halt | A sergeant stands in the lane between the blocks with his hand up. A wagon stands across it behind him. |

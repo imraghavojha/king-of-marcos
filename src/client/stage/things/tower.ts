@@ -26,6 +26,17 @@ function laidCloak(m: Make): void {
   m.at([-0.34, 0.02, 0.62], [0.06, 0.4, -0.05], () => m.turn(steel, [0, 0, 0], [[0.172, 0], [0.176, 0.006], [0.118, 0.034], [0.112, 0.07], [0.094, 0.115], [0.055, 0.15], [0.001, 0.162]], 20));
 }
 
+/**
+ * The corner of it that somebody holds: from the edge of the boot out to two fists, gathered and taut. Its origin is where it lifts off `laidCloak`. Where the fists are
+ * follows from where he stands, PULLS in content/missions/09-top-down/drive.ts.
+ */
+function cloakCorner(m: Make): void {
+  m.sheet(wool, 12, 14, (u, t) => {
+    const s = u - 0.5, k = t * t * (3 - 2 * t), wide = mix(0.66, 0.3, k), x = mix(0, -0.43, 0.35 * t + 0.65 * k) + s * wide * mix(1, 0.874, k), z = -0.03 + 0.81 * t + s * wide * 0.485 * k;
+    return [x, 0.004 - 0.045 * Math.sin(Math.PI * t) * (1 - s * s) + 0.02 * k * (1 + Math.sin(u * 19)) + 0.008 * Math.sin(u * 11 + t * 5) * (1 - k), z];
+  });
+}
+
 /** The cake from angle `a` to angle `b`. Its middle is the origin, its foot at y = 0; the cut faces show what is in it. */
 function cakePiece(m: Make, a: number, b: number, whole = false): void {
   const R = 0.135, H = 0.108, n = Math.max(4, Math.round((b - a) / 0.2)), at = (t: number, r: number, y: number): Vec3 => [r * Math.cos(mix(b, a, t)), y, r * Math.sin(mix(b, a, t))], ring = whole ? 'u' as const : '' as const;
@@ -208,6 +219,7 @@ export const tower = {
   }),
   /** Somebody of the army has been laid on his own cloak, and half of it over him. The floor he lies on is y = 0, his middle the origin, his head towards +z; there one corner of the cloth goes over an edge, to whoever pulls at it. */
   laidCloak: thing('stand', [1.02, 0.38, 2.33], laidCloak),
+  cloakCorner: thing('stand', [0.9, 0.1, 0.9], cloakCorner),
   /** A tenth of a metre of chalk on a floor. It does not shine. Origin in its middle. */
   chalkTick: thing('hand', [0.12, 0.002, 0.013], (m) => chalk(m, 0.12, 0.012, 1)),
 
