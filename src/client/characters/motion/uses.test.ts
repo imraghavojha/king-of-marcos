@@ -72,7 +72,7 @@ test('one press, and no thing that moves: his free hand goes there and comes bac
 } });
 test('the hand stops at a wall, and at the ground over what lies under it', () => {
   const world = (floor: number, hit = -1) => ({ ray: () => (hit < 0 ? -1 : 0), distance: hit, groundHeight: () => floor }), from: Vec3 = [0, 1.35, 0], to: Vec3 = [0, -0.25, -0.6], far = gap(from, to);
-  const k = reachable(world(0), from, to) / far; assert.ok(Math.abs(from[1] + (to[1] - from[1]) * k) < 1e-9, 'into the ground'); assert.ok(Math.abs(reachable(world(-1), from, to) - far) < 1e-9); assert.equal(reachable(world(-1, 0.4), from, to), 0.4); assert.equal(reachable(undefined, from, to), far);
+  const k = reachable(world(0), from, to) / far; assert.ok(Math.abs(from[1] + (to[1] - from[1]) * k - 0.1) < 1e-9, 'his fingers go into the ground'); assert.ok(Math.abs(reachable(world(-1), from, to) - far) < 1e-9); assert.equal(reachable(world(-1, 0.4), from, to), 0.4); assert.equal(reachable(undefined, from, to), far);
 });
 test('out of reach no hand goes and no arm grows, and the thing still does what the simulation says', clips, async () => {
   for (const [spec, work] of [[BAR, 1.6], [DOOR, 0.6]] as const) { const all = await film(spec, 1.5, work); assert.ok(all.every((p) => p.phases === 'free free'), 'a hand went'); assert.equal(all.at(-1)!.k, 1); }

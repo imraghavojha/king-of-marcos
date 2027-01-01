@@ -124,17 +124,18 @@ export class Uses {
       if ((t.t += dt) > (t.at[1] - p.position[1] < LOW ? STOOPS : TOUCHES) || !free(p) || Math.hypot(p.position[0] - t.stood[0], p.position[2] - t.stood[2]) > GOES) { this.touches.delete(q.id); continue; }
       if (this.held.has(q.id)) continue;
       // To its outside, and not to its middle.
-      const from: Vec3 = [p.position[0], p.position[1] + (p.stance === 'crouch' ? 0.95 : 1.35), p.position[2]], way = t.at.map((v, i) => v - from[i]), far = Math.hypot(way[0], way[1], way[2]) || 1, k = Math.max(0.2, Math.min(far - 0.08, (solid?.(from, t.at) ?? far) - 0.03)) / far;
+      const from: Vec3 = [p.position[0], p.position[1] + (p.stance === 'crouch' ? 0.95 : 1.35), p.position[2]], way = t.at.map((v, i) => v - from[i]), far = Math.hypot(way[0], way[1], way[2]) || 1, k = Math.max(0.2, Math.min(far - 0.08, (solid?.(from, t.at) ?? far) - 0.05)) / far;
       this.held.set(q.id, { at: [from.map((v, i) => v + way[i] * k) as Vec3], round: [0, 1, 0], under: false });
     }
   }
   /** What he has his hands on. */
   of(id: number): Using | null { return this.held.get(id) ?? null; }
 }
+/** It is the palm that is led, and the fingers hang down from it. */ const FINGERS = 0.1;
 /** Metres from his shoulder towards a place until something solid is in the way: a wall, a table, or the ground. What a mission puts on a lawn often lies a hand's breadth under it, and only its picture stands on top. */
 export function reachable(world: { ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number): number; distance: number; groundHeight(x: number, z: number, maxY?: number): number } | undefined, a: Vec3, b: Vec3): number {
   const d = b.map((v, i) => v - a[i]), far = Math.hypot(d[0], d[1], d[2]) || 1; if (!world) return far;
-  const hit = world.ray(a[0], a[1], a[2], d[0] / far, d[1] / far, d[2] / far, far) >= 0 ? world.distance : far, floor = world.groundHeight(b[0], b[2], a[1]);
+  const hit = world.ray(a[0], a[1], a[2], d[0] / far, d[1] / far, d[2] / far, far) >= 0 ? world.distance : far, floor = world.groundHeight(b[0], b[2], a[1]) + FINGERS;
   return floor > b[1] ? Math.min(hit, (far * (a[1] - floor)) / (a[1] - b[1])) : hit;
 }
 /** One game on a page, one of these. */

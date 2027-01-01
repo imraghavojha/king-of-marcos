@@ -232,9 +232,7 @@ test('the grass: she stands still when it is loud, takes help, and has it on the
 });
 test('the angler: shares what is in his cup, points at whoever shoots, and packs up before the river does', () => {
   const g = start(), him = () => ctx(g).person('angler')!.position;
-  // The act puts its own supplies down in its first ticks.
-  hold(g, 0.3, AWAY);
-  assert.deepEqual(handed(g, () => hold(g, 1, near(ANGLER.seat, 1.6, 0.9, -40.2), { buttons: Button.use })), { heal: [60], ammo: [], lies: 0 });
+  assert.deepEqual(handed(g, () => hold(g, 1, near(ANGLER.seat, 1.6, 0.9, -40.2), { buttons: Button.use }), near(ANGLER.seat)), { heal: [60], ammo: [], lies: 0 });
   assert.ok(told(g, 'life/cup'));
   hold(g, 1, near(ANGLER.seat, 12, 6, -40), { buttons: Button.fire });
   assert.ok(told(g, 'life/angler/hush'));
