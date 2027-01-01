@@ -30,6 +30,13 @@ Start the act at (1265.18, −35.95, −177.81), facing the lit ladder. Press W+
 - **Seen, camera.** At (1261.55, −22.07, −177.28), 13.6–19.9 s, the automatic tilt puts a [crate across the player](seen-m04-06/tower-14.87.jpg), sometimes up to his neck. Keep a clear view over his shoulder. The fireworks themselves read well.
 - **Seen, climb.** At 4.3–5.3 s and 8.2–10.7 s his knees spread far wider than the ladder, thighs nearly level. At the lip his open hand reaches above the last rung and he keeps the same squat. Bring the knees forward, let a hand brace on the edge and transfer weight onto the deck.
 
+## 06 · board · m6board
+
+Start on the bridge at (597, −24.93, 85.25). `wait 1 turn 85 -12; wait 18; wait 3 turn -68 -16; wait 10; s 2; wait 4`. The first picture before placement is excluded from judgments.
+- **Seen, camera.** At 28.3–29.0 s (596.99, −25.01, 85.07) the falling board goes under the walkway. The camera looks down at my cap and the walkway hides most of the fall. The board reappears beyond the rail just before impact at 30.1. Then S alone at 32–34 s swings the view from the length of the bridge toward the opposite seats. On release at (602.67, −24.98, 85.39), the view swings back across my front to look down the bridge by 35.6 s. Keep the impact side in view from one shoulder and avoid reversing the pan when I release S.
+- **Heard, repeated crowd.** At 7.5, 14.8, 22.3 and 37.1 s a very distinct high, scooping squeal over the rumble, then a low muttered phrase. Compare 6.8–10.4 to 21.7–24.5, first at (597, −25, 85.25), then (596.99, −25.01, 85.04). It repeats across the cable breaks and after impact. Take conspicuous cries out of the repeated bed and let people react to the breaks.
+- **Heard, warning buried.** At 2.5–5.5 s (597, −25, 85.25), “Easy” is clear. The brake squeal covers much of “That's not me doing that.” Give that clause a gap before the screech. Both sharp cable snaps read well against the slower groaning metal.
+
 ## 06 · yard · m6start
 
 - **Heard, sustained fire.** From the opening, `wait 14; w+shift 4; wait 1 turn 65 0; w+shift 3; rmb 1; rmb+lmb 2`. At (611.78, −36.11, 144.24), 23–25 s, eleven shots rip through the locker-room barricade, ammo falls from 15 to 4 and a man goes down. One clear crack, then the horn and “Okay so now they’re coming out here” dominate. The remaining shots sound like faint taps. All eleven close pistol events are logged. Keep a distinct attack for each shot and room for the hit response under the call.
@@ -50,6 +57,6 @@ Start the act at (1265.18, −35.95, −177.81), facing the lit ladder. Press W+
 |---|---|---|
 | 04 | Spectators merge and disappear. The ladder points down. A crate blocks the view. | Tunnel walk, The bowl, Out, The road, vehicle and fight. The tower was silent. |
 | 05 | Men come through the roof. Two rails let me through. I swim in open air. | Coats with my own keys, lake beyond the transition, sky, house, reeds, far, ride, call, lamp, boat controls and combat. |
-| 06 | Pistol lost in mix. PA numbers unintelligible. Horn instructions uncaptioned. | Doors through star, including the scoreboard fall, climb and closing scene. |
+| 06 | Pistol lost in mix. Bridge hides the falling board. PA numbers unintelligible. | Doors, keys, pens, out, missing, ready, dark, zero, roof, star, climb and closing scene. |
 
 Samples only. No complete mission, multiplayer, persistence or progression sign-off. I could not establish visible speech sync for the off-screen voices. Repeat the faults from the stated positions before testing repairs.
