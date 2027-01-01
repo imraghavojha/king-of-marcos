@@ -100,6 +100,8 @@ What a navmesh would do better is the last metre: on slanted stairs our squares 
 **26 test files about ways, doors, guides and lanes, on `fc4db0351`:** 187 tests pass, eight are red, and the same eight were red on `132f1ab08`: `epiphany-door` (1), `ines-02` (1), `under-walk-16` (1), `top-down-way` (2: the bales, the lift with four), `way-14` (3, one fewer than before). Around the two repairs in 2 and 6: `tug` 8 of 8, the nineteen of `home-court` about horn, keys and gates all green. **Not run:** the whole suite, and every mission's own tests beyond these; the map is asked by everybody, so that run is the lead's.
 Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, `people-…`).
 
+**The trees:** every count and test here, before and now, ran with the release files of the builder. The integrated branch has newer ones (`~/.t3/king-of-marcos-assets/built-2`), in which trunks stand elsewhere. Not counted with those.
+
 ## Next
 1. `way-14` (3) and `epiphany-door` (1), `ines-02` (1) are in my missions; the other three are not. With them the trench and the wall of 14.
 2. Starts that want a jump (10, [-212.9, -24.8, 701.8]): either the way goes round or the picture says "jump".
