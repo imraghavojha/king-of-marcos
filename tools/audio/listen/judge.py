@@ -1,4 +1,12 @@
-"""Offline audition copies only. Run from project root with numpy, soundfile and scipy."""
+"""Offline audition copies only. Run from project root with numpy, soundfile and scipy.
+
+Use a new subdirectory for each listener, e.g. judge.py controls player2.
+For a custom draw, put a JSON array in the run folder as <tag>-input.json.
+Each row has key, text, team and paths relative to the shared sound folder.
+Run 'draw player2 <tag>', hear the numbered files, then write <tag>-calls.txt
+with one letter and reason per row ('- reason' for no winner). Run
+'decide player2 <tag>' to reveal only this round. Never replace a live ledger.
+"""
 import csv
 import json
 from pathlib import Path
@@ -13,7 +21,6 @@ ROOT = Path.home() / '.t3/king-of-marcos-assets/sound'
 NOW = ROOT / 'now'
 OUT = ROOT / 'judge'
 RATE = 24000
-OUT.mkdir(exist_ok=True)
 
 
 def table(name):
@@ -39,6 +46,8 @@ def render(name, clips, gap=.55):
 
 
 def controls():
+    if (OUT / 'key.json').exists():
+        raise ValueError('This listener already has a control draw')
     rng = random.SystemRandom()
     boys = ['aadin', 'mohit', 'dhruv', 'raghav']
     def word(who, what):
@@ -169,11 +178,13 @@ def retained(tag):
     seen = {path for p in OUT.glob('keep*-map.json') for g in json.loads(p.read_text())
             for path in g['paths']}
     groups = []
-    for manifest in sorted((ROOT / 'directors').glob('*/manifest.json')):
+    for manifest in sorted((ROOT / 'directors').glob('m*/manifest.json')):
         for row in json.loads(manifest.read_text())['lines']:
             if row.get('status') == 'deferred' or (row.get('current') or {}).get('decision') != 'keep':
                 continue
-            item = inventory[row['key']]
+            item = inventory.get(row['key'])
+            if item is None:
+                continue
             path = 'now/voice/' + item['file']
             if path in seen:
                 continue
@@ -185,28 +196,42 @@ def retained(tag):
     print(len(groups))
 
 
+def draw(tag):
+    audition(tag, json.loads((OUT / (tag + '-input.json')).read_text()))
+
+
 def decide(tag):
-    """Commit the audition-number calls to disk before disclosing any paths."""
+    """Reveal a saved vote without modifying the main review files."""
     rows = json.loads((OUT / (tag + '-map.json')).read_text())
     calls = (OUT / (tag + '-calls.txt')).read_text().splitlines()
-    assert len(rows) == len(calls)
+    if len(rows) != len(calls):
+        raise ValueError('Expected a vote for every group')
     results = []
     for row, call in zip(rows, calls):
         choice, why = call.split(' ', 1)
-        assert choice in ['-'] + list('ABCDEFGHIJKLMNOPQRSTUVWXYZ'[:len(row['paths'])])
+        if choice not in ['-'] + list('ABCDEFGHIJKLMNOPQRSTUVWXYZ'[:len(row['paths'])]) or not why.strip():
+            raise ValueError('Expected an available letter or - followed by a reason')
         results.append(dict(key=row['key'], team=row['team'], text=row['text'],
                             paths=row['paths'], selected=None if choice == '-' else
                             row['paths'][ord(choice)-65], reason=why))
     save(tag + '-results.json', results)
-    for decision in ('accepted', 'refused'):
-        output = []
-        for result in sorted(OUT.glob('*-results.json')):
-            for r in json.loads(result.read_text()):
-                if bool(r['selected']) == (decision == 'accepted'):
-                    output.append(r)
-        save(decision + '.json', output)
-        print(decision, len(output))
+    print(sum(r['selected'] is not None for r in results), 'winners in', len(results), 'groups')
 
 
 if __name__ == '__main__':
-    {'controls': controls, 'baseline': baseline, 'retained': retained, 'decide': decide}[sys.argv[1]](*sys.argv[2:])
+    from argparse import ArgumentParser
+
+    actions = {'controls': controls, 'baseline': baseline, 'draw': draw,
+               'retained': retained, 'decide': decide}
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=actions)
+    parser.add_argument('listener')
+    parser.add_argument('tag', nargs='?')
+    args = parser.parse_args()
+    if bool(args.tag) != (args.action in ('draw', 'retained', 'decide')):
+        parser.error('Only draw, retained and decide require a tag')
+    if not all(name.replace('-', '').isalnum() for name in (args.listener, args.tag or 'x')):
+        parser.error('Use letters, numbers and hyphens for run names')
+    OUT = OUT / args.listener
+    OUT.mkdir(exist_ok=True, parents=True)
+    actions[args.action](*([args.tag] if args.tag else []))
