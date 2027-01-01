@@ -86,6 +86,8 @@ class Desk:
 
     def choice(self, key, options):
         options = list(options)
+        if not options:
+            raise ValueError(f"No recorded takes for {key} in {self.cue}/{self.i}")
         pool = [p for p in options if p != self.last.get(key)] or options
         self.last[key] = pool[self.rng.integers(len(pool))]
         return self.last[key]
@@ -140,12 +142,17 @@ class Desk:
         shift = pitch - s['m']
         if player in ('cut', 'pizz'):
             root, dynamic, _ = path.stem.split('_')
-            prefix = f'staccato/{root}_{dynamic}_' if player == 'cut' else f'pizzcato/{root}_'
+            # The soft Eb and Gb takes omit the underscore before the
+            # round-robin number (Eb2_mp1 versus Eb2_mf_1).
+            prefix = f'staccato/{root}_{dynamic}' if player == 'cut' else f'pizzcato/{root}_'
             path = self.choice(prefix, sorted(CELLO.glob(prefix + '*.wav')))
             shift = pitch - round(s['m'])
         if player != 'piano':
             shift += rng.normal(0, .019 if bow else .009)
         rel = {'guitar': .16, 'piano': .46, 'bow': .21, 'cut': .1, 'pizz': .22}[player]
+        hushed = self.cue in ('library', 'water', 'dread')
+        if hushed and player == 'bow':
+            rel = .48
         x = read_note(path, sec + rel, shift, -.48 if slide else 0)
         x = weight(x, .48 if player == 'bow' else .28)
         if player == 'bow':
@@ -153,12 +160,22 @@ class Desk:
             # keep the recorded changes in grain and pitch through the note.
             x *= np.interp(np.arange(len(x)) / len(x), [0, .13, rng.uniform(.34, .64), .88, 1],
                            [.66, .85, 1.12, .74, .42])
+            if hushed:
+                # Back away from the bridge. Keep the recorded bow onset
+                # and let pressure fall well before the hand changes string.
+                x = shelf(x, 1250, -3.5)
+                x *= np.interp(np.arange(len(x)) / len(x), [0, .16, .57, .86, 1],
+                               [.38, .78, .93, .42, .12])
+                level *= .54 if self.cue == 'library' else .66
             t -= .042
         if player == 'guitar':
             root = path.stem.split('_')[0]
             finger = self.choice(root, sorted(GUITAR.glob(f'{root}_release_rr*_1.wav')))
             sound = fade(weight(read_note(finger, .29, shift), .08), .001, .08)
-            self.put(stem, t + sec, sound, level * rng.uniform(.045, .115), seat)
+            touch = rng.uniform(.045, .115)
+            if self.cue not in ('candle', 'spoon'):
+                touch *= .34 if sec > 1.1 else .55
+            self.put(stem, t + sec, sound, level * touch, seat)
             x = shelf(x, 2650, -5 + vel * 4)
         if player == 'piano':
             x = shelf(x, 1900, -3)
@@ -212,16 +229,20 @@ def protect(parts):
     return round(float(-todb(np.min(level))), 3)
 
 
+def make_desk(cue, i):
+    bpm, bars, beats, wet = SCORE[cue]
+    if cue == 'seven' and i == 2:
+        bars = 16
+    return Desk(cue, i, bpm, bars, beats, wet)
+
+
 def render(cue, out):
     count, target = CUES[cue][1:]
     folder = out / cue
     folder.mkdir(parents=True, exist_ok=True)
     sections = []
     for i in range(count):
-        bpm, bars, beats, wet = SCORE[cue]
-        if cue == "seven" and i == 2:
-            bars = 16
-        desk = Desk(cue, i, bpm, bars, beats, wet)
+        desk = make_desk(cue, i)
         write(desk)
         stems = desk.finish()
         mix = sum(stems.values())
