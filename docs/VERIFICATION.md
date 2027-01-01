@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 3cdfe20c4. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 4aeb5adf1. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -14,16 +14,16 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 06 Home Court | **F** | · | · | · | **F** | **V** | r | · | · | r |
 | 07 High Water | **F** | · | · | · | · | · | · | · | · | r |
 | 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | r |
-| 09 Top Down | **F** | r | · | **F** | r | r | r | · | r | **F** |
+| 09 Top Down | **F** | r | · | **F** | **F** | r | r | · | r | **F** |
 | 10 Epiphany | **F** | · | · | · | · | · | · | · | · | r |
-| 11 Last Mile | **F** | · | **F** | · | · | · | · | **F** | · | r |
+| 11 Last Mile | **F** | · | **F** | · | **V** | · | · | **F** | · | r |
 | 12 Quiet Floor | **F** | **F** | · | · | r | r | r | r | r | r |
 | 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
 | 14 Office Hours | **F** | · | · | · | · | · | · | · | · | · |
 | 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | r | r | · |
 
-Of 160: 1 verified, 46 failed, 0 developer tested, 43 to be repeated, 0 not applicable, 70 not tested.
+Of 160: 2 verified, 47 failed, 0 developer tested, 42 to be repeated, 0 not applicable, 69 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -82,3 +82,5 @@ Of 160: 1 verified, 46 failed, 0 developer tested, 43 to be repeated, 0 not appl
 - 15 `field`, driving: The horse at the house wall is repaired: brakes, turns, rides off, hz/0001-0003. Failed for the shared fault only: one crash is paid again and again, seen with the same golf cart in 04, not filmed here. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
 - 06 `yard`, camera: Not drawn at all while two men strike as he aims at a wall (n06/0006, tick 852-872); a turn beside weights: gone 0.3-0.5 s, cuts of 1.3-2.3 m (n06/0003, 0004); pumps nine times in one fight (0009). Findings 1, 3, 7, 8, 9. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
 - 06 `yard`, camera: Lobby: a brick pillar without a body hides him as long as he stands there (p06y/0005). Weights: unseen for 1.4 s under three men (p06/0004). wall 3: not drawn 0.6 s while struck (p06/0010). backed 0, wall 8 hold. Faults 1-4. (3cdfe20c4, camera reviewer 1; [evidence](evidence/review-camera-2.md))
+- 09 `lean`, camera: He slides with the floor and the view turns by itself, 85 degrees and back, 48 in one tick; a desk before him, not drawn for 0.3 s. q09karm/0004-0005. (3cdfe20c4, camera reviewer 1; [evidence](evidence/review-camera-2.md))
+- 06 `yard`, camera: First half stands: lobby pillar, weights, wall 3, lockers. And shot down at the lockers: 0.4 s nothing of him, then his boots. Lying in the weight room good. q06d/0004, q06e/0004. (3cdfe20c4, camera reviewer 1; [evidence](evidence/review-camera-2.md))
