@@ -354,6 +354,14 @@ export async function run(params: URLSearchParams) {
       if (document.pointerLockElement) document.exitPointerLock(); else { pause.show(true); paused = !net; }
     });
 
+    // A camera sweep or a pose update asks about the same pieces many times.
+    // Only share placements inside a synchronous read, after prediction has set the clock.
+    function withPieces(read: () => void) {
+      const course = level?.world.course;
+      if (course?.def.pieces?.length) course.sampleTops(read);
+      else read();
+    }
+
     function step() {
       const buttons = input.take(), me = predictor.current;
       // Behind the last picture nobody walks about any more.
@@ -597,7 +605,7 @@ export async function run(params: URLSearchParams) {
           view.guide = level.mission.approach(ctx.snapshot.objective.id, position, me, ctx.snapshot);
         }
         const ride = me.vehicle === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle);
-        view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null);
+        withPieces(() => view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ride?.kind, false, ride?.occupants[0] === me.id ? ride : null));
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, seen: [...position], shake: (n) => view.shake(n), turned: () => (ctx.film?.active ? [0, 0] : input.since(view.slows)) });
         local.state = me; local.phase = phase; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.visibleShoulder; local.atHim = view.atHim; view.sights(position, local.seen); const lens = ctx.camera.position.toArray(); local.blow = view.hides(lens); local.blowFar = view.nearest(lens);
         // A scene that cannot go on would hold him for good.
@@ -616,7 +624,10 @@ export async function run(params: URLSearchParams) {
       follow(visualDt);
       skippedTime = 0;
       for (const module of modules) {
-        try { module.update?.(visualDt, ctx); } catch (error) {
+        try {
+          if (module.name === 'characters' || module.name === 'vehicles') withPieces(() => module.update?.(visualDt, ctx));
+          else module.update?.(visualDt, ctx);
+        } catch (error) {
           if (held.note(module.name, error) >= HOPELESS && (module.name === 'characters' || module.name === 'render')) recover(module.name, error);
         }
         if (module.name === 'characters') try {

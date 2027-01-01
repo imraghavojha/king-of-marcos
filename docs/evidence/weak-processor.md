@@ -50,8 +50,8 @@ The first comparison of 11 and 14 flagged 13 isolated ticks. V8 can store the sa
 On rerun, all 13 decoded value pairs and their serialized bytes were identical. The original discrepancies did not reproduce.
 I also compared 11, 14 and 16 in full with explicit binary64 encoding on both revisions, using the same inputs.
 The private Rapier heap is outside this check. Hashing can change collection frequency.
-Simulation, physics and performance tests passed 83 cases. One pack test initially skipped without DIST.
-With DIST pointing at the new packs all 36 loading, save and performance checks passed. TypeScript passed.
+83 checks passed, one pack test initially skipped. With DIST set, all 36 loading, save and performance checks passed.
+The page change passed 100 camera, view, loading and related tests. TypeScript passed before each commit.
 
 ## Loading and the page
 
@@ -65,35 +65,35 @@ Memory is proportional resident size summed over Chrome processes at Start and e
 This includes browser overhead and may miss transient peaks. The JS heap alone is insufficient.
 
 The d8752e0 page waited for the solo worker before initializing any scene modules.
-game.ts and solo.ts now overlap those jobs. Wait for both before restoring selections or accepting input.
+52ba976 overlaps both jobs in game.ts and solo.ts, then waits for both before restoring selections or sending input.
 
 | 01 opening | Start visible s | Click to movement s | Page p95 ms | Gaps >100 ms | Worst gap ms | Renderer + GPU GB | Chrome GB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Serial, first | 78.3 | 1.41 | 53.0 | 38 | 446 | 2.29 | 2.55 |
 | Concurrent | 67.7 | 0.91 | 67.0 | 34 | 555 | 2.29 | 2.55 |
 | Serial, repeat | 76.6 | 0.88 | 42.2 | 8 | 174 | 2.39 | 2.65 |
-The last two builds timed each module. The table gives the run order.
-Start to movement fits 20 s. Navigation to movement (69 s) misses it. The 15 ms and 100 ms budgets also failed.
+| Concurrent + page batching | 76.1 | 0.94 | 47.4 | 8 | 235 | 2.25 | 2.50 |
+
+All but the first measured module times too. Last row Chrome PSS was 2,499,682,304 bytes, too close to call.
+Start to movement fits 20 s. Navigation to movement (69–80 s) misses it. The 15 ms and 100 ms budgets also failed.
 
 The CPU profile of 01 startup points to Land building 118,398 cells. Four reconstructions gave identical link and height hashes.
 Batching during construction took 14.0 and 12.5 CPU seconds against 12.4 and 18.2 without it. I left that code alone.
 
-Next, isolate the character update (9.2 ms mean concurrent), stage (5.5 ms) and vehicles (3.1 ms).
+Camera sweeps and character and vehicle poses each get a separate synchronous placement batch in game.ts.
+In 12 s Chrome profiles, samples directly in Course.placed fell from 443 of 9,358 to 84 of 9,474.
+Profiled renderer + GPU PSS reached 2.507 GB (Chrome 2.76 GB), so 2.5 GB is not assured.
+I alternated the paths in groups of four frames, old/new/new/old. After 3 s, 143 old and 144 new frames remained.
+Median camera time went from 8.63 to 4.69 ms, characters 6.57 to 4.35, vehicles 2.80 to 2.40.
+Next, isolate the remaining wall rays and stage update and remeasure all five hosts with interleaved runs.
 Restore the missing props and repeat at the busiest tile crossings. No memory claim for all missions.
 
 ## Repeating the check
 
-Run in the project root with the same assets, Node version and tools/perf/crowded.mjs on both revisions.
-Here each heavy command runs alone under `flock /tmp/kom-measure.lock timeout 575`.
-Use `node --no-warnings --experimental-strip-types tools/perf/crowded.mjs OUT` with the following environment.
-
-| Output | Environment |
-| --- | --- |
-| profiles before | PARTY=4 PROFILE=1 |
-| base before | CHECK=1 |
-| after | CHECK=1 REPLAY=base |
-| plain-before and plain-after | REPLAY=base |
-
+Keep assets, Node version and harness fixed. Run each command alone under `flock /tmp/kom-measure.lock timeout 575`.
+Use `node --no-warnings --experimental-strip-types tools/perf/crowded.mjs OUT`.
+Before edits set `PARTY=4 PROFILE=1` for profiles, then `CHECK=1` for base. After edits use `CHECK=1 REPLAY=base`.
+For plain timings on both revisions use only `REPLAY=base`. Give each run a different OUT.
 CHECK hashes game.s and events after every tick including warmup, using SHA-256, binary64 numbers and raw typed bytes.
 It compares the entire sequence and reports the first mismatch on each tape.
 Local evidence under reports/weak-processor contains tapes, timings, hashes and V8 profiles.
