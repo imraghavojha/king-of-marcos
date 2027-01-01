@@ -10,7 +10,7 @@ import { gone, INSIDE, OUT, TURN } from './crowd.ts';
 import { charging, dress, getaway, things } from './dropped.ts';
 import { two, YAW2 } from './life.ts';
 import { crossings } from './riders.ts';
-import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, turnBoard, YAW } from './places.ts';
+import { cos, court, DOOR, front4, LAMP, LANE, MOUTH, O, PORCH, sin, YAW } from './places.ts';
 
 // The run. docs/SETPIECES.md says what it is for, NOTES.md where it sits in the morning. Model: the street in The Last of Us.
 //
@@ -478,13 +478,6 @@ export const course: CourseDef = {
       [{ t: 0.1, what: 'hit', at: [-4, 0, 2], energy: 0.9 }, { t: 0.25, what: 'hit', at: [5, 0, 2], energy: 0.8 }],
     ),
     scar('scar/wing', -1, -12.4, TWO + 0.1, [...edge('joists', -10, 10, [0, 3.1, 6.4], 0, '-z'), torn('wires', -7, 2.8, 0, '-z'), torn('wires', 3, 6.1, 0, '-z'), torn('bulb', -2, 2.9, 0.3, '-z'), torn('bulb', 6, 6.2, 0.3, '-z'), torn('halfwindow', -4.5, 0.9, 0, '-z')]),
-    {
-      id: 'turnBoard', ...turnBoard, keys: [],
-      blocks: [
-        ...[-1, 1].map(side => plate([side * 0.95, 1.07, 0], [0.058, 1.09, 0.058])),
-        plate([0, 2.48, 0], [1.57, 0.74, 0.09]),
-      ],
-    },
   ],
 };
 

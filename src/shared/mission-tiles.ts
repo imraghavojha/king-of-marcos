@@ -1,12 +1,10 @@
 import type { CityIndex } from './city.ts';
 import { loadCityIndex, tilesNear } from './city-load.ts';
-import type { Vec3 } from './types.ts';
+import { reach, type Ways } from './reach.ts';
 
 /** City tiles a mission needs. The client, the solo worker and the server must all load the same set. */
-export function missionTiles(index: CityIndex, mission: { start: Vec3; areas: Record<string, { center: Vec3; radius: number }> }): string[] {
+export function missionTiles(index: CityIndex, mission: Ways): string[] {
   const city = loadCityIndex(index), names = new Set<string>();
-  const near = (at: Vec3, radius: number) => { for (const tile of tilesNear(city, at[0], at[2], radius)) names.add(tile); };
-  near(mission.start, 160);
-  for (const area of Object.values(mission.areas)) near(area.center, area.radius + 120);
+  for (const { center, radius } of reach(mission)) for (const tile of tilesNear(city, center[0], center[2], radius)) names.add(tile);
   return [...names].sort();
 }

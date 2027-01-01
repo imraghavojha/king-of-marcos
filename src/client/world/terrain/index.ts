@@ -56,7 +56,7 @@ export function create():ClientModule {
       if(active&&ctx.snapshot?.flood)Object.assign(active.flood,ctx.snapshot.flood);
       scars?.update(ctx);
       land.update(ctx);
-      streets.update(ctx); springs.update(ctx,_dt);
+      streets.update(ctx,_dt); springs.update(ctx,_dt);
     },
   };
 }

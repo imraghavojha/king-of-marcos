@@ -1,4 +1,5 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
+import type { OwnCar } from '../../../src/shared/parked.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { LIP, SPAN, TOP, Z } from './flyover.ts';
@@ -135,24 +136,29 @@ export const brush: CompiledBuilding = {
   panels: rows.map((z, i) => (i + LEAVES.length) % 2 ? panel(2549.25, -31.2, z + 0.3, [2.2, 0.55, 0.75], 'wood', 'woodPost', 9000) : panel(2549.35, -31.2, z - 0.4, [2, 0.5, 0.2], 'metal', 'metalSheet', 9000)),
 };
 
-/** The interstate is closed to the south as well: a row of cars from the hotel bank to the frontage road. Feet get over it, wheels do not. */
+/** The interstate is closed to the south as well: a row of cars from the hotel bank to the frontage road, and before each of them a length of concrete barrier. Feet get over it, wheels do not.
+ * The barriers are there so that one sees it: before a mere row of cars somebody held the throttle down for fifteen seconds, because other cars that stand about do give way. */
 const heights = [-29.4, -29.2, -29.3, -29.4, -28.9, -27.7, -27.1, -27, -26.8, -26.7, -26.6, -26.7, -26.6, -26.7, -26.6, -26.8, -26.9, -27.5, -29.1, -30.1, -30.3, -30.3, -30.4, -30.5, -30.4, -30.4, -30.4, -30.4, -30.5, -30.5, -30.3, -30.5, -30.6];
 export const jam: Vec3[] = heights.map((y, i) => [2408 + i * 3.568, y, -312 + i * 2.784]);
 export const jamYaw = Math.atan2(-2.784, 3.568);
+/** Towards the players, who come from the north. */
+export const blockAt = jam.map(([x, y, z]): Vec3 => [x + Math.sin(jamYaw + Math.PI) * 1.4, y, z + Math.cos(jamYaw + Math.PI) * 1.4]);
 export const closed: CompiledBuilding = {
   id: 20002, name: 'Road block', hero: false, enterable: false, min: [2404, -33, -316], max: [2528, -24, -218],
   // Gaps of a metre between bumpers: people squeeze through.
-  panels: jam.map(([x, y, z]) => ({ ...panel(x, y + 0.7, z, [1.75, 0.8, 0.85], 'metal', 'metalSheet', 9000), yaw: jamYaw })),
+  panels: [
+    ...jam.map(([x, y, z]) => ({ ...panel(x, y + 0.7, z, [1.75, 0.8, 0.85], 'metal', 'metalSheet', 9000), yaw: jamYaw })),
+    ...blockAt.map(([x, y, z]) => ({ ...panel(x, y + 0.24, z, [1.75, 0.64, 0.3], 'concrete', 'concrete', 20000), yaw: jamYaw })),
+  ],
 };
 
 /** Cars that were in the queue when it stopped being a queue: [metres across, metres along, turn]. One sight every six seconds of driving. */
 export const wrecks: [number, number, number][] = [[-8.4, 214, 0.5], [7.6, 188, -0.35], [-7.2, 166, 1.2], [8.8, 158, 0.1], [9.2, 151, 0.14], [-9.4, 122, -0.2], [8.6, 96, 0.9], [-8.2, 74, 0.25]];
 const roadAt = (along: number) => -25.55 - Math.max(0, along - 40) * 0.0098;
 export const wreckAt = wrecks.map(([side, a]) => deck(side, a, roadAt(a)));
-export const queue: CompiledBuilding = {
-  id: 20003, name: 'The queue', hero: false, enterable: false, min: [2600, -30, -610], max: [2720, -24, -470],
-  panels: wreckAt.map(([x, y, z], i) => ({ ...panel(x, y + 0.62, z, [2.1, 0.66, 0.85], 'metal', 'metalSheet', 9000), yaw: NORTH + wrecks[i][2] + Math.PI / 2 })),
-};
+/** They were panels of steel that nothing moved, and a pickup at full throttle stood before them as before rock. Now they are parked cars like those of the town. Two are burnt out, one lies on its side. */
+export const BURNT = [1, 5];
+export const queue: OwnCar[] = wreckAt.map((at, k) => ({ at, yaw: NORTH + wrecks[k][2], seed: 4021 + k * 977, model: ['midsize00', 'midsize00', 'estate', 'economy', 'crossover', 'fullsize90', 'hatch90', 'compact10'][k], mood: BURNT.includes(k) ? 8 : k === 6 ? 20 : 0 }));
 
 /** Everything that burns, and how wide. The first ones are cars. */
 /** The can of the car park: beside the two cars, and not on the way to them. It stood where the cart has to go. */

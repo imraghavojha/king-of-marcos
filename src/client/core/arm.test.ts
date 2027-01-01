@@ -206,3 +206,16 @@ test('the key for the other shoulder is obeyed wherever the lens has room there,
     assert.ok(run(2) > 0.3, `${at}: at the right shoulder first`); view.shoulder = -1; for (const s of [0.8, 2]) assert.ok(room ? run(s) < -0.2 : run(s) > 0.3, `${at}: lens at ${lens.position.x.toFixed(2)}`); view.shoulder = 1; assert.ok(run(0.9) > 0.3, `${at}: and back, lens at ${lens.position.x.toFixed(2)}`);
   }
 });
+test('he turns round fast beside a wall: the lens sets off in time and is not pushed there in one picture', () => {
+  // 9, `inside.ts 9` at 28.05 s: 240 degrees a second in a room. It reckoned with half of that, came too late, and stood 30 cm nearer from one picture to the next. Under the sky, with an arm twice as long, 180.
+  const under = (walls: Box[], high: number) => ({ ...town(walls), ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number) { (town(walls) as unknown as { ray(this: unknown, ...n: number[]): void }).ray.call(this, x, y, z, dx, dy, dz, far); if (dy > 0.05) this.distance = Math.min(this.distance, (high - y) / dy); } }) as unknown as World;
+  for (const [rate, high] of [[240, 2.6], [180, Infinity]]) for (const way of [1, -1]) for (const off of [-1.1, -0.9, 0.9, 1.1]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), w = under([off > 0 ? [off, off + 0.3, -9, 9] : [off - 0.3, off, -9, 9]], high); let most = 0, was = [0, 0, 0];
+    for (let i = 0; i < 240; i++) {
+      view.turn(i > 120 && i <= 120 + (180 / rate) * 60 ? (way * Math.PI * rate) / 180 / 60 : 0, 0); view.update(1 / 60, me, me.position, w, lens);
+      // How it stands to him, seen from his own view: what the hand turns is no step.
+      const s = Math.sin(view.yaw), c = Math.cos(view.yaw), [x, y, z] = lens.position.toArray(), now = [x * c - z * s, y, x * s + z * c]; if (i > 90) most = Math.max(most, Math.hypot(...now.map((v, k) => v - was[k]))); was = now;
+    }
+    assert.ok(most < 0.13, `${rate} degrees a second, turning ${way}, wall at ${off} m: ${(most * 100).toFixed(0)} cm in one picture`);
+  }
+});

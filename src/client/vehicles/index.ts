@@ -102,7 +102,7 @@ export function create(): VehiclesModule {
       floor = prepareWell(ctx.level?.mission.id);
       if (floor) render.prepare(floor);
       const low = ctx.tier === 'low'; const reach = isLean(ctx) ? 'lean' : ctx.tier; pool = new Pool(library, 64, true, reach); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
-      still = new Pool(library, (file?.cars.length ?? 0) + LEFT, false, reach);
+      still = new Pool(library, (file?.cars.length ?? 0) + (ctx.level?.mission.cars?.length ?? 0) + LEFT, false, reach);
       belongings = new Belongings(still.group, low);
       marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs, blaze, low);
       const only = ctx.params.get('only')?.split(','); if (!only || only.includes('combat')) void import('../combat/index.ts').then(({ combatFor }) => { fires = (at, size, seed) => { const fx = combatFor(ctx)?.fx; fx?.ignite([at.x, at.y, at.z], size, 0.25, seed); return !!fx; }; });
@@ -113,7 +113,7 @@ export function create(): VehiclesModule {
       around.height = world ? (x, z, from) => Math.max(world.groundHeight(x, z, from, true), world.course?.top(x, z, from) ?? -Infinity) : (x, z) => ctx.world.groundHeight(x, z);
       trail.soft = (x, z) => { const s = world?.ground?.surfaceAt(x, z); return s === 'grass' || s === 'dirt' || s === 'mud' || s === 'foliage' || s === 'snow'; };
       land = (x, z) => world?.ground?.heightAt(x, z) ?? ctx.world.groundHeight(x, z);
-      fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, blaze, world ? (x, z) => parkedOn(world, x, z) : ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
+      fill = () => { parked = new Parked(still, pool, stillMarks, marks, puffs, blaze, world ? (x, z, near) => parkedOn(world, x, z, near) : ground); if (file) parked.fill(library!, file, ctx.level?.mission ?? null); impacts = new Impacts(cars, parked, marks); };
       const mode = ctx.params.get('cars');
       if (mode) { demo = new Demo(mode, ctx.params.get('at'), ground); const real = around.height; around.height = (x, z, from) => real(x, z, from) + demo!.bump(x, z); }
       render.addPass({ name: 'Vehicles, choosing', stage: 'beforeOpaque', render: ({ camera }) => cull(camera, false) });

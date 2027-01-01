@@ -14,7 +14,7 @@ import { arena, building, config, wall } from './arenas.ts';
 
 type Row = [x: number, z: number, r: number, y?: number];
 /** A trunk file as the city has it. */
-function file(rows: Row[], high = 9) {
+function file(rows: Row[], high = 12) {
   const b = new ArrayBuffer(16 + rows.length * 24);
   new Uint32Array(b, 0, 4).set([0x54474556, rows.length, 6, 0]);
   rows.forEach(([x, z, r, y = 0], i) => new Float32Array(b, 16 + i * 24, 6).set([x, y, z, r, high, 1]));
@@ -49,7 +49,7 @@ test('round and as thick as it is drawn: no box, no margin', () => {
 });
 test('the grid finds what a search through all of them finds', () => {
   const rows = Array.from({ length: 900 }, (_, k): Row => [((k * 7919) % 1000) / 8 - 60, ((k * 104729) % 1000) / 8 - 60, 0.05 + ((k * 31) % 100) / 100]),
-    t = new Game(config(), { mission: arena(), trunks: file(rows) }).world.trees!;
+    t = new Game(config(), { mission: arena(), trunks: file(rows, 30) }).world.trees!;
   let hits = 0, rays = 0;
   for (let k = 0; k < 3000; k++) {
     const x = ((k * 3571) % 1300) / 10 - 65, z = ((k * 6301) % 1300) / 10 - 65, a = k, dx = Math.sin(a), dz = Math.cos(a);

@@ -79,10 +79,10 @@ export function plantPosition(kind: 'bark' | 'leaf', damage: THREE.DataTexture):
     const slot = int(extra.x), burnt = float(0).toVar();
     const root = place.xyz, distance = length(root.add(p).sub(shared.eye));
     if (kind === 'bark') {
-      // A crown stretched wide does not make its limbs fat.
-      p.addAssign(n.mul(girth.mul(sqrt(form.x.mul(form.y)).min(form.x).sub(form.x))));
+      // A crown stretched wide does not make its limbs fat, and a low tree has no trunk like a grown one: behind the point of `extra.x`, see slim().
+      const limbs = sqrt(form.x.mul(form.y)).min(form.x.mul(fract(extra.x).div(0.999))).toConst(); p.addAssign(n.mul(girth.mul(limbs.sub(form.x))));
       // A twig thinner than a pixel is drawn one pixel wide and made partly see-through instead, which stops it flickering.
-      const r = girth.mul(form.x), least = distance.mul(shared.pixel).mul(0.5), wide = max(r, least); If(girth.greaterThan(0), () => { p.addAssign(n.mul(wide.sub(r))); cover.assign(clamp(r.div(least).mul(1.25), 0.3, 1)); });
+      const r = girth.mul(limbs), least = distance.mul(shared.pixel).mul(0.5), wide = max(r, least); If(girth.greaterThan(0), () => { p.addAssign(n.mul(wide.sub(r))); cover.assign(clamp(r.div(least).mul(1.25), 0.3, 1)); });
     }
     const p0 = rotateY(p, place.w).toVar(), n0 = rotateY(n, place.w).toVar(), still = float(1).toVar(), lean = leanOf(form.z).toConst(), picture = info.x.mul(255).add(0.5).floor().sub(16).toConst();
     if (kind === 'leaf') { const lying = picture.greaterThanEqual(29).or(picture.equal(15)); p0.addAssign(select(lying, vec3(0, p0.x.mul(lean.x).add(p0.z.mul(lean.y)), 0), vec3(lean.x, 0, lean.y).mul(leanAt(p0.y)))); n0.assign(normalize(n0.sub(select(lying, vec3(lean.x, 0, lean.y), vec3(0))))); }

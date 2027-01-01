@@ -328,7 +328,7 @@ export class World implements MovementWorld {
   /** Pieces that move, lips and lines. Only in missions that have some. */
   course?: import('../shared/course.ts').Course;
   lot?: Parking;
-  installParked(file: ParkedFile, mission: ParkingArea) {
+  installParked(file: ParkedFile | null, mission: ParkingArea) {
     const lot = new Parking(file, mission, this);
     this.lot = lot.bodies.size ? lot : undefined;
     this.revision++;

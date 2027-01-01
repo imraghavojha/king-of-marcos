@@ -5,7 +5,7 @@ import { anim as A } from '../../../src/sim/state.ts';
 import { gesture, gestures } from '../../../src/sim/gesture.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, reach, since } from '../06-home-court/host.ts';
-import type { CompiledBuilding } from '../../../src/shared/city.ts';
+import type { OwnCar } from '../../../src/shared/parked.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { areas, deck, panel } from './places.ts';
 import { lines } from './lines.ts';
@@ -57,11 +57,8 @@ export const CANS: Vec3 = [2579.6, -31.93, -429.4];
 export const CAR: Vec3 = [2718, -31.77, -385];
 export const KEYS: Vec3 = [2714.6, -31.7, -382.6];
 export const CAR_YAW = 0.06, WEDDING_YAW = 1.95;
-/** The two cars of these that never drive again. */
-export const parked: CompiledBuilding = {
-  id: 20005, name: 'Two cars', hero: false, enterable: false, min: [2578, -34, -432], max: [2722, -28, -380],
-  panels: ([[CAR, CAR_YAW], [WEDDING, WEDDING_YAW]] as const).map(([[x, y, z], yaw]) => ({ ...panel(x, y + 0.66, z, [2.1, 0.66, 0.8], 'metal', 'metalSheet', 9000), yaw: yaw + Math.PI / 2 })),
-};
+/** The two cars of these that never drive again. Things hang on them, so the score draws them. */
+export const parked: OwnCar[] = ([[CAR, CAR_YAW], [WEDDING, WEDDING_YAW]] as const).map(([at, yaw]) => ({ at, yaw, seed: 1, model: 'midsize00', staged: true }));
 export const ROOF: Vec3 = [2736.4, -28.14, -448.4];
 /** Doors of the west wing, and the trolley between them. */
 export const DOORS: Vec3[] = [[2738.6, -31.97, -443.8], [2741, -31.96, -446], [2743.8, -31.9, -449.8], [2746.6, -31.8, -453.4]];

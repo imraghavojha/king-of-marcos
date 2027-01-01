@@ -97,7 +97,7 @@ export function authority(g: Game) {
   k.left.clear();
   for (const [i] of moved) k.left.set(b.id[i], b.y[i]);
   stood.clear();
-  for (const [h] of folk) if (!h.falls && Math.abs(g.world.groundHeight(h.position[0], h.position[2], h.position[1] + STEP) - h.position[1]) < 0.12) stood.set(h.id, [...h.position]);
+  for (const [h] of folk) if (h.falls || Math.abs(floorOf(g, ...h.position) - h.position[1]) < 0.12) stood.set(h.id, [...h.position]);
 }
 const known = (was: ReturnType<typeof before>, i: number, id: number) => !!was && i < was.count && was.id[i] === id;
 /**
@@ -143,10 +143,15 @@ function floorOf(g: Game, x: number, y: number, z: number) {
   return under;
 }
 const SOLES = [0.16, 0, -0.16, 0];
-/** Whoever only stands somewhere asks for no way, so nobody asked for his floor either. If it is gone he falls. Whom his scene holds up there never stood on one. */
+/** Metres in a tick that somebody goes by himself: seven a second and some. */ const GOES = 0.3;
+/**
+ * Whoever only stands somewhere asks for no way, so nobody asked for his floor either. If it is gone he falls, and so does whoever has gone out over its edge on his own feet: no faster than a man runs, and no higher or lower than he was.
+ * Whom his scene holds up there never stood on a floor, or is put back to his height in the next tick: then it has him, and he is left alone until he has stood on one again. `at`: where this left him a tick ago.
+ */
 function lost(g: Game, h: Person, at?: readonly number[]) {
   const [x, y, z] = h.position, under = floorOf(g, x, y, z);
-  if (y - under < (h.falls ? 0.03 : HANGS) || (!h.falls && at && Math.abs(at[0] - x) + Math.abs(at[1] - y) + Math.abs(at[2] - z) > 0.02)) { if (h.falls) { h.position[1] = Math.max(y, under); delete h.falls; } return; }
+  const led = at && (h.falls ? y > at[1] + 0.005 : Math.abs(at[1] - y) > 0.02 || Math.hypot(at[0] - x, at[2] - z) > GOES);
+  if (led || y - under < (h.falls ? 0.03 : HANGS)) { if (h.falls) { h.position[1] = Math.max(y, under); delete h.falls; } return; }
   h.falls = (h.falls ?? 0) + GAINS;
   h.position[1] = Math.max(under, y - h.falls / 30);
   if (h.position[1] === under) delete h.falls;

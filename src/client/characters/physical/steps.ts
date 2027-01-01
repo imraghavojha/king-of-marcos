@@ -50,6 +50,7 @@ export class Steps {
   tripped = false;
   /** Metres more that he puts up with before he steps, once it has gone quiet. */
   patience = 0;
+  /** The game has him on his feet: no shoe goes down a hole. */ private holds = false;
   /** Which foot he favours this time when both would do. */
   private side = 0; private wait = 0; private homing = false;
   size = 1;
@@ -80,7 +81,7 @@ export class Steps {
    * `keen` 0 to 1 is how much of himself he still has; `short` the share by which his steps miss, `most` metres the longest of them.
    */
   step(h: number, W: number, x: number, z: number, vx: number, vz: number, rx: number, rz: number, rvx: number, rvz: number, yaw: number, floor: number, keen: number, ground: Ground, short = 0, most = 9, stance?: { x: number; z: number; falls: boolean }) {
-    this.most = most;
+    this.most = most; this.holds = !stance?.falls;
     const [L, R] = this.feet, cx = x + vx / W, cz = z + vz / W, wx = rx + rvx / W, wz = rz + rvz / W; this.wx = wx; this.wz = wz;
     this.wait = Math.max(0, this.wait - h); this.tripped = false;
     for (const f of this.feet) {
@@ -165,6 +166,12 @@ export class Steps {
       f.tx = tx; f.tz = tz; f.ty = y;
       return;
     }
+    // His own place is over the hole as well: the game holds him at the lip by the breadth of his feet. Then the nearest floor there is, and without any the height at which he stands.
+    f.tx = x; f.tz = z; f.ty = floor;
+    for (let i = 1; i <= 3; i++) for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4, tx = x + Math.sin(a) * i * 0.11, tz = z + Math.cos(a) * i * 0.11, y = ground.floor(tx, tz, floor + 0.5);
+      if (y >= floor - STEP_DOWN && y <= floor + 0.5) { f.tx = tx; f.tz = tz; f.ty = y; return; }
+    }
   }
   private swing(f: Foot, h: number, ground: Ground, floor: number) {
     f.at = Math.min(1, f.at + h / f.took); const t = f.at, u = t * t * (3 - 2 * t);
@@ -176,6 +183,6 @@ export class Steps {
       y = Math.max(y, Math.min(under, y + 0.07));
     }
     f.sy = y; f.heel = 0.55 * Math.sin(Math.PI * Math.min(1, t * 1.3)) * (1 - t) * Math.min(1, Math.hypot(f.tx - f.fx, f.tz - f.fz) * 2.5);
-    if (f.at >= 1) { f.planted = true; f.x = f.sx = f.tx; f.z = f.sz = f.tz; const on = ground.floor(f.tx, f.tz, floor + 0.6); f.y = f.sy = on > floor + 1.6 ? f.ty : on; f.yaw = f.syaw = f.tyaw; f.heel = 0; }
+    if (f.at >= 1) { f.planted = true; f.x = f.sx = f.tx; f.z = f.sz = f.tz; const on = ground.floor(f.tx, f.tz, floor + 0.6); f.y = f.sy = on > floor + 1.6 || (this.holds && on < floor - STEP_DOWN) ? f.ty : on; f.yaw = f.syaw = f.tyaw; f.heel = 0; }
   }
 }
