@@ -139,3 +139,13 @@ test('hanging, pulled up, climbing: the view is the hand\'s, and he is in the pi
     }
   }
 });
+test('shot down he falls in the picture: the lens goes down with his head, not before it', () => {
+  // 06 at the lockers, docs/evidence/review-camera-2.md, fault 12: for the game he lies at once, his body takes half a second, and the lens looked at his belt.
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), world = town([[-9, 9, 0.9, 1.4]]);
+  for (let t = -1; t < 2; t += 1 / 60) {
+    const k = Math.max(0, Math.min(1, t / 0.7)), up = 1.58 - 1.28 * k * k; if (t >= 0) me.stance = 'downed'; view.down = { hips: [0, Math.max(0.2, up - 0.6), 0], head: [0, up, 0], falls: false } as never;
+    view.update(1 / 60, me, me.position, world, lens); if (t < -0.2) continue; const q = new Vector3(me.position[0], me.position[1] + up, me.position[2]).project(lens);
+    const under = me.position[1] + up - lens.position.y; assert.ok(under < 0.35, `${t.toFixed(2)} s after it the lens is ${under.toFixed(2)} m under his head`);
+    assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && q.z < 1, `${t.toFixed(2)} s after it his head is at ${q.x.toFixed(2)} ${q.y.toFixed(2)}`);
+  }
+});

@@ -16,7 +16,7 @@ const BUILT = new URL('../../assets/built/things/', import.meta.url), there = ex
 const exact = (b: Uint8Array): ArrayBuffer => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer, made = there ? unpack(exact(gunzipSync(readFileSync(new URL('ordnance.bin', BUILT))))) : new Map<string, T.BufferGeometry[]>();
 const body = new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()); body.name = 'body';
 const armory = Object.fromEntries(['grenade', 'dynamite', 'propane', 'firework'].map((k) => [k, new T.Group().add(body.clone())]));
-const context = (buffer: (path: string) => Promise<ArrayBuffer>) => ({ tier: 'high', scene: new T.Scene(), camera: new T.PerspectiveCamera(), world: { raycast: () => null }, level: {}, alpha: 1, snapshot: null, assets: { buffer } });
+const context = (buffer: (path: string) => Promise<ArrayBuffer>) => ({ tier: 'high', scene: new T.Scene(), camera: new T.PerspectiveCamera(), world: { raycast: () => null }, level: { world: {} }, alpha: 1, snapshot: null, assets: { buffer } });
 const quiet = { random: { signed: () => 0, next: () => 0 }, emit: () => ({ vel: new T.Vector3() }) }, seen = (s: T.Scene): string[] => (s.children as T.InstancedMesh[]).filter((o) => o.visible).map((o) => `${o.name}*${o.count}`).sort();
 const play = (o: Ordnance, f: Flights): void => {
   const a = new T.Vector3(0, 0, -3), b = new T.Vector3(1, 2, -4);

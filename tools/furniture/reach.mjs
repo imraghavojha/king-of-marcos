@@ -1,0 +1,119 @@
+// What hangs on the named buildings without a body, and where somebody gets at it: the bodies for src/shared/hung.json.
+//   tools/heavy.sh node --experimental-strip-types tools/furniture/reach.mjs 06 [--only=strahan]    one mission: looks for a place to stand beside every part
+//   node --experimental-strip-types tools/furniture/reach.mjs --write [strahan…]                    all missions together, for these buildings, or for all
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { loadMission } from '../../content/missions/index.ts';
+import { missionTiles } from '../../src/shared/mission-tiles.ts';
+import { readCityTile, loadCityTile, tilePath } from '../../src/shared/city-load.ts';
+import { readLooks } from '../../src/shared/building-look.ts';
+import { bytes, format, index } from './catalogue.mjs';
+import { hung } from './hung.mjs';
+
+const ROWS = 'reports/hung/',
+  file = new URL('../../src/shared/hung.json', import.meta.url),
+  /** A person: half as wide, from over the step to the eyes of the lens. What overlaps him by less is a kerb or hangs over him. */
+  WIDE = 0.3,
+  LOW = 0.35,
+  HIGH = 1.95,
+  OVER = 0.3;
+
+/** A place beside this box where somebody can stand, with the box at his height. Every half metre round it, on every floor. */
+function beside(w, { center: [x, y, z], half: [u, h, d], yaw }) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw),
+    low = y - h,
+    high = y + h,
+    ring = [],
+    nu = Math.max(1, Math.ceil(u / 0.25)),
+    nd = Math.max(1, Math.ceil(d / 0.25));
+  for (const q of [-1, 1]) {
+    for (let k = 0; k <= nu; k++) ring.push([u * ((2 * k) / nu - 1), q * (d + 0.2)]);
+    for (let k = 0; k <= nd; k++) ring.push([q * (u + 0.2), d * ((2 * k) / nd - 1)]);
+  }
+  if (Math.min(u, d) > 0.25) ring.push([0, 0]);
+  for (const [a, e] of ring) {
+    const X = x + a * c + e * s,
+      Z = z - a * s + e * c;
+    let last;
+    for (let from = Math.min(high, low + 14) + 0.3; from > low - HIGH; from -= 1.2) {
+      const g = w.groundHeight(X, Z, from);
+      if (g === last || g === -Infinity) continue;
+      last = g;
+      if (Math.min(high, g + HIGH) - Math.max(low, g + LOW) < OVER || w.blocked(X, g + LOW, Z, WIDE, 1.3)) continue;
+      return [X, g, Z];
+    }
+  }
+}
+export async function reach(nn, only) {
+  // The world with its stage, for the floors and for where one can stand.
+  const { open, missionId } = await import('../sets/survey.mjs'),
+    id = missionId(nn),
+    { g } = await open(id),
+    w = g.world,
+    out = [];
+  for (const tile of missionTiles(index, await loadMission(id))) {
+    const data = bytes(tilePath(tile)),
+      { buildings, extra } = readCityTile(data),
+      live = loadCityTile(data).buildings,
+      { looks } = readLooks(extra);
+    for (const [i, b] of buildings.entries()) {
+      const look = looks[i],
+        base = w.panelBase(b.id);
+      if (!look.hero || (only && look.hero !== only) || base === undefined) continue;
+      for (const part of hung(b, look, live[i])) {
+        const at = w.hp[base + part.id] > 0 && beside(w, part.box);
+        if (at)
+          out.push({
+            ...part,
+            hero: look.hero,
+            house: b.id,
+            name: b.name,
+            panels: b.panels.length,
+            surface: b.panels[part.id].surface,
+            at,
+          });
+      }
+    }
+  }
+  return out;
+}
+if (process.argv[1]?.endsWith('reach.mjs')) {
+  const args = process.argv.slice(2),
+    only = args.find((a) => a.startsWith('--only='))?.slice(7);
+  mkdirSync(ROWS, { recursive: true });
+  for (const nn of args.filter((a) => /^\d\d$/.test(a))) {
+    const rows = await reach(nn, only);
+    writeFileSync(`${ROWS}${nn}${only ? '-' + only : ''}.json`, JSON.stringify(rows));
+    console.log(
+      nn,
+      rows.length,
+      'parts on',
+      new Set(rows.map((r) => r.house + '/' + r.id)).size,
+      'panels of',
+      new Set(rows.map((r) => r.house)).size,
+      'buildings',
+    );
+  }
+  if (args.includes('--write')) {
+    const wanted = args.filter((a) => a !== '--write' && !/^\d\d$/.test(a) && !a.startsWith('--')),
+      houses = existsSync(file) ? JSON.parse(readFileSync(file)) : {},
+      fresh = {};
+    for (const f of readdirSync(ROWS).sort())
+      for (const r of JSON.parse(readFileSync(ROWS + f))) {
+        if (wanted.length && !wanted.includes(r.hero)) continue;
+        const house = (fresh[r.house] ??= { name: r.name, panels: r.panels, rows: new Map() }),
+          row = [r.id, r.surface, ...[...r.box.center, ...r.box.half, r.box.yaw].map((v) => Math.round(v * 1000) / 1000)];
+        house.rows.set(JSON.stringify(row), row);
+      }
+    for (const [id, h] of Object.entries(fresh))
+      houses[id] = { ...h, rows: [...h.rows.values()].sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[4] - b[4] || a[3] - b[3]) };
+    writeFileSync(file, format(houses));
+    console.log(
+      Object.keys(houses).length,
+      'buildings',
+      Object.values(houses).reduce((n, h) => n + h.rows.length, 0),
+      'bodies',
+    );
+  }
+  process.exit(0);
+}

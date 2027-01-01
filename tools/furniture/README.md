@@ -28,3 +28,15 @@ tools/heavy.sh node --experimental-strip-types tests/missions/rooms-12.solids.ts
 ```
 
 Repeat the audit and tests. Inspect altered passageways at both graphics settings. The campus seating generator also reads the nine recorded library paths. Refresh them as described in `tests/missions/rooms-12.ways.ts` when those routes change.
+
+## What a named building draws past its own walls
+
+`g.box` in a model draws and gives no body: brick piers at a gate, the sides of a locker, plates on a bar. `hung.mjs` finds such parts in the packed meshes, `reach.mjs` keeps those beside which somebody can stand, with the rule of the stage (`bulky` in [solid.mjs](../sets/solid.mjs)), and writes `src/shared/hung.json`. They hang on a panel as furniture does, fall with it, and change no panel's number.
+
+```sh
+tools/heavy.sh node --experimental-strip-types tools/furniture/reach.mjs 06 --only=strahan
+node --experimental-strip-types tools/furniture/reach.mjs --write strahan
+node --experimental-strip-types tools/furniture/backs.mjs --write
+```
+
+`backs.mjs` is for the lens alone: the backs of the single seats in the stands of 04 and 06, in `src/client/core/seat-backs.json`. Between two rows are 33 cm of tread, so with bodies nobody could stand there. After a new build of a building run all three again; another number of panels takes the bodies and the backs away rather than putting a wall into a door. Test: `tests/missions/hung.test.ts`.
