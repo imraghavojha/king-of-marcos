@@ -421,7 +421,7 @@ export function create(): ClientModule & { film(id: string): void } {
     events(events, ctx) {
       part('scene events', () => film.events(events, ctx));
       part('company events', () => company.events(events));
-      part('shock events', () => shock.events(events));
+      part('shock events', () => shock.events(events)); takes.events(events);
       part('heaving events', () => heaving.events(events, ctx));
       part('siege events', () => siege.events(events, ctx));
       if (ctx.level?.mission.structures) part('walls of the mission', () => planks(events, ctx.level!.mission.structures ?? [], (specs, seed, push) => city.rubble(specs, seed, [...push])));

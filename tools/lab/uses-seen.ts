@@ -1,6 +1,7 @@
 // What does one see of a key that was pressed? Each use is pressed once in a fresh game, and the same game is played beside it without the press. What the stage
 // draws, the man himself and what is announced are compared. "NOTHING" is a word that is not true, or true and invisible. Drawn is not yet well drawn: that is for the eye.
 // GONE=1: only what vanishes beside it or is somewhere else at once, and how far from the place he uses: his hand takes it along (src/client/stage/takes.ts).
+// ONLY=phones|roof: only these.
 //   KOM_QUICK=1 PART=0/3 tools/heavy.sh node --experimental-strip-types --no-warnings tools/lab/uses-seen.ts 08 [act]     (a third of its uses: a minute is not enough for all)
 import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
 import { CAMPAIGN } from '../../content/missions/index.ts';
@@ -62,7 +63,7 @@ for (const act of (level().mission.acts ?? level().mission.objectives).map((a) =
   const from = g.save();
   for (const [i, prop] of from.state.props.entries()) {
     const def = g.mission.props![i];
-    if (def.via !== 'use' || !prop.active || tried.has(prop.id)) continue;
+    if (def.via !== 'use' || !prop.active || tried.has(prop.id) || process.env.ONLY && !new RegExp(process.env.ONLY).test(prop.id)) continue;
     tried.add(prop.id);
     if (!mine.has(prop.id)) mine.set(prop.id, nth++ % parts === part);
     if (!mine.get(prop.id)) continue;

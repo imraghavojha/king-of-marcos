@@ -89,14 +89,14 @@ test('a point of a thing is where the stage draws it: turned about y, then x, th
 async function takes(held: number, high: number, says = 'Take the bread') {
   const { make } = await animator(), a = make(), body = (a as unknown as { own: Body | null }).own ?? new Body(a), was = on.hands, stage = new Takes(); (a as unknown as { own: Body }).own = body; on.hands = true; shared.reset();
   const state = { id: 0, character: 'raghav', position: [0, 0, 0.66], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, on: ['prop', 0], motion: newMotion() } as unknown as PlayerState, prop = { id: 'bread', position: [0, high, 0] as Vec3, active: true };
-  const shown = { state, position: [0, 0, 0.66], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown, snapshot = { players: [state], props: [prop] } as unknown as Snapshot, out: { t: number; bread?: Vec3; twice: boolean; other: boolean; palm: Vec3; hand: boolean }[] = [];
+  const shown = { state, position: [0, 0, 0.66], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown, snapshot = { players: [state], props: [prop] } as unknown as Snapshot, out: { t: number; bread?: Vec3; twice: boolean; heap: number; other: boolean; palm: Vec3; hand: boolean }[] = [];
   try {
     for (let f = 0; f < 240; f++) {
       const t = f * dt - BEGINS, works = t > 0 && t < held, gone = t >= held && t > 0; state.motion!.buttons = works ? Button.use : 0; state.done = works ? t / held : 0; if (gone && prop.active) { prop.active = false; if (!held) shared.touch(0, prop.position, 'bread'); }
       // Another mission says it is on his back from the same moment on, and far away something goes by itself.
-      const notes = [...(gone ? [{ key: 'carried', model: 'plank', position: [0, 1, 1], yaw: 0, carrier: 0 }] : [{ key: 'bread', model: 'plank', position: [0.1, high, 0.05], yaw: 0 }, { key: 'far', model: 'sack', position: [2, high, 0], yaw: 0 }])] as unknown as Note[], frame = { notes, m: { props: [{ id: 'bread', says }] } } as unknown as Frame;
+      const notes = [...(gone ? [{ key: 'carried', model: 'plank', position: [0, 1, 1], yaw: 0, carrier: 0 }] : [{ key: 'bread', model: 'plank', position: [0.1, high, 0.05], yaw: 0 }, { key: 'heap', model: 'plank', position: [-0.4, high, 0], yaw: 0 }, { key: 'far', model: 'sack', position: [2, high, 0], yaw: 0 }])] as unknown as Note[], frame = { notes, m: { props: [{ id: 'bread', says }] } } as unknown as Frame;
       stage.apply(frame, dt, (n) => ({ long: 0.3, middle: n.position })); shared.step(dt, snapshot); const u = shared.of(0); shown.uses = u; shown.helping = !!u && u.at[0][1] < 0.72; a.update(dt, shown, null, null); body.palm(shown, shared.palms);
-      const bread = notes.find((n) => n.key === 'bread'); out.push({ t, bread: bread?.position as Vec3 | undefined, twice: !!bread && notes.some((n) => n.key === 'carried'), other: notes.some((n) => n.key === 'far'), palm: [...shared.palms.get(0)!] as Vec3, hand: !!u });
+      const bread = notes.find((n) => n.key === 'bread'); out.push({ t, bread: bread?.position as Vec3 | undefined, twice: !!bread && notes.some((n) => n.key === 'carried'), heap: notes.filter((n) => n.key === 'heap').length, other: notes.some((n) => n.key === 'far'), palm: [...shared.palms.get(0)!] as Vec3, hand: !!u });
     }
   } finally { on.hands = was; shared.reset(); }
   return out;
@@ -105,7 +105,22 @@ test('what somebody takes waits for his hand, goes with it and is gone when he p
   const name = `${held} s, ${high} m up`, all = await takes(held, high), first = all[0].bread!, moves = all.findIndex((p) => p.bread && gap(p.bread, first) > 0.01), end = all.findIndex((p) => p.t > held && !p.bread), before = all[moves - 1];
   assert.ok(moves > 0 && end > moves, `${name}: it is gone without his hand`); assert.ok(gap(before.palm, first) < 0.3, `${name}: it goes before his hand is there, ${gap(before.palm, first).toFixed(2)} m`);
   const carried = all.slice(moves, end), jump = Math.max(...all.slice(1, end).map((p, i) => gap(p.bread!, all[i].bread!))); assert.ok(carried.length >= 12 && carried.length < 32, `${name}: ${carried.length} pictures in his hand`); assert.ok(jump < 0.13, `${name}: it jumps ${(jump * 100).toFixed(0)} cm`);
-  assert.ok(all[end].t - held < 1.05, `${name}: ${(all[end].t - held).toFixed(2)} s after the key`); assert.ok(all.every((p) => !p.twice), `${name}: twice`); assert.ok(all.slice(end).every((p) => !p.bread)); assert.ok(all.every((p) => p.other === p.t <= Math.max(held, 0) || Math.abs(p.t - held) < 2 * dt), `${name}: what was far away waits as well`);
+  assert.ok(all[end].t - held < 1.05, `${name}: ${(all[end].t - held).toFixed(2)} s after the key`); assert.ok(all.every((p) => !p.twice), `${name}: twice`); const heap = all.findIndex((p) => !p.heap); assert.ok(all.every((p) => p.heap < 2) && heap > moves - 0.3 / dt && heap <= moves + 1, `${name}: the rest of the heap is gone ${((moves - heap) * dt).toFixed(2)} s before it goes with his hand`); assert.ok(all.slice(end).every((p) => !p.bread)); assert.ok(all.every((p) => p.other === p.t <= Math.max(held, 0) || Math.abs(p.t - held) < 2 * dt), `${name}: what was far away waits as well`);
   if (held > 1) assert.ok(all.filter((p) => p.t > 0.05 && p.t < held - 0.05).every((p) => p.hand), `${name}: his hand is not on it while he holds the key`);
 } });
 test('what is wiped off, shot or cut vanishes as before, and not into his hand', clips, async () => { for (const says of ['Wipe the chalk off', 'Shoot the ball']) { const all = await takes(0.5, 1, says); assert.ok(all.every((p) => !p.bread || p.t < 0.5 + 2 * dt), says); } });
+test('out of a box: what he gets is in his hand when that is there, what hangs on his back comes after it, and nothing of it is seen before', clips, async () => {
+  const { make } = await animator(), a = make(), body = (a as unknown as { own: Body | null }).own ?? new Body(a), was = on.hands; (a as unknown as { own: Body }).own = body; on.hands = true;
+  try { for (const gives of [true, false]) {
+    shared.reset(); const stage = new Takes(), at: Vec3 = [0, 1, 0], state = { id: 0, character: 'raghav', position: [0, 0, 0.66], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() } as unknown as PlayerState;
+    const shown = { state, position: [0, 0, 0.66], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown, snapshot = { players: [state], props: [{ id: 'box', position: at, active: true }] } as unknown as Snapshot; let first = -1, last = -1, back = -1;
+    for (let f = 0; f < 90; f++) {
+      if (f === 30) { shared.touch(0, at, 'box'); if (gives) stage.events([{ type: 'supply', player: 0, reward: 'ammo', amount: 15 }]); }
+      const notes = (f >= 30 ? [{ key: 'back', model: 'sack', position: [0, 0, 0.66], yaw: 0, carrier: 0 }] : []) as unknown as Note[];
+      stage.apply({ notes, m: { props: [{ id: 'box', says: 'Take the cartridges' }] } } as unknown as Frame, dt, () => undefined); shared.step(dt, snapshot); shown.uses = shared.of(0); a.update(dt, shown, null, null); body.palm(shown, shared.palms);
+      const held = notes.find((n) => n.model === 'ammo'); if (held) { assert.ok(gap(held.position as Vec3, at) < 0.45, `${gap(held.position as Vec3, at).toFixed(2)} m from the box`); if (first < 0) first = f; last = f; } if (back < 0 && notes.some((n) => n.key === 'back')) back = f;
+    }
+    assert.ok(back >= 30 + 0.3 / dt, `on his back after ${((back - 30) * dt).toFixed(2)} s`);
+    if (gives) { assert.ok(first > 30 + 0.25 / dt && (last - first) * dt > 0.4 && (last - first) * dt < 0.6, `in his hand from ${first} to ${last}`); assert.ok(Math.abs(back - last) < 4, `in his hand from ${first} to ${last}, on his back at ${back}`); } else assert.equal(first, -1);
+  } } finally { on.hands = was; shared.reset(); }
+});

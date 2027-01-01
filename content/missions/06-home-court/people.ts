@@ -50,7 +50,7 @@ const answers: Record<Side, (c: C) => void> = {
 const helps: Record<Side, (c: C) => void> = {
   NW: (c) => { c.act(lines.coach); c.act(cue('help/coach')); },
   SW: (c) => { c.act(lines.nurse); c.act(cue('help/nurse')); c.act({ reward: 'heal', at: 'gateSW' }); },
-  NE: (c) => { c.act(lines.janitor); c.act(cue('help/janitor')); c.act({ reward: 'ammo', at: 'gateNE' }); },
+  NE: (c) => { c.act(lines.janitor); c.act(cue('help/janitor')); c.act({ give: 'ammo', by: 'cell/NE', at: 'gateNE' }); },
   // Their own order, in her voice.
   SE: (c) => { c.act(lines.student); c.act(cue('help/student')); halt(c, 4); },
 };
