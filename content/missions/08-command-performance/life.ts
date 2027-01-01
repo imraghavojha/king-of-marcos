@@ -57,6 +57,10 @@ export const scenes: readonly Scene[] = [
     { t: 16, who: { 0: [off(actor, 0.45, 0.4), 'spot', mirror] } }, { t: 22, who: { 0: [actor, 'shout', mirror] }, cue: 'again' }, { t: 31, who: { 0: [actor, 'kneel', mirror] } },
   ], watch(c, k) {
     // Somebody has seen it. He would like to be a coat rail.
+    if (c.counters[k + '/off'] !== undefined || !c.alive(group('understudy', 0))) {
+      if (c.prop('applaud')?.active) c.act({ setProp: 'applaud', active: false });
+      return;
+    }
     const who = near(c, actor, 3.4);
     if (who && mark(c, k + '/seen')) { say(c, 'understudy', 'seen'); c.counters[k + '/t'] = 31 * 30; }
     if (used(c, 'applaud') && mark(c, k + '/clapped')) { say(c, 'understudy', 'proud'); c.counters[k + '/t'] = 31 * 30; glad(c); c.act({ give: 'heal', by: 'applaud', at: off(actor, 0.7, -0.5) }); }
