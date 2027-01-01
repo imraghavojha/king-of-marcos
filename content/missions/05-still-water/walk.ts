@@ -191,7 +191,9 @@ const BENCH: Vec3 = [596, 0, -158];
 /** She walks two steps behind whoever is in front, and stays on the bank when they go for the lamp. */
 export function swimmer(c: C) {
   const k = c.counters;
-  if (k['house/free'] === undefined && c.id === 'house') return;
+  // On foot round the lake they never went down to the grate. Remember that through the ride and the ferry.
+  if (c.id === 'far' && k['house/free'] === undefined && k['she/s'] === undefined) mark(c, 'shore/round');
+  if (k['shore/round'] !== undefined || (k['house/free'] === undefined && c.id === 'house')) return;
   const lead = [...up(c)].sort((a, b) => along(b.position).s - along(a.position).s)[0];
   if (!lead) return;
   const { world } = host(c);

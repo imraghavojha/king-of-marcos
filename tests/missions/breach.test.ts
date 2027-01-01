@@ -538,17 +538,19 @@ test('docs/CONTACT.md: our own people walk on the ground, are never in a wall, d
 test('begun again in the middle of it, or seen from the field, nobody of ours is in the yard in one picture and on the heap in the next, and no man of the crowd comes from nowhere', built, () => {
   // On 1 January seven of them went 3 to 35 m from one picture to the next after a restart at the heap. `dies`: the step in which he falls. `field`: he stands outside when the wall goes.
   for (const { dies, field } of [{ dies: 'hand', field: false }, { dies: 'crush', field: false }, { dies: '', field: true }]) {
-    const line = new Timeline(), jumps: string[] = [], was = new Map<string, Vec3>(), men = new Set<number>(); let died = false, again = 0, set = false;
+    const line = new Timeline(), jumps: string[] = [], was = new Map<string, Vec3>(), gone = new Set<string>(), men = new Set<number>(); let died = false, again = 0, set = false;
     breach(60, 'hold', (g) => {
       const step = big.steps[g.s.acts.big?.step ?? -1]?.id, p = g.s.players[0];
       if (field && step === 'light' && !set) { set = true; p.position = [-301, g.world.groundHeight(-301, 41, -5), 41]; }
       if (dies && step === dies && !died) { died = true; p.health = 0; p.stance = 'dead'; }
     }, (g, out) => {
       const f = line.read(g.mission, out.snapshot, out.events), back = out.events.some((e) => e.type === 'mission' && e.phase === 'restore'), p = g.s.players[0], v = g.s.army.view, k = g.s.army.groups.indexOf('press'); f.notes = []; common(f, null, 1); score(f);
-      if (back) { again++; was.clear(); }
+      const here = new Set<string>(); if (back) { again++; was.clear(); gone.clear(); }
       const eye = { at: [p.position[0] + 2.6 * Math.sin(p.yaw), p.position[1] + 1.9, p.position[2] + 2.6 * Math.cos(p.yaw)] as Vec3, yaw: p.yaw, pitch: -0.05, fov: 1.1 }, sees = (at: Vec3) => insight(g.world, eye, { key: 'f', who: 'f', shape: 'man', high: 1.8, yaw: 0, at, free: {} });
       for (const n of f.notes) { const key = n.actorKey ?? n.key; if (!key.startsWith('friend/')) continue;
-        const o = was.get(key), at = [...n.position] as Vec3; if (o && Math.hypot(o[0] - at[0], o[2] - at[2]) > 0.7 && (sees(o) || sees(at))) jumps.push(`${key} ${o.map((q) => q.toFixed(1))} to ${at.map((q) => q.toFixed(1))} at ${big.steps[g.s.acts.big?.step ?? -1]?.id}`); was.set(key, at); }
+        here.add(key); const o = was.get(key), at = [...n.position] as Vec3; if (o && Math.hypot(o[0] - at[0], o[2] - at[2]) > 0.7 && ((!gone.has(key) && sees(o)) || sees(at))) jumps.push(`${key} ${o.map((q) => q.toFixed(1))} to ${at.map((q) => q.toFixed(1))} at ${big.steps[g.s.acts.big?.step ?? -1]?.id}`); was.set(key, at); gone.delete(key); }
+      // Whoever is missing now was there a picture ago: what counts is whether one looks at his place then, and not when one turns round to it later. One of the simulation may have taken over there.
+      for (const [key, o] of was) if (!here.has(key) && !gone.has(key)) { gone.add(key); if (!g.s.people.some((q) => Math.hypot(q.position[0] - o[0], q.position[2] - o[2]) < 1) && sees(o)) jumps.push(`${key} gone from ${o.map((q) => q.toFixed(1))} at ${big.steps[g.s.acts.big?.step ?? -1]?.id}, tick ${g.s.time}`); }
       for (let i = 0; i < v.count; i++) { if (g.s.army.group[i] === k && !men.has(v.id[i]) && !back) jumps.push(`man ${v.id[i]} at ${v.x[i].toFixed(1)}`); men.add(v.id[i]); }
     });
     assert.ok(!dies || again > 0, 'it did not begin again'); assert.deepEqual(jumps, [], `dies ${dies}, field ${field}`);

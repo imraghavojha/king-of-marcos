@@ -323,6 +323,7 @@ export function release(c: C) {
     Math.abs(p.position[1] - y) < 2.5 && Math.hypot(p.position[0] - x, p.position[2] - z) <= 5);
   if (held && t < 5) return;
   counters.sky2 = c.tick;
+  if (t < 5) c.act({ weaponsLowered: true, allowRaise: false });
   c.act({ signal: t >= 5 ? 'sky/thread' : 'sky/closes' });
   c.act({ setProp: 'rope', active: false });
   c.act({ setProp: 'bench', active: false });

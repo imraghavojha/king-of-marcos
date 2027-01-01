@@ -191,7 +191,8 @@ for (let i = 0; i < 4; i++) {
         for (let n = 0; n < 13; n++)
           p.rod([(n / 13 - 0.5) * L, 0, 0.07], [(n / 13 - 0.5) * L, 0, 1.01], 0.018, black, 3, 0.018, false);
       if (j % 2 === 0 || j === 7) {
-        const h = p.at(j === 7 ? L / 2 : -L / 2, 0);
+        // Flush with the edge of the deck. Ten centimetres further in, two of them shut the bridge for whoever finds his way by square metres.
+        const h = p.at(j === 7 ? L / 2 : -L / 2, -0.1 * side);
         h.box(0, 0, 0.56, 0.4, 0.43, 1.17, cream);
         h.box(0, 0, 1.16, 0.45, 0.48, 0.075, bone);
         h.box(-0.21, 0, 0.4, 0.03, 0.28, 0.2, bone);
@@ -342,7 +343,9 @@ for (let i = 0; i < ring.length; i++) {
     a = atan2(A[1] + B[1], A[0] + B[0]);
   const w = hypot(B[0] - A[0], B[1] - A[1]);
   const door = abs(sin(2 * a)) < 0.12 || i % 4 === 2;
-  if (!(A[0] < -17 && abs(A[1]) < 7)) s.room('ring', A, B, z, 5.98, plaster, 0, door && w > 2.9 ? 2.25 : 0);
+  // The west lobby is open to the doors: no wall there, and nothing that hangs on one.
+  const open = A[0] < -17 && abs(A[1]) < 7;
+  if (!open) s.room('ring', A, B, z, 5.98, plaster, 0, door && w > 2.9 ? 2.25 : 0);
   const apron = s.poly('gallery', [A, B, ring[(i + 1) % ring.length], ring[i]], gallery, vinyl, 1, {
     ...inner,
     under: plaster,
@@ -351,7 +354,7 @@ for (let i = 0; i < ring.length; i++) {
   s.room('upper ring', A, B, gallery, 11.24, plaster, 1, door && w > 2.9 ? 2.25 : 0, { supports: [apron] });
   const p = apron.global.at((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0, atan2(B[1] - A[1], B[0] - A[0]));
   for (let k of [4.7, 4.83]) p.box(0, -0.27, k, w + 0.1, 0.06, 0.07, bronze);
-  if (!door && i % 2 === 0) {
+  if (!door && !open && i % 2 === 0) {
     p.box(0, -0.12, 1.93, 1.12, 0.1, 1.55, black);
     p.box(0, -0.18, 1.93, 1.01, 0.04, 1.41, i % 3 ? wine : blue);
     p.text(i % 3 ? 'MACBETH' : 'THE TEMPEST', 0, -0.21, 2.13, 0.89, 0.14, bone, true);
@@ -473,7 +476,8 @@ for (const [x, y, X, Y, label] of [
   else wardrobe(s, deck.global.at(x + 2.62, y, z));
   if (studio) {
     for (let i = 0; i < 8; i++) deck.global.box(x + 0.5 + i, y + 3, 5.51, 0.06, 5.9, 0.06, steel);
-    for (let j of seq(3)) for (let i of seq(9)) deck.global.chair(4 + i * 0.76, -16.4 + j * 0.75, z, PI);
+    // An aisle in the middle: behind the last row is a door.
+    for (let j of seq(3)) for (let i of seq(9)) if (i < 4 || i > 5) deck.global.chair(4 + i * 0.76, -16.4 + j * 0.75, z, PI);
     deck.global.box(7.5, -12.37, z + 0.12, 6, 2, 0.24, black);
   } else
     for (let j = 1; j <= 3; j++) {

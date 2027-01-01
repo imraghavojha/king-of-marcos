@@ -556,7 +556,8 @@ function carried(f: Frame, pose: Pose, yaw: number, leans: number, y: number) {
 }
 /** Their pontoon, and its two ropes on the bus. pontoon.ts has where it is, and the signals say what it does. */
 function theirs(f: Frame, y: number) {
-  const bus = f.s.vehicles.find((v) => v.kind === 'bus');
+  // When the chained bus was wrecked, the river brought a second one.
+  const bus = f.s.vehicles.findLast((v) => v.kind === 'bus');
   if (!bus) return;
   const [qx, qy, qz, qw] = bus.rotation, nose = Math.atan2(2 * (qw * qy + qx * qz), 1 - 2 * (qy * qy + qx * qx)), t = f.age('drift/comes');
   // The metre at which the last rope came off is in the name of the signal.

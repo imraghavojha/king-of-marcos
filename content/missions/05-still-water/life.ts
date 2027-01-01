@@ -1,4 +1,5 @@
-import type { Vec3 } from '../../../src/shared/types.ts';
+import { Button, type Vec3 } from '../../../src/shared/types.ts';
+import { offer } from '../../../src/sim/offers.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
@@ -118,7 +119,14 @@ export function cloakroom(c: C) {
     does(c, 'clerk', stranger || served || since(c, 'coat/number') < 3 && since(c, 'coat/number') >= 0 ? 'talk' : 'work');
   }
   if (pressed(c, 'cowl')) {
-    const who = nearest(c, RACK, up(c).filter((p) => !wears(c, p.id)));
+    const g = host(c), rack = g.s.props.findIndex(p => p.id === 'cowl');
+    // Only hands using this rack count. A second press in a coat cannot dress an idle friend.
+    const who = nearest(c, RACK, up(c).filter(p => {
+      const kit = g.s.kit[g.playerIndex(p.id)];
+      if (wears(c, p.id) || !(kit.frame.buttons & Button.use)) return false;
+      const hand = offer(g, p, kit)?.on;
+      return hand?.[0] === 'prop' && hand[1] === rack;
+    }));
     if (who) { k['cowl/' + who.id] = c.tick; k['coat/number'] = c.tick; cue(c, 'coat/taken/' + who.id); }
   }
   on(c, 'cowl', (clerk !== undefined || k['clerk/runs'] !== undefined) && c.big === '' && up(c).some((p) => !wears(c, p.id)));
@@ -213,15 +221,14 @@ export function coat(c: C) {
   const k = c.counters, off = k['coat/off'] !== undefined;
   k.coat ??= c.tick;
   if (!off && beat(c, 'coat', 7, 5)) cue(c, 'coat/knock');
-  if (pressed(c, 'coat')) {
-    if (!off) { mark(c, 'coat/off'); mark(c, 'coat/have'); cue(c, 'coat/have'); }
-    else if (since(c, 'rang/coat') < 0 || since(c, 'rang/coat') > 14) ring(c);
-  }
+  if (pressed(c, 'coat')) { mark(c, 'coat/off'); mark(c, 'coat/have'); cue(c, 'coat/have'); }
+  else if (pressed(c, 'pull3')) ring(c);
   // Every stroke pulls at it. After two minutes and a half it is in the water, and the bell rings, and nobody has touched it.
   else if (!off && (since(c, 'coat') > 150 || violence(c, COAT, 9))) { mark(c, 'coat/off'); cue(c, 'coat/falls'); ring(c); }
   const swings = since(c, 'rang/coat');
   if (swings >= 0 && swings < 9 && c.tick % 24 === 0) cue(c, 'coat/rings');
-  on(c, 'coat', !(swings >= 0 && swings < 14) && !(since(c, 'coat/off') >= 0 && since(c, 'coat/off') < 2));
+  on(c, 'coat', k['coat/off'] === undefined);
+  on(c, 'pull3', since(c, 'coat/off') >= 2 && (swings < 0 || swings >= 14));
 }
 const ring = (c: C) => { c.counters['rang/coat'] = c.tick; };
 

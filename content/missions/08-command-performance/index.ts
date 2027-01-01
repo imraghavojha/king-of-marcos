@@ -83,8 +83,8 @@ export default {
     ...['weight', 'spot', 'mark', 'mark2', 'bolt', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
     // One small box behind each flat, one beside the west trap and
-    // one below the boards. Open from the start, even if the play goes on.
-    { reward: 'ammo', at: [141.5, -33.67, 257] }, { reward: 'ammo', at: [137, -35.29, 257] },
+    // one below the boards, before the rail with the ropes. Open from the start, even if the play goes on.
+    { reward: 'ammo', at: [141.5, -33.67, 257] }, { reward: 'ammo', at: [138.1, -35.29, 257.35] },
     { reward: 'ammo', at: [148, -33.67, 254] }, { reward: 'ammo', at: [143, -33.67, 254] },
     // Both sides of the last doors, before anybody commits to the causeway.
     { reward: 'ammo', at: [140.14, -35.29, 275.3] }, { reward: 'ammo', at: [148, -35.29, 274] },

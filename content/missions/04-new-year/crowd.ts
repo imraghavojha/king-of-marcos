@@ -18,7 +18,7 @@ export const seated: Action[] = [
   // A line of spears and standards at the foot of the seats, one file for each block.
   ...BLOCKS.flatMap((b, k): Action[] =>
     ([[-4.6, 'spearman'], [-2.3, 'spearman'], [0, 'bearer'], [2.3, 'spearman'], [4.6, 'manAtArms']] as const).map(([side, unit]) => ({
-      spawn: { at: bowl(-37.2, 26.5 + (k - 3) * 13 + side, 0.14), unit, contingent: b.contingent, yaw: bowlYaw, group: line(k), pose: unit === 'bearer' ? 'spectate' : 'guard', fixed: true },
+      spawn: { at: bowl(-37.2, 26.5 + (k - 3) * 13 + side, 0.14), unit, contingent: b.contingent, yaw: bowlYaw, group: line(k), pose: 'guard', fixed: true },
     })),
   ),
   ...BLOCKS.flatMap((b, k): Action[] =>
