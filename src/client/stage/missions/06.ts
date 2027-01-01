@@ -190,8 +190,10 @@ function night(f: Frame) {
   }
   const flash = f.age('breaker/on');
   if (flash >= 0 && flash < 5) for (const [i, [x, z]] of SHAFTS.entries()) f.light('lamps' + i, court(x, 9, z), 5200 * (flash < 0.4 && f.t % 0.13 < 0.06 ? 0.2 : 1) * (1 - clamp((flash - 4.4) / 0.6)), 17, 0xf4f7ff, 100);
-  if (f.active('breaker')) f.light('breakerLamp', f.at(lights, 0.4, 1.7), 110, 3, 0x9dff9a);
-  if (f.active('motor')) f.light('motorLamp', f.at(rows, 0, 1.3), 90, 2.6, 0xffd08a);
+  // Used up they are dimmer, but not dark: he still stands there with his hand on it.
+  const dims = (cue: string, full: number) => (f.has(cue) ? full * (1 - 0.6 * clamp(f.age(cue) - 0.5)) : 0.4 * full);
+  f.light('breakerLamp', f.at(lights, 0.4, 1.7), f.active('breaker') ? 110 : dims('breaker/on', 110), 3, 0x9dff9a);
+  f.light('motorLamp', f.at(rows, 0, 1.3), f.active('motor') ? 90 : dims('rows/out', 90), 2.6, 0xffd08a);
 }
 /** Eight people who were on the road or at work. They sit on the floor of a pen, then high up in the stand, and at the end nobody sits. */
 const FACES = { father: 'elder', mascot: 'someone', coach: 'held0', NW0: 'held1', nurse: 'held5', SW0: 'held2', janitor: 'held4', NE0: 'held6', student: 'student', SE0: 'held7' } as const;
