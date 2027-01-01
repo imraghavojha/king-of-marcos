@@ -5,7 +5,8 @@ import test from 'node:test';
 import { WALLED } from '../../src/client/stage/missions/09-floors.ts';
 import data from '../../src/client/stage/missions/09-floors.json' with { type: 'json' };
 import { windlass } from '../../content/missions/09-top-down/below.ts';
-import { inTower, SHAFT, spot } from '../../content/missions/09-top-down/places.ts';
+import { inTower, levels, SHAFT, spot } from '../../content/missions/09-top-down/places.ts';
+import set from '../../content/missions/09-top-down/set.json' with { type: 'json' };
 import { built, crownless, tower } from './tower.ts';
 
 const floorY = (level: number) => spot(level, 0, 0)[1];
@@ -80,4 +81,22 @@ test('the grilles of the lift hold whoever stands on it, but nothing lies on the
     assert.ok(sign * (at - y) < 0.2, `he walked off it: ${at.toFixed(2)}, edge ${y}`);
     assert.ok(p.position[1] > roof[1] - 0.6, 'he fell off it');
   }
+});
+
+// Two of four people came to hang on crates of floor four while the lift went on down without them: top-down-way, "the lift with 4".
+test('nothing that belongs to a floor stands in the shaft of the lift', () => {
+  const inside: string[] = [];
+  for (const { key, boxes } of set.things as unknown as { key: string; boxes: number[][] }[]) {
+    // The gate rides along, and the stones of the counterweight go up behind the lift.
+    if (key === 'ways/gate' || key.startsWith('ways/stone')) continue;
+    for (const [x, y, z, a, h, b, yaw] of boxes) {
+      if (y + h < levels[2] + 0.1 || y - h > levels[4] + 2) continue;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      for (const u of [-1, 0, 1]) for (const v of [-1, 0, 1]) {
+        const [X, Y] = inTower(x + u * a * c + v * b * s, z - u * a * s + v * b * c);
+        if (Math.abs(X - SHAFT.x) < SHAFT.half - 0.06 && Y < SHAFT.front - 0.1 && Y > SHAFT.back) inside.push(key);
+      }
+    }
+  }
+  assert.deepEqual([...new Set(inside)], []);
 });

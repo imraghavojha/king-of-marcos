@@ -268,15 +268,35 @@ export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
 }
 /**
- * Some metres of room on his way out, which leads away from the nearest player (`runFrom` in army.ts), a little to the side if need be. The rows were sent off without looking: whoever
- * had a parked car or the next row before him could not take a step, went down where he stood, and in the last film a dozen crouched in each other beside the cars.
+ * The rows stand between the carts and a house that is about to come down. Away from the player is against its wall: there they crouched in each other until it fell on them, and others
+ * before a parked car. So they run round it, each by the nearer side, as a crowd with a way (herd.ts), and whoever is out of sight there is gone.
  */
+const AWAY: Record<string, Vec3[]> = {
+  'rows/west': [[97, -34.5, 78], [84, -31, 60], [66, -21, 40]],
+  'rows/east': [[152, -34.8, 101], [176, -35.3, 92], [188, -35.5, 70]],
+};
+const wayOut = (c: C, i: number) => { const v = host(c).s.army.view, far = ([x, , z]: Vec3) => Math.hypot(v.x[i] - x, v.z[i] - z); return far(AWAY['rows/west'][0]) < far(AWAY['rows/east'][0]) ? 'rows/west' : 'rows/east'; };
+function sendOff(c: C, i: number) {
+  const g = host(c), a = g.s.army, id = wayOut(c, i);
+  let code = a.groups.indexOf(id);
+  if (code < 0) code = a.groups.push(id) - 1;
+  a.group[i] = code;
+  // The first of them opens the way, the others join him.
+  if (!g.s.herds.some((h) => h.group === code)) return void c.act({ herd: id, way: AWAY[id], width: 12 });
+  joins(c, i);
+}
+function joins(c: C, i: number) {
+  const g = host(c), a = g.s.army;
+  pose(g, i, 'flee');
+  a.herd[i] = 1;
+  a.coast[i] = a.startle[i] = 0;
+}
+/** Some metres of room on his way out, a little to the side if need be. */
 function room(c: C, i: number) {
-  const g = host(c), a = g.s.army, v = a.view, x = v.x[i], z = v.z[i], from = g.s.players.map((p) => p.position).sort((p, q) => Math.hypot(p[0] - x, p[2] - z) - Math.hypot(q[0] - x, q[2] - z))[0];
-  const away = Math.atan2(x - from[0], z - from[2]), beside: number[] = [];
+  const g = host(c), a = g.s.army, v = a.view, x = v.x[i], z = v.z[i], [X0, , Z0] = AWAY[wayOut(c, i)][0], ahead = Math.atan2(X0 - x, Z0 - z), beside: number[] = [];
   for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.x[j] - x) < 4.2 && Math.abs(v.z[j] - z) < 4.2) beside.push(j);
-  return [0, 0.7, -0.7, 1.4, -1.4].some((turn) => [0.6, 1.2, 1.8].every((d) => {
-    const X = x + Math.sin(away + turn) * d, Z = z + Math.cos(away + turn) * d;
+  return [0, 0.5, -0.5, 1.1, -1.1].some((turn) => [0.6, 1.2, 1.8].every((d) => {
+    const X = x + Math.sin(ahead + turn) * d, Z = z + Math.cos(ahead + turn) * d;
     return beside.every((j) => Math.hypot(v.x[j] - X, v.z[j] - Z) > 0.5) && !g.world.blocked(X, g.world.groundHeight(X, Z, v.y[i] + 0.4), Z, 0.25, 1.6);
   }));
 }
@@ -286,8 +306,8 @@ export function runners(c: C) {
     if (since(c, 'run/' + id) < 0) continue;
     const code = a.groups.indexOf(id), want = Math.floor(((c.tick - c.counters['run/' + id]) + 1) / RUN[id]) - Math.floor((c.tick - c.counters['run/' + id]) / RUN[id]);
     for (let n = 0; n < want; n++) {
-      // In the rows whoever is farthest from the players goes first, so that nobody has the next row before him. Each is asked every seventh tick (the two rhythms of RUN repeat after eight and after six: then some would never be asked), and as long as he has no room he stands.
-      const rows = id === 'front' || id === 'ranks', list: number[] = [], from = g.s.players.map((p) => p.position), far = (i: number) => (rows ? Math.min(...from.map((p) => Math.hypot(v.x[i] - p[0], v.z[i] - p[2]))) : Math.hypot(v.x[i] - ex, v.z[i] - ez));
+      // In the rows whoever is nearest to the way out goes first, so that nobody has the next row before him. Each is asked every seventh tick (the two rhythms of RUN repeat after eight and after six: then some would never be asked), and as long as he has no room he stands.
+      const rows = id === 'front' || id === 'ranks', list: number[] = [], far = (i: number) => { const [X, , Z] = rows ? AWAY[wayOut(c, i)][0] : [ex, 0, ez]; return (rows ? -1 : 1) * Math.hypot(v.x[i] - X, v.z[i] - Z); };
       for (let i = 0; i < v.count; i++) {
         if (a.group[i] !== code || !(a.hp[i] > 0) || (id === 'climbers' && a.vy[i] <= FALLS) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]] || (rows && (c.tick + i) % 7)) continue;
         list.push(i);
@@ -295,7 +315,8 @@ export function runners(c: C) {
       const next = list.sort((i, j) => far(j) - far(i) || i - j).find((i) => !rows || room(c, i));
       if (next === undefined) break;
       c.counters['ran/' + v.id[next]] = 1;
-      pose(g, next, 'flee');
+      if (rows) sendOff(c, next);
+      else pose(g, next, 'flee');
     }
     // Any noise makes the engine put a running man back on guard. These have heard enough.
     for (let i = 0; i < v.count; i++) {
@@ -303,6 +324,10 @@ export function runners(c: C) {
       a.startle[i] = 0;
       if (v.pose[i] !== FLEE) pose(g, i, 'flee');
     }
+  }
+  for (const id in AWAY) {
+    const code = a.groups.indexOf(id);
+    if (code >= 0) for (let i = 0; i < v.count; i++) if (a.group[i] === code && a.hp[i] > 0 && (v.pose[i] !== FLEE || !a.herd[i])) joins(c, i);
   }
 }
 
