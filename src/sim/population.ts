@@ -4,6 +4,7 @@ import type { UnitId, Vec3 } from '../shared/types.ts';
 import { armed } from './second.ts';
 import { spawn } from './army.ts';
 import { groupOf, watched } from './entrance.ts';
+import { inHand } from './hand.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
 import { approachFrom, enters, outside } from './continuity.ts';
@@ -667,7 +668,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   if (goes) q.done += pace * ticks;
   else if (hunting) return wake(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i] || inHand(g, i)) continue;
     const behind = q.done - rank++ * gap;
     if (behind < 0 || !along(q.way, behind)) continue;
     const dx = spot[0] - v.x[i],

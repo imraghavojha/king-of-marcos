@@ -5,6 +5,7 @@ import type { Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { Ways } from './navigation.ts';
 import { gather } from './legs.ts';
+import { inHand } from './hand.ts';
 import { offSeat } from './stage-set.ts';
 
 // Something breaks in the dark. Whoever has not noticed anybody turns his head, one or two of a squad go
@@ -238,6 +239,11 @@ export function lureTick(g: Game) {
       i = l.slot;
     // Dead, woken, or somebody else by now. Or he runs for his life: then no noise from before stops him after two steps and brings him back.
     if (!a.hp[i] || b.id[i] !== l.id || b.pose[i] === FLEEING || (l.stage !== 'hear' && !b.pose[i]) || a.thrown[i] || a.dazed[i]) {
+      s.lures.splice(n--, 1);
+      continue;
+    }
+    // The mission is walking him. He hears it all the same, for a mission may let him go for a noise. If it still walks him when he would turn round, it does not.
+    if (inHand(g, i) && (l.stage !== 'hear' || s.time >= l.until)) {
       s.lures.splice(n--, 1);
       continue;
     }

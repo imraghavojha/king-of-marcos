@@ -29,6 +29,7 @@ import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, resting, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
+import { inHand } from './hand.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
 import { merciful, mercyTick } from './mercy.ts';
@@ -415,7 +416,9 @@ function select(g: Game) {
     }
     // Whoever is in the air or on his back belongs to flying(), also if his mission has posed him again.
     if ((v.pose[i] && !a.thrown[i]) || a.diver[i] === 2) {
-      const flees = v.pose[i] === 7 && !a.herd[i];
+      const flees = v.pose[i] === 7 && !a.herd[i] && !inHand(g, i);
+      // What was left of his own run is over when the mission takes him.
+      if (!flees && v.pose[i] === 7 && !a.herd[i]) a.coast[i] = 0;
       if ((s.time + i) % 4 === 0) {
         v.phase[i] = (v.phase[i] + 0.08) % 1;
         if (flees) a.coast[i] = 0;
