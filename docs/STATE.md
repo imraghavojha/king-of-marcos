@@ -51,6 +51,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: three pages work until 19:00, then two. Two places at most each, twenty minutes at most; whole runs are the lead's. Something runs at the end of a turn: `t3_background_wait`.
 
 ## Next
-1. Merge ways (42 commits) and interactions; then one whole test run on one commit, by lists of names.
+1. Merge ways and interactions; then one whole test run on one commit.
 2. Reviews: findings of the Codex round to the teams; a paused team wakes for each.
 3. Count all 16 missions again, bodies and picture.
