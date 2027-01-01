@@ -88,6 +88,8 @@ export class World implements MovementWorld {
   }
   /** By panel: the piece that takes it along, plus one. */
   private lent?: Uint8Array;
+  /** And a second piece that may take it, whichever begins first: `from.shared`. */
+  private shared = new Map<number, number>();
   /** Gives the world its moving ground, and finds the panels each piece takes from its building. */
   install(course: import('../shared/course.ts').Course) {
     this.course = course;
@@ -99,20 +101,23 @@ export class World implements MovementWorld {
       this.lent ??= new Uint8Array(this.boxes.length);
       for (let i = base; i < this.boxes.length && this.boxes[i].b === def.from.building && this.boxes[i].owner === i; i++) {
         const [x, y, z] = this.boxes[i].panel.center;
-        if (this.lent[i] || !def.from.boxes.some(({ at, half, yaw = 0 }) => {
+        if ((this.lent[i] && !def.from.shared) || !def.from.boxes.some(({ at, half, yaw = 0 }) => {
           const u = x - at[0], v = z - at[2], c = Math.cos(yaw), s = Math.sin(yaw);
           return Math.abs(u * c - v * s) <= half[0] && Math.abs(y - at[1]) <= half[1] && Math.abs(u * s + v * c) <= half[2];
         })) continue;
         // Keep the panel id for the renderer even when only the seats
         // come off and the original supporting floor stays in the map.
-        if (!def.from.keepFloor) this.lent[i] = n + 1;
+        if (!def.from.keepFloor) { if (this.lent[i]) this.shared.set(i, n); else this.lent[i] = n + 1; }
         list.push(i - base);
       }
       if (!list.length) throw new Error(`${def.id} takes no panel of building ${def.from.building}`);
     });
   }
   private standing(i: number) {
-    return this.hp[i] > 0 && !(this.lent && this.lent[i] && this.course!.begun(this.lent[i] - 1));
+    if (!(this.hp[i] > 0)) return false;
+    if (!this.lent?.[i]) return true;
+    const other = this.shared.get(i);
+    return !this.course!.begun(this.lent[i] - 1) && (other === undefined || !this.course!.begun(other));
   }
   /** The panels of piece n have left. Not broken: nobody hears it, and nothing that hung on them follows by itself. */
   take(n: number) {

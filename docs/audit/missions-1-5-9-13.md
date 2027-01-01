@@ -39,6 +39,29 @@ Played with keys from `last` to the menu, films in time order, build e8486cba1: 
 | Fifty empty orange crates before the falling house | Whoever stood still in the truce had the pose of an onlooker, and gets a seat for it (`seats.ts`) | He has the pose of one who walks where the mission leads him, `ON_FOOT` in people.ts. Without any pose he forbids the films: `danger()` takes him for an attacker |
 | "Find the last man" with him on the shoulder | One text for the whole act | "Carry him out" |
 
+Second round, after the lead went through these films picture by picture: the house dissolved instead of falling, and nobody lifted the wounded man. Played again from the same two starts (`--act look` on foot, `--act drive` with the van), watched in time order at 5 pictures a second: `reports/r6/end09`, foot-1-fall-2, foot-2-dust-2, drive-1-brothers-2, drive-2-fall-2, drive-3-dark-2. Tests: fall-09 (new), brothers-09.
+
+| Seen | Cause | Change |
+| --- | --- | --- |
+| Storeys went from below, a block with two towers hung in the air, then it got holes high up | `drop()` breaks panels where they stand, and the picture of it comes late | Every storey is a piece of the course (`STOREYS`, `UPPER` in places.ts) with the same way down: one body, gravity, a slight lean, each storey breaks when it has reached the ground |
+| Parts of the stair shafts still hung there and were eaten away | The ground floor burst three ticks before the pieces began, and 254 panels above it followed the old way | It waits until they have begun |
+| The half that leans over stayed behind in a start at the end | A panel belonged to the first piece that lists it, and that piece never began | `from.shared` in course.ts: a second piece may take it, whichever begins first. Small addition to world.ts and course.ts, off unless asked for |
+| Chairs and boxes hung in the sky | The furniture of the slant has a floor of its own; boxes under men who sit (`seats.ts`) outlived their floor | The pieces go with the house; a box goes when its floor has gone |
+| The faces towards the car park were black | The baked light of its rooms lay over the outer walls, and with the power off it was zero | It is removed when the last act begins (venues.ts) |
+| He floated out of the boot and down, and stood upright before the cut | He was moved by script with nobody near, and his lying pose ended with the act | He is not lifted at all. He lies on his cloak on the floor of the boot, one of theirs, bent over with both hands in the cloth, draws him 35 cm to the edge, and his brother kneels with his head in his hands |
+| A spear through the hood, heads in the tailgate | Weapons stayed in the hand, and they stood up under the sheet metal | Whoever helps has laid his weapon down (`gesture`), both go down before the tailgate, and nobody with a ladder on his back is sent there |
+| Nobody could see that he is one of theirs | T-shirt, barefoot, nothing else | Green and yellow cloak of the house over him, kettle helmet beside his head |
+
+Still seen in the new films:
+
+- In the picture in which the house begins to move, thin dark seams show on its front, and its shaded side turns lighter.
+- The dust starts as a hard white dome with a clear edge, and is smoother only after about a second. Combat effects.
+- Afterwards no heap of rubble can be made out behind the trees.
+- From the van: small dark things on the edge of the roof before it falls, not identified. Two men stay crouched beside the parked van in front while the dust goes over them.
+- The brother runs up with his spear in his hand and lays it down only when he kneels. The second man from the carts walks up with his arm raised.
+- The cap of the man who draws the cloak touches the edge of the tailgate. His hands hold the corner of the cloth, but they do not close on it: soldiers have no hand contact.
+- Once he has been drawn out, the man's arm hides the helmet, and of the cloak little more than the yellow hem can be seen.
+
 Still open there, both in shared systems:
 
 - Reversing uphill the van makes 0.8 m/s, so whoever hits a tree needs five seconds to get off it (cars).
@@ -67,5 +90,5 @@ Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 
 ## Next
 
 1. Mission 1. `ways-01.test.ts:9`: the way `search` passes x 3586.3 at z −339.2, and the parked sedan at (3589.1, −339.6) has its nose at 3586.6. West of it six metres are free: lead it round by 1.2 m in places.ts. Then `:73`, the ammunition at (3512.4, −369.9), and the word about the spare sedan for friends left behind.
-2. The rest of 9: the lead's list, and "For the team of mission 9" in interactions-screen.md.
+2. The rest of 9: `top-down.test.ts:187` is red (three at the feast on eleven where more than three are expected), and was so before the end of 9 was done again at 37bc899ac. Then the lead's list, and "For the team of mission 9" in interactions-screen.md.
 3. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`.

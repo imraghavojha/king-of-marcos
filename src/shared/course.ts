@@ -81,6 +81,8 @@ export interface Piece {
     replace?: true;
     /** A fixed stair can replace seats while keeping the supporting slab for navigation. */
     keepFloor?: true;
+    /** Also takes panels that an earlier piece would take. For two ways one part of a house can go, of which only one is ever started. */
+    shared?: true;
     boxes: { at: Vec3; half: Vec3; yaw?: number }[];
   };
   blocks: Block[];

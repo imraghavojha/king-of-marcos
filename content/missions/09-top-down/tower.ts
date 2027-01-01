@@ -3,7 +3,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, CORNERS, DOOR, FURNITURE, HOARDING, inTower, ladders, levels, lift, piles, RAILINGS, spot, storey, floorOf } from './places.ts';
+import { areas, building, clearance, CORNERS, DOOR, FURNITURE, HOARDING, inTower, ladders, levels, lift, piles, RAILINGS, spot, storey, STOREYS, UPPER, floorOf } from './places.ts';
 import { settled, split } from './lean.ts';
 import { stages } from './stages.ts';
 
@@ -101,10 +101,12 @@ function strike(c: C, n: number) {
 }
 /** Everything on this floor and above is gone with that stage. */
 const LEAVES: Record<number, number> = { 2: 11, 3: 9, 4: 7, 5: 6, 6: 1 };
-function gone(c: C, n: number) {
+/** `whole`: its floors and walls are on their way already, in one piece with the rest. */
+function gone(c: C, n: number, whole = false) {
   mark(c, 'fell/' + n);
   clear(c, n);
-  fall(c, n);
+  if (whole) c.act({ signal: 'kellam/fall/' + n });
+  else fall(c, n);
   if (n === 3) c.act({ collapse: DOOR });
   if (n === 4) {
     c.act({ course: 'net8', open: false });
@@ -165,15 +167,31 @@ export function follow(c: C) {
   if (!fell(c, 0) && highest(c) < 9) mark(c, 'throw/0');
   for (let n = 0; n < 6; n++) if ((n < 2 || fell(c, n - 1)) && since(c, 'throw/' + n) >= 0) stage(c, n);
 }
-/** The end, once the last of them is out. The bottom gives way at `at` seconds, whatever still stands above it before that. */
+/** The end, once the last of them is out. The ground floor gives way at `at` seconds, and everything that still stands above it comes down on it as one body (STOREYS in places.ts). */
 export function finale(c: C, at: number) {
-  if (fell(c, 6) || occupied(c, 6)) return;
-  if (c.elapsed < at - 0.45 * [0, 1, 2, 3, 4, 5].filter((k) => !fell(c, k)).length) return;
-  // Whatever is left of it above goes first, one after the other, and takes the rest along.
-  if (since(c, 'fell/last') >= 0 && since(c, 'fell/last') < 0.45) return;
-  const n = [0, 1, 2, 3, 4, 5, 6].find((k) => !fell(c, k))!;
-  c.counters['fell/last'] = c.tick;
-  gone(c, n);
+  if (fell(c, 6)) return ground(c);
+  if (occupied(c, 6) || c.elapsed < at) return;
+  // They leave the building before anything under them breaks, or it would take them out one by one.
+  const leant = host(c).world.course!, tipped = leant.begun(leant.piece('half'));
+  for (const piece of tipped ? STOREYS : [...STOREYS, ...UPPER]) c.act({ piece, do: 'start' });
+  // What stands in it on a floor of its own goes too: three chairs of the slant hung in the sky, where whoever began at the end had never seen it tip.
+  for (const piece of tipped ? ['car', 'gate'] : ['things', 'stub', 'car', 'gate']) c.act({ piece, do: 'remove' });
+  for (const n of [0, 1, 2, 3, 4, 5, 6]) if (!fell(c, n)) gone(c, n, true);
+}
+/** Under it the ground floor bursts, and when the first storeys strike, the low wings beside it go too. */
+function ground(c: C) {
+  const course = host(c).world.course!, t = since(c, 'fell/6');
+  // The pieces begin a few ticks after they were told to. Before that the shafts still stood on the ground floor, and hung in the air in parts when it went.
+  if (!course.begun(course.piece(STOREYS[0]))) return;
+  for (const [k, when] of [[0, 0.1], [1, 0.75]] as const) {
+    if (t < when || !mark(c, 'ground/' + k)) continue;
+    const { boxes, hp } = host(c).world, base = host(c).world.panelBase(building)!;
+    drop(c, stages.flat().filter((id) => {
+      if (!(hp[base + id] > 0)) return false;
+      const [x, y, z] = boxes[base + id].panel.center, [a, b] = inTower(x, z);
+      return k === 1 || (y < levels[1] && a > -17.2 && a < 11.2 && b > -16 && b < 12.4);
+    }));
+  }
 }
 
 // ---- Whoever stands still

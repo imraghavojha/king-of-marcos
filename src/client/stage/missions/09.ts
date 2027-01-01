@@ -107,15 +107,19 @@ function tail(f: Frame, van: Van) {
   if (!patient) return;
   const yaw = heading(van), dx = patient.position[0] - van.position[0], dz = patient.position[2] - van.position[2], z = dx * Math.sin(yaw) + dz * Math.cos(yaw);
   if (f.has('drive/home') || (Math.hypot(dx, dz) < 13 && z > 2)) f.holdDoor?.(van.id, 'tailgate');
-  if (!f.has('last/home') && !f.is('drive')) return;
-  // He cannot walk. On his back over the edge of the boot, head first in and feet first out, and so they lay him down before his brother.
+  if (!f.has('last/home') && !f.has('drive/home') && !f.is('drive')) return;
+  // He cannot walk. On his back over the edge of the boot, feet first, and there he stays until his brother has his head in his hands.
   patient.ground = false;
   // He belongs to it. Else he counts as somebody who stands where a car is, and lies on the road beside the back wheel all the way down.
   patient.dismount = van.id;
   patient.pose = 'wait';
   patient.pitch = 1.5;
-  patient.yaw = yaw + Math.PI;
-  patient.position = f.at(patient.position, 0, 0.1, 0.87, yaw);
+  patient.yaw = yaw;
+  const at = patient.position;
+  patient.position = f.at(at, 0, 0.1, -0.87, yaw);
+  // One of theirs: on his cloak, in the green of his house, and the helmet he had on beside his head. Seen from the moment he lies.
+  if (f.is('last') || z > 2.2) return;
+  f.put('last/cloak', 'laidCloak', f.at(at, 0, 0.02, 0, yaw), { yaw });
 }
 /** They have found each other, and then they get in. */
 function greets(f: Frame, she: Note, he: Note | undefined, van: Van, t: number, near: Vec3 | null) {
