@@ -438,10 +438,10 @@ export const tollRoad: Score = (f) => {
     f.put('scale', 'table', areas.clerk.center, { yaw: 0.6, ground: true });
     f.put('list', 'ledger', f.at('clerk', 0, 0.82, 0), { yaw: 0.6 });
     lantern(f, 'clerkLamp', f.at('clerk', 0.4, 0.82), 420, 6);
-    // Two lengths of railing, one on the other, from jamb to jamb: nobody gets over, under or past them. Lifted out they stand against the wall beside the door.
+    // Two lengths of railing, one on the other, from jamb to jamb: nobody gets over, under or past them (his hands reach 1.94 m). Lifted out they stand against the wall beside the door.
     for (const up of [0, 1]) {
       const key = up ? 'barAbove' : 'barAcross';
-      if (f.active('bar')) f.put(key, 'rail', f.at(DOORWAY.at, 0, 0.95 * up), { yaw: DOORWAY.yaw });
+      if (f.active('bar')) f.put(key, 'rail', f.at(DOORWAY.at, 0, 1.07 * up), { yaw: DOORWAY.yaw });
       else f.put(key, 'rail', f.at(DOORWAY.at, 2.4, 0, 0.24 + 0.1 * up, DOORWAY.yaw), { yaw: DOORWAY.yaw, ground: true });
     }
     // Phones by size, shoes by size. Somebody has a system.

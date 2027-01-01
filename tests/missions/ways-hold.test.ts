@@ -19,6 +19,8 @@ interface Way {
   opens: number | null;
   /** Used before it, so that it opens at once. */
   first?: string;
+  /** A beam at the height of his belt: it stops who walks, and who jumps gets over it, as it looks. */
+  low?: true;
   /** Only from this side: on the other one somebody is inside already, and the door stands open for him. */
   from?: 1 | -1;
 }
@@ -32,7 +34,7 @@ const WAYS: Record<string, Way[]> = {
   '06-home-court': [
     { act: 'pens', prop: 'cell/NW', at: [596.15, -36, 74.7, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SW', at: [596.6, -36, 88, Math.PI / 2], half: 1, opens: 2 },
     { act: 'pens', prop: 'cell/NE', at: [600.75, -36, 72.5, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SE', at: [601.35, -36, 89.9, Math.PI / 2], half: 1, opens: 2 },
-    { act: 'out', prop: 'bar', at: [30017, 0], half: 2, opens: 3 },
+    { act: 'out', prop: 'bar', at: [30017, 0], half: 2, opens: 3, low: true },
   ],
   '09-top-down': [{ act: 'door', prop: 'door', at: [90041, 0], half: 0.75, opens: 2, from: 1 }],
   '10-epiphany': [{ act: 'place', prop: 'waiting', at: [130010, 0], half: 0.55, opens: 2, from: 1 }],
@@ -69,7 +71,7 @@ for (const [id, ways] of Object.entries(WAYS)) if (!only || only.some((o) => id.
         }
         return false;
       };
-      for (const [how, along] of [['walks', 0], ['runs', way.half * 0.6], ['jumps', -way.half * 0.6]] as const)
+      for (const [how, along] of [['walks', 0], ['runs', way.half * 0.6], ['jumps', -way.half * 0.6]] as const) if (how !== 'jumps' || !way.low)
         if (through(side, how, along)) wrong.push(`${way.prop}: shut, and he ${how} through from side ${side}, ${along.toFixed(1)} m beside the middle`);
       if (way.opens === null || (side < 0 && !way.from)) continue;
       if (way.first) { const k = g.s.props.findIndex((q) => q.id === way.first); g.s.props[k].active = true; g.runtime.activate(k); }

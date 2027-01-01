@@ -33,6 +33,8 @@ for (const id of CAMPAIGN as readonly string[]) if (!only || only.some((o) => id
         // With full pockets the cartridges lie there for later, so his are empty.
         const k = g.s.kit[0]; p.reserve = p.ammo = 0; k.spare = k.spare.map(() => 0); delete p.pack;
         g.runtime.activate(i); rest(12, at);
+        // The next act has begun with it, and puts its own supplies where they belong.
+        if (g.runtime.id !== act) break;
         for (const q of g.s.pickups) if (!before.has(q) && !q.loose && (q.reward === 'heal' || q.reward === 'ammo') && Math.hypot(q.position[0] - prop.position[0], q.position[2] - prop.position[2]) < 5 && !FINDS[`${id} ${prop.id}`]) wrong.push(`${act}: "${def.says ?? prop.id}" (${prop.id}) puts ${q.reward} on the ground`);
       }
     }
