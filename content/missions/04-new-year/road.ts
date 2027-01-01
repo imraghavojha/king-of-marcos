@@ -299,7 +299,7 @@ function joins(c: C) {
     // Whoever stands nearest takes him on his back, and lifts him: from two metres away he was on it in one step.
     const s = us[us.length - 1], is = c.person(s)!.position, b = us.filter((id) => id !== s && index(id) !== n['rd/limp']).sort((p, q) => flat(c.person(p)!.position, is) - flat(c.person(q)!.position, is))[0];
     n['rd/sleep'] = index(s); n['rd/bear'] = index(b);
-    if (flat(c.person(b)!.position, is) > 0.3) n['rd/heave'] = Math.max(OVER, Math.ceil(flat(c.person(b)!.position, is) / 0.08));
+    if (flat(c.person(b)!.position, is) > 0.3) delete n['rd/heave/n'], n['rd/heave'] = Math.max(OVER, Math.ceil(flat(c.person(b)!.position, is) / 0.08));
   }
   tellWho(c);
 }
@@ -465,11 +465,13 @@ function people(c: C) {
       // He goes on sleeping in the cart until somebody stands beside it and takes him.
       // placed: he lies in the bed of the car and goes along with it.
       h.position = inCar(cart, BEDS[cart.kind]![n['rd/lies/bed'] ?? 0]);
-      if (n['rd/off/' + b] === undefined && flat(on_.position, besides(cart, on_.position)) < 0.7) { delete n['rd/lies']; delete n['rd/lies/bed']; n['rd/heave'] = OVER; }
+      if (n['rd/off/' + b] === undefined && flat(on_.position, besides(cart, on_.position)) < 0.7) { delete n['rd/lies']; delete n['rd/lies/bed']; n['rd/heave'] = OVER; delete n['rd/heave/n']; }
     } else if (n['rd/heave']) {
-      const u = 1 / n['rd/heave'];
-      h.position = [h.position[0] + (back[0] - h.position[0]) * u, h.position[1] + (back[1] - h.position[1]) * u, h.position[2] + (back[2] - h.position[2]) * u];
-      if (!--n['rd/heave']) delete n['rd/heave'];
+      // How far he still is from that back shrinks evenly, and he goes along with it. After a back that walks on he went faster and faster, 7.8 m/s in the end.
+      if (n['rd/heave/n'] === undefined) { n['rd/heave/n'] = n['rd/heave']; back.forEach((q, j) => { n['rd/heave/' + j] = h.position[j] - q; }); }
+      const u = --n['rd/heave'] / n['rd/heave/n'];
+      h.position = [0, 1, 2].map((j) => back[j] + n['rd/heave/' + j] * u) as Vec3;
+      if (!n['rd/heave']) for (const k of ['', '/n', '/0', '/1', '/2']) delete n['rd/heave' + k];
     } else h.position = back;
   }
   if (c.elapsed > 9 && limps(c) && !why && mark(c, 'rd/say/limp')) c.act(LINES.limp);
@@ -555,7 +557,7 @@ function boards(c: C, us: string[]) {
       if (bed === undefined) { forget(id); continue; }
       forget(id); delete g.s.errands[id];
       n['rd/car/' + id] = k; n['rd/bed/' + id] = bed; n['rd/up/' + id] = OVER;
-      if (id === sleeps(c)) { delete n['rd/lies']; delete n['rd/lies/bed']; delete n['rd/heave']; }
+      if (id === sleeps(c)) { delete n['rd/lies']; delete n['rd/lies/bed']; delete n['rd/heave']; delete n['rd/heave/n']; }
       if (!inside.length) cue(c, 'road/ride');
       inside.push(id); cue(c, 'road/in');
     }
