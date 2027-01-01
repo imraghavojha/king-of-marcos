@@ -18,7 +18,7 @@ import { since } from '../06-home-court/host.ts';
 import { COUNTER, KAYAK } from './shallows.ts';
 import { edge } from './edge.ts';
 import { room } from './room.ts';
-import { boat, drained, heading, lake, landed, truce } from './lake.ts';
+import { boat, drained, heading, lake, landed, needsTow, truce } from './lake.ts';
 import { spots, CLEARED } from './lakeside.ts';
 import { lines, voices } from './lines.ts';
 import set from './set.json' with { type: 'json' };
@@ -314,9 +314,9 @@ export default {
       beats: [
         always,
         { id: 'calm', when: (c) => (truce(c), false), actions: [] },
-        { id: 'horse', when: (c) => c.elapsed > 2, actions: [lines.horse] },
+        { id: 'horse', when: (c) => c.elapsed > 2 && needsTow(c), actions: [lines.horse] },
       ],
-      nudge: () => [lines.idleHorse],
+      nudge: (c) => [needsTow(c) ? lines.idleHorse : lines.idleLake],
       done: (c) => c.id === 'horse' && since(c, 'lake/bus') >= 0,
     },
     {
