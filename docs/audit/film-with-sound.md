@@ -22,9 +22,9 @@ Mission 05, lake, seed 1, Low, 768×432, standing at (884, −37.58, −518). Us
 
 ## Opening films
 
-Seed 1, Low, 960×540, lab pilot from zero. Tool commits a7d217dfa to 29f7a0ddd. Watched sampled pictures and action windows, listened through the full tracks without speakers. Both completed MP4s have 5,400 frames, zero start times, 180 s each of H.264 and stereo AAC at 48 kHz. No replay divergence.
+Seed 1, Low, 960×540, lab pilot from zero. Tool commits a7d217dfa to 29f7a0ddd. Watched sampled pictures and action windows, listened through the full tracks without speakers. All three MP4s have 5,400 frames, zero start times, 180 s each of H.264 and stereo AAC at 48 kHz. No replay divergence.
 
 - `01-quiet-hours.mp4` — phone by the bed, instructions audible above the steps, then the garage. Saw and heard rifle fire at 156–158 s. The three-minute cut ends during a line. After an interrupted queue I encoded the existing 5,400 JPEGs and 34,560,000 PCM bytes with the same ffmpeg options.
 - `05-still-water.mp4` — dock dialogue and steps, then the alarm and shots around 62–68 s. Heard the line about the glass at the bandstand as the hall flooded around 150 s. Saw the camera briefly behind broken roofing at 155 s. Stage and camera reviewers should check the transition.
-- `09-top-down` — tape in the shared folder, filming started. Next, finish encoding, watch and listen, put MP4 and JSON in the shared folder.
-- The shared Vite cache reported an outdated dependency (504) once in 01 and five times in 05. Neither log named the resource. No obvious gap heard. 90e3b8930 adds resource names and checks track lengths after encoding. A nonzero tape cut still needs an end-to-end test. Independent review outstanding.
+- `09-top-down.mp4` — a heavy impact at 48 s during the rooftop ladder sequence (146.14, 9.23, 52). The falling structure is out of view. The phone repeatedly rings over the neighbour in the office from 155.6 s. At 174 s (138.47, −3.73, 67.51) the words are harder to follow. Check the call level with the sound team.
+- The shared Vite cache reported an outdated dependency (504) once in 01, five times in 05 and once in 09. The logs did not name the resources. No obvious gap heard. 90e3b8930 adds resource names and checks track lengths after encoding. Next, compare the queued 153–159 s cut of 01 with the full recording. Independent review outstanding.
