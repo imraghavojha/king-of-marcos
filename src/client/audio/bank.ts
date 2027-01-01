@@ -6,7 +6,7 @@ import type { Core } from './core.ts';
 type Blob_ = [offset: number, bytes: number, seconds: number];
 export interface SoundEntry { extra?: boolean; loop: number; v: Blob_[] }
 export interface SpeechEntry { v: Blob_; text: string; group: string; lang: string }
-export interface SectionEntry { len: number; bar: number; full: Record<string, [number, number]>; low: Record<string, [number, number]> }
+export interface SectionEntry { ordered?: boolean; len: number; bar: number; full: Record<string, [number, number]>; low: Record<string, [number, number]> }
 export interface SoundManifest {
   sfx: Record<string, SoundEntry>;
   voice?: Record<string, SpeechEntry>;

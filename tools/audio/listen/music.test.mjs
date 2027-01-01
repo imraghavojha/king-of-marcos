@@ -245,3 +245,21 @@ test('the dome impact leaves a gap without restarting the mast cue when the roof
     } finally { o.done(); }
   }
 });
+
+test('five paired fight sections run for five minutes without a repeat, even through lifts', async () => {
+  for (const [mission, cue] of [['08-x', 'combat'], ['11-x', 'chase']]) {
+    const o = orchestra(17, mission);
+    try {
+      o.bank.manifest.music[cue] = Array.from({ length: 10 }, () => ({ ordered: true, bar: BAR, len: LEN }));
+      o.host.threat = 4;
+      o.fight.heat = .9;
+      await o.run(12);
+      o.music.lift(22);
+      await o.run(306);
+      const pieces = () => ofStem(o.log, 'bed').map(v => v.name);
+      assert.deepEqual(pieces(), Array.from({ length: 10 }, (_, i) => cue + '/' + i + '/bed'));
+      await o.run(5);
+      assert.equal(pieces()[10], cue + '/0/bed');
+    } finally { o.done(); }
+  }
+});

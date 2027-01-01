@@ -130,7 +130,7 @@ export class Music {
     this.stopAll(fade);
   }
   /** The fight is only half of it: something enormous is happening. The score plays everything for so long. */
-  lift(seconds: number) { if (!this.lifted && this.now && TURN[this.now.cue] && !TURN[this.now.cue].includes(this.now.index)) { this.turns = true; this.next = null; } this.heldUntil = 0; this.restUntil = 0; this.liftUntil = Math.max(this.liftUntil, this.ac.currentTime + seconds); }
+  lift(seconds: number) { if (!this.lifted && this.now && !this.ordered(this.now.cue) && TURN[this.now.cue] && !TURN[this.now.cue].includes(this.now.index)) { this.turns = true; this.next = null; } this.heldUntil = 0; this.restUntil = 0; this.liftUntil = Math.max(this.liftUntil, this.ac.currentTime + seconds); }
   /** The director has sent somebody, and this is what they want. */
   goal(what: string) {
     const t = this.ac.currentTime; this.aim = what; this.aimAt = t;
@@ -288,15 +288,19 @@ export class Music {
     this.begin(n, at);
   }
 
+  // A long performance can be delivered in short pieces to limit decoded memory.
+  // The turn is in its power layer. Jumping to a legacy brass index would skip bars.
+  private ordered(cue: string) { return cue === 'finale' || !!this.bank.manifest.music?.[cue]?.[0]?.ordered; }
+
   private prepare(cue: string) {
     const sections = this.bank.manifest.music?.[cue];
     if (!sections?.length) { this.wanted = ''; return; }
-    const last = this.lastIndex.get(cue) ?? -1;
-    // The first section opens a cue. After that any but the last one heard, or the finale in order.
-    let index = cue === 'finale' ? (last + 1) % sections.length : last < 0 ? 0 : Math.floor(Math.random() * sections.length);
+    const last = this.lastIndex.get(cue) ?? -1, ordered = this.ordered(cue);
+    // The first section opens a cue. After that any but the last one heard, or the next piece in a continuous performance.
+    let index = ordered ? (last + 1) % sections.length : last < 0 ? 0 : Math.floor(Math.random() * sections.length);
     const older = this.olderIndex.get(cue) ?? -1;
     const turn = TURN[cue], wrong = (n: number) => !!turn && turn.some((t) => t < sections.length) && turn.includes(n) !== this.lifted;
-    for (let k = 0; k < sections.length && cue !== 'finale' && (index === last || wrong(index) || (index === older && sections.length > 2 && !this.lifted)); k++) index = (index + 1) % sections.length;
+    for (let k = 0; k < sections.length && !ordered && (index === last || wrong(index) || (index === older && sections.length > 2 && !this.lifted)); k++) index = (index + 1) % sections.length;
     const next: Next = { cue, index, buffers: null, bar: sections[index].bar, length: sections[index].len };
     this.next = next;
     this.bank.section(cue, index).then((buffers) => { next.buffers = buffers; }, (error) => {
