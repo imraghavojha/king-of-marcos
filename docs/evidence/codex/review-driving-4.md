@@ -58,6 +58,8 @@ I used the game's key listeners and clock in a local copy of tools/play, batched
 
 - From (1315.17, −36.07, −163.45), wait 9, `0003` E, wait 2, W+A 4, W 3.9. Then `0004` and `0005` each S 1.5, W 3, S 1.5, W 3, S 1.5. Review 3's fire keys now take it up beside the stands, between supports and a tree, down the slope and into a parked vehicle. A strong lean at (1377, −31.4, −164) around 9 s in `0004`, then it settles without overturning. At (1404, −36.9, −172), `0005` 5–9 s, a glancing crash costs the cart 11, S frees it and it drives on. No fire here.
 
+- **Fire exit improved in a staged wreck.** Reset, wait 9, left side. `0009` E, wait 2, W+A 4, then `0010` W 4.4, W+D 0.9, W 2.2, S 2. Again drove up beside the stand rather than into it. Lab wrecked vehicle 1 at (1370.3, −30.7, −162.4), then no keys for 6 s. In `0012` “Get out” is visible as the cart burns, he leaves automatically around 1.2 s and is safely beside it at 100 health. Does not establish a voluntary exit at speed or rule out damage while pinned against a wall.
+
 ### Coverage limits so far
 
 No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. The whole driving line remains refused. I have yet to see every model from all sides, full speeds, a player recovery after overturning, the exact old house impact, the crowded bike tests, the pickup ditch on this build and the two-player replay.
