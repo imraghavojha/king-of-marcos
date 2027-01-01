@@ -79,7 +79,7 @@ function fits({ world: w }: Game, [x, y, z]: Vec3, to: Vec3, far = BODY) {
 const FINE = 14, GRAIN = 0.25, WIDE = FINE * 2 + 1;
 const from = new Int16Array(WIDE * WIDE), level = new Float32Array(WIDE * WIDE), line = new Int16Array(WIDE * WIDE);
 /** The next metres once more with his own body on a finer net: the last of these places that he gets to, and how far towards it he can go straight. */
-function finely(g: Game, [x, y, z]: Vec3, places: Vec3[]): { at: Vec3; step: number } | null {
+function finely(g: Game, [x, y, z]: Vec3, places: Vec3[]): { at: Vec3; step: number; straight: boolean } | null {
   const w = g.world, start = FINE * WIDE + FINE, place = (i: number): Vec3 => [x + ((i % WIDE) - FINE) * GRAIN, level[i], z + (Math.floor(i / WIDE) - FINE) * GRAIN];
   from.fill(-1);
   from[start] = start; level[start] = y; line[0] = start;
@@ -98,7 +98,7 @@ function finely(g: Game, [x, y, z]: Vec3, places: Vec3[]): { at: Vec3; step: num
   if (best < 0 || best === start) return null;
   let to = best;
   while (from[to] !== start && !fits(g, [x, y, z], place(to))) to = from[to];
-  return { at: place(to), step };
+  return { at: place(to), step, straight: to === best };
 }
 const SIDES = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
 const apart = (land: Land, a: number, b: number) => Math.max(Math.abs(land.x[a] - land.x[b]), Math.abs(land.y[a] - land.y[b]), Math.abs(land.z[a] - land.z[b]));
@@ -231,8 +231,10 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   // Broken away a moment ago, and the new way is not there yet.
   if (land.gone(steps[k])) return null;
   const at = land.point(steps[k]);
-  // Right before something narrow, a stair at a slant or the end of a wall: there a metre is too coarse.
-  if (k === 1 && !fits(g, p.position, at)) { const fine = finely(g, p.position, steps.slice(1, 6).map((i) => land.point(i))); if (fine) return ahead(fine.at, steps[fine.step + 1]); }
+  // Right before something narrow, a stair at a slant or the end of a wall: there a metre is too coarse. Whoever is led by the finer net stays on it
+  // until his next steps lie straight before him, or the map calls him back halfway (10, in the yard at [-203, 674] and below the court at [-176, 696]).
+  const finer = !!p.way && (Math.abs(p.way[0] % 1) !== 0.5 || Math.abs(p.way[2] % 1) !== 0.5);
+  if (finer || (k === 1 && !fits(g, p.position, at))) { const fine = finely(g, p.position, steps.slice(1, 6).map((i) => land.point(i))); if (fine && (k === 1 || !fine.straight)) return ahead(fine.at, steps[fine.step + 1]); }
   return ahead(at, steps[k]);
 }
 

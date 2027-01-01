@@ -21,7 +21,7 @@ const LINKS = 8,
  * the same after a restart. It is what population, patrols and director stand on.
  */
 /** Metres: half a man across, and how far beside the middle of a step he may go to get through. */
-const BODY = 0.3, BESIDE = [0, 0.15, -0.15];
+const BODY = 0.3, LANE = 0.15;
 export class Land {
   count = 0;
   x = new Float32Array(4096);
@@ -248,15 +248,20 @@ export class Land {
       if (Math.abs(h - y) > 0.6 || (!clear && w.blocked(x, h, z, 0.13, 1.6, bare))) return false;
     }
     if (clear) return true;
-    // A thin one gets through, and with his shoulders? In the middle or a little beside it: doorways seldom stand on the lines of this map.
-    const u = -(this.z[j] - this.z[i]) / long, v = (this.x[j] - this.x[i]) / long;
-    return BESIDE.some((o) => {
-      for (let k = 1; k < 6; k++) {
-        const t = k / 6, x = this.x[i] + (this.x[j] - this.x[i]) * t + u * o, z = this.z[i] + (this.z[j] - this.z[i]) * t + v * o, y = this.y[i] + (this.y[j] - this.y[i]) * t;
-        if (w.blocked(x, w.groundHeight(x, z, y + 0.42, bare), z, BODY, 1.6, bare)) return false;
+    // A thin one gets through, and with his shoulders? In the middle, a little beside it, or in a bend from one lane to the next: doorways seldom stand on the lines of this map, and
+    // past the end of a screen nobody walks at a slant (9, the cloth in the cellar: without the bend the stair behind it was lost to everybody).
+    const u = (-(this.z[j] - this.z[i]) / long) * LANE, v = ((this.x[j] - this.x[i]) / long) * LANE;
+    for (let k = 1, got = 31; k < 6; k++) {
+      const t = k / 6, near = got | (got << 1) | (got >> 1), y = this.y[i] + (this.y[j] - this.y[i]) * t;
+      got = 0;
+      for (let o = 0; o < 5; o++) {
+        if (!(near & (1 << o))) continue;
+        const x = this.x[i] + (this.x[j] - this.x[i]) * t + u * (o - 2), z = this.z[i] + (this.z[j] - this.z[i]) * t + v * (o - 2);
+        if (!w.blocked(x, w.groundHeight(x, z, y + 0.42, bare), z, BODY, 1.6, bare)) got |= 1 << o;
       }
-      return true;
-    });
+      if (!got) return false;
+    }
+    return true;
   }
   private merge(from: number, into: number) {
     for (let i = 0; i < this.count; i++) if (this.part[i] === from) this.part[i] = into;
