@@ -14,13 +14,13 @@
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a third time](evidence/review-driving-3.md), repaired; fourth look runs |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | merged up to the shoes; now getting up, climbing crouched; first look runs |
-| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged; of 2,448 parts of buildings those of 9 and 8 too; now 04, 13, then one exchange |
+| Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
 | Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10, who read the logic 8; a tool for films with sound | own branches | findings go to `evidence/codex`, then to the teams |
 | Weak hardware (XPS laptop), two on Codex | there | starting |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; [audit](audit/camera-aiming.md) |
-| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | its [first review](evidence/review-interactions-1.md) refused it; held uses and chests go with his hands, merged; now single presses, doors |
+| Interactions, menus, screen | `fundamentals-interactions-menus-screen` | [refused once](evidence/review-interactions-1.md); held uses merged; now single presses, doors |
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16, road and ramp of 4 merged; now 12; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
@@ -31,7 +31,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54; on 1 January 100, without 9; since then 1 has 0 and 16 has 6. One bot, one seed ([counts](evidence/contact-2027-01-01.md)).
-- **In the picture little arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228. 
+- **In the picture little arrived:** visible clips in the same 47 recordings: 1,300, now 1,228.
 - Cars roll on tyres; a crash reaches the driver; a boat's hull stops people; nobody walks through seated men's knees. Developer tested.
 
 ## Broken, shared
@@ -48,7 +48,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: three pages work until 19:00, then two. Nobody holds more than two places or runs longer than twenty minutes at a time; whole runs are the lead's. Whoever ends a turn while something runs says so with `t3_background_wait`, or nobody wakes him.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: three pages work until 19:00, then two. Nobody holds more than two places or runs longer than twenty minutes; whole runs are the lead's. Something still runs at the end of a turn: `t3_background_wait`.
 
 ## Next
 1. Merge ways (42 commits) and interactions; then one whole test run on one commit, by lists of names.
