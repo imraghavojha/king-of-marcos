@@ -297,6 +297,7 @@ export class Body {
     this.soil(dt, ctx, p, a); this.shape(dt, ctx);
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped * (0.5 + this.hang.pull * 0.5);
     const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = 1 - this.leaves(dt, ctx, own, filmed, away, eye.distanceTo(direction.set(a.pose.p[15], a.pose.p[16] + 0.06, a.pose.p[17]).applyQuaternion(this.group.quaternion).add(this.group.position)));
+    m.melts.value = own && !filmed && !ctx.film?.active && ctx.local?.atHim ? 1 : 0;
     // A friend who goes because he stands before the lens takes his gun with him.
     if (!own) this.mount.visible = m.fade.value >= 0.5;
     // And so does he himself, or it would hang before the lens alone. At his shoulder, aiming, it stays.

@@ -148,8 +148,8 @@ const OVER_MEN = 0.36;
 /** Metres within which somebody can strike at him, and degrees the picture may open for that one beyond the player's own width while he aims. */
 /** Metres the lens keeps from him as he is drawn, and how far it stands off for that at most. */
 const OFF = 0.18, SHY = 0.3;
-/** His head as the lens beside him follows it: metres it may hang away from where he stands, from the joint of his head up to its middle, and the least height over his feet the lens turns about. So far below the middle it may stand, for each metre before the lens, half the way to the edge of the usual picture; metres a second down with him, and up again. */
-const TILTS = 0.75, /** What of that the lens leaves to him. */ PUSHED = 0.15, /** Metres behind him up to which it goes with the rest of it, and from which not at all. */ WITHIN_ = [0.8, 1.4], BROW = 0.06, LEAST = 0.75, FRAMED = 0.35, DUCKS = 3, RISES = 1.5;
+/** His head as the lens beside him follows it: metres it may hang away from where he stands, from the joint of his head up to its middle, and the least height over his feet the lens turns about. So far below the middle it may stand for each metre before the lens, half the way to the edge of the usual picture, and right before it not at all; metres a second down with him, and up again. */
+const TILTS = 0.75, /** What of that the lens leaves to him. */ PUSHED = 0.15, /** The picture opens for him: degrees from which that counts and up to which, the share of its half he may stand away from its middle; degrees a second out and back, and seconds between. */ WIDTHS = [55, 100], INNER = 0.8, OPENS_ = 260, SHUTS = 30, /* Blows come every 0.7 s. */ STAYS_ = 0.8, /** Metres behind him up to which it goes with the rest of it, and from which not at all. */ WITHIN_ = [0.8, 1.4], BROW = 0.06, LEAST = 0.75, FRAMED = 0.35, /** Metres from the middle of his head it does not go down into. */ SPARES_ = 0.36, DUCKS = 4, RISES = 1.5;
 const BESET = 2.2, OPENS = 7, /** Degrees it may open when he does not aim: his back to a wall, the lens at his ear, and whoever strikes from the side is outside of 60. */ CORNER = 78;
 /** Metres behind him, straight or half to a side, within which a wall counts as one at his back, and above him under which he is in a room. */
 const BACKED = 5, ROOFED = 12;
@@ -1163,10 +1163,20 @@ export class ChaseCamera {
   private ducks_ = 0;
   private stoops(dt: number, head: Readonly<Vec3> | undefined, shown: Vec3, upright: number, yaw: number, pitch: number, fresh: boolean) {
     const e = this.arm.eye, c = Math.cos(pitch), n = Math.sin(pitch); let to = 0; if (head) {
-      const x = shown[0] + head[0] - e[0], y = shown[1] + head[1] + BROW - e[1], z = shown[2] + head[2] - e[2], flat = -x * Math.sin(yaw) - z * Math.cos(yaw), deep = Math.max(0.1, flat * c + y * n), high = y * c - flat * n;
-      to = Math.max(0, Math.min(upright - shown[1] - LEAST, this.ducks_ + (-FRAMED * deep - high) / (c + FRAMED * n)));
+      const x = shown[0] + head[0] - e[0], y = shown[1] + head[1] + BROW - e[1], z = shown[2] + head[2] - e[2], flat = -x * Math.sin(yaw) - z * Math.cos(yaw), deep = Math.max(0.1, flat * c + y * n), high = y * c - flat * n, over = Math.sqrt(Math.max(0, SPARES_ ** 2 - x * x - z * z));
+      // Where it rose to come past his head it does not go down into it.
+      to = Math.max(0, Math.min(upright - shown[1] - LEAST, over > 0 ? this.ducks_ - y - over : 9, this.ducks_ + (-FRAMED * Math.max(0, deep - 0.3) - high) / (c + FRAMED * n)));
     }
     this.ducks_ = fresh ? to : this.ducks_ + Math.max(-RISES * dt, Math.min(DUCKS * dt, to - this.ducks_));
+  }
+  /** Degrees the picture opens so that his head and the root of his neck are in it, as he is drawn and from where the lens stands. One movement out, as fast as he comes near, and after a moment one back: a fight at a wall drew it in and out at every blow. */
+  private wide_ = 0; private waits_ = 0;
+  private opens_(dt: number, head: Readonly<Vec3> | undefined, shown: Vec3, yaw: number, pitch: number, aspect: number, fresh: boolean): number {
+    let to = this.arm.field(aspect); if (head) {
+      const e = this.position, s = Math.sin(yaw), q = Math.cos(yaw), c = Math.cos(pitch), n = Math.sin(pitch), x = shown[0] + head[0] - e[0], z = shown[2] + head[2] - e[2], y = shown[1] + head[1] + BROW - e[1], flat = -x * s - z * q, high = (y: number) => (y * c - flat * n) / Math.max(0.05, flat * c + y * n);
+      to = Math.min(WIDTHS[1], (Math.atan(Math.max(Math.abs(x * q - z * s) / aspect / Math.max(0.05, flat * c + y * n), Math.abs(high(y)), -high(y - 0.2) * INNER) / INNER) * 360) / Math.PI);
+    }
+    if (fresh || to >= this.wide_) { this.wide_ = fresh ? to : Math.min(to, Math.max(this.wide_, WIDTHS[0]) + OPENS_ * dt); this.waits_ = STAYS_; } else if ((this.waits_ -= dt) <= 0) this.wide_ = Math.max(to, this.wide_ - Math.min(SHUTS, (this.wide_ - to) * 3 + 2) * dt); return this.wide_;
   }
   private readonly arm = new Arm(); /** Where his head hangs as he is drawn, metres from where he stands, softly. */ private readonly inclines = [0, 0]; private onArm = false;
   /** The lens stands beside him as arm.ts has it. */ get atHim() { return this.onArm; }
@@ -1201,7 +1211,7 @@ export class ChaseCamera {
     for (let i = 0; i < 3; i++) this.hung_[i] = this.position[i] - shown[i]; this.hungAt = this.yaw;
     // Who will run into him, or has: whoever draws them asks, see near.ts. The lens stays where it is for them.
     this.comes(dt, player, shown); this.hits(dt, false, shown); this.steps = false; this.fallen.rests(); this.blowLens.reset(); this.pushed = [0, 0];
-    const aspect = camera.aspect || 16 / 9; let fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + clamp((1.15 - this.arm.back) / 0.75) * (17 - 6 * z), this.arm.field(aspect)); fov += this.besets(dt, player, shown, fov, aspect, true);
+    const aspect = camera.aspect || 16 / 9; let fov = Math.max(settings.fov * (1 + ((SCOPED[player.weapon] ?? 0.72) - 1) * z) + 1.25 * this.pace + this.wider * (1 - z) + clamp((1.15 - this.arm.back) / 0.75) * (17 - 6 * z), this.opens_(dt, h, shown, yaw, pitch, aspect, fresh)); fov += this.besets(dt, player, shown, fov, aspect, true);
     // What the other ways of the lens go on from.
     this.back = this.arm.back; this.side = Math.sign(this.arm.side) || this.shoulder; this.high = fov; this.hangs = this.position[1]; this.aimed = player.aiming; this.about = world; this.steady.follows(this.position, shown, yaw, pitch);
     camera.position.fromArray(this.position); let seen = [pitch, yaw];
