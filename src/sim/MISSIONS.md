@@ -210,6 +210,7 @@ The engine saves when an act begins and at the start of a rest, never in mid-air
 - **Time:** `clock: 0.6` on the mission lets 0.6 hours pass per minute of play.
 - **Places of their own:** `starts`, one per player.
 - **Work:** a prop with `work: 20` takes 20 s of holding use, by anybody, with breaks. Switched on again with `setProp`, it starts from nothing.
+- **Cars left standing:** `cars: [{ model: 'estate', at, yaw, seed }]` on the mission puts parked cars like those of the town on a road or a bridge. They give way, dent, burn and cover, and draw themselves. With `staged: true` the score draws one, at `f.car(k)`.
 - **People:** `{ person: 'lee', to: 'gate', pace: 'run' }` sends somebody any distance by a real way.
 - **Your own men:** `{ spawn: { ..., pose: 'sit', wakes: 'hurt' } }` wake together when one is hurt, with `'seen'` also when they notice a player.
 
