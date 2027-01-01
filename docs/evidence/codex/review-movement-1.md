@@ -2,17 +2,17 @@
 
 Build `948060b03749fb449dcdf103aaaeab497b33446b` · 1 January 2027 · independent review · [Movement §2](../../ACCEPTANCE.md).
 
-| Movement bar | Verdict so far |
+| Movement bar | Verdict on the sampled moves |
 |---|---|
 | Visible response by 0.10 s | Accepted on W at 01/1 and 06/1 |
 | Full speed by 0.30 s | Refused on sprint, 01/1 |
-| Standing by 0.25 s | Refused from sprint, 05 shore. Accepted for the sampled jog |
+| Standing by 0.25 s | Refused from sprint, 12/5 and 05 shore. Accepted for the sampled jog |
 | Stance travel ≤3 cm | Refused on recovery from the roll in 03/4 |
 | Frames, kerbs, stairs, corners, friends | Accepted on the sampled doorway, wheel stop, stairs and lift passage |
-| Vault exit | Untested. Ladder exit refused for visible loss of contact |
+| Vault exit | Accepted over the bench, 12/2. Ladder exit refused for visible loss of contact |
 | Hands, weight and continuity | Refused on tray carry and ladder |
 
-My films (01, 03, 06 roof) are local under `reports/movement-1/king-of-marcos-play/mvNN/000K.mp4` (NN/K), with matching `log.jsonl`. Key display over real hidden game, 30 frames/s, high, seed 1, lab act starts, pistol and hunting rifle. Frame 0 is the first step. All setup moves excluded. The audit's no-push rule was superseded by the owner's later instruction.
+My films (01, 03, 06 roof, 12 quiet) are local under `reports/movement-1/king-of-marcos-play/mvNN/000K.mp4` (NN/K), with matching `log.jsonl`. Key display over real hidden game, 30 frames/s, high, seed 1, lab act starts, pistol and hunting rifle. Frame 0 is the first step. All setup moves excluded. The owner superseded the audit’s no-push instruction during the review.
 
 ## 03 Dine In · kitchen · a tray stays in the air throughout a roll
 
@@ -56,6 +56,14 @@ Read the drawn skeleton and skin weights after each game step. For 47 right sole
 
 ![Player hidden on going down](move1-down.jpg)
 
+## 12 Quiet Floor · quiet · my keys
+
+**Measured and seen, 12/5.** Start in the doorway (−425.53, 8.60, 23.20), yaw 1.71, hunting rifle and brick. Shift+W 1.10 from 0.50, W turning right 90° over 0.55, Shift+W 1.30. He clears the corner into the narrow staff passage. Release both at 3.47, (−432.44, 8.60, 16.52). On clear level carpet he runs on **0.90 m**. Still at 1.58 m/s after eight ticks (0.27 s), last centimetre of travel around 3.77, speed zero at 3.87. Expect him stationary by 3.72. This confirms the shore result without the rail.
+
+**Seen, 12/2–4.** At (−347.45, −3.69, 35.60), yaw −1.57, pistol, W at 0.50 and add Space at 0.93 for 0.20. He clears the bench, lands at (−344.31, −3.69, 35.87) at 1.73 and runs on without a hitch. With the rifle, start (−396.84, 3.18, 20.45), yaw 0.26. Shift+W 0.60–3.30 climbs the inside flight obliquely to the landing, barrel comes up at the wall. Again from (−397.34, 3.18, 20.24), yaw 0.14, brick in left hand. Shift+W 0.50–1.80 into W+C to 2.50. He climbs and crouches without catching.
+
+**Seen, 12/1 and 12/6–8.** The rail at (−357, −3.69, 49) blocks forward movement. Throw the brick, walk against it. Lab down at (−357.13, −3.69, 48.83), E 0.80–3.00. He drops onto his knees, stands with rifle back by 3.58. Lab down again, no keys. Death at 1.97, fade to black, back on the steps by 2.43. The fade hides the final pose. No claim on the time to regain control.
+
 ## Further film checks · other reviewers drove the keys
 
 Same build and seed. I reviewed the following runs and their position logs independently. They are additional views of the same events, not repeat runs. Local paths below are in the respective reviewers' worktrees.
@@ -76,4 +84,4 @@ Same build and seed. I reviewed the following runs and their position logs indep
 
 Against The Last of Us Part II from memory, the missing detail is the transfer of weight. The body is already moving across the roof before a boot supports it. The tray keeps moving when the hands have another job. First movement is prompt in the sampled starts.
 
-I drove 01, 03 and 06. For 05 and 12 I have the other reviewers' keyed films so far. Timings are game time at 30 Hz, not display latency. No full playthrough, complete vault, death after bleed-out, network friend, exhaustive geometry sweep or repetition of every move with every load. I would repeat the roll at the pot from the side, then check open sprint stops and vault landings with each load.
+I drove 01, 03, 06 and 12. For 05 I reviewed another player’s keyed films. The review cutoff ended my queue before a separate lake run. Timings are game time at 30 Hz, not display latency. No full playthrough, network friend, exhaustive geometry sweep or repetition of every move with every load. I would repeat the roll at the pot from the side, then check open sprint stops and vault landings with each load.
