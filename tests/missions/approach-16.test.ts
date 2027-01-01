@@ -12,7 +12,9 @@ test('four defenders see the last ranks climb into view, even if one returns to 
   const g = new Game({ mission: '16-first-day', seed: 2, players }, (await levelFor('16-first-day'))());
   startAt(g, 'breach');
   g.s.players.forEach((p, i) => { p.position = [-318.2 - (i % 2) * 0.8, -4.3, 45.2 + Math.floor(i / 2) * 1.25]; });
-  const lenses = players.map(() => new Lens(g.world)), arrived = new Set<number>(), visible: number[] = [];
+  const lenses = players.map(() => new Lens(g.world)), arrived = new Set<number>(), visible: string[] = [];
+  // Where everybody stood a tick ago. Whoever is there now and was not within a step of it came out of nothing, whatever group he is in.
+  const was = new Map<number, Vec3>();
   let boom = -1;
   for (let i = 0; i < 1100; i++) {
     const target = g.world.course!.state.gaze?.at ?? [-280, -8, 40];
@@ -28,12 +30,15 @@ test('four defenders see the last ranks climb into view, even if one returns to 
     // Looking back across the gap after recovering, a defender 13 m from
     // the rear file sees over the timber before those still in the yard.
     if (boom >= 0 && i - boom >= 140) eyes.push({ at: [-321.5, -3.5, 40.5], yaw: -Math.PI / 2, pitch: -0.06, fov: 1.1 });
+    // And one out in the field, where the heap hides nobody: there three ranks at once were set down behind it.
+    eyes.push({ at: [-297, -7, 36], yaw: Math.atan2(13, -7), pitch: -0.05, fov: 1.1 });
     const a = g.s.army, v = a.view;
     for (let k = 0; k < v.count; k++) {
-      if (a.groups[a.group[k]] !== 'press' || arrived.has(v.id[k])) continue;
-      arrived.add(v.id[k]);
-      const at: Vec3 = [v.x[k], v.y[k], v.z[k]];
-      if (eyes.some(eye => insight(g.world, eye, { key: String(v.id[k]), who: 'press', shape: 'man', high: 1.8, yaw: v.yaw[k], at, free: {} }))) visible.push(i - boom);
+      if (a.groups[a.group[k]] === 'press') arrived.add(v.id[k]);
+      const at: Vec3 = [v.x[k], v.y[k], v.z[k]], before = was.get(v.id[k]); was.set(v.id[k], at);
+      // In its first two ticks an act that is begun afresh lays out its scene.
+      if (i < 2 || (before && Math.hypot(at[0] - before[0], at[1] - before[1], at[2] - before[2]) < 0.75)) continue;
+      if (eyes.some(eye => insight(g.world, eye, { key: String(v.id[k]), who: a.groups[a.group[k]], shape: 'man', high: 1.8, yaw: v.yaw[k], at, free: {} }))) visible.push(`${a.groups[a.group[k]]} ${v.id[k]} at ${at.map((q) => q.toFixed(1))}, tick ${i}${boom < 0 ? '' : `, ${i - boom} after the blast`}`);
     }
     if (g.runtime.big === 'meet') break;
   }
