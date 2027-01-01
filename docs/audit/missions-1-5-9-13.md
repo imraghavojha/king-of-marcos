@@ -182,10 +182,31 @@ The full text is in `git show 720a79aca:docs/audit/missions-1-5-9-13.md`. None o
 
 Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 aiming, changing weapons, the whole drive and reverse. Nowhere: whole games, four players in the picture, saving and rejoining at bad moments, real-time feel and sound.
 
+## 1 January, afternoon and evening: 9 again, 1, 13
+
+Developer tested. Films named here are under `reports/r6`.
+
+| Seen | Cause | Change and proof |
+| --- | --- | --- |
+| 9: a game begun with `--act lift` has nobody at the cloth for a long time | The stone that takes the stairs down belongs to the act before, and in `lift` nothing threw it | `stairs()` in shaft.ts throws it at once when somebody is on five and nobody on four. Test in top-down-way. The ride played with keys: loaded, brake, stuck on the hook, freed, down (lift4/film) |
+| 9 `top-down-copier:8`: the levy on the copier drops a metre and is back | `overRim` in life.ts stood him over nothing and the fall of the engine added up | `vy` is put to 0 each tick; 2 of 2 green |
+| 9 `lean-guard-09:9`: the guard ends on a desk | He was sent to a fixed line beyond the crack | `landing` in lean.ts takes the nearest free floor; 3 of 3 green |
+| 9 `top-down-crate:47`, still **red** | Movement, see below | none |
+| 1 `use-key:37`: the buzzer sits in a wall | Place from an older plan | On a free wall, where one can stand before it (`BUZZER`). Played: light, and green while held (m01b/buzzer.mp4). All 16 missions of that test green |
+| 1, the car 48 s in the fallen wing | It was parked where the wing comes down | `CARS.stone` stands clear of it. Whole game of the bot: no severe contact in sight |
+| 1, the rider of `overrun` in the parked car 2701 | | Not repaired by me: gone in that same game on the merge |
+| 1 `quiet-hours:266`: the friend stands between the rifle and the men | In the first 22 s he was told to hide wherever he was as soon as the fight was near, and that was half way in the passage; and his place was in the corridor, 1.5 m wide, through which the player goes on | He finishes his run (guide.ts), and he and the first of the crew wait on the floor beside the stairs, behind the low wall next to the passage (`NOOK`, `IN.runner0` in crowd.ts). Alone red before, green now; for two green. Seen in the game: m01b/waiting-place.jpg |
+| 13 `shelter-13:9`: two students go through two rows of chairs | The way led straight | By the door and the aisle (13.ts). 2 of 2 green; film m13b/students-4.mp4, students-5.mp4 |
+| 13 `rest-01:9` | The test asked for a rule that `24b5dae9f` had removed on purpose | It now asks that nobody is moved and that the ceiling waits. Somebody else should check it |
+| 13 `life-13:365`, luggage | The test counted on people faster than they have been since 31 December | It waits up to 20 s and asks that the leader stands by the case. Somebody else should check it |
+
+**For movement** (`src/shared/over.ts`, `edge`, with `ways.blocked` in movement.ts:916): a climb asks for 1.75 m of room above the edge also from somebody who crouches. Under the stairs of 9 the wall between the flights is 0.44 m high and has 1.36 m above it: with crouch and jump he stands up in the air, hits his head on the flight above, falls back, and the two with the chest see him. Tried in a throwaway copy: `low ? 1.29 : 1.75` there, and `top-down-crate:47` is green. Nothing else was run with it. In the game as it is, one gets over 0.4 m further down the flight, unseen, but with one tick to spare. `reports/r6/crate.ts`, `crate4.ts`.
+
+**For riders and cars:** in 1 `drive` one rider of `overrun` still jumps about 2 m in one tick beside the truck (`lead()` in mover.ts, or the truck's push; not decided). `reports/r6/overrun2.ts`.
+
 ## Next
 
-1. 1, the bot's game on `c90c1ff63`: after 150.7 s (`run`) a car stands for 48 s in the fallen wing at 3582.6/-331.4; in `drive` after 265 s a rider of `overrun` stands in the parked car 2701 (3477/-407) and is thrown out twice, 2.3 and 3.7 m. `quiet-hours.test.ts:266` is red alone (1, the mate) and for two (4, `runner2`); green on `cf40cf880`. `use-key.test.ts:37`: the buzzer sits in a wall.
-2. 13, `shelter-13.test.ts:9`; `rest-01.test.ts:9`.
-3. 05 `lake`: two hunters appear out of nothing (`behind()` in quiet.ts, at 770, -464, with the boat out of the fog; three games of nine).
-4. The rest of 9: `top-down-crate.test.ts:47` is red, and was before; "For the team of mission 9" in interactions-screen.md.
-5. 5, the black picture after the last film; 1, `pool-turn-01.test.ts:43`, `door-bodies-01.test.ts:9`.
+1. Merge the integrated branch (`8eae38790`, bodies of JC Kellam) first, then 9: `top-down-way.test.ts:301`, the lift with 4, where a soldier's blow of 17 lands in the tick in which it leaves: look who stands beside the car and whether he should still reach in. `top-down.test.ts:169`, whoever is sent running keeps running: red on `32ac0509b` already. Both as the lead reported them, not looked at yet.
+2. 05 `lake`: two hunters appear out of nothing (`behind()` in quiet.ts, at 770, -464, with the boat out of the fog; three games of nine).
+3. 9: "For the team of mission 9" in interactions-screen.md.
+4. 5, the black picture after the last film; 1, `pool-turn-01.test.ts:43`, `door-bodies-01.test.ts:9`.

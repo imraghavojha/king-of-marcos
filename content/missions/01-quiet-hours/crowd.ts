@@ -289,11 +289,11 @@ export const LINE = {
 } satisfies Record<string, Spot[]>;
 
 /** Before the first shot nobody of theirs is between the door and the line. A few run in, through the hall and round the corner of the corridor behind it. */
-export const IN: Record<string, Vec3> = { bang0: front4(-11.9, -6.4), bang1: front4(-13, -7.4), runner0: front4(-12.6, 5), runner1: front4(-13.1, -9.6), runner5: front4(-11.9, -8.5), pullsUp: front4(-11.9, -10.6) };
+export const IN: Record<string, Vec3> = { bang0: front4(-11.9, -6.4), bang1: front4(-13, -7.4), runner0: front4(-8.5, -1.9), runner1: front4(-13.1, -9.6), runner5: front4(-11.9, -8.5), pullsUp: front4(-11.9, -10.6) };
 /** All others along the front, away from the line, and round the corner of the house. */
 export const OUT: Record<string, Vec3> = { runner2: AROUND[2], runner3: AROUND[3], runner4: AROUND[4], runner6: AROUND[5], runner7: AROUND[0], cross0: AROUND[1], cross1: AROUND[6], parent: AROUND[7], drags: [3550, -32.04, -359], starter: AWAY[0] };
-/** Where the friend waits while they fight: inside, round the other corner, where the way goes on. */
-export const NOOK: Vec3 = front4(-11.6, 5);
+/** Where the friend waits while they fight: inside, on the floor beside the stairs behind the low wall, before the corridor in which the way goes on. In the corridor itself, a metre and a half wide, he lay between whoever went on with the rifle and the men behind. */
+export const NOOK: Vec3 = front4(-7.1, -2.35);
 /** The mechanic stands behind whoever has the rifle, never before him. */
 export const BEHIND: Vec3 = front4(-12.4, -4.9);
 /** Seconds into the quiet until the way out of the door is free, and until the first of them goes. */
