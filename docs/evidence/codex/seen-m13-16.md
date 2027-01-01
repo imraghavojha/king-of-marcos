@@ -9,7 +9,7 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 | Mission | Seen and heard | Not covered |
 |---|---|---|
 | 13 Bus Loop | rain, including sprint, aim, fire, reload and drop | queue, tower, out, counted |
-| 14 Office Hours | site opening, yard, fence, firing and jump | stair ascent, crane, forge, store, gun, learned, last |
+| 14 Office Hours | site opening, yard, firing, jump, crane ride and 6 s into forge | stair ascent, forge direct start and bench, store, gun, learned, last |
 | 15 Open Gym | stable opening, ride from saddle through glass, first 9.5 s of field | ready, stampede, field direct start and charge, duel, officers, ridge, last |
 | 16 First Day | wall, including gate approach, jump, firing and reload | breach, quad, hill, king, class |
 
@@ -49,6 +49,9 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 - **13 rain · weather cuts in at handover.** `m13rain`, wait through opening, (-466.17, 4.43, 51.87). Rain visibly streaks the bus, face and walk. Listen at 7.7–10.5. A faint patter becomes a roar in one step as control returns on the same wet path. Both rain beds start at 9.70 in the log. Carry the storm under the shots and ease up to play level.
 
 ## Coverage and repeat
+
+- `m14crane` 0–43. Direct `--act site`, local recorder copy with lab placement on the beams at (-785.85,25.1,266.20), yaw −1.57, pitch −0.09. `wait 9.5; wait 27; w 2.5; w+space 1; w 3`. Exclude the first nine seconds because the opening and ride overlap under this setup.
+- Heard the same low rasp repeatedly over the swing at 11.83 (−772.20,22.57,294.95), 14.13 and 18.83, logged as `heave.creak.wood`. It competes with the cable warning at 15.02. Vary it with the strain and leave a gap for the call. The porch impact reads well at 28.5. The grab, debris and dropping rail are all visible. He walks into `forge` at 37.
 
 - `m15ride` 0–42.6. Direct `--act ride`, using a local recorder copy with the play tool’s lab placement beside the first saddle at (-1090.54,21.2,92.33), yaw −0.78, pitch 0. Exclude the setup jump at the head. `wait 1; e 0.6; wait 28; w 6; w+shift 4; w 3`.
 - The pool steps and glass exit cleared here. From 33.10 in `field`, the view settles facing the gym. At 36.45 “There’s a line of them” and 39.85 “Here they come” play over empty grass at (-1250.69, 21.94, -1.64). No cavalry visible through 42.6. Let the approaching hooves draw my attention to their side and have the rider look that way.
