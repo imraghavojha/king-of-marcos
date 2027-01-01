@@ -1,3 +1,4 @@
+import { reach, type Ways } from './reach.ts';
 import type { Vec3 } from './types.ts';
 
 export const PARKED_PATH = 'vehicles/parked.json';
@@ -32,10 +33,8 @@ export interface OwnCar {
 }
 /** Cars of a mission have numbers from here on, in its own order. */
 export const OWN = 100_000;
-export interface ParkingArea {
+export interface ParkingArea extends Ways {
   cars?: readonly OwnCar[];
-  start: Vec3;
-  areas: Record<string, { center: Vec3; radius: number }>;
 }
 /** Some cars were parked across through lanes. Correct the placements before either
  * the host or the picture samples the road. Keep each row, paint seed and damage.
@@ -65,14 +64,14 @@ export function carOf(file: ParkedFile | null, mission: ParkingArea | null, id: 
 
 /** One physical roster for every tier. Preserve the placement tool's density ordering. */
 export function parkedForMission(file: ParkedFile | null, mission: ParkingArea): number[] {
-  const zones = [{ center: mission.start, radius: 40 }, ...Object.values(mission.areas)];
+  const zones = reach(mission);
   const result: number[] = [], own = (mission.cars ?? []).map((_, i) => OWN + i);
   if (!file) return own;
   const count = Math.min(file.cars.length, Math.max(1, Math.floor(file.cars.length * 0.45)));
   for (let i = 0; i < count; i++) {
     const [, x, z] = parkedAt(file, i);
     for (const { center, radius } of zones) {
-      if ((x - center[0]) ** 2 + (z - center[2]) ** 2 <= (120 + radius) ** 2) {
+      if ((x - center[0]) ** 2 + (z - center[2]) ** 2 <= radius ** 2) {
         result.push(i);
         break;
       }

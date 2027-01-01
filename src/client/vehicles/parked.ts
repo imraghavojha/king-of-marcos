@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { carOf, OWN, PARKED_PATH, parkedForMission, type ParkedChange, type ParkedFile, type ParkingArea } from '../../shared/parked.ts';
+import { reach } from '../../shared/reach.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Library, Model } from './library.ts';
@@ -39,7 +40,7 @@ const stretch = (born: Model, model: Model): THREE.Vector3 => (born === model ? 
 const grounds = new WeakMap<ParkedFile, [front: number, back: number, left: number, right: number][]>();
 
 /** True where the mission can take the player. Same reach as `parkedForMission`. */
-const inPlay = (mission: ParkingArea, x: number, z: number): boolean => Math.hypot(x - mission.start[0], z - mission.start[2]) <= 160 || Object.values(mission.areas).some(({ center, radius }) => Math.hypot(x - center[0], z - center[2]) <= 120 + radius);
+const inPlay = (zones: ReturnType<typeof reach>, x: number, z: number): boolean => zones.some(({ center, radius }) => Math.hypot(x - center[0], z - center[2]) <= radius);
 
 /**
  * Every ordinary car in town. Near the mission these are exactly the cars the simulation has, and they go where it says.
@@ -58,12 +59,12 @@ export class Parked {
     // A restart puts every car in town back where it was. The ground under them has not changed since the first time.
     let felt = grounds.get(file); if (!felt) grounds.set(file, felt = []);
     this.library = library;
-    const hosted = new Set(mission ? parkedForMission(file, mission) : []);
+    const zones = mission ? reach(mission) : [], hosted = new Set(mission ? parkedForMission(file, mission) : []);
     for (const id of [...file.cars.keys(), ...(mission?.cars ?? []).map((_, i) => OWN + i)]) {
       const { model: kind, x, z, yaw, seed, mood, y: near } = carOf(file, mission, id), own = near !== undefined; if (own && mission!.cars![id - OWN].staged) continue;
       const born = library.models.get(kind), model = born && mood & Mood.burnt ? this.husk(born, mood) : born;
       // A car the host does not have would be a ghost to walk through.
-      if (!born || !model || (mission && !hosted.has(id) && inPlay(mission, x, z))) continue;
+      if (!born || !model || (mission && !hosted.has(id) && inPlay(zones, x, z))) continue;
       const row = this.still.take(model.name); if (row < 0) continue;
       // The list of grounds belongs to the town, and a mission's numbers would mean other cars in the next one.
       const u = own ? this.under(x, z, yaw, near) : (felt[id] ??= this.under(x, z, yaw)), home = { x, y: (u[0] + u[1] + u[2] + u[3]) / 4, z, yaw }, spot: Spot = { id, row, model, body: new THREE.Matrix4(), home, at: { ...home }, seed, mood, born, scale: stretch(born, model), hosted: hosted.has(id), health: mood & Mood.burnt ? 0 : mood & Mood.crashed ? 55 : 100, burn: 0, blown: Infinity, slide: null, fire: null, due: 0 };
