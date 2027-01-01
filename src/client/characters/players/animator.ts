@@ -1,4 +1,5 @@
 import type { Using } from '../../core/uses.ts';
+import { Tray } from './tray.ts';
 import { Leans } from './leans.ts';
 import { atTrim } from '../../core/trims.ts';
 import { Mover } from '../mover/index.ts';
@@ -196,6 +197,7 @@ export class Animator {
   tug() { this.stunts.tug(); } private handWas = { L: new Float32Array(7), R: new Float32Array(7) }; private handOff = { L: new Float32Array(7), R: new Float32Array(7) }; private handFade = 1; private handOver = false;
 
   readonly mover?: Mover;
+  private readonly tray = new Tray();
   scripted = false;
   constructor(rig: Rig) { if (rig.motion.clean) this.mover = new Mover(rig, rig.motion.clean); this.rig = rig; this.own = bodyOf(this); this.walk = newGait.on && rig.motion.moves ? new Walk(rig) : null; if (this.walk && this.own) { this.walk.strides.mass = this.own.mass; this.walk.strides.balance = this.own.balance; } }
   /** Walking and running out of recorded takes, only with the new gait. */
@@ -795,7 +797,7 @@ export class Animator {
     qeuler(pose.local, B.eyeL * 4, this.eyeX, this.eyeY, 0); pose.local.copyWithin(B.eyeR * 4, B.eyeL * 4, B.eyeL * 4 + 4);
 
     this.drop.body(rig, pose, s, cy, sy, this.yaw);
-    this.passes(dt, s, mode, world); this.relax(dt, s, mode); this.arms(dt, s, hold, mix(relYaw, aimYaw, Math.max(s.zoom, this.levels)), gunMotion, speed, mode); this.own?.hands(dt, s);
+    this.tray.step(dt, s, pose, this.yaw); this.passes(dt, s, mode, world); this.relax(dt, s, mode); this.arms(dt, s, hold, mix(relYaw, aimYaw, Math.max(s.zoom, this.levels)), gunMotion, speed, mode); this.own?.hands(dt, s);
     if (!this.act && this.sinceShot > 0.32) this.drop.hands(rig, pose, s, world, cy, sy, this.handWas);
     // Thumbs and old finger bones have low numbers, but hang from hands that have only now been placed.
     rig.solve(pose, B.fingAL, B.clavR); rig.solve(pose, B.fingAR, B.thighL); this.dangle(dt, s, cy, sy); rig.solve(pose, 28, BONES); this.express(dt, s, mode, speed);

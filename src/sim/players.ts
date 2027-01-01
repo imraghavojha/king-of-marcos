@@ -418,6 +418,9 @@ export function playerTick(g: Game, i: number) {
   if (!p.health && !k.bleed) return;
   const down = p.health <= 0;
   if (p.arming && (down || p.hooked !== undefined || p.floored || p.carrying || p.vehicle !== null || p.dragging !== undefined)) delete p.arming;
+  // Both hands are under something level. Whoever reaches for his gun, falls or has to hold on lets it go.
+  if (p.holding === 'tray' && (down || p.floored || p.vehicle !== null || p.stunt || p.swimming || p.netTicks || p.hooked !== undefined || p.dragging !== undefined || p.carrying || p.stance === 'mantle' || p.stance === 'dive' || p.stance === 'slide' ||
+    ((!g.s.weaponsLowered || g.s.allowRaise) && pressed & (B.fire | B.aim | B.melee | B.throwItem)))) delete p.holding;
   if (p.pack?.opened !== undefined) {
     if (k.cooldown > 0) k.cooldown--;
     return;
@@ -427,7 +430,7 @@ export function playerTick(g: Game, i: number) {
   // Not if the tick itself has just knocked him over or given him something else to hold.
   else if (!down && hand && p.dragging === undefined) act(g, p, k, hand);
   // On his back, or with somebody across his shoulders, he has no hand free.
-  if (p.floored || p.carrying || p.under || noHand(p)) {
+  if (p.floored || p.carrying || p.under || p.holding === 'tray' || noHand(p)) {
     p.aiming = p.reloading = false;
     k.reload = k.stage = 0;
     if (k.cooldown > 0) k.cooldown--;

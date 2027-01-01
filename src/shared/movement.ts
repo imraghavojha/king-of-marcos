@@ -948,7 +948,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     m.action = '';
     if (m.buffered && m.grace) {
       m.grace = m.buffered = 0;
-      const high = edge(ways, x, y, z, sin, cos, grounded ? -v[0] * sin - v[2] * cos : 0, m, len <= 0.2, world);
+      const high = p.holding === 'tray' ? 0 : edge(ways, x, y, z, sin, cos, grounded ? -v[0] * sin - v[2] * cos : 0, m, len <= 0.2, world);
       if (high > 0) {
         m.action = high < CHEST ? 'vault' : 'climb';
         m.ticks = high < CHEST ? VAULT : CLIMB;
@@ -961,6 +961,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       grounded &&
       !m.cooldown &&
       wet < 0.45 &&
+      p.holding !== 'tray' &&
       (pressed & B.dive || (pressed & B.crouch && (gait.on ? v[0] ** 2 + v[2] ** 2 > 16 : sprint || v[0] ** 2 + v[2] ** 2 > 31)))
     ) {
       const dive = !!(pressed & B.dive);

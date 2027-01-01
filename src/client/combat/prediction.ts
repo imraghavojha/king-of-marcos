@@ -62,7 +62,7 @@ export class Prediction {
     if (this.cooldown>0 || p.stance==='dead') return;
     const ride = p.vehicle === null ? undefined : ctx.snapshot?.vehicles?.find(v => v.id === p.vehicle);
     if (p.vehicle !== null && p.deck === undefined && (!ride || ride.settles || !canUseWeaponInSeat(p.id, ride))) return;
-    if (noHand(p) || p.unarmed || p.floored || p.carrying || ctx.snapshot?.weaponsLowered) return;
+    if (noHand(p) || p.unarmed || p.floored || p.carrying || p.holding === 'tray' || ctx.snapshot?.weaponsLowered) return;
     // One hand is on a friend's collar, on the rope or on the edge. The host puts the pistol into the other.
     const single=oneHand(p) || p.dragging!==undefined || p.hooked!==undefined;
     // With something off the street in his hand the key throws that, and it is no shot.
