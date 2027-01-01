@@ -3,6 +3,7 @@ import { TITLES } from '../../../content/missions/titles.ts';
 import { CHARACTERS } from '../../shared/constants.ts';
 import { DIFFICULTIES, keep, save, standsAt } from '../core/save.ts';
 import { lastRoom, parseInvite } from '../core/transport.ts';
+import { codeField } from './code.ts';
 import { el, go, pages, pick } from './dom.ts';
 
 interface Game { code: string; address: string; port: number; blocked?: string }
@@ -55,13 +56,10 @@ export function friends(screen: HTMLElement, home: () => void) {
   };
   const browse = () => {
     const list = el('div', 'days', 'Looking for games nearby…');
-    const input = el('input'), warning = el('div');
-    Object.assign(input, { type: 'text', maxLength: 200, spellcheck: false, autocomplete: 'off', ariaLabel: 'Code or address and code', placeholder: 'Code' });
-    warning.role = 'alert';
     let games: Game[] = [], previous = '', wanted = '', since = 0;
-    const enter = () => {
-      const invite = parseInvite(input.value);
-      if (!invite) { warning.textContent = 'Enter five letters or digits, or the address followed by the code.'; return; }
+    const code = codeField((text) => {
+      const invite = parseInvite(text);
+      if (!invite) return 'That code does not look right.';
       if (invite.url) {
         const url = new URL(invite.url);
         // An address without its port is one of ours: nobody runs this game on the port of web pages.
@@ -71,11 +69,10 @@ export function friends(screen: HTMLElement, home: () => void) {
       wanted = invite.code; since = Date.now();
       const found = games.find(g => g.code === wanted);
       if (found) return join(found.code, url(found));
-      warning.textContent = 'Looking for ' + wanted + '…';
-    };
-    input.oninput = () => { wanted = ''; warning.textContent = ''; };
-    input.onkeydown = e => { if (e.key === 'Enter') enter(); };
-    show('join', list, el('div', '', 'Enter a code or an address and code, e.g. 192.168.1.8:45000 ABCDE'), input, warning, who(), pick('Join', enter), pick('Back', menu));
+      code.say('Looking for ' + wanted + '…', true);
+    });
+    code.input.oninput = () => { wanted = ''; };
+    show('join', list, code.node, who(), code.join, pick('Back', menu));
     const refresh = async () => {
       if (!list.isConnected) return;
       games = await localGame<Game[]>('nearby') ?? [];
@@ -83,7 +80,7 @@ export function friends(screen: HTMLElement, home: () => void) {
       const found = games.find(g => g.code === wanted);
       if (found) return join(found.code, url(found));
       if (wanted && Date.now() - since > 6000) {
-        warning.textContent = `No game with the code ${wanted} on this network. Check the letters, or enter the address on the host’s screen and then the code.`;
+        code.say(`No game ${wanted} on this network. Check the letters, or enter the whole invite.`);
         wanted = '';
       }
       const key = JSON.stringify(games);

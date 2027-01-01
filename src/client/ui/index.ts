@@ -16,7 +16,7 @@ import { onStageCut } from '../stage/lines.ts';
 import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { NetTransport } from '../core/transport.ts';
-import { el } from './dom.ts';
+import { el, opened } from './dom.ts';
 
 const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv: 'Dhruv', mohit: 'Mohit' };
 
@@ -36,7 +36,7 @@ export function create(): ClientModule {
   const blows = Array.from({ length: 4 }, () => { const node = el('div', 'blow'); root.append(node); return { node, from: [0, 0], left: 0 }; });
   // Where was I going? Nothing on screen tells the player what to do unless they ask. Held it stays, and a tap is long enough to read it and to turn round.
   let asking = false, asked = -Infinity, ended = false;
-  window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && root.isConnected) { e.preventDefault(); if (!e.repeat) asked = performance.now(); asking = true; } });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Tab' && root.isConnected && !opened()) { e.preventDefault(); if (!e.repeat) asked = performance.now(); asking = true; } });
   window.addEventListener('keyup', (e) => { if (e.code === 'Tab') asking = false; });
   window.addEventListener('blur', () => { asking = false; });
   const friends = new Map<number, HTMLElement>(), rows = new Map<number, { row: HTMLElement; bar: HTMLElement; does: Text }>(), lastAt = new Map<number, [number, number, number]>(), at = new THREE.Vector3();
@@ -209,8 +209,8 @@ export function create(): ClientModule {
       else if (!guided && words && away > 12 && now - stood > 20000 * (1 + reminded)) { reminded++; goalUntil = now + 4000; }
       if (target && Math.round(away) !== shownAway) metres.textContent = `${shownAway = Math.round(away)} m`;
       // The mark stays three seconds longer than the words: by then he has turned round to it.
-      // On the ground he goes nowhere: only if he asks. Whoever asks is shown it from three metres away as well: he has not got there.
-      const spot = target && !unknown && (step?.way || away > 5 || asks) && (asks || (me.health > 0 && (guided ? lost : now < goalUntil + 3000))) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
+      // Whoever asks is shown it from three metres away as well: he has not got there. Where he stands already there is nothing to show, and on the ground nothing matters but getting up.
+      const spot = target && !unknown && away >= 1.5 && me.stance !== 'downed' && alive && (step?.way || away > 5 || asks) && (asks || (guided ? lost : now < goalUntil + 3000)) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
       place(mark, clear(spot, 28, 42));
       // At the edge of the picture it is an arrow that points out of it, and not the mark that stands on the place itself.
       mark.classList.toggle('aside', spot?.[2] !== undefined);

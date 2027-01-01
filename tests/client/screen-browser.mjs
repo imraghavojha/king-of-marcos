@@ -70,7 +70,17 @@ try {
   // Two steps before the place he has not got there yet: whoever asks is shown it still.
   await page.evaluate(() => { const { snapshot } = window.__ctx, o = snapshot.objective, me = snapshot.players[0]; window.__far = o.target; const l = Math.hypot(o.target[0] - me.position[0], o.target[2] - me.position[2]); o.target = o.target.map((v, k) => (k === 1 ? v : me.position[k] + ((v - me.position[k]) * 2.5) / l)); me.far = 2.5; });
   await page.waitForTimeout(300); assert.ok(await shown(), 'he asks two steps before the place and is shown nothing');
+  // He stands on it: nothing to show. A mark there hung over whoever was behind it, with 0 m (1 January, review-way-1).
+  await page.evaluate(() => { window.__ctx.snapshot.players[0].far = 0.3; }); await page.waitForTimeout(300); assert.ok(!(await shown()), 'a mark at 0 m');
+  await page.evaluate(() => { window.__ctx.snapshot.players[0].far = 2.5; });
   await page.evaluate(() => { window.__ctx.snapshot.objective.target = window.__far; delete window.__ctx.snapshot.players[0].far; }); await page.keyboard.up('Tab'); await page.waitForTimeout(3700);
+
+  // Under a menu Tab is the menu's, and so is View on the pad. Nobody has asked for the way when it closes.
+  await page.evaluate(async () => { const { pauseScreen } = await import('/src/client/ui/menu.ts'); window.__pause = pauseScreen(document.querySelector('#ui'), { resume: () => window.__pause.show(false), code: () => null, leave() {}, again() {} }); window.__pause.show(true); });
+  const on = () => page.evaluate(() => document.activeElement?.textContent), walk = [await on()];
+  for (let i = 0; i < 5; i++) { await page.keyboard.press('Tab'); walk.push(await on()); } await page.keyboard.press('Shift+Tab'); walk.push(await on());
+  assert.deepEqual(walk, ['Resume', 'Last checkpoint', 'Settings', 'Controls', 'Leave', 'Resume', 'Leave']);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200); assert.ok(!(await shown()) && !(await has('.goal', 'on')), 'Tab in the pause has asked for the way');
 
   // In the first act of all nothing is said until somebody asks, and then he hears where to and not "Look around".
   await page.evaluate(() => { const c = window.__ctx; window.__before = [c.level.mission.id, c.snapshot.objective]; c.level.mission.id = '01-quiet-hours'; c.snapshot.objective = { id: 'home', goal: 'Look around', target: null }; });
@@ -107,7 +117,7 @@ try {
   // At a thing: the key and what it does, without "Hold", and a ring that says so.
   const set = (more) => page.evaluate((more) => Object.assign(window.__ctx.snapshot.players[0], more), more);
   await set({ use: 'work', on: ['prop', 0], holds: true, done: 0.4 }); await page.waitForTimeout(300);
-  assert.equal((await text('.use span')).trim(), 'Light lamp'); assert.ok(await has('.use', 'on') && await has('.use', 'holds') && await has('.use', 'there'));
+  assert.equal((await text('.use:not(.rocks) span')).trim(), 'Light lamp'); assert.ok(await has('.use', 'on') && await has('.use', 'holds') && await has('.use', 'there'));
   await shot('held');
   // The thing is gone: the key is gone in the very next picture, and does not fade over an empty place.
   const left = await page.evaluate(() => new Promise((done) => {
@@ -121,15 +131,15 @@ try {
 
   // Tapped, and nothing has come of it: it says that it wants to be held, and only to him. Whoever holds it and lets go knows.
   const use = (down) => page.evaluate((down) => { window.__ctx.local.state.motion = { buttons: down }; }, down ? USE : 0);
-  await set({ done: undefined }); await use(true); await page.waitForTimeout(120); assert.equal((await text('.use span')).trim(), 'Light lamp');
-  await use(false); await page.waitForTimeout(400); assert.equal((await text('.use span')).trim(), 'Hold'); await shot('hold');
-  await page.waitForTimeout(1900); assert.equal((await text('.use span')).trim(), 'Light lamp');
-  await use(true); await page.waitForTimeout(900); await use(false); await page.waitForTimeout(400); assert.equal((await text('.use span')).trim(), 'Light lamp', 'he knows it already');
+  await set({ done: undefined }); await use(true); await page.waitForTimeout(120); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Light lamp');
+  await use(false); await page.waitForTimeout(400); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Hold'); await shot('hold');
+  await page.waitForTimeout(1900); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Light lamp');
+  await use(true); await page.waitForTimeout(900); await use(false); await page.waitForTimeout(400); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Light lamp', 'he knows it already');
 
   // One tap takes it, and the same key is still down when the next thing stands there: "Hold" is not said about a word nobody has read yet.
   await set({ use: 'take', on: ['pickup', 0], holds: undefined, done: undefined }); await page.waitForTimeout(200); await use(true); await page.waitForTimeout(60);
   await set({ use: 'work', on: ['prop', 0], holds: true }); await page.waitForTimeout(60); await use(false);
-  for (let i = 0; i < 8; i++) { await page.waitForTimeout(150); assert.equal((await text('.use span')).trim(), 'Light lamp', 'Hold, before he has pressed for it'); }
+  for (let i = 0; i < 8; i++) { await page.waitForTimeout(150); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Light lamp', 'Hold, before he has pressed for it'); }
   // And where a sign may stand: never on what is said, on the goal or on the count, and wholly in the picture.
   const where = await page.evaluate(async () => {
     const { snapshot, camera } = window.__ctx, prop = snapshot.props[0], was = [...prop.position], me = snapshot.players[0], out = [], goal = snapshot.objective;
@@ -167,8 +177,8 @@ try {
 
   // On the ground, and a friend at work on him: no key, and how far it is. Let go of: gone.
   await set({ use: null, on: undefined, holds: undefined, stance: 'downed', health: 0, done: 0.5 }); await page.waitForTimeout(300);
-  assert.ok(!(await shown()), 'whoever lies on the ground is sent somewhere'); await page.keyboard.press('Tab'); await page.waitForTimeout(200); assert.ok(await shown() && await has('.goal', 'on'), 'he asks and gets words without a mark');
-  assert.equal((await text('.use span')).trim(), 'Getting up'); assert.ok(await has('.use', 'on') && await has('.use', 'raised'));
+  assert.ok(!(await shown()), 'whoever lies on the ground is sent somewhere'); await page.keyboard.press('Tab'); await page.waitForTimeout(200); assert.ok(!(await shown()) && await has('.goal', 'on'), 'he asks on his knees and is sent somewhere');
+  assert.equal((await text('.use:not(.rocks) span')).trim(), 'Getting up'); assert.ok(await has('.use', 'on') && await has('.use', 'raised'));
   await shot('raised');
   // The bar is his time and nothing else, before, while and after somebody helps.
   const bar = () => page.evaluate(() => document.querySelector('.hud > .health i').style.width);
@@ -176,7 +186,7 @@ try {
   await set({ bleeds: undefined, done: undefined }); await page.waitForTimeout(300); assert.ok(!(await has('.use', 'on')), 'nobody helps him any more');
   // Alone: the ring is the time he has left, and the bar with it, until he holds the key. Then it fills.
   const ring = () => page.evaluate(() => { const n = document.querySelector('.use'), f = n.querySelector('.fill'); return [n.classList.contains('runs'), Math.round(100 - (100 * Number(f.getAttribute('stroke-dashoffset'))) / Number(f.getAttribute('stroke-dasharray'))), document.querySelector('.hud > .health i').style.width]; });
-  await set({ use: 'help', holds: true, bleeds: 0.7 }); await page.waitForTimeout(300); assert.deepEqual(await ring(), [true, 70, '70%']); assert.equal((await text('.use span')).trim(), 'Get up'); await shot('runs');
+  await set({ use: 'help', holds: true, bleeds: 0.7 }); await page.waitForTimeout(300); assert.deepEqual(await ring(), [true, 70, '70%']); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Get up'); await shot('runs');
   await set({ done: 0.25 }); await page.waitForTimeout(100); assert.deepEqual(await ring(), [false, 25, '70%'], 'the bar stays the time he has, also while he gets up');
   await set({ use: null, holds: undefined, bleeds: undefined, done: undefined });
   // Something in his hand while everybody keeps his hands down: the throw is not offered before it works.

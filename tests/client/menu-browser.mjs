@@ -92,7 +92,9 @@ try {
   if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/pause.png` });
   assert.equal(await keys.locator('.hud').isVisible(), false, 'cross, marker and what is said do not stand behind the settings');
   assert.equal((await at())[0], 'Resume');
-  await keys.keyboard.press('ArrowDown'); await keys.keyboard.press('Enter'); assert.equal((await at())[0], 'Go back');
+  await keys.keyboard.press('ArrowDown'); await keys.keyboard.press('Enter'); assert.equal((await at())[0], 'Cancel', 'what throws nothing away comes first');
+  assert.deepEqual(await names(keys), ['Cancel', 'Restart checkpoint']); if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/checkpoint.png` });
+  await keys.keyboard.press('Enter'); assert.deepEqual([(await at())[0], await keys.evaluate(() => window.__calls.length)], ['Last checkpoint', 0]); await keys.keyboard.press('Enter');
   await keys.keyboard.press('Escape'); assert.equal((await at())[0], 'Last checkpoint', 'out of the question, not out of the pause');
   await press(keys, 13); await press(keys, 0); await keys.getByText('Field of view').waitFor();
   await press(keys, 1); assert.equal((await at())[0], 'Settings', 'back to the line he came from');
@@ -110,6 +112,7 @@ try {
   await last.getByRole('button', { name: 'Play alone' }).click();
   await last.getByRole('button', { name: 'New campaign' }).click();
   await last.getByText('You begin again on December 29.').waitFor();
+  assert.equal(await last.evaluate(() => document.activeElement?.textContent), 'Back', 'what throws nothing away comes first');
   await last.getByRole('button', { name: 'Begin again' }).click();
   await last.waitForURL(/mission=01-quiet-hours/);
   const saved = await last.evaluate(() => JSON.parse(localStorage.getItem('kom-save')));
