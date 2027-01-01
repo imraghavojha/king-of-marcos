@@ -7,7 +7,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { LAKE } from './basin.ts';
 import { DOWN } from './lakeside.ts';
-import { bus, floats, height, keep, put } from './lake.ts';
+import { bus, busPassengers, floats, height, keep, put } from './lake.ts';
 import { COMES, CREW, FLIES, HOOKS, LONG, pontoon, RAFT, RING_UP, RINGS } from './pontoon.ts';
 import { RIVER } from './basin.ts';
 
@@ -141,7 +141,7 @@ export function drift(c: C, v: DrivingState, b: DrivingState | undefined, now: n
   if (both && !ropes(c) && mark(c, 'drift/free')) {
     m['drift/from'] = Math.round(now);
     c.act(cue('drift/free/' + Math.round(now)));
-    if (!over) c.act({ setProp: 'save/bus', active: true });
+    if (!over && busPassengers(c) > 0) c.act({ setProp: 'save/bus', active: true });
   }
   // It pulls the nose round first. With one rope less it swings round the other, and with none it goes on turning until the water stops it.
   const gone = [0, 1].filter((k) => since(c, 'drift/off/' + k) >= 0).length, want = both ? -0.35 + 1.2 * gone : 0, was = swings(c), speed = (m['drift/turns'] = Math.max(-0.5, Math.min(0.5, (m['drift/turns'] ?? 0) * 0.96 + (want - was) * 0.05)));

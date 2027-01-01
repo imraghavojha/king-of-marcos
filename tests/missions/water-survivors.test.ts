@@ -6,11 +6,14 @@ import { wound } from '../../src/sim/combat.ts';
 import { startAt } from '../../src/sim/start-at.ts';
 import { Button } from '../../src/shared/types.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { Timeline } from '../../src/client/stage/score.ts';
+import { highWater } from '../../src/client/stage/missions/07.ts';
 import { LAKE } from '../../content/missions/07-high-water/basin.ts';
-import { saved, slot } from '../../content/missions/07-high-water/lake.ts';
+import { bus, saved, slot } from '../../content/missions/07-high-water/lake.ts';
 import { crew, SLIP, spots } from '../../content/missions/07-high-water/lakeside.ts';
 import { lines } from '../../content/missions/07-high-water/lines.ts';
 import { waits } from '../../content/missions/07-high-water/marooned.ts';
+import { LONG } from '../../content/missions/07-high-water/pontoon.ts';
 
 const mission = '07-high-water', level = await levelFor(mission);
 const players = (['raghav', 'mohit', 'dhruv', 'aadin'] as const).map((character, id) => ({ character, id, name: '' }));
@@ -104,6 +107,43 @@ test('bringing the mare back first leaves the other rescues as the goal', () => 
   g.tick();
   assert.ok(!line(lines.horse));
   assert.deepEqual(g.mission.acts![g.s.step].nudge?.(c), [lines.idleLake]);
+});
+
+test('a wreck stays at the dam and the pontoon ropes follow the chase bus', () => {
+  start('lake');
+  const wreck = c.vehicle('gate')!, [x,,z] = wreck.position;
+  wreck.health = 0;
+  c.counters['lake/boat'] = c.tick - 301 * 30;
+  g.tick();
+  g.tick();
+  assert.equal(c.id, 'drift');
+  assert.equal(wreck.health, 0);
+  assert.ok(Math.hypot(wreck.position[0] - x, wreck.position[2] - z) < 1);
+  const chase = bus(c)!;
+  assert.ok(chase.id !== wreck.id && chase.health > 0);
+  c.counters['lake/way'] = 95;
+  c.counters['lake/bus'] = c.tick - 12 * 30;
+  const t = new Timeline();
+  for (const seconds of [0, 1]) {
+    g.s.time += seconds * 30;
+    const { snapshot, events } = g.tick(), f = t.read(g.mission, snapshot, events);
+    highWater(f);
+    if (seconds) assert.ok(f.notes.some(n => n.key.startsWith('hook0') && Math.hypot(n.position[0] - chase.position[0], n.position[2] - chase.position[2]) < 6.2));
+  }
+});
+
+test('missing the bus ends the chase without landing or counting its passengers', () => {
+  start('drift');
+  const before = saved(c);
+  c.counters['lake/way'] = LONG - 0.1;
+  for (let i = 0; i < 4; i++) g.tick();
+  assert.ok(c.counters['lake/jam'] !== undefined && !c.used('save/bus'));
+  assert.equal(c.prop('save/bus')!.active, false);
+  assert.equal(saved(c), before);
+  assert.notEqual(c.counters['lake/is/bus'], 2);
+  c.counters['lake/jam'] = c.tick - 49 * 30;
+  g.tick();
+  assert.equal(c.id, 'after');
 });
 
 test('a death before the flood does not give the next man the knight’s part', () => {

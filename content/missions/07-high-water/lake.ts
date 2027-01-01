@@ -47,7 +47,7 @@ const REACH = 7.5;
 const ALONGSIDE = 3.4;
 
 export const boat = (c: C) => host(c).s.vehicles.find((v) => v.tag === 'glass');
-export const bus = (c: C) => host(c).s.vehicles.find((v) => v.tag === 'gate');
+export const bus = (c: C) => c.vehicle('drift') ?? c.vehicle('gate');
 export const drained = (c: C) => since(c, 'lake/over') >= 0;
 /** It comes over the lawns while they look back at it, about to the knee, and waits there for the rest of the lake. */
 const KNEE = 1.25, early = (c: C) => { const t = since(c, 'lake/early'); return t < 0 ? 0 : KNEE * Math.min(1, t / 6); };
@@ -97,6 +97,7 @@ function seats(c: C, s: Spot) {
   return n;
 }
 const alive = (c: C, s: Spot) => s.id === 'horse' || seats(c, s) > 0;
+export const busPassengers = (c: C) => seats(c, spot('bus'));
 export const needsTow = (c: C) => state(c, spot('horse')) === undefined;
 
 // ---- What it is given at the start
@@ -303,7 +304,7 @@ function people(c: C) {
         // The one who was held by his boots has lost more than those. He walks as far as the grass, and then he lies down.
         if (!go.walks) gesture(g, i, s.id === 'post' && k === 0 ? 'hurt' : null, { yaw: go.yaw });
       }
-      else if (since(c, 'lake/over') < 0 && height(c) > 0.3) {
+      else if ((s.id === 'bus' && since(c, 'lake/jam') >= 0) || (since(c, 'lake/over') < 0 && height(c) > 0.3)) {
         const [u, w] = s.id === 'bus' ? onRoof(c, s.stand![k]) : s.stand?.[k] ?? [0, 0], near = me && flat(me.position, at) < 32, y = s.floats || s.id === 'bus' ? at[1] : s.id === 'roof' ? g.world.groundHeight(at[0] + u, at[2] + w, s.at[1] + 0.4) : s.at[1];
         // Whoever is seen from up there is called at. The others hold on.
         put(c, i, [at[0] + u, y, at[2] + w], near ? Math.atan2(at[0] + u - me.position[0], at[2] + w - me.position[2]) : (s.yaw ?? 0) + k, near && (c.tick + 40 * k) % 150 < 70 ? 'shout' : s.anim ?? 'cower');
@@ -502,18 +503,26 @@ function rests(v: NonNullable<ReturnType<typeof bus>>) { v.velocity = [0, 0, 0];
 /** Seconds without anybody new in the boat after which the story goes on without the others. */
 const LOST = 100;
 function adrift(c: C) {
-  const g = host(c), m = c.counters, v = bus(c), b = boat(c), s = spots.find((o) => o.id === 'bus')!;
-  if (!v) return;
+  const g = host(c), m = c.counters, b = boat(c), s = spot('bus');
+  let v = bus(c);
   const boated = since(c, 'lake/boat');
   // Everybody is off the trees, or it has been long enough, or nobody finds the next one. Somebody hears a horn.
   if (since(c, 'lake/bus') < 0) {
     if (boated < 0 || !((left(c).length === 0 && !aboard(c).length) || boated > 300 || (!aboard(c).length && Math.min(boated, ...[since(c, 'lake/last')].filter((t) => t >= 0)) > LOST))) return;
+    // The river brings another bus if the one on the chain is a wreck. Leave the wreck where it fell.
+    if (!v || v.health <= 0) {
+      const { x, z, yaw } = along(0, 0);
+      c.act({ vehicle: 'bus', at: [x, RIVER + height(c) - FLOATS, z], yaw, tag: 'drift' });
+      v = c.vehicle('drift');
+      if (!v) return;
+    }
     mark(c, 'lake/bus');
     for (const p of g.s.players) if (p.vehicle === v.id) { p.vehicle = null; p.stance = 'stand'; }
     v.occupants.length = 0;
     v.throttleLocked = true;
     v.health = Math.max(v.health, 400);
   }
+  if (!v) return;
   // The seats are underwater. Keep the doors shut even at the weir. The crew
   // can still reach the roof by jumping from the boat and taking a hand.
   m['shut/' + v.id] = c.tick + 1;
@@ -560,7 +569,12 @@ function adrift(c: C) {
   drift(c, v, b, now);
   carries(v, roof);
   aside(c, v, roof);
-  if (now >= LONG - 0.05 && mark(c, 'lake/jam')) { c.act(cue('lake/jam')); c.act(lines.jam); if (!off) { m['lake/is/bus'] = 2; c.act({ setProp: 'save/bus', active: false }); } }
+  if (now >= LONG - 0.05 && mark(c, 'lake/jam')) {
+    c.act(cue('lake/jam'));
+    c.act(lines.jam);
+    // The chase ends even if nobody took their hands. They stay on the roof.
+    if (!off) c.act({ setProp: 'save/bus', active: false });
+  }
 }
 /** A few who swim, each to the nearest thing he can stand on. Nobody chases them. */
 function swim(c: C) {
@@ -712,7 +726,7 @@ function point(c: C): Vec3 | null {
     const rides = flat(me.position, raftAt) < 3 && me.position[1] > raftAt[1] - 0.4;
     return (rides && t < DOOR.ends) || (t < DOOR.ends - 6 && back) ? raftAt : [...b.position];
   }
-  const adrift = since(c, 'lake/bus') >= 0, next = ebbs ? (state(c, chair) === undefined && height(c) > 1.1 ? chair : undefined) : adrift ? (state(c, last) === undefined ? last : undefined) : left(c)[0];
+  const adrift = since(c, 'lake/bus') >= 0, next = ebbs ? (state(c, chair) === undefined && alive(c, chair) && height(c) > 1.1 ? chair : undefined) : adrift ? (state(c, last) === undefined && busPassengers(c) > 0 ? last : undefined) : left(c)[0];
   if (b.throttleLocked) return flat(me.position, b.position) > 5 || me.vehicle !== null ? [...b.position] : host(c).s.props.find((p) => p.id === 'lake/tent')?.position ?? null;
   const full = towed(c) || heads(c) > 0 && (!next || heads(c) + seats(c, next) > ROOM), tied = adrift && !ebbs && ropes(c) > 0, to = full ? slip : tied ? end(c) : next && where(c, next);
   // On her deck one waits until they have pulled her there. Whoever walks towards the rope walks into the lake.
