@@ -9,8 +9,11 @@ import type { Game } from './index.ts';
 // Those go where they like in between, and may not lose half their steps. So he is held for one step: if the mission moves him all the same, it walks him.
 // If not, it has only corrected him, and for half a second nobody holds him. Held are his legs alone. He aims, strikes and defends himself as ever.
 
-/** Metres in one step. Less is a nudge, and more than a metre is a place he is put at. */
-const LEAST = 0.005, MOST = 1,
+/**
+ * Metres in one step. More than a metre is a place he is put at, and less than two centimetres is a nudge: in 6 and 7 whoever stands too close to somebody shuffles aside
+ * by one or two. At half a centimetre that counted as walking, and the men of 6 who were called out by the horn were held back from their round.
+ */
+const LEAST = 0.02, MOST = 1,
   /** Ticks for which somebody the mission only corrected is not held again. */
   FREE = 15;
 let x = new Float64Array(0), z = new Float64Array(0), id = new Float64Array(0);

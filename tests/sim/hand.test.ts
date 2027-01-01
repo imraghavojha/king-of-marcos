@@ -84,3 +84,9 @@ test('a chain that only pulls him back does not take his steps', () => {
   // Without the rule he is 21 m along in this time. Starting anew after each held step he got 9.
   assert.ok(o.place()[0] > -12.5, `he has come only as far as ${o.place()[0].toFixed(1)}`);
 });
+test('a nudge aside is no walk: he goes on with what he was about', () => {
+  const o = stage([-3, 0, 12], 'flee', (g, i) => { g.s.army.view.x[i] += 0.018; return false; }), free = stage([-3, 0, 12], 'flee', () => false);
+  const far = (q: typeof o) => { const [x, z] = q.place(); return Math.hypot(x, z - 20); };
+  o.go(90); free.go(90);
+  assert.ok(far(o) > far(free) - 2.5, `nudged he gets ${far(o).toFixed(1)} m away, else ${far(free).toFixed(1)}`);
+});
