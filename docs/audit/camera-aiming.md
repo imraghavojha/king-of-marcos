@@ -46,11 +46,26 @@ What is left in the fights: in fight 7 of `wall` his head is thrown back against
 
 **Two stands of the aiming survey** (`aims.json`, 16 and 06) had got a body since the scenery has some, and the test stopped there. Moved by 0.2 and 0.4 m to the nearest free spot; all 200 are free now (`reports/lens6/stands.ts`). Somebody else should check that.
 
-**Tests:** three new in `arm.test.ts`, one in `players/told.test.ts`, each red on the state before. **Red:** `scuffle.test.ts` (fight 7: 8.2 % where 5 are allowed, 0.27 s where 0.1), now that it counts honestly; no limit touched. `careless.test.ts` in two parts and `wheel.test.ts` in one were red before. `aims` and `through` were not run again. `steps` was ended by the time limit, no result.
+**His head on the crosshair, my own fault of the last handover** (`2033120f2`). `aims` had 25 pictures of 105,600 with his head on the cross at `9b4ceb370`. The merged state had 104, because `aims` was not run again then, and the repair above made it 178. *Cause:* after a blow the lens goes down with his head; aiming he lowers it to the gun himself, and the lens went down with that too. And the new price for little depth sent it across the cross to the other shoulder. Both are off while he aims.
+
+| Aiming survey, 200 places, 105,600 pictures | `9b4ceb370` | merged `a8f8215ce` | `8e349060d` | now |
+|---|---|---|---|---|
+| over the cross (must be 0) | 25 | 104 | 178 | **22**, 20 of them in the cupboard of place 197 |
+| inside the circle (limit 105) | 59 | 1,066 | 1,331 | **425**, still over the limit: 382 of them his hand, why is not found |
+| to the other shoulder | 262 | 244 | 487 | 249 |
+
+The last column and `a8f8215ce` were counted in 16 parts (`reports/lens6/aim.sh`), with the two moved stands. The twelve-fight numbers above did not change by it, 707 pictures of them aiming. Film `a6`: weight room and `wall` again, his head outside for 2 ticks of 765, the cross clear of him while he aims.
+
+**Tests**, all of `src/client/core` and `tests/core`, `steps`, `aims`, `through`, once in the ordinary line on `2033120f2` (`reports/lens6/core-*.log`, `aims2.log`, `through2.log`). New in `arm.test.ts`: two, each red on `a8f8215ce`. No limit touched. Red:
+- `scuffle.test.ts`: fight 7, 7.5 % where 5 are allowed, 0.30 s where 0.1.
+- `aims.test.ts`: the table above.
+- `through.test.ts`, 7 of 11, the same seven as on `a8f8215ce` with the reviewer's new demand. Too near with room behind him: 9 1.40 → 1.38 s, 12 2.42 → 2.07, `run20` 2.72 → 2.17, `run16` 5.75 → 5.55, arba 1.60 → 1.63. New in `run20`: the lens in him for 0.07 s; his head cut by the edge there 0.57 → 0 s.
+- `inside.test.ts` for 2, 12, arba and one part of `wheel.test.ts`: red before.
+- `steps.test.ts`, both: red in the movement list before this repair. They were not run on `a8f8215ce`.
 
 **Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near.
 
-**Next, in this order:** 1. fault 9, the slide in 09 `lean`, and every other stunt that still gets the old lens (`walks()` in `camera.ts`). 2. Faults 11 and 12, landing and falling. 3. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 4. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 5. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 6. Fault 8, the shelves of 12. 7. Walls near the lens, and 05, 3.0 s without him.
+**Next, in this order:** 0. `tests/lab/moments.test.ts`, eight reds (`:79`, `:80`, `:96`, `:145`, `:157`), and `witness.test.ts:66`: a scene must draw the view back softly once the hand has rested, never while it moves, aims or shoots. Suspect `e20e29613`; first show whether only the pace is to blame. 1. fault 9, the slide in 09 `lean`, and every other stunt that still gets the old lens (`walks()` in `camera.ts`). 2. Faults 11 and 12, landing and falling. 3. Fault 5: aiming in the gap of 16, his face at the edge at the concourse and the hall door of `run20`. 4. Two tests: seats with backs in `lens.test.ts`, `BlowLens` in `strikes.test.ts`. 5. `inside.test.ts`, red for 2, 12, arba: a step one sees, or a measure for the old lens? 6. Fault 8, the shelves of 12. 7. Walls near the lens, and 05, 3.0 s without him.
 
 ### The first round
 
