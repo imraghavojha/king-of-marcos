@@ -259,7 +259,7 @@ function overTheWall(f: Frame) {
       land = f.at('gift' + i),
       z = local(land)[2];
     const p = arc(bowl(-44, z + 6, 3), land, t, 9);
-    f.put('gift' + i, (['knife', 'staff', 'bow', 'rockets', 'ammo'] as const)[i], p, { roll: 11 * t, yaw: 5 * t });
+    f.put('gift' + i, (['knife', 'staff', 'bow', 'rockets', 'ammo'] as const)[i], p, { roll: 11 * t, yaw: 5 * t, gives: true });
     f.light('giftGlow' + i, p, 60, 4, 0xffe0b0);
   }
   if (!me) return;

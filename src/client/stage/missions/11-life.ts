@@ -66,7 +66,7 @@ function guard(f: Frame) {
   const alone = up ? 0 : raised(t - 9, 8, 0.6), side = Math.sign((FREE[0] - at[0]) * Math.cos(coming) - (FREE[2] - at[2]) * Math.sin(coming)) || 1;
   const p = f.at(at, 0, 0, -3 * jump, JURY_AWAY), yaw = coming;
   f.actor('life/guard', 'coach', p, low ? 'cower' : sad ? 'despair' : up ? 'beckon' : alone > 0.5 ? 'beckon' : 'wait', yaw, { ground: true, far: 190 });
-  if (!f.has('life/guard/used')) f.put('life/guardAid', 'aid', f.at(at, 0.9, 0, 0.3, yaw), { ground: true, size: 1.1, yaw });
+  if (!f.has('life/guard/used')) f.put('life/guardAid', 'aid', f.at(at, 0.9, 0, 0.3, yaw), { ground: true, size: 1.1, yaw, gives: true });
   if (low || sad) { f.put('life/paddle', 'stopStick', f.at(p, 0.4, 0.09, 0, yaw), { yaw, roll: 1.4, far: 190 }); f.put('life/disc', 'stopDisc', f.at(p, 0.4 - 1.3 * Math.sin(1.4), 0.09 + 1.3 * Math.cos(1.4), 0, yaw), { yaw, roll: 1.4, far: 190 }); return; }
   // Over the kerb and level when she shows the way, straight up when she stops the street.
   const lean = side * (0.12 + 1.12 * up) * (alone ? 0.3 : 1), hand = f.at(p, side * 0.36, 1.12, -0.18, yaw), long = 1.3;
@@ -85,7 +85,7 @@ function smith(f: Frame) {
   f.put('life/forge', 'tollBrazier', BRAZIER, { ground: true, far: 140 });
   if (gone < 0) { f.put('life/forgeFire', 'flame', f.at(BRAZIER, 0, 1.0), { size: 2.2 + 0.3 * Math.sin(f.t * 9), far: 140 }); f.light('life/forgeLight', f.at(BRAZIER, 0, 1.2), 160, 6, 0xff9a4a); }
   f.put('life/anvil', 'anvil', f.at(BRAZIER, 0.9, 0, 0.5, row), { ground: true, yaw: row + 0.4, far: 100 });
-  if (!f.has('life/smith/used')) f.put('life/chest', 'tools', CHEST, { ground: true, yaw: row + 1.3, size: 1.2 });
+  if (!f.has('life/smith/used')) f.put('life/chest', 'tools', CHEST, { ground: true, yaw: row + 1.3, size: 1.2, gives: true });
   // What one hears of it, seen: white breath at the wheel that has just had its nail.
   const k = Math.floor(t / WHEEL), hiss = t % WHEEL - HISS;
   if (gone < 0 && k < 4 && hiss > 0 && hiss < 2.4) {

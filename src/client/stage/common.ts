@@ -214,7 +214,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number, cours
                     : reward === 'phone'
                       ? 'junkPhone'
                       : null;
-    if (simple) f.put(id, simple, at, { ground: true });
+    if (simple) f.put(id, simple, at, { ground: true, gives: true });
     else {
       const distance = Math.min(
         ...f.s.players.map((p) => Math.hypot(p.position[0] - at[0], p.position[1] - at[1], p.position[2] - at[2])),
@@ -235,7 +235,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number, cours
                   : reward === 'grenade' || reward === 'dynamite'
                     ? 'ammo'
                     : 'rifle';
-      f.put(id + 'gun', weapon, f.at(at, 0, 0.208), { size: reward === 'crossbow' ? 0.69 : 1 });
+      f.put(id + 'gun', weapon, f.at(at, 0, 0.208), { size: reward === 'crossbow' ? 0.69 : 1, gives: true });
     }
     f.light(id + 'work', f.at(at, 0, 0.64), 12, 1.55, 0xffe2a6);
   }
