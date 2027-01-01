@@ -115,11 +115,14 @@ function house(f: Frame) {
     for (const [i, b] of BROTHERS.entries()) {
       const wick = WICKS.find((w) => w.of === b.id);
       // Whoever walks carries his light with him. The engine draws that one.
-      if (b.way || (wick ? !f.active(wick.id) : !b.lamp && i % 2)) continue;
+      if (b.way || (!wick && !b.lamp && i % 2)) continue;
       const [x, y, z] = b.at, own = b.id === 'atlas', h = low(b) ? 0.02 : own ? 0.8 : 0.74;
       // Between the shelves no desk stands but the one he has brought. The others sit at those of the house.
       if (own) f.put('table' + b.id, 'table', [x - Math.sin(b.yaw) * 0.67, y, z - Math.cos(b.yaw) * 0.67], { yaw: b.yaw });
-      candle(f, 'desk' + b.id, [x - Math.sin(b.yaw) * 0.8, y + h, z - Math.cos(b.yaw) * 0.8], b.lamp ? 46 : 26);
+      const at: Vec3 = [x - Math.sin(b.yaw) * 0.8, y + h, z - Math.cos(b.yaw) * 0.8];
+      // Put out, the lamp still stands there.
+      if (wick && !f.active(wick.id)) f.put('desk' + b.id, 'lamp', at);
+      else candle(f, 'desk' + b.id, at, b.lamp ? 46 : 26);
       if (!low(b)) f.put('page' + b.id, 'ledger', [x - Math.sin(b.yaw) * 0.62 + 0.3, y + h + 0.02, z - Math.cos(b.yaw) * 0.62], { yaw: b.yaw, size: 0.8 });
     }
     // The stair is the only way that is lit all the way up.

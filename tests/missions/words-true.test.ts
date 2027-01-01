@@ -38,9 +38,9 @@ test('12 "Put the light out": a candle burns at every desk that says so, and is 
   const s = new Session({ mission: '12-quiet-floor', seed: 1, players: one, act: 'candles' }, (await levelFor('12-quiet-floor'))()), stage = new Stage(quietFloor);
   for (const { id, of } of WICKS) {
     let last = s.step([]);
-    const burns = () => stage.read(s.game, last.snapshot, last.events).notes.some((n) => n.key === `desk${of}fire`);
+    const there = (key: string) => stage.read(s.game, last.snapshot, last.events).notes.some((n) => n.key === `desk${of}${key}`), burns = () => there('fire') || there('wick');
     assert.ok(burns(), `${id}: no light to put out`);
-    use(s.game, id); last = s.step([]); assert.equal(burns(), false, `${id}: still burns`);
+    use(s.game, id); last = s.step([]); assert.equal(burns(), false, `${id}: still burns`); assert.ok(there(''), `${id}: the lamp is gone with its light`);
   }
 });
 test('07 "Pull the last pin": said no longer once it is out', { skip }, async () => {
