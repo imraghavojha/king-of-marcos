@@ -104,6 +104,8 @@ In the builder’s films the sedan shows A/D and rolls back (`11-rock-it-over` 3
 
 I also watched and heard the mission reviewer's `reports/seen-m10-12/11garage.mp4` on simulation `1aebd74c-592cb6ca`. In 11 garage, wait through the departure from the roof, riding in the pickup bed. At (−672, 25.4, −71.2) the truck is airborne at 43.6 s. It holds nearly the same tilt until touching down by (−702, 11.1, −76.8) around 45.25 with dust, debris and an audible crash. The passenger stays aboard. This scripted jump does not establish how a free drive off a ramp lands.
 
+Another reviewer’s `reports/seen1316/m15ride.mp4`, same earlier simulation, 15 ride. Wait 1, E 0.6 beside the horse in the gym (−1111.3, 21.1, 45.1). He mounts by 2.14 s. Wait 28, W 6. Already mounted in the field (−1251.2, 22, −1.2), he gets “Won’t start” at 29.83–30.50 s. Like “Wrecked”, the message sounds like a motor fault. The text still exists in prompts.ts on the follow-up build. I did not see the updated mission trigger it.
+
 ### Coverage limits and handoff
 
 Stopped at the lead’s quota cutoff. No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the direct arrow sign impact, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. At the café the planter stopped the Suburban before I could repeat the original pickup impact. Flat test-plane measurements from earlier reviews did not get a blanket pass.
