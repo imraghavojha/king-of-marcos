@@ -94,7 +94,7 @@ const inRows = (firm: boolean) => {
 };
 test('the same with the backs of the seats, where they are as firm as they look: none of them covers him', () => {
   assert.deepEqual(inRows(true), []);
-  // And with backs that are only drawn they do cover him, whatever the lens does: so it is in mission 4 as long as its seats have no body (1 January 2027).
+  // And with backs that are only drawn they do cover him, whatever the lens does: so it was in mission 4 until they stopped the lens (trims.ts, seat-backs.json).
   assert.ok(inRows(false).some((s) => s.includes('behind a seat')), 'this test would not see a seat before him');
 });
 test('coming down a stairwell the lens is not raised: with the next flight over it, it would look down on his cap', () => {
