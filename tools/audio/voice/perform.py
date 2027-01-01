@@ -16,6 +16,8 @@ MODELS = {
     'qwen': ('mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit', 'f90d617701d9f7f4ca499291e0b57f2b3c2fd2ee'),
     'moss': ('OpenMOSS-Team/MOSS-VoiceGenerator', '702ec467e43d4eb8c1ab48acc1de2f4c6455305c'),
 }
+CODEC = ('OpenMOSS-Team/MOSS-Audio-Tokenizer', '3cd226ba2947efa357ef453bcad111b6eafba782')
+WEIGHTS = ['*.json', '*.safetensors', '*.txt', '*.jinja']
 WHISPER_PYTHON = Path.home() / '.cache/kingofmarcos-audio/vtts/bin/python'
 
 
@@ -74,7 +76,8 @@ def render(model, name, row, prompt, reference, seed):
     else:
         it = model.generate(text, instruct=prompt, ref_audio=reference, max_tokens=limit,
                             inference_timesteps=7, cfg_value=2.)
-    out = next(it)
+    # Some MLX generators release decoder state *after* yielding the result.
+    out, = it
     return np.asarray(out.audio, dtype=np.float32).flatten(), out.sample_rate
 
 
@@ -109,7 +112,9 @@ def jobs(rows, model, refs, takes, salt):
         voice = VOICES.get(speaker)
         ref = refs.get(speaker, {}).get(row['how'])
         problem = None
-        if not row['text'].strip():
+        if row.get('inactive'):
+            problem = 'marked inactive by director'
+        elif not row['text'].strip():
             problem = 'wordless effort needs a separate performance'
         elif not voice:
             problem = 'uncast speaker'
@@ -118,8 +123,13 @@ def jobs(rows, model, refs, takes, salt):
         if problem:
             yield {'row': row, 'deferred': problem}
             continue
-        prompt = performance(row, voice) if model != 'incumbent' else None
+        alternatives = row.get('alternatives', [])
         for n in range(1, takes + 1):
+            direction = row
+            if 2 <= n <= len(alternatives) + 1:
+                variant = alternatives[n - 2]
+                direction = row | {k: variant[k] for k in ('direction', 'pace') if k in variant}
+            prompt = performance(direction, voice) if model != 'incumbent' else None
             info = dict(row=row, take=n, model=MODELS[model], prompt=prompt,
                         reference=ref, salt=salt)
             digest = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()
@@ -171,9 +181,15 @@ def main():
                 model = incumbent.load()
             else:
                 from huggingface_hub import snapshot_download
+                import mlx.core as mx
                 from mlx_audio.tts import load
+                mx.set_cache_limit(512 * 1024**2)
                 repo, rev = MODELS[args.model]
-                model = load(Path(snapshot_download(repo, revision=rev, local_files_only=True)))
+                folder = snapshot_download(repo, revision=rev, allow_patterns=WEIGHTS, local_files_only=True)
+                model = load(Path(folder))
+                if args.model == 'moss':
+                    model.config.audio_tokenizer_pretrained_name_or_path = snapshot_download(
+                        CODEC[0], revision=CODEC[1], allow_patterns=WEIGHTS, local_files_only=True)
         ref = str(args.refs.parent / t['reference']) if t['reference'] else None
         then = time.monotonic()
         try:
@@ -187,6 +203,9 @@ def main():
             if not any('seconds' in u for u in data['takes']):
                 save(path, data)
                 raise
+        if args.model != 'incumbent':
+            mx.clear_cache()
+            t['peak_gb'] = round(mx.get_peak_memory() / 1e9, 2)
         save(path, data)
         print(t['row']['key'], t['take'], t.get('seconds', t.get('error')),
               f'in {time.monotonic() - then:.1f}s', flush=True)

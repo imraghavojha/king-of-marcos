@@ -34,6 +34,13 @@ class PerformanceTest(unittest.TestCase):
         self.assertIn('deferred', next(jobs([dict(rows[0], text='')], 'vox', {}, 3, '')))
         self.assertIn('deferred', next(jobs(rows, 'vox', {'aadin': {}}, 1, '')))
 
+    def test_directed_alternatives(self):
+        row = dict(audition()[0], alternatives=[dict(direction='Still laughing.', pace='quick')])
+        first, second = list(jobs([row], 'vox', {}, 2, ''))
+        self.assertIn('Still laughing.', second['prompt'])
+        self.assertNotIn('Still laughing.', first['prompt'])
+        self.assertEqual(first['row'], second['row'])
+
     def test_trim_and_overlap(self):
         tone = np.sin(np.arange(SR) * 2 * np.pi * 220 / SR)
         x, m = finish(np.pad(tone, SR), SR)
