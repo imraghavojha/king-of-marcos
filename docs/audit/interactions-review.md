@@ -14,6 +14,12 @@ Not for blind players. State: `t3/fundamentals-interactions-menus-screen`, 31 De
 | 8 | `16-first-day`, `wall` | Go down alone; get up at once, late, with breaks | While he holds E his time stands still; the ring shows what is left |
 | 9 | the same with `--query "friends=1&down=1"` | Help the friend, with a gun case beside him | The friend comes first when one looks at him |
 | 10 | any, `--menu`, then Escape in play | Every menu with keys, with mouse, and both mixed | One line is lit at a time; back to the last checkpoint from the pause |
+| 11 | `02-toll-road`, `strip` | Run, jump and crouch at the bar in the door before lifting it, from both sides; then lift it | Nobody gets through; afterwards the rails lean on the wall and the door is free |
+| 12 | `15-open-gym`, `ready` | The same at the front doors with the bar across, from inside | Stops who runs, can be jumped like any beam at the belt; lifted, the way is free |
+| 13 | `05-still-water`, `coats`, then the stair up to the ballroom | Stand before the door and wait, then knock | It stays shut until the knock |
+| 14 | `08-command-performance`, `swords` | "Kill lights" when nobody plays any more | Half a minute dark |
+| 15 | `13-bus-loop`, `queue`, and any other place where one eats, drinks or takes | Use it hurt, with few cartridges | It goes to him at once, no bag or chest appears on the ground |
+| 16 | any | Press half a step too far; hold E through one deed into the next; stand so that a sign would fall on the subtitle or the count | "Too far"; what he did is read before "Hold" comes; the sign stands above the words |
 
 **Known to be wrong**
 - 14 `learned`: "Take the cartridges" cannot be reached, the three notice him first. 11: the smith's "Repair the car" probably does nothing once he has fled (read, not tried).

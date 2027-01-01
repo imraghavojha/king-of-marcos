@@ -1,16 +1,17 @@
 // What does one see of a key that was pressed? Each use is pressed once in a fresh game, and the same game is played beside it without the press. What the stage
 // draws, the man himself and what is announced are compared. "NOTHING" is a word that is not true, or true and invisible. Drawn is not yet well drawn: that is for the eye.
-//   tools/heavy.sh node --experimental-strip-types --no-warnings tools/lab/uses-seen.ts 08 [act]
+//   KOM_QUICK=1 PART=0/3 tools/heavy.sh node --experimental-strip-types --no-warnings tools/lab/uses-seen.ts 08 [act]     (a third of its uses: a minute is not enough for all)
 import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { Note } from '../../src/client/stage/score.ts';
 import { loadScore } from '../../src/client/stage/missions.ts';
+import { startAt } from '../../src/sim/start-at.ts';
 import { levelFor } from './level.ts';
 import { Stage } from './witness.ts';
 
 const [which, wanted] = process.argv.slice(2), id = (CAMPAIGN as readonly string[]).find((m) => m.startsWith(which))!;
-const level = await levelFor(id), score = (await loadScore(id))!, AT = [10, 40, 90], NEAR = 9;
+const level = await levelFor(id), score = (await loadScore(id))!, AT = [10, 40], NEAR = 9;
 interface Shot { notes: Map<string, Note>; me: string; rest: Map<string, string> }
 const round = (v: unknown): unknown => typeof v === 'number' ? Math.round(v * 20) / 20 : Array.isArray(v) ? v.map(round) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)])) : v;
 const LOOKS = ['model', 'pose', 'size', 'height', 'color', 'role', 'carrier'] as const;
@@ -20,12 +21,16 @@ function changed(a: Note, b: Note) {
   if (Math.abs(Math.sin((a.yaw - b.yaw) / 2)) > 0.04 || Math.abs((a.pitch ?? 0) - (b.pitch ?? 0)) > 0.06 || Math.abs((a.roll ?? 0) - (b.roll ?? 0)) > 0.06) out.push('turns');
   return out;
 }
-function play(act: string, index: number, press: boolean) {
-  const s = new Session({ mission: id, seed: 4, players: [{ id: 0, character: 'raghav', name: '' }], act }, level()), g = s.game, p = g.s.players[0], stage = new Stage(score);
-  let last: { snapshot: Snapshot; events: readonly SimEvent[] } = s.step([]);
+// Building the city takes seven seconds, so there is one game, and every run begins from the same saved moment.
+const s = new Session({ mission: id, seed: 4, players: [{ id: 0, character: 'raghav', name: '' }] }, level()), g = s.game, fresh = g.save();
+function play(from: ReturnType<typeof g.save>, index: number, press: boolean) {
+  g.restore(from);
+  const p = g.s.players[0], stage = new Stage(score);
+  let last: { snapshot: Snapshot; events: readonly SimEvent[] };
   const shots: Shot[] = [], news: string[] = [], keep = (at?: Vec3) => { p.health = 60; if (at && p.vehicle === null) { p.position = [...at]; p.velocity = [0, 0, 0]; } };
-  const go = (at?: Vec3) => { keep(at); last = s.step([]); return stage.read(g, last.snapshot, [...last.events]); };
-  for (let t = 0; t < 8; t++) go();
+  // Who sits in a car at the start of the act gets out, or the stage round the thing is not drawn.
+  const go = (at?: Vec3) => { if (at && p.vehicle !== null) Object.assign(p, { vehicle: null, stance: 'stand' }); keep(at); last = s.step([]); return stage.read(g, last.snapshot, [...last.events]); };
+  go();
   const prop = g.s.props[index], forced = !prop.active, spot: Vec3 = [prop.position[0] + 0.9, 0, prop.position[2]];
   spot[1] = g.world.groundHeight(spot[0], spot[2], prop.position[1] + 0.3); go(spot);
   const was = g.runtime.id;
@@ -41,17 +46,20 @@ function play(act: string, index: number, press: boolean) {
   }
   return { shots, news, forced, done, act: was, next: g.runtime.id };
 }
-const tried = new Set<string>();
+const tried = new Set<string>(), [part, parts] = (process.env.PART ?? '0/1').split('/').map(Number);
+let nth = 0;
 for (const act of (level().mission.acts ?? level().mission.objectives).map((a) => a.id)) {
   if (wanted && act !== wanted) continue;
-  const g = new Session({ mission: id, seed: 4, players: [{ id: 0, character: 'raghav', name: '' }], act }, level());
-  for (let t = 0; t < 8; t++) g.step([]);
-  for (const [i, prop] of g.game.s.props.entries()) {
-    const def = g.game.mission.props![i];
+  g.restore(fresh); startAt(g, act);
+  for (let t = 0; t < 8; t++) s.step([]);
+  const from = g.save();
+  for (const [i, prop] of from.state.props.entries()) {
+    const def = g.mission.props![i];
     if (def.via !== 'use' || !prop.active || tried.has(prop.id)) continue;
     tried.add(prop.id);
+    if (nth++ % parts !== part) continue;
     try {
-      const a = play(act, i, false), b = play(act, i, true), things = new Set<string>(), people = new Set<string>(), other = new Set<string>();
+      const a = play(from, i, false), b = play(from, i, true), things = new Set<string>(), people = new Set<string>(), other = new Set<string>();
       a.shots.forEach((x, k) => {
         const y = b.shots[k];
         for (const key of new Set([...x.notes.keys(), ...y.notes.keys()])) {
@@ -68,4 +76,4 @@ for (const act of (level().mission.acts ?? level().mission.objectives).map((a) =
   }
 }
 const all = level().mission.props!.filter((d) => d.via === 'use'), never = all.filter((d) => !tried.has(d.id));
-console.log(`${id}: ${tried.size} of ${all.length} pressed${wanted ? '' : `; not active at the start of any act: ${never.map((d) => `${d.id} "${d.says}"`).join(', ')}`}`);
+console.log(`${id}: ${tried.size} of ${all.length} are there at the start of an act${wanted ? '' : `; the others: ${never.map((d) => `${d.id} "${d.says}"`).join(', ')}`}`);

@@ -57,9 +57,9 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 | 5 | The bar showed `done` before `bleeds` | the bar is his time, always; the ring is the help |
 | 6 | Out of reach was silent | "Too far" within 0.9 m more than the reach, if he faces it; a friend from 2.45 m (96 units, as in Left 4 Dead) |
 | 7 | A bag answered wherever he looked | only to who looks at it (0.6 rad) |
-| 8 | 07: the goal was taken away when the wave came, not when the pin was out | taken away with the pin |
+| 8 | 07: the goal was taken away when the wave came, not when the pin was out, and `guidance()` put the goal of the act back in the same step | an empty goal means "done": nothing is said until the next act (`src/sim/acts.ts`) |
 | 9 | The same key still down counted as a tap on the next thing | a press belongs to what stood there when it began, and a word stands 0.9 s before "Hold" takes its place |
-| 10 | Each page lit its first line | `light()` and `pages()` in `dom.ts`: what is chosen is lit, Back returns to the line he left by |
+| 10 | Each page lit its first line, and the list of missions cut off the stroke before the lit one | `light()` and `pages()` in `dom.ts`: what is chosen is lit, Back returns to the line he left by |
 
 ### Does the way hold before the key opens it?
 
@@ -70,14 +70,15 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 | 02 | `bar` "Lift bar" | **was open**, now two rails hold | open |
 | 02 | `windlass` | holds | open after 8 s |
 | 04 | `back`, `farBars`, `grilleA` and the other bars, `mouth` | holds | open; `mouth` only later in the act |
-| 05 | `knock` | holds | they let him in |
+| 05 | `knock` | **opened by itself** to whoever stood before it (the circle of the ballroom reaches out through the door): now only for somebody who is in there, or after the knock | they let him in |
 | 06 | the four cells | holds | open |
-| 06 | `bar` | a beam at the belt: stops who walks or runs, and he can jump over it, as it looks | open |
+| 06 | `bar` | a beam at the belt: stops who walks or runs, and he can jump over it, as it looks | **stayed shut in the simulation** and was gone in the picture: nobody had called `settle()` on the host. It is called for every mission now (`src/sim/index.ts`) | 
 | 09 | `door` | holds | open |
 | 10 | `waiting` | holds | open |
 | 12 | `exit`, `breakIn` | holds | open |
-| 15 | `gateFront`, `gateCourt`, `gateHall` | holds | open |
-| 16 | `bar` | holds | open |
+| 15 | `gateFront` | **was open**: its leaves stand open and the bar across them had no body. Now it is as the bar of 06: stops who walks or runs, and he can jump over it | open |
+| 15 | `gateCourt`, `gateEast` | holds | open |
+| 16 | `bar` | holds from outside; whoever is inside has the gate behind him already | open |
 
 Not ways, although they sound like it: 03 `breakerPin`, `pullChain`, `cutCords`, `keys`; 08 `lever`, `bolt`; 09 `bar` (a tool), `pile6`, `cleaner`, `beam`; 11 `pin`; 13 `soup`; 14 `chain`; 15 `winch`; 01 `life/door` (he holds it for others).
 

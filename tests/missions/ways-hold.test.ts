@@ -34,13 +34,13 @@ const WAYS: Record<string, Way[]> = {
   '06-home-court': [
     { act: 'pens', prop: 'cell/NW', at: [596.15, -36, 74.7, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SW', at: [596.6, -36, 88, Math.PI / 2], half: 1, opens: 2 },
     { act: 'pens', prop: 'cell/NE', at: [600.75, -36, 72.5, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SE', at: [601.35, -36, 89.9, Math.PI / 2], half: 1, opens: 2 },
-    { act: 'out', prop: 'bar', at: [30017, 0], half: 2, opens: 3, low: true },
+    { act: 'out', prop: 'bar', at: [30017, 0], half: 1.6, opens: 3, low: true },
   ],
   '09-top-down': [{ act: 'door', prop: 'door', at: [90041, 0], half: 0.75, opens: 2, from: 1 }],
   '10-epiphany': [{ act: 'place', prop: 'waiting', at: [130010, 0], half: 0.55, opens: 2, from: 1 }],
   '12-quiet-floor': [{ act: 'candles', prop: 'exit', at: [120001, 0], half: 1.5, opens: 3, first: 'cable' }, { act: 'candles', prop: 'breakIn', at: [120001, 0], half: 1.5, opens: 3, first: 'cable' }],
   '15-open-gym': [{ act: 'ready', prop: 'gateFront', at: [-1109.8, 21.1, 43.5, -0.777], half: 1, opens: 1, low: true }, { act: 'ready', prop: 'gateCourt', at: [3, 79], half: 1.1, opens: 1 }, { act: 'ready', prop: 'gateEast', at: [3, 580], half: 1, opens: 1 }],
-  '16-first-day': [{ act: 'quad', prop: 'bar', at: [160003, 1], half: 1.4, opens: 2 }],
+  '16-first-day': [{ act: 'quad', prop: 'bar', at: [160003, 1], half: 1.4, opens: 2, from: -1 }],
 };
 const skip = existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh', only = process.env.ONLY?.split(',');
 for (const [id, ways] of Object.entries(WAYS)) if (!only || only.some((o) => id.startsWith(o)))

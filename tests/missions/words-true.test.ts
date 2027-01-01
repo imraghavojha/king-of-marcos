@@ -26,7 +26,9 @@ test('09 "Light the lamp": it is dark until he has lit it', { skip }, async () =
   const s = new Session({ mission: '09-top-down', seed: 1, players: one, act: 'ward' }, (await levelFor('09-top-down'))()), stage = new Stage(topDown);
   let last = s.step([]);
   const keys = () => stage.read(s.game, last.snapshot, last.events).notes.map((n) => n.key), lamp = () => s.game.s.props.find((q) => q.id === 'lamp')!.active;
-  for (let t = 0; t < 150 && !lamp(); t++) last = s.step([]);
+  // He is asked when he stands beside him.
+  const at = [...s.game.s.props.find((q) => q.id === 'lamp')!.position] as [number, number, number]; at[0] += 1; at[1] = s.game.world.groundHeight(at[0], at[2], at[1]);
+  for (let t = 0; t < 150 && !lamp(); t++) { s.game.s.players[0].position = [...at]; last = s.step([]); }
   last = s.step([]);
   const before = keys(), burns = (k: string[]) => k.includes('surgeonLampfire') && k.includes('surgeonLampwick');
   assert.ok(before.includes('surgeonLamp'), 'there is no lamp to light'); assert.equal(burns(before), false, 'it burns before anybody has lit it');
