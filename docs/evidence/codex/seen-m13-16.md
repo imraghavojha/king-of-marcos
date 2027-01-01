@@ -17,7 +17,9 @@ To repeat either positioned shot, the local recording helper is `reports/seen131
 | 15 Open Gym | stable opening, ride from saddle through glass, first 9.5 s of field | ready, stampede, field direct start and charge, duel, officers, ridge, last |
 | 16 First Day | wall, including gate approach, jump, firing and reload | breach, quad, hill, king, class |
 
-## Follow-up coverage
+## Follow-up verdict on game `948060b03`
+
+**Refuse bus boarding and the endings of 13, 14 and 16.** The camera enters the bus too soon, Tower Hall blacks out, the shot of the student is empty and the classmate hovers over the chair. **15’s ending reads clearly on foot.** These are picture judgments on the original recordings. No sound in the four ending files.
 
 **13 out · camera goes through the bus before boarding.** Original `948060b03`, Low, seed 1. Reviewed the driving reviewer’s `reports/dr4/coach/bus3.mp4` and `bus4.mp4` with sound (audio matched from the logged ticks). Start at left (−594.86,13.45,−43.52), wait 9, E, wait 3, W 8.
 At 1.57 in `bus3` the camera follows him outside along the driver’s side. At 1.75–2.35 it crosses the bodywork, looks past the steering wheel at him still running outside (−597.82,13.38,−50.58), then passes back through the door frame. He reaches the steps at 3.15. Keep the lens outside with him until he boards.
@@ -25,12 +27,12 @@ The driver’s view settles high behind the roof. In `bus4`, W+D 2 then W 8, two
 
 ## Additional scene coverage
 
-I watched the silent films under `reports/review-scenes-1/` from the scene reviewer’s worktree (branch tip `6991b97f2`, game `948060b03`). Direct entries, 768×432 at 12 fps. These corroborate the separate scene review (`review-scenes-1.md` on build) on its build only. They do not test the approach, sound or later fixes.
+I watched the silent films under `reports/review-scenes-1/` from the scene reviewer’s worktree (branch tip `6991b97f2`, game `948060b03`). Direct entries, 768×432 at 12 fps. These corroborate `review-scenes-1.md`. They do not test the approach, sound or later fixes.
 
 | Mission, act, film | Seen on a full sampling pass and closer inspection |
 |---|---|
 | 13 counted, `counted`, 25 s | Wait at (−420,−4.55,225). The Tower Hall lobby fades completely black at 10.93–12.27, then the same framing returns by 12.60. Keep the room visible through the count. The bus arrival was skipped. |
-| 14 last, `pins`, 25 s | Wait at the table (−579.6,2.2,142.8). From 5.17 to 9.26 the lantern, shrub and rail get the close-up during the student’s subtitle. Nobody there to deliver it. Frame her at the table. |
+| 14 last, `pins`, 25 s | Wait at the table (−579.6,2.2,142.8). From 5.17 to 8.43 the lantern, shrub and rail get the close-up during the student’s subtitle. Nobody there to deliver it. Frame her at the table. |
 | 15 last, `holland`, 24 s | On foot near (−1472,26.3,−186.5). The turn of his head at 6–8 and rise over the street at 10–18 lead the eye straight to the fires. |
 | 15 stampede, `stampede`, 13 s | Use alarm (−1125.23,21.09,72). At 3.83–4.17 pale horse outlines overlap the left row before a dark cut. Separate 3 s silent repair clip `m15-court` on `addc73782`, staged in ready at (−1096.81,21.09,85.86), gets back behind the player at 2.25. It does not show the running herd. |
 | 16 class, `swords`, 37 s | Opening overhead shot to corridor works. Lab placement by seat at 16.83, use at 18. Near (−16.6,6.02,−16.22), the man in blue jumps upright on top of a chair at 25.65 and sits high above it at 25.98–26.32. Keep the feet on the floor as he lowers into the seat. |
@@ -39,7 +41,7 @@ I watched the silent films under `reports/review-scenes-1/` from the scene revie
 
 | Mission | First | Second | Third |
 |---|---|---|---|
-| 13 | Leg and camera on landing | Lobby blacks out | Horn swallows rifle burst |
+| 13 | Leg and camera on landing | Camera crosses bus | Lobby blacks out |
 | 14 | Missing student at the table | Horn covers shots and speech | Trunk crosses camera |
 | 15 | Camera misses pool approach | “Won’t start” on moving horse | Interrupted first line |
 | 16 | Muzzle and hit disagree | Classmate above chair | Diamond leads away from basket |
