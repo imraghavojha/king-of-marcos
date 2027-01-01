@@ -24,6 +24,15 @@ I used the game keys, one hidden page at a time at 30 frames per game second. I 
 
 - **Heard, repeated warning.** Shared `sound/film-with-sound/sync.mp4`, same simulation, Low, 768×432. Start lake, `rmb 1; rmb+lmb 0.1`, stay still on the bank (884, −37.58, −518). A very close pant, hiss and scrape cycles over the soft water and piano. Compare 18–26, 58–66, 75–83 and 94–109 s. It sounds like my own breathing, with no clear action to explain it. The accompanying log has 32 `warn.lantern` events at the matching intervals from 7.3 to 119 s. Let the warning subside if the threat stays unchanged, and localize it to the person making it.
 
+## 04 · The bowl, Out, The road · m4arena
+
+Three 30 s starts on one page using the lab's act restart at 30 and 60 s. Those two cuts and the facing after a restart are test setup. The time below is in the combined film.
+- **Seen, passenger.** The road, sprint forward through the group from the stadium door toward the lamp under the stairs. At 62.6–63.15 s (1372.02, −36.02, −224.16) the man in pale blue sits bolt upright in the air with [both legs through the man in white](seen-m04-06/carry.jpg). The carrier's hands hang in front. The intended piggyback in `04-road.ts` needs the rider's legs around the hips, arms around shoulders and support under the thighs.
+- **Heard, missing side of an exchange.** Same run. At 63 s “Hey. Where’s the fire?” appears over footsteps. At 69.2–71.4 s (1359.38, −36.33, −243.40) I can read “Go on ahead. I’ll catch up” but can't make the words out over the movement. “No you won’t” is suddenly clear at 71.5. Both quiet lines are logged. Keep the question and request intelligible as the player runs away, or let the group catch up before the exchange.
+- **Seen, camera.** Continue under the stairs along the fence. Turn right 160° at 74 s, left 158° at 80 s, sprint at 81 s then stop at 86. At (1356.11, −36.31, −245.92), 86.8–90 s, a black triangle projects from the concrete post across the open car park. Keep the camera clear of the stair edge even as it pulls back.
+- **Seen, fight.** The bowl. Sprint 2 s, wait 1, W+attack 3 s, back up 1 s, attack 3 s, strafe left turning right 45° for 1 s, W+attack 3 s, S+attack 2 s, keep attacking. At 18.4–19.2 s (1294.38, −36.07, −179.80) the red fighter attacks with his boots hanging off the flat cart. At 19.4–19.8 s the second pitchfork fighter shoots up from the ground to shoulder level beside him. Give the step onto the cart a foot plant and a push.
+- **Seen, dressing.** Out. Run to the cooking fire in front of the tent (1273.59, −36.07, −162.19), turn left. At 46–52 s the pot hangs in the flames with a bright gap up to the crossbar. Give it a visible hook or chain.
+
 ## 04 · The tower · m4tower (silent)
 
 Start the act at (1265.18, −35.95, −177.81), facing the lit ladder. Press W+E 2 s, W 10 s, release everything until 42 s. Same play tool in one queued take. Time zero follows its initial 0.1 s.
@@ -57,7 +66,7 @@ Start on the bridge at (597, −24.93, 85.25). `wait 1 turn 85 -12; wait 18; wai
 
 | Mission | Worst first | Not reached in these films |
 |---|---|---|
-| 04 | Spectators merge and disappear. The ladder points down. A crate blocks the view. | Tunnel walk, The bowl, Out, The road, vehicle and fight. The tower was silent. |
+| 04 | Carried man intersects his bearer. Spectators merge and disappear. The ladder points down. | Tunnel walk, later arena rounds, escort to the exit, cart, pursuit and town. The tower was silent. |
 | 05 | Men come through the roof. Two rails let me through. I swim in open air. | Coats and lake beyond the transition with my own keys, sky, house, reeds, far, ride, call, lamp, boat controls and combat. |
 | 06 | Pistol lost in mix. Bridge hides the falling board. PA numbers unintelligible. | Doors, keys, pens, out, missing, ready, dark, zero, roof, star, climb and closing scene. |
 
