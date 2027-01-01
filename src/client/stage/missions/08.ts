@@ -9,6 +9,7 @@ import { curtains, stirred } from './08-velvet.ts';
 import { GATE, overTrap, PROMPT } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
 import { kingHangs, MOUTH } from '../things/index.ts';
+import { PIN } from '../levers.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 /** The four who play the party, in the party's clothes. The same five colours hang on the rail in the dressing room. */
@@ -174,7 +175,10 @@ function theMachines(f: Frame, yaw: number) {
     if (id === 'rig/deck') { // The first turn is his, the other six the machine makes.
       const turned = f.recent('rig/turned', 5), own = clamp((f.age('rig/turned') - 0.9) / 4.1);
       f.handled(id, 'deckWheel', { use: id, done: turned, hold: [[0, 0.205, -0.04]], round: [0, 0, 1], seconds: 0.58, pose: (k) => ({ position: f.at(foot, 0, 1, -0.24, front), yaw: front, roll: 1.9 * k + (turned ? 12 * Math.PI * own * own * (1.6 - 0.6 * own) : 0) }) }); f.put(id + '-post', 'deckGear', foot, { yaw: front }); }
-    else f.put(id, 'pinRail', foot, { yaw: front });
+    else { // He draws the pin out of its hole, and the line runs.
+      f.put(id, 'pinRail', foot, { yaw: front });
+      f.handled(id + '-pin', 'railPin', { use: id, done: !f.active(id) && f.has(by === 'swing' ? 'rig/swung' : 'weight/call'), ...PIN, pose: (k) => ({ position: f.at(foot, 0, 0.8 + 0.27 * k, -0.05 * k, front), yaw: front, pitch: -0.25 * k }) });
+    }
     if ((f.active(id) || f.is('herald')) && !spent(by)) {
       f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t });
       const ready = f.active(id), glow = f.is('storm', 'wood', 'battle', 'swords', 'herald') && ready ? 620 : 190;
@@ -183,6 +187,7 @@ function theMachines(f: Frame, yaw: number) {
   }
   // The rope of the flap at the west ramp. It is only a rope: what it holds can be seen.
   f.put('bolt', 'pinRail', f.at('bolt', 0, 0), { yaw: face(f.at('bolt'), f.at('lectern')) });
+  f.put('bolt-pin', 'railPin', f.at('bolt', 0, 0.8), { yaw: face(f.at('bolt'), f.at('lectern')) });
   if (f.active('bolt')) f.light('bolt-lamp', f.at('bolt', 0, 1.6, 0.3), 260 * pulse, 2.6, 0xffe2b4);
   for (const p of f.s.props ?? []) {
     if (!p.active && p.id !== 'lever') continue;

@@ -118,7 +118,8 @@ export const officeHours: Score = (f) => {
     // One lamp over the table where they stand, and a small one that makes the gun shine.
     f.light('talkLamp', [-650.85, -2.85, 223.45], 1400, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
   }
-  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.96, 219.9], { pitch: Math.PI / 2, yaw: 0.6 }); }
+  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); }
+  f.put('chainEnd', 'chain', [-650.4, -4.96, 219.9], { pitch: Math.PI / 2, yaw: 0.6 });
   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-646.19 + (i - 1) * 0.273, -4.12, 220.84 - (i - 1) * 0.455]; f.put('printer' + i, 'printer', at, { yaw: -2.11 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }
   if (f.active('bell')) f.put('alarm', 'bell', [-630.17, -3.5, 206.04], { yaw: 2.3, roll: f.has('bell/rung') ? Math.sin(w * 11) * 0.5 : 0 });
 

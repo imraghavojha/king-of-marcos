@@ -571,7 +571,7 @@ function theatre(f: Frame) {
   const bars = f.at(pocket(2, 1.03, 1.03), 0, 0.375), free = f.age('house/free'), prises = f.active('grate') && free < 0 && f.s.players.some((p) => Math.hypot(p.position[0] - bars[0], p.position[2] - bars[2]) < 2.4);
   if (f.active('grate')) f.light('grate/glow', f.at(bars, 0, 0.7), 260, 3, SUN);
   f.put('grateFrame', 'grateFrame', bars, { yaw: STAGE });
-  f.put('grateLeaf', 'grateLeaf', f.at(bars, 0, 0.012, 0.472, STAGE), { yaw: STAGE, pitch: free < 0 ? (prises ? 0.02 * Math.sin(f.t * 5) : 0) : -1.35 * clamp(free / 0.6) });
+  f.handled('grateLeaf', 'grateLeaf', { use: 'grate', done: free >= 0, hold: [[-0.3, 0, -0.9], [0.3, 0, -0.9]], rail: true, round: [1, 0, 0], part: 0.06, seconds: 0.6, pose: (k) => ({ position: f.at(bars, 0, 0.012, 0.472, STAGE), yaw: STAGE, pitch: (prises ? 0.02 * Math.sin(f.t * 5) : 0) - 1.35 * k }) });
   if (prises) f.put('prising', 'trident', f.at(bars, 0, 1.6, -0.5, STAGE), { yaw: STAGE, pitch: 2.85 + 0.05 * Math.sin(f.t * 5) });
   // It lies in the pit with its face to the wall. Once she is free it lies there no longer.
   const wakes = f.age('house/wakes');
