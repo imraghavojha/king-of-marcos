@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 23:29. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+31 December 2026, 23:50. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -22,7 +22,7 @@
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1 finished and seen on film; now the end of 9, then the blind player's list for 9 |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1 and the end of 9 finished and seen on film; now the blind player's list for 9 |
 | Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | working: the walking map learns closed doors, the mark leads where one can walk |
 
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md).
@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open.
 
 ## Next
-1. The whole test run on `83c21f343`, since 21:52; against 107 reds of `cf40cf880`.
+1. The whole test run on `83c21f343`, since 21:52, a quarter done: 97 red, 66 of them new, against 107 of `cf40cf880`; most are movement measured at the game's real pace since tonight; every new one has an owner.
 2. Review of movement; then wake the paused teams, one for each that ends.
 3. Count all 16 missions again, bodies and picture.
