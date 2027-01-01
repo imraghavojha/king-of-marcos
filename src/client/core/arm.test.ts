@@ -114,3 +114,18 @@ test('an arm or his pack beside the lens does not take the whole man from the pi
   // `wall` 3, fault 3: 0.6 s without him while he was struck, the lens 0.7 m from his middle and his head 7 cm beside it.
   const self = new Self(); for (let i = 0; i < 60; i++) assert.equal(self.ask(0.77, 0.5, 0.07, false, 1 / 60, true), 0); let share = 0; for (let i = 0; i < 12; i++) share = self.ask(0.5, 0.2, 0.08, false, 1 / 60, true); assert.equal(share, 1);
 });
+test('hanging, pulled up, climbing: the view is the hand\'s, and he is in the picture', async () => {
+  // Every stunt had the old lens, which turned to the edge and stayed there: of a full turn of the hand it followed one fifth (docs/audit/camera-aiming.md, fault 9).
+  const { World: Real } = await import('../../sim/world.ts'), { Course } = await import('../../shared/course.ts'), { stepStunt } = await import('../../shared/stunts.ts');
+  for (const last of ['pull', 'lift'] as const) {
+    const world = new Real(); world.install(new Course({ pieces: [{ id: 'deck', at: [0, 10, 0], blocks: [], keys: [] }], edges: [{ id: 'rim', on: 'deck', a: [0, 0, -2], b: [0, 0, 2], out: [-1, 0], holds: true }] } as never)); const course = world.course!;
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), n = last === 'pull' ? 30 : 45; me.stance = 'mantle'; me.position = [-0.34, 8, 0]; me.stunt = { kind: 'hang', on: 0, u: 2, t: 0, n: 0, face: -Math.PI / 2 }; view.yaw = -Math.PI / 2; view.pitch = -0.1;
+    for (let k = 0; k < 60; k++) view.update(1 / 30, me, me.position, world, lens);
+    // Once round while he hangs, half round while he goes up.
+    for (let k = 0; k < 60 + n; k++) {
+      if (k === 60) me.stunt = { kind: last, on: 0, u: 2, t: 0, n, face: -Math.PI / 2 }; if (k >= 60) stepStunt(me, {} as never, 0, { x: 0, z: 0, strength: 0 }, course, () => true);
+      view.turn(k < 60 ? (2 * Math.PI) / 60 : Math.PI / n, 0); view.update(1 / 30, me, me.position, world, lens); const off = Math.abs(Math.atan2(Math.sin(lens.rotation.y - view.yaw), Math.cos(lens.rotation.y - view.yaw))) * 57.3;
+      assert.ok(view.atHim, `${last}, another lens at ${k}`); assert.ok(off < 3, `${last} at ${k}: the picture looks ${off.toFixed(0)} degrees past the hand`); const q = new Vector3(me.position[0], me.position[1] + 1.56, me.position[2]).project(lens); assert.ok(Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95 && q.z < 1, `${last} at ${k}: his head at ${q.x.toFixed(2)} ${q.y.toFixed(2)}`);
+    }
+  }
+});

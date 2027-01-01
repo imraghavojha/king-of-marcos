@@ -45,6 +45,7 @@ const DEPTH = 0.95, SHALLOW = 2;
 export interface Ask {
   dt: number; free: Free; /** The same without the water: that is a floor to the lens and no wall in the picture. */ firm: Free; /** The middle of his head, as he would hold it standing still. */ head: Vec3; velocity: Readonly<Vec3>; /** Metres his head hangs away from the lens: less than nothing if he faces it. */ leans: number; /** Metres it hangs to the right: aiming he lays it to the gun. */ sways: number; /** Metres it is drawn lower than `head`. */ drops?: number; yaw: number; pitch: number;
   /** Metres it would like behind him and beside him. */ back: number; side: number; /** 1 right, -1 left. */ shoulder: number; /** 0 to 1: he aims. */ aims: number;
+  /** His hands hold an edge, a ladder or a friend. */ holds?: boolean;
   /** He is somewhere else at once, or the lens comes from another way of seeing him. */ fresh: boolean;
 }
 export class Arm {
@@ -76,7 +77,7 @@ export class Arm {
     // He falls: what is under the lens now stands behind it in a moment.
     const falls = Math.max(0, -q.velocity[1]) * SOON, under = falls > UNDER ? Math.max(UNDER, Math.min(falls, q.free(q.head, [0, -1, 0], falls + 0.05) - 0.05, q.firm(q.head, [0, -1, 0], falls + TALL) - TALL)) : UNDER;
     let far = this.behind(q, q.head, q.yaw, side, up, most, under);
-    for (let turn = FINE; turn * TURN < far; turn += FINE) for (const way of [1, -1]) { const spare = turn * TURN, need = far - spare; if (need <= 0) break; far = Math.min(far, this.behind(q, q.head, q.yaw + turn * way, side, up, need) + spare); }
+    for (let turn = FINE; turn * TURN < far; turn += FINE) for (const way of [1, -1]) { const spare = turn * TURN, need = far - spare; if (need <= 0) break; far = Math.min(far, this.behind(q, q.head, q.yaw + turn * way, /* Holding on to an edge he has its post at his shoulder: turned so far the lens stands nearer to his head, and no nearer behind him. */ q.holds ? (Math.sign(side) || 1) * this.room(q, q.head, q.yaw + turn * way, Math.sign(side) || 1, Math.abs(side), BESIDE) : side, up, need) + spare); }
     const [vx, , vz] = q.velocity, speed = Math.hypot(vx, vz); if (speed > 0.4) {
       const walk = Math.min(WALK, IN / speed), goes = Math.min(speed * SOON, Math.max(0, this.ray(q, q.head, vx, 0, vz, speed * SOON + 0.3) - 0.3));
       for (let step = STEP; step < goes && step * walk < far; step += STEP) { const spare = step * walk, at: Vec3 = [q.head[0] + (vx / speed) * step, q.head[1], q.head[2] + (vz / speed) * step]; far = Math.min(far, this.behind(q, at, q.yaw, side, up, far - spare) + spare); }
