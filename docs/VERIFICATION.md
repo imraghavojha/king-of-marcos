@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for ed2c0bf49. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for df414343b. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -86,13 +86,13 @@ Of 160: 1 verified, 56 failed, 0 developer tested, 40 to be repeated, 0 not appl
 - 05 `coats`, camera: Between the houseboats the hull is cut open from inside, he is gone for 0.6 s in a turn. n05/0003, 0004. Finding 4. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
 - 05 `lake`, camera: Boarding the glass boat: the view swings 138 degrees away and 115 back by itself, he is out of the picture twice for 0.3 s. Under way it is good. n05v/0003. Finding 6. (fa78a010e, camera reviewer 1; [evidence](evidence/review-camera-1.md))
 - 02 `strip`, interactions: The bar in the door stops nobody, he walks through the rail. 02-through2, 1.3 s. Finding 1. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
-- 03 `kitchen`, interactions: Six held things, his hands never move; Not hurt instead of the counter; task Reach the marker. o-15-22-23, 03-bowls. Findings 2, 7, 8. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 03 `kitchen`, interactions: Six held things, his hands never move; Not hurt instead of the counter. o-24-25-26, 03-bowls. Findings 2, 7, 9. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 05 `shore`, interactions: Take crossbow is drawn across the ammo count. 05-boat, 1.1 s. Finding 4. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 06 `yard`, interactions: The horn is there when one sees it and is taken at once, but never goes to his mouth, and a right tap is answered Hold. 06-horn. Findings 2, 9. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
-- 07 `water`, interactions: Pick up plank does nothing; after the last pin the task still says Pull the last pin. k-4, 07-pin. Findings 3, 8. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 07 `water`, interactions: The task Pull the last pin appears after the pin is out. 07-pin. In act dam the beam is on his shoulder without a hand. 07-plank2. Findings 2, 8. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 08 `wardrobe`, interactions: Change costume lies on the subtitle; Kill lights leaves the stage lit; Applaud without clapping. q-11-12-13, q-3-4-10. Findings 2, 3, 4. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 09 `ward`, interactions: Light lamp: it burns before. Canvas bags on the table never healed. h-22. Finding 3. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
-- 10 `place`, interactions: Ask for sip: nothing to be seen. Open bag and the horse are good. m-13, m-4. Finding 3. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
+- 10 `place`, interactions: The horse is good. Open bag and Take phone work at once, but without a hand. m-4, 10-horse. Finding 2. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 12 `quiet`, interactions: Push door and Take names answer at once with light and voice; the cut bell rope is gone in one step and his hands stay still. Finding 2. s-0-4-5, s-11-14-19. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 13 `queue`, interactions: Drink: he does not drink, a first aid bag comes out of nothing. r-11-12-13, 2.5 s. Finding 3. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 14 `forge`, interactions: One press, one deed holds; the gun goes and comes back without a hand. 14-take, 14-lay. Finding 2. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
