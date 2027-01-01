@@ -192,12 +192,15 @@ const shooter = (at: Vec3, count = 1): Action => ({ spawn: { unit: 'crossbowman'
 const MIDDLE = { at: [MAST[0], 26, MAST[2]] as Vec3, half: [5, 15, 5] as Vec3 };
 export const ride: Big = {
   place: 'boarding', pass: true,
+  // Free to take the road until a rider starts the load. From there
+  // through the landing every step belongs to the same moving crane.
+  holds: (c) => RIDING.includes(c.big) || c.big === 'quiet',
   late: seats,
   steps: [
     // It hangs there, half a metre off the edge, with nothing under it for thirty metres.
     { id: 'hook', behind: 'below', matters: { ...RIG, pull: 1, wider: 3 }, stand: floor, late: floor, men: 'flee', actions: [{ signal: 'crane/hangs' }] },
     // Those who come up the stairs behind them are too late.
-    { id: 'out', after: 5.5, when: aboard, behind: 'building', matters: { ...MIDDLE, pull: 1, wider: 10 }, stand: seats, men: 'busy', actions: [{ piece: 'load', do: 'start' }, { piece: 'arm', do: 'start' }, { piece: 'bar', do: 'start' }, { piece: 'gate', do: 'start' }, { signal: 'crane/out' }, lines.brake, { spawn: { unit: 'manAtArms', at: [-803, 25, 282], count: 3, fixed: true, group: 'behind', contingent: 'guild', pose: 'guard' } }] },
+    { id: 'out', after: 5.5, when: aboard, atMost: Infinity, behind: 'building', matters: { ...MIDDLE, pull: 1, wider: 10 }, stand: seats, men: 'busy', actions: [{ piece: 'load', do: 'start' }, { piece: 'arm', do: 'start' }, { piece: 'bar', do: 'start' }, { piece: 'gate', do: 'start' }, { signal: 'crane/out' }, lines.brake, { spawn: { unit: 'manAtArms', at: [-803, 25, 282], count: 3, fixed: true, group: 'behind', contingent: 'guild', pose: 'guard' } }] },
     // Whoever stands on it sees nothing that is under it. So everything they are to see is ahead, on the arc, a good fifty metres away.
     { id: 'round', after: 4.6, matters: { at: [-680, 10, 319], half: [15, 12, 9], pull: 1, wider: 8 }, stand: seats, actions: [shooter([-688, -8.1, 318], 2), shooter([-682, -8.3, 324], 2), shooter([-676, -6.9, 312], 2), { signal: 'crane/shot' }, lines.shoot] },
     // One hears it before one sees it, up at the hook. Then the torn end lashes across the deck between them, whichever way they look.

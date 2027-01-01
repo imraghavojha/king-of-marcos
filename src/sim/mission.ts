@@ -358,6 +358,10 @@ export interface BigStep {
 }
 /** The big moment of an act. See SETPIECES.md. */
 export interface Big {
+  /** Without the people or equipment needed for this scene it cannot begin or continue. */
+  available?(ctx: MissionContext): boolean;
+  /** An optional scene may still need to finish an action already in progress before changing acts. */
+  holds?(ctx: MissionContext): boolean;
   /** Run the scene from the party's own positions after this many seconds in the act.
    * Players still approaching can join the action without a cut to a different place. */
   fromHereAfter?: number;
@@ -427,6 +431,8 @@ export interface Act {
   done(ctx: MissionContext): boolean;
 }
 export interface Mission {
+  /** Release scene props when a player leaves, before another hand can complete work on the next tick. */
+  departed?(ctx: MissionContext, player: number): void;
   /** False: nobody rings whoever plays alone. For missions in which he has no phone, or in which it would give him away. */
   phone?: boolean;
   /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */
