@@ -9,10 +9,12 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |Mission and act|Film|XYZ|Cue|Take / s|Verdict|What happens and when|
 |---|---|---|---:|---|---|---|
 |01 overpass|title-live|2577,-25.5,-426|22.05|A 30|broken|Overpass start on foot, wait. 0.73 and 1.72 two copies of “No. No no no. Come on.” overlap on one mouth. One subtitle. Trigger it once. Flags and title clear at 18–22.|
+|03 home|caught-live|2684,−32.04,−398|7.7|A 40|broken|Wait in home. 7.7 weighted net covers player. 7.82 he vanishes, leaving a rigid pointed tent. 7.9–8.1 another grid appears edge-on beside it in the falling camera. Use one net throughout. Boots and drag audible.|
 |04 Below|below|1353.7,-35.91,-215.34|10.6|L 15|broken|0–3 daylight between sleeping head and straw. [10.5–14.5](review-scenes-1/below.jpg) three people sit with empty space under them, clearest in orange right and blue left. Give head and hips visible support. Gate easy to find.|
 |06 star|lights-live|599.31,-35.45,83.86|13.65|L 26|broken|Star start (645.63,−36.17,78.35), wait. 9.67–9.92 through lintel, wall and seats. Worse at [20.5–21.5](review-scenes-1/lights-live.jpg) janitor reaches into empty doorway, far from walls. Put switch in reach and show lights going out.|
+|07 after|brown|435.37,-42.2,197.39|9.45|S 13|broken|After entry, forced boot scene. 3.5–9.5 both shins end inside paving with neither shoe visible. Hips hang beyond the timber. 4.8–5.6 boot turns in nearly fixed palms. Sit on timber and align feet to paving. Confirm after actual flood.|
 |08 queue|playbill|93.7,-33.5,269.2|12|L 16|broken|[6.25–6.5](review-scenes-1/playbill.jpg) green disc swallows bare foot to shin and the first man loses a shoe in the stage. Kneeling starts at 7.75 and is cut off at 8. Repeated in m8start at 6–6.7. Keep soles on both surfaces and show the landing.|
-|08 page|page|142,-36,324|13|L 16|broken|Bus vehicle 0. 0–6 pack swings across lens. [6.75](review-scenes-1/page.jpg) scroll passes straight through sheet. 7–13 page suspended beside empty seat. Put both on the bag and keep the carrier visible.|
+|08 page|page|142,-36,324|13|L 16|broken|Vehicle 0, also m8page at 7. 0–6 pack swings across lens. [6.75](review-scenes-1/page.jpg) scroll passes straight through sheet. 7–13 page suspended beside empty seat. Put both on the bag and keep the carrier visible.|
 |10 market|epiphany|-178.6,1.4,727.8|11.2|L 15|broken|4–6 bulb screws itself into socket at (−186,−19.6,686) without a hand. 11.5 one small silhouette in a window. In 10open at 12–13 a bell masks the end of the invoice line. Show who turns it and let the line finish.|
 |11 load|key|-171.2,-24.15,685.56|10.5|L 14|broken|At [1.5](review-scenes-1/key.jpg), 2.25 and 3 the key turns by itself and its red tag swings clear of the ring. Show a hand and keep the tag attached. The truck is easy to find at 11.|
 |12 candles|pen|-404.68,26.99,12.53|14|L 18|broken|6.5 ink pools at nib. [7–9.25](review-scenes-1/pen.jpg) new angle shows a bare book and the right hand moving below its stand. Keep the pen and marked page through the cut. The lit approach reads well at 14.|
@@ -31,9 +33,7 @@ The stage registry has 29 named films and 9 completion films. “Cue” is autho
 |16 wall|siege|-347.4,-2.25,45.3|11|L 15|good|Worker approaches and bends at 4.25. Fire and pointing guard lead the eye to the gate at 9. Clear basket instruction by 13.|
 |16 class|swords|6.6,-1,10.5|14.2|L 37|good|0–7.3 overhead ranks give way to equipment. Hallway resolves at 11.5, people and open arch in view at 14. Class entry omits how they assembled.|
 |02 motel|tray|2750,-31,-450|14.25|— —|unseen|Steward crosses with lamp and tray|
-|03 home|caught|around player|7.7|— —|unseen|Net, captors and drag|
 |05 lamp|lamp|559,-38,-170|8.65|— —|unseen|Light under water|
-|07 after|brown|435.37,-42.2,197.39|9.45|— —|unseen|Bridge and boot|
 |09 drive|brothers|110,-34,150|7.5|— —|unseen|Meet at rear of van|
 |10 names|names10|-187.5,-24.6,694|16|— —|unseen|Reader and crowd|
 |10 names|string|-185,-23.4,697|6.75|— —|unseen|Final string|
@@ -110,4 +110,4 @@ Same-build checks from the mission reviewers, with local copies here. Sound on m
 Title-live from the 1–3 reviewer, direct overpass entry and wait 30. Its JSON records both line starts. Compare `scenes/overpass.ts` and the engine beat in `01-quiet-hours/index.ts`. For lights-live, start at the star with `lab&act=star&at=645.63,-36.11,78.35`, discard first 6 seconds. Ignore the artificial start of lights.mp4 which cut out before completion.
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 
-**Films** · 4 good · 8 repair · 10 broken · 16 unseen. **During play** · 1 broken · 41 unseen.
+**Films** · 4 good · 8 repair · 12 broken · 14 unseen. **During play** · 1 broken · 41 unseen.
