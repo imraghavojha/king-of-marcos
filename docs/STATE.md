@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. Nobody holds more than two places or runs longer than twenty minutes at a time; whole runs are the lead's. Whoever ends a turn while something runs says so with `t3_background_wait`, or nobody wakes him.
 
 ## Next
-1. Whole test run: 175 red, each with a helper or waiting. It missed 85 files and `tools/`; run since: 30 more, 12 for want of map data.
-2. Review of movement; then wake the paused teams, one for each that ends.
+1. Merge ways (42 commits) and interactions; then one whole test run on one commit, by lists of names.
+2. Reviews: camera works, then driving, movement, interactions. A paused team wakes for each that ends.
 3. Count all 16 missions again, bodies and picture.
