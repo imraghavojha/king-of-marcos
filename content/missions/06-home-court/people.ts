@@ -65,9 +65,11 @@ export function bag(c: C, reward: 'heal' | 'ammo', x: number, z: number) {
 export function pens(c: C) {
   for (const s of sides) {
     // They find their way once there is one: asked while the gate still moved, two ran against the back of their pen.
-    if (since(c, 'pen/' + s) > SLIDES && mark(c, 'pen/out/' + s)) for (const id of held[s]) if (c.id === 'pens' || c.id === 'out') gather(c, id); else toBench(c, id);
+    if (since(c, 'pen/' + s) > SLIDES && mark(c, 'pen/out/' + s)) for (const id of held[s]) gather(c, id);
     if (!open(c, s) || !mark(c, 'pen/' + s)) continue;
     c.act({ piece: gatePiece(s), do: 'start' });
+    // Whoever begins at a later act finds them on their way already. Sent after the gate, they would drop what that act has just told them.
+    if (c.id !== 'pens' && c.id !== 'out' && mark(c, 'pen/out/' + s)) for (const id of held[s]) toBench(c, id);
     helps[s](c);
     // The last one calls nobody: the eight go out now, and whoever came would run into them in the passage.
     if (c.id === 'pens' && !sides.every((q) => open(c, q))) answers[s](c);
@@ -79,7 +81,7 @@ export function pens(c: C) {
   if (open(c, 'NE') && c.id === 'dark' && c.tick % 30 === 0 && (since(c, 'ammo/last') < 0 || since(c, 'ammo/last') > 35)) { c.counters['ammo/last'] = c.tick; bag(c, 'ammo', -24.6, 3); }
 }
 /** Skipped over: they are out, and nobody has to see how. */
-export const freeAll = (c: C) => { const { used } = host(c).s; for (const s of sides) if (!open(c, s)) { used.push('cell/' + s); c.act({ setProp: 'cell/' + s, active: false }); } };
+export const freeAll = (c: C) => { const { used } = host(c).s; for (const s of sides) if (!open(c, s)) { used.push('cell/' + s); c.act({ setProp: 'cell/' + s, active: false }); c.act({ piece: gatePiece(s), do: 'start' }); } };
 /** All of them to the star, one after another. */
 export function leave(c: C) {
   sides.flatMap((s) => held[s]).forEach((id, i) => { if (since(c, 'zero') > 2 + i * 0.8 && mark(c, 'leave/' + id)) c.act({ person: id, to: [areas.star.center[0] - 1.6 + (i % 4) * 1.1, areas.star.center[1], areas.star.center[2] - 2 + Math.floor(i / 4) * 3.4] as Vec3, pace: 'walk' }); });

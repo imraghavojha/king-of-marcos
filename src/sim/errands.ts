@@ -15,6 +15,8 @@ export interface Errand extends Walk {
   to?: Vec3;
   /** There is no way there just now: he goes as near as he can, waits, and asks again when something has opened, fallen or moved. */
   short?: true;
+  /** He stands on ground the map does not know, and gives it until this tick. */
+  waits?: number;
 }
 /** Five who are sent to one place do not stand in each other there: a step beside whoever has it already, or is on his way to it. Nothing if it is free. */
 function place(g: Game, id: string, at: readonly number[]): Vec3 | [] {
@@ -53,16 +55,19 @@ export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
   }
   h.mode = 'wait';
   delete h.player;
-  g.s.errands[id] = { ...wayTo(g, h, to), done: 0, run };
+  g.s.errands[id] = { ...wayTo(g, h, to, g.s.time + GROWS), done: 0, run };
 }
 /** The state of the map in which somebody who waits has asked last. Only a store: without it he asks once more and gets the same answer. */
 const asked = new WeakMap<Errand, number>();
+/** Ticks in which the map reaches a cell that has just been opened. */
+const GROWS = 120;
 /** From where he stands to the place, or to the door that is shut before it. */
-function wayTo(g: Game, h: { id: string; position: Vec3 }, to: Vec3): Pick<Errand, 'way' | 'to' | 'short'> {
+function wayTo(g: Game, h: { id: string; position: Vec3 }, to: Vec3, until = 0): Pick<Errand, 'way' | 'to' | 'short' | 'waits'> {
   const { land } = g, from = land.near(h.position, 6), goal = from < 0 ? -1 : land.near(to, 10, land.part[from]);
   // The map knows no ground that is shut in. A cell has been opened and it has not got there yet: the nearest square it has is behind a wall, and he ran against that.
-  const off = from >= 0 && Math.hypot(land.x[from] - h.position[0], land.z[from] - h.position[2]) > 1.1 && g.world.covered(h.position[0], h.position[1] + 1, h.position[2], land.x[from], land.y[from] + 1, land.z[from]);
-  if (from < 0 || off) return { way: [...h.position, ...h.position], to: [...to], short: true };
+  // Some ground it never gets to, between the seats and behind lockers. From there he tries after a while, as well as he can.
+  const off = from >= 0 && g.s.time < until && Math.hypot(land.x[from] - h.position[0], land.z[from] - h.position[2]) > 1.1 && g.world.covered(h.position[0], h.position[1] + 1, h.position[2], land.x[from], land.y[from] + 1, land.z[from]);
+  if (from < 0 || off) return { way: [...h.position, ...h.position], to: [...to], short: true, ...(off && { waits: until }) };
   const { steps, there } = land.toward(from, goal, to, 2000), route = land.corners(steps), end = route.slice(-3);
   route.push(...place(g, h.id, end));
   return { way: [...h.position, ...route], to: [...to], ...(!there && { short: true as const }) };
@@ -136,10 +141,10 @@ export function errandTick(g: Game) {
     // The new way begins where he stands. Measured with the metres of the old one he was past its end, and his errand was over in the middle of the car park.
     if (h && e.held && e.held % 30 === LOOKS && past(g, h, e)) at = e.done;
     // A door has been shut before him, or opened while he waited at it.
-    if (h?.mode === 'wait' && e.to && (e.held === BARRED || (e.short && (g.s.time + n * 5) % 15 === 0 && asked.get(e) !== g.land.revision))) {
-      const next = wayTo(g, h, e.to);
+    if (h?.mode === 'wait' && e.to && (e.held === BARRED || g.s.time >= (e.waits ?? Infinity) || (e.short && (g.s.time + n * 5) % 15 === 0 && asked.get(e) !== g.land.revision))) {
+      const next = wayTo(g, h, e.to, e.waits);
       asked.set(e, g.land.revision);
-      if (!next.short || !e.short) { errands[id] = { ...next, done: 0, run: e.run, ...(e.pace !== undefined && { pace: e.pace }) }; continue; }
+      if (!next.short || !e.short || (e.waits && !next.waits)) { errands[id] = { ...next, done: 0, run: e.run, ...(e.pace !== undefined && { pace: e.pace }) }; continue; }
     }
     // Sent to a car, or to where others stand already, he is there when he can get no nearer.
     const there = !!h && (e.held ?? 0) > 60 && Math.hypot(e.way[e.way.length - 3] - h.position[0], e.way[e.way.length - 1] - h.position[2]) < 1.4;
