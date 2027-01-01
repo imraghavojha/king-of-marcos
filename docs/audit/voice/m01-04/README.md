@@ -11,8 +11,8 @@ I listened twice to the 670 available mission recordings in the sound team's sna
 | Dine In | 19 | 256 | 35 | 0 |
 | New Year | 6 | 71 | 11 | 2 |
 
-* In the first nine seconds of Quiet Hours the phone changes subject twice without a breath. The caller has 2.00, 1.45 and 1.35 seconds. Preserve the interrupted endings at 7.80 and 9.30. These are `film.call.1–3` in the effects bank. A normal voice pack alone cannot replace them.
-* All four engine pleas exceed the title subtitle’s 1.50 seconds (1.90–3.66 s). The picture holds the cab to 3.80. The film calls at 0.70 and the mission has a second engine beat after 1.50. Check for overlap in play before assuming a mixer fault. The mission and film owners should check this together.
+* In the first nine seconds of Quiet Hours the phone changes subject twice without a breath. The caller has 2.00, 1.45 and 1.35 seconds. The current interruptions are at 7.80 and 9.30 s. The proposed second line runs to 7.851 s. These are `film.call.1–3` in the effects bank. A normal voice pack alone cannot replace them.
+* All four original engine pleas exceed the title subtitle’s 1.50 seconds (1.90–3.66 s). The picture holds the cab to 3.80. The film calls at 0.70 and the mission has a second engine beat after 1.50. Check for overlap in play before assuming a mixer fault. The mission and film owners should check this together.
 * No current recordings for the running truck and spare sedan in 01, or the tower ropes and lit ladder in 04. Several existing roles change age or vocal register across cuts, especially Walt, the student and the guard. The cook sounds male despite the character being referred to as a woman. Recast as a continuous role.
 * The last 47 rows have `availability` set. Seven are behind `HUNT = false`. The other 40 have no call I could find in this build. Keep these for the mission owners to check before spending recording time on them.
 * The shared sound folder has `directors/m01-04/manifest.json` for each decision and `shortlist.json` for new takes where both the director and independent listener agree. Paths in the shortlist start at the sound folder. No in-game mix check or pack changes.
@@ -21,7 +21,7 @@ The casting validator at `cd64c331e` accepted all 677 rows. With one take reques
 
 ## Auditions
 
-The shared catalogues use paths from the sound folder. The director's manifest nominates candidates and preserves refusals. [Shortlist](shortlist.json) contains only new files where both listeners agreed. The sheet's `accepted` field records the independent choice, including conditional timing. No in-game mix check or pack changes.
+The shared manifest uses paths relative to the director’s folder and preserves all refusals. [Shortlist](shortlist.json) contains only new files where both listeners agreed. The sheet’s 22 `accepted` entries match the independent picks in `judge/accepted.json`. These include one different choice and three conditional phone edits.
 
 I heard all 262 audition files for the first 79 keys twice in shuffled groups including the incumbent where available. Casting rendered opening, engine edits and the five recast lines. I ran the first and support batches using VoxCPM2 with synthetic references, three takes each, through the model lane. For weak shouting and whispering references I called out over noise or pressed low with the urgent reference. See `originalHow`, `how` and each prompt in the shared manifest.
 
@@ -41,4 +41,4 @@ I compared the call twice dry and twice through the narrow phone filter. The fir
 
 ## Still open
 
-The other 551 active keys have no new takes in this review. The next batch, `directors/m01-04/next.json`, is queued for a conversational roommate retest, the missing ladder call and selected dialogue from 02–04. Its output goes to `next/`. The mission owners have the wording proposals. Preserve the same four voices across scenes when checking the assembled game.
+The other 551 active keys have no new takes in this review. The next batch, `directors/m01-04/next.json`, is queued for a conversational roommate retest, the missing ladder call and selected dialogue from 02–04. Its output goes to `next/`. Use `refs-v2.json` with this batch. The listener approved the new urgent Aadin and Dhruv references, but no shouts. The mission owners have the wording proposals. Preserve the same four voices across scenes when checking the assembled game.
