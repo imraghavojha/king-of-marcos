@@ -124,6 +124,10 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 - **2:** the two at the other end of the cart started up to 90 m away: with seeds 1 and 6 of fifteen the cart was home before them, and the seed of the tests tipped with every merge. A mission can now say how close its quick ones start (`quick` in `send`, metres). Seventeen seeds: they pull after 10 to 13 s. `tug.test.ts`, one new test with the two seeds, red without it.
 - **10:** a third soldier who squeezed past shoved the man at the door into his friend, without my commits as well. Whoever a mission stands at his work now keeps his place (`atWork` in `authority.ts`), as whoever sits or kneels did already. `tests/sim/at-work.test.ts` (0.50 m without it), `epiphany-door.test.ts:9`. The price: where only one fits through, somebody at work blocks the passage.
 
+## Over a rail, and round a flight of steps
+- **2, the new road:** whoever fled aslant along the railing climbed over it onto 14 cm of planks nine metres up, and stood in the rail (act `out`, 60 s: seed 1 15 ticks, seed 2 132). Nobody climbs over any more where the strip between rail and edge is narrower than half a metre, or where the fall kills (`noRoom` in `src/sim/army.ts`). Seeds 1 to 3: nobody. Where there is room he still climbs. `tests/sim/climb-stopped.test.ts`.
+- **10, the chalked door:** in flight the priest and the quartermaster ran on the spot against the side of the front steps and shut the door of the saloon, so its light did not come back. Without my commits they came free by luck. Whoever goes away (`leave` in `cast.ts`, for 4, 10, 13, 14, 15, 16) and does not get on now takes the way of the map. `epiphany.test.ts`, a new test beside `:233`.
+
 ## What it costs
 | Mission 6 | before | now |
 |---|---|---|
@@ -163,7 +167,6 @@ Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, 
 **The trees:** every count and test here, before and now, ran with the release files of the builder. The integrated branch has newer ones (`~/.t3/king-of-marcos-assets/built-2`), in which trunks stand elsewhere. Not counted with those.
 
 ## Next
-0. The railing of 2 ([waiting](waiting.md)).
 1. `way-14` (3) is in my missions. With them the trench and the wall of 14.
 2. Starts that want a jump (10, [-212.9, -24.8, 701.8]): either the way goes round or the picture says "jump".
 3. The map knows one height of step for all, 47 cm. A player takes 41.
