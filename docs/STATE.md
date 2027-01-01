@@ -1,18 +1,19 @@
 # State
 
-31 December 2026, 18:10. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+31 December 2026, 18:20. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
 **Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper for physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test; [what waits for paused teams](audit/waiting.md).
 
-**Nothing is independently verified yet:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); [the second too](evidence/review-driving-2.md): one crash is paid many times, story people are pushed standing, a bike does not fall.
+**Nothing is independently verified yet:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); [the second too](evidence/review-driving-2.md); its points are repaired in `be6e5eab6`, a third reviewer looks at that now.
 
 ## Who does what
 | Part | Branch `t3/…` | State |
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
-| Physics, driving, falling pieces, getting in and out | a branch of its own | one helper; [audit](audit/physics-driving.md) |
+| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | merged, **pauses** while [it](audit/physics-driving.md) is reviewed |
+| Third review of driving | none | working since 18:20 |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance; its rulers measured an older body until `444604cd3`, now they show the one in the game: 16 honest reds |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; hands over next |
 | First review of the camera, aiming, selection | none | first stage done (6, 12, 1, 5); **pause** until the repairs are in |
@@ -38,7 +39,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 3. Contacts left in the count: 2 (10), 9 (10), 7 (9).
 4. Shoes that slide at a sprint, when he reverses and in 4, less beside a friend since `e10072f00`; boots that slide into the standing pose (13). He sinks 20 cm as he sets off at a jog.
 5. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
-6. Boats: from the stern he is at the wheel in an instant; the hull goes through a swimming horse; who jumps at 14 m/s lands 9 m behind.
+6. Boats, 7: the flooded road bridge stops her at both edges; who jumps on deck has his head in the roof.
 7. 843 trees of the town with branches in buildings, being planted again.
 8. Replays that end differently in browser and Node (7, 8, 16): repaired in `01c174b0d`, not proved with new recordings.
 
