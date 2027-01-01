@@ -15,6 +15,22 @@
 | Cables and charge | Earlier clubhouse probe showed Take jumper cables. An optional one-second connection saves ten of 36 seconds. The cab was missing a visible indication of progress. | 83a515c6e puts the charge lamps on both sides of the cab. See battery-before and battery-after. Visual check pending. |
 | Overpass | qdrive/0001 drove straight through the T. At 580 Tab pointed back to the pickup. A dead pickup in the lot could regain 150 HP while waiting for passengers. In qturn/0001 I turned left and in 0003, 909, Tab pointed up the road as soon as I got out. | 36cc0f20c stops the wait and the resurrection and adds amber reflectors. See road-before, road-after and road-recheck. The turn still reads faintly at speed. |
 
+### Four points of 31 December, evening
+
+Developer tested, alone; of two players only what the lab's standing friends show. Films: `reports/r6/m01`.
+
+- **The riders' way `search`** went through the nose of the parked sedan. It now passes 1.6 m before it (places.ts). Test: `ways-01`, all ways with the whole horse. If nobody is seen he is let loose after 15 s, which is about 3 m short of the sedan; the last metres are ridden only by one who comes sooner. **Not seen in the picture:** two films (`r-1`, `s-1`) do not show him, because the men of the line strike the player down and stand before the sedan.
+- **Whoever drops from the balcony and comes in again below.** The friend did not come: he ran on the spot for 30 s before the locked fire door `southLeaf` and then sank through the floor to the one below. The west wing is shut off from his stair on every floor, and the only open way is the slanting passage on the south side. He now goes down his own stair, out by the street doors, in at the passage, is there after 34 s, and leads out to the arch the same way (guide.ts, `detour`). Test: `ways-01`, extended by the way out. Seen in the film (`m-1`, `m-2`): he comes, waves and waits. The way out is shown by the test only, because the player in the film stood against the counter.
+- **The ammunition in the clubhouse** lay behind a table and a chair. It lies 2.4 m further along the same wall, beside the door, with the open case behind it. Test: `detours-01`, unchanged.
+- **Friends left behind** were not told of the spare sedan. When the truck has gone 16 m and somebody on foot is more than 20 m from it, the mechanic runs to the bonnet of the sedan, points and calls, and its lamps flash until somebody sits in it (drive.ts, `left`; signal `drive/spare`). He calls a second time after 24 s, because a companion's `must` line empties the list of what waits (src/client/core/turns.ts). Test: new `spare-01`. Seen in the films: he stands at the bonnet and points, the lamps flash (`f-2`), one gets in (`t-1`). They were taken with the truck still standing in the lot (the 16 m switched off for the film only). **Not seen in the picture:** his words, which another line displaced in `f-1`, and the whole scene with a truck that really drives away.
+- **Two runners stood 0.5 m apart** (42 behind 40, crowd.ts) where `pool-turn-01` asks for 0.7 m. 42 waits 1.1 m further on. Test: `pool-turn-01`.
+
+Left in shared systems:
+
+- **The map people walk by (`src/sim/land.ts`) knows nothing of closed doors and other pieces of a course.** Whoever is sent through one runs on the spot and after eight seconds goes on along his way without his body: through the door or the floor (`src/sim/errands.ts`, `held`). The mark of the players uses the same map, so in the west wing of mission 1 it points at a locked door. `continuity.ts` and `entrance.ts` already ask the course; `spread` could do so for all.
+- **A slab with straight edges stands in the sky** over building 3 at the beginning of the drive, seen from the exit of the lot (`f-1.mp4`, the whole film). Nothing of mission 1 draws it. It looks like the end of a shadow in the air, not proved.
+- The mark is one for the whole team: for somebody left behind it shows the road ahead of the truck, not the sedan.
+
 ## 05 Still Water
 
 39f054a3d corrects the direct slip and boardwalk entries. Earlier swimmer contacts at 13254, 13686, 14043, 14400, passenger at 20808 and skipper at 20892 need new pictures. The previous changes gave the swimmer a jump and the passengers a step onto the lake bed. Camera owner has the reeds.
@@ -89,6 +105,6 @@ Never tested with keys: 05 bells and boats; 09 the stairs and most use keys; 13 
 
 ## Next
 
-1. Mission 1. `ways-01.test.ts:9`: the way `search` passes x 3586.3 at z −339.2, and the parked sedan at (3589.1, −339.6) has its nose at 3586.6. West of it six metres are free: lead it round by 1.2 m in places.ts. Then `:73`, the ammunition at (3512.4, −369.9), and the word about the spare sedan for friends left behind.
+1. The end of 9, the lead's four points after the films of 01fcf5c73: the puller's hands on the cloth and his cap clear of the tailgate (drive-1-brothers-2, last 4 s); the front of the house keeps its light in the moment it begins to move (foot-1-fall-2, from 9 s); the dust begins at the foot and the floors and spreads, not as a hard white dome; a heap of rubble afterwards.
 2. The rest of 9: `top-down.test.ts:187` is red (three at the feast on eleven where more than three are expected), and was so before the end of 9 was done again at 37bc899ac. Then the lead's list, and "For the team of mission 9" in interactions-screen.md.
 3. 5, the black picture after the last film; 13, `shelter-13.test.ts:9`.

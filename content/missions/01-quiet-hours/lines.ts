@@ -64,6 +64,8 @@ export const lines = {
   stop: say('father', 'Hey! Hey! We’ve got a kid here!'),
   /** Whoever sits in the running truck while a friend is still outside. It does not leave without them. */
   getIn: say('player', 'Get in! Everybody in!'),
+  /** To whoever the truck has left behind. */
+  spare: must('mechanic', 'Hey! Take the sedan! The keys are in it!'),
   dead: say('player', 'No. No no no. Come on.'),
   // Said by a person who has been standing around for 45 seconds
   idleHome: say('player', 'Down the hall. Take the stairs.'),
