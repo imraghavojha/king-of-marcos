@@ -6,13 +6,13 @@ Build `948060b03749fb449dcdf103aaaeab497b33446b` · 1 January 2027 · independen
 |---|---|
 | Visible response by 0.10 s | Accepted on W at 01/1 and 06/1 |
 | Full speed by 0.30 s | Refused on sprint, 01/1 |
-| Standing by 0.25 s | Accepted for the sampled jog. Clear sprint stop pending |
+| Standing by 0.25 s | Refused from sprint, 05 shore. Accepted for the sampled jog |
 | Stance travel ≤3 cm | Refused on recovery from the roll in 03/4 |
-| Frames, kerbs, stairs, corners, friends | Accepted for the sampled doorway and wheel stop. Stairs pending |
+| Frames, kerbs, stairs, corners, friends | Accepted on the sampled doorway, wheel stop, stairs and lift passage |
 | Vault exit | Untested. Ladder exit refused for visible loss of contact |
 | Hands, weight and continuity | Refused on tray carry and ladder |
 
-Films are local under `reports/movement-1/king-of-marcos-play/mvNN/000K.mp4` (NN/K), with matching `log.jsonl`. Key display over real hidden game, 30 frames/s, high, seed 1, lab act starts, pistol and hunting rifle. Frame 0 is the first step. All setup moves excluded. The audit's no-push rule was superseded by the owner's later instruction.
+My films (01, 03, 06 roof) are local under `reports/movement-1/king-of-marcos-play/mvNN/000K.mp4` (NN/K), with matching `log.jsonl`. Key display over real hidden game, 30 frames/s, high, seed 1, lab act starts, pistol and hunting rifle. Frame 0 is the first step. All setup moves excluded. The audit's no-push rule was superseded by the owner's later instruction.
 
 ## 03 Dine In · kitchen · a tray stays in the air throughout a roll
 
@@ -55,3 +55,25 @@ Read the drawn skeleton and skin weights after each game step. For 47 right sole
 **Seen, 01/3, camera.** At (3585.90, −32.31, −348.40), 55 health, four lab men-at-arms across z −344.40. Throw brick, fire, W 0.8, D 0.5, S 0.7, wait. He recoils visibly, goes down at (3583.36, −32.29, −347.48) at 8.37. At 8.93–11.37 “Get up” floats over the side of a silver car. He and his attackers disappear behind it. Keep him visible as he drops.
 
 ![Player hidden on going down](move1-down.jpg)
+
+## Further film checks · other reviewers drove the keys
+
+Same build and seed. I reviewed the following runs and their position logs independently. They are additional views of the same events, not repeat runs. Local paths below are in the respective reviewers' worktrees.
+
+**05 Still Water · shore · measured stop.** In `reports/seen-m04-06/m5start.mp4` wait 12 s, Shift+W for 7 s, release at 19.00, (881.49, −37.33, −503.13). He keeps moving through the fence to (880.86, −37.33, −503.70), **0.85 m in about 0.37 s**. At 19.27 still 5 cm short of rest. Positions are rounded to 1 cm, first unchanged pair 19.37–19.40. The rail masks the feet, but the torso continues past the post. The developer's deliberate sprint exception still misses §2. Let the body settle inside a stop that obeys the key in 0.25 s.
+
+**05 · hall · seen, `m5hall.mp4`.** W at 24, Space 27, Shift+W 29, W 33. Confirmed the scene review's swim cycle above the broken roof at 28.40–29.14, (866.95, −37.08, −528.67). He lands legs wide, tips onto his chest, braces with one arm at 30.07 and pushes up through a knee by 30.87 at (863.61, −38.34, −525.20). He runs past the drums, steps off the roof by the white rings at 33.10 (858.51, −38.64, −516.58) and swims by 33.93. The return to water reads clearly. The outward jump needs to leave the swim pose once clear of the water.
+
+![Stopping at the rail, above the hole, falling and rising, then entering the water](move1-lake.jpg)
+
+**12 Quiet Floor · seen, `reports/seen-m10-12/`.** `12open.mp4`, candles into quiet. Shift+W at 15 s, turn 8° left then 10° right. He takes the slope and grand steps diagonally from (−362.39, −3.69, 42.49) at 17.50 to (−384.68, 3.18, 45.48) at 24.30 beside the left rail without snagging. `12fire.mp4`, fire. W and turn 90° right at 48.10, past the pillar and counter (−402.65, 26.20, 17.80) at 50.00. Turn right again at 55.90. W+Space at 56.90 gets through the narrow passage between the lifts and stops against solid doors at 58.40. No sustained catch seen.
+
+![Library staircase at 17.50, 22.50 and 24.30, then the lift corridor](move1-library.jpg)
+
+**06 · keys · seen, `reports/fights/06.mp4`.** The combat review's E recovery between the bench and pen (601.55, −36.05, 78.52). Still kneeling at 19.26, recoils under another hit at 19.47 before he can run through at 20.00. The switch from pistol to pump is easier to read than when he can move again.
+
+## Limits
+
+Against The Last of Us Part II from memory, the missing detail is the transfer of weight. The body is already moving across the roof before a boot supports it. The tray keeps moving when the hands have another job. First movement is prompt in the sampled starts.
+
+I drove 01, 03 and 06. For 05 and 12 I have the other reviewers' keyed films so far. Timings are game time at 30 Hz, not display latency. No full playthrough, complete vault, death after bleed-out, network friend, exhaustive geometry sweep or repetition of every move with every load. I would repeat the roll at the pot from the side, then check open sprint stops and vault landings with each load.
