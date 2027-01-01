@@ -371,14 +371,16 @@ export default {
         { id: 'shove', when: (c) => pushing(c) && !ours(c), actions: [lines.shove] },
         { id: 'shoveBoy', when: (c) => pushing(c) && ours(c), actions: [lines.shoveBoy] },
         // One thing at a time: it runs, take that one, and only then where to.
-        { id: 'plan', when: (c) => since(c, 'van/go') > 1.8, actions: [lines.van2, cue('delivery/lit')] },
-        { id: 'where', when: (c) => since(c, 'van/go') > 5.6, actions: [lines.van3] },
+        { id: 'plan', when: (c) => !!c.vehicle('van')?.health && since(c, 'van/go') > 1.8, actions: [lines.van2, cue('delivery/lit')] },
+        { id: 'where', when: (c) => !!c.vehicle('van')?.health && since(c, 'van/go') > 5.6, actions: [lines.van3] },
         { id: 'believed', gap: 2, when: (c) => c.counters['van/believed'] !== undefined && !!c.near('van', 9), actions: [lines.believed] },
-        { id: 'roll', when: (c) => (!c.vehicle('van')?.health || c.elapsed > 105) && !pushing(c) && mark(c, 'van/go'), actions: [] },
-        { id: 'lean', when: (c) => !!c.near('van', 8) && c.counters['van/go'] === undefined && mark(c, 'push/at'), actions: [] },
+        { id: 'roll', when: (c) => !!c.vehicle('van')?.health && c.elapsed > 105 && !pushing(c) && mark(c, 'van/go'), actions: [] },
+        { id: 'lean', when: (c) => !!c.vehicle('van')?.health && !!c.near('van', 8) && c.counters['van/go'] === undefined && mark(c, 'push/at'), actions: [] },
       ],
       nudge: (c) => [pushing(c) ? lines.idlePush : lines.idleLane],
-      done: (c) => c.id === 'lane' && since(c, 'van/go') > 9,
+      // If it was destroyed, reach the van as usual and continue in the delivery car without her departure.
+      done: (c) => c.id === 'lane' && (c.vehicle('van')?.health ? since(c, 'van/go') > 9
+        : !!c.near('van', 8) || c.counters['push/at'] !== undefined || c.counters['van/go'] !== undefined || c.elapsed > 105),
     },
     {
       // She goes one way with the children, and whoever has the light goes the other.

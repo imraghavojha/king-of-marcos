@@ -574,7 +574,7 @@ export const dineIn: Score = (f) => {
 
   // ---- Her van: full of people who are not coming out, and dark, until it catches
   const van = f.s.vehicles.find((v) => v.kind === 'suburban'), runs = since(f, 'van/catches', 'runs') >= 0;
-  if (van && since(f, 'meal/load', 'runs') >= 0) {
+  if (van && van.health > 0 && since(f, 'meal/load', 'runs') >= 0) {
     // The push can leave the doors fourteen metres ahead of the people
     // on the kerb. They run along the passenger side while the engine idles.
     const turn = 2 * Math.atan2(van.rotation[1], van.rotation[3]);

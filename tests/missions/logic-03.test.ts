@@ -102,3 +102,86 @@ test('one guest down does not end the fight for the other three', () => {
   g.tick();
   assert.ok(g.s.counters.caught !== undefined);
 });
+
+test('aiming in camp breaks the truce but only entry starts supper', () => {
+  for (const count of [1, 4]) {
+    const { g, c, n, press } = start('among', count);
+    g.tick();
+    press(Button.aim);
+    g.tick();
+    assert.ok(n.rude !== undefined);
+    assert.equal(c.id, 'among');
+    place(g, 0, room(0, -8));
+    g.tick();
+    g.tick();
+    assert.equal(c.id, 'supper');
+  }
+});
+
+test('the cook cannot give away her bag from the cooler', () => {
+  const { g, c, n, press, heard } = start();
+  place(g, 0, [2690, -32, -369]);
+  press(Button.use);
+  assert.equal(n['said/van'], undefined);
+  n['cook/out'] = c.tick;
+  c.person('cook')!.position = [2690, -32, -370];
+  press(Button.use);
+  assert.ok(heard(lines.van1));
+});
+
+test('a friend waiting at the wagon cannot deliver the other player’s bowl', () => {
+  const { g, c, n, next } = start('among', 2);
+  next(10);
+  place(g, 0, wagon.pot);
+  place(g, 1, wagon.door);
+  g.runtime.activate(g.s.props.findIndex(p => p.id === 'secondBowl'));
+  g.tick();
+  assert.ok(n['bowl/by'] !== undefined);
+  assert.equal(n['bowl/given'], undefined);
+  place(g, 0, wagon.door);
+  g.tick();
+  assert.ok(n['bowl/given'] !== undefined);
+});
+
+for (const pushing of [false, true]) test('no boarding or repairing a van wrecked ' + (pushing ? 'during the push' : 'before arrival'), () => {
+  const { g, c, n, next, said } = start('lane');
+  if (pushing) {
+    place(g, 0, [2690, -32, -369]);
+    g.tick();
+    assert.ok(n['push/at'] !== undefined);
+  }
+  const van = g.runtime.vehicle('van')!;
+  van.health = 0;
+  for (let j = 0; j < 2; j++) {
+    g.tick();
+    assert.equal(van.health, 0);
+    assert.ok(!said('meal/load') && !c.prop('push')!.active);
+    assert.ok(c.person('cook'));
+  }
+  assert.equal(n['van/go'], undefined);
+  place(g, 0, [2690, -32, -369]);
+  next(272);
+  g.tick();
+  assert.equal(c.id, 'ride');
+});
+
+for (const serving of [false, true]) test('holding Use on the roof cannot ' + (serving ? 'serve' : 'take') + ' a bowl', () => {
+  const { g, c, n, press } = start('kitchen');
+  g.s.since = -300;
+  const p = g.s.players[0];
+  p.position = serving ? room(-3.4, -4.3, 3.6) : room(4.2, 3.8, 3.6);
+  if (serving) Object.assign(n, { 'tray/window': 2, 'tray/window/by': 0, 'tray/window/carrier': 0, 'tray/window/version': g.slotVersion(0) });
+  for (let k = 0; k < 16; k++) press(Button.use);
+  assert.equal(n['tray/window'], serving ? 2 : 1);
+  assert.equal(c.prop(serving ? 'give/window' : 'take/window')?.active, false);
+});
+
+test('the lantern counts only the hall floor', () => {
+  const { g, c, n, next } = start('keys');
+  next(900);
+  Object.assign(n, { 'keys/at': 1, 'party/at': 220, 'party/in': 300, 'round/at': 8, 'round/8': 800, risen: 1, beaten: 1 });
+  c.act({ spawn: { unit: 'sergeant', at: room(2.85, -4.1), group: 'party', pose: 'patrol', fixed: true } });
+  place(g, 0, room(1.8, -3.05, 3.6));
+  keys(c);
+  assert.equal(n['party/sat'], 0);
+});

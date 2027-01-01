@@ -50,7 +50,7 @@ export const have = (c: C) => c.counters['keys/have'] !== undefined;
 /** Across the hall. */
 const across = (p: Vec3) => { const o = room(0, 0), e = room(1, 0); return (p[0] - o[0]) * (e[0] - o[0]) + (p[2] - o[2]) * (e[2] - o[2]); };
 /** In the row, sitting or still, or low and still anywhere in here: in this light he is one of them. */
-const among = (c: C, i: number) => { const p = c.players[i], pace = Math.hypot(p.velocity[0], p.velocity[2]), low = p.stance === 'crouch', row = flat(p.position, GAP) < 2.4; return p.health > 0 && indoors(p.position) && (sits(p) || (row ? pace < (low ? 2.4 : 0.9) : low && pace < 0.5)); };
+const among = (c: C, i: number) => { const p = c.players[i], pace = Math.hypot(p.velocity[0], p.velocity[2]), low = p.stance === 'crouch', row = flat(p.position, GAP) < 2.4; return p.health > 0 && Math.abs(p.position[1] - GAP[1]) < 1.2 && indoors(p.position) && (sits(p) || (row ? pace < (low ? 2.4 : 0.9) : low && pace < 0.5)); };
 /** Is it him somebody would answer to if he asked for three? */
 const inRow = (c: C, i: number) => among(c, i) && (sits(c.players[i]) || flat(c.players[i].position, GAP) < 2.4);
 /** The marker: the hook, but not while there is a light on it. Then the gap in the row, and in the end the back door. */

@@ -230,7 +230,9 @@ export function van(c: C) {
   // Shut for everybody: who got in was put out again on the other side of it, four metres further.
   c.counters['shut/' + v.id] = c.tick + 2;
   for (const p of g.s.players) if (p.vehicle === v.id) exit(g, p);
-  if (tries(c, v) && mark(c, 'said/van')) c.act(lines.van1);
+  if (v.health <= 0) { delete v.route; return; }
+  const cook = c.person('cook');
+  if (free(c) && cook && flat(cook.position, v.position) < 4 && tries(c, v) && mark(c, 'said/van')) c.act(lines.van1);
   if (c.counters['van/go'] === undefined) return;
   if (mark(c, 'van/left')) {
     g.s.people = g.s.people.filter((h) => h.id !== 'cook' && !(h.id === 'boy' && c.counters['boy/ours'] !== undefined));
@@ -243,7 +245,7 @@ export function van(c: C) {
   const way: Vec3[] = [[2703, -32, -393], [2724, -32, -394], [2752, -32, -388], [2790, -31.4, -372]];
   let i = c.counters['van/leg'] ?? 0;
   if (i < way.length && flat(v.position, way[i]) < 9) c.counters['van/leg'] = ++i;
-  if (!v.health || i >= way.length || since(c, 'van/left') > 30) {
+  if (i >= way.length || since(c, 'van/left') > 30) {
     delete v.route;
     return;
   }

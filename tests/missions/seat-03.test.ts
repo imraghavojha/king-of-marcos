@@ -58,3 +58,14 @@ test('the cook and boy catch up with the pushed van and remain seated when it dr
     assert.ok(!f.notes.some(n => n.key === 'cookPoints'));
   }
 });
+
+test('a stale boarding cue cannot seat the cook or boy in a wreck', () => {
+  const g = new Game({ mission: mission.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] },
+    { mission: { ...mission, structures: [], heroSets: undefined }, capacity: 600 });
+  const { snapshot } = g.tick();
+  snapshot.vehicles.find(v => v.kind === 'suburban')!.health = 0;
+  snapshot.tick = 240;
+  const f = new Frame(g.mission, snapshot, new Map([['meal/load', 0], ['meal/boy', 0]]), 'lane', 8);
+  dineIn(f);
+  assert.ok(!f.notes.some(n => n.key === 'person:cook' || n.key === 'person:boy'));
+});
