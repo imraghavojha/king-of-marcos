@@ -32,7 +32,19 @@ A start that does not arrive is not always the mark's fault: some places lie acr
 ## Count: people of the story
 Whole games by the bot, one player, seed 1. *Sent through*: orders whose way leads through something solid at that moment. *Waits*: ticks in which somebody on his way was held up for more than a second.
 
-<!-- people -->
+| Mission | Sent through | now | Ticks in something solid | now | Waits | now | Seconds with the mark behind something | now | The bot's game | now |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 17 of 125 | 2 of 120 | 21 | 69 | 2414 | 0 | 17 of 191 | 4 of 170 | 6.2 min | 6.0 min |
+| 2 | 0 of 19 | 0 of 29 | 0 | 0 | 0 | 0 | 47 of 412 | 49 of 411 | 15.3 min | 15.7 min |
+| 6 | 3 of 63 | 1 of 72 | 0 | 0 | 0 | 0 | 212 of 917 | 82 of 622 | not finished in 16.0 (`roof`) | 11.1 min |
+| 7 | 0 of 2 | 0 of 2 | 37 | 34 | 0 | 0 | 112 of 425 | 79 of 431 | not finished in 16.0 (`drift`) | 13.2 min |
+| 8 | 5 of 15 | 4 of 15 | 280 | 282 | 0 | 0 | 48 of 580 | 10 of 453 | 12.5 min | 10.9 min |
+| 9 | ? | 2 of 8 | 1047 | 464 | 0 | 0 | 86 of 656 | 63 of 692 | 13.5 min | 14.2 min |
+| 10 | 1 of 151 | 1 of 150 | 0 | 2 | 0 | 0 | 161 of 771 | 49 of 768 | 12.9 min | 12.9 min |
+| 12 | 0 of 12 | 0 of 12 | 3 | 4 | 1504 | 0 | 52 of 372 | 16 of 537 | 6.2 min | 9.1 min |
+| 14 | 2 of 2 | 2 of 4 | 0 | 0 | 0 | 0 | 398 of 940 | 61 of 513 | not finished in 16.0 (`store`) | 8.9 min |
+
+`?`: orders were not counted yet when that game was played. Now: `b11f694e5`. 3, 4, 5, 11, 13, 15 and 16 were counted only before, and there nobody stood in anything solid. One game each, and a bot that loses its way plays another game: single numbers say little, the whole column says something. **What is left:** in 1, 7 and 8 people stand in the car or boat that picks them up. In 9 the sister stands in the car and the guard, hiding, in a wall ([134.2, -22, 51.9], [143.6, -12.9, 51.7]); somebody who hides is put there and does not walk: owner of 9. The orders that still lead through something solid cross a curtain that gives way (1), or an edge or low wall he steps over (8, 9, 10); two in 14 go through wall 37/1719 at [-622.2, -5.5, 217.8] and one in 9 through a partition at [153.7, -3.7, 54.9]: not looked into.
 
 ## What it costs
 | Mission 6 | before | now |
