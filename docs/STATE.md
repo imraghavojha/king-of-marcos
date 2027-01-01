@@ -2,7 +2,7 @@
 
 1 January 2027, 16:15. Written by the lead, never a diary. Orders in force: [1 January](owner/2027-01-01.md): Codex as reviewers, new score and voices, weak hardware. [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
-**Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed or released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
+**Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
 **Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. Only as many as the Mac can test; [what waits for paused teams](audit/waiting.md). Until 19:00 more, for the Codex round.
 
@@ -15,7 +15,7 @@
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a third time](evidence/review-driving-3.md); repaired, trees too, merged; **pause**; fourth look runs |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | merged up to the shoes; now getting up, climbing crouched; first look runs |
 | Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
-| Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10, who read the logic 8; a tool for films with sound | own branches | findings in `evidence/codex`; [repairs](audit/codex-repair.md) by others than the auditor: 5 |
+| Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10; a tool for films with sound | own branches | findings in `evidence/codex`; [repairs](audit/codex-repair.md) by others: 11 merged, 2 3 4 5 7 8 13 14 15 running |
 | Weak hardware (XPS laptop), two on Codex: picture; processor, and the army's own music | there | running |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
@@ -51,6 +51,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: three pages work until 19:00, then two. Two places at most each, twenty minutes at most; whole runs are the lead's. Something runs at the end of a turn: `t3_background_wait`.
 
 ## Next
-1. Merge ways (42 commits) and interactions; then one whole test run on one commit, by lists of names.
+1. Merge ways and interactions; then one whole test run on one commit.
 2. Reviews: findings of the Codex round to the teams; a paused team wakes for each.
 3. Count all 16 missions again, bodies and picture.

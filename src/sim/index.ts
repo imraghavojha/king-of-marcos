@@ -172,6 +172,9 @@ export class Game implements Sim {
   savedCheckpoint() { return this.checkpoint; }
   private walls: Walls;
   private restored = false;
+  /** True only on the tick that restarts a failed checkpoint. A save load
+   * also emits restore, but must preserve the saved party and vehicles. */
+  retrying = false;
   /** It has made its first step. */
   ran = false;
   private output: { snapshot: Snapshot; events: SimEvent[] };
@@ -497,7 +500,8 @@ export class Game implements Sim {
     this.ran = true;
     remember(this);
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
-    if (this.s.retry) {
+    this.retrying = this.s.retry;
+    if (this.retrying) {
       const retries = this.s.director.recovering + 1,
         again = this.s.acts.retries + 1,
         { said } = this.s.acts,

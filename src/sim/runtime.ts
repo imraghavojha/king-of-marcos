@@ -500,7 +500,7 @@ export class Runtime implements MissionContext {
     else if ('signal' in action) {
       if (action.signal === 'truce/lower') this.act({ weaponsLowered: true });
       if (action.signal === 'truce/broken' || action.signal === 'truce/over') this.act({ weaponsLowered: false });
-      if (action.signal === 'class/fluorescents' || action.signal === 'sky/closes')
+      if (action.signal === 'class/fluorescents')
         this.act({ weaponsLowered: true, allowRaise: false });
       if (
         g.mission.id === '05-still-water' &&

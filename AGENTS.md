@@ -16,7 +16,7 @@ Everybody else reads these three, in this order, and nothing else by default:
 - Anything that computes longer than a few seconds: `tools/heavy.sh <command>`. One batch at a time for everybody, first come first served.
 - Pictures and play (`tools/play`, `tests/stage/film.mjs`) wait for the graphics chip by themselves. Close what you do not need.
 - Stop only processes you started, by their number. Never by a pattern.
-- Your own worktree and branch. No bare `git stash`. No push, no publishing, no money, no sound through the speakers, no personal data in the repository.
+- Your own worktree and branch. No bare `git stash`. **Push every commit** to your own branch (`git push origin HEAD`, never with force); only the lead pushes `build`, after each merge. The repository is public: no keys, mails, home paths or photos of people in it. No release, no money, no sound through the speakers, no personal data in the repository.
 - `npx tsc --noEmit -p .` checks the types. Tests: `tools/heavy.sh node --test --import ./tests/fixtures/legacy-speed.mjs --experimental-strip-types --no-warnings <files>`.
 
 **After your memory was shortened:** read the three again, then your own brief. **Before you hand over:** [docs/HANDOFF.md](docs/HANDOFF.md).
