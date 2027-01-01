@@ -11,11 +11,12 @@ import { Animator, SEATED } from '../../../src/client/characters/players/animato
 import { SPECS } from '../../../src/client/vehicles/specs.ts';
 import { B, grips } from '../../../src/client/characters/players/data.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { played } from './recorded.ts';
 
 const from = fileURLToPath(new URL('../../../assets/built/characters/players/', import.meta.url));
 const read = (n: string) => readFileSync(from + n), ints = (n: string) => { const b = read(n); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, json = (n: string) => JSON.parse(read(n).toString());
 let rig: Rig | null = null;
-const bones = () => { if (rig) return rig; const info = json('motion.json'); return (rig = new Rig({ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')))); };
+const bones = () => { if (rig) return rig; const info = json('motion.json'); return (rig = new Rig({ ...played(), frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')))); };
 /** What a truck does: metres a second ahead, radians a second to the left, metres its wheels stand higher, at every second. */
 export interface Way { speed(t: number): number; turns?(t: number): number; high?(t: number): number; long: number; /** Or a drive of the simulation, step by step: where the truck was and how it lay. */ steps?: { at: number[]; q: number[] }[] }
 const at = 2, /** Seconds in the air after the ramp. */ AIR = (2.25 + Math.sqrt(2.25 ** 2 + 2 * 9.81 * 0.9)) / 9.81;

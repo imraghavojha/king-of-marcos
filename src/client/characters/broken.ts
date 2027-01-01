@@ -6,7 +6,7 @@ export const broken: Broken[] = [];
 export function breaks(who: string, what: string) { if (broken.length < 500) broken.push({ who, what, at: performance.now() }); if (broken.length <= 20) console.error(`Broken body: ${who}, ${what}`); }
 
 /** What belongs to everybody and is only looked at: the world, the skeleton, the recordings. Searching these took half a second a picture. */
-const OTHERS = new Set(['rig', 'seen', 'world', 'moves', 'data']);
+const OTHERS = new Set(['rig', 'seen', 'world', 'moves', 'data', 'db']);
 /** Here no number means 'not yet' (motion/drop.ts, feet.ts, strides.ts), and whoever reads them asks. */
 const NOT_YET = new Set(['top', 'lastY', 'extra', 'rides']);
 /** Whatever a body carries from one picture to the next and is no number becomes 0. Says where it was. Only when something has gone wrong. */

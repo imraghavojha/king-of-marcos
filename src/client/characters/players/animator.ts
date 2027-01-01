@@ -329,6 +329,9 @@ export class Animator {
       this.earlier.set(this.pose.local.subarray(0,STORED*4));
       this.lastDt = dt;
     }
+    this.moved(dt, s, world, gunMotion, m); this.keeps(s);
+  }
+  private moved(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null, m: Mover) {
     const rolled = this.act?.clip.name === 'roll';
     m.update(dt, s, world, gunMotion, this, () => this.legacy(dt,s,world,gunMotion),
       this.scripted || this.deck.on || this.risen || this.holds !== null ||
@@ -351,6 +354,7 @@ export class Animator {
     this.started = false;
     this.sinceShot += dt;
     this.water.splash = this.drop.impact = 0;
+    this.lives(dt,s);
     this.finish(s, Math.cos(this.yaw), Math.sin(this.yaw));
     this.attach(s,gunMotion,false);
     for (const n of [0, 1] as const) {
@@ -360,6 +364,17 @@ export class Animator {
       }
       this.stood[n] = this.going.down[n];
     }
+  }
+
+  /** His face while the Mover has his body. Until 31 December 2026 only legacy() moved it: whoever stood, walked or ran never blinked, and no pain, shout or strain was seen in him. */
+  private lives(dt: number, s: Shown) {
+    const p = s.state, speed = Math.hypot(p.velocity[0],p.velocity[2]);
+    this.time += dt; if (s.breath !== undefined) this.breath = s.breath;
+    this.turnRate = ease(this.turnRate, wrap(s.yaw-this.lastYaw)/Math.max(dt,1/240), 9, dt); this.lastYaw = s.yaw;
+    this.dazzle = ease(this.dazzle, p.blindTicks ? 1 : 0, p.blindTicks ? 16 : 4, dt);
+    this.net = ease(this.net, 0, 9, dt); this.load = ease(this.load, 0, 6, dt); this.relief = Math.max(0,this.relief-dt);
+    this.glance = ease(this.glance, this.peek > .18 ? 1 : 0, this.peek > 0 ? 13 : 6.5, dt);
+    this.express(dt,s,this.mode,speed);
   }
 
   // A weapon mount is a socket of the final hand, not the proposed
@@ -451,12 +466,12 @@ export class Animator {
   }
   /** The last picture of him that was whole. */ private readonly good = { local: new Float32Array(BONES * 4), root: new Float32Array(3), at: new Float32Array(3), turn: new Float32Array(4), had: false };
   /** The net under every movement: a pose with something in it that is no number, or with his hips metres away from him, never leaves here. He keeps the last good one, everything he carries
-   * from one picture to the next begins anew, and it is counted and said (broken.ts): it hides nothing. */
+   * from one picture to the next begins anew, and it is counted and said (broken.ts): it hides nothing. Until 31 December 2026 it hung under legacy() alone, and nobody was caught while the Mover had him. */
   private keeps(s: Shown) {
     const { pose, good, mountPosition: at, mountQuaternion: turn } = this, { local, root } = pose, whole = sound(local, pose.q, pose.p, root, at, turn) && Number.isFinite(this.yaw); if (whole && Math.hypot(root[0], root[1], root[2]) < ASTRAY) { good.local.set(local); good.root.set(root); good.at.set(at); good.turn.set(turn); good.had = true; return; }
     const far = Math.hypot(root[0], root[1], root[2]), where = cleans(this); breaks(`player ${s.state.character}`, !whole ? `no number in ${this.mode || 'the first picture'}: ${where.slice(0, 12).join(', ')}` : `hips ${far.toFixed(1)} m from his place in ${this.mode}`);
     if (good.had) { local.set(good.local); root.set(good.root); at.set(good.at); turn.set(good.turn); } else { this.rig.sample(pose, this.find('stand'), 0, 1, 0); turn.set(ONE); }
-    this.rig.solve(pose); if (!Number.isFinite(this.yaw) || !this.yaw) this.yaw = s.yaw; this.crossed = this.shown = good.had; this.begin(s);
+    this.rig.solve(pose); if (!Number.isFinite(this.yaw) || !this.yaw) this.yaw = s.yaw; this.crossed = this.shown = good.had; this.mover?.anew(); this.begin(s);
   }
   /** Place, yaw, pitch and zoom of the picture before. */ private readonly was = new Float64Array(6);
   private advance(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null) {

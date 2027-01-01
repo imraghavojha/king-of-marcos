@@ -13,11 +13,12 @@ import { Body } from '../../../src/client/characters/players/index.ts';
 import { Animator } from '../../../src/client/characters/players/animator.ts';
 import { B, grips } from '../../../src/client/characters/players/data.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { played } from './recorded.ts';
 
 const DEATH = ANIMS.indexOf('death');
 const from = fileURLToPath(new URL('../../../assets/built/characters/players/', import.meta.url)), deg = 180 / Math.PI;
 const read = (n: string) => readFileSync(from + n), ints = (n: string) => { const b = read(n); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, json = (n: string) => JSON.parse(read(n).toString()), info = json('motion.json');
-const rig = new Rig({ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
+const rig = new Rig({ ...played(), frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
 interface Row { t: number; on: boolean; lean: number; hips: number; feet: number[][]; knees: number[]; pull: number; at: number[]; /** Metres a shoe sticks through the boards or the tailgate. */ through: number; does?: string; /** Which foot carries him, and where the balls of both are on the floor that drives. */ down: boolean[]; balls: number[][] }
 /** One man, and the part of players/index.ts that knows about floors. */
 function man() {

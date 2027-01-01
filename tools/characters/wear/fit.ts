@@ -11,12 +11,13 @@ import type { PlayerState, WeaponId } from '../../../src/shared/types.ts';
 import { Animator, type Shown } from '../../../src/client/characters/players/animator.ts';
 import { B, BONES, grips, type Clip, type Kind, type Motion, type Person } from '../../../src/client/characters/players/data.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { played } from '../locomotion/recorded.ts';
 import { GARMENTS, Worn, unfold, type Garment, type Piece, type Rail } from '../../../src/client/characters/players/wear.ts';
 
 const read = (path: string): ArrayBuffer => { const b = readFileSync(path); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 const open = (path: string): ArrayBuffer => { const b = gunzipSync(readFileSync(path)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
 export function loadRig(folder: string): Rig {
-  const info = JSON.parse(readFileSync(join(folder, 'motion.json'), 'utf8')), motion: Motion = { frames: new Int16Array(read(join(folder, 'motion.bin'))), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
+  const info = JSON.parse(readFileSync(join(folder, 'motion.json'), 'utf8')), motion: Motion = { ...played(folder), frames: new Int16Array(read(join(folder, 'motion.bin'))), clips: Object.fromEntries((info.clips as Clip[]).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips };
   return new Rig(motion, grips(JSON.parse(readFileSync(join(folder, 'grips.json'), 'utf8'))));
 }
 export function loadGarment(folder: string, name: Garment): Piece | null { const at = join(folder, `wear_${name}.bin.gz`); return existsSync(at) ? unfold(name, JSON.parse(readFileSync(join(folder, 'wear.json'), 'utf8')) as Rail, open(at)) : null; }

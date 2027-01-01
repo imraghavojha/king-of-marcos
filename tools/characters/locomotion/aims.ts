@@ -18,6 +18,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { World } from '../../../src/sim/world.ts';
 import { levelFor } from '../../lab/level.ts';
+import { played as asPlayed } from './recorded.ts';
 
 /** How solid the game draws him with the lens so near, as in players/index.ts (which needs a graphics chip): metres to the middle of his chest and of his head. */
 const clear = (chest: number, head: number) => Math.max(0.12, Math.min(1, 0.45 + Math.min(chest - 0.22, head - 0.13) * 3.4));
@@ -31,7 +32,7 @@ export class Glass { p: Vec3 = [0, 0, 0]; r = [0, 0]; fov = 56; near = 0.08; pos
 let shape: ConstructorParameters<typeof Rig> | null = null;
 function rig() {
   if (!shape) { const read = (n: string) => readFileSync(built + n), ints = (n: string) => { const b = read(n); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, json = (n: string) => JSON.parse(read(n).toString()), info = json('motion.json');
-    shape = [{ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json'))]; }
+    shape = [{ ...asPlayed(), frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json'))]; }
   return new Rig(...shape);
 }
 /** Metres a gun reaches before and behind its grip. */

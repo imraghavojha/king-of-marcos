@@ -47,6 +47,7 @@ export class Arms {
   /** Metres the gun is held higher over a table. */
   private props = 0; private tips = 0;
   private low = 0;
+  /** How far a hand that holds nothing is closed, 0 to 1. */ private fist = 0;
   /** He lets go of the gun and takes it up again, 0 to 1. Neither it nor his arms get there in one picture. */
   private hold = NaN;
   private kept = new Float32Array(3); private keptQ = new Float32Array(4);
@@ -143,6 +144,8 @@ export class Arms {
     }
     // Low ready he stands behind his gun: the shoulder it leans on goes back, the other comes forward, or the hand under the barrel does not reach it.
     this.low = ease(this.low,p.stance === 'crouch' ? 1 : 0,9,dt);
+    // Loose at rest and at a walk, a fist at a run, and never from one to the other in a picture.
+    this.fist = ease(this.fist,.95*smooth(1.4,2.4,Math.hypot(p.velocity[0],p.velocity[2])),7,dt);
     const stocked = armed && (hold.kind === 'long' || hold.kind === 'heavy');
     const behind = stocked ? (1-aim)*(1-this.sprint)*hold01 : 0;
     if (behind > .001) {
@@ -325,7 +328,7 @@ export class Arms {
         }
         if (!grasp || rising) {
           q.fill(0); q[3] = 1;
-          rest(rig, S, j, q, 1, .18 + .52*clamp(Math.hypot(p.velocity[0],p.velocity[2])/4), 0, 0);
+          rest(rig, S, j, q, 1, this.fist, 0, 0);
           if (grasp) qblend(local,i,q,0,local,i,hold01);
           else local.set(q, i);
         }

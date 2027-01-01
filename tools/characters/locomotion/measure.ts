@@ -5,13 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { gait } from '../../../src/shared/gait.ts';
 import { AGAINST, COURSE, CRITIC, SHORT, Walker } from './course.ts';
 import type { World } from '../../../src/sim/world.ts';
+import { played } from './recorded.ts';
 
 const args = process.argv.slice(2), opt = (k: string) => { const i = args.indexOf(k); return i < 0 ? '' : args[i + 1] ?? ''; };
 gait.on = +opt('--gait') >= 2;
 const root = fileURLToPath(new URL('../../../', import.meta.url)), from = `${opt('--data') || `${root}assets/built/characters/players`}/`, read = (n: string) => readFileSync(from + n), ints = (b: Buffer) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
 const { Animator } = await import('../../../src/client/characters/players/animator.ts'), { Rig } = await import('../../../src/client/characters/players/skeleton.ts'), { grips, B, BONES } = await import('../../../src/client/characters/players/data.ts');
 const info = JSON.parse(read('motion.json').toString()), moves = gait.on && !args.includes('--no-moves') ? { info: JSON.parse(readFileSync(`${opt('--moves') || from}/moves.json`, 'utf8')), bin: ints(readFileSync(`${opt('--moves') || from}/moves.bin`)) } : undefined;
-const rig = new Rig({ moves, frames: ints(read('motion.bin')), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(JSON.parse(read('grips.json').toString())));
+const rig = new Rig({ ...played(), moves, frames: ints(read('motion.bin')), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(JSON.parse(read('grips.json').toString())));
 
 const takeAt = (f: number) => { const t = moves?.info.takes.find((k: { start: number; count: number }) => f >= k.start && f < k.start + k.count); return t ? `${t.name}:${f - t.start}` : '?'; };
 const only = opt('--legs').split(',').filter(Boolean), legs = only.length ? COURSE.filter((l) => only.some((n) => l.name.includes(n))) : args.includes('--short') ? SHORT : args.includes('--critic') ? CRITIC : args.includes('--walls') ? AGAINST : COURSE;

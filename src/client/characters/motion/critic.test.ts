@@ -11,6 +11,7 @@ import { Animator, type Shown } from '../players/animator.ts';
 import { B, grips } from '../players/data.ts';
 import { Rig } from '../players/skeleton.ts';
 import { clipsHere } from './bench/today.ts';
+import { played } from '../../../../tools/characters/locomotion/recorded.ts';
 
 const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' }, from = fileURLToPath(new URL('../../../../assets/built/characters/players/', import.meta.url));
 interface Row { t: number; leg: string; v: number; at: number[]; yaw: number; path: number; hips: number; /** Balls of both feet in the world, and whether they carry. */ feet: number[][]; down: boolean[]; /** Elbows from the middle of the shoulders, forwards. */ elbows: number[]; wall: string; back: number[]; /** Height of the head over the ground; how far carrying leg and trunk lean across his way; how much weight is on the left leg. */ head: number; leans: number[]; weight: number; hands: number[]; knees: number[]; /** Height of the higher knee. */ knee: number }
@@ -21,13 +22,13 @@ function body(at: (j: number) => number[], fx: number, fz: number, floor: number
 }
 function walk(legs: Leg[]): Row[] {
   const ints = (n: string) => { const b = readFileSync(from + n); return new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }, json = (n: string) => JSON.parse(readFileSync(from + n, 'utf8')), info = json('motion.json');
-  const rig = new Rig({ moves: { info: json('moves.json'), bin: ints('moves.bin') }, frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
+  const rig = new Rig({ ...played(), frames: ints('motion.bin'), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(json('grips.json')));
   const w = new Walker([0, 0, 0], 'raghav', 'carbine', legs), a = new Animator(rig), dt = 1 / 60, rows: Row[] = [], world = { groundHeight: w.world.groundHeight, blocked: w.world.blocked } as unknown as World;
   const shown: Shown = { state: w.seen.state, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as Shown;
   while (!w.done && w.seen.time < 200) {
     const s = w.step(dt), was = [...shown.position]; shown.state = s.state; for (let k = 0; k < 3; k++) shown.position[k] = s.position[k]; shown.yaw = s.yaw; shown.pitch = s.pitch; a.update(dt, shown, world, null);
     const p = a.pose.p, c = Math.cos(a.yaw), n = Math.sin(a.yaw), at = (j: number) => [s.position[0] + p[j * 3] * c + p[j * 3 + 2] * n, s.position[1] + p[j * 3 + 1], s.position[2] - p[j * 3] * n + p[j * 3 + 2] * c], vx = (s.position[0] - was[0]) / dt, vz = (s.position[2] - was[2]) / dt, l = at(B.upperarmL), r = at(B.upperarmR), v = Math.hypot(vx, vz), fx = v > 0.3 ? vx / v : -n, fz = v > 0.3 ? vz / v : -c;
-    const ahead = (q: number[]) => (q[0] - (l[0] + r[0]) / 2) * fx + (q[2] - (l[2] + r[2]) / 2) * fz, f = (a as unknown as { walk: { strides: { foot: { down: boolean }[] } } }).walk.strides.foot, hand = (a as unknown as { wall: { state: string } }).wall;
+    const ahead = (q: number[]) => (q[0] - (l[0] + r[0]) / 2) * fx + (q[2] - (l[2] + r[2]) / 2) * fz, f = a.mover?.active ? a.going.down.map((down) => ({ down })) : (a as unknown as { walk: { strides: { foot: { down: boolean }[] } } }).walk.strides.foot, hand = (a as unknown as { wall: { state: string } }).wall;
     rows.push({ t: s.time, leg: s.leg.name, v, at: [...s.position], yaw: a.yaw, path: Math.atan2(-vx, -vz), hips: (at(B.thighL)[1] + at(B.thighR)[1]) / 2 - s.position[1], feet: [at(B.toeL), at(B.toeR)], down: [f[0].down, f[1].down], elbows: [ahead(at(B.forearmL)), ahead(at(B.forearmR))], wall: hand.state, back: [l[0] - r[0], l[2] - r[2]], ...body(at, fx, fz, s.position[1]), weight: a.waits.weight });
   }
   return rows;

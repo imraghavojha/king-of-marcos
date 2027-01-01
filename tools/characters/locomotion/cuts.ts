@@ -8,10 +8,9 @@ import { solidRay } from '../../../src/client/core/aim.ts';
 import { ChaseCamera, NEAR } from '../../../src/client/core/camera.ts';
 import { settings } from '../../../src/client/core/settings.ts';
 import { Animator } from '../../../src/client/characters/players/animator.ts';
-import { BONES, grips } from '../../../src/client/characters/players/data.ts';
+import { BONES } from '../../../src/client/characters/players/data.ts';
 import { Body } from '../../../src/client/characters/players/index.ts';
 import { outline } from '../../../src/client/characters/players/outline.ts';
-import { Rig } from '../../../src/client/characters/players/skeleton.ts';
 import { Player, type Recording } from '../../../src/lab/session.ts';
 import { gait } from '../../../src/shared/gait.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
@@ -20,9 +19,7 @@ import { loadBody, loadRig, skin } from '../wear/fit.ts';
 
 const FOLDER = 'assets/built/characters/players', args = process.argv.slice(2), opt = (k: string, or: number) => { const i = args.indexOf(`--${k}`); return i < 0 ? or : Number(args[i + 1]); };
 const rec = JSON.parse(readFileSync(args[0], 'utf8')) as Recording, play = new Player(rec, (await levelFor(rec.recipe.mission))()), game = play.session.game, world = game.world; gait.on = true; settings.fov ||= 60;
-// With the recorded movement, as the game has it: loadRig() alone leaves it out, and then an older walk is measured.
-const json = (n: string) => JSON.parse(readFileSync(`${FOLDER}/${n}`, 'utf8')), raw = readFileSync(`${FOLDER}/moves.bin`), moves = { info: json('moves.json'), bin: new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)) };
-const rig = new Rig({ ...loadRig(FOLDER).motion, moves: args.includes('--no-moves') ? undefined : moves }, grips(json('grips.json'))), person = loadBody(FOLDER, 'raghav'), a = new Animator(rig), cam = new ChaseCamera(), eye = { p: [0, 0, 0] as Vec3, r: [0, 0], fov: 60, near: NEAR, position: { fromArray: (v: number[]) => { eye.p = [v[0], v[1], v[2]]; } }, rotation: { set: (x: number, y: number) => { eye.r = [x, y]; } }, updateProjectionMatrix() {}, updateMatrixWorld() {} };
+const rig = loadRig(FOLDER), person = loadBody(FOLDER, 'raghav'), a = new Animator(rig), cam = new ChaseCamera(), eye = { p: [0, 0, 0] as Vec3, r: [0, 0], fov: 60, near: NEAR, position: { fromArray: (v: number[]) => { eye.p = [v[0], v[1], v[2]]; } }, rotation: { set: (x: number, y: number) => { eye.r = [x, y]; } }, updateProjectionMatrix() {}, updateMatrixWorld() {} };
 // What sits on his trunk and arms, a few thousand points of it. The gun is not in it.
 const cloth = person.kinds.find((k) => k.name === 'cloth')!, g = cloth.geometry.attributes, groups = ['body', 'hat', 'pack', 'holster', 'rig', 'extras'], ids: number[] = [], part: string[] = [];
 for (const name of groups) for (const i of new Set(cloth.levels[person.groups.indexOf(name)][3])) { ids.push(i); part.push(name); }
