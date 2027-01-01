@@ -17,6 +17,10 @@ Leave beat 7 and beats 14–15 empty. Let the high B-flat catch in the throat. T
 
 Use the tune as little as possible. The leap and the half step suffice. Recorded room is the ORTF pair in St Paul's Hall, Huddersfield, MAIR by Hyunkook Lee and Connor Millns, CC BY 4.0. Keep attribution with any use.
 
+## Handover
+
+All four cues are ready for independent review in `~/.t3/king-of-marcos-assets/sound/theme/`. Use `theme.wav` for the shared tune and `theme.full.wav` for the menu. The production choice is (a) so the lead can change individual notes and the director can open any layer. The manifest names all 95 WAVs including the listening mixes. No live bank has changed. The private bank check passed on 6db2f160d. The model audition and shuffled key are pending while the shared lane finishes a voice job. Compare all four minutes twice before making an artistic recommendation.
+
 ## What I heard in the installed score
 
 Two private passes on the openings in `sound/now/music/*.0.all.wav`, 1 January 2027.
