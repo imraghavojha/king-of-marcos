@@ -149,3 +149,12 @@ test('shot down he falls in the picture: the lens goes down with his head, not b
     assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && q.z < 1, `${t.toFixed(2)} s after it his head is at ${q.x.toFixed(2)} ${q.y.toFixed(2)}`);
   }
 });
+test('he aims in a gap between two walls: the picture comes nearer and does not open, and the view stays where the hand left it', () => {
+  // 16, the gap beside the house, docs/evidence/review-camera-2.md, fault 5: 92 degrees at rest, 100 as he aimed; and the cross held on to the wall before his nose, until he looked at his feet.
+  for (const [half, back] of [[0.5, 0.45], [0.6, 0.45], [0.5, 9]]) for (const face of [0, 0.6, 1.2, Math.PI / 2, -0.8, -Math.PI / 2, Math.PI]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), gap = town([[-half - 0.3, -half, -9, 9], [half, half + 0.3, -9, 9], [-9, 9, back, back + 0.3]]), at = `gap ${half * 2} m, wall ${back} m behind, facing ${face.toFixed(1)}`; view.yaw = face; view.pitch = -0.05; view.down = { hips: [0, 0.95, 0], head: [-Math.sin(face) * 0.08, 1.6, -Math.cos(face) * 0.08], falls: false };
+    for (let i = 0; i < 90; i++) view.update(1 / 60, me, me.position, gap, lens); const rest = lens.fov; me.aiming = true; let turned = 0;
+    for (let i = 0; i < 120; i++) { view.update(1 / 60, me, me.position, gap, lens); turned = Math.max(turned, Math.hypot(view.yaw - face, view.pitch + 0.05)); if (i > 20) assert.ok(lens.fov < Math.max(57, rest), `${at}: ${rest.toFixed(0)} degrees at rest, ${lens.fov.toFixed(0)} aiming`); }
+    assert.ok(turned < 0.15, `${at}: the view turned ${(turned * 57.3).toFixed(0)} degrees by itself`);
+  }
+});
