@@ -33,6 +33,8 @@ const SEEN = 0.95;
 const HOLDS = 0.6, STAYS = 0.35;
 /** Out again: seconds of pause, metres a second. */
 const /** Metres of length it reckons with before it has them. */ AHEAD = 0.2, PAUSE = 0.35, OUT = 1.6, /** Nearer than CLOSE he hardly fits into the picture: from there it goes out at once, FIRST metres a second. */ CLOSE = 0.5, FIRST = 3;
+/** Metres a second down again from over his head. */
+const DOWN = 2.4;
 /** Metres a second to the side: over to the other shoulder, or as a door frame comes past. */
 const ACROSS = 2.4;
 /** The widest picture for that, degrees, and where his head may stand in it, as a share of its half width. */
@@ -112,7 +114,7 @@ export class Arm {
     const { dt, head, yaw, pitch } = q, place = this.place(q), /** As far out as he is still in the picture from where it stands now, or will in a moment: in a corner the room behind it is out there. */ most = q.fresh ? 1 : Math.max(0.15, (Math.max(this.back, Math.min(this.there, this.back + AHEAD)) + q.leans) * EDGES), to = Math.max(-most, Math.min(most, place)), way = Math.sign(this.side) || 1;
     // Everything to the side is a movement. Only out of a wall it goes at once.
     if (q.fresh) this.side = to; else { const most = ACROSS * dt; this.side += Math.max(-most, Math.min(most, to - this.side)); const held = this.room(q, head, yaw, way, Math.abs(this.side), BESIDE); if (Math.abs(this.side) > held + 0.04 && Math.sign(this.side) === way) this.side = way * held; }
-    this.up = this.rise(q, this.side, this.back); let far = this.length(q, this.side, this.up, q.back); while (far > SEEN && this.filled(q, this.side, this.up, far)) far = Math.max(SEEN, far - 0.2);
+    const over = this.rise(q, this.side, this.back), still = this.up - DOWN * dt; this.up = q.fresh || over >= still ? over : Math.max(over, Math.min(still, this.ray(q, head, 0, 1, 0, still + 0.12) - 0.12)); let far = this.length(q, this.side, this.up, q.back); while (far > SEEN && this.filled(q, this.side, this.up, far)) far = Math.max(SEEN, far - 0.2);
     if (!q.fresh && far < this.back) far = Math.max(far, Math.min(this.behind(q, head, yaw, this.side, this.up, this.back), this.back - (IN + Math.min(1, (this.back - far) * 4)) * dt));
     if (q.fresh || far <= this.back) { this.wait = far < this.back - 0.01 ? PAUSE : this.wait; this.back = far; } else if (this.back < CLOSE) this.back = Math.min(far, this.back + FIRST * dt); else if ((this.wait -= dt) <= 0) this.back = Math.min(far, this.back + Math.min(OUT, (far - this.back) * 5 + 0.05) * dt);
     this.deep = this.back + q.leans; this.drops = q.drops ?? 0; const c = Math.cos(pitch); this.eye[0] = head[0] + Math.cos(yaw) * this.side + Math.sin(yaw) * c * this.back; this.eye[1] = head[1] + this.up - Math.sin(pitch) * this.back; this.eye[2] = head[2] - Math.sin(yaw) * this.side + Math.cos(yaw) * c * this.back; return this.eye;
