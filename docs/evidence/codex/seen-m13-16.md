@@ -4,11 +4,11 @@ Independent review of `948060b03749fb449dcdf103aaaeab497b33446b`, solo, High, 83
 Local films and matching input, position and sound logs in `reports/seen1316/<name>.mp4` and `.json` in this checkout. Times in seconds from film start, positions are the player.
 Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline game mix, 30 steps/s. Reviewed with Video Understanding, sampled across each film, then closely around faults. No wall-clock timing or whole-game sign-off.
 
-## Coverage at the review cutoff
+## First round, original captures
 
-Six films with sound. All four openings, the crane ride and the indoor horse ride. The bus drive was still in the queue when the lead’s cutoff arrived. I cancelled it and closed the queue. No jobs remain.
-The table names the acts sampled. No ending or complete fight was reviewed. Firing at scenery only tests the response of the weapon. Room-to-room guidance, full climbs and every other unsampled sequence remain open.
-To repeat either positioned shot, the local recording helper is `reports/seen1316/near.mjs`. Run from the worktree with the five comma-separated values in `PLACE` (x,y,z,yaw,pitch), and the mission, act and keys below. Next, record 13 `out` from beside the bus, then 16 `breach`.
+Six films with sound. All four openings, the crane ride and the indoor horse ride. The first cutoff cancelled the bus recording.
+The table covers these six recordings only. No ending or complete fight in this set. Firing at scenery only tests the response of the weapon. Room-to-room guidance, full climbs and every other unsampled sequence remain open.
+To repeat either positioned shot, the local recording helper is `reports/seen1316/near.mjs`. Run from the worktree with the five comma-separated values in `PLACE` (x,y,z,yaw,pitch), and the mission, act and keys below.
 
 | Mission | Seen and heard | Not covered |
 |---|---|---|
@@ -17,14 +17,26 @@ To repeat either positioned shot, the local recording helper is `reports/seen131
 | 15 Open Gym | stable opening, ride from saddle through glass, first 9.5 s of field | ready, stampede, field direct start and charge, duel, officers, ridge, last |
 | 16 First Day | wall, including gate approach, jump, firing and reload | breach, quad, hill, king, class |
 
+## Additional scene coverage
+
+I watched the silent films under `reports/review-scenes-1/` from the scene reviewer’s worktree (branch tip `6991b97f2`, game `948060b03`). Direct entries, 768×432 at 12 fps. These corroborate [the scene review](review-scenes-1.md) on its build only. They do not test the approach, sound or later fixes.
+
+| Mission, act, film | Seen on a full sampling pass and closer inspection |
+|---|---|
+| 13 counted, `counted`, 25 s | Wait at (−420,−4.55,225). The Tower Hall lobby fades completely black at 10.93–12.27, then the same framing returns by 12.60. Keep the room visible through the count. The bus arrival was skipped. |
+| 14 last, `pins`, 25 s | Wait at the table (−579.6,2.2,142.8). From 5.17 to 9.26 the lantern, shrub and rail get the close-up during the student’s subtitle. Nobody there to deliver it. Frame her at the table. |
+| 15 last, `holland`, 24 s | On foot near (−1472,26.3,−186.5). The turn of his head at 6–8 and rise over the street at 10–18 lead the eye straight to the fires. |
+| 15 stampede, `stampede`, 13 s | Use alarm (−1125.23,21.09,72). At 3.83–4.17 pale horse outlines overlap the left row before a dark cut. Separate 3 s silent repair clip `m15-court` on `addc73782`, staged in ready at (−1096.81,21.09,85.86), gets back behind the player at 2.25. It does not show the running herd. |
+| 16 class, `swords`, 37 s | Opening overhead shot to corridor works. Lab placement by seat at 16.83, use at 18. Near (−16.6,6.02,−16.22), the man in blue jumps upright on top of a chair at 25.65 and sits high above it at 25.98–26.32. Keep the feet on the floor as he lowers into the seat. |
+
 ## Three priorities per mission, worst first
 
 | Mission | First | Second | Third |
 |---|---|---|---|
-| 13 | Leg and camera on landing | Horn swallows rifle burst | Rain jumps at handover |
-| 14 | Horn covers shots and speech | Trunk crosses camera | Missing workshop wall |
+| 13 | Leg and camera on landing | Lobby blacks out | Horn swallows rifle burst |
+| 14 | Missing student at the table | Horn covers shots and speech | Trunk crosses camera |
 | 15 | Camera misses pool approach | “Won’t start” on moving horse | Interrupted first line |
-| 16 | Muzzle and hit disagree | Diamond leads away from basket | Cook speaks after the cut |
+| 16 | Muzzle and hit disagree | Classmate above chair | Diamond leads away from basket |
 
 ## Findings and film times
 
