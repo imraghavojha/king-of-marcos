@@ -7,7 +7,7 @@ copy=$(mktemp -d /tmp/clip-faults.XXXXXX); trap 'rm -rf "$copy"' EXIT; git ls-fi
 ln -s "$here/node_modules" "$copy/node_modules"; rm -rf "$copy/assets"; ln -s "$here/assets" "$copy/assets"; for f in library colour surface; do ln -sf "$(readlink "tools/city/heroes/arba-props/$f.bin" || echo "$here/tools/city/heroes/arba-props/$f.bin")" "$copy/tools/city/heroes/arba-props/$f.bin"; done
 mkdir -p reports/clip/raw; rm -rf "$copy/reports"; ln -s "$here/reports" "$copy/reports"; data=$copy/src/client/characters/army/data.ts
 film() { name=${1%%:*}; from=${1##*:}; shift; (cd "$copy" && node tools/clip/capture.mjs "$name" --skip "$from" "$@"); }
-film "$people" --seconds $((${people##*:} + 16)) --place /tools/clip/faults.js --as fault-people && film "$men" --seconds $((${men##*:} + 16)) --place /tools/clip/faults.js --as fault-men && film "$rifle" --seconds $((${rifle##*:} + 16)) --place /tools/clip/faults.js --as fault-rifle || exit 1
+film "$people" --seconds $((${people##*:} + 20)) --place /tools/clip/faults.js --as fault-people && film "$men" --seconds $((${men##*:} + 16)) --place /tools/clip/faults.js --as fault-men && film "$rifle" --seconds $((${rifle##*:} + 16)) --place /tools/clip/faults.js --as fault-rifle || exit 1
 grep -q '^  settleFlesh(data);' "$data" || { echo "data.ts has changed, the shapes cannot be spoiled"; exit 1; }
 sed -i '' "s#^  settleFlesh(data);#  settleFlesh(data); (await import('/tools/clip/faults-shape.js')).spoil(data);#" "$data"
 film "$shapes" --seconds $((${shapes##*:} + 4)) --as shape-men || exit 1
