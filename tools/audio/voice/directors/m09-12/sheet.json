@@ -311,7 +311,7 @@
     "key": "line.aadin.here-give-it-here-i-ll-read-them-out",
     "text": "Here. Give it here. I’ll read them out.",
     "situation": "Bench before ending film",
-    "before": "Crew sees or nears bench after 1.5 s",
+    "before": "Bench visible within 14 m or reached within 6 m, after 1.5 s",
     "after": "Names by lamplight in ending",
     "current": {
       "file": "line.aadin.here-give-it-here-i-ll-read-them-out.ogg",
@@ -416,7 +416,7 @@
     "how": "urgent",
     "pace": "normal",
     "distance": 12.0,
-    "direction": "Draw a full breath, carry Okafor to the last row, weigh one before dark.",
+    "direction": "Call Grace across a square. Give the family name three clear syllables, oh-KAH-for. Hold off the charge until a few heads turn.",
     "language": "en",
     "source": "content/missions/10-epiphany/lines.ts:9",
     "cue": "list[0]"
@@ -444,6 +444,11 @@
     "distance": 5.0,
     "direction": "Press who across the dock, save air to wait on it.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Ask over the top of the register. Make who sound like an accusation."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:90",
     "cue": "asked"
   },
@@ -469,6 +474,11 @@
     "distance": 5.0,
     "direction": "Answer city at once, take a small breath as you remember the invoice.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Answer like a tradeswoman having to justify a bill. Lose patience on invoice."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:91",
     "cue": "invoice"
   },
@@ -495,6 +505,11 @@
     "distance": 6.0,
     "direction": "Read to town. Look up from the page and weigh nineteen.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Make her confirm the number. Let the charge build until nineteen, pull back for years."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:102",
     "cue": "hearing[0]"
   },
@@ -521,6 +536,11 @@
     "distance": 5.0,
     "direction": "Answer on a breath left over from waiting. Let ladder be ordinary.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Cut down the grandeur of the charge by giving him an ordinary day at work."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:103",
     "cue": "hearing[1]"
   },
@@ -547,6 +567,11 @@
     "distance": 5.0,
     "direction": "Trade volume for closeness on sorry. Let home sound possible.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Try a quieter voice to get this over with. Give her an inviting lift on home."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:104",
     "cue": "hearing[2]"
   },
@@ -573,6 +598,11 @@
     "distance": 5.0,
     "direction": "Use one spare breath. Put the number down plainly, close the s cleanly.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Break the hush with the wattage you tell customers every day. No wink, no extra sound."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:105",
     "cue": "hearing[3]"
   },
@@ -599,6 +629,11 @@
     "distance": 14.0,
     "direction": "Wheel away from Grace and crack who at the back row.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Cut a laugh off across the far side of a packed square. One breath and wait."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:106",
     "cue": "hearing[4]"
   },
@@ -625,6 +660,11 @@
     "distance": 5.0,
     "direction": "Recover a full breath. Press all forty, wait on home.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Let her see the waiting people at forty, then let the offer hang."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:107",
     "cue": "hearing[5]"
   },
@@ -651,6 +691,11 @@
     "distance": 5.0,
     "direction": "Take the deal seriously. Let who take time, save the end for him.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Ask as if settling the next shift were the only detail left to agree on."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:108",
     "cue": "hearing[6]"
   },
@@ -677,6 +722,11 @@
     "distance": 5.0,
     "direction": "Hold her eyes on nobody, spend almost no air on the rest.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "You think this is settled. Brush the idea aside without breaking eye contact."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:109",
     "cue": "hearing[7]"
   },
@@ -701,8 +751,13 @@
     "how": "calm",
     "pace": "normal",
     "distance": 5.0,
-    "direction": "Let the answer settle, then release no with no pitch climb.",
+    "direction": "Let the answer settle, then close no in one released breath.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Barely part your lips, make the refusal immovable and let him answer."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:110",
     "cue": "hearing[8]"
   },
@@ -727,8 +782,13 @@
     "how": "urgent",
     "pace": "quick",
     "distance": 4.0,
-    "direction": "Already turning to the guard, bite take and shut off in.",
+    "direction": "Under a second. Give the escort his order in one flat breath, already turning away.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Throw it sideways at the guard. Sharp, exhausted, well under one second."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:111",
     "cue": "hearing[9]"
   },
@@ -752,8 +812,13 @@
     "how": "shouting",
     "pace": "rushed",
     "distance": 4.0,
-    "direction": "Catch breath at the grab then project move past them.",
+    "direction": "Catch breath at the grab. Make move ring over every head between you and the dock.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Start already running, voice breaking on her. Blast the final word backward."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:113",
     "cue": "now"
   },
@@ -780,6 +845,11 @@
     "distance": 5.0,
     "direction": "Throw who's up at the glass, hold my just short of the answer. Fit 1.5 s.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Recognise the truck before you see the driver. Shoot the question into the cab in under a second and a half."
+      }
+    ],
     "source": "content/missions/11-last-mile/wagons.ts:94",
     "cue": "who"
   },
@@ -805,6 +875,11 @@
     "distance": 5.0,
     "direction": "Call me out the window and drive clear immediately after.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Answer on the bounce of the truck, then yell to the kid beside the front tyre."
+      }
+    ],
     "source": "content/missions/11-last-mile/wagons.ts:95",
     "cue": "worse"
   },
@@ -829,6 +904,11 @@
     "distance": 5.0,
     "direction": "Drive jump at him, pitch brakes back as the pedal sinks.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Wave him up onto the step and get the warning out before the brake hits bottom."
+      }
+    ],
     "source": "content/missions/11-last-mile/wagons.ts:97",
     "cue": "on"
   },
@@ -854,6 +934,11 @@
     "distance": 3.0,
     "direction": "Lurch toward the cab. Stress our without time to breathe.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Twist round watching the road disappear behind you. Break high on turn."
+      }
+    ],
     "source": "content/missions/11-last-mile/wagons.ts:98",
     "cue": "turn"
   },
@@ -878,6 +963,11 @@
     "distance": 2.0,
     "direction": "Keep eyes forward. Let know carry a small breath of offence.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Keep your eyes on the road, flick the remark back to the kid with a tiny laugh."
+      }
+    ],
     "source": "content/missions/11-last-mile/wagons.ts:99",
     "cue": "home"
   },
@@ -902,6 +992,11 @@
     "distance": 3.0,
     "direction": "Take air against the brake and call on over your shoulder.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Both hands tight on the wheel. Pitch it back over your shoulder as you stamp on the pedal."
+      }
+    ],
     "source": "content/missions/11-last-mile/wagons.ts:100",
     "cue": "hold"
   },
@@ -926,6 +1021,11 @@
     "distance": 1.0,
     "direction": "Pass the wheel on turn, lean in on left as you slide over.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Make room for the boy. Let the tip come on a tired exhale as you slide out."
+      }
+    ],
     "source": "content/missions/11-last-mile/wagons.ts:101",
     "cue": "yours"
   },
@@ -979,6 +1079,11 @@
     "distance": 6.0,
     "direction": "Knock ink away, heave the command on books.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Shout over the first flames, scold on ink and heave a stack up with books."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/fire.ts:26",
     "cue": "books"
   },
@@ -1003,6 +1108,11 @@
     "distance": 5.0,
     "direction": "First to the nearest, snap a breath and shout the second across him.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Push one runner away, turn sharply and shout higher across the room for another."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/fire.ts:27",
     "cue": "shut"
   },
@@ -1027,6 +1137,11 @@
     "distance": 6.0,
     "direction": "Discover banner in the fall. Grab air and throw hold down to them.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Catch the cloth in a fall. Below you someone misses it. Put your whole weight on hold."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/fire.ts:29",
     "cue": "cloth"
   },
@@ -1051,6 +1166,11 @@
     "distance": 3.0,
     "direction": "Set shoulders to the beat of your steps. Spend a breath on cane.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Feel for one hand and put it on your shoulder. Give the line behind you a pace to match."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/fire.ts:30",
     "cue": "hand"
   },
@@ -1105,6 +1225,11 @@
     "distance": 5.0,
     "direction": "Call up through the strain, let the second breath make the catch sound easy.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Take the weight in the sheet, get your air back, put the jumper at ease by talking about your work."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/fire.ts:32",
     "cue": "caught"
   },
@@ -1113,7 +1238,7 @@
     "key": "line.driver.kellam-roof-oh-thank-god-is-my-brother-with-you-he-s-on-nigh",
     "text": "Kellam roof? Oh, thank God. Is my brother with you? He’s on nights, he’s—",
     "situation": "First radio contact, alternate fragments",
-    "before": "Pick up before or after the first warning",
+    "before": "Radio used before first stone warning",
     "after": "Signal fails",
     "current": {
       "file": "line.driver.kellam-roof-oh-thank-god-is-my-brother-with-you-he-s-on-nigh.ogg",
@@ -1130,6 +1255,11 @@
     "direction": "Let relief leak on God then race the failing signal. Cut mid thought.",
     "language": "en",
     "channel": "roof radio",
+    "alternatives": [
+      {
+        "direction": "Find the boy’s voice in the static. Relief only lasts to God. Cut off as you try to explain his shift."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:16",
     "cue": "hello"
   },
@@ -1138,7 +1268,7 @@
     "key": "line.driver.lam-roof-you-re-breaking-up-i-can-t",
     "text": "—lam roof? You’re breaking up, I can’t—",
     "situation": "First radio contact, alternate fragments",
-    "before": "Pick up before or after the first warning",
+    "before": "Radio used after first stone warning",
     "after": "Signal fails",
     "current": {
       "file": "line.driver.lam-roof-you-re-breaking-up-i-can-t.ogg",
@@ -1155,6 +1285,11 @@
     "direction": "Catch only the tail of Kellam, start louder after roof, cut air on can't.",
     "language": "en",
     "channel": "roof radio",
+    "alternatives": [
+      {
+        "direction": "Begin mid word and push through until somebody kills your transmission, leaving air on the last t."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:17",
     "cue": "crackle"
   },
@@ -1179,6 +1314,11 @@
     "distance": 6.0,
     "direction": "Point with ladder, steal air, throw up over the gust.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "You see the ladder first. Yell the location out, drag your voice upward as he climbs."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:18",
     "cue": "mast"
   },
@@ -1203,6 +1343,11 @@
     "distance": 4.0,
     "direction": "Let it slip on own and wrench somebody up with a grunt.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Try taking your weight off it. It slips, catch it on own and call for hands."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:19",
     "cue": "slips"
   },
@@ -1228,6 +1373,11 @@
     "direction": "Check the signal up high. Breathe after wind and bring honey close.",
     "language": "en",
     "channel": "roof radio",
+    "alternatives": [
+      {
+        "direction": "Treat roof as their call sign. Lose patience with the weather, protect the kids on honey."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:11",
     "cue": "call"
   },
@@ -1253,6 +1403,11 @@
     "direction": "Place the van in one sweep. Sneak the favour in before they cut out.",
     "language": "en",
     "channel": "roof radio",
+    "alternatives": [
+      {
+        "direction": "Keep the van visible. Put all the worry into somewhere and get off the channel."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:12",
     "cue": "called"
   },
@@ -1277,6 +1432,12 @@
     "distance": 3.0,
     "direction": "Recognise him, inhale at theirs and challenge the carrier on me.",
     "language": "en",
+    "window": 3.7,
+    "alternatives": [
+      {
+        "direction": "Meet the uniform before you see the wound. Stop them getting another step closer on the second theirs."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:92",
     "cue": "theirs"
   },
@@ -1285,7 +1446,7 @@
     "key": "line.neighbour.he-s-been-bleeding-on-my-floor-for-two-days-lena-open-the-ba",
     "text": "He’s been bleeding on my floor for two days, Lena. Open the back.",
     "situation": "Alternate replies at van",
-    "before": "Lena objects to loading him",
+    "before": "Lena objects, her brother present",
     "after": "Open back",
     "current": {
       "file": "line.neighbour.he-s-been-bleeding-on-my-floor-for-two-days-lena-open-the-ba.ogg",
@@ -1301,6 +1462,11 @@
     "distance": 2.0,
     "direction": "Push through two days, soften Lena, take air and insist on back.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Wear the weight of the man on your shoulder. Drop your voice at your sister’s name. Get that door open."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:93",
     "cue": "back",
     "partNote": "Lena’s brother, six days on night watch at Kellam. A local man, patient and short of sleep."
@@ -1310,7 +1476,7 @@
     "key": "line.raghav.he-s-hurt-can-you-open-the-back",
     "text": "He’s hurt. Can you open the back?",
     "situation": "Alternate replies at van",
-    "before": "Lena objects to loading him",
+    "before": "Lena objects, her brother absent",
     "after": "Open back",
     "current": {
       "file": "line.raghav.he-s-hurt-can-you-open-the-back.ogg",
@@ -1326,6 +1492,11 @@
     "distance": 2.0,
     "direction": "Force hurt through the strain. Lift back toward her.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Lose your footing with the patient. Let back turn into a plea."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:94",
     "cue": "backAlone"
   },
@@ -1350,6 +1521,11 @@
     "distance": 1.0,
     "direction": "Let air out on now and aim this one out the glass.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Look out over the steering wheel at the approach. Let your brother hear the irritation in this one."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:101",
     "cue": "kin"
   },
@@ -1358,7 +1534,7 @@
     "key": "line.neighbour.same-as-you-lena-he-s-come-for-his-brother",
     "text": "Same as you, Lena. He’s come for his brother.",
     "situation": "Brother recognised, alternate guides",
-    "before": "Lena asks what he wants",
+    "before": "Lena questions visitor, night guard present",
     "after": "Hand over the patient",
     "current": {
       "file": "line.neighbour.same-as-you-lena-he-s-come-for-his-brother.ogg",
@@ -1374,6 +1550,11 @@
     "distance": 1.0,
     "direction": "Turn you gently towards her. Breathe and let brother land low.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Put one hand on her arm. Answer her softly and let her see it before you say brother."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:102",
     "cue": "brother",
     "partNote": "Lena’s brother, six days on night watch at Kellam. A local man, patient and short of sleep."
@@ -1383,7 +1564,7 @@
     "key": "line.dhruv.that-s-his-brother-that-s-got-to-be-his-brother",
     "text": "That’s his brother. That’s got to be his brother.",
     "situation": "Brother recognised, alternate guides",
-    "before": "Lena asks what he wants",
+    "before": "Lena questions visitor, night guard absent",
     "after": "Hand over the patient",
     "current": {
       "file": "line.dhruv.that-s-his-brother-that-s-got-to-be-his-brother.ogg",
@@ -1399,6 +1580,11 @@
     "distance": 2.0,
     "direction": "Test brother, look twice and spend breath on got.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Put the faces together. First for yourself then quickly for Lena."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:103",
     "cue": "brotherAlone"
   },
@@ -1423,6 +1609,11 @@
     "distance": 2.0,
     "direction": "Give your shift as ID, then let the grievance out sideways.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Give your excuse before they ask. Slow down when you hear how long it has been."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:30",
     "cue": "guard",
     "partNote": "Lena’s brother, six days on night watch at Kellam. A local man, patient and short of sleep."
@@ -1448,6 +1639,11 @@
     "distance": 3.0,
     "direction": "Stop them on minute. Take one breath and tick off the two jobs on your fingers.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Catch a rescuer by the sleeve, reluctantly ask him to wait as you count your jobs."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:34",
     "cue": "signs",
     "partNote": "Lena’s brother, six days on night watch at Kellam. A local man, patient and short of sleep."
@@ -1473,6 +1669,11 @@
     "distance": 1.0,
     "direction": "Lean over the page. Keep usually light and leave room for dictation.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Lean over his pen. Ask for an entry you can put down for him without embarrassment."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:38",
     "cue": "ask"
   },
@@ -1497,6 +1698,11 @@
     "distance": 1.0,
     "direction": "Read the old entry in habit. Look up at the damage and exhale well.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Quote the log in a bored work voice. Look at the wreckage, start a correction and abandon it."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:36",
     "cue": "nothing",
     "partNote": "Lena’s brother, six days on night watch at Kellam. A local man, patient and short of sleep."
@@ -1522,6 +1728,11 @@
     "distance": 2.0,
     "direction": "Catch the first answer, tumble through drove, then go small on van.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "A single breathless thought, interrupted twice by the notion of your sister driving that van."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:39",
     "cue": "sister",
     "partNote": "Lena’s brother, six days on night watch at Kellam. A local man, patient and short of sleep."
@@ -1548,6 +1759,11 @@
     "direction": "Listen, drop your voice and let back point behind you.",
     "language": "en",
     "window": 2.8,
+    "alternatives": [
+      {
+        "direction": "Stop your friend talking over the noise. Keep an ear to the rear window as you tell him."
+      }
+    ],
     "source": "content/missions/11-last-mile/lines.ts:12",
     "cue": "knock"
   },
@@ -1572,6 +1788,11 @@
     "distance": 3.0,
     "direction": "Throw Holland over the cab, tug mine back toward you.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Come up short of air from inside the truck. Settle the destination, protect your cooler."
+      }
+    ],
     "source": "content/missions/11-last-mile/lines.ts:13",
     "cue": "trunk"
   },
@@ -1596,6 +1817,11 @@
     "distance": 0.6,
     "direction": "Time again to a flame. Whisper the opportunity into his ear.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Wait until a flame catches to risk telling him. Keep it between the two of you."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:16",
     "cue": "relit"
   },
@@ -1620,6 +1846,11 @@
     "distance": 1.0,
     "direction": "Let the question leak. Draw a shaky breath for the explanation.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Test the first person you have seen in days. Let an unsteady laugh out with tax code."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:17",
     "cue": "readers"
   },
@@ -1644,6 +1875,11 @@
     "distance": 0.4,
     "direction": "Realise it on see, catch your breath, almost mouth listening.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Listen for the cane once. Stop your friend before they make another sound."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:23",
     "cue": "blind"
   },
@@ -1668,6 +1904,11 @@
     "distance": 0.3,
     "direction": "Lock your own breath in the middle of even.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Fear catches in your throat before the end of even. Listen into dead silence."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:25",
     "cue": "still"
   },
@@ -1676,7 +1917,7 @@
     "key": "line.scribe.you-could-have-asked-we-would-have-made-you-a-copy",
     "text": "You could have asked. We would have made you a copy.",
     "situation": "Copyist's desk",
-    "before": "Reach scribe",
+    "before": "Crew within nine metres of gallery",
     "after": "Take sheet",
     "current": {
       "file": "line.scribe.you-could-have-asked-we-would-have-made-you-a-copy.ogg",
@@ -1692,6 +1933,11 @@
     "distance": 1.0,
     "direction": "Exhale asked and let the offer of a copy cost you nothing.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Keep your head bent over the page, breathe the rebuke out without disturbing the others."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:26",
     "cue": "scribe"
   },
@@ -1716,6 +1962,11 @@
     "distance": 1.0,
     "direction": "Pass the sheet, catch the foot on step, spend the last air on please.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Put the paper into their hand, catch them on the step and make the last request almost inaudible."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:27",
     "cue": "shh"
   },
@@ -1740,6 +1991,11 @@
     "distance": 0.5,
     "direction": "Check the last entry. Release only a little air on all.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Count the last name. Release the breath you were holding through all of them."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:28",
     "cue": "got"
   },
@@ -1748,7 +2004,7 @@
     "key": "line.sleeper.mother",
     "text": "Mother?",
     "situation": "Sleeper",
-    "before": "Four seconds after clatter, shot or hit wakes boy",
+    "before": "Four seconds after a shot, clatter or hit wakes him, if no general alarm",
     "after": "Call draws archivist",
     "current": {
       "file": "line.sleeper.mother.ogg",
@@ -1762,8 +2018,13 @@
     "how": "whispering",
     "pace": "slow",
     "distance": 2.0,
-    "direction": "Start on a sleepy nasal breath, leave the vowel asking.",
+    "direction": "A young boy in the dark. Wake on a soft nasal breath, barely enough air to make the question.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Speak into a pillow as if she were right beside the bed. Let the question wake you."
+      }
+    ],
     "source": "src/client/audio/detail.ts:320",
     "cue": "life/sleeper/calls"
   },
@@ -1790,6 +2051,11 @@
     "distance": 3.0,
     "direction": "Blurt stay. Check his feet before right.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Try to keep the table between you. Second command trembles on right."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:163",
     "cue": "talk[0]"
   },
@@ -1805,7 +2071,7 @@
     "current": {
       "file": "line.raghav.okay-standing-here-hands-are-down.ogg",
       "seconds": 2.36,
-      "decision": "redo",
+      "decision": "words",
       "heard": "Buzzy voice, 2.36 s against 2.2 s."
     },
     "mission": "10",
@@ -1814,8 +2080,14 @@
     "how": "calm",
     "pace": "normal",
     "distance": 3.0,
-    "direction": "Offer okay slowly, lower both hands as you release air. Fit 2.2 s.",
+    "direction": "Offer okay gently and show him both hands while speaking. Keep it inside two seconds.",
     "language": "en",
+    "proposal": "Okay. My hands are down.",
+    "alternatives": [
+      {
+        "direction": "Freeze immediately and walk him through where your hands are. One quiet exhale."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:164",
     "cue": "talk[1]"
   },
@@ -1831,7 +2103,7 @@
     "current": {
       "file": "line.levy.she-said-it-goes-through-walls.ogg",
       "seconds": 1.6,
-      "decision": "redo",
+      "decision": "words",
       "heard": "Clipped single recital, walls hisses."
     },
     "mission": "10",
@@ -1842,6 +2114,12 @@
     "distance": 3.0,
     "direction": "Risk a glance at the drill. Run low on walls.",
     "language": "en",
+    "proposal": "It goes through walls.",
+    "alternatives": [
+      {
+        "direction": "Let your eyes go to the drill and repeat what she told you as if you need him to deny it."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:165",
     "cue": "talk[2]"
   },
@@ -1857,7 +2135,7 @@
     "current": {
       "file": "line.luis.it-s-a-drill-man-that-s-the-whole-idea.ogg",
       "seconds": 2.07,
-      "decision": "redo",
+      "decision": "words",
       "heard": "Initial it's nearly missing, hollow man."
     },
     "mission": "10",
@@ -1868,6 +2146,12 @@
     "distance": 2.0,
     "direction": "Cut in on drill. Waste no breath defending it. Fit 2 s.",
     "language": "en",
+    "proposal": "It’s a drill, man.",
+    "alternatives": [
+      {
+        "direction": "Correct him quickly through a tired breath. Lean on drill then shrug."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:166",
     "cue": "talk[3]"
   },
@@ -1880,7 +2164,7 @@
     "after": "Nobody’s writing anything down.",
     "at": 8.6,
     "window": 2.0,
-    "proposal": "You write us up if we leave?",
+    "proposal": "You report us if we go?",
     "current": {
       "file": "line.levy.if-we-go-home-does-anybody-write-that-down.ogg",
       "seconds": 2.29,
@@ -1895,6 +2179,11 @@
     "distance": 3,
     "direction": "Shrink on home, hurry the rest under your breath. Fit 2 s.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Check the door. Ask for a guarantee almost behind your hand."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:167",
     "cue": "talk[4]"
   },
@@ -1904,12 +2193,12 @@
     "text": "Nobody’s writing anything down.",
     "situation": "Drill standoff at Harvers",
     "before": "If we go home, does anybody write that down?",
-    "after": "Levy leaves if reassured",
+    "after": "At 11.5 s Luis asks for his drill back",
     "at": 10.6,
     "current": {
       "file": "line.raghav.nobody-s-writing-anything-down.ogg",
       "seconds": 1.87,
-      "decision": "redo",
+      "decision": "words",
       "heard": "Mechanical low doubling under anything."
     },
     "mission": "10",
@@ -1918,8 +2207,15 @@
     "how": "calm",
     "pace": "normal",
     "distance": 2.0,
-    "direction": "Meet his eye on nobody and ease down into silence.",
+    "direction": "Meet his eye on nobody. Promise it quickly enough to let Luis speak as soon as he’s free.",
     "language": "en",
+    "proposal": "No. Go on.",
+    "window": 0.9,
+    "alternatives": [
+      {
+        "direction": "Let him see that he is safe by making the promise quietly, quickly and without smiling."
+      }
+    ],
     "source": "content/missions/10-epiphany/lines.ts:168",
     "cue": "talk[5]"
   },
@@ -1928,7 +2224,7 @@
     "key": "line.aadin.hold-still-let-em-lower-their-bows",
     "text": "Hold still. Let ’em lower their bows.",
     "situation": "Bridge standoff",
-    "before": "A young crossbowman shakes",
+    "before": "Carrying wounded man between ranks. One young crossbowman shakes.",
     "after": "Hold still until the bows lower",
     "current": {
       "file": "line.aadin.hold-still-let-em-lower-their-bows.ogg",
@@ -1944,6 +2240,11 @@
     "distance": 1.0,
     "direction": "Pin still between your teeth. Spend the remaining air coaxing him.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Put your hand on the carrier’s elbow. Whisper the first two words into his ear, slow the rest with the bows."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:8",
     "cue": "holdStill"
   },
@@ -1965,9 +2266,14 @@
     "wants": "Stop his friend ducking the wrong way.",
     "how": "urgent",
     "pace": "quick",
-    "distance": 3.0,
-    "direction": "Shake off the impact. Turn on flag as you find the mark.",
+    "distance": 5,
+    "direction": "Shake off the impact, raise your voice over the horn, turn on flag when you find the mark.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Get up coughing from the strike. Spit the first half out, then jab the last word right at the flag."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:10",
     "cue": "see"
   },
@@ -2041,6 +2347,11 @@
     "distance": 6.0,
     "direction": "Throw down upward, squeeze the location out, lose your grip on somebody.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "From under the lip on two fingers. Call down first, offer a location, save somebody for the last gasp."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:21",
     "cue": "overHere",
     "partNote": "Builder who put the boards up. Heard on the eighth floor."
@@ -2066,6 +2377,11 @@
     "distance": 1.0,
     "direction": "Start before you catch your breath. Falter on people, avoid his eyes.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Still breathing hard, start defending yourself as soon as your knees hit the floor. Lose your nerve on people."
+      }
+    ],
     "source": "content/missions/09-top-down/lines.ts:22",
     "cue": "pulled",
     "partNote": "Builder who put the boards up. Heard on the eighth floor."
@@ -2779,7 +3095,7 @@
     "key": "line.neighbour.there-s-the-lift-they-ve-had-it-on-a-rope-since-new-year-s",
     "text": "There’s the lift. They’ve had it on a rope since New Year’s.",
     "situation": "Alternate guides, with guard or without",
-    "before": "Stairs gone for five seconds",
+    "before": "Guard present, stairs gone for five seconds",
     "after": "Inspect lift",
     "current": {
       "file": "line.neighbour.there-s-the-lift-they-ve-had-it-on-a-rope-since-new-year-s.ogg",
@@ -2804,7 +3120,7 @@
     "key": "line.mohit.the-lift-they-ve-got-it-on-a-rope",
     "text": "The lift. They’ve got it on a rope.",
     "situation": "Alternate guides, with guard or without",
-    "before": "Stairs gone for five seconds",
+    "before": "No guard, stairs gone for five seconds",
     "after": "Inspect lift",
     "current": {
       "file": "line.mohit.the-lift-they-ve-got-it-on-a-rope.ogg",
@@ -2852,7 +3168,7 @@
     "key": "line.neighbour.not-a-word-till-three",
     "text": "Not a word till three.",
     "situation": "Lift starts, alternate guides",
-    "before": "1.2 s into descent",
+    "before": "1.2 s into descent, guard present",
     "after": "Slip past patrols",
     "current": {
       "file": "line.neighbour.not-a-word-till-three.ogg",
@@ -2877,7 +3193,7 @@
     "key": "line.raghav.nobody-talk-nobody-shoot",
     "text": "Nobody talk. Nobody shoot.",
     "situation": "Lift starts, alternate guides",
-    "before": "1.2 s into descent",
+    "before": "1.2 s into descent, no guard",
     "after": "Slip past patrols",
     "current": {
       "file": "line.raghav.nobody-talk-nobody-shoot.ogg",
@@ -3045,7 +3361,7 @@
     "key": "line.surgeon.those-three-at-the-window-that-ceiling-won-t-last-bring-them",
     "text": "Those three, at the window. That ceiling won’t last. Bring them here, to me.",
     "situation": "Window beds, alternate counts",
-    "before": "Ceiling cracks",
+    "before": "Ceiling cracks over three patients",
     "after": "Carry two or three away from glass",
     "current": {
       "file": "line.surgeon.those-three-at-the-window-that-ceiling-won-t-last-bring-them.ogg",
@@ -3069,7 +3385,7 @@
     "key": "line.surgeon.those-two-at-the-window-that-ceiling-won-t-last-bring-them-h",
     "text": "Those two, at the window. That ceiling won’t last. Bring them here, to me.",
     "situation": "Window beds, alternate counts",
-    "before": "Ceiling cracks",
+    "before": "Ceiling cracks over two patients",
     "after": "Carry two or three away from glass",
     "current": {
       "file": "line.surgeon.those-two-at-the-window-that-ceiling-won-t-last-bring-them-h.ogg",
@@ -3811,7 +4127,7 @@
     "current": {
       "file": "line.porter.they-gave-me-six-ropes-for-that-canvas.ogg",
       "seconds": 2.17,
-      "decision": "redo",
+      "decision": "words",
       "heard": "Boomy double sound throughout."
     },
     "mission": "10",
@@ -3822,6 +4138,7 @@
     "distance": 2.0,
     "direction": "Lean on six, nod up at the canvas with the breath left.",
     "language": "en",
+    "proposal": "Six ropes for that canvas.",
     "source": "content/missions/10-epiphany/lines.ts:64",
     "cue": "oneRope[0]"
   },
@@ -4388,7 +4705,7 @@
     "how": "whispering",
     "pace": "quick",
     "distance": 0.7,
-    "direction": "Let the name catch. Supply lights quietly when he doesn't get it.",
+    "direction": "Let oh-KAH-for catch. Supply lights quietly when your friend fails to recognise her.",
     "language": "en",
     "source": "content/missions/10-epiphany/lines.ts:95",
     "cue": "her"
@@ -4493,7 +4810,7 @@
     "speaker": "pageBoy",
     "key": "line.pageBoy.you-can-t-stand-here-this-is-third-row",
     "text": "You can’t stand here. This is third row.",
-    "situation": "Walk up",
+    "situation": "Third row, approaching Grace",
     "before": "Visitor in third row, 4 to 9.5 m from dock",
     "after": "Walk toward Grace or turn back",
     "current": {
@@ -6024,7 +6341,7 @@
     "distance": 4.0,
     "direction": "Catch breath on roofs. Reach toward the plank on the next breath.",
     "language": "en",
-    "proposal": "Waiting room’s across the roofs. Use my plank.",
+    "proposal": "Take the plank to the waiting room.",
     "source": "content/missions/10-epiphany/lines.ts:203",
     "cue": "forty"
   },
@@ -8723,6 +9040,11 @@
     "distance": 5.0,
     "direction": "Catch their attention with switch. Snatch breath, separate fourth from lab.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Reach the boys on the stairs over the alarm. Name the floor and call lab again in the same breath."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:33",
     "cue": "switch"
   },
@@ -8747,6 +9069,11 @@
     "distance": 6.0,
     "direction": "Ride the latch, push the second go farther than the first.",
     "language": "en",
+    "alternatives": [
+      {
+        "direction": "Call through the opening, turn and urge the two nearest runners forward with a go each."
+      }
+    ],
     "source": "content/missions/12-quiet-floor/lines.ts:34",
     "cue": "open"
   },
@@ -9035,7 +9362,7 @@
     "after": "What’s he eat?",
     "at": 5.2,
     "window": 2.4,
-    "proposal": "He eats behind the judge. Nobody looks.",
+    "proposal": "Eats behind the judge. Who looks?",
     "current": {
       "file": "line.guard.he-sits-behind-the-judge-and-eats-nobody-ever-looks-behind-t.ogg",
       "seconds": 3.53,
@@ -9518,7 +9845,7 @@
     ],
     "at": 9.5,
     "window": 2.0,
-    "proposal": "You keep taking them!",
+    "proposal": "You keep taking our phones!",
     "current": {
       "file": "line.held.it-was-in-the-bread-because-you-people-keep-taking-them.ogg",
       "seconds": 2.66,
