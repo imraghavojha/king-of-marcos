@@ -16,6 +16,7 @@ import { pointer } from '../../content/missions/07-high-water/moment.ts';
 import { BOAT_Y, GRAVE_Y, highWater } from '../../src/client/stage/missions/07.ts';
 import { wearing } from '../../src/client/characters/players/wear.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
+import { handed } from './handed.ts';
 
 // Ten small situations, docs/LIFE.md. Each one runs without anybody, and each way of meeting it comes to an end.
 const level = await levelFor('07-high-water');
@@ -230,9 +231,11 @@ test('the grass: she stands still when it is loud, takes help, and has it on the
   assert.ok(from(g, { x: her()[0], z: her()[2] }, RICE.bank) < 0.3);
 });
 test('the angler: shares what is in his cup, points at whoever shoots, and packs up before the river does', () => {
-  const g = start(), him = () => ctx(g).person('angler')!.position, heals = g.s.pickups.filter((o) => o.reward === 'heal').length;
-  hold(g, 1, near(ANGLER.seat, 1.6, 0.9, -40.2), { buttons: Button.use });
-  assert.ok(told(g, 'life/cup') && g.s.pickups.filter((o) => o.reward === 'heal').length >= heals);
+  const g = start(), him = () => ctx(g).person('angler')!.position;
+  // The act puts its own supplies down in its first ticks.
+  hold(g, 0.3, AWAY);
+  assert.deepEqual(handed(g, () => hold(g, 1, near(ANGLER.seat, 1.6, 0.9, -40.2), { buttons: Button.use })), { heal: [60], ammo: [], lies: 0 });
+  assert.ok(told(g, 'life/cup'));
   hold(g, 1, near(ANGLER.seat, 12, 6, -40), { buttons: Button.fire });
   assert.ok(told(g, 'life/angler/hush'));
   drum(g);

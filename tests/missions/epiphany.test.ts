@@ -15,7 +15,7 @@ import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { slots } from '../../content/missions/10-epiphany/trial.ts';
 import { along, FOOT, lost, SINKS } from '../../content/missions/10-epiphany/mast.ts';
-import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
+import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
 import { cordAt, ENGINE, haulTo, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
 import { next as nextTo, SILL_A, SILL_B, WEDGE } from '../../content/missions/10-epiphany/door.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
@@ -23,6 +23,7 @@ import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epipha
 import { startAt } from '../../src/lab/adapter.ts';
 import { down } from '../../content/missions/10-epiphany/houses.ts';
 import { HUNG, KNOT } from '../../content/missions/10-epiphany/ring.ts';
+import { handed } from './handed.ts';
 
 // Mission 10 on the real Square. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('10-epiphany');
@@ -724,11 +725,7 @@ test('life 3: the king of the bean. A stranger gets his piece, a shot ends the e
   run(g, 12, { at: NOWHERE });
   assert.ok(phases(run(g, 12, { at: guest })).includes('king/share'));
   assert.equal(up(g, 'king'), 0);
-  const before = g.s.pickups.length;
-  use(g, 'slice');
-  run(g, 0.2, { at: NOWHERE });
-  assert.equal(g.s.pickups.length, before + 1);
-  assert.ok(flat(g.s.pickups[before].position, SLICE) < 0.1);
+  assert.deepEqual(handed(g, () => { use(g, 'slice'); run(g, 0.2, { at: NOWHERE }); }), { heal: [60], ammo: [], lies: 0 });
   run(g, 1, { at: guest, look: [guest[0], guest[1] + 9, guest[2] + 1], buttons: Button.fire });
   assert.equal(up(g, 'king'), 2);
   run(g, 1.5, { at: guest });
@@ -1366,8 +1363,7 @@ test('market 4: a place that is kept. He brushes the snow off it, and pours for 
   let nearest = Infinity;
   for (let k = 0; k < 42; k++) { run(g, 1, { at: YARD }); nearest = Math.min(nearest, flat(there(g, men(g, 'seat')[0]), SEAT)); }
   assert.ok(nearest < 0.95 && v.count > 0, `he never comes closer than ${nearest}`);
-  const before = g.s.pickups.length, asked = run(g, 2, { at: [SEAT[0] - 0.2, SEAT[1], SEAT[2] + 1.7], look: SEAT, buttons: Button.use | Button.crouch });
-  assert.ok(said(asked, 'seat/shared') && g.s.pickups.length === before + 1);
+  assert.deepEqual(handed(g, () => assert.ok(said(run(g, 2, { at: [SEAT[0] - 0.2, SEAT[1], SEAT[2] + 1.7], look: SEAT, buttons: Button.use | Button.crouch }), 'seat/shared'))), { heal: [60], ammo: [], lies: 0 });
   assert.equal(up(g, 'seat'), 0);
   const h = start();
   run(h, 1, { at: YARD });

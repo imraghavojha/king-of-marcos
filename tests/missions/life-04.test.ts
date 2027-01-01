@@ -14,6 +14,7 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { handed } from './handed.ts';
 
 // The ten small things of docs/LIFE.md in mission 4. Each goes on by itself, and each way of meeting it comes to an end.
 const installed = existsSync('assets/built/' + INDEX_PATH), skip = !installed;
@@ -536,11 +537,10 @@ test('10, the cart: a blanket for everybody who comes, and the others are not th
   for (const n of [1, 3]) {
     const { g, said, run, work } = game(n);
     run(0.5, NOWHERE);
-    const lying = g.s.pickups.length;
     // All of them reach for it in the same moment. A press counts a quarter of a second longer (src/sim/offers.ts), so the second one gets the next blanket without asking again.
-    for (let k = 0; k < n && g.runtime.prop('life/blanket')!.active; k++) { work('life/blanket', 0.9, -0.9); run(0.4, NOWHERE); }
+    const gift = handed(g, () => { for (let k = 0; k < n && g.runtime.prop('life/blanket')!.active; k++) { work('life/blanket', 0.9, -0.9); run(0.4, NOWHERE); } });
     assert.equal(said.filter((s) => s === 'cart/blanket').length, n);
-    assert.ok(!g.runtime.prop('life/blanket')!.active && g.s.pickups.length >= lying);
+    assert.ok(!g.runtime.prop('life/blanket')!.active && gift.heal.length === n && !gift.lies, JSON.stringify(gift));
   }
 });
 test('10, the cart: looked at its lamps come on, it can be driven, and struck its horn does not stop', { skip }, () => {
