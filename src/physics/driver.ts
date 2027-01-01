@@ -37,6 +37,8 @@ const AWNING = 4.15;
 const GRAZE = 0.05;
 /** What holds it at its side pushes across its way, give or take twelve degrees. The round corner of its nose at the edge of the next piece already pushes it back. */
 const SQUARE = 0.2;
+/** Metres that two cars may be in each other without anybody seeing it. */
+const SINKS = 0.02;
 const TICK = 1 / 30;
 
 /** A horse with a man on it, kilograms. */
@@ -44,6 +46,7 @@ const RIDER = 560, DEAD = ANIMS.indexOf('death');
 /** What stands here for a vehicle, a parked car or an enemy on his horse as long as the step lasts: as heavy as it is, and free to give way. The ones everybody else asks about stay as they are. */
 interface Other { body: RigidBody; car?: VehicleState; /** Somebody of theirs on a horse. The engine moves him in his own turn (sim/authority.ts), out of the way of what has pushed him here. */ rider?: true; id: number; vx: number; vz: number; /** Metres that it went in the engine meanwhile: with its back to a wall none, whatever its speed says. */ gx: number; gz: number }
 
+type Placed = (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } };
 type Hulk = (InstanceType<typeof RAPIER.RoundCuboid> | InstanceType<typeof RAPIER.RoundConvexPolyhedron>) & { halfExtents: { x: number; y: number; z: number } };
 /** A boat runs to a point before its deck, over 1.6 m. With a flat bow it stood before a drowned tree and pushed for ever; so it glances off. */
 function bow(w: number, h: number, l: number) {
@@ -146,6 +149,13 @@ export class Driver {
     if (!this.apart(at, placed, shape, firm)) { const x = at.x, z = at.z, turned = at.yaw; at.x = x0; at.z = z0; at.yaw = yaw0; at.turn = 0; if (!this.apart(at, placed, shape, firm)) { at.x = x; at.z = z; at.yaw = turned; } }
     // Whoever is hit gives way in its own turn, and only as far as there is room for it. Until then it stands where it stands, and nobody drives into it.
     if (own.kind !== 'glassBoat') for (let k = 0; k < 3 && this.part(own, at, placed, shape, far + PARTS, true); k++);
+    // With a wall at its back there is no such way: it came off the wall and turned, into the one that had pushed it there. Then it goes that share of its way after which it is no deeper in it than it was.
+    if (own.kind !== 'glassBoat' && this.inside(own, at, placed, shape, true).deep > SINKS) {
+      const to = { x: at.x, z: at.z, yaw: at.yaw }, was = Math.max(SINKS, this.inside(own, { x: x0, z: z0, yaw: yaw0 }, placed, shape, true).deep);
+      let share = 0;
+      for (let k = 0, step = 0.5; k < 5; k++, step /= 2) { const s = share + step; if (this.inside(own, { x: x0 + (to.x - x0) * s, z: z0 + (to.z - z0) * s, yaw: yaw0 + (to.yaw - yaw0) * s }, placed, shape, true).deep <= was) share = s; }
+      at.x = x0 + (to.x - x0) * share; at.z = z0 + (to.z - z0) * share; at.yaw = yaw0 + (to.yaw - yaw0) * share; at.turn *= share;
+    }
     this.others.length = 0;
     // Whoever is put down inside something, or let go in it, comes out in a few ticks and does not leap.
     const gone = Math.hypot(at.x - x0, at.z - z0), most = far + PARTS;
@@ -231,7 +241,7 @@ export class Driver {
     }, undefined, groups(0xffff, FAST));
   }
   /** Moves it out of what it is in, by the shortest way over the ground. False: there is none within half a metre. */
-  private apart(at: Motion, placed: (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } }, shape: Hulk, firm: number) {
+  private apart(at: Motion, placed: Placed, shape: Hulk, firm: number) {
     const { space } = this, { x, z } = at, half = shape.halfExtents, wide = Math.hypot(half.x, half.z) + 0.2, size = { x: wide, y: half.y + wide * 0.4, z: wide };
     for (let k = 0; k < 6; k++) {
       let deep = 0.004, nx = 0, nz = 0;
@@ -253,18 +263,24 @@ export class Driver {
     at.x = x; at.z = z;
     return false;
   }
-  /** Out of another vehicle as that one stands now, by the shortest way over the ground and not into a wall. `leaves`: but for what that one drives on by itself in this tick. True if it moved. */
-  private part(own: VehicleState, at: Motion, placed: (x: number, z: number, turn: number) => { p: { x: number; y: number; z: number }; q: { x: number; y: number; z: number; w: number } }, shape: Hulk, most = PARTS, leaves = false) {
-    const { space } = this, { p, q } = placed(at.x, at.z, at.yaw);
-    let deep = 0.01, nx = 0, nz = 0;
+  /** How deep it is in another vehicle as that one stands now, and the shortest way out of it over the ground. `leaves`: but for what that one drives on by itself in this tick. */
+  private readonly way = { deep: 0, x: 0, z: 0 };
+  private inside(own: VehicleState, at: { x: number; z: number; yaw: number }, placed: Placed, shape: Hulk, leaves: boolean) {
+    const { space, way } = this, { p, q } = placed(at.x, at.z, at.yaw);
+    way.deep = 0.01; way.x = way.z = 0;
     space.engine.intersectionsWithShape(p, q, shape, (o) => {
       const it = space.ownerOf(o); if (!it || it.id === own.id) return true;
       const t = o.contactShape(shape, p, q, 0), l = t ? Math.hypot(t.normal1.x, t.normal1.z) : 0;
       if (!t || l <= 0.3) return true;
       const x = t.normal1.x / l, z = t.normal1.z / l, goes = leaves ? this.others.find((c) => c.id === it.id && c.car) : undefined, d = -t.distance / l - (goes ? Math.max(0, Math.min(-(goes.vx * x + goes.vz * z) * TICK, -(goes.gx * x + goes.gz * z))) : 0);
-      if (d > deep) { deep = d; nx = x; nz = z; }
+      if (d > way.deep) { way.deep = d; way.x = x; way.z = z; }
       return true;
     }, undefined, groups(0xffff, leaves ? Kind.car | Kind.driven | Kind.parked : Kind.car | Kind.driven));
+    return way;
+  }
+  /** Out of another vehicle, and not into a wall. True if it moved. */
+  private part(own: VehicleState, at: Motion, placed: Placed, shape: Hulk, most = PARTS, leaves = false) {
+    const { space } = this, { deep, x: nx, z: nz } = this.inside(own, at, placed, shape, leaves);
     if (!nx && !nz) return false;
     const far = Math.min(deep, most), x = at.x + nx * far, z = at.z + nz * far, there = placed(x, z, at.yaw);
     if (space.engine.intersectionWithShape(there.p, there.q, shape, undefined, groups(0xffff, leaves ? FAST : FAST | Kind.parked), undefined, undefined, (o) => !this.under.has(o.handle))) return false;
@@ -362,12 +378,19 @@ export class Driver {
     v.x += (to - goes) * ux; v.z += (to - goes) * uz;
     return Math.abs(goes) > 1e-6 ? Math.min(1, Math.abs(to / goes)) : 1;
   }
+  /** Does it stand against something that does not give way? */
+  private cornered(body: RigidBody) {
+    const { space } = this, hull = body.collider(0); let held = false;
+    space.engine.contactPairsWith(hull, (o) => { if (!held && (space.ownerOf(o)?.kind ?? 0) & FAST) space.engine.contactPair(hull, o, (m) => { if (m.numContacts() && Math.abs(m.normal().y) < 0.7) held = true; }); });
+    return held;
+  }
   /** Only what the blow has given them is told. Whoever moves them does it when their turn comes. */
   private settle(vx: number, vz: number) {
     const { others, met, touched, space: { engine } } = this;
     for (const o of others) {
       const v = o.body.linvel(), t = o.body.translation(), spin = o.body.angvel().y * this.bound(v, o.vx, o.vz, vx, vz), dx = v.x - o.vx, dz = v.z - o.vz, hit = touched.has(o.body.handle);
-      if (o.car) { o.gx = t.x - o.car.position[0]; o.gz = t.z - o.car.position[2]; }
+      // What the engine says it has gone is no room with a wall at its back: it was pressed 22 cm into it, and whoever had hit it stood that deep in it in the picture.
+      if (o.car && !this.cornered(o.body)) { o.gx = t.x - o.car.position[0]; o.gz = t.z - o.car.position[2]; }
       engine.removeRigidBody(o.body);
       if (o.rider || !hit || Math.hypot(dx, dz) < 1e-4) continue;
       if (o.car) met.cars.push([o.car, dx, dz, spin, Math.hypot(dx, dz)]);
