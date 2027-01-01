@@ -326,6 +326,8 @@ Done with it so far: the last bar of 06 (it turns about its western post and sta
 | `tests/sim/offers.test.ts`, last two | not walking up, walking on after letting go, walking against the stick or a wall for ever |
 | `tests/missions/walks-up.test.ts` | a use lost by the walk, in all sixteen missions |
 
+In the sixteen missions, held uses begun from 1.5 m on four sides: 334 tried, 235 end with the hands on the thing (within 0.77 m), 36 do not get nearer because something stands in the way or the floor is uneven, the rest stop in between or are still on their way; none loses the use. 3, 9 and 15 were given 1.2 s for it, the others 0.8 s.
+
 Weak: what is done with one press (153 uses) has no walk, so his hand only goes if he stands near. At the bar most of its way happens after he has let go. The gun comes back into his hands within four pictures, up to 17 cm in one (`mover/arms.ts`, also at a truce): for the owner of movement. Hands at a use with four players over the wire were not seen.
 
 ## Weak in our own system
