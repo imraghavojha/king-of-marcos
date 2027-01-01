@@ -8,5 +8,5 @@ For whoever repairs what an auditor found in the logic of a mission (`docs/evide
 * **No new design:** same story, same places, same lines. No marker and no text where the place itself can say it.
 * **A test for each repaired fault** that is red without the repair, next to the mission's other tests, fast. Nothing relaxed, nothing deleted to get green. Two players where the fault needs two.
 * **The Mac:** `tools/heavy.sh <command>` for everything longer than seconds, one place in the line, twenty minutes at most; `KOM_QUICK=1 tools/heavy.sh` for checks under a minute. Run your mission's tests in parts before you hand over, the lead runs the rest. Pictures only where the repair is something one sees: `tools/play/README.md`, one page, closed at once.
-* `npx tsc --noEmit -p .` before each commit. Small commits. No push. Stop only what you started.
+* `npx tsc --noEmit -p .` before each commit. Small commits, each pushed: `git push origin HEAD`. Stop only what you started.
 * **Page:** in the auditor's page put one of *repaired (commit)*, *meant*, *wrong*, *open* before each finding. Last message at most 120 words: commit, what is open, shared files you changed.
