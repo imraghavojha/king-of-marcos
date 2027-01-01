@@ -38,3 +38,13 @@ Start the act at (1265.18, −35.95, −177.81), facing the lit ladder. Press W+
 - **Seen** leaving the cell. Rattle the bars at 26.1 s (1347.93, −35.95, −215.37), sprint straight past the man in the yellow vest. At 28.1–29.5 the distance flips from 29 m to 10 m and back to 31 m. By 31.1–33.0 s (1330.78, −36.20, −216.69), facing the underside of the seats, the only instruction is “Hold the string” and the arrow points 34 m left. The painter and his line are behind me. Keep the optional request by the painter. Let the waiting guard or a strip of light along the passage draw me left.
 - The barred door reads well. Light across the tile and the pointing prisoner agree.
 - Capture caveat. The page logged two Vite 504 responses. The film does not establish what resources they affected.
+
+## Three most important findings by mission and limits
+
+| Mission | Worst first | Not reached in these films |
+|---|---|---|
+| 04 | Spectators merge and disappear. The ladder points down. A crate blocks the view. | Tunnel walk, The bowl, Out, The road, vehicle and fight. The tower was silent. |
+| 05 | Men come through the roof. Two rails let me through. I swim in open air. | Coats, lake beyond the transition, sky, house, reeds, far, ride, call, lamp, boat controls and combat. |
+| 06 | Pistol lost in mix. PA numbers unintelligible. Horn instructions uncaptioned. | Doors through star, including the scoreboard fall, climb and closing scene. |
+
+Samples only. No complete mission, multiplayer, persistence or progression sign-off. I could not establish visible speech sync for the off-screen voices. Repeat the faults from the stated positions before testing repairs.
