@@ -19,9 +19,29 @@ const ROWS = 'reports/hung/',
   /** Parts of the built picture that are no longer in the source, because nobody has built the city since: a body there would outlive its picture. Panel, and x where
    * only one part of it is meant. jc-kellam, mesh of 24 December: in the source there are no lift fronts on nine (1299, they shut the way to the guard's office) and on
    * ten (1412, the only way out of the back half once both corners have fallen), no slats at the end of the folding wall on eleven (1554, they leave 33 cm), and on
-   * eight the whiteboard and the stand are behind the desks (1197, 1205). After the next build: take the line out, run 09 again, write. */
-  STALE = { 'jc-kellam': [[1299], [1412], [1554, 137.804], [1197], [1205]] },
-  stale = (r) => STALE[r.hero]?.some(([id, x]) => id === r.id && (x === undefined || Math.abs(r.box.center[0] - x) < 0.05));
+   * eight the whiteboard and the stand are behind the desks (1197, 1205). theatre-center: a poster in the west lobby that hangs on no wall (365). After the next build: take the line out, run 09 again, write. */
+  STALE = { 'jc-kellam': [[1299], [1412], [1554, 137.804], [1197], [1205]], 'theatre-center': [[365]] },
+  /** Cloth gives way, as on the stage (tools/sets/solid.mjs): the painted skyline behind the boards of the theatre, two and a half metres over the ground. */
+  CLOTH = {
+    'theatre-center': [
+      [331, 141.529],
+      [331, 149.032],
+    ],
+  },
+  /** What stands on a concrete floor is not of concrete: flats, scaffolds and cases round the boards. By panel, or for all of a kind: the arcade before the
+   * brick is painted steel, and the posts of its railing are of stone. */
+  MADE = { 'theatre-center': { 331: 'wood', 459: 'metal', 471: 'wood', 475: 'wood', 479: 'wood', wall: 'metal', rail: 'concrete' } },
+  /** Too flat for the rule and yet nobody walks through it: the two rails at the sides of the boards with ten ropes belayed to each. From the floor to their top, as a table is. */
+  ALSO = {
+    106: [
+      [331, 'wood', 137.27, -34.685, 257.48, 2.205, 0.605, 0.135, 1.716],
+      [331, 'wood', 155.065, -34.685, 254.88, 2.205, 0.605, 0.135, 1.716],
+    ],
+  },
+  stale = (r) =>
+    [...(STALE[r.hero] ?? []), ...(CLOTH[r.hero] ?? [])].some(
+      ([id, x]) => id === r.id && (x === undefined || Math.abs(r.box.center[0] - x) < 0.05),
+    );
 
 /** The ground of a mission that hangs together with one of its starts or goals (land.ts), in squares of a metre: can somebody get here, or as near as an arm and a step? */
 function within(land) {
@@ -96,8 +116,10 @@ export async function reach(nn, only, [part, parts] = [0, 1]) {
       const look = looks[i],
         base = w.panelBase(b.id);
       if (!look.hero || (only && look.hero !== only) || base === undefined || b.id % parts !== part || !near(b)) continue;
-      for (const part of hung(b, look, live[i])) {
-        const at = w.hp[base + part.id] > 0 && beside(w, gets, part.box);
+      const found = hung(b, look, live[i]).map((part) => ({ part, at: w.hp[base + part.id] > 0 && beside(w, gets, part.box) }));
+      for (const { part, at: here } of found) {
+        // A row of chairs is one thing: nobody gets between those in the middle, but a shot does.
+        const at = here || (part.mesh === 'under' && found.find((o) => o.at && o.part.id === part.id && o.part.mesh === 'under')?.at);
         if (at)
           out.push({
             ...part,
@@ -105,7 +127,8 @@ export async function reach(nn, only, [part, parts] = [0, 1]) {
             house: b.id,
             name: b.name,
             panels: b.panels.length,
-            surface: b.panels[part.id].surface,
+            surface:
+              part.mesh === 'under' ? 'wood' : (MADE[look.hero]?.[part.id] ?? MADE[look.hero]?.[part.kind] ?? b.panels[part.id].surface),
             at,
           });
       }
@@ -146,8 +169,10 @@ if (process.argv[1]?.endsWith('reach.mjs')) {
           row = [r.id, r.surface, ...[...r.box.center, ...r.box.half, r.box.yaw].map((v) => Math.round(v * 1000) / 1000)];
         house.rows.set(JSON.stringify(row), row);
       }
-    for (const [id, h] of Object.entries(fresh))
+    for (const [id, h] of Object.entries(fresh)) {
+      for (const row of ALSO[id] ?? []) h.rows.set(JSON.stringify(row), row);
       houses[id] = { ...h, rows: [...h.rows.values()].sort((a, b) => a[0] - b[0] || a[2] - b[2] || a[4] - b[4] || a[3] - b[3]) };
+    }
     writeFileSync(file, format(houses));
     console.log(
       Object.keys(houses).length,
