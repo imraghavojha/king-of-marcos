@@ -26,7 +26,7 @@ Developer tested. The [second review](../evidence/review-camera-2.md) keeps it a
 
 **On film** (`reports/lens5/king-of-marcos-play/a3`, `a4`, the reviewer's orders, build `160a0fad9`):
 - Fault 3, `wall` 3: three blows, he stays drawn. His head leaves the picture for 3 ticks. Gone only for 3 ticks right after the tool has set him down.
-- **Fault 2, weight room: smaller, not repaired.** In `a3` three blows, he stays in the picture but for some 0.2 s. In `a4` he is out of it for 0.6 s (tick 478-495): pushed 0.57 m aside while the hand turns, the lens goes over his head to the other shoulder and has 6 cm of depth to it. Before that the plates hide him.
+- **Fault 2, weight room: smaller, not repaired.** In `a3` three blows, he stays in the picture but for some 0.2 s. In `a4` he is out of it for 0.6 s (tick 478-495): pushed 0.57 m aside while the hand turns, the lens goes over his head to the other shoulder and has 6 cm of depth to it. Then his head is at or just past the edge for another 0.3 s (tick 500-509). Before that the plates hide him.
 - Fault 5: the width goes out and back once, 9 degrees a tick at most in play (17 once, after being set down). **His face still fills a third of the picture at the concourse for about a second.** Not repaired.
 - Fault 8 (`12`, shelves): not filmed again.
 
