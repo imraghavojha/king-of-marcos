@@ -113,6 +113,8 @@ For movement: in 16 the friend's hand closes on air beside his (`h2/0007-strip-2
 
 Films: `w3/0005` (aiming in the gap), `f16/0004` (the reviewer's turn there: his whole head throughout), `f07/0004` (concourse). **Still open:** in the concourse he backs into the wall and is gone for 7 ticks (the reviewer: 0.37 s), and then his face is large, a quarter of the picture, but whole. The lens has 22 cm there; nothing it can do makes that head smaller. Worst place counted: a corner in 9, 0.73 s. Not filmed: the hall door of `run20`, the door in 9; counted there 0 s. Tried without gain: no change of shoulder once his back is at the wall.
 
+**Fault 8, the shelves of 12, and the weights of 6**, looked at again on `0aa1e3951` with the reviewer's orders; nothing was changed for them, earlier repairs did it. *12 `quiet`* (`s13/0004`): in the picture in all 184, never half clear. *6, the weights* (`w6/0004`): at the end of the turn he is there with head and body, not only his arms. Three men strike him: twice outside for 4 ticks. The plates of the racks still cover him, they have no body (scenery helper).
+
 **`inside.test.ts`, red for 2, 12, arba: for the reviewer to decide.** Looked at picture by picture (`reports/lens6/in2-*.log`). It calls 5 % in size within two pictures a leap; the old lens went round him instead of coming nearer. What it finds is this lens coming in, evenly, at 5 to 7 m/s: in 12 1.2 m in 0.2 s, in 2 0.5 m in 0.1 s. Two were real: on the stairs of Arba it went 16 cm aside, a wall stood behind it there, and it came half a metre nearer in four pictures, 29 %. Repaired (`stand` in `arm.ts`), now 16 %. The other is in 9, where the test is green: 27 cm in one picture at 28.05 s. **Open.** The test is not touched. A measure that fits could be centimetres a picture.
 
 **Two tests.** `lens.test.ts` has a stand with the backs of its seats now: as firm as they look none covers him, and only drawn they do. In the real stand of 4 they still have no body (`reports/lens6/row.ts`: nothing but a smooth slope), so fault 10 stays until the scenery helper gives them one. `strikes.test.ts` says now that `BlowLens` belongs to the old lens, and a new test there holds that the walking lens never asks it. It goes with the old lens.
@@ -121,7 +123,7 @@ Films: `w3/0005` (aiming in the gap), `f16/0004` (the reviewer's turn there: his
 
 **Tried without gain:** less reckoning with room to come, more air round his head, faster following, slower trust in new room; crossing faster (only more jumps), a place further out than half a metre, staying beside his head until there is room (1.2 s without him), looking ahead along the turn, ignoring the look ahead when near.
 
-**Next, in this order:** 1. Fault 8, the shelves of 12 (`set --at -404,8.6,14,225`). 2. Walls near the lens, and 05, 3.0 s without him. 3. Weights of 6 (`set --at 607.2,-36.11,123,135`, a full turn): at the end the lens is so close behind him that only his arms are in the picture (film of the scenery helper). 4. The step of 27 cm in 9.
+**Next, in this order:** 1. 05, 3.0 s without him, and walls near the lens. 2. The step of 27 cm in 9 (`inside.ts 9`, 28.05 s). 3. Corners in 9 and 10 where he backs in and is gone for up to 0.7 s (`reports/lens6/back.ts door`, `ten`).
 
 **For the camera reviewer, worse since the repair of fault 2:** the longest stretch without him, `wall` 0.27 to 0.33 s and `backed` 0.07 to 0.20 s; jumps, `wall` 81 to 95 and `backed` 64 to 81; walls near the lens 6.9 to 7.8 %.
 
