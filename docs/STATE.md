@@ -1,6 +1,6 @@
 # State
 
-31 December 2026, 23:13. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+31 December 2026, 23:40. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -14,7 +14,7 @@
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it, "much better than the second"; repairs its list |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance: bodies in bodies in 2. 34 honest reds. A repair counts when one sees it on film |
-| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged; now the contact gate of 5 (red), then pillars and lockers of buildings |
+| Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, the gate of 5 green again; now about 5,660 parts of buildings that are only drawn, those in reach first |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; the rest accepted where filmed; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
 | Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | repairs what the second look refused; [audit](audit/camera-aiming.md) |
@@ -36,7 +36,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 1. Limbs, clothes and weapons through things in the picture.
 2. Hands do nothing: in eleven missions things change place while his arms hang.
 3. The camera: in the slide of 9 the view turns by itself; in 6 he is lost while struck, up to 0.6 s, or hidden by things without a body.
-4. Contacts left: 2 (10), 9 (10), 7 (9); 5 has 9 in sight since the new bodies.
+4. Contacts left: 2 (10), 9 (10), 7 (9).
 5. Shoes that slide at a sprint, when he reverses and in 4; boots that slide into the standing pose (13).
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
 7. Driving: a shallow ditch in 2 holds the pickup; whoever presses W early walks off the boat; signs and young trees stand like rock; a wreck holds up mission 3.
