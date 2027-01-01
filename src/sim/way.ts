@@ -24,7 +24,7 @@ const ABOUT = 1.07, ROUND = 1.15;
  *  is worth so many on foot, a climb as well, and only a way round that is a good deal longer than that sends him across. */
 const WET = 0.7, SWIM = 2.5, DROP = 3, CLIMB = 1.15, CLIMBS = 8, LONGER = 1.3, ACROSS = 90;
 /** So many metres of his next steps are tried with a body so wide. */
-const BODY = 3, SLIM = 0.31, TALL = 1.75, FOOT = 0.41, HIP = 0.8, /** Metres beside the middle of a square. */ ASIDE = [0, 0.15, -0.15, 0.3, -0.3];
+const BODY = 3, SLIM = 0.31, TALL = 1.75, FOOT = 0.41, HIP = 0.8;
 /** Steps within which he looks for the nearest place, where no way leads to the place itself. */
 const FARTHEST = 1200;
 
@@ -75,6 +75,32 @@ function fits({ world: w }: Game, [x, y, z]: Vec3, to: Vec3, far = BODY) {
   }
   return true;
 }
+/** So many squares of a quarter of a metre to each side of him. */
+const FINE = 14, GRAIN = 0.25, WIDE = FINE * 2 + 1;
+const from = new Int16Array(WIDE * WIDE), level = new Float32Array(WIDE * WIDE), line = new Int16Array(WIDE * WIDE);
+/** The next metres once more with his own body on a finer net: the last of these places that he gets to, and how far towards it he can go straight. */
+function finely(g: Game, [x, y, z]: Vec3, places: Vec3[]): { at: Vec3; step: number } | null {
+  const w = g.world, start = FINE * WIDE + FINE, place = (i: number): Vec3 => [x + ((i % WIDE) - FINE) * GRAIN, level[i], z + (Math.floor(i / WIDE) - FINE) * GRAIN];
+  from.fill(-1);
+  from[start] = start; level[start] = y; line[0] = start;
+  let best = -1, step = -1;
+  for (let h = 0, n = 1; h < n && step < places.length - 1; h++) {
+    const i = line[h], [X, Y, Z] = place(i);
+    for (let k = places.length - 1; k > step; k--) if (Math.abs(X - places[k][0]) < 0.3 && Math.abs(Z - places[k][2]) < 0.3 && Math.abs(Y - places[k][1]) < 0.5) { best = i; step = k; }
+    for (let d = 0; d < 8; d++) {
+      const a = (i % WIDE) + SIDES[d * 2], b = Math.floor(i / WIDE) + SIDES[d * 2 + 1], j = b * WIDE + a;
+      if (a < 0 || b < 0 || a >= WIDE || b >= WIDE || from[j] >= 0) continue;
+      const u = x + (a - FINE) * GRAIN, v = z + (b - FINE) * GRAIN, floor = w.groundHeight(u, v, Y + FOOT);
+      if (Y - floor > 1 || w.groundHeight(u, v, Y + HIP) > Y + FOOT || w.blocked(u, floor, v, SLIM, TALL)) continue;
+      from[j] = i; level[j] = floor; line[n++] = j;
+    }
+  }
+  if (best < 0 || best === start) return null;
+  let to = best;
+  while (from[to] !== start && !fits(g, [x, y, z], place(to))) to = from[to];
+  return { at: place(to), step };
+}
+const SIDES = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
 const apart = (land: Land, a: number, b: number) => Math.max(Math.abs(land.x[a] - land.x[b]), Math.abs(land.y[a] - land.y[b]), Math.abs(land.z[a] - land.z[b]));
 const waysOf = (g: Game) => { let w = known.get(g); if (!w || w.land !== g.land) known.set(g, (w = { land: g.land, places: [], near: new Map() })); return w; };
 /** What is known of the way from here to there. Null: not yet. 'none': nobody gets there on foot. */
@@ -205,13 +231,8 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   // Broken away a moment ago, and the new way is not there yet.
   if (land.gone(steps[k])) return null;
   const at = land.point(steps[k]);
-  // Right before something narrow: through it, a little beside the middle of the squares if need be, and whoever does not stand before the gap yet goes there first.
-  if (k === 1 && !fits(g, p.position, at)) {
-    const middle = land.point(here), long = Math.hypot(at[0] - middle[0], at[2] - middle[2]) || 1, u = -(at[2] - middle[2]) / long, v = (at[0] - middle[0]) / long;
-    const aside = (q: Vec3, o: number): Vec3 => [q[0] + u * o, q[1], q[2] + v * o];
-    for (const o of ASIDE) if (fits(g, p.position, aside(at, o))) return ahead(aside(at, o), steps[k]);
-    for (const o of ASIDE) { const q = aside(middle, o); if (Math.hypot(q[0] - x, q[2] - z) > 0.1 && fits(g, p.position, q) && fits(g, q, aside(at, o))) return ahead(q, here); }
-  }
+  // Right before something narrow, a stair at a slant or the end of a wall: there a metre is too coarse.
+  if (k === 1 && !fits(g, p.position, at)) { const fine = finely(g, p.position, steps.slice(1, 6).map((i) => land.point(i))); if (fine) return ahead(fine.at, steps[fine.step + 1]); }
   return ahead(at, steps[k]);
 }
 
