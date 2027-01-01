@@ -1,0 +1,38 @@
+# On foot · Refused
+
+Build `948060b03749fb449dcdf103aaaeab497b33446b` · 1 January 2027 · independent review · [Movement §2](../../ACCEPTANCE.md).
+
+| Movement bar | Verdict so far |
+|---|---|
+| Visible response by 0.10 s | Accepted on W at 01/1 and 06/1 |
+| Full speed by 0.30 s | Refused on sprint, 01/1 |
+| Standing by 0.25 s | Accepted for the sampled jog. Clear sprint stop pending |
+| Stance travel ≤3 cm | Pending |
+| Frames, kerbs, stairs, corners, friends | Pending |
+| Vault exit | Pending. Ladder exit refused for visible loss of contact |
+
+Films are local under `reports/movement-1/king-of-marcos-play/mvNN/000K.mp4` (NN/K), with matching `log.jsonl`. Key display over real hidden game, 30 frames/s, high, seed 1, lab act starts, pistol and hunting rifle. Frame 0 is the first step. All setup moves excluded. The audit's no-push rule was superseded by the owner's later instruction.
+
+## 06 Home Court · roof · west ladder
+
+**Seen, 06/1.** Start (574.70, −25.00, 86.06), facing west along the catwalk. W from 0.60, add E at 1.00 for 0.30, continue W to 4.80. He has already caught the ladder at 0.87. At 1.70 a rung crosses in front of his upper arms and behind his head. At 2.30 the hands keep reaching above the last rung, between the curved rails. At 3.30–3.60 he travels across the red roof still pedalling, knees apart, hands down. Shift+S at 5.30 plays this backwards into the hatch at 6.34–6.54.
+
+**Measured.** At 3.57 (tick 116) his toe joints are at y −20.79 and −21.04, the body origin at −21.24, near (572.45, −21.25, 86.15). The left toe drops 21 cm in one frame at 3.63. Those are joint heights, not a measurement of sole slip. Expect the hands to stay on the rungs or rails until a boot takes his weight on the roof, and the opposite sequence going down.
+
+![Approach to the last rung, both hands up, clearing the ladder, knees still raised over the roof, first step, reverse onto the ladder](move1-hatch.jpg)
+
+06/1 frames 51, 69, 85, 106, 112, 196. The jump back to the catwalk in 06/2 follows a failed lab reposition while attached. Excluded from verdicts.
+
+## 01 Quiet Hours · armed · parking lot
+
+**Measured and seen, 01/1.** Start (3586.30, −32.48, −357.90), yaw 3.14. Select pistol, W 0.70–1.50. Right knee starts forward by 0.77. Speed 3.13 m/s after nine ticks, 3.17 on the next. Body stops moving to the nearest centimetre by 1.70. From (3586.30, −32.44, −355.50) Shift+W 2.00–3.20 gives 3.27 m/s after nine ticks and first reaches 5.17 after nineteen, 5.18 next. The sprint misses 0.30 s. Discard this sprint stop as he is beside the sedan.
+
+![Start and sprint, frames 21, 23, 29 and 60, 68, 78](move1-sprint.jpg)
+
+**Seen, 01/2.** Brick in left hand and hunting rifle in right, (3586.68, −31.27, −318.44), yaw −0.64. Sprint from 0.70, Space at 2.40, land among broken joists at 3.07, stop on them, crouch diagonally at 4.20, W+X at 5.00. The roll by the wheel stop finishes and he runs clear at 6.00. At (3594.83, −31.98, −330.55), 5.37–6.10, a canopy post runs through the red car's hood. The car and post need separate footprints (world/parked cars).
+
+![Broken joists, crouch and roll by the post](move1-brick.jpg)
+
+**Seen, 01/3, camera.** At (3585.90, −32.31, −348.40), 55 health, four lab men-at-arms across z −344.40. Throw brick, fire, W 0.8, D 0.5, S 0.7, wait. He recoils visibly, goes down at (3583.36, −32.29, −347.48) at 8.37. At 8.93–11.37 “Get up” floats over the side of a silver car. He and his attackers disappear behind it. Keep him visible as he drops.
+
+![Player hidden on going down](move1-down.jpg)
