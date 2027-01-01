@@ -134,3 +134,32 @@ test('two who talk to each other are two men', () => {
     assert.deepEqual([mouth[0].length, mouth[1].length, mouth[0][0] !== mouth[1][0]], [1, 1, true], talk.id);
   }
 });
+
+for (const [mission, words] of [['05-still-water', 'You hear that? Out on the lake.'], ['06-home-court', 'Lights out. Listen.']]) {
+  test(mission + ': a living friend takes the line when Dhruv is down', () => {
+    const { m, lines } = missions.find(q => q.id === mission)!;
+    const s = scene(m), friend = s.players[0];
+    s.players.push({ ...friend, id: 1, character: 'dhruv', health: 0, position: at(50) });
+    const event = say(lines.find(q => q.text === words)!.who, words);
+    assert.equal(event.speaker, 'dhruv');
+    const voice = locate(event, frame(s, [], m));
+    assert.equal(voice.entity, friend.id);
+    assert.equal(voice.position[0], friend.position[0]);
+  });
+}
+test('a player falling silent cuts his line once, even with a living soldier of the same id', () => {
+  const s = scene(first.m, [{ id: 8, unit: 'levy', at: at(5) }]);
+  const p = s.players[0];
+  p.id = 8;
+  const cut: (Speech | null)[] = [], off = onStageCut(line => cut.push(line)), speaking = new Speaking();
+  try {
+    const line = locate(say(p.character, 'Listen.'), frame(s));
+    speaking.add(line, 0);
+    speaking.update(s, 0.1);
+    assert.equal(cut.length, 0);
+    p.health = 0;
+    speaking.update(s, 0.2);
+    speaking.update(s, 0.3);
+    assert.deepEqual(cut, [line]);
+  } finally { off(); }
+});

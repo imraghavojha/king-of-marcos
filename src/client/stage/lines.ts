@@ -43,14 +43,16 @@ export function onStageCut(listener: Listener) {
 /** Those who are speaking. Whoever dies says no more. */
 export class Speaking {
   private lines: { speech: Speech; until: number }[] = [];
-  add(speech: Speech, now: number) { if (speech.source === 'soldier') this.lines.push({ speech, until: now + speech.duration + 4 }); }
+  add(speech: Speech, now: number) { if (speech.source === 'soldier' || speech.source === 'player') this.lines.push({ speech, until: now + speech.duration + 4 }); }
   reset() { this.lines.length = 0; }
   /** `now` in seconds of the world. */
   update(s: Snapshot, now: number) {
     if (!this.lines.length) return;
     this.lines = this.lines.filter(({ speech, until }) => {
       if (now > until) return false;
-      if (living(s, speech.entity as number) >= 0) return true;
+      if (speech.source === 'player'
+        ? s.players.some(p => p.id === speech.entity && p.health > 0)
+        : living(s, speech.entity as number) >= 0) return true;
       for (const send of cuts) send(speech);
       return false;
     });
@@ -109,12 +111,14 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
     duration: Math.min(7, 0.52 + id.split(/\s+/).length * 0.35),
   };
   // `player` is whoever is there: the first one who is still up. The friend on the telephone is at his ear.
-  const up = s.players.find((p) => p.health > 0) ?? s.players[0];
-  const player = s.players.find((p) => p.character === speaker) ?? (speaker === 'player' || speaker === 'phone' ? up : undefined);
+  const up = s.players.find((p) => p.health > 0);
+  // Keep the recorded line's key, but put it with a living friend if its owner went down in the queue.
+  const owner = s.players.find((p) => p.character === speaker);
+  const player = owner && owner.health > 0 ? owner : owner || speaker === 'player' || speaker === 'phone' ? up : undefined;
   if (player) return { ...line, position: shift(player.position, 0, 1.6), source: speaker === 'phone' ? 'thing' : 'player', entity: player.id };
   const beside = (quiet: boolean): Speech => ({ ...line, position: shift(up?.position ?? m.start, 0, 1.55), source: 'party', ...(quiet && { quiet: true as const }) });
   // One of the four who is not in this game. Whoever is says it for them.
-  if (CHARACTERS.some((c) => c === speaker)) return beside(false);
+  if (CHARACTERS.some((c) => c === speaker) || speaker === 'player' || speaker === 'phone') return beside(!up);
 
   const soldier = (i: number): Speech => ({ ...line, position: mouthOf(s.soldiers, i), source: 'soldier', entity: s.soldiers.id[i] });
   const actor = (n: Note): Speech => ({ ...line, position: shift(n.position, 0, LOW.has(n.pose ?? '') ? 1.24 : 1.59), source: 'actor', entity: n.key });
