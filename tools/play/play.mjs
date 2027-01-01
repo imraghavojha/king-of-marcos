@@ -1,6 +1,6 @@
 // Plays the real game turn by turn, with keys, mouse and pictures only. For players who do not know the way: see README.md here.
 //
-//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle's left door; glassBoat:water beside it in the water, glassBoat.2 at the second of them, dirtBike:broken behind one that breaks as he comes
+//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle. --at 599.3,-36.1,62.5: the same, at that place's left door; glassBoat:water beside it in the water, glassBoat.2 at the second of them, dirtBike:broken behind one that breaks as he comes
 //   node tools/play/play.mjs do <name> "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1" [--every 0.5] [--film]
 //   node tools/play/play.mjs facts <name> [--last 20]      what the simulation knows, for whoever checks a session and never for whoever plays it
 //   node tools/play/play.mjs stop <name>
@@ -46,7 +46,7 @@ async function serve() {
   const { open, takeTurn } = await import('../bench/page.mjs');
   const { KEYS, MOUSE, FRAME, IDLE, LONGEST, FILMED, PIXEL, before, read } = await import('./hands.mjs');
   const menu = option('menu') === 'true';
-  const beside = option('beside'), query = menu ? '' : `${option('act') || beside ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
+  const beside = option('beside'), place = option('at'), query = menu ? '' : `${option('act') || beside || place ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
   const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
   const session = await turn(async () => {
     const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before });
@@ -64,6 +64,7 @@ async function serve() {
       if (where === 'broken') lab.command({ do: 'wreck', vehicle: ctx.snapshot.vehicles.indexOf(v) });
       lab.command({ do: 'teleport', player: 0, to }); view.yaw = where === 'water' ? v.yaw - Math.PI / 2 : aboard || where === 'broken' ? v.yaw : v.yaw + side * (Math.PI / 2);
     }, beside);
+    if (place) await opened.page.evaluate((to) => window.__game.lab.command({ do: 'teleport', player: 0, to }), place.split(',').map(Number));
     await opened.page.evaluate(() => { document.querySelector('canvas').requestPointerLock(); window.__clock.start(); window.__game.pause(false); });
     return opened;
   });
@@ -82,7 +83,7 @@ async function serve() {
   const facts = () => page.evaluate(() => {
     const g = window.__game, s = g?.ctx?.snapshot, me = s?.players.find((p) => p.id === g.ctx.transport?.playerId) ?? s?.players[0]; if (!me) return null;
     const c = g.ctx.camera.position, f = (v) => +v.toFixed(2);
-    return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, on: me.on, no: me.no, around: me.around, marks: document.querySelectorAll('.usable.on').length, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f) };
+    return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, on: me.on, no: me.no, around: me.around, marks: document.querySelectorAll('.usable.on').length, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f), way: me.way?.map(f), far: me.far };
   });
   async function play(text, every = 0.5, film = false) {
     const steps = read(text), total = steps.reduce((a, b) => a + b.seconds, 0); if (total > LONGEST) throw new Error(`At most ${LONGEST} seconds in one order`); if (film && total > FILMED) throw new Error(`At most ${FILMED} seconds in one order with --film`);
