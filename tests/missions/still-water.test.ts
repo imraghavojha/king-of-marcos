@@ -1404,7 +1404,8 @@ test('two cups: one can drink with him, and he shows where the key is. Or shoot 
   const g = begin(), at = beside(CUP, 1, 0.4);
   run(g, 9, { at });
   g.s.players[0].health = 60;
-  const e = press(g, at, 0.1);
+  // Farther than an arm: he would walk up, and this one is held in his place, so the press is done from there after six ticks.
+  const e = press(g, at, 0.3);
   assert.ok(said(e, 'cup/shared'), 'no cup');
   run(g, 1, { at });
   const q = squadOf(g, 'waiter')!, yaw = g.s.army.view.yaw[q.first], key = hall(STAND.x, FLOOR, STAND.z);

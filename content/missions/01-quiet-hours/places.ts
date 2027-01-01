@@ -12,8 +12,8 @@ export const starts: Vec3[] = [
   [3521.08, -25.36, -290.45],
   [3518.43, -25.36, -287.41],
 ];
-/** On the wall of the flat, and the parcel box it opens, beside the north door two floors down. Both 0.9 m above the floor. */
-export const BUZZER: Vec3 = [3518.4, -24.46, -289.2],
+/** On the wall of the flat, clear of the wardrobe, and the parcel box it opens, beside the north door two floors down. Both 0.9 m above the floor. */
+export const BUZZER: Vec3 = [3517.92, -24.46, -290.42],
   BOX: Vec3 = [3506, -30.96, -283];
 // Short trips off the errand. The door, cables and bend in the drive stay in view from these spots.
 export const flatPhone: Vec3 = [3579, -31.939, -379],
