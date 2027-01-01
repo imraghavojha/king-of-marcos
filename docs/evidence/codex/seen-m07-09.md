@@ -2,7 +2,7 @@
 
 Review of `948060b03749fb449dcdf103aaaeab497b33446b`, 1 January. Solo. The seven keyed films use High, seed 1, 768×432, 30 frames/s. No repairs or acceptance claim.
 
-Films and matching JSON under `reports/seen/` in this worktree. For the `m…` films use the shared `film-with-sound/sound.mjs` from the worktree with the JSON's `args` to repeat. Seconds are from each film's first picture. Positions are the player's x, y, z unless marked otherwise. Their mixes were rendered offline. They check staged timing.
+Films and matching JSON under `reports/seen/` in this worktree. For the `m…` films use the shared `film-with-sound/sound.mjs` from the worktree with the JSON's `args` to repeat, except for the pin placement described below. Seconds are from each film's first picture. Positions are the player's x, y, z unless marked otherwise. Their mixes were rendered offline. They check staged timing.
 
 The separate 61.94 s `07-high-water.mp4` is a live transition fixture, Low, 896×504. Repeat with `node --experimental-strip-types tests/stage/film/passage.mjs 07 reports/seen`. It supplies the missing dam and wave flags. It does not simulate rescuing people.
 
@@ -37,12 +37,13 @@ The separate 61.94 s `07-high-water.mp4` is a live transition fixture, Low, 896�
 ## What the starts establish
 
 - `m7water` runs for 62.5 s, through the dam break, the current, the bridge and the first 3.5 s of tide. For this one I copied the play tool’s `--beside` placement into the recorder under `reports/seen/spot.mjs` locally. Repeat with `--mission 7 --act water --beside prop:pin:1.6:0` and the keys in the log. This start skips the approach. The page logged Raghav hip offsets up to 4.4 m without timestamps. I could not tie them to a specific frame or exclude placement as a factor. The first frame at the drum and the immediate move to the pin are the setup.
-
 - `m7start` covers rain and the close pistol fight by the shed. `m8start` covers queue into wardrobe. The lamps, queue and red wall put the theatre door right where I looked. `m9start` covers roof, the radio, the jump down the open hole and the fight at the glass. The cup and the first drop make the height clear. Direct `m8page` and `m9look` show only their final scenes. Black after completion in the lab says nothing about the normal results screen.
 - **Lab start only.** `m7after`, direct after at (503.50, −38.05, 189), look right and back. I hear the kayak exchange and a recurrent battle cry over the dry starting lawn. Still there at 31.4 s, no closing shot. Read in `lake.ts` that this start skips setup of `wave/over` and `dam/breaks`. Both gate completion after 19 s in `index.ts`. Use the seeded passage or play through drift to judge the ending. This is no evidence of a stuck campaign.
 - The seeded passage played the river ending at 18.99 s and reached the result at 31.03. I continued to 08. The playbill was visible at 44.47 and play returned at 56.50. No page errors. The Herald’s odd pronunciation repeats in this second opening.
 
-## Not reached in these clips
+## Coverage limits
+
+I stopped at the lead’s shared quota cutoff. I reviewed eight films with sound. I withdrew the waiting horse recording before it started. No jobs or pages left open. The following remain untested in this review.
 
 - 07 bed, dam, drum, approach to pin, rest of tide, lake, horse, drift and the unseeded transition. No boat drive.
 - 08 the wardrobe beyond its entrance, call, play, storm, wood, battle, swords, death, herald, fall, bridge and boarding. No sustained fight, drive or climb.
