@@ -22,7 +22,13 @@
       "heard": "Doubled distant question, stops much cleaner than page."
     },
     "at": 7.4,
-    "window": 2.8
+    "window": 2.8,
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Lose your place on stops. Flip to the end before turning to ask him."
+      }
+    ]
   },
   {
     "key": "line.prompter.i-tore-it-out-tuesday-he-never-noticed",
@@ -47,7 +53,13 @@
       "heard": "Voice warps into a deep metallic murmur on the reveal."
     },
     "at": 10.2,
-    "window": 2.8
+    "window": 2.8,
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Give Tuesday no weight at all. Save the tiny laugh for after never."
+      }
+    ]
   },
   {
     "key": "line.mohit.is-there-water-under-us",
@@ -70,7 +82,13 @@
       "seconds": 1.6,
       "decision": "redo",
       "heard": "Thin electronic buzz, polite question."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "slow",
+        "direction": "Wait for another ripple. Afraid to let the last two words out."
+      }
+    ]
   },
   {
     "key": "line.dhruv.get-off-the-wall-get-off-the-wall",
@@ -93,7 +111,13 @@
       "seconds": 1.84,
       "decision": "redo",
       "heard": "Second warning fades to a metallic plural."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Pull the first man bodily, then turn and scream at the one still standing there."
+      }
+    ]
   },
   {
     "key": "line.raghav.the-glass-up-on-the-bandstand-go",
@@ -116,7 +140,13 @@
       "seconds": 2.1,
       "decision": "redo",
       "heard": "First word clear, rest goes distant and flat."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Cough out glass. Tell them where to go at full volume before they take another step."
+      }
+    ]
   },
   {
     "key": "line.raghav.easy-let-it-down-easy-that-s-not-me-doing-that",
@@ -139,7 +169,13 @@
       "seconds": 2.88,
       "decision": "redo",
       "heard": "Both easies mash together, fuzzy final denial."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Reassure the man below until your hands slip. Rush the denial over the slipping cable."
+      }
+    ]
   },
   {
     "key": "line.aadin.hold-on-to-something",
@@ -162,7 +198,13 @@
       "seconds": 1.09,
       "decision": "redo",
       "heard": "Close, level statement with no force."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Shout the whole warning on one hard falling note, winded from the climb."
+      }
+    ]
   },
   {
     "key": "line.raghav.down-the-riverbed-run",
@@ -185,7 +227,13 @@
       "seconds": 1.9,
       "decision": "redo",
       "heard": "Forceful first call, isolated run waits too long."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Already sprinting. Point with riverbed and yell RUN back uphill."
+      }
+    ]
   },
   {
     "key": "line.raghav.that-piece-of-bridge-jump-on",
@@ -208,7 +256,13 @@
       "seconds": 2.15,
       "decision": "words",
       "heard": "Punchy growl with too much reset before jump."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Hit bridge hard, pull air against the water, yell jump right on top of it."
+      }
+    ]
   },
   {
     "key": "line.ranger.i-ve-got-you-i-ve-got-you",
@@ -231,7 +285,13 @@
       "seconds": 1.65,
       "decision": "redo",
       "heard": "Strong electronic echo, each phrase identical."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Drag their weight up with the first phrase. Let the second one shake a little."
+      }
+    ]
   },
   {
     "key": "line.herald.and-now-friends-how-the-four-of-them-died",
@@ -254,7 +314,13 @@
       "seconds": 2.27,
       "decision": "redo",
       "heard": "Tinny even announcement, died slips away."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "slow",
+        "direction": "Speak directly to the last row and make them wait to hear how it ends."
+      }
+    ]
   },
   {
     "key": "line.prompter.that-one-s-not-painted-duck-when-it-comes",
@@ -277,7 +343,13 @@
       "seconds": 2.37,
       "decision": "words",
       "heard": "Hollow even warning, duck buried behind the description."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Bleed a little panic into painted, punch DUCK out at once."
+      }
+    ]
   },
   {
     "key": "line.prompter.this-time-don-t-duck-fall-down-stay-down",
@@ -300,7 +372,13 @@
       "seconds": 2.59,
       "decision": "redo",
       "heard": "Buzzy voice, both downs clipped the same."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Stop them ducking again. Cut the last command down to a hiss."
+      }
+    ]
   },
   {
     "key": "line.herald.and-the-town-was-ours",
@@ -323,7 +401,13 @@
       "seconds": 1.67,
       "decision": "redo",
       "heard": "Hollow mechanical fall, barely waits for ours."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "slow",
+        "direction": "Let the claim grow almost silent as if the crowd already belongs to you."
+      }
+    ]
   },
   {
     "key": "line.prompter.up-they-think-you-re-dead",
@@ -346,7 +430,13 @@
       "seconds": 1.92,
       "decision": "redo",
       "heard": "Big gap after up, different sharp American voice."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Up as a sudden hot breath, give the secret only to the nearest actor."
+      }
+    ]
   },
   {
     "key": "line.sergeant.they-were-dead-i-saw-them-dead",
@@ -369,7 +459,13 @@
       "seconds": 1.52,
       "decision": "redo",
       "heard": "Distorted older voice, barely separates the two thoughts."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Start as an accusation. Stumble over your own certainty the second time."
+      }
+    ]
   },
   {
     "key": "line.prompter.in-the-light-stay-right-there",
@@ -392,7 +488,13 @@
       "seconds": 2.08,
       "decision": "redo",
       "heard": "Youthful clean call with a big gap, wrong voice for the prompter."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Drop all pretence of being discreet. Yell to the far end of the stage, voice fraying."
+      }
+    ]
   },
   {
     "key": "line.prompter.stand-in-the-light-for-once-trust-me",
@@ -415,7 +517,13 @@
       "seconds": 2.17,
       "decision": "redo",
       "heard": "Metallic intimate murmur, no force over falling castle."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Cry out above the crash. Beg for eye contact before the roof gives way."
+      }
+    ]
   },
   {
     "key": "line.mohit.he-s-behind-that-castle-his-men-first",
@@ -438,7 +546,13 @@
       "seconds": null,
       "decision": "missing",
       "heard": "No current file or TSV entry."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Beat the next volley. Throw the second half sideways to the shooter, loud on MEN."
+      }
+    ]
   },
   {
     "key": "line.student.are-you-real-say-something-real",
@@ -461,7 +575,13 @@
       "seconds": 1.87,
       "decision": "redo",
       "heard": "Even synthetic lilt, identical real endings."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "slow",
+        "direction": "You haven’t spoken to a friend in days. The second real costs a breath."
+      }
+    ]
   },
   {
     "key": "line.aadin.i-m-freezing-give-me-your-hand",
@@ -484,7 +604,13 @@
       "seconds": 2.72,
       "decision": "redo",
       "heard": "Slow, intimate bass, sounds like another Aadin."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Let the cold make the first word shake. Now offer the hand like a dare."
+      }
+    ]
   },
   {
     "key": "line.student.my-foot-s-in-the-grate-he-brings-me-air-he-just-won-t-let-me",
@@ -507,7 +633,13 @@
       "seconds": 3.2,
       "decision": "words",
       "heard": "Unbroken even report, nothing catches in the throat."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Barely enough air to confess how he keeps you alive. Catch on won’t."
+      }
+    ]
   },
   {
     "key": "line.student.trident-far-end-of-the-stage-pry-the-grate-up",
@@ -530,7 +662,13 @@
       "seconds": 3.44,
       "decision": "redo",
       "heard": "High pleading voice in three bursts, abruptly different girl."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Stop their search. Aim them at the far end with one sharp exhale."
+      }
+    ]
   },
   {
     "key": "line.raghav.that-was-our-boat",
@@ -553,7 +691,13 @@
       "seconds": 1.16,
       "decision": "redo",
       "heard": "Boxy hard stress on boat."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "slow",
+        "direction": "Try to pretend you can still see it. Let the voice drop out on boat."
+      }
+    ]
   },
   {
     "key": "line.student.hold-on-to-each-other",
@@ -576,7 +720,13 @@
       "seconds": 1.53,
       "decision": "redo",
       "heard": "Gentle, almost a bedtime instruction."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Fight the current. Throw the warning out with the lungful you have left."
+      }
+    ]
   },
   {
     "key": "line.neighbour.when-that-horn-goes-they-all-march-off-every-day-i-ve-watche",
@@ -599,7 +749,13 @@
       "seconds": 5.11,
       "decision": "words",
       "heard": "High female voice punching every day and four, overruns five second reply gap."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "normal",
+        "direction": "Tell it as a tired father convincing one more stranger to try. Get to four without a speech."
+      }
+    ]
   },
   {
     "key": "line.raghav.okay-so-we-blow-the-horn",
@@ -622,7 +778,13 @@
       "seconds": 2.05,
       "decision": "redo",
       "heard": "Large theatrical gap before so, hard punch on horn."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Take the horn as you talk. An obvious, slightly ridiculous solution just struck you."
+      }
+    ]
   },
   {
     "key": "line.neighbour.five-six-seven-seven-where-s-the-kid",
@@ -645,7 +807,13 @@
       "seconds": 2.38,
       "decision": "redo",
       "heard": "Rattling echo starts mid count, no shock on seven."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Count under your breath. Skid to a halt and call past the others on kid."
+      }
+    ]
   },
   {
     "key": "line.neighbour.locker-twenty-two-my-inhaler-i-can-t-run",
@@ -668,7 +836,13 @@
       "seconds": 3.04,
       "decision": "redo",
       "heard": "Forceful high call, ample air through the last two phrases."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "slow",
+        "direction": "Nearly wheezing. Hold onto both twos and let run fail early."
+      }
+    ]
   },
   {
     "key": "line.neighbour.okay-okay-i-can-run-now-sort-of",
@@ -691,7 +865,13 @@
       "seconds": 2.25,
       "decision": "redo",
       "heard": "Airy layered voice, quick neat finish without recovery."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Take a test breath. Try to reassure them and lose confidence halfway through."
+      }
+    ]
   },
   {
     "key": "line.neighbour.it-s-her-coat-she-ll-say-she-isn-t-cold-she-s-cold",
@@ -714,7 +894,13 @@
       "seconds": 2.73,
       "decision": "redo",
       "heard": "Female voice with a doubled echo on both colds."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "slow",
+        "direction": "Force the coat into their hands. Say the last cold to yourself, almost voiceless."
+      }
+    ]
   },
   {
     "key": "line.herald.the-first-scene-they-flee-across-the-sea",
@@ -1036,7 +1222,13 @@
       "seconds": 2.25,
       "decision": "redo",
       "heard": "Clear and breathy but both clauses call out the escape plan."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Pull the replacement past you. An order that turns into a plea on bus."
+      }
+    ]
   },
   {
     "key": "line.herald.friends-they-have-come-in-person",
@@ -1059,7 +1251,13 @@
       "seconds": 1.64,
       "decision": "redo",
       "heard": "Muffled routine greeting, same tone as the prompter."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "normal",
+        "direction": "Welcome them as if you had planned the whole thing and need the crowd to buy it."
+      }
+    ]
   },
   {
     "key": "line.driver.that-s-one",
@@ -1082,7 +1280,13 @@
       "seconds": 0.91,
       "decision": "redo",
       "heard": "Hollow double starts immediately, sounds like a PA."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "Tick the first off without lifting your eyes."
+      }
+    ]
   },
   {
     "key": "line.driver.two-mind-the-step",
@@ -1105,7 +1309,13 @@
       "seconds": 1.21,
       "decision": "redo",
       "heard": "Thin buzzy pulse, little separation between two and mind."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "quick",
+        "direction": "A small jump on step as you grab their elbow."
+      }
+    ]
   },
   {
     "key": "line.driver.three-who-s-missing",
@@ -1128,7 +1338,13 @@
       "seconds": 1.17,
       "decision": "redo",
       "heard": "Rattly count and question run together."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Your count comes up short. Call into the street on missing."
+      }
+    ]
   },
   {
     "key": "line.driver.four-get-in-get-in",
@@ -1151,7 +1367,13 @@
       "seconds": 1.27,
       "decision": "redo",
       "heard": "Fuzzy monotone, both get ins identical."
-    }
+    },
+    "alternatives": [
+      {
+        "pace": "rushed",
+        "direction": "Launch the bus with your voice. Second get in already turning to the wheel."
+      }
+    ]
   },
   {
     "key": "line.dhruv.you-hear-that-out-on-the-lake",
@@ -6879,7 +7101,8 @@
       "decision": "redo",
       "heard": "Close even instruction without projection."
     },
-    "scheduled": false
+    "scheduled": false,
+    "inactive": true
   },
   {
     "key": "line.dhruv.three-ties-hold-that-curtain-up",
@@ -6903,6 +7126,7 @@
       "decision": "words",
       "heard": "Metallic rattle, up sounds like ups."
     },
-    "scheduled": false
+    "scheduled": false,
+    "inactive": true
   }
 ]
