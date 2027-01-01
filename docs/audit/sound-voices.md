@@ -56,3 +56,20 @@ Source checks and copies of the cards and licences are in `casting/licences/`. T
 [Fish S2 Pro](https://fish.audio/s2/) and [Breeze TTS 2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) restrict use. [Dramabox](https://huggingface.co/ResembleAI/Dramabox) uses the LTX-2 Community License. [ZONOS3 Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) exposes rate, level and bandwidth controls. [Small](https://huggingface.co/mlx-community/ZONOS3-Small-nvfp4) accepts richer instructions but its compact conversion alone peaks around 41 GB on a different Mac. I excluded that one from this shared machine for memory and disk. [Maya2 native](https://huggingface.co/maya-research/maya2-native) depends heavily on speaker conditioning and cautions about short turns. These were desk exclusions, no listening comparison.
 
 `casting.py` has descriptions and twelve original sides. The last is two stems. `audition.py` shuffles each side independently, mixes the last pair with a 380 ms overlap for listening only, and keeps the answer key separate. All dry takes target −21 LUFS with a sample peak ceiling of 0.89. The match field compares normalized word sequences. Review any disagreement by ear, especially names and repeated words. Whisper missed one of four consecutive “back to the truck” calls on the original reel.
+
+## Running the tools
+
+On the Mac use the isolated `casting/v` (Python 3.12, mlx-audio 0.6.13, soundfile, scipy, pyloudnorm). The existing `vtts` environment runs Whisper-small separately. The runner uses the local Hugging Face cache. Download the selected entries in `perform.MODELS` with `huggingface_hub.snapshot_download(repo, revision=rev, allow_patterns=perform.WEIGHTS)` first, plus `perform.CODEC` for MOSS. Whisper needs `openai/whisper-small` with the same patterns. The weights stay out of the game and git.
+
+```sh
+C="$HOME/.t3/king-of-marcos-assets/sound/casting"
+P="$C/v/bin/python"
+D=tools/audio/voice
+"$P" "$D/perform.py" "$C/opening.json" "$C/opening" --refs "$C/refs.json" --validate
+tools/audio/lane.sh "$P" "$D/perform.py" "$C/opening.json" "$C/opening" --refs "$C/refs.json" --takes 3
+tools/heavy.sh "$P" "$D/test_perform.py"
+```
+
+Use one directory per batch. Rerunning the same command resumes from saved WAVs and transcripts. Change `--salt` for new seeds and keep old batches in separate directories. For the fight sheet, `alternatives` is an optional array with `direction` and/or `pace` overrides for take two, three and so on. `--concise` uses only delivery and direction when a reference is present. Wordless efforts, inactive rows and missing roles are explicitly deferred. `--no-check` postpones transcription to a separate lane run of `recognize.py manifest.json` in the existing vtts environment.
+
+For the blind comparison, redirect `casting.py` with no arguments to a sheet, render three takes with each of `--model qwen`, `--model vox` and `--model moss` without references, then run `audition.py OUT QWEN_FOLDER VOX_FOLDER MOSS_FOLDER` with sibling directories. For the actual first side only I included three old-system controls as well, via the extra shuffle in `casting/listen.py`. Their slow MPS run stopped after the first side. No controls from the old system on the other eleven. MLX memory grew to 32 GB on the first Qwen run. Exhausting generators and bounding the cache held the resumed batch to 6.3 GB reported peak in MLX. Do not revert to taking only the first yield.

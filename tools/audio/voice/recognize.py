@@ -8,6 +8,13 @@ import time
 from perform import save
 
 
+def compare(t, heard, norm):
+    a = norm(t['row']['text'].replace('’', "'")).split()
+    b = norm(heard.replace('’', "'")).split()
+    t.update(heard=heard.strip(), match=round(SequenceMatcher(None, a, b).ratio(), 3),
+             review_words=not a or a != b)
+
+
 def check(path, seconds):
     deadline = time.monotonic() + seconds
     import numpy as np
@@ -41,11 +48,8 @@ def check(path, seconds):
                                      attention_mask=inputs.attention_mask.to(device),
                                      language=lang, task='transcribe', max_new_tokens=96)
             for t, heard in zip(batch, proc.batch_decode(ids, skip_special_tokens=True), strict=True):
-                a = norm(t['row']['text']).split()
-                b = norm(heard).split()
-                t.update(heard=heard.strip(), recognizer=repo,
-                         match=round(SequenceMatcher(None, a, b).ratio(), 3),
-                         review_words=not a or a != b)
+                compare(t, heard, norm)
+                t['recognizer'] = repo
             save(path, data)
             print(lang, offset + len(batch), '/', len(rows), 'transcribed', flush=True)
 

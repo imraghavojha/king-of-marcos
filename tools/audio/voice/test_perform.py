@@ -10,6 +10,7 @@ import soundfile as sf
 from audition import overlap, reels, SR
 from casting import audition, references
 from perform import finish, jobs, read_sheet, save
+from recognize import compare
 
 
 class PerformanceTest(unittest.TestCase):
@@ -40,6 +41,13 @@ class PerformanceTest(unittest.TestCase):
         self.assertIn('Still laughing.', second['prompt'])
         self.assertNotIn('Still laughing.', first['prompt'])
         self.assertEqual(first['row'], second['row'])
+
+    def test_compare(self):
+        t = dict(row=dict(text="Let’s go"))
+        compare(t, "Let's go", str.lower)
+        self.assertFalse(t['review_words'])
+        compare(t, "Let go", str.lower)
+        self.assertTrue(t['review_words'])
 
     def test_trim_and_overlap(self):
         tone = np.sin(np.arange(SR) * 2 * np.pi * 220 / SR)

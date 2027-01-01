@@ -106,7 +106,7 @@ def finish(x, sr):
                           cut_samples=[int(start), int(len(x) - end)])
 
 
-def jobs(rows, model, refs, takes, salt):
+def jobs(rows, model, refs, takes, salt, concise=False):
     for row in sorted(rows, key=lambda r: r['speaker'] not in FRIENDS):
         speaker = row['speaker']
         voice = VOICES.get(speaker)
@@ -130,6 +130,8 @@ def jobs(rows, model, refs, takes, salt):
                 variant = alternatives[n - 2]
                 direction = row | {k: variant[k] for k in ('direction', 'pace') if k in variant}
             prompt = performance(direction, voice) if model != 'incumbent' else None
+            if concise and ref:
+                prompt = f"{MODES[row['how']][0]}. {direction.get('direction', '')}".strip()
             info = dict(row=row, take=n, model=MODELS[model], prompt=prompt,
                         reference=ref, salt=salt)
             digest = hashlib.sha256(json.dumps(info, sort_keys=True).encode()).hexdigest()
@@ -144,6 +146,7 @@ def main():
     p.add_argument('--refs', type=Path, help='Selected synthetic reference index')
     p.add_argument('--takes', type=int, default=3)
     p.add_argument('--salt', default='')
+    p.add_argument('--concise', action='store_true', help='Use only delivery and direction with the voice reference')
     p.add_argument('--minutes', type=float, default=16)
     p.add_argument('--recognizer', type=Path, default=WHISPER_PYTHON)
     p.add_argument('--validate', action='store_true')
@@ -155,7 +158,7 @@ def main():
     refs = json.loads(args.refs.read_text()) if args.refs else {}
     if args.refs and (not refs or args.model != 'vox'):
         p.error('use a nonempty synthetic voice index with vox')
-    batch = list(jobs(rows, args.model, refs, args.takes, args.salt))
+    batch = list(jobs(rows, args.model, refs, args.takes, args.salt, args.concise))
     print(len(rows), 'lines,', sum('file' in t for t in batch), 'takes,',
           sum('deferred' in t for t in batch), 'deferred', flush=True)
     if args.validate:
