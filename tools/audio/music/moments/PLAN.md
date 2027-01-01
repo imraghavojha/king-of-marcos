@@ -66,7 +66,7 @@ Old take — The guitar and handclaps keep the same cheerful bounce through the 
 
 ## 15 · sunRun · big/sun
 
-0.04–0.9 D to A with the sixth raised to B as he comes out. 0.35 the piano catches the sun. 1.7–2.6 answer with F-sharp. 2.6–3.5 three drum strokes, the last with a low and high D. Pull away at free. No music across the field from this cue.
+0–0.34 leave the glass to ring. 0.35 the guitar and piano catch the sun. By 1.2 the D to A has reached B natural. 2–2.8 answer with F-sharp. 2.6–3.6 three drum strokes, the last with a low and high D. Pull away at free. No music across the field from this cue.
 
 Old take — The upward slide is almost the same flourish as flight, with no distinct change of colour on reaching the grass.
 

@@ -25,7 +25,7 @@ CUTS = {
     'cables': ('cables',3.48,23.08,
         [(0,-3,OFF,OFF,OFF),(4.6,-3,OFF,OFF,-2),(9,-9,OFF,OFF,-4),(15,-6,-3,0,OFF)],
         [(13.17,'drum catches','The hook throws smoke and the view jerks up.'),
-         (20.53,'brake','The load levels above the street and the camera pitches forward.')]),
+         (20.53,'brake','The load begins braking above the street. The camera pitches forward.')]),
     'outGlass': ('ride',3.11,20.21,
         [(0,0,0,-3,OFF),(7.8,-2,0,0,-2),(10.8,0,-2,OFF,-2),(13.6,0,OFF,OFF,OFF)],
         [(17.70,'water','A white splash comes up on the right of the mount.'),
