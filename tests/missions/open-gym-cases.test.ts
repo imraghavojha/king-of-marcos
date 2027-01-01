@@ -4,6 +4,7 @@ import test from 'node:test';
 import gym from '../../content/missions/15-open-gym/index.ts';
 import { ROAD, saddleUp } from '../../content/missions/15-open-gym/home.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
+import { lastDoor } from '../../content/missions/15-open-gym/stairs.ts';
 import { banner, drawUp, herd } from '../../content/missions/15-open-gym/works.ts';
 import { loadCityTile } from '../../src/shared/city-load.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -50,6 +51,26 @@ test('shooting the mast retires the rope and starts the same officers exit', () 
   assert.ok(!g.runtime.used('rope'));
   g.s.time += 166;
   assert.ok(gym.acts![6].done(g.runtime));
+});
+
+test('the keeper feels rounds striking the door, not a volley away from it', () => {
+  const g = hall(), c = g.runtime;
+  c.act({ spawn: { unit: 'levy', at: [-1338.2, 32.25, 222.9], pose: 'guard', fixed: true, group: 'hall/watch' } });
+  c.counters['hall/door/man'] = g.s.army.view.id[g.s.army.view.count - 1];
+  c.counters['hall/door/west'] = 1;
+  const origin: Vec3 = [-1340.5, 33.8, 224.4];
+  g.s.players[0].position = [origin[0], 32.25, origin[2]];
+  const fire = (direction: Vec3) => {
+    g.s.time += 16;
+    g.events.length = 0;
+    g.events.push({ type: 'shot', weapon: 'leverAction', shooter: 0, origin, direction, seed: g.s.time });
+    shoot(g, 'leverAction', origin, direction, 0);
+    lastDoor(c);
+  };
+  for (let n = 0; n < 12; n++) fire([-1, 0, 0]);
+  assert.equal(c.counters['hall/door/level'], 0);
+  for (let n = 0; n < 12; n++) fire([0.8, 0, -0.6]);
+  assert.ok(c.counters['hall/door/gives']);
 });
 
 test('a downed friend reaches the ridge with the party and can still be helped', () => {
