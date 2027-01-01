@@ -222,8 +222,12 @@ export class Drop {
     }
   }
 
-  hands(rig: Rig, pose: Pose, s: Shown, world: Support | null, c: number, n: number, last: Record<'L' | 'R', Float32Array>) {
-    const k = this.weight, r = this.grab;
+  /** On the recorded body: the left hand on a rail where he looks down over a drop. The catch of a fall it does not draw, but it watches the fall, or a roll that follows
+   * is a somersault, head through the floor: until 31 December 2026 everybody who dropped three or four metres did that. */
+  holds(rig: Rig, pose: Pose, s: Shown, world: Support | null, c: number, n: number, last: Record<'L' | 'R', Float32Array>) { this.hands(rig, pose, s, world, c, n, last, 0); }
+
+  hands(rig: Rig, pose: Pose, s: Shown, world: Support | null, c: number, n: number, last: Record<'L' | 'R', Float32Array>, weight = this.weight) {
+    const k = weight, r = this.grab;
     if (!k && !r || s.state.aiming || s.state.reloading || s.state.holding || s.state.carrying) return;
     const [x,y,z] = s.position, {p,q} = pose;
     const brace = this.type !== 'step' && this.catching;
@@ -253,17 +257,17 @@ export class Drop {
         const dx = this.bar[0]-x, dz = this.bar[2]-z;
         X = dx*c-dz*n; Z = dx*n+dz*c; Y = this.bar[1]-y;
       }
-      const weight = Math.max(k,reach);
-      if (!weight) continue;
+      const much = Math.max(k,reach);
+      if (!much) continue;
       if (world?.blocked && !reach && !s.simple && world.blocked(x+X*c+Z*n,y+Y-0.045,z-X*n+Z*c,0.075,0.11)) {
         X *= 0.52; Z *= 0.6;
       }
       old.set(q.subarray(h*4,h*4+4));
-      rig.reach(pose,h-2,h-1,h,'arm',S,mix(p[o],X,weight),mix(p[o+1],Y,weight),mix(p[o+2],Z,weight),sign,-0.4,0.65);
+      rig.reach(pose,h-2,h-1,h,'arm',S,mix(p[o],X,much),mix(p[o+1],Y,much),mix(p[o+2],Z,much),sign,-0.4,0.65);
       qturn(turn,0,rig.forward[S],rig.fist[S],sign * 0.17,-0.04,-1,-sign,0,0);
-      qblend(turn,0,old,0,turn,0,flat * weight);
+      qblend(turn,0,old,0,turn,0,flat * much);
       rig.place(pose,h,turn,0); rig.joint(pose,h);
-      press(rig,pose,S,flat * weight,0);
+      press(rig,pose,S,flat * much,0);
       // The catch blends from the last hand that was drawn. The fall moved it after
       // the ordinary arm solver remembered its target, sometimes by a full arm's length.
       const was = last[S];

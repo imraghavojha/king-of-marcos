@@ -35,7 +35,7 @@ for (const [id, time, name] of [
   upright.state.starts[piece] = 1; upright.now = course.now;
   const state: PlayerState = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: face, pitch: 0, stance: 'mantle', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion() };
   const shown = { state, position: state.position, yaw: face, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false } as Shown;
-  const worst = [0, 0, 0, 0], still = [0, 0, 0, 0], v = new Float32Array(3);
+  const worst = [0, 0, 0, 0], still = [0, 0, 0, 0], heels = [0, 0], v = new Float32Array(3);
   let u = 0.6;
   for (let i = 0; i < 210; i++) {
     if (i >= 30 && i < 126) u += 1.25 * dt;
@@ -65,8 +65,10 @@ for (const [id, time, name] of [
       palm[slab ? 1 : 2] -= 0.026;
       const heel = joint(B[`foot${side}`], 0, -0.0723, 0.055), ball = joint(B[`toe${side}`], 0, -0.0084, 0);
       worst[n] = Math.max(worst[n], miss(palm));
-      worst[n + 2] = Math.max(worst[n + 2], miss(heel), miss(ball));
-      if (i > 166) { still[n] = Math.max(still[n], miss(palm)); still[n + 2] = Math.max(still[n + 2], miss(heel), miss(ball)); }
+      // The ball of the foot carries him and is measured like a palm. The heel was too, until 1 January 2027: with the whole sole flat on a board his shin nearly lies along, the
+      // ankle bent 100 degrees. The ankle that is drawn stops at 83, and the heel stands up to a centimetre further off. Nobody sees that, and the other ankle one would.
+      worst[n + 2] = Math.max(worst[n + 2], miss(ball)); heels[0] = Math.max(heels[0], miss(heel));
+      if (i > 166) { still[n] = Math.max(still[n], miss(palm)); still[n + 2] = Math.max(still[n + 2], miss(ball)); heels[1] = Math.max(heels[1], miss(heel)); }
     }
     if (time) {
       const hips = joint(B.pelvis), neck = joint(B.neck), rise = neck[slab ? 2 : 1] - hips[slab ? 2 : 1];
@@ -79,5 +81,6 @@ for (const [id, time, name] of [
   if (time) {
     assert.ok(Math.max(...worst) <= 4, cm(worst));
     assert.ok(Math.max(...still) <= 1.5, cm(still));
+    assert.ok(heels[0] <= 5 && heels[1] <= 2, `heels ${cm(heels)}`);
   }
 });

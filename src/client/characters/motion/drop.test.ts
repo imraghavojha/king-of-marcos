@@ -49,7 +49,10 @@ for (const rate of [15,30,60]) test(`feet first at ${rate} pictures per second w
       if (y === 0) {
         assert.ok(height(B.head) > Math.max(height(B.footL),height(B.footR)), `inverted at ${t}`);
         low = Math.min(low,height(B.pelvis)); hand = Math.min(hand,height(B.handL)); steady = height(B.pelvis);
-        if (t < 0.85) assert.ok(Math.abs(height(B.footR)-0.0723) < 0.035, `ankle at ${height(B.footR)} on ${t}`);
+        // Until 1 January 2027 this asked for a flat shoe in the very picture he touched the ground, and nothing of it after 0.85 s. Whoever drops four metres comes
+        // down on the balls of his feet and his heels follow: the ball is on the floor at once, and a sixth of a second later the whole sole is and stays.
+        if (t < 0.96) assert.ok(height(B.toeR) < 0.03, `ball at ${height(B.toeR)} on ${t}`);
+        if (t > 0.835 && t < 0.96) assert.ok(Math.abs(height(B.footR)-0.0723) < 0.035, `ankle at ${height(B.footR)} on ${t}`);
       }
     }
     assert.equal(contacts,1);

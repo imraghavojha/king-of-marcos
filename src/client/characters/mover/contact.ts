@@ -32,6 +32,8 @@ export class Contact {
   private x = 0;
   private y = 0;
   private z = 0;
+  /** Metres to his right of where the recording has this shoe: he stands wider. Changed with `steps`, or the shoe stays where it is. */ apart = 0;
+  /** It lets go of the ground in the next picture and is set down where it belongs. */ steps = false;
   private offset = new Float32Array(3);
   private velocity = new Float32Array(3);
   private target = new Float32Array(3);
@@ -48,7 +50,7 @@ export class Contact {
   }
 
   reset() {
-    this.age = this.swing = this.roll = this.held = this.tilt = this.twist = 0;
+    this.age = this.swing = this.roll = this.held = this.tilt = this.twist = this.apart = 0; this.steps = false;
     this.tracked = false; this.state = this.locked = false;
     this.offset.fill(0); this.velocity.fill(0); this.atX = NaN;
   }
@@ -73,7 +75,7 @@ export class Contact {
     // shorter, into the way he really goes. Beside himself one shoe passes
     // in front of the other.
     const reach = (p[b+2]+.12)*stride, aside = Math.sin(course);
-    const wide = clamp(reach*aside,-.3,.3);
+    const wide = clamp(reach*aside,-.3,.3)+this.apart;
     const step = clamp(reach*Math.cos(course)-p[b+2]-.12+(course ? (i===20 ? -.07 : .07)*aside*aside : 0),course ? -.3 : -.15,course ? .3 : .15);
     this.base[0] += wide; if (course) this.base[2] += step;
     const X0 = p[b]+wide;
@@ -118,13 +120,14 @@ export class Contact {
     // Through the end of the push the heel can still roll over the toe.
     // Release as soon as the leg strains or the recorded heel lifts away.
     const push = sprint && behindHip > .24 && p[a+1] < .26 && this.strain < .018;
-    if (this.locked && (alone ? Math.hypot(this.x-x,this.z-z) > .33 || this.strain > .02 : !want && !push && this.held <= 0 || (stride <= 1 && behindHip > (push ? .49 : .4)) || Math.hypot(this.x-x, Math.max(0, y-this.y), this.z-z) > (want && this.strain < .018 && (jog || down && Math.abs(behindHip) < .3) ? .36 : .223))) {
+    if (this.locked && (this.steps || (alone ? Math.hypot(this.x-x,this.z-z) > .33 || this.strain > .02 : !want && !push && this.held <= 0 || (stride <= 1 && behindHip > (push ? .49 : .4)) || Math.hypot(this.x-x, Math.max(0, y-this.y), this.z-z) > (want && this.strain < .018 && (jog || down && Math.abs(behindHip) < .3) ? .36 : .223)))) {
       this.age = 0;
       this.swing = Math.max(clamp(footSpeed/3), clamp(Math.hypot(this.x-x,this.z-z)/.19));
       this.locked = false;
       offset[0] = this.x-x; offset[1] = this.y-y; offset[2] = this.z-z;
       for (let j = 0; j < 3; j++) velocity[j] = clamp((offset[j]-this.last[j])/dt, -2, 2);
     }
+    this.steps = false;
     this.state = want;
     this.canSettle = this.locked || (!this.swing && footSpeed < .75);
     if (this.locked) {
