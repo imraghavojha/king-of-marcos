@@ -27,6 +27,7 @@ import { waiting, along, BELT, heading } from '../../content/missions/03-dine-in
 import { T } from '../../content/missions/03-dine-in/sign.ts';
 import { askRound, how, over, plan, spoons, credit } from '../../content/missions/03-dine-in/table.ts';
 import { needs } from '../../content/missions/03-dine-in/voice.ts';
+import { handed } from './handed.ts';
 
 // Mission 3 in the real taco place. One test for every way supper can go, the wrong ones included.
 const level = await levelFor('03-dine-in');
@@ -625,7 +626,7 @@ test('life: a hand lent is remembered', () => {
   assert.ok(said(lost, 'life/car/lost') && g.s.props.find((p) => p.id === 'secondBowl')!.active && !g.s.used.includes('secondBowl'));
   // A light for the one who pulls teeth.
   g = start();
-  assert.ok(said(stay(g, 5, [tooth.light], Button.use), 'life/tooth/thanks') && g.s.pickups.some((o) => o.reward === 'heal' && apart(o.position, tooth.she) < 2));
+  assert.deepEqual(handed(g, () => assert.ok(said(stay(g, 5, [tooth.light], Button.use), 'life/tooth/thanks'))), { heal: [60], ammo: [], lies: 0 });
 });
 
 test('life: two who want to go are seen, wait, and leave what they do not need', () => {
@@ -672,12 +673,7 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   act(h, 'ride');
   const cart = () => h.s.props.find((p) => p.id === 'cart')!.position;
   assert.ok(line(stay(h, 26, [[doors[0][0] - 4, doors[0][1], doors[0][2] - 5]]), lines.home), 'they knock where the sign goes out');
-  let atCart = false;
-  const receipt = stay(h, 2, [cart()], Button.use, () => {
-    atCart ||= h.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, cart()) < 3);
-  });
-  assert.ok(said(receipt, 'life/doors/receipt') && atCart);
-  assert.ok(receipt.some((e) => e.type === 'supply' && e.player === 0 && e.reward === 'ammo' && e.amount === 15));
+  assert.deepEqual(handed(h, () => assert.ok(said(stay(h, 2, [cart()], Button.use), 'life/doors/receipt'))), { heal: [], ammo: [15], lies: 0 });
   assert.equal(count(h, /^life\/doors/), 2, 'and nobody minds');
   const { g: w } = washing();
   assert.ok(count(w, /^life\/shirts/) === 1);

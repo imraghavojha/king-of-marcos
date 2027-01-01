@@ -93,7 +93,8 @@ export function firstDay(state: Campaign = {}): FirstDay {
     props: [
       { id: 'basket', says: 'Light basket', at: reach('basket'), via: 'use', radius: 2.4, actions: [] },
       { id: 'rack', says: 'Fire rockets', at: 'rack', via: 'use', radius: 2.6, actions: [] },
-      { id: 'bar', says: 'Lift the bar', at: 'bar', via: 'use', radius: 2.6, work: 0.8, actions: [] },
+      // On the bar itself, as it lies in its hooks: whoever holds the key walks up to this place, and his hands reach 60 cm.
+      { id: 'bar', says: 'Lift the bar', at: [-145.02, -7.7, 6.8], via: 'use', radius: 3.2, work: 0.8, actions: [cue('bar/lifted')] },
       { id: 'rope', says: 'Take the rope', at: reach('rope'), via: 'use', radius: 3.2, repeat: true, actions: [] },
       { id: 'seat', says: 'Take your seat', at: 'seat', via: 'use', radius: 1.9, actions: [] },
       { id: 'bench', says: 'Sit beside him', at: reach('bench'), via: 'use', radius: 1.7, actions: [] },

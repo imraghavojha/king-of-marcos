@@ -317,18 +317,35 @@ Before, nobody in the game touched what he used: the thing changed in one pictur
 | He turns to it, kneels to what is low, his gun goes to his back when it takes both hands | `turnsTo()` in `players/index.ts` |
 | Hand to the place in 0.32 s, back bent if the arm is short, fist closed round it, palm within 3 cm. The thing waits for the hand, goes with it, and lets go of it when it gets too high | `Body.hands` in `motion/player.ts`, `motion/reach.ts` |
 
-Done with it so far: the last bar of 06 (it turns about its western post and stays up; on the floor people would have walked through it wherever it lay) and the locker of 06. Seen on film from the side: [bar](../evidence/review-interactions-1/after/06-bar-hands.jpg), [locker](../evidence/review-interactions-1/after/06-locker-hands.jpg); before: [bar](../evidence/review-interactions-1/after/06-bar.jpg).
+| A gun taken with one press: the free hand goes to it, and from there the gun hangs on the palm as it stands in the finished picture, until he has it | `taken()` in `score.ts`, `palm()` in `motion/player.ts`, `src/client/stage/chests.ts` |
+
+Done with it so far:
+
+| Mission | Thing | Before | Now |
+|---|---|---|---|
+| 02 | the two lengths of railing in the doorway | 2.65 m further in one picture | hung like a gate at one jamb, they swing into the room, away from whoever pushes, and stay along the wall in there; bodies in `set.json` go with them |
+| 06 | the last bar | 6.52 m further in one picture | turns about its western post and stays up; on the floor people would have walked through it wherever it lay |
+| 06 | the locker | open in one picture | opens by its handle |
+| 15 | the bars of the three gates | gone in one picture | stand up on one end and lean in the corner of the opening, on the side on which no horse runs (the herd passes 0.7 to 1.3 m beside the middle) |
+| 16 | the bar of the stockade | 1.48 m further in one picture | out of its hooks, towards him, and from his hands to the ground before his feet. The lamp there went out in the picture in which the bar came free, so nobody saw it; now it goes down slowly, in 15 as well. If the engine breaks the gate it goes down with it, in its hooks |
+| all | guns to take | the lid opened by itself from 7 m, and chest and gun were gone together | the chest stands open and stays, empty; the gun comes up in his hand. A gun somebody dropped lies on the ground, without a chest |
+
+The signs of `bar` in 16 and of `gateCourt` and `gateEast` in 15 stood 1.3 to 1.8 m beside their bars, so no hand could have reached them from there; they are on the bars now (16: reach 3.2 m instead of 2.6; from outside that still begins a metre later than before).
+
+Seen on film from the side: [railing of 02](../evidence/review-interactions-1/after/02-railing-hands.jpg), the same [on both pages of two players](../evidence/review-interactions-1/after/02-railing-two-pages.jpg) at 80 ms and 1 % loss (above: who lifts it, below: his friend), [front gate of 15](../evidence/review-interactions-1/after/15-bar-hands.jpg), [bar of 16](../evidence/review-interactions-1/after/16-bar-hands.jpg), [gun of 02](../evidence/review-interactions-1/after/02-chest-hands.jpg). Of 06: [bar](../evidence/review-interactions-1/after/06-bar-hands.jpg), [locker](../evidence/review-interactions-1/after/06-locker-hands.jpg); before: [bar](../evidence/review-interactions-1/after/06-bar.jpg).
 
 | Test | Fails on |
 |---|---|
 | `src/client/characters/motion/uses.test.ts` | a thing that moves before the hand is there, a palm further than 3 cm off, a hand that jumps, an arm that reaches for what is too far, a thing let go too early that stays up |
 | `tests/missions/home-court.test.ts`, "the bar of the last door" | a bar that is somewhere else in the next picture (red before: 6.52 m), on the floor or through the ceiling |
+| `tests/stage/bars.test.ts` | the bars of 02, 15, 16 in the real game, key held: further than 0.32 m in the next picture, gone, through him, through a wall, out of reach of his hands, or in the dark as soon as it moves (all six red before) |
+| `tests/stage/chests.test.ts` | a chest that goes with its gun, a gun that leaves before the hand is there, one that flies to somebody far away, the wrong one of two taken, a chest left behind by what rolled on |
 | `tests/sim/offers.test.ts`, last two | not walking up, walking on after letting go, walking against the stick or a wall for ever |
 | `tests/missions/walks-up.test.ts` | a use lost by the walk, in all sixteen missions |
 
 In the sixteen missions, held uses begun from 1.5 m on four sides: 334 tried, 235 end with the hands on the thing (within 0.77 m), 36 do not get nearer because something stands in the way or the floor is uneven, the rest stop in between or are still on their way; none loses the use. 3, 9 and 15 were given 1.2 s for it, the others 0.8 s.
 
-Weak: what is done with one press (153 uses) has no walk, so his hand only goes if he stands near. At the bar most of its way happens after he has let go. The gun comes back into his hands within four pictures, up to 17 cm in one (`mover/arms.ts`, also at a truce): for the owner of movement. Hands at a use with four players over the wire were not seen.
+Weak: what is done with one press (153 uses, and every gun) has no walk, so his hand only goes if he stands near: a gun is offered from 4 m, and from there it is still his at once. Whoever has an empty gun in his hands gets the new one into them at the press, without reaching for it. If somebody stands inside the dining room of 02 and lifts the railing, it swings towards him. The doors of 15 fall to pieces when they are "opened" (`breakGate`): for the doors. At the bar most of its way happens after he has let go. The gun comes back into his hands within four pictures, up to 17 cm in one (`mover/arms.ts`, also at a truce): for the owner of movement. Two players who hold the same bar at the same moment were not seen: the first in the list has his hands on it, the other stands beside it. A gun he takes ends beside the one in his hands and is gone there: what is slung on his back is drawn nowhere in the game.
 
 ## Weak in our own system
 
