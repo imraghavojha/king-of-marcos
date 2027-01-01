@@ -285,6 +285,11 @@ export function seated(c: C) {
   }
   if (!left) mark(c, 'seated');
 }
+/** One of their cars is a wreck. Whoever sits in it gets out and runs: the picture needs to know since when (stage/missions/toll-board.ts). */
+export function wrecks(c: C) {
+  if (c.counters['people/board'] === undefined && c.counters.seated === undefined) return;
+  for (const id of CARS) { const v = c.vehicle(id); if (v && !v.health && mark(c, 'wreck/' + id)) c.act({ signal: 'wreck/' + id }); }
+}
 /** Nearest point of the travellers' way between the gate and where they wait: the cars stay on it, also for somebody who stands up on the bank. */
 function onWay(p: Vec3): Vec3 {
   let best: Vec3 = convoyWay[5], least = Infinity;
