@@ -15,7 +15,7 @@
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a fourth time](evidence/codex/review-driving-4.md), much accepted; now bus exit, bank in the boat, cars that vanish |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | [refused](evidence/codex/review-movement-1.md); [fights refused](evidence/codex/review-fights-1.md); now stopping, carrying, then the weapon in his hands |
 | Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
-| Codex, until 19:00: [score, voices](audit/sound.md), the mix; [reviewers](audit/codex-round.md) | own branches | all 16 missions seen in part: `evidence/codex/seen-*`; [repairs](audit/codex-repair.md) of 2 3 4 5 7 8 11 13 14 15 and Continue merged |
+| Codex, 96 % used, next week from 7 January 19:35: [score, voices](audit/sound.md), the mix; [reviewers](audit/codex-round.md) | own branches | all 16 missions seen in part: `evidence/codex/seen-*`; [repairs](audit/codex-repair.md) of 2 3 4 5 7 8 11 13 14 15 and Continue merged |
 | Weak hardware (XPS laptop), two on Codex: picture; processor, and the army's own music | there | running |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
