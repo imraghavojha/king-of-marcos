@@ -97,6 +97,11 @@ test('friends go on with their act when the checkpoint is of another version or 
   assert.equal(newer.room.closed, false);
   newer.room.close('room-closed');
   const saved = journal(dir).load()!;
+  journal(dir).save({ ...saved, checkpoint: undefined, told: [{ signal: 'stacks/lost', tick: 92 }] });
+  const onlyName = await open('b', true);
+  assert.equal(onlyName.game().s.objective?.id, 'two');
+  assert.deepEqual(journal(dir).load()!.told, [{ signal: 'stacks/lost', tick: 0 }]);
+  onlyName.room.close('room-closed');
   journal(dir).save({ ...saved, checkpoint: { ...saved.checkpoint!, state: { ...saved.checkpoint!.state, kit: undefined } as never } });
   const broken = await open('b', true);
   assert.equal(broken.game().s.objective?.id, 'two');

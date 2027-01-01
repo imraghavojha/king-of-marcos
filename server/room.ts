@@ -517,16 +517,17 @@ export class Room {
       this.broken.clear();
       this.completed = false;
       this.told = this.continuing?.told ?? [];
-      if (this.continuing?.checkpoint) {
+      if (this.continuing?.checkpoint || this.continuing?.act) {
         const { checkpoint, act, build } = this.continuing;
         try {
+          if (!checkpoint) throw new Error('Only the act name survived');
           if (this.build && build && build !== this.build) throw new Error('It was saved by another version');
           this.sim.loadCheckpoint?.(checkpoint);
           this.tick = Math.max(this.tick, checkpoint.state.time);
         } catch (error) {
-          console.error(`room ${this.code}: this checkpoint cannot be used, its act begins again:`, error);
+          console.error(`room ${this.code}: this checkpoint cannot be used, looking for a safe entrance:`, error);
           const again = async () => { this.sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, campaign: this.campaign, seed: this.seed, players: this.members() }); this.sim.lag = this.lag; };
-          await again();
+          if (checkpoint) await again();
           if (this.closed) return;
           // What was decided stays decided, and the clock begins anew.
           this.told = carried(this.told);
