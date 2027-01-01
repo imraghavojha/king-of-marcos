@@ -17,6 +17,12 @@ To repeat either positioned shot, the local recording helper is `reports/seen131
 | 15 Open Gym | stable opening, ride from saddle through glass, first 9.5 s of field | ready, stampede, field direct start and charge, duel, officers, ridge, last |
 | 16 First Day | wall, including gate approach, jump, firing and reload | breach, quad, hill, king, class |
 
+## Follow-up coverage
+
+**13 out · camera goes through the bus before boarding.** Original `948060b03`, Low, seed 1. Reviewed the driving reviewer’s `reports/dr4/coach/bus3.mp4` and `bus4.mp4` with sound (audio matched from the logged ticks). Start at left (−594.86,13.45,−43.52), wait 9, E, wait 3, W 8.
+At 1.57 in `bus3` the camera follows him outside along the driver’s side. At 1.75–2.35 it crosses the bodywork, looks past the steering wheel at him still running outside (−597.82,13.38,−50.58), then passes back through the door frame. He reaches the steps at 3.15. Keep the lens outside with him until he boards.
+The driver’s view settles high behind the roof. In `bus4`, W+D 2 then W 8, two near-identical short squeals accompany one turn. I could not see the tyres to connect them with a skid. Only the start and first bend reviewed. No arrival.
+
 ## Additional scene coverage
 
 I watched the silent films under `reports/review-scenes-1/` from the scene reviewer’s worktree (branch tip `6991b97f2`, game `948060b03`). Direct entries, 768×432 at 12 fps. These corroborate the separate scene review (`review-scenes-1.md` on build) on its build only. They do not test the approach, sound or later fixes.
