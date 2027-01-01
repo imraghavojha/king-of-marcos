@@ -6,7 +6,7 @@
 
 **Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. Only as many as the Mac can test; [what waits for paused teams](audit/waiting.md). Until 19:00 more, for the Codex round.
 
-**Independently verified: almost nothing:** [matrix](VERIFICATION.md). Driving, camera and interactions were each refused by a reviewer of their own.
+**Independently verified: almost nothing:** [matrix](VERIFICATION.md). Driving, camera, interactions: each refused.
 
 ## Who does what
 | Part | Branch `t3/…` | State |
@@ -15,7 +15,7 @@
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a third time](evidence/review-driving-3.md); repaired, trees too, merged; **pause**; fourth look runs |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | merged up to the shoes; now getting up, climbing crouched; first look runs |
 | Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
-| Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10, who read the logic 8; a tool for films with sound | own branches | findings go to `evidence/codex`, then to the teams |
+| Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10, who read the logic 8; a tool for films with sound | own branches | findings in `evidence/codex`; [repairs](audit/codex-repair.md) by others than the auditor: 5 |
 | Weak hardware (XPS laptop), two on Codex: picture; processor, and the army's own music | there | running |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
@@ -32,7 +32,7 @@ Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54; on 1 January 100, without 9; since then 1 has 0 and 16 has 6. One bot, one seed ([counts](evidence/contact-2027-01-01.md)).
 - **In the picture little arrived:** visible clips in the same 47 recordings: 1,300, now 1,228.
-- Cars roll on tyres; a crash reaches the driver; a boat's hull stops people; nobody walks through seated men's knees. Developer tested.
+- Cars roll on tyres; a crash reaches the driver; a boat's hull stops people. Developer tested.
 
 ## Broken, shared
 1. Limbs, clothes, weapons through things in the picture.
