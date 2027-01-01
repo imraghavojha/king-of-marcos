@@ -158,7 +158,8 @@ export function stare(g: Game, i: number, at: Vec3, goes: boolean, calls = false
 
 /** They belong to the crowd, which is a new one after every checkpoint. A way from before it leads over ground that is not there any more. */
 const flows = new WeakMap<object, Ways>();
-const tangent = Array.from({ length: 10 }, (_, i) => {
+// Up to 98 degrees and not 82: in a dent between a round trunk and a neighbour the way along the bark is a little backwards, and whoever did not try it stood there for ever.
+const tangent = Array.from({ length: 12 }, (_, i) => {
   const a = ((i % 2 ? 1 : -1) * (1 + (i >> 1)) * Math.PI) / 11;
   return [Math.cos(a), Math.sin(a)];
 });
