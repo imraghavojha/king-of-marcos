@@ -143,7 +143,7 @@ export class Driver {
     const keeps = this.bound(v, vx, vz, vx, vz); at.vx = v.x; at.vz = v.z; at.turn *= keeps;
     at.yaw += Math.atan2(Math.sin(turned - at.yaw), Math.cos(turned - at.yaw));
     met.wall = walls / mass; met.car = cars / mass;
-    this.settle(vx, vz);
+    this.settle(own.id, vx, vz);
     engine.removeRigidBody(body);
     // The engine lets things sink into each other for a moment. A car stands in no wall: if its tail has swung into one, it is set beside it, and where there is no room for that it has not turned.
     if (!this.apart(at, placed, shape, firm)) { const x = at.x, z = at.z, turned = at.yaw; at.x = x0; at.z = z0; at.yaw = yaw0; at.turn = 0; if (!this.apart(at, placed, shape, firm)) { at.x = x; at.z = z; at.yaw = turned; } }
@@ -263,7 +263,7 @@ export class Driver {
     at.x = x; at.z = z;
     return false;
   }
-  /** How deep it is in another vehicle as that one stands now, and the shortest way out of it over the ground. `leaves`: but for what that one drives on by itself in this tick. */
+  /** How deep it is in another vehicle as that one stands now, and the shortest way out of it over the ground. `leaves`: but for what that one drives on by itself in this tick, if its turn is still to come. */
   private readonly way = { deep: 0, x: 0, z: 0 };
   private inside(own: VehicleState, at: { x: number; z: number; yaw: number }, placed: Placed, shape: Hulk, leaves: boolean) {
     const { space, way } = this, { p, q } = placed(at.x, at.z, at.yaw);
@@ -272,7 +272,7 @@ export class Driver {
       const it = space.ownerOf(o); if (!it || it.id === own.id) return true;
       const t = o.contactShape(shape, p, q, 0), l = t ? Math.hypot(t.normal1.x, t.normal1.z) : 0;
       if (!t || l <= 0.3) return true;
-      const x = t.normal1.x / l, z = t.normal1.z / l, goes = leaves ? this.others.find((c) => c.id === it.id && c.car) : undefined, d = -t.distance / l - (goes ? Math.max(0, Math.min(-(goes.vx * x + goes.vz * z) * TICK, -(goes.gx * x + goes.gz * z))) : 0);
+      const x = t.normal1.x / l, z = t.normal1.z / l, goes = leaves && it.id > own.id ? this.others.find((c) => c.id === it.id && c.car) : undefined, d = -t.distance / l - (goes ? Math.max(0, Math.min(-(goes.vx * x + goes.vz * z) * TICK, -(goes.gx * x + goes.gz * z))) : 0);
       if (d > way.deep) { way.deep = d; way.x = x; way.z = z; }
       return true;
     }, undefined, groups(0xffff, leaves ? Kind.car | Kind.driven | Kind.parked : Kind.car | Kind.driven));
@@ -378,19 +378,21 @@ export class Driver {
     v.x += (to - goes) * ux; v.z += (to - goes) * uz;
     return Math.abs(goes) > 1e-6 ? Math.min(1, Math.abs(to / goes)) : 1;
   }
-  /** Does it stand against something that does not give way? */
-  private cornered(body: RigidBody) {
+  /** Has it come to stand in the next car, or against something that does not give way? The next car does, but not before its own turn. */
+  private cornered({ body, id }: Other, own: number) {
     const { space } = this, hull = body.collider(0); let held = false;
+    if (space.engine.intersectionWithShape(hull.translation(), hull.rotation(), hull.shape, undefined, groups(0xffff, Kind.car | Kind.driven | Kind.parked), undefined, undefined, (c) => { const o = space.ownerOf(c); return !!o && (o.kind === Kind.parked || (o.id !== id && o.id !== own)); })) return true;
     space.engine.contactPairsWith(hull, (o) => { if (!held && (space.ownerOf(o)?.kind ?? 0) & FAST) space.engine.contactPair(hull, o, (m) => { if (m.numContacts() && Math.abs(m.normal().y) < 0.7) held = true; }); });
     return held;
   }
   /** Only what the blow has given them is told. Whoever moves them does it when their turn comes. */
-  private settle(vx: number, vz: number) {
+  private settle(own: number, vx: number, vz: number) {
     const { others, met, touched, space: { engine } } = this;
+    const held = others.filter((o) => o.car && this.cornered(o, own));
     for (const o of others) {
       const v = o.body.linvel(), t = o.body.translation(), spin = o.body.angvel().y * this.bound(v, o.vx, o.vz, vx, vz), dx = v.x - o.vx, dz = v.z - o.vz, hit = touched.has(o.body.handle);
       // What the engine says it has gone is no room with a wall at its back: it was pressed 22 cm into it, and whoever had hit it stood that deep in it in the picture.
-      if (o.car && !this.cornered(o.body)) { o.gx = t.x - o.car.position[0]; o.gz = t.z - o.car.position[2]; }
+      if (o.car && !held.includes(o)) { o.gx = t.x - o.car.position[0]; o.gz = t.z - o.car.position[2]; }
       engine.removeRigidBody(o.body);
       if (!hit || Math.hypot(dx, dz) < 1e-4) continue;
       if (o.rider) { met.riders.push([o.id, dx, dz]); continue; }

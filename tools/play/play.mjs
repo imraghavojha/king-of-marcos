@@ -79,15 +79,16 @@ async function serve() {
       if (where === 'side') lab.command({ do: 'lay', vehicle: ctx.snapshot.vehicles.indexOf(v) });
       lab.command({ do: 'teleport', player: 0, to }); view.yaw = where === 'water' ? v.yaw - Math.PI / 2 : aboard || where === 'broken' ? v.yaw : v.yaw + side * (Math.PI / 2);
     }, beside);
-    // For a crash: --wall sedan.2 stands that one broadside 0.3 m before the nearest wall with a free, level way of 14 to 45 m to it, and the one named in --beside looks at it.
+    // For a crash: --wall sedan.2 stands that one broadside 0.3 m before the nearest wall with a free, level way of 14 to 45 m to it, and the one named in --beside looks at it. sedan.2:0.7:65 stands 0.7 m further to the right and at 65 degrees to its way.
     if (option('wall')) console.error(await opened.page.evaluate(([from, other]) => {
       const { ctx, lab, view } = window.__game, { world } = ctx.level, all = ctx.snapshot.vehicles, find = (q) => { const [want, nth = 1] = q.split(':')[0].split('.'); return all.indexOf(all.filter((o) => o.kind === want)[nth - 1]); }, a = find(from), b = find(other), [X, Y, Z] = all[a].position;
       let best;
       for (let k = 0; k < 144; k++) { const yaw = (k * Math.PI) / 72, x = -Math.sin(yaw), z = -Math.cos(yaw), ways = [-1.1, 0, 1.1].map((s) => {
-          for (let d = 3, y = Y; d < 45; d += 0.15) { const px = X + x * d - z * s, pz = Z + z * d + x * s, floor = world.groundHeight(px, pz, y + 0.4); if (Math.abs(floor - y) > (d === 3 ? 0.7 : 0.25)) return 0; y = floor; if (world.blocked(px, y + 0.6, pz, 0.1, 0.4)) return d; } return 0; }), d = Math.min(...ways);
+          for (let d = 3, y = Y; d < 45; d += 0.15) { const px = X + x * d - z * s, pz = Z + z * d + x * s, floor = world.groundHeight(px, pz, y + 0.8); if (Math.abs(floor - y) > (d === 3 ? 0.7 : 0.25)) return 0; y = floor; if (world.blocked(px, y + 0.6, pz, 0.1, 0.4)) return d; } return 0; }), d = Math.min(...ways);
         if (d > 14 && Math.max(...ways) - d < 0.5 && (!best || d < best.d)) best = { d, yaw, to: [X + x * (d - 1.35), world.groundHeight(X + x * (d - 1.35), Z + z * (d - 1.35), Y + 1) + 0.05, Z + z * (d - 1.35)] }; }
       if (!best) throw new Error('No wall near ' + from);
-      lab.command({ do: 'park', vehicle: b, to: best.to, yaw: best.yaw + Math.PI / 2 }); lab.command({ do: 'park', vehicle: a, to: [X, Y + 0.05, Z], yaw: best.yaw });
+      const [, side = 0, turn = 90] = other.split(':').map(Number), r = (turn * Math.PI) / 180, more = Math.abs(Math.cos(r)) * 2.45 + Math.abs(Math.sin(r)) * 0.9 - 0.9;
+      best.to = [best.to[0] + Math.sin(best.yaw) * more + Math.cos(best.yaw) * side, best.to[1], best.to[2] + Math.cos(best.yaw) * more - Math.sin(best.yaw) * side]; lab.command({ do: 'park', vehicle: b, to: best.to, yaw: best.yaw + r }); lab.command({ do: 'park', vehicle: a, to: [X, Y + 0.05, Z], yaw: best.yaw });
       const c = Math.cos(best.yaw), n = -Math.sin(best.yaw); lab.command({ do: 'teleport', player: 0, to: [X - c * 2.4, Y + 0.1, Z - n * 2.4] }); view.yaw = best.yaw - Math.PI / 2; return `a wall ${best.d.toFixed(1)} m ahead, car at ${best.to.map((q) => q.toFixed(1))}`;
     }, [beside, option('wall')]));
     if (place) await opened.page.evaluate((to) => window.__game.lab.command({ do: 'teleport', player: 0, to }), place.split(',').map(Number));
