@@ -7,6 +7,7 @@ Direct act starts skip earlier events. They test the scene as loaded, not the ap
 
 ## Failed in the recordings
 
+* **11 · garage · 11garage · (−647.48, 25.62, −62.61) to (−652.12, 25.63, −66.25).** Start at garage. Fire at 8.5, 12.8 and 18.3, leave the view alone approaching the roof exit. Seen when the man on the cab strikes. The red damage arc points [ahead at 41.67](seen-m10-12/above.jpg), swings left and points [behind at 42.27](seen-m10-12/below.jpg). He is still directly ahead. This tells me to turn away from the threat. Keep the indication on his side for the duration of the blow. Inferred cause in `src/client/ui/index.ts:111,167`, which keeps the hit's world position as the truck drives past it. HUD.
 * **12 · candles · 12open · (−351, −3.69, 40), hands off.** Heard and seen. “He’s stopped writing” begins at 0.22. “He’s going for the rope” twice from 1.55. The nib [keeps adding letters](seen-m10-12/pen.jpg) until about 4.3, leaving an ink blot. A harsh scratch covers the second warning. The cut at 6.6 shows [a man still bent over the desk](seen-m10-12/desk.jpg), his right hand hanging below the tabletop. Nobody goes for a rope in the shot. Hold those calls until the player sees a corresponding threat, and carry the pen pose across the cut. Mission and stage. Inferred possible source in `ears.ts`, where any alert brother can trigger these lines.
 * **10 · market · 10open · (−208, −23.88, 636), hands off.** Heard at 10.62–13.49, Okafor gets as far as “The city. Every winter” before a metallic ping and a horn swallow her punch line. [“I have the invoice” stays on screen](seen-m10-12/invoice.jpg). The log places the halyard at 11.67 and the horn at 11.82. Leave room for the whole answer before the horn. Audio.
 * **10 · market · 10open · same position, no input.** Seen and heard at 0–3.7. A roaring collapse opens on an intact dome. At [0.16](seen-m10-12/spire.jpg) it has a solid spike. Through a stippled transition, [by 0.50](seen-m10-12/scales.jpg) it has a woman with scales and open arches. The log starts collapse, fall and settling sounds at 0, 0.35 and 3.20. Nothing in shot falls. Show the finished landmark from the first frame and give any offscreen crash an identifiable source. Stage and audio.
@@ -16,3 +17,5 @@ Direct act starts skip earlier events. They test the scene as loaded, not the ap
 ## What helped
 
 12 · candles → quiet · 12open, 15–31. The pools of light on the steps, then the red carpet through the glass, lead from the quad to the entrance.
+
+11 · garage · 11garage, 42–56. The view holds both the truck and landing during the jump, then turns back in time to see the decks fall. The rumble builds with them.
