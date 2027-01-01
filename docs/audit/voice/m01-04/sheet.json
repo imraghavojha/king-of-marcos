@@ -12657,7 +12657,8 @@
       "heard": "All three belted and buzzy, like a chant."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:34",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mate.go-back-through-the-hall",
@@ -12678,7 +12679,8 @@
       "heard": "Fast bright upward flick."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:42",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.raghav.they-re-inside-four-now-not-through-there",
@@ -12699,7 +12701,8 @@
       "heard": "Loud ragged edge on four."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:52",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.aadin.they-re-inside-four-now-not-through-there",
@@ -12720,7 +12723,8 @@
       "heard": "Low whisper across an open route."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:52",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.dhruv.they-re-inside-four-now-not-through-there",
@@ -12741,7 +12745,8 @@
       "heard": "Slow and distant, big gap."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:52",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mohit.they-re-inside-four-now-not-through-there",
@@ -12762,7 +12767,8 @@
       "heard": "Direct and compressed, bites through there."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:52",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.raghav.that-s-a-wall-of-shields-not-that-way",
@@ -12783,7 +12789,8 @@
       "heard": "Boxy, air leak midline."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:53",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.aadin.that-s-a-wall-of-shields-not-that-way",
@@ -12804,7 +12811,8 @@
       "heard": "Light neutral reading."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:53",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.dhruv.that-s-a-wall-of-shields-not-that-way",
@@ -12825,7 +12833,8 @@
       "heard": "Dark hollow resonance, even pace."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:53",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mohit.that-s-a-wall-of-shields-not-that-way",
@@ -12846,7 +12855,8 @@
       "heard": "Very even and thin."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:53",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mechanic.clip-them-on-red-to-red",
@@ -12867,7 +12877,8 @@
       "heard": "Muffled all the way through, reds blur."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:56",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mechanic.almost-hold-those-cables-on",
@@ -12888,7 +12899,8 @@
       "heard": "Muffled low hum, no strain."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:59",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.raghav.everybody-s-running-into-three",
@@ -12909,7 +12921,8 @@
       "heard": "Heavy downward rumble."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:72",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.aadin.everybody-s-running-into-three",
@@ -12930,7 +12943,8 @@
       "heard": "Too closely whispered."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:72",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.dhruv.everybody-s-running-into-three",
@@ -12951,7 +12965,8 @@
       "heard": "Flows into three with a clear lift."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:72",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mohit.everybody-s-running-into-three",
@@ -12972,7 +12987,8 @@
       "heard": "Strains every syllable."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:72",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.raghav.we-can-t-stay-up-here",
@@ -12993,7 +13009,8 @@
       "heard": "Hollow, low and distant."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:73",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.aadin.we-can-t-stay-up-here",
@@ -13014,7 +13031,8 @@
       "heard": "Smooth announcer cadence."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:73",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.dhruv.we-can-t-stay-up-here",
@@ -13035,7 +13053,8 @@
       "heard": "Tight and quick, pushes here."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:73",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mohit.we-can-t-stay-up-here",
@@ -13056,7 +13075,8 @@
       "heard": "High bright bark."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:73",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.raghav.back-to-the-truck-come-on",
@@ -13077,7 +13097,8 @@
       "heard": "Same raspy stress twice."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:75",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.aadin.back-to-the-truck-come-on",
@@ -13098,7 +13119,8 @@
       "heard": "Almost inaudible whisper then a big gap."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:75",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.dhruv.back-to-the-truck-come-on",
@@ -13119,7 +13141,8 @@
       "heard": "Quick tug on come on."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:75",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mohit.back-to-the-truck-come-on",
@@ -13140,7 +13163,8 @@
       "heard": "Two equally loud orders."
     },
     "source": "content/missions/01-quiet-hours/lines.ts:75",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.marshal.round-the-back-first-two-of-mine-have-run-off-and-he-wants-h",
@@ -13161,7 +13185,8 @@
       "heard": "Long clear but almost leisurely read."
     },
     "source": "content/missions/03-dine-in/lines.ts:41",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.marshal.kitchen-s-round-back-move",
@@ -13182,7 +13207,8 @@
       "heard": "A young rasp replaces the marshal."
     },
     "source": "content/missions/03-dine-in/lines.ts:42",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.marshal.he-was-nearly-at-the-road-sit-him-down",
@@ -13203,7 +13229,8 @@
       "heard": "Detached report up to the last word."
     },
     "source": "content/missions/03-dine-in/lines.ts:96",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.student.they-ve-got-dogs",
@@ -13224,7 +13251,8 @@
       "heard": "Breathy, almost singing up to dogs."
     },
     "source": "content/missions/04-new-year/hunt.ts:30",
-    "availability": "Disabled by HUNT in hunt.ts."
+    "availability": "Disabled by HUNT in hunt.ts.",
+    "inactive": true
   },
   {
     "key": "line.guard.there-by-the-fires",
@@ -13245,7 +13273,8 @@
       "heard": "Low indoor clipped reading."
     },
     "source": "content/missions/04-new-year/hunt.ts:31",
-    "availability": "Disabled by HUNT in hunt.ts."
+    "availability": "Disabled by HUNT in hunt.ts.",
+    "inactive": true
   },
   {
     "key": "line.aadin.horses-get-down-down",
@@ -13266,7 +13295,8 @@
       "heard": "Long gap after horses, second down fully voiced."
     },
     "source": "content/missions/04-new-year/hunt.ts:32",
-    "availability": "Disabled by HUNT in hunt.ts."
+    "availability": "Disabled by HUNT in hunt.ts.",
+    "inactive": true
   },
   {
     "key": "line.mohit.they-didn-t-look",
@@ -13287,7 +13317,8 @@
       "heard": "Loud emphatic clipped look."
     },
     "source": "content/missions/04-new-year/hunt.ts:33",
-    "availability": "Disabled by HUNT in hunt.ts."
+    "availability": "Disabled by HUNT in hunt.ts.",
+    "inactive": true
   },
   {
     "key": "line.prisoner.i-can-t-i-can-t-feel-my-arms",
@@ -13308,7 +13339,8 @@
       "heard": "Metallic wobble, unnaturally low and flat."
     },
     "source": "content/missions/04-new-year/hunt.ts:34",
-    "availability": "Disabled by HUNT in hunt.ts."
+    "availability": "Disabled by HUNT in hunt.ts.",
+    "inactive": true
   },
   {
     "key": "line.dhruv.somebody-take-her",
@@ -13329,7 +13361,8 @@
       "heard": "Fast focussed push on take, audible call."
     },
     "source": "content/missions/04-new-year/hunt.ts:35",
-    "availability": "Disabled by HUNT in hunt.ts."
+    "availability": "Disabled by HUNT in hunt.ts.",
+    "inactive": true
   },
   {
     "key": "line.student.the-dogs-they-re-coming-back",
@@ -13350,7 +13383,8 @@
       "heard": "Very high cartoon yelp, long space before coming."
     },
     "source": "content/missions/04-new-year/hunt.ts:36",
-    "availability": "Disabled by HUNT in hunt.ts."
+    "availability": "Disabled by HUNT in hunt.ts.",
+    "inactive": true
   },
   {
     "key": "line.raghav.what-s-up-there",
@@ -13371,7 +13405,8 @@
       "heard": "Hollow and pitched down."
     },
     "source": "content/missions/04-new-year/lines.ts:8",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.oldhand.i-d-keep-the-shoes-on",
@@ -13392,7 +13427,8 @@
       "heard": "Buzzing deep English register returns."
     },
     "source": "content/missions/04-new-year/lines.ts:10",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.guard.all-right-all-right-you-re-next-anyway",
@@ -13413,7 +13449,8 @@
       "heard": "Muffled deep rapid grumble."
     },
     "source": "content/missions/04-new-year/lines.ts:13",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.herald.go-on-they-have-no-weapons-go-on",
@@ -13434,7 +13471,8 @@
       "heard": "Quiet identical bookends."
     },
     "source": "content/missions/04-new-year/lines.ts:25",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.herald.more-horse-the-dogs-as-well",
@@ -13455,7 +13493,8 @@
       "heard": "Breathy fuzzy join at horse the dogs."
     },
     "source": "content/missions/04-new-year/lines.ts:26",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.herald.horse",
@@ -13476,7 +13515,8 @@
       "heard": "Sounds like a horse with an extra clipped consonant."
     },
     "source": "content/missions/04-new-year/lines.ts:27",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.herald.the-numbers-are-going-down-is-that-meant",
@@ -13497,7 +13537,8 @@
       "heard": "Thin and regular. Is that meant sounds unfinished."
     },
     "source": "content/missions/04-new-year/lines.ts:54",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.herald.one-of-them-has-left-the-building",
@@ -13518,7 +13559,8 @@
       "heard": "Barely projects, soft neat landing."
     },
     "source": "content/missions/04-new-year/lines.ts:55",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.herald.one-of-them-went-for-a-walk-he-is-back",
@@ -13539,7 +13581,8 @@
       "heard": "Even long setup and tiny drop."
     },
     "source": "content/missions/04-new-year/lines.ts:58",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.herald.the-guild-asks-you-to-mind-the-floor",
@@ -13560,7 +13603,8 @@
       "heard": "Quiet and even, haze around Guild."
     },
     "source": "content/missions/04-new-year/lines.ts:60",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.mohit.it-s-coming-down-move",
@@ -13581,7 +13625,8 @@
       "heard": "Soft small move appended to a report."
     },
     "source": "content/missions/04-new-year/lines.ts:61",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.student.which-way-which-way",
@@ -13602,7 +13647,8 @@
       "heard": "Two level repetitions, sounds unhurried."
     },
     "source": "content/missions/04-new-year/lines.ts:62",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   },
   {
     "key": "line.aadin.follow-the-people-they-want-out-as-much-as-we-do",
@@ -13623,6 +13669,7 @@
       "heard": "Polished smooth rationale, no push."
     },
     "source": "content/missions/04-new-year/lines.ts:63",
-    "availability": "No call found in this build. Situation inferred from the script."
+    "availability": "No call found in this build. Situation inferred from the script.",
+    "inactive": true
   }
 ]
