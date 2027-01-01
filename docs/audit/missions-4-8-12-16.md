@@ -22,15 +22,19 @@ The lab player finishes 16 in 12.3 minutes with 2 downs, 04 in 11.6 minutes with
 | `c8e43bcf3` | 08 bridge: the four ran into each other on the way to the bus | `command-departure` "keep a step" |
 | `18d128e50` | 12: people who follow came to 0.46 m of each other; now they go round each other. Shared file `roles.ts` | `contact-12`, walking and standing |
 | `b4c7b3ed0` | 16, tests only: the blast is seen on the player's body; whoever falls off the ridge | `breach` "blast is local", `roof-edge-16` "whoever falls" |
-| this commit | 16 `breach`: the crowd stood on the heap out of nothing when the wall broke, and after a restart friends were 3 to 35 m further in the next picture. Now 36 men (45 against four) of the host run up while the light runs, stand behind their shields and go into the dust. Friends and helpers come round the corner of the ruin if somebody could see their place | `breach` "the first glimpse", "begun again in the middle"; also green again: "whoever backs away", "nothing lies or stands where the lens", "where the tower throws him" |
+| `085fb57a3` | 16 `breach`: the crowd stood on the heap out of nothing when the wall broke, and after a restart friends were 3 to 35 m further in the next picture. Now 36 men (45 against four) of the host run up while the light runs, stand behind their shields and go into the dust. Friends and helpers come round the corner of the ruin if somebody could see their place | `breach` "the first glimpse", "begun again in the middle"; also green again: "whoever backs away", "nothing lies or stands where the lens", "where the tower throws him" |
+| this commit | 04 road. Riders: one hung behind the parked cars for 12 s (up to 40 s in the test), since none asked the map for a way; now each rides round them, the longest halt is 2.3 s. Whoever was the fourth to go home in the same tick never got a way and stood there (shared `entrance.ts`). Cart: the nose stuck in the foot of the ramp; the ramp is 18° now instead of 33°, and the cart drives up in 6.5 s. Begun from a save the old man's cart no longer jumps out of the ground | `road-04` "he liked it" (no halt over 3 s), "he did not like it", "the cart drives up the ramp", "begun afresh"; `sim/entrance` "ten riders who leave in one tick" |
 
 Films of the breach, 16: from the field [before](../evidence/breach-16/field-before.jpg) and [after](../evidence/breach-16/field-after.jpg), two pictures a second from 27.5 s on. In the third row the wall breaks: before, the square is empty and half a second later the heap is full. From the wall one sees no difference in where they come from; the heap hides it in both. The friends after a restart are measured, not filmed.
+
+Films of the road, 04, one picture a second, brightened: riders [before](../evidence/road-04/riders-before.jpg) and [after](../evidence/road-04/riders-after.jpg); the cart driven with keys onto the ramp, [before](../evidence/road-04/cart-before.jpg) (stuck from the fourth picture on) and [after](../evidence/road-04/cart-after.jpg) (up on the road in the sixth; what it hits afterwards is the abandoned car, my script kept the key down).
 
 Earlier contact cases: 04 `ours/4` in another prisoner (0.04 m) now never nearer than 0.35 m, measured in the simulation with the player among them. Not recounted with `tools/lab/contact.ts`.
 
 ## Faults of others
 
-- **Horses, shared, 04:** `horses-firm` is green since `b8987255e`. Not over: of 28 riders sent home around the bowl, 6 stood at floor level 12 to 53 m from the player for 39 to 56 s and were still there when the 60 s ended. All 28 were still in the game then. Measured in the simulation, not seen in a picture; cause not found.
+- **Horses, shared (`src/sim/horse.ts`), 04 and 16:** `horses-firm` is red. In 04 a rider up in the stand turns beside the column at 1368.7/-163.56, gets into it, and `weigh` lets him wait there for `HELD` (24 ticks) before it frees him: 25 ticks in one go. 16 the same beside a column of building 57. Of 26 riders sent home round the bowl one (local 32.9/-16, yaw 1.94) never gets his horse's head round and stays.
+- **Cars, shared, 04:** the cart driven at 7 m/s against the upright wall beside the ramp climbs it, and lands on the road above, rolling.
 - **Prompt and subtitle, shared UI:** "E Cut rope" and the spoken line lie on top of each other when the thing is low in the picture (04, siege tower).
 - **Dropped gear, shared:** a round shield stood on its rim for about two seconds (04, arena, seen once).
 - **Mission 3:** three cues without a description in `SIGNALS.md`.
@@ -42,6 +46,5 @@ Earlier contact cases: 04 `ours/4` in another prisoner (0.04 m) now never nearer
 - 12, `fire-12` with four players: only two of the four jump into the sheet (the reader saw three). The other two go down the well at the banner, from the seventh floor to the fourth in under three seconds, and show full health. Whether they fall or are carried down, and why, is not known. The test still asks for two.
 - 08, 12 and 16 from start to end, 16 with the tower crews on film.
 - 16 takes the lab 544 s of computing against 120 to 155 s for the other three (older record). Probably why it broke a 700 s limit; not measured further.
-- `road-04` "a checkpoint in the middle" takes over a minute, so it does not fit the quick lane and was not run.
 
 **Next step:** finish 04, then 08 from its first act.
