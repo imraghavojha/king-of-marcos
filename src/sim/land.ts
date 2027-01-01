@@ -18,6 +18,8 @@ const LINKS = 8,
  * and how the squares hang together. Built once from the undamaged level, so it is
  * the same after a restart. It is what population, patrols and director stand on.
  */
+/** Metres: half a man across, and how far beside the middle of a step he may go to get through. */
+const BODY = 0.27, BESIDE = [0, 0.15, -0.15];
 export class Land {
   count = 0;
   x = new Float32Array(4096);
@@ -240,7 +242,15 @@ export class Land {
         h = w.groundHeight(x, z, y + 0.42, bare);
       if (Math.abs(h - y) > 0.6 || w.blocked(x, h, z, 0.13, 1.6, bare)) return false;
     }
-    return true;
+    // A thin one gets through, and with his shoulders? In the middle or a little beside it: doorways seldom stand on the lines of this map.
+    const long = Math.hypot(this.x[j] - this.x[i], this.z[j] - this.z[i]), u = -(this.z[j] - this.z[i]) / long, v = (this.x[j] - this.x[i]) / long;
+    return BESIDE.some((o) => {
+      for (let k = 1; k < 6; k++) {
+        const t = k / 6, x = this.x[i] + (this.x[j] - this.x[i]) * t + u * o, z = this.z[i] + (this.z[j] - this.z[i]) * t + v * o, y = this.y[i] + (this.y[j] - this.y[i]) * t;
+        if (w.blocked(x, w.groundHeight(x, z, y + 0.42, bare), z, BODY, 1.6, bare)) return false;
+      }
+      return true;
+    });
   }
   private merge(from: number, into: number) {
     for (let i = 0; i < this.count; i++) if (this.part[i] === from) this.part[i] = into;
