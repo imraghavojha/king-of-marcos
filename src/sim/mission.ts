@@ -358,6 +358,10 @@ export interface BigStep {
 }
 /** The big moment of an act. See SETPIECES.md. */
 export interface Big {
+  /** Without the people or equipment needed for this scene it cannot begin or continue. */
+  available?(ctx: MissionContext): boolean;
+  /** An optional scene may still need to finish an action already in progress before changing acts. */
+  holds?(ctx: MissionContext): boolean;
   /** Run the scene from the party's own positions after this many seconds in the act.
    * Players still approaching can join the action without a cut to a different place. */
   fromHereAfter?: number;
