@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open.
 
 ## Next
-1. The whole test run on `83c21f343`, 19 of 34 parts: 138 red, 102 new (107 before, whole run); most are movement at the real pace.
+1. Whole test run on `83c21f343`, 19 of 34 parts: 138 red, 102 new, mostly movement at the real pace; each with its helper. The other parts run on `c90c1ff63`.
 2. Review of movement; then wake the paused teams, one for each that ends.
 3. Count all 16 missions again, bodies and picture.
