@@ -39,3 +39,20 @@ I listened twice to thirty packed clips on 1 January. The numbered order and key
 8. The driver's warning (17) sounds piped through a tin can. Walt (18–19) gasps at the punctuation. Rosa (20) counts beautifully but hardly reacts to the missing man.
 9. The quartermaster and levy (21–22) sound like demonstrations of diction. The two men settling a debt (23) have processed bass and wait politely for each other.
 10. The sentry (24), charge, flight, order and injury (26–29) sound read, even “my leg”. The plea (25) has bursts of noise on both sides. Keep the rough breath of the rally (30) without its growl swallowing words.
+
+## Audition setup, 1 January 2027
+
+I counted `line.` keys by the second component, retaining case, and `player:` calls separately. In pack order by volume, Raghav has 257 + 21, Dhruv 236 + 21, Aadin 226 + 20, Mohit 222 + 21. Next come student 89, quartermaster 83, neighbour 77, levy 58, driver 56, herald 48, Walt 47, reader 42, mate 40, Okafor 38 and marshal 36. The first call also needs phone. Army subtitles in the TSV can be translations. Use the words in `lines.py` and the director's language for recognition.
+
+Source checks and copies of the cards and licences are in `casting/licences/`. The selected inference runtime is [MLX Audio](https://github.com/Blaizzy/mlx-audio/blob/main/LICENSE), MIT, Prince Canuma. Model descriptions are claims to test.
+
+| Voice design | Weights | Upstream code | Reason to try |
+|---|---|---|---|
+| OpenBMB | [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2), [8-bit](https://huggingface.co/mlx-community/VoxCPM2-8bit), Apache 2.0 | [Apache 2.0](https://github.com/OpenBMB/VoxCPM/blob/main/LICENSE) | Can take a synthetic voice and a new acting direction together |
+| Alibaba | [Qwen3-TTS VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign), [8-bit](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit), Apache 2.0 | [Apache 2.0](https://github.com/QwenLM/Qwen3-TTS/blob/main/LICENSE) | Explicit language, prosody and timbre direction, no recording |
+| OpenMOSS | [VoiceGenerator](https://huggingface.co/OpenMOSS-Team/MOSS-VoiceGenerator) and [audio tokenizer](https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer), Apache 2.0 | [Apache 2.0](https://github.com/OpenMOSS/MOSS-TTS/blob/main/LICENSE) | Free-form acting instructions on each turn |
+| Existing control | [Resemble AI Chatterbox](https://huggingface.co/ResembleAI/chatterbox) MIT with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) Apache 2.0 synthetic voices | [MIT](https://github.com/resemble-ai/chatterbox/blob/master/LICENSE) and [Apache 2.0](https://github.com/hexgrad/kokoro/blob/main/LICENSE) | Same words through the old system with one intensity setting by mode |
+
+[Fish S2 Pro](https://fish.audio/s2/) and [Breeze TTS 2](https://huggingface.co/BreezeBlue/Breeze-TTS-2) restrict use. [Dramabox](https://huggingface.co/ResembleAI/Dramabox) uses the LTX-2 Community License. [ZONOS3 Mini](https://huggingface.co/Zyphra/ZONOS3-Mini) exposes rate, level and bandwidth controls. [Small](https://huggingface.co/mlx-community/ZONOS3-Small-nvfp4) accepts richer instructions but its compact conversion alone peaks around 41 GB on a different Mac. I excluded that one from this shared machine for memory and disk. [Maya2 native](https://huggingface.co/maya-research/maya2-native) depends heavily on speaker conditioning and cautions about short turns. These were desk exclusions, no listening comparison.
+
+`casting.py` has descriptions and twelve original sides. The last is two stems. `audition.py` shuffles each side independently, mixes the last pair with a 380 ms overlap for listening only, and keeps the answer key separate. All dry takes target −21 LUFS with a sample peak ceiling of 0.89. The match field compares normalized word sequences. Review any disagreement by ear, especially names and repeated words. Whisper missed one of four consecutive “back to the truck” calls on the original reel.
