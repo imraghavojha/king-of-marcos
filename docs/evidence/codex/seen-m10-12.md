@@ -1,0 +1,18 @@
+# Missions 10–12 · picture and sound
+
+Build `948060b03749fb449dcdf103aaaeab497b33446b`. Independent review, one player. Findings only. No game changes.
+High, 960×540, seed 1, keyboard and mouse orders in the shared muted film-with-sound recorder. Local `reports/seen-m10-12/` holds the MP4, JSON and exact keys for each take.
+Times are seconds from the first picture. Coordinates are the player's logged x, y, z at that time, including during cuts. Frames sampled over the whole film, closer around faults. Stereo mix heard separately. No real-time performance judgement.
+Direct act starts skip earlier events. They test the scene as loaded, not the approach from the previous act.
+
+## Failed in the recordings
+
+* **12 · candles · 12open · (−351, −3.69, 40), hands off.** Heard and seen. “He’s stopped writing” begins at 0.22. “He’s going for the rope” twice from 1.55. The nib [keeps adding letters](seen-m10-12/pen.jpg) until about 4.3, leaving an ink blot. A harsh scratch covers the second warning. The cut at 6.6 shows [a man still bent over the desk](seen-m10-12/desk.jpg), his right hand hanging below the tabletop. Nobody goes for a rope in the shot. Hold those calls until the player sees a corresponding threat, and carry the pen pose across the cut. Mission and stage. Inferred possible source in `ears.ts`, where any alert brother can trigger these lines.
+* **10 · market · 10open · (−208, −23.88, 636), hands off.** Heard at 10.62–13.49, Okafor gets as far as “The city. Every winter” before a metallic ping and a horn swallow her punch line. [“I have the invoice” stays on screen](seen-m10-12/invoice.jpg). The log places the halyard at 11.67 and the horn at 11.82. Leave room for the whole answer before the horn. Audio.
+* **10 · market · 10open · same position, no input.** Seen and heard at 0–3.7. A roaring collapse opens on an intact dome. At [0.16](seen-m10-12/spire.jpg) it has a solid spike. Through a stippled transition, [by 0.50](seen-m10-12/scales.jpg) it has a woman with scales and open arches. The log starts collapse, fall and settling sounds at 0, 0.35 and 3.20. Nothing in shot falls. Show the finished landmark from the first frame and give any offscreen crash an identifiable source. Stage and audio.
+* **11 · load · 11open · (−171, −25.56, 693), hands off.** Seen 0.9–3.5, heard three starter attempts. The key turns by itself. Its [red tag swings in empty space](seen-m10-12/tag.jpg) below and to the right of the turning ring at 1.5, 2.5 and 2.9. The ring only catches up when the key returns upright. Show fingers turning it and keep the tag attached throughout. Stage.
+* **11 · load · 11open · same position.** Heard 5.6–13.5. Almost silent on the street, then a high beep, whistle and a rush like running water at 11 s on the same sunny street. The log starts the clock, falcon, grass wind, light wind and gust within 0.06 s. Carry the street bed across the handoff so the wind does not drown the first steps. Audio.
+
+## What helped
+
+12 · candles → quiet · 12open, 15–31. The pools of light on the steps, then the red carpet through the glass, lead from the quad to the entrance.
