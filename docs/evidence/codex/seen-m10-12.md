@@ -35,6 +35,8 @@ Direct act starts skip earlier events. They test the scene as loaded, not the ap
 
 ## Coverage
 
+Stopped at the lead’s quota cutoff after seven films. The waiting 12 names take was withdrawn before capture. No jobs remain. Next, repeat 11 from gold into porch and 10 from court into names to isolate direct-start faults, then record 12 names and the omitted acts.
+
 | Mission | Watched and heard | Still outstanding |
 | --- | --- | --- |
 | 10 Epiphany | 10open, 30 s from market through the shop. 10names, 79.7 s through the reading and ending | place, shot, houses, list, two, one, wire, drag, power, star, court. No fight or mast climb. |
@@ -43,12 +45,20 @@ Direct act starts skip earlier events. They test the scene as loaded, not the ap
 
 These are partial checks. No whole mission or multiplayer run. Each opening used the mission start without an act override. Reproduce a direct start with the mission number, act and keys in the matching log. No label here certifies a mission.
 
-## Repeating the longer sequences
+## Repeating the sequences
 
-Run the shared `film-with-sound/sound.mjs` with the mission number, the indicated `--act` and these `--keys`. For the three opening scenes, wait without input for 13, 11.2 and 15 seconds respectively. The reading and final wide shot in 10 follow the timed fallback after the player stays inside.
+Run the shared `film-with-sound/sound.mjs` with the mission number, the indicated `--act` and these `--keys`. Omit the act override for the openings. The reading and final wide shot in 10 follow the timed fallback after the player stays inside.
 
 * 10 · `names` · `wait 2; wait 1 turn 105 -10; w 5; wait 1 turn 87 0; w 6; e 0.4; wait 4; w 5; e 0.3; wait 25; wait 30`
 
 * 11 · `garage` · `wait 8; rmb 0.5; rmb+lmb 0.3; wait 4; lmb 0.5; wait 5; lmb 0.5; wait 10; wait 20; wait 15; e 0.2; w 4`
 
 * 12 · `fire` · `wait 7; wait 0.8 turn 89 -8; w 1.8; wait 3; wait 0.8 turn 85 0; w+shift 3.4; wait 4; wait 1 turn 83 -15; wait 6; w 2; wait 3; w 2; wait 5; w 1.5; wait 1 turn 90 0; w 1.8; wait 4; w 1.2 turn 90 10; w 2.6; wait 4; wait 1 turn 90 0; w+space 1.5; wait 8; w 3; wait 9`
+
+* 10 · `start` · `wait 13; w+shift 7; wait 1 turn 25 0; w 3; wait 2 turn -60 0; w 4`
+
+* 11 · `start` · `wait 11.2; wait 0.5 turn -22 0; w 2.1; e 0.3; wait 1; wait 0.6 turn 118 0; w 1.5; e 0.3; wait 1; w 0.5; e 0.5; wait 3; wait 2 turn 160 0; w+shift 4; e 0.5; w 5`
+
+* 12 · `start` · `wait 15; w+shift 2 turn -8 -8; w+shift 3.8 turn 10 0; w+shift 2.5; w+shift 2.3 turn 21 0; w+shift 1.4; w 1 turn 57 0; w 3; wait 1 turn 40 0`
+
+* 11 · `porch` · `wait 20; w 2; wait 3 turn 90 0; wait 5`
