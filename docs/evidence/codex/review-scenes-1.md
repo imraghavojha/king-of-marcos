@@ -89,7 +89,7 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 |01 home → run|horn|3503.7,-32.7,-318.4|—|Horse bolts|unseen|
 |01 run|run|3500,-32.6,-303|14|Neighbours scatter, one doubles back|unseen|
 |01 run|stone|3576.2,-30.8,-300.87|—|Building corner hit|unseen|
-|01 drive|truck|3494,-32.37,-397|—|Horn, headlamps and horses|unseen|
+|01 drive|defence|3492.4,−32.39,−399.68|80|Horn, headlamps and horses (truck)|repair · Direct drive entry at 45, E 45.7–46.1 then W from 47.6. 45.03 same household horn twice in sound log, loud blast masks the starter. 47–49 “The truck’s running! Go!” reads over moving pickup. Clear the start cue.|
 |04 Below|tunnel|1348.1,-35.01,-217.05|—|Rattle bars, walk to boards and emerge on turf|unseen|
 |04 The bowl|water|1275.09,-8.21,-192.38|—|Bucket between rounds|unseen|
 |04 The bowl|yield|1275.09,-8.21,-192.38|—|Champion kneels|unseen|
@@ -111,4 +111,4 @@ Wake-live is the 1–3 reviewer’s normal start. Caught-live and title-live fro
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 Live skip-car.mp4, 02 line (2738.33,−27.48,−629.83), Space 2.00–2.92 and forward 2.83–5.50. 2.5 picture fading back, road clear at 3, moving in the same pickup at 3.5. Tray.mp4 motel start at (2740.65,−32.03,−429.51) under attack rejected the requested film. At 4 down, 7.5 retry, 16 down again.
 
-**Films** · 5 good · 10 repair · 18 broken · 5 unseen. **During play** · 3 good · 2 repair · 3 broken · 34 unseen.
+**Films** · 5 good · 10 repair · 18 broken · 5 unseen. **During play** · 3 good · 3 repair · 3 broken · 33 unseen.
