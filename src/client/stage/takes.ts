@@ -12,12 +12,12 @@ import type { SimEvent } from '../../shared/types.ts';
 /** Metres from his palm to the thing when he should have it: further away his hand never got there. */ const MISSES = 0.45;
 /** And to the others of a heap: what is further from his palm than this does not hang in the air beside it, it is gone when he has the nearest. */ const HEAP = 0.15;
 /** In a note of the same thing that is further away than this it has been put somewhere else. */ const ELSEWHERE = 0.5;
-/** The words for it. */ const TAKEN = /^(Hold: )?(take|pick up|carry|get|give|load|untie)\b/i;
+/** The words for it. */ const TAKEN = /^(Hold: )?(take|pick up|carry|get|give|load|untie|put on|wear|eat|drink)\b/i;
 /** Nobody takes these. */ const LIGHT = new Set(['actor', 'light', 'lamp', 'tollLantern', 'flame', 'glare', 'blaze', 'dust', 'sparks', 'gush', 'surge', 'smoke', 'torchFire']);
 
 /** What he gets where nothing that lay there vanishes, out of a box or from somebody: seen from the moment his hand is there. */
 const GETS: Record<string, Model> = { heal: 'aid', ammo: 'ammo' };
-/** The word knows better what it is. */ const NAMED: [RegExp, Model][] = [[/^(?!give).*\b(drink|tea|water)\b/i, 'cup'], [/\bbottle\b/i, 'flask']];
+/** The word knows better what it is. */ const NAMED: [RegExp, Model][] = [[/^(?!give).*\b(drink|tea|water)\b/i, 'cup'], [/\bbottle\b/i, 'flask'], [/\bsoup\b/i, 'soupBowl'], [/\b(cake|slice)\b/i, 'cakeSlice'], [/^eat\b/i, 'breadSlice']];
 
 /** As it is drawn: metres from end to end, and its middle in the world. */ export interface Drawn { long: number; middle: Vec3 }
 interface Going { note: Note; drawn: Drawn; by: number; at: Vec3; t: number; there: number; has?: Vec3; /** It was nowhere to be seen before. */ fresh?: boolean }
