@@ -21,4 +21,6 @@ The father’s two lines need a casting decision. The listener wanted continuity
 
 ## Resumed opening dialogue
 
-The listener also chose the recovered take of Mohit hearing water in the ballroom. In `round2a` I generated 36 takes for 12 opening lines using the revised cast references, played each twice against the packed take in shuffled groups, and submitted 10. Dhruv’s warning not to shoot was too measured. Mohit’s reaction to his portrait sounded confrontational. Those were withheld. The next batch, `round2b`, has 12 orders and warnings queued. See the working manifest for decisions and `reviewed.json` for independently selected replacements. No game pack changed.
+The listener also chose the recovered take of Mohit hearing water in the ballroom. I heard 36 new `round2a` takes twice for 12 opening lines and submitted 10. Eight passed, including the footstep exchange, ballroom key, horn plan, marching band, drum and missing river. The listener declined the lake location and school play joke. The portrait reaction sounded confrontational so I withheld it. Dhruv’s warning stalled between words. Three new edits of those gaps were shuffled with the originals. One went back to the listener. `context0.wav` through `context2.wav` are separate listening checks of direction and voice continuity.
+
+The current total is 25 independently selected new files. Read `reviewed.json` before integration. The next short batch `round2b` contains 12 orders and warnings. No game pack changed.
