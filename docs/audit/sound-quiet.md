@@ -33,7 +33,7 @@ Keep this credit with the music. [MAIR, St Paul's Hall, Huddersfield, ORTF S03](
 
 On `t3/score-quiet-and-dread`, from `886fad54b` onwards. The owner subsequently asked for pushes, superseding the no-push line in the original brief. Tools and notes only. The shared bank and runtime have not changed. The old first-minute dread opened under a continuous wash. The old escape repeated blunt low bow attacks. Try the first doorway in 01 and compare the new dry thumb with the old score under `sound/now`.
 
-Delivery folder `~/.t3/king-of-marcos-assets/sound/quiet/`. One job, shell PID **2412**, log `resume.log` there. At the lead’s request, leave that one job running. It was second in the ordinary queue at 17:43 Central, with an empty log. Check the log and PID before starting a replacement. From the project root the exact job is
+Delivery folder `~/.t3/king-of-marcos-assets/sound/quiet/`. One job, shell PID **62009** (`resume.pid`), log `resume.log` there. At the lead’s request, leave that one job running. PID 2412 exited with the turn before writing any audio. After confirming its exit and the empty log, I requeued that same command independently of the session at 17:46 Central. Check the log and PID before starting a replacement. From the project root the exact job is
 
 ```sh
 Q="$HOME/.t3/king-of-marcos-assets/sound/quiet"
