@@ -64,8 +64,8 @@ export function boy(c: C) {
 // ---- She was not lying about the van
 /** Metres until it catches, seconds of pushing for one pair of hands, and how much of that somebody at the wheel saves. */
 export const PUSH = { far: 14, work: 8, wheel: 0.6, late: 26 };
-export const pushProp: Prop = { id: 'push', says: 'Push the van', at: 'van', via: 'use', radius: 2.4, work: PUSH.work, phase: 'nobody', actions: [cue('van/catches')] };
-export const pushing = (c: C) => c.counters['push/at'] !== undefined && c.counters['van/go'] === undefined;
+export const pushProp: Prop = { id: 'push', says: 'Push the van', at: 'van', via: 'use', radius: 2.4, work: PUSH.work, phase: 'nobody', actions: [] };
+export const pushing = (c: C) => !!c.vehicle('van')?.health && c.counters['push/at'] !== undefined && c.counters['van/go'] === undefined;
 /** Whoever stands behind it and leans pushes: with use, or simply by walking into it. */
 export function push(c: C) {
   const g = host(c), { counters: n } = c, v = c.vehicle('van'), p = g.s.props.find((q) => q.id === 'push')!;
@@ -75,8 +75,6 @@ export function push(c: C) {
   const x = n['push/x'] + fx * done * PUSH.far, z = n['push/z'] + fz * done * PUSH.far;
   v.position = [x, g.world.groundHeight(x, z, v.position[1] + 1) + (n['push/up'] ??= v.position[1] - g.world.groundHeight(v.position[0], v.position[2], v.position[1] + 1)), z];
   v.speed = 0;
-  // There are eleven people in it.
-  v.health = Math.max(v.health, 300);
   p.position = [x - fx * 3.1, g.world.groundHeight(x - fx * 3.1, z - fz * 3.1, v.position[1] + 1), z - fz * 3.1];
   p.active = true;
   const hands = alive(c).filter((q) => { const f = g.s.kit[c.players.indexOf(q)].frame; return flat(q.position, p.position) < 2.3 && (f.buttons & B.use || (Math.hypot(f.moveX, f.moveY) > 0.5 && q.velocity[0] * fx + q.velocity[2] * fz > -0.4 && -Math.sin(q.yaw) * fx - Math.cos(q.yaw) * fz > 0.5)); });
@@ -88,7 +86,7 @@ export function push(c: C) {
   if (done > 0.75 && mark(c, 'push/cough2')) c.act(cue('push/cough'));
   if (c.used('push') || n[key] >= PUSH.work * 30 || since(c, 'push/at') > PUSH.late) {
     p.active = false;
-    if (!c.used('push')) c.act(cue('van/catches'));
+    c.act(cue('van/catches'));
     mark(c, 'van/go');
     c.act(lines.catches);
   }
