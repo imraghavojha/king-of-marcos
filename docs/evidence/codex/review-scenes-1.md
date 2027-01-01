@@ -75,7 +75,7 @@ All 18 act.big scripts, with their ordered step IDs, then the other walk, moment
 |13 tower|set piece|-605.39,25.6,-39.91|—|street/comes/rams/across/taut/tips/falls/look back|unseen|
 |14 site|set piece|-788.98,25,267.88|—|hook/out/round/rope/street/in/quiet|unseen|
 |14 forge|set piece|-652.23,-5.07,224.68|—|talk walk + bench rule/come/talk/end/loud|unseen|
-|15 ride|set piece|-1086.6,21.09,93.8|—|saddles/go/corner/wall/pool/sun/grass/free|unseen|
+|15 ride|m15ride|−1163.18,21.27,53.08|42.6|saddles/go/corner/wall/pool/sun/grass/free (set piece)|broken · Place (−1090.54,21.2,92.33) yaw −0.78, wait 1, E 0.6, wait 28 then W. 14.96–15.65 solid wall instead of the pool as “That’s the POOL!” plays. 30–31.5 “Won’t start” on horseback. Follow rider through turn, use a horse cue.|
 |16 breach|set piece|-318.4,-4.3,46.5|—|light/goes/silence/meet/crush/hand/hold/turns/look|unseen|
 |01 home|wake-live|3517.48,−25.36,−295.16|30|Get up and wait for barking to stop (dogs)|good · Wait 15, W 1.5. Dogs cut across caller at 9.87 and stop together about 12. A separate bark at 16 as he moves.|
 |01 home|wake-live|3518.16,−25.36,−295.33|30|Repeated light dips (power)|good · Turn from desk at 24. Lamp and hall dip with a clunk at 25. Brief flash 27.1, dark 27.2, both return by 27.4. Exit still readable.|
@@ -110,7 +110,7 @@ Same-build checks from the mission reviewers, with local copies here. Sound on m
 Wake-live is the 1–3 reviewer’s normal start. Caught-live and title-live from that reviewer use direct home and overpass entries respectively, wait 10 for net and 30 for title. Its JSON records both line starts. Compare `scenes/overpass.ts` and the engine beat in `01-quiet-hours/index.ts`. For lights-live, start at the star with `lab&act=star&at=645.63,-36.11,78.35`, discard first 6 seconds. Ignore the artificial start of lights.mp4 which cut out before completion.
 Swords includes lesson. At 16.83 lab-place by seat, hold Use from 18. Exclude the setup jump. The log reports a player hip error without a timestamp, separate from the visible classmate. The restart interrupted encoding only. All 444 frames recovered.
 Live skip-car.mp4, 02 line (2738.33,−27.48,−629.83), Space 2.00–2.92 and forward 2.83–5.50. 2.5 picture fading back, road clear at 3, moving in the same pickup at 3.5. Tray.mp4 motel start at (2740.65,−32.03,−429.51) under attack rejected the requested film. At 4 down, 7.5 retry, 16 down again.
-Extra same-build recordings by mission reviewers. 07-high-water.mp4 starts in after and goes through the next opening, see 07-passage.log. Defence is the direct drive restart at 45 s. 10names, m8page, m14site and wake-live are additional takes at 30 fps. `lesson@swords` and `string@names10` name a second scene in the same MP4.
+Extra same-build recordings by mission reviewers. 07-high-water.mp4 starts in after and goes through the next opening, see 07-passage.log. Defence is the direct drive restart at 45 s. 10names, m8page, m14site, m15ride and wake-live are additional takes at 30 fps. `lesson@swords` and `string@names10` name a second scene in the same MP4.
 Partial 04 Below approach, cell-live from 4–6. Rattle bars with E at 26, sprint straight out from (1347.93,−35.95,−215.38) at 27.1. Between 27.5 and 29.5 the distance changes 3 → 29 → 10 → 31 m and “Hold the string” appears. The runner reaches the low ceiling by 32. The tunnel walk itself was not reached.
 
-**Films** · 5 good · 10 repair · 18 broken · 5 unseen. **During play** · 3 good · 3 repair · 3 broken · 33 unseen.
+**Films** · 5 good · 10 repair · 18 broken · 5 unseen. **During play** · 3 good · 3 repair · 4 broken · 32 unseen.
