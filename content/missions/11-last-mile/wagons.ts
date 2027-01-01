@@ -527,11 +527,20 @@ export function boarding(c: C) {
     const pickup = hers(c);
     // A different vehicle means a walk, even from the far end of the camp.
     if (k.her === HER.road || carOf(c)?.id !== pickup.id) {
+      // Allow for both doors and a detour at a jog. The deadline depends
+      // on the original distance, so moving the pickup cannot extend it.
       mark(c, 'hers/crossing');
+      const wait = k['hers/wait'] ??= 6 + flat(her(c), pickup.position) / 2.4;
       if (!changeTrucks(c, pickup)) {
-        minds(c);
-        still(c);
-        return;
+        const late = since(c, 'hers/crossing') - wait;
+        if (late < 0 || (late < 4 && (!hidden(host(c), ...her(c)) || !hidden(host(c), ...pickup.position)))) {
+          minds(c);
+          still(c);
+          return;
+        }
+        // No path even after a second chance in sight. Take the same
+        // driver's seat as on a recovery, without moving the truck or crew.
+        takeSeat(c, pickup);
       }
     }
     delete k['hers/crossing'];
