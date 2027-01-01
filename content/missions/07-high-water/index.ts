@@ -121,7 +121,7 @@ export default {
     ...spots.map((s) => ({ id: 'save/' + s.id, says: s.says, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
     // At the edge of the lake, edge.ts.
     { id: 'lake/push', says: 'Push the kayak', at: [KAYAK[0], -39, KAYAK[1]] as [number, number, number], via: 'use' as const, radius: 4.2, actions: [] },
-    { id: 'lake/tube', says: 'Take a hot drink', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ reward: 'heal' as const, at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
+    { id: 'lake/tube', says: 'Take a hot drink', at: [COUNTER[0], -36.9, COUNTER[1]] as [number, number, number], via: 'use' as const, radius: 2.4, actions: [{ give: 'heal' as const, by: 'lake/tube', at: [COUNTER[0] - 0.6, -38.1, COUNTER[1] - 1] as [number, number, number] }] },
     // On the door, tide.ts: somebody's wrist, and the planks that lie there.
     { id: 'raft/hand', says: 'Pull him up', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 2, work: 1.5, repeat: true, actions: [] },
     ...PLANKS.map((_, n) => ({ id: 'raft/plank' + n, says: 'Pass a plank', at: [447, -38.8, 207] as [number, number, number], via: 'use' as const, radius: 1.1, work: 0.6, actions: [] })),

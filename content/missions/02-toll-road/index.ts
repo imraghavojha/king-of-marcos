@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, atReceipts, barrier, brush, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
+import { areas, atReceipts, barrier, brush, clock, closed, deck, DOORWAY, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
 import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, clearRoad, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, pullers, riding, seated, settled, pullBack, shies, remains, spears, strays, through, truck } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
@@ -383,8 +383,8 @@ export default {
     { reward: 'heal', at: [2728, -31.4, -347] },
   ],
   props: [
-    // The doorway centre is below the tiles. Reach for the crossbar itself.
-    { id: 'bar', at: [areas.bar.center[0], areas.bar.center[1] + 1.05, areas.bar.center[2]], via: 'use', radius: 2.4, says: 'Hold: lift the bar', work: 0.8, actions: [cue('bar/off')] },
+    // In the doorway itself, at the height of his hands.
+    { id: 'bar', at: [DOORWAY.at[0], DOORWAY.at[1] + 1.05, DOORWAY.at[2]], via: 'use', radius: 2.4, says: 'Hold: lift the bar', work: 0.8, actions: [cue('bar/off')] },
     ...loads,
     ...lifeProps,
     ...inesProps,

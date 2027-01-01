@@ -343,7 +343,7 @@ const TURN = 9, OFF: Vec3[] = [[-639.9, 6.1, 108.6], [-645.3, 6.5, 105.2], [-654
 function aim(c: C) {
   const id = 'aim', me = 'life/aim', [t, n] = round(c, 'life/aim/clock', TURN), a = host(c).s.army, v = a.view, empty = c.used(me);
   offer(c, me, c.id === 'learned' && !over(c, id));
-  if (used(c, id) >= 0 && mark(c, 'life/aim/box')) c.act({ reward: 'ammo', at: by(CARTRIDGES, 0, 0.8) });
+  if (used(c, id) >= 0 && mark(c, 'life/aim/box')) c.act({ give: 'ammo', by: 'life/aim', at: by(CARTRIDGES, 0, 0.8) });
   const near = seen(c, shooter(1), 6.5), loud = hurt(c, me) || bang(c, shooter(1), 30);
   if (ends(c, id, !!near || loud)) c.counters['life/aim/how'] = loud && !empty ? 2 : 1;
   if (over(c, id)) {

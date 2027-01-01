@@ -140,6 +140,11 @@ export type Action =
   | { collapse: number; panels?: number[]; alone?: true }
   | { blast: Vec3 | string; radius: number; kind?: import('./state.ts').Blast; damage?: number }
   | { reward: WeaponId | 'heal' | 'repair' | 'ammo' | import('../shared/toss.ts').Junk; at: Vec3 | string; hint?: string }
+  /**
+   * What the key gives at a thing goes to whoever pressed it: he drinks and feels better, he takes the cartridges and has them. Nothing appears beside the
+   * thing. `by`: the prop. Only who has no room for cartridges finds them lying at `at`.
+   */
+  | { give: 'heal' | 'ammo'; by: string; at: Vec3 | string }
   | { alert: boolean }
   | { signal: string }
   /** Acts: a group that arrives out of sight, from the direction of a place. The horn sounds first. */

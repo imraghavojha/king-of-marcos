@@ -172,12 +172,12 @@ const HORN = 45;
 function use(c: C, s: Scene) {
   switch (s.id) {
     case 'stocking': steam(c, POT); break;
-    case 'kettle': c.act({ reward: 'heal', at: deck(-9.9, 160.6, -26.4) }); break;
+    case 'kettle': c.act({ give: 'heal', by: 'life/kettle', at: deck(-9.9, 160.6, -26.4) }); break;
     case 'wash': steam(c, SHIELD); steam(c, HOSE); break;
     case 'phones': c.act({ reward: 'phone', at: [PHONES[0], PHONES[1] + 0.5, PHONES[2]] }); break;
     // A horn and four lights: whoever is awake over there wants to see it, and the other one's sleeve is still in it.
     case 'window': hear(c, CAR, HORN); break;
-    case 'towels': c.act({ reward: 'heal', at: [TROLLEY[0] + 0.9, TROLLEY[1] + 0.1, TROLLEY[2] + 0.6] }); break;
+    case 'towels': c.act({ give: 'heal', by: 'life/towels', at: [TROLLEY[0] + 0.9, TROLLEY[1] + 0.1, TROLLEY[2] + 0.6] }); break;
   }
 }
 /** What goes on having an effect. The men it is meant for may only turn up later: the engine lets nobody appear in plain view. */

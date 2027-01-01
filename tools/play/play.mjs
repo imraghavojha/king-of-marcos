@@ -55,7 +55,14 @@ async function serve() {
     await opened.page.evaluate(() => window.__game.pause(true));
     await opened.page.waitForFunction(() => window.__game.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => {});
     await opened.page.waitForTimeout(3000);
-    if (beside) await opened.page.evaluate((asked) => {
+    if (beside?.startsWith('prop:')) await opened.page.evaluate((asked) => {
+      // Before a thing one uses: prop:<id>[:metres[:degrees round it]]. Without an angle from wherever there is a floor and nothing between.
+      const [, id, far = 1.6, round] = asked.split(':'), { ctx, view, lab } = window.__game, { world } = ctx.level, q = ctx.snapshot.props.find((o) => o.id === id); if (!q) throw new Error(`No ${id} here: ${ctx.snapshot.props.map((o) => o.id).join(' ')}`);
+      const [X, Y, Z] = q.position, stand = (a) => { const x = X + Math.sin(a) * far, z = Z + Math.cos(a) * far; return [x, world.groundHeight(x, z, Y + 0.3), z]; }, all = Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8);
+      const a = round === undefined ? all.find((b) => { const [x, y, z] = stand(b); return Y - y < 2 && !world.covered(x, y + 1, z, X, Y, Z) && !world.covered(x, y + 0.5, z, X, y + 0.5, Z); }) ?? 0 : (round * Math.PI) / 180, to = stand(a);
+      lab.command({ do: 'teleport', player: 0, to: [to[0], to[1] + 0.05, to[2]] }); view.yaw = a;
+    }, beside);
+    else if (beside) await opened.page.evaluate((asked) => {
       const [named, where] = asked.split(':'), [want, nth = 1] = named.split('.'), { ctx, view, lab } = window.__game, v = ctx.snapshot.vehicles.filter((o) => o.kind === want)[nth - 1]; if (!v) throw new Error(`No ${want} here: ${ctx.snapshot.vehicles.map((o) => o.kind).join(' ')}`);
       const x = Math.cos(v.yaw), z = -Math.sin(v.yaw), [X, Y, Z] = v.position, floor = (a, c) => ctx.level.world.groundHeight(a, c, Y + 0.6);
       // Left of it, else right: where there is a floor at its height. A boat has water beside it, and he began at the bottom of the lake: there he starts aboard.

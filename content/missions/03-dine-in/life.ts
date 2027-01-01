@@ -332,7 +332,7 @@ const toothScene: Scene = {
   },
   watch(c, s) {
     if (once(c, 'said/tooth', s.part === 'first' && s.t % 26 > 5 && s.t % 26 < 6 && near(c, chair, 10))) c.act(lines.tooth);
-    if (once(c, 'tooth/lit', c.used('holdLight') && !over(c))) { s.say('thanks'); c.act({ reward: 'heal', at: off(she, -0.4, 1.3) }); }
+    if (once(c, 'tooth/lit', c.used('holdLight') && !over(c))) { s.say('thanks'); c.act({ give: 'heal', by: 'holdLight', at: off(she, -0.4, 1.3) }); }
   },
   keeps(_, s) {
     if (s.part !== 'hide') s.go('hide');
@@ -362,7 +362,7 @@ const stewScene: Scene = {
     const lent = c.id === 'kitchen' && c.counters['pot/at'] !== undefined;
     if (!lent && c.counters['pot/at'] !== undefined && c.counters['stew/shared'] === undefined && c.counters['stew/spilt'] === undefined && mark(c, 'taste/back')) c.act({ setProp: 'taste', active: true });
     if (lent !== (s.part === 'away')) s.go(lent ? 'away' : 'first');
-    if (once(c, 'stew/shared', c.used('taste') && s.slots[0] !== undefined)) { s.go('share'); c.act({ reward: 'heal', at: off(stew.man, 0, 0) }); }
+    if (once(c, 'stew/shared', c.used('taste') && s.slots[0] !== undefined)) { s.go('share'); c.act({ give: 'heal', by: 'taste', at: off(stew.man, 0, 0) }); }
     if ((c.used('spill') || c.counters['dust/lit'] !== undefined) && mark(c, 'stew/spilt')) {
       s.say('spilt');
       c.act({ setProp: 'taste', active: false });
@@ -423,7 +423,7 @@ const doorScene: Scene = {
     if (i && cart) cart.position = [i[0], i[1] + 0.6, i[2] + AHEAD];
     if (once(c, 'said/home', s.t % 24 > 15 && s.t % 24 < 17 && near(c, s.at(1) ?? doors[0], 14))) c.act(lines.home);
     // He gives what is asked for. It is written down.
-    if (i && once(c, 'cart/taken', c.used('cart'))) { s.say('receipt'); c.act({ reward: 'ammo', at: off(i, 0.8, -0.9) }); }
+    if (i && once(c, 'cart/taken', c.used('cart'))) { s.say('receipt'); c.act({ give: 'ammo', by: 'cart', at: off(i, 0.8, -0.9) }); }
   },
   keeps: () => true,
 };
