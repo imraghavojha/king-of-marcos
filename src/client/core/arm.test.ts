@@ -158,3 +158,17 @@ test('he aims in a gap between two walls: the picture comes nearer and does not 
     assert.ok(turned < 0.15, `${at}: the view turned ${(turned * 57.3).toFixed(0)} degrees by itself`);
   }
 });
+test('with his back at the wall his head hangs to a hand\'s breadth from the lens, and is in the picture all the same', () => {
+  // 10, backing into a wall at -161.2, 648.3: his head stood just outside the widest picture for more than a second.
+  for (const off of [0.13, 0.15]) for (const side of [-1, 1]) {
+    const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), at = new Vector3(), list: Box[] = [[-9, 9, 0.33, 0.6], side > 0 ? [0.43, 0.7, -9, 9] : [-0.7, -0.43, -9, 9]]; view.down = { hips: [0, 0.95, 0], head: [0, 1.5, off], falls: false };
+    for (let i = 0; i < 120; i++) view.update(1 / 60, me, me.position, town(list), lens); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); at.set(0, 1.5 + 0.07, off).project(lens);
+    assert.ok(at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1, `head ${off} m back, wall at side ${side}: ${at.x.toFixed(2)} ${at.y.toFixed(2)}, lens ${lens.position.toArray().map((v) => v.toFixed(2))} fov ${lens.fov.toFixed(0)}`);
+  }
+});
+test('it goes further aside only where that does not push it at him', () => {
+  // The stairs of Arba: 16 cm aside a wall stood behind it, and it came half a metre nearer in four pictures. Here a wall beside him ends, and behind the place it may go to then stands a post.
+  const me = man(), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), list: Box[] = [[0.45, 0.6, -9, 0], [0.46, 0.8, 1.2, 1.5]]; let most = 0, was = 0;
+  for (let i = 0; i < 240; i++) { me.velocity = i > 60 && i < 200 ? [0, 0, -1.5] : [0, 0, 0]; me.position[2] += me.velocity[2] / 60; const w = town(i < 100 ? list : [list[1]].map(([a, b, c, d]) => [a, b, c + me.position[2], d + me.position[2]] as Box)); view.update(1 / 60, me, me.position, w, lens); const far = lens.position.z - me.position[2]; if (i > 30) most = Math.max(most, was - far); was = far; }
+  assert.ok(most < 0.1, `it came ${(most * 100).toFixed(0)} cm nearer in one picture`);
+});
