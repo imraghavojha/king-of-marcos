@@ -4,6 +4,13 @@ Review of `948060b03749fb449dcdf103aaaeab497b33446b`. Solo, seed 1, High, 832×4
 Local films and input/position logs in `reports/seen-m04-06/`. Seconds from the first picture, positions are the player's (x, y, z).
 I used the game keys, one hidden page at a time at 30 frames per game second. I sampled each film across its length, then more closely around faults, and listened to the offline mixes. This does not measure live frame rate.
 
+## 05 · shore · m5start
+
+- **Seen, solid scenery.** From the start, no turn. `wait 12; w+shift 7; wait 1; w 2 turn -45 -8; w+shift 4`. Left of the Meadows Center sign the player runs straight through the timber rails beside a post at (881.49, −37.33, −503.13). [18.70, 19.00, 19.30 s](seen-m04-06/shore.jpg). His feet stay at ground level. No vault, break or change to the fence. At 20.7–21.2 s the second rail runs into his side (879.37, −37.33, −504.49). The camera fills with leaves at 22.2 and he is through on the lakeside at 22.7. Stop him at intact timber or take him over it. The gap to the right is already visible.
+- **Heard and seen.** At (907, −36.85, −480), Dhruv asks about the lake at 3.2 s over a distant boat, with no subtitle, as in 04. At 13.2 s the next voice says to try the dock. The subtitle appears over a bush that hides both dock and boat (903.41, −36.95, −483.25). Open a sightline to a lamp at the gap in the fence and caption the first question.
+- The three distinct knocks at 5.37, 5.77 and 7.00 s match the fist rising to the glass. The silence between the pair and the last one works.
+- Four Vite 504 responses in this capture, resources unspecified.
+
 ## 04 · The tower · m4tower (silent)
 
 Start the act at (1265.18, −35.95, −177.81), facing the lit ladder. Press W+E 2 s, W 10 s, release everything until 42 s. Same play tool in one queued take. Time zero follows its initial 0.1 s.
