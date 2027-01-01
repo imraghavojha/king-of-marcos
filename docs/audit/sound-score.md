@@ -40,12 +40,13 @@ Use this worktree and the existing pitch measurements in `~/.cache/kingofmarcos-
 P=~/.cache/kingofmarcos-audio/venv/bin/python
 T=~/.t3/king-of-marcos-assets/sound/theme
 M=tools/audio/music
+"$P" "$M/rail_sources.py"
 tools/heavy.sh "$P" "$M/rail.py"
 tools/heavy.sh "$P" "$M/rail_render.py" theme victory defeat finale
 tools/heavy.sh "$P" "$M/rail_render.py" check
 ```
 
-The table gives rounded seconds and bar lengths, with no column for musical key. I used the original tempos and keys in `music/cues.py`. All sections last eight 4/4 bars, rounded once to the nearest sample. Theme is D minor at 72, victory D major at 80, defeat D minor at 63. Finale moves through 76, 80, 84, 88, 88, 84 and 72 in D major, turning to D minor in section 3 and back in 4. `music.ts` can rest after two quiet sections. It opens the finale in sequence and shuffles the others after their first pass. `spotting.ts` leaves these four cues to the director.
+The table gives rounded seconds and bar lengths, with no column for musical key. I used the original tempos and keys in `music/cues.py`. All sections last eight 4/4 bars, rounded once to the nearest sample. Theme is D minor at 72, victory D major at 80, defeat D minor at 63. Finale moves through 76, 80, 84, 88, 88, 84 and 72 in D major, turning to D minor in section 3 and back in 4. `music.ts` can rest after two quiet sections. It opens the finale in sequence and shuffles the others after their first pass. The menu has a separate player in `title.ts` that cycles the four sections in order at unity between layers. `spotting.ts` leaves these four cues to the director.
 
 **Credit to carry into the game.** The stereo ambience uses [Microphone Array Impulse Responses (MAIR)](https://github.com/APL-Huddersfield/MAIR-Library-and-Renderer/tree/ef37a42552e6b17d94611856cbd3404e308e10f5), Hyunkook Lee and Connor Millns, Applied Psychoacoustics Lab, University of Huddersfield, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). St Paul's Hall, main ORTF S03, M01 FL and M02 FR. Direct arrival removed, resampled, filtered, levelled and convolved with the instruments. The two source WAVs are in `sources/`, with the licence in `licences/MAIR`.
 

@@ -127,7 +127,13 @@ class Take:
         x = filt(x, 36 if inst in 'dpc' else 58, (1870+v*3000 if inst == 'g' else 3600+min(v,1)*6600))
         # Preserve the attack-to-decay relationship of a single real take.
         rms = np.mean(x[:frames(.45)]**2)**.5
-        a = dict(g=.078,c=.057,p=.074,d=.059,s=.066,z=.087)[inst]
+        if inst == 'c':
+            # A quiet bow may take a second to catch. Setting its gain from
+            # the attack alone made the next swell up to 14 dB too loud.
+            w = min(frames(.45), len(x))
+            blocks = x[:len(x)//w*w].reshape(-1,w)
+            rms = max(rms, .74*np.sqrt(np.max(np.mean(blocks**2,axis=1))))
+        a = dict(g=.078,c=.077,p=.074,d=.059,s=.066,z=.087)[inst]
         x *= a*v/max(rms,.0001)
         t = np.arange(len(x))/SR
         if inst == 'c':

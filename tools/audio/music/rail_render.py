@@ -15,7 +15,7 @@ ARC = dict(theme=[0,-1,.8,-.5], victory=[0,-.6,1.7,-1.7], defeat=[0,-2,1,-2],
            finale=[-3,-1,0,1.4,2,1,-4])
 
 
-def render(cue, i):
+def render(cue, i, audition=False):
     t = Take(cue,i)
     getattr(rail_score,cue)(t)
     parts = t.finish()
@@ -32,6 +32,8 @@ def render(cue, i):
     mix = sum(parts.values())
     assert all(np.isfinite(v).all() and v.any() and np.max(abs(v[[0,-1]]))==0 for v in parts.values())
     loud = METER.integrated_loudness(mix)
+    if audition:
+        return mix
     peak_db = 20*np.log10(abs(resample_poly(mix,4,1,axis=0)).max())
     out = OUT/'music'/cue
     out.mkdir(parents=True,exist_ok=True)
@@ -48,7 +50,7 @@ def render(cue, i):
 
 
 def trials():
-    x = np.concatenate([render('theme',i) for i in range(3)])[:frames(60)]
+    x = np.concatenate([render('theme',i,audition=True) for i in range(3)])[:frames(60)]
     x[-frames(1):] *= np.linspace(1,0,frames(1))[:,None]
     sf.write(OUT/'written.wav',x,SR,subtype='PCM_24')
 
@@ -75,6 +77,8 @@ def check(cue):
     for k,segments in [('seams',edges),('next',nexts)]:
         sf.write(OUT/f'{cue}.{k}.wav',np.concatenate(segments),SR)
     sf.write(OUT/f'{cue}.full.wav',np.concatenate(pages),SR,subtype='PCM_24')
+    if cue == 'theme':
+        sf.write(OUT/'theme.wav',pages[0],SR,subtype='PCM_24')
 
 
 if __name__ == '__main__':
