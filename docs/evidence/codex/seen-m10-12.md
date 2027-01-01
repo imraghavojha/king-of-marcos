@@ -19,3 +19,13 @@ Direct act starts skip earlier events. They test the scene as loaded, not the ap
 12 · candles → quiet · 12open, 15–31. The pools of light on the steps, then the red carpet through the glass, lead from the quad to the entrance.
 
 11 · garage · 11garage, 42–56. The view holds both the truck and landing during the jump, then turns back in time to see the decks fall. The rumble builds with them.
+
+## Coverage so far
+
+| Mission | Watched and heard | Still outstanding |
+| --- | --- | --- |
+| 10 Epiphany | 10open, 30 s from market through the shop | place, shot, houses, list, two, one, wire, drag, power, star, court, names. No fight, mast climb or ending yet. |
+| 11 Last Mile | 11open, 34 s from load. 11garage, 68 s from garage through the ramp fight, jump, collapse and entering the pickup in run | chase, separate run start, wagons, bed, ride, gold, porch. No extended drive or ending yet. |
+| 12 Quiet Floor | 12open, 32 s from candles through the exterior stairs into quiet | Separate quiet start, dark, fire, door, names. No fight, interior ascent or ending yet. |
+
+These are partial checks. No whole mission or multiplayer run. The first act of each was filmed from normal mission start. Reproduce a direct start with the mission number, act and keys in the matching log. No label here certifies a mission.
