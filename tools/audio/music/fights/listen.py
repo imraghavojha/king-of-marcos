@@ -120,8 +120,22 @@ def replay():
 
 if __name__ == '__main__':
     CHECK.mkdir(exist_ok=True)
+    errors = []
     if len(sys.argv)==1:
-        replay()
-    backgrounds = fields() if (DRY/'01-quiet-hours.json').exists() else []
+        try:
+            replay()
+        except subprocess.CalledProcessError as error:
+            errors.append(str(error))
+    backgrounds = []
+    if (DRY/'01-quiet-hours.wav').exists():
+        try:
+            backgrounds = fields()
+        except AssertionError as error:
+            errors.append(str(error))
     for cue in sys.argv[1:] or ROOTS:
-        reel(cue,backgrounds)
+        try:
+            reel(cue,backgrounds)
+        except AssertionError as error:
+            errors.append(f'{cue} {error}')
+    if errors:
+        raise SystemExit('\n'.join(errors))
