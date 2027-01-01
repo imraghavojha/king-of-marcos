@@ -20,7 +20,8 @@ class PerformanceTest(unittest.TestCase):
             row = dict(audition()[0], key='player:raghav.behind.0', mission='01')
             save(sheet, [row])
             self.assertEqual(read_sheet(sheet), [row])
-            for invalid in ([row, row], [dict(row, distance=True)], [dict(row, pace='fast')]):
+            for invalid in ([row, row], [dict(row, distance=True)], [dict(row, pace='fast')],
+                            [None], [dict(row, alternatives=['quick'])]):
                 save(sheet, invalid)
                 with self.assertRaises(ValueError):
                     read_sheet(sheet)

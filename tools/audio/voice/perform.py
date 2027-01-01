@@ -33,6 +33,8 @@ def read_sheet(path):
         raise ValueError(f'{path} should contain an array')
     seen = set()
     for i, r in enumerate(rows, 1):
+        if not isinstance(r, dict):
+            raise ValueError(f'{path} row {i}: expected an object')
         for field in ('key', 'text', 'speaker', 'wants', 'how', 'pace', 'direction', 'language'):
             if field in ('direction', 'language') and field not in r:
                 continue
@@ -43,6 +45,14 @@ def read_sheet(path):
             raise ValueError(f'{path} row {i}: invalid distance')
         if r['how'] not in MODES or r['pace'] not in ('slow', 'normal', 'quick', 'rushed'):
             raise ValueError(f'{path} row {i}: invalid mode or pace')
+        alternatives = r.get('alternatives', [])
+        if not isinstance(alternatives, list) or any(
+            not isinstance(a, dict)
+            or not isinstance(a.get('direction', ''), str)
+            or a.get('pace', r['pace']) not in ('slow', 'normal', 'quick', 'rushed')
+            for a in alternatives
+        ):
+            raise ValueError(f'{path} row {i}: invalid alternatives')
         if r['key'] in seen:
             raise ValueError(f'{path} row {i}: duplicate {r["key"]}')
         seen.add(r['key'])
@@ -200,6 +210,9 @@ def main():
             y, metrics = finish(x, sr)
             sf.write(args.out / t['file'], y, sr, subtype='PCM_16')
             t.update(metrics)
+            window = t['row'].get('window')
+            if type(window) in (int, float):
+                t['over_window'] = t['seconds'] > window
             t.pop('error', None)
         except (ValueError, StopIteration) as exc:
             t['error'] = repr(exc)
