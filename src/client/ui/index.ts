@@ -101,7 +101,7 @@ export function create(): ClientModule {
         else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); said = null; lineUntil = performance.now() + 1500 + e.id.length * 55; }
         // What he walked over: how much it was, and for which gun if it is not the one whose number stands there.
         else if (e.type === 'supply' && e.player === ctx.transport.playerId && e.reward === 'ammo') {
-          const now = performance.now(), gun = e.weapon && e.weapon !== ctx.local?.state.weapon ? ` ${THINGS[e.weapon] ?? e.weapon}` : '';
+          const now = performance.now(), own = ctx.local?.state.weapon, gun = own && e.weapon && e.weapon !== own ? ` ${THINGS[e.weapon] ?? e.weapon}` : '';
           gain.textContent = `+${e.amount}${gun}`; gainUntil = now + 1800; armedUntil = Math.max(armedUntil, now + 2500);
         }
         else if (e.type === 'playerHurt' && e.player === ctx.transport.playerId) {

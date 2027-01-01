@@ -129,7 +129,7 @@ Red tests of the full run in eight missions, decided by playing, not by reading 
 | 0354 the lamp, tapped: nothing, and nobody says hold | The ring was the only sign, and as long as it is empty it is nearly invisible | A tap on something that wants to be held answers "Hold" for a moment, to him and to nobody who holds it anyway. The empty ring is lighter |
 | 0244 down, the ring nearly full, black | His time ran on while he held the key. In a mission alone he has 3.8 seconds and needs 2: whoever began after 1.8 lost however long he held | His time stands still while he goes on holding, and the picture does not go dark. Before that the ring around the key and his own bar are the time he has left |
 | 0249 cartridge chest gives nothing | It holds a share for each gun up to a limit, and said nothing when he had it all | Whoever tries the key there reads "Full", or "Empty" when he has had his share. A first-aid bag says "Not hurt". Nobody else reads anything |
-| 0379 the chest is gone and he does not know what he got; it filled another gun than the one in his hand | Nothing on the screen said it | "+12" beside the count for two seconds, "+12 rifle" for another gun |
+| 0379 the chest is gone and he does not know what he got; it filled another gun than the one in his hand | Nothing on the screen said it | "+12" beside the count for two seconds, "+12 rifle" for another gun. Seen: 16 `hill`, "Not hurt", "+20", "+7 shotgun" |
 | 0090, 0105 "Use" on robot vacuum and desk | The missions had no words. They have since the round of words: "Switch it off" and so on. That nothing much happens afterwards is the mission's, see below | |
 
 **For the team of mission 9** (nothing changed there):
@@ -251,4 +251,4 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 - At the wheel the first thing offered is getting out again. A bare fist gives no sign whether it hit.
 - The door of the locked house and the door with the crash bar in mission 1, seen in the picture; the marker and the cables there; mission 7 by hand; the horses of mission 15; a second full session in 13.
 - The rule about a friend on the ground, with two real people.
-- The words and "Locked", in the picture.
+- "Locked", "Full", "Empty" and "Get off", in the picture.
