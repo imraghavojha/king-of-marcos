@@ -76,7 +76,7 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 | 09 | `door` | holds | open |
 | 10 | `waiting` | holds | open |
 | 12 | `exit`, `breakIn` | holds | open |
-| 15 | `gateFront` | **was open**: its leaves stand open and the bar across them had no body. Now it is as the bar of 06: stops who walks or runs, and he can jump over it | open |
+| 15 | `gateFront` | **was open**: its leaves stand open and the bar across them had no body. Now it is as the bar of 06: stops who walks or runs, and he can jump over it. Its sign hung 2 m beside it and stands at it now | open |
 | 15 | `gateCourt`, `gateEast` | holds | open |
 | 16 | `bar` | holds from outside; whoever is inside has the gate behind him already | open |
 
