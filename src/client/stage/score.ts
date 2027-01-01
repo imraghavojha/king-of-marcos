@@ -1,3 +1,6 @@
+import { OWN } from '../../shared/parked.ts';
+import { tipped, type Tip } from '../../shared/stage-set.ts';
+import { fallen } from './tipped.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
 import type { Mission, Action } from '../../sim/mission.ts';
 import type { Pose } from './people.ts';
@@ -75,8 +78,6 @@ export interface Note {
   role?: string;
   pose?: Pose;
   ground?: boolean;
-  /** Index in the toll queue, shared by the body and its hazard lights. */
-  queueCar?: number;
   /** Heavy prop this belongs to, visible to the player pulling it. */
   pulled?: string;
   carrier?: number;
@@ -241,6 +242,10 @@ export class Frame {
   /** Where the lens stands on this screen. */
   eye?: Vec3;
   low = false;
+  /** The cars that stand parked, and how far this picture is between the last two steps of the game. */
+  lot?: Pick<import('../../sim/parking.ts').Parking, 'bodies'>;
+  before?: Snapshot | null;
+  alpha?: number;
   /** For a scene that needs its people where they are: the same as on a note, for everybody, in this picture only. shock.ts */
   nerve?: Note['nerve'];
   shown(slug: string, name: string, fallback = true) {
@@ -261,6 +266,7 @@ export class Frame {
     this.id = id;
     this.elapsed = elapsed;
     this.t = s.tick / 30;
+    this.tips = tipped(m.set, s.tipped, s.tick);
     this.step = id === 'complete' ? m.objectives.length : m.objectives.findIndex((x) => x.id === id);
   }
   is(...ids: string[]) {
@@ -270,8 +276,16 @@ export class Frame {
     const k = this.m.objectives.findIndex((o) => o.id === id);
     return k >= 0 && this.step >= k;
   }
+  /** What a car has knocked over, as it is in this picture. */
+  readonly tips: readonly Tip[];
   has(cue: string) {
     return this.cues.has(cue);
+  }
+  /** Where one of the mission's own parked cars is in this picture (`Mission.cars`, in its order). Somebody may have shoved it. */
+  car(k: number): { at: Vec3; yaw: number; health: number } {
+    const id = OWN + k, set = this.m.cars![k], home = this.lot?.bodies.get(id)?.home ?? { x: set.at[0], y: set.at[1], z: set.at[2], yaw: set.yaw, health: 100 };
+    const now = this.s.parked?.find((c) => c.id === id) ?? home, was = this.before?.parked?.find((c) => c.id === id) ?? home, a = this.alpha ?? 1, to = (p: number, q: number) => p + (q - p) * a;
+    return { at: [to(was.x, now.x), to(was.y, now.y), to(was.z, now.z)], yaw: was.yaw + Math.atan2(Math.sin(now.yaw - was.yaw), Math.cos(now.yaw - was.yaw)) * a, health: now.health };
   }
   age(cue: string) {
     const tick = this.cues.get(cue);
@@ -293,7 +307,9 @@ export class Frame {
   }
   put(key: string, model: Model, mark: Mark, opts: Options = {}) {
     const position = this.at(mark);
-    if (Number.isFinite(position[0])) this.notes.push({ key, model: opts.gives ? model : (PLAIN[model] ?? model), position, yaw: 0, ...opts });
+    if (!Number.isFinite(position[0])) return;
+    const note: Note = { key, model: opts.gives ? model : (PLAIN[model] ?? model), position, yaw: 0, ...opts };
+    this.notes.push(this.tips.length ? fallen(note, this.tips) : note);
   }
   /** A thing that moves in the hands of whoever uses it, and not by itself: core/uses.ts. Where it is now, for what hangs on it. */
   handled(key: string, model: Model, how: Handled, opts: Options = {}) {

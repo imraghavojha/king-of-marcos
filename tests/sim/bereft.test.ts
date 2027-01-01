@@ -71,3 +71,21 @@ test('somebody of the stage falls with the floor he stood on, and whom his scene
   assert.ok(down > 5 && !still, `he is ${last.toFixed(2)} m up, ${still} ticks without falling`); assert.equal(who('mason').falls, undefined);
   assert.ok(Math.abs(who('cleaner').position[1] - UP - 1) < 0.02, `she is at ${who('cleaner').position[1]}`);
 });
+test('somebody of the stage who walks out over an edge by himself falls, and whom his scene leads through the air does not', () => {
+  // The night man of mission 9 ran to the boards, the floor ended, and he stood in the air: whoever had moved since he last stood was taken for somebody his scene holds.
+  const two = () => hall([{ person: 'mason', kind: 'neighbour', at: [0.9, UP, -8] }]), who = (g: Game) => g.s.people.find((h) => h.id === 'mason')!, legs = (g: Game) => { who(g).mode = 'wait'; };
+  for (const pace of [1.2, 4.3, 7]) {
+    const { g, tick } = two(); legs(g); tick(3); const h = who(g); let last = UP, still = 0, down = -1, out = 0;
+    for (let t = 0; t < 90 && down < 0; t++) {
+      if (h.position[1] > 0.05) h.position = [h.position[0] + pace / 30, h.position[1], h.position[2]];
+      tick(); const y = h.position[1]; if (h.position[0] > 2.25) { out++; if (y < 0.05) down = out; else if (out > 2 && y > last - 0.005) still++; } last = y;
+    }
+    assert.ok(down > 5 && down < 32 && !still, `${pace} m/s: ${last.toFixed(2)} m up, ${down} ticks after the edge, ${still} without falling`); assert.equal(h.falls, undefined);
+  }
+  // A plank, a wire or a friend's arms the world knows nothing of: every tick his scene says where he is.
+  for (const [name, rise] of [['level', 0], ['up', 0.02], ['down', -0.03]] as const) {
+    const { g, tick } = two(); legs(g); tick(3); const h = who(g), from = h.position[0]; let worst = 0;
+    for (let t = 1; t < 45; t++) { const x = from + t * 0.08, y = UP + Math.max(0, x - 2) / 0.08 * rise; h.position = [x, y, -8]; tick(); worst = Math.max(worst, Math.abs(h.position[1] - y)); }
+    assert.ok(worst < 0.03, `${name}: he is ${worst.toFixed(2)} m beside the height his scene gives him`);
+  }
+});

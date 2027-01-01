@@ -202,6 +202,8 @@ export interface Snapshot {
   ladders?: number[];
   /** Trees and posts that lie: number (see shared/trunks.ts) and direction in hundredths of a radian, 0 is +z. The picture shows exactly these. */
   felled?: number[];
+  /** Things of the stage that a car has knocked over, see tipped() in stage-set.ts. */
+  tipped?: number[];
   /** `on`: the vehicle in whose bed it stands. */
   /** `shut`: on a car that people have to stand behind and push. Bullets do nothing to it. */
   tanks?: {position:Vec3;velocity:Vec3;on?:EntityId;shut?:true}[];

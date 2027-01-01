@@ -10,7 +10,7 @@ import { Steps, STEP_DOWN } from './steps.ts';
 type Api = typeof RAPIER;
 type V3 = { x: number; y: number; z: number };
 type Q4 = V3 & { w: number };
-interface RawJoints { jointSetLimits(h: number, axis: number, lo: number, hi: number): void; jointConfigureMotorModel(h: number, axis: number, model: number): void; jointConfigureMotorPosition(h: number, axis: number, at: number, stiff: number, damp: number): void; jointSetMotorMaxForce(h: number, axis: number, most: number): void }
+interface RawJoints { jointSetLimits(h: number, axis: number, lo: number, hi: number): void; jointConfigureMotorModel(h: number, axis: number, model: number): void; jointConfigureMotorPosition(h: number, axis: number, at: number, stiff: number, damp: number): void; jointConfigureMotor(handle: number, axis: number, position: number, speed: number, stiffness: number, damping: number): void; jointSetMotorMaxForce(h: number, axis: number, most: number): void }
 /** The engine names a ball joint "generic" and then hides its motors. They are there. */
 const raw = (j: RAPIER.ImpulseJoint) => (j as unknown as { rawSet: RawJoints }).rawSet;
 
@@ -222,7 +222,7 @@ export class Body {
     // He begins in the last picture that was drawn, with the speed he had in it, and the engine's first step brings him into this one. In this one the game may already have moved or turned him for what is only now being told.
     const start = this.starts(pose), last = this.first, { bones, size } = this, inv = start !== pose ? 1 / this.lastDt : 0; this.out.p.set(start.p); this.out.q.set(start.q); // whoever looks before the first step sees him as he was drawn
     this.keep = pose; this.frame.setEnabled(true);
-    this.state = 'up'; this.weight = 1; this.time = this.quiet = this.down = 0; this.life = 1; this.legs = false; this.dying = 0; this.fold = this.folds = 0; this.air = this.landed = this.settle = 0; this.log.length = 0; this.kneel = this.kneels = this.hop = this.crossing = this.rushes = 0; this.woundFor = this.coverFor = this.stoop = this.meets = this.steep = this.shoulder = 0; this.how = 0; this.fading = false; this.caught = 0; this.gone = this.flung = this.limps = this.burst = false; this.tumbling = 0; this.swung = 0; for (const g of this.given) g.left = 0; this.burden(true); this.lean.fill(0); this.bias.fill(0); this.aside.fill(0); this.brink = 0; this.lost = this.doom = this.breath = this.shaken = this.tipsy = 0; this.push.fill(0); this.trails = 0; this.over_.fill(0);
+    this.state = 'up'; this.weight = 1; this.floorV.fill(0); this.went.fill(0); this.time = this.quiet = this.down = 0; this.life = 1; this.legs = false; this.dying = 0; this.fold = this.folds = 0; this.air = this.landed = this.settle = 0; this.log.length = 0; this.kneel = this.kneels = this.hop = this.crossing = this.rushes = 0; this.woundFor = this.coverFor = this.stoop = this.meets = this.steep = this.shoulder = 0; this.how = 0; this.fading = false; this.caught = 0; this.gone = this.flung = this.limps = this.burst = false; this.tumbling = 0; this.swung = 0; for (const g of this.given) g.left = 0; this.burden(true); this.lean.fill(0); this.bias.fill(0); this.aside.fill(0); this.brink = 0; this.lost = this.doom = this.breath = this.shaken = this.tipsy = 0; this.push.fill(0); this.trails = 0; this.over_.fill(0);
     this.power.fill(1); for (const h of this.hands) { h.job = 'free'; h.on = h.palm = 0; h.turn.fill(0); h.held = false; h.next = 0; h.time = 9; }
     for (let i = 0; i < UPPER; i++) this.place(i, start, last, inv); this.hinged(P.foreL, start); this.hinged(P.foreR, start);
     // Shoulders and neck hang where the pose has them now, not where they are at rest.
@@ -526,7 +526,7 @@ export class Body {
   // ---------------------------------------------------------------- every frame
 
   /** Lies still and nobody is in there: the engine is spared, the picture stays. */
-  frozen = false; /** Seconds since the first push of those that came one after the other: a car at his hip pushes with every tick of the game. */ private pushed = 0; private rest = 0; private readonly floorV = f(3); /** 0 to 1: how near he is to going over, for the arms. */ private tipsy = 0; /** 0 to 1: pushed towards an edge that is right in front of him, and he sees it. */ private brink = 0; private uneven = 0;
+  frozen = false; /** Seconds since the first push of those that came one after the other: a car at his hip pushes with every tick of the game. */ private pushed = 0; private rest = 0; private readonly floorV = f(3); /** His weight in the pose at the last picture and in this one, x and z, steps left in it and steps it has, and how far this step is behind it. */ private readonly went = new Float64Array(8); /** 0 to 1: how near he is to going over, for the arms. */ private tipsy = 0; /** 0 to 1: pushed towards an edge that is right in front of him, and he sees it. */ private brink = 0; private uneven = 0;
   private freeze(on: boolean) { if (this.frozen === on) return; this.frozen = on; this.rest = 0; for (const b of this.parts) b.setEnabled(!on); for (const b of this.boxes) b.body.setEnabled(false); if (this.field) this.field.setEnabled(!on); for (const c of this.blocks) c.setEnabled(!on); }
   /** Before the engine's step. `pose` is what the animation wants, the goal of all muscles. */
   before(h: number, pose: Pose, truth: Truth, ground: Ground) {
@@ -534,7 +534,10 @@ export class Body {
     if (!truth.falls && this.state !== 'down') this.falling = -1; else this.falling = Math.max(0, this.falling) + (this.falling < 0 ? 0 : h); this.time += h; this.easing = Math.max(0, this.easing - h / EASES); this.takes(h); this.shock *= Math.exp(-h * 5); this.quiet += h; this.pushed = this.quiet > 0.3 ? 0 : this.pushed + h; this.phase += h; if (this.dying) { this.lost += h * (1 + 1.6 * this.steep); // one step too low, and it is lost sooner
       this.doom = clamp(this.lost / this.fight); } if (this.settle) this.settle = Math.max(0, this.settle - h);
     // Where the animation has its weight, and how that moves.
-    const ox = this.tcom[0], oy = this.tcom[1], oz = this.tcom[2]; this.centre(pose, this.tcom, false); const { tcom, tv, ta } = this, inv = 1 / h; if (this.time > h * 1.5) { const k = 1 - Math.exp(-h * 14); for (let n = 0; n < 3; n++) { const v = clamp((tcom[n] - (n === 0 ? ox : n === 1 ? oy : oz)) * inv, -9, 9), was = tv[n]; tv[n] += (v - tv[n]) * k; ta[n] += (clamp((tv[n] - was) * inv, -12, 12) - ta[n]) * k; } }
+    const ox = this.tcom[0], oy = this.tcom[1], oz = this.tcom[2]; this.centre(pose, this.tcom, false); const { tcom, tv, ta, went } = this, inv = 1 / h;
+    // A slow machine takes several of these steps in one picture, and the pose is that of its end. His way is spread over them: all of it in the first one was 13 m/s, and then none, so whoever stood still on a driving truck seemed to walk and his shoes hung in the air.
+    { const first = this.time < h * 1.5, left = Math.round(this.ahead / h); if (first || left >= went[4]) { went[0] = first ? tcom[0] : went[2]; went[1] = first ? tcom[2] : went[3]; went[5] = left + 1; } went[4] = left; went[2] = tcom[0]; went[3] = tcom[2]; const k = left / went[5]; tcom[0] += went[6] = (went[0] - went[2]) * k; tcom[2] += went[7] = (went[1] - went[3]) * k; }
+    if (this.time > h * 1.5) { const k = 1 - Math.exp(-h * 14); for (let n = 0; n < 3; n++) { const f = this.floorV[n], v = clamp((tcom[n] - (n === 0 ? ox : n === 1 ? oy : oz)) * inv, f - 9, f + 9), was = tv[n]; tv[n] += (v - tv[n]) * k; ta[n] += (clamp((tv[n] - was) * inv, -12, 12) - ta[n]) * k; } }
     this.read(this.legs ? PARTS : UPPER); this.centre(null, this.com, true); this.home(pose);
     // Strength comes back, slower in somebody who is dying.
     for (let i = 0; i < PARTS; i++) this.power[i] = Math.min(1, this.power[i] + h * (i === P.armL || i === P.armR || i === P.foreL || i === P.foreR ? 1.1 : i === P.head ? 2.2 : 1.6));
@@ -556,12 +559,15 @@ export class Body {
   private stand(h: number, pose: Pose, truth: Truth, ground: Ground) {
     const { com, cv, tcom, tv, ta, steps } = this, M = this.moved(), tall = 0.98 * this.size, W = Math.sqrt(G / tall), F = this.floorV;
     // A floor that moves takes his feet along, and only his feet: his weight comes after, or does not.
-    F[0] = F[1] = F[2] = 0; if (ground.drift?.(com[0], tcom[1] - this.pelvisUp, com[2], F)) for (const g of steps.feet) { const x = F[0] * h, y = F[1] * h, z = F[2] * h; g.x += x; g.sx += x; g.fx += x; g.tx += x; g.y += y; g.sy += y; g.fy += y; g.ty += y; g.z += z; g.sz += z; g.fz += z; g.tz += z; }
+    // Asked where the game has his feet: from his hips it came out below the floor as soon as he bent his knees, and whoever cowered was left standing while the floor went. Over the lip of a hole there is none under his weight.
+    const feet = truth.falls ? undefined : truth.y; F[0] = F[1] = F[2] = 0; if (ground.drift?.(com[0], feet ?? tcom[1] - this.pelvisUp, com[2], F) || (feet !== undefined && ground.drift?.(truth.x, feet, truth.z, F))) for (const g of steps.feet) { const x = F[0] * h, y = F[1] * h, z = F[2] * h; g.x += x; g.sx += x; g.fx += x; g.tx += x; g.y += y; g.sy += y; g.fy += y; g.ty += y; g.z += z; g.sz += z; g.fz += z; g.tz += z; }
     const slow = Math.hypot(tv[0] - F[0], tv[2] - F[2]); let floor = ground.floor(com[0], com[2], Math.max(com[1], truth.falls ? -1e9 : (truth.y ?? -1e9) + 0.5)); /* a floor that jerks up under him may be over his middle for a moment: it is still the one he stands on */
     // He can lean beyond the edge while the game still has him on the deck.
     // The street below his chest is not the floor under his feet.
     if (!truth.falls && truth.y !== undefined && floor < truth.y - STEP_DOWN) {
       floor = Math.max(floor, ground.floor(truth.x, truth.z, truth.y + 0.5));
+      // At the lip itself the game holds him by the breadth of his feet and his middle has the hole under it: there is a floor where the game has him standing. He sank through it to his chest (mission 9).
+      if (floor < truth.y - STEP_DOWN) floor = truth.y;
     }
     this.caught = Math.max(0, this.caught - h); this.goes = slow > 0.85 ? this.goes + h : 0; // An animation that goes back to its stance after a push is not walking yet.
     const gait = slow > (this.gait ? 0.55 : 0.85) && truth.acts && !(this.caught > 0 && !this.ran) && (this.gait || !this.moves || this.ran || this.quiet > 2 || this.goes > SURE); if (gait !== this.gait) { this.gait = gait; this.loose.fill(0); if (gait) for (let i = 0; i < 2; i++) { const g = steps.feet[i]; this.carry[i][0] = clamp(g.sx - g.hx, -1.1, 1.1); this.carry[i][1] = clamp(g.sz - g.hz, -1.1, 1.1); } else { const air = [steps.feet[0].up, steps.feet[1].up]; for (const g of steps.feet) { g.up = false; g.hy = ground.floor(g.hx, g.hz, floor + 0.5); } const keep = steps.count, al = steps.alarm; for (let i = 0; i < 2; i++) { const g = steps.feet[i]; g.x = g.sx; g.z = g.sz; g.y = ground.floor(g.sx, g.sz, floor + 0.5); g.yaw = g.syaw; g.at = 1; g.planted = true; } steps.count = keep; steps.alarm = al; if (this.caught > 0 && air[0] !== air[1]) steps.lands(air[0] ? 0 : 1, (cv[0] - F[0]) * 0.16, (cv[2] - F[2]) * 0.16, this.yaw, ground, floor); } }
@@ -643,7 +649,8 @@ export class Body {
   private pull(carries: number, turns: number) {
     const R = raw(this.drive), n = this.drive.handle, M = this.moved(), k = this.mass / 80; q0[0] = q0[2] = 0; q0[1] = LEVEL.y; q0[3] = LEVEL.w; qinvmul(q2, 0, q0, 0, this.goal, 0); const w = q2[3] < 0 ? -1 : 1;
     // Weight is carried by a force and only corrected by the spring.
-    R.jointConfigureMotorPosition(n, 1, 0, 5200 * k * carries, 620 * k * carries); R.jointSetMotorMaxForce(n, 1, M * G * 1.5 * carries); T.x = 0; T.y = M * G * carries * 0.96; T.z = 0; this.force(P.pelvis, T, this.h);
+    // It goes with the floor: braked against the room he stood a hand too low on a truck that drives uphill.
+    R.jointConfigureMotor(n, 1, 0, this.floorV[1], 5200 * k * carries, 620 * k * carries); R.jointSetMotorMaxForce(n, 1, M * G * 1.5 * carries); T.x = 0; T.y = M * G * carries * 0.96; T.z = 0; this.force(P.pelvis, T, this.h);
     for (let a = 0; a < 3; a++) { R.jointConfigureMotorPosition(n, 3 + a, 2 * Math.asin(clamp(q2[a] * w, -1, 1)), 900 * k * turns, 95 * k * turns); R.jointSetMotorMaxForce(n, 3 + a, 330 * k * turns); }
   }
   /** The back carries the trunk, the arms and the head as they hang now, and the neck the head: springs alone would let somebody who stoops sink ever deeper. As much as is left in him.
@@ -1108,7 +1115,7 @@ export class Body {
   }
   /** Feet as the animation has them. The sole lies under the ankle. */
   private home(pose: Pose) {
-    for (let i = 0; i < 2; i++) { const g = this.steps.feet[i], a = (i ? J.footR : J.footL) * 3, q = a / 3 * 4; rotate(t3, 0, pose.q, q, 0, 0, -1); g.hx = pose.p[a]; g.hz = pose.p[a + 2]; const l = Math.hypot(t3[0], t3[2]); if (l > 0.2) g.hyaw = Math.atan2(-t3[0], -t3[2]); g.hy = pose.p[a + 1] - this.ankle; }
+    for (let i = 0; i < 2; i++) { const g = this.steps.feet[i], a = (i ? J.footR : J.footL) * 3, q = a / 3 * 4; rotate(t3, 0, pose.q, q, 0, 0, -1); g.hx = pose.p[a] + this.went[6]; g.hz = pose.p[a + 2] + this.went[7]; const l = Math.hypot(t3[0], t3[2]); if (l > 0.2) g.hyaw = Math.atan2(-t3[0], -t3[2]); g.hy = pose.p[a + 1] - this.ankle; }
     const [L, R] = this.steps.feet, low = Math.min(L.hy, R.hy); L.up = L.hy > low + 0.045; R.up = R.hy > low + 0.045;
   }
 

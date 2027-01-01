@@ -5,7 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { AFT, BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, ROLLS, sits, THERE, TIGHT, toSeat, walkToDoor, wayRound } from '../shared/boards.ts';
+import { AFT, BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, onFoot, ROLLS, sits, THERE, TIGHT, toSeat, walkToDoor } from '../shared/boards.ts';
 import { AFLOAT, floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -13,6 +13,7 @@ import type { Game } from './index.ts';
 import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
 import { ram } from './ram.ts';
+import { tip } from './stage-set.ts';
 import { rolled, runaway } from './truck.ts';
 import { halt, hasTyres, heft, shoved, slowed, willGo } from '../shared/car.ts';
 import { UNITS } from '../shared/constants.ts';
@@ -131,7 +132,7 @@ function inReach(g: Game, p: PlayerState, only?: Car): Car | undefined {
 }
 /** Somebody stands before his place on a boat: from so far he takes it all the same, metres. */
 const BESIDE_IT = 1;
-/** Steps after which he gives it up. */
+/** Steps after which he gives it up. On the deck of a boat they begin anew: from behind her he swam to her side and stopped half way to the wheel. */
 const GIVES_UP = 180;
 /**
  * The use key beside a vehicle. He walks round it to the door of his seat, or to the one on the other side if that is nearer or his own is blocked, and
@@ -164,10 +165,10 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
   const stops = () => { delete p.boards; for (const k of [`boards/${p.id}`, key, came, deck]) delete g.s.counters[k]; };
   const aboard = v?.kind === 'glassBoat' && isAboard(p, v), deck = `boards/${p.id}/deck`;
   if (!v || !(v.health > 0) || p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || (p.swimming && v.kind !== 'glassBoat') || p.hooked !== undefined || p.carrying || p.dragging !== undefined ||
-    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || (!aboard && Math.hypot(v.velocity[0], v.velocity[2]) > CATCH + 1) || since > GIVES_UP ||
+    v.occupants.length >= handling[v.kind].seats || v.held !== undefined || (!aboard && Math.hypot(v.velocity[0], v.velocity[2]) > CATCH + 1) || since - (g.s.counters[deck] ?? 0) > GIVES_UP ||
     // Another press of the same key comes from impatience and is no change of mind: that he walks away is one.
     pressed & (B.jump | B.crouch | B.fire | B.aim | B.melee | B.throwItem)) return stops();
-  const { x, z, far } = aboard ? toSeat(p, v) : wayRound(v, p.position[0], p.position[2], b.side, b.fore, b.tight);
+  const { x, z, far } = aboard ? toSeat(p, v) : onFoot(v, b, p.position[0], p.position[2]);
   // Over the side: from here the way is another one, and it begins when he has come down from the rail.
   if (aboard && !g.s.counters[deck]) { delete g.s.counters[key]; if (p.deck === v.id) g.s.counters[deck] = since; }
   if (v.kind === 'glassBoat' && p.motion?.ticks && p.motion.action === 'climb') return;
@@ -176,9 +177,12 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
   // The key he came with is still down for a while, and it points at the car. Any other that leads away from the door is a change of mind.
   const asks = Math.hypot(wx, wz) > 0.5;
   if (since <= 5) g.s.counters[came] = asks ? Math.atan2(wx, wz) : 9;
-  else if (asks && wx * (x - p.position[0]) + wz * (z - p.position[2]) < 0) {
-    const first = g.s.counters[came] ?? 9, off = Math.atan2(wx, wz) - first;
-    if (first > 8 || Math.cos(off) < 0.6 || (!aboard && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0)) return stops();
+  // Into a boat W means "go": he presses it while he still walks to her wheel, and the view has turned astern by then. He walked overboard. On her deck his legs know the way. On the way
+  // to her side back and aside are a change of mind, and so is W for whoever swam past her with it all the time and still does.
+  else if (asks && !(v.kind === 'glassBoat' && aboard) && wx * (x - p.position[0]) + wz * (z - p.position[2]) < 0) {
+    const first = g.s.counters[came] ?? 9, off = Math.atan2(wx, wz) - first, goes = v.kind === 'glassBoat' && f.moveY > 0.5 && Math.abs(f.moveX) < 0.5;
+    const turned = first > 8 || Math.cos(off) < 0.6;
+    if (turned ? !goes : !aboard && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
   }
   // Something stands in the way round it. From here he gets in as well as he can.
   if (aboard ? g.s.counters[deck] && (since - g.s.counters[deck]) % 10 === 9 : since % 10 === 9) { const was = g.s.counters[key] ?? Infinity;
@@ -501,7 +505,7 @@ export function drive(g: Game) {
       v,
       step,
       W,
-      (body, _dx, _dz, vx, vz, panels) => ram(W, body, panels, (j, force) => breaks(g, j, force, [vx, 2, vz], hasTyres(v.kind))),
+      (body, _dx, _dz, vx, vz, panels) => ram(W, body, panels, (j, force) => breaks(g, j, force, [vx, 2, vz], hasTyres(v.kind), p)),
       (id, vx, vz, speed) => {
         // A glancing hit pushes the wreck off the road instead of dragging it
         // indefinitely straight ahead of the bumper.
@@ -646,8 +650,9 @@ function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: n
 
 /** A window whose wall is gone is coming down already and takes no more damage, but it is solid until it lies there. A car does not wait
  * for that, and its driver's own machine does not either. */
-function breaks(g: Game, j: number, force: number, impulse: Vec3, through: boolean) {
+function breaks(g: Game, j: number, force: number, impulse: Vec3, through: boolean, at: Readonly<Vec3>) {
   const W = g.world, own = W.boxes[W.boxes[j].owner].panel.furnishing ? W.boxes[j].owner : j, hp = W.hp[own];
+  if (W.boxes[own].panel.tips) return through && tip(g, own, impulse[0], impulse[2], [at[0], at[2]]);
   if (W.damage(g, j, force, impulse, W.boxes[j].panel.center)) return true;
   if (!through || !(hp > 0) || W.hp[own] !== hp || force < hp) return false;
   W.settle(g, W.boxes[own].b, [W.boxes[own].id], g.random());
