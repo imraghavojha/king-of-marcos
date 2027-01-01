@@ -913,8 +913,12 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   if (m.action === 'ladder') { v[1] = 0; if (ladder && m.leavingLadder) m.action = ''; }
   const ways = {
     top: (X: number, Z: number, limit: number) => support(world, X, Z, limit),
-    blocked: (X: number, Y: number, Z: number) => !!world.blocked?.(X, Y, Z, radius, 1.75),
+    blocked: (X: number, Y: number, Z: number) => !!world.blocked?.(X, Y, Z, radius, (stoops ??= stooped()) ? 1.29 : 1.75),
   };
+  // Crouched he goes over low as well, under a flight of stairs or a beam, and comes down crouched. Where he can only stand crouched, here or there, he
+  // stays so until he is over, whatever the key does meanwhile: let go of half way it would drop him.
+  let stoops: boolean | undefined;
+  const stooped = () => low || !!world.blocked?.(x, y, z, radius, 1.75) || (m.ticks > 0 && (m.action === 'vault' || m.action === 'climb') && !!world.blocked?.(m.x, m.y, m.z, radius, 1.75));
   if (reaches) {
     const far = Math.sqrt(dx * dx + dz * dz), keys = len > 0.25 && far > 0.01;
     if (edge(ways, x, y, z, keys ? -dx / far : sin, keys ? -dz / far : cos, 0, m, !keys, world) > 0) {
@@ -993,7 +997,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       goes = went === 'up' && m.action === 'climb' && far > 0.1 && support(world, pos[0], pos[2], pos[1] + STEP) < pos[1] - 0.5 ? 'on' : went;
     if (goes === 'off') m.ticks = 0;
     else {
-      p.stance = goes === 'up' || !--m.ticks ? 'stand' : 'mantle';
+      p.stance = goes !== 'up' && --m.ticks ? 'mantle' : low || world.blocked?.(pos[0], pos[1], pos[2], radius, 1.75) ? 'crouch' : 'stand';
       if (goes === 'up') m.ticks = 0;
       return p;
     }
