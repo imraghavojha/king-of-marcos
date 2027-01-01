@@ -448,14 +448,20 @@ export function deep(c: C, elsewhere?: (c: C) => boolean) {
 export function drift(c: C) {
   const k = c.counters, crew = up(c);
   if (!crew.length || crew.some((p) => !p.swimming || boatNear(c, p.position) || (k.turned !== undefined && flat(p.position, SKY) < 24))) { k['adrift'] = c.tick; return; }
+  k.adrift ??= c.tick;
   if (since(c, 'adrift') < 8 || c.tick % 60) return;
   const at = crew[0].position, all = ['glass', ...THEIRS, 'spare'].flatMap((tag) => { const v = floats(c, tag); return v ? [{ tag, v, far: flat(v.position, at) + (c.alive(tag) ? 200 : 0) }] : []; }).sort((a, b) => a.far - b.far);
   let boat = all[0];
   if (!boat || boat.far > 120) {
-    for (let i = 0; i < 16 && !(boat?.tag === 'spare'); i++) {
+    // Only one rescue hull owns the route. Leave a wreck where it sank, clear of the next launch.
+    const spare = c.vehicle('spare');
+    for (let i = 0; i < 16 && boat?.tag !== 'spare'; i++) {
       const a = (i * Math.PI) / 8, x = at[0] + Math.sin(a) * 34, z = at[2] + Math.cos(a) * 34;
       if (!wet(c, x, z) || !wet(c, x + 3, z) || !wet(c, x, z + 3)) continue;
-      c.act({ vehicle: 'glassBoat', tag: 'spare', at: [x, LAKE, z], yaw: a });
+      const from: Vec3 = [x, LAKE, z];
+      if (host(c).s.vehicles.some(v => flat(v.position, from) < 10)) continue;
+      if (spare) delete spare.tag;
+      c.act({ vehicle: 'glassBoat', tag: 'spare', at: from, yaw: a });
       boat = { tag: 'spare', v: c.vehicle('spare')!, far: 34 };
     }
     if (!boat) return;

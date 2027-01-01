@@ -120,7 +120,7 @@ export default {
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
   ],
   props: [
-    { id: 'bandstand', at: 'stand', via: 'shot', actions: [] },
+    { id: 'bandstand', at: 'stand', via: 'vehicle', radius: 0, actions: [] },
     ...SUNK.map((id) => ({ id, at: [0, -900, 0] as Vec3, via: 'shot' as const, actions: [] })),
     // Shut until somebody knocks in a wet coat.
     { id: 'door', at: 'hillDoor', via: 'vehicle', actions: [] },

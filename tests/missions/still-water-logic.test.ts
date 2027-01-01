@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { SEAT, SWIM_TIME } from '../../content/missions/05-still-water/house.ts';
+import { lines } from '../../content/missions/05-still-water/lines.ts';
+import { areas, COAT, FLOOR, hall, LAKE, pocket, STAND, walk } from '../../content/missions/05-still-water/places.ts';
+import { drift } from '../../content/missions/05-still-water/quiet.ts';
+import { stillWater } from '../../src/client/stage/missions/05.ts';
+import { Timeline } from '../../src/client/stage/score.ts';
+import { CHARACTERS } from '../../src/shared/constants.ts';
+import { Button, type Vec3 } from '../../src/shared/types.ts';
+import { actTick } from '../../src/sim/acts.ts';
+import { shoot } from '../../src/sim/combat.ts';
+import { Game } from '../../src/sim/index.ts';
+import { offer } from '../../src/sim/offers.ts';
+import { startAt } from '../../src/sim/start-at.ts';
+import { levelFor } from '../../tools/lab/level.ts';
+
+const mission = '05-still-water', players = CHARACTERS.slice(0, 2).map((character, id) => ({ character, id, name: '' }));
+const g = new Game({ mission, seed: 27, players }, (await levelFor(mission))());
+const base = g.save(), c = g.runtime;
+after(() => g.world.rest());
+function start(act: string) {
+  g.restore(base);
+  startAt(g, act);
+}
+function put(i: number, at: Vec3) {
+  const p = c.players[i];
+  p.position = [...at];
+  p.velocity = [0, 0, 0];
+  return p;
+}
+// Sample a decision after a delay, without moving players or boats.
+function step(ticks = 1) {
+  g.events.length = 0;
+  g.s.time += ticks;
+  actTick(g);
+}
+const use = (id: string) => assert.ok(c.activate(g.s.props.findIndex(p => p.id === id)), id);
+const said = (id: string) => g.events.some(e => e.type === 'line' && e.id === id);
+function press(i: number, buttons: number, at: Vec3) {
+  const [x, , z] = c.players[i].position;
+  g.input(i, { ...g.s.kit[i].frame, seq: g.s.time + 1, buttons, yaw: Math.atan2(x - at[0], z - at[2]) });
+  g.tick();
+}
+const stand = hall(STAND.x, FLOOR + 0.84, STAND.z + 1);
+
+function adrift() {
+  start('lake');
+  step();
+  put(0, [610, LAKE - 1.2, -320]).swimming = true;
+  put(1, [611, LAKE - 1.2, -320]).swimming = true;
+}
+test('a swim already under way at the start of the act gets a rescue clock', () => {
+  adrift();
+  delete c.counters.adrift;
+  for (const tick of [60, 300, 600]) { g.s.time = tick; drift(c); }
+  assert.ok(c.vehicle('spare')?.route?.length);
+});
+test('one replacement comes to the swimmer after the first rescue boat sinks', () => {
+  adrift();
+  g.s.time = 900;
+  drift(c);
+  const wreck = c.vehicle('spare')!;
+  wreck.health = 0;
+  for (const tick of [960, 1020, 1080]) { g.s.time = tick; drift(c); }
+  const left = g.s.vehicles.filter(v => v.tag === 'spare' && v.health > 0);
+  assert.equal(left.length, 1);
+  assert.equal(c.vehicle('spare'), left[0]);
+  assert.deepEqual(left[0].route, [[610, LAKE, -320]]);
+  assert.notDeepEqual(left[0].position, wreck.position);
+});
+
+test('a pistol shot at the bandstand leaves its floor until the slide', () => {
+  start('hall');
+  put(0, stand);
+  g.tick();
+  const [x, y, z] = c.prop('bandstand')!.position;
+  const floor = () => g.world.groundHeight(x, z, y + 0.6), before = floor();
+  const [a, b, d] = c.players[0].position, from: Vec3 = [a, b + 1.6, d];
+  const dir = [x - a, y - from[1], z - d];
+  shoot(g, 'pistol', from, dir.map(q => q / Math.hypot(...dir)) as Vec3, 0);
+  g.tick();
+  assert.equal(floor(), before);
+  assert.ok(c.prop('bandstand')!.active);
+});
+
+test('missing Use on the stand still secures the key before the room moves', () => {
+  start('hall');
+  put(0, stand);
+  put(1, hall(STAND.x + 1, FLOOR + 0.84, STAND.z));
+  for (let i = 0; i < 14; i++) press(0, 0, hall(0, FLOOR + 1, -6));
+  assert.equal(c.big, 'listen');
+  step(210);
+  assert.ok(c.used('key'));
+  assert.ok(!c.prop('key')!.active);
+});
