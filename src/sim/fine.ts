@@ -5,7 +5,7 @@ import { shutOn } from './tread.ts';
 // The map of a mission has squares of a metre. Between the chairs of a full room, or past a post beside a wall, there is a way for somebody's shoulders and no square for it.
 // Then the next two and a half metres are looked at once more, with his own body, on a net of a quarter of a metre: the same that the mark does for a player (way.ts).
 // It costs about a millisecond or two, so whoever asks remembers the answer until he is there.
-const SIDE = 10, GRAIN = 0.25, WIDE = SIDE * 2 + 1, MOST = SIDE * 4 + 1, TALL = 1.6, CLIMB = 0.42, DROP = 0.55, NEXT = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
+const SIDE = 10, GRAIN = 0.25, WIDE = SIDE * 2 + 1, MOST = SIDE * 4 + 1, TALL = 1.6, CLIMB = 0.42, DROP = 0.55, DEEP = 0.7, NEXT = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
 const from = new Int16Array(MOST * MOST), level = new Float32Array(MOST * MOST), line = new Int16Array(MOST * MOST), gone = new Float32Array(MOST * MOST);
 /**
  * How far towards it he can go straight from here. `rest`: metres still to go from a place, or nothing. The metres to that place are added: without them he swapped one way round a chair
@@ -16,7 +16,7 @@ export const finely = (g: Game, here: Vec3, wide: number, rest: (x: number, y: n
   // and at last one that is just as wide as he is.
   look(g, here, wide + 0.01, rest, SIDE, GRAIN) ?? look(g, here, wide + 0.01, rest, SIDE * 2, GRAIN / 2) ?? look(g, here, wide, rest, SIDE * 2, GRAIN / 2);
 function look(g: Game, [x, y, z]: Vec3, wide: number, rest: (x: number, y: number, z: number) => number | undefined, side: number, grain: number): [x: number, z: number] | undefined {
-  const w = g.world, width = side * 2 + 1, start = side * width + side, place = (i: number): Vec3 => [x + ((i % width) - side) * grain, level[i], z + (Math.floor(i / width) - side) * grain];
+  const w = g.world, wet = Math.max(DEEP, w.waterHeight(x, z) - y), width = side * 2 + 1, start = side * width + side, place = (i: number): Vec3 => [x + ((i % width) - side) * grain, level[i], z + (Math.floor(i / width) - side) * grain];
   from.fill(-1, 0, width * width);
   from[start] = start; level[start] = y; line[0] = start; gone[start] = 0;
   let best = -1, least = Infinity;
@@ -27,7 +27,7 @@ function look(g: Game, [x, y, z]: Vec3, wide: number, rest: (x: number, y: numbe
       const a = (i % width) + NEXT[d], b = Math.floor(i / width) + NEXT[d + 1], j = b * width + a;
       if (a < 0 || b < 0 || a >= width || b >= width || from[j] >= 0) continue;
       const u = x + (a - side) * grain, q = z + (b - side) * grain, floor = w.groundHeight(u, q, Y + CLIMB);
-      if (Y - floor > DROP || floor - Y > CLIMB || w.blocked(u, floor, q, wide, TALL)) continue;
+      if (Y - floor > DROP || floor - Y > CLIMB || w.waterHeight(u, q) - floor > wet || w.blocked(u, floor, q, wide, TALL)) continue;
       from[j] = i; level[j] = floor; line[n++] = j; gone[j] = gone[i] + (d < 8 ? grain : grain * 2);
     }
   }

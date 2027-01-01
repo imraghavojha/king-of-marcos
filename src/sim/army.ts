@@ -37,6 +37,7 @@ import { chase, runsFrom, strikeOnTheRun } from './chase.ts';
 import { GONE, HAND, KNEE, kneeling, LEGS, legsLeft, rearm, rising, shoved, sway } from './body.ts';
 import { spaceTick } from './space.ts';
 import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
+import { onHisWay } from './rank.ts';
 import { flankPlace, follow, secondTick, warnLine } from './second.ts';
 import { askew, glide, slid, slideTrunk } from './slide.ts';
 import { roundTrunks, THICK } from '../shared/trunks.ts';
@@ -1375,6 +1376,13 @@ export function armyTick(g: Game) {
       dz = place.z - z;
       pace = dx * dx + dz * dz < 0.06 ? 0 : Math.min(9.5, place.pace, 0.8 + Math.hypot(dx, dz) * 4);
       mood = Mood.stand;
+      // A horse has its own way of getting round things.
+      const way = pace && u !== U.cavalry ? onHisWay(g, i, place) : 'straight';
+      if (way === 'nowhere') pace = 0;
+      else if (way === 'round') {
+        dx = a.wayX[i] - x;
+        dz = a.wayZ[i] - z;
+      }
     }
     // Round a corner or on another floor he comes on by the ordinary way, until he is near enough.
     // His contingent has a way of its own. See MANNERS.md.
@@ -1503,7 +1511,7 @@ export function armyTick(g: Game) {
         pace = Math.max(2.8, pace);
       }
     }
-    if (g.land && a.jam[i] > 24 && (waiting || (mood >= 0 && mood !== Mood.come))) {
+    if (g.land && a.jam[i] > 24 && !(place && a.detour[i]) && (waiting || (mood >= 0 && mood !== Mood.come))) {
       // He is only waiting for his turn. If he cannot get to his spot, this one will do.
       a.sentry[i] = 60 + (b.look[i] % 60);
       a.jam[i] = 0;
