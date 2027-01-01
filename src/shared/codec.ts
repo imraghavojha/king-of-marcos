@@ -15,7 +15,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 16;
+export const CODEC_VERSION = 17;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -348,7 +348,7 @@ const PLAYER: Keys<PlayerState> = [
   ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
   ['under', optional(bool)], ['air', optional(scaled(1, 3))],
   ['on', optional(things(false))], ['holds', optional(bool)], ['done', optional(scaled(64, 4))], ['around', optional(things(true))], ['bleeds', optional(scaled(64, 4))], ['no', optional(oneOf(['locked', 'wreck', 'full', 'dead', 'empty', 'well', 'far']))],
-  ['way', optional(position(8, 5))], ['far', optional(uint(8))],
+  ['way', optional(position(8, 5))], ['far', optional(uint(8))], ['leaves', optional(bool)],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(GRID, 9)], ['rotation', rotation], ['velocity', vector(64, 6)],

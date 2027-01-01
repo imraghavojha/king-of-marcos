@@ -19,7 +19,8 @@ const mount = (kind: VehicleId, more: object = {}) => {
 function out(kind: VehicleId, speed: number) {
   const { g, p, go, to } = mount(kind); if (speed) to(speed);
   let at = [...p.position], last = [...at], leap = 0, lay = false, up = -1, t = 0;
-  go(1, { buttons: B.use }); at = [...p.position]; last = [...at];
+  // At speed the door opens first (door-first.test.ts): it is measured from where he leaves it.
+  go(1, { buttons: B.use }); go(8, { moveY: speed > 5 ? 1 : 0 }, () => p.vehicle === null); at = [...p.position]; last = [...at];
   go(150, { moveY: speed > 5 ? 1 : 0 }, () => {
     t++; leap = Math.max(leap, Math.hypot(p.position[0] - last[0], p.position[2] - last[2])); last = [...p.position];
     if (p.floored) lay = true; else if (up < 0 && (lay || Math.hypot(p.velocity[0], p.velocity[2]) < 0.2)) { up = t / 30; return true; }

@@ -257,3 +257,57 @@ test('no door swings through whoever stands at his place beside it', async () =>
     });
   }
 });
+
+test('out of a car at speed: the door moves with the key, he sits behind it while it opens, and goes from the seat into his fall without a leap', () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose(), opened: string[] = [], dt = 1/60;
+  const car = { id:94, kind:'sedan', spec:SPECS.sedan, occupants:[0], velocity:[0,0,-14], body:new Matrix4(), speed:14, has:()=>true, part:()=>0, opens:(name:string)=>void opened.push(name) };
+  const ctx = { snapshot:{ vehicles:[car] }, alpha:1 }, seat = new Vector3(...SPECS.sedan.seats[0].hip);
+  const s = { state:{ id:0, vehicle:car.id as number|null, position:[0,0,0], stance:'driving', leaves:undefined as true|undefined, floored:undefined as number|undefined }, simple:true };
+  const rig = { solve(draw:Pose) { draw.p.set(draw.root); }, reach() {} }, hips = new Vector3(), last = seat.clone(), inverse = new Matrix4(), fall = new Vector3();
+  pose.root.set([0,.5,0]); rig.solve(pose);
+  vehicles.cars.set(car.id,car as never);
+  const picture = (i:number, body:Vector3) => {
+    car.body.makeTranslation(0,0,-14*dt*i); board.before(ctx as never,s as never,group,pose);
+    group.position.copy(body).sub(new Vector3(0,.5,0)); const drawn = board.show(dt,s as never,rig as never,pose,group,mount);
+    hips.fromArray(drawn.p).applyMatrix4(group.matrix.compose(group.position,group.quaternion,group.scale));
+    return hips.applyMatrix4(inverse.copy(car.body).invert());
+  };
+  try {
+    let i = 0; const seated = () => seat.clone().add(new Vector3(0,0,-14*dt*i));
+    for (; i<4; i++) picture(i,seated());
+    s.state.leaves = true;
+    for (; i<20; i++) { assert.ok(picture(i,seated()).distanceTo(seat) < .05, `picture ${i}: ${hips.toArray()}`); assert.deepEqual(opened,['doorFL']); }
+    s.state.leaves = undefined; s.state.vehicle = null; s.state.stance = 'dive'; s.state.floored = 30;
+    last.copy(hips); let most = 0;
+    for (let n=0; n<30; n++, i++) {
+      // Beside the car, slower than it, and down.
+      fall.set(-1.5,Math.max(.25,.9-.03*n),.4-14*dt*20-10*dt*n); picture(i,fall); most = Math.max(most,hips.distanceTo(last)); last.copy(hips);
+      assert.equal(board.handless, n<17, `picture ${n}`);
+      if (n<3) assert.ok(hips.x > -.8, 'he is still in the door');
+    }
+    assert.ok(most < .2, `${most} m in one picture`); assert.ok(hips.applyMatrix4(car.body).distanceTo(fall) < .001);
+  } finally { vehicles.cars.delete(car.id); }
+});
+
+for (const [side, what] of [[-1, 'his own door'], [1, 'the door on the other side']] as const) for (const speed of [0, 5.3]) test(`out by ${what} at ${speed} m/s, with a post beside it, he goes through the door and never up through the roof`, () => {
+  const climbs = (post: boolean) => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose();
+  const car = { id:95, kind:'sedan', spec:SPECS.sedan, model:{ parts:[] }, occupants:[], velocity:[0,0,-speed], body:new Matrix4(), speed, has:()=>true, part:()=>-1, opens() {}, passes() {} };
+  // What is a hand's breadth from his shoulder there was "a wall in the way", and a wall in the way meant: over the top.
+  const world = { blocked:(x:number)=>post && x*side > SPECS.sedan.size[0]/2+.3 }, ctx = { snapshot:{ vehicles:[car] }, alpha:1, level:{ world } };
+  const s = { state:{ id:0, vehicle:95 as number|null, position:[side*(outline.sedan.wide+BESIDE),0,.375], stance:'stand' }, simple:true }, rig = { solve(draw:Pose) { draw.p.set(draw.root); }, reach() {}, place() {} }, hips = new Vector3();
+  pose.root.set([0,.92,0]); rig.solve(pose); vehicles.cars.set(car.id,car as never);
+  try {
+    group.position.fromArray(SPECS.sedan.seats[0].hip).sub(new Vector3(0,.92,0)); board.before(ctx as never,s as never,group,pose);
+    s.state.vehicle = null; board.before(ctx as never,s as never,group,pose);
+    let highest = 0, most = 0, bare = 0; const last = new Vector3(...SPECS.sedan.seats[0].hip);
+    for (let i=0; i<60; i++) { group.position.fromArray(s.state.position); const drawn = board.show(1/60,s as never,rig as never,pose,group,mount); hips.fromArray(drawn.p).applyQuaternion(group.quaternion).add(group.position); if (Math.abs(hips.x) < .8) highest = Math.max(highest,hips.y); most = Math.max(most,hips.distanceTo(last)); last.copy(hips); bare += +board.handless; }
+    // His gun is not seen before his hands are there, and no longer than that.
+    assert.ok(bare > 8 && bare < (side < 0 ? 24 : 34), `${bare} pictures without it`);
+    return [highest, most];
+  } finally { vehicles.cars.delete(car.id); }
+  };
+  // The roof is 1.45 m up and the top of his head 0.85 m above his hips, less what he bends over: 0.25 m.
+  const [free] = climbs(false), [high, most] = climbs(true);
+  assert.ok(high < .8 && Math.abs(high-free) < .001 && most < .2, `hips ${high.toFixed(2)} m up inside, ${free.toFixed(2)} without the post, ${most.toFixed(2)} m in one picture`);
+});

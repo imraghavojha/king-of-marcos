@@ -99,8 +99,37 @@ Films, looked at by me: `reports/driving-4/ditch/0008.mp4` (2 `line`: at 60 km/h
 | 11 `chase`: the spare pickup at (-883, 252) drives through a red house | A house has a body only on the tiles a mission asks for; those round 9 of its 17 spare cars were not asked for | Every vehicle a mission leaves somewhere gets the houses 200 m around it (`src/shared/reach.ts`). Only mission 11 changes: 73 tiles become 125, 14.5 MB 21.5 | `tests/missions/town-solid-11.test.ts` | `11-red-house-before.mp4`: through it. `…-after.mp4`, same keys: along its wall |
 | 11 `chase`: nose down a bank against a tree, and no key brings the car back | Backwards every car pulled half as hard as forwards: three quarters of the engine, and a longer gear. From 25 to 35 % on the wheels did not even turn | Up a bank reverse pulls like first gear (`BANK` in `src/shared/car.ts`); on the flat nothing has changed | `climb.test.ts`, last five | `11-suburban-orders.mp4`: the reviewer's keys at the planter, and he is back on the road. What held him there was mostly the lamp and the parked pickup, which give way now |
 | 11: with its belly on a garden wall or the edge of a porch a car hangs for ever, its wheels spinning in the air | Right in truth, and nothing for a player | The engine drags it off slowly, under 1.5 m/s (`HAULS`). Not on its side or roof | `hung.test.ts`: 0.00 m in five seconds before | not filmed |
+| 11 `chase`: whoever jumps out at speed stands upright beside a shut door in the next picture, and it opens behind him | The rules put him outside in the tick of the key, and nobody drew the way there: a fall ended every picture of getting out | Above 20 km/h the door opens with the key, he leans after it, and after a quarter of a second he goes, drawn from the seat through the door into his roll (`getsOut()` in `src/sim/vehicles.ts`, `players/boarding.ts`). Friends see the same (one new field on the wire, codec 17). Slowly, and off a bike, a horse or a golf cart, at once as before | `door-first.test.ts`, `boarding.test.ts` "out of a car at speed" | `11-jump-out-before.mp4`, `11-jump-out-after.mp4`, the reviewer's orders `se`, at 8 s |
+| A car on its side: W, S and Space do nothing, and the screen offers only "Get out" | Left and right right it, and nothing said so | After two seconds on its side or roof the driver reads "A D Rock it over" (the left stick on a pad), until it stands (`rocking()` in `src/client/ui/prompts.ts`, the interactions helper's file) | `tests/client/rocking.test.ts`: also that in such a car W, S and Space do nothing and A or D does | `11-rock-it-over.mp4`, the car laid down by the lab (`--beside sedan:side`): with the reviewer's own orders (`sd`) it comes down on its wheels now. The pad's sign was not looked at |
+| Every time somebody gets out of a car, his gun stands in the air beside it for a third of a second before he is there | It was put where he would stand, while he was still drawn in the seat | It is seen when his hands are there (`handless` in `players/boarding.ts`). On a horse nothing changes | `boarding.test.ts` "out by …" | `11-out-with-rifle-before.mp4` at 2 s, `-after.mp4` |
+| Out by the other door, with a post or a car beside it, he rises through the roof | A narrow place at the door counted as a wall in the way, and then he was drawn climbing over | The one step between door and his place at it is always through the door | the same: red in four cases before | seen in a film on Low before; the same place was not met again, so only tested |
+| 11: the blue car is destroyed on its way past the jury (`life-11.test.ts` "jury"), and the thieves ram parked cars | The houses round the spare cars became solid on 1 January and the parked cars of those streets with them, 330 became 711. Until then they were drawn without a body and everybody drove through them, player and thieves. About twenty stand in a lane | They stay solid. The one 28 m before the jury (146) stands at its kerb now, where one is meant to come at full speed (`parkedAt()`). Thieves and rival steer round what stands in their lane (`free()` in `11-last-mile/wheel.ts`, `crew.ts`, files of the team of 3 7 11 15) | `parked-lanes-11.test.ts`; `life-11` unchanged | not filmed |
 
 Enemy riders among each other, a standing player, 8 s for each act, with and without `flanks()`: 4 "The tower" 123 ticks with two horses more than 5 cm in each other, now 29, the deepest 41 cm, now 29; 1 `drive`, 8 (all acts) and 15 up to the officers unchanged; 12 never had two riders. Not measured: 1 from `overpass` on, 15 from `ridge` on.
+
+**What each mission loads of the town** (`missionTiles()`, all vehicles of `setup` with the houses 200 m round them; the tiles are read and decoded in under a quarter of a second here):
+
+| Mission | Tiles | MB | Houses | Wall panels |
+|---|---|---|---|---|
+| 1 | 45 | 5.5 | 211 | 63,523 |
+| 2 | 47 | 8.1 | 350 | 86,021 |
+| 3 | 22 | 3.8 | 113 | 40,282 |
+| 4 | 22 | 3.6 | 119 | 38,754 |
+| 5 | 27 | 2.5 | 119 | 26,695 |
+| 6 | 8 | 0.3 | 15 | 3,303 |
+| 7 | 14 | 0.6 | 23 | 7,306 |
+| 8 | 10 | 1.7 | 27 | 24,348 |
+| 9 | 10 | 2.0 | 28 | 29,749 |
+| 10 | 18 | 3.9 | 177 | 37,841 |
+| **11** | **125** | **21.5** | **772** | **260,952** |
+| 12 | 16 | 4.6 | 52 | 65,701 |
+| 13 | 38 | 8.3 | 130 | 111,829 |
+| 14 | 23 | 5.2 | 99 | 67,751 |
+| 15 | 34 | 3.9 | 241 | 44,482 |
+| 16 | 31 | 6.5 | 88 | 95,315 |
+
+Mission 11 stands out: two and a half times the next one, 13. It is the only one in which one drives for kilometres; before the houses of the spare cars it was 73 tiles and about 14 MB, still the most.
+
 
 ## Looked at in films by me
 
@@ -153,6 +182,9 @@ that push, at up to 1,828 m/s (the bus in the river bed of mission 7, found by t
 26. Bushes go through the bed of a pickup that drives through them (11 `chase`, seen on both settings). They are soft in the rules and do not bend for a car in the picture.
 27. **Somebody else should check the new ruler** of `toll-road.test.ts`, "whoever has driven against a dead car": the cars of the queue give way now, so it measures from where the car is, or from where the truck met it (five of 32 were red because of `3e0c3b477`; no limit changed). In the same file two are red on `dec04f659` already: "a recovery route through the ramp" and "the three horses at the picket" (one stands inside something). For the team of 2 6 10 14.
 28. Cut off at 60 s and not run today: `life-11`, `wagons-11`, `way-on-11`, `top-down-edge`, `-life`, `-gait`, `hanging`, `vegetation`; the ordinary line did not come to them within two hours.
+29. Whoever gets into a car that lies on its side steps through its roof into the seat (seen in `11-rock-it-over.mp4`, first second): the way in is planned for a car that stands.
+30. 11, road over the hill: two parked cars stand on opposite sides ten metres apart just behind a bend (1102 and 3239, points 208 and 218). There is a way of 2.6 m between them; a driver of the story at 72 km/h loses about 50 of 350 there.
+31. 11, river road, point 708, nothing near: a bump in the road costs a car at 70 km/h 2 of 350. Not looked at.
 
 **Looked for and no fault:** the exit of the yard in mission 1 (3545.19, -31.86, -283.81) is an ordinary corner, the door is 1.3 m wide and its edge 29 cm to the right of him; square on he goes through. People of the story under falling pieces: all 16 missions, nobody stands where one comes down in play.
 

@@ -43,6 +43,9 @@ export function parkedAt(file: ParkedFile, id: number): ParkedFile['cars'][numbe
   const row = file.cars[id];
   if (id === 580 && row[1] === 114.67 && row[2] === 113.28 && file.models[row[0]] === 'suv00')
     return [row[0], 117.4, 114.6, row[3], row[4], row[5]];
+  // Out of the lane, to its kerb: just before the jury of mission 11, whom one is meant to pass at full speed.
+  if (id === 146 && row[1] === -17.32 && row[2] === 468.15 && file.models[row[0]] === 'suv00')
+    return [row[0], -14.67, 468.35, row[3], row[4], row[5]];
   // Opposite kerb at the wagon wall. The smith and the oxen cross the old bay.
   if (id === 1167 && row[1] === -1131.83 && row[2] === 9.6 && file.models[row[0]] === 'compact10')
     return [row[0], -1129.16, -2.39, 1.03038, row[4], row[5]];
