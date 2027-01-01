@@ -6,7 +6,7 @@
 
 **Owner's order, 11:25:** the lead only coordinates, merges and reviews. One helper for physics and driving. No new helper while a message is unread. Only as many helpers as the Mac can test; [what waits for paused teams](audit/waiting.md).
 
-**Independently verified: almost nothing:** [matrix](VERIFICATION.md). The first review of driving [refused it](evidence/review-driving-1.md); [the second too](evidence/review-driving-2.md); repaired since, a third looks now.
+**Independently verified: almost nothing:** [matrix](VERIFICATION.md). Two reviews refused driving ([1](evidence/review-driving-1.md), [2](evidence/review-driving-2.md)); repaired since, a third looks now.
 
 ## Who does what
 | Part | Branch `t3/…` | State |
@@ -14,7 +14,7 @@
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | merged, **pauses** while [it](audit/physics-driving.md) is reviewed |
 | Third review of driving | none | working since 18:20 |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance; its rulers measure the drawn body since `444604cd3`: 34 honest reds. A repair counts when one sees it on film |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | working, first in importance: bodies in bodies in 2. 34 honest reds. A repair counts when one sees it on film |
 | What the stage draws and looks solid gets a body: 956 things had none | `whatever-the-stage-draws-…` | working; hands over next |
 | Second look at the camera | `independent-review-of-camera-…` | first half [in](evidence/review-camera-2.md): 6 refused, 1, 5, 12 accepted where filmed; second half runs |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
@@ -23,15 +23,15 @@
 | Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | **pause**, merged; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | the end of 9 is merged: the house falls as one body, nobody floats. Left: hands that hold nothing, a front that turns lighter, dust, no rubble. Now 1 |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | the end of 9 is merged: the house falls as one body, nobody floats. Left: hands that hold nothing, its light, dust, no rubble. Now 1 |
 | Missions 2 6 10 14, ways of soldiers | `missions-2-6-10-14-…` | **pause**, two files not committed |
 
 Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](REUSE.md), [cutscenes and progression](audit/cutscenes-progression.md), [drawn-clip meter](audit/clip-meter.md), [what looks solid is solid](audit/furniture.md): 34 goals still lie in something, with the missions' teams.
 
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54, one bot, one seed ([counts](evidence/contact-2026-12-31.md)).
-- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228; today's repairs took 2 from 344 to 323 and 3 from 241 to 241. Most are bodies, clothes, weapons.
-- Cars roll on tyres and stand on slopes; people walk to a door, climb over the side of a boat and get out beside it; a crash reaches the driver; a boat's hull stops people. Developer tested.
+- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228; today's repairs took 2 from 344 to 323 and 3 from 241 to 214. Most are bodies, clothes, weapons.
+- Cars roll on tyres and stand on slopes; people get in and out beside a boat and climb over its side; a crash reaches the driver; a boat's hull stops people. Seated men sit on their boxes, and nobody walks through their knees. Developer tested.
 
 ## Broken, shared
 1. Limbs, clothes and weapons through things in the picture.
