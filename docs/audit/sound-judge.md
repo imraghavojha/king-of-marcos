@@ -21,3 +21,13 @@ Listen twice. First hear the action with the names hidden. Then check against th
 ## Limits of the ear
 
 Blind controls, twice, three altered and three unaltered per test. Got 6/6 each on a cut final sound, loop click, switched speaker, wrong word and crude resampling. Got 4/6 each on duplicate takes, +3 dB and a misplaced level accent. Measure sample identity, level and emphasis. A level accent alone cannot establish lexical stress. Check timing by sample count and inspect seams. These small tests used conspicuous faults and separately spoken words. They cannot certify subtle faults, matching a cast by ear alone, or a mix. An isolated yes covers the recording only. Test scene timing, masking and transitions in play separately.
+
+## Today's pack at 948060b03
+
+[Each decision and one reason](sound-baseline.tsv). Two listens to each of 150 spoken recordings and 122 full-layer sections (44 cues). **28 voice yes, 122 no. Six music yes, 38 no.** The draw used seed 20270101, eight lines per numbered mission, five ambient lines, five calls and twelve others. Within each group draw a speaker then a line without replacement. Mission membership uses text found in source, so repeated text may occur elsewhere. There were 49 distinct speaker or call labels. English captions for army calls summarize multiple foreign phrases. The sample is deliberately broad and cannot estimate the pack's overall failure rate.
+
+Ten worst voice takes, in priority order by row in that table, are Raghav 110, Aadin 117, Dhruv 144, Father 6, Porter 92, Falconer 134, Surgeon 67, Rider 27, Teo 14 and Dhruv 58. Listen for the metallic voice appearing mid-sentence, extra noises and the sudden age change. Protect the neighbour's tiny search for words at 2–3, her building panic at 44, the turn into Brake at 81 and the effort in calls 136 and 138. Only 7 of the 66 numbered-line takes by the four friends passed.
+
+Five worst cues are stair, stageFall, flight, herald and sunRun. All five make a serious situation sound comic. Keep away, candle, handhold, homeSide, library and trade. Preserve the pluck and bend at the start of theme and the space around the first dread figure even if replacing those cues.
+
+Reviewed mono listening copies, including tails. The full-layer files include release beyond the listed loop length. No separate stems, gameplay masking, stereo image, transition or next-day recall verdict. Tools and listening records live under tools/audio/listen/judge.py and the shared sound/judge folder. No pack edits.
