@@ -24,13 +24,17 @@ Local filenames below belong to `content/missions/13-bus-loop` or `14-office-hou
 3. **14 site, proven, “empty”.** Stand on the crane landing (−792.6, 25, 269.4) until hook begins. Never board. At hook age 2,699 ticks the load waits. At 2,700 it leaves empty. The rope snaps, the entrance breaks and forge begins with the player still upstairs. The ride should require a rider.
    - `crane.ts:114–124,193–209`, `sim/big.ts:240–248,294–301`. The default 90 s deadline overrides the boarding test. The same bad starting point previously reported for direct forge entry is reachable in normal mission logic. **Proven** in “forge fallback” too, restoring by act name puts the player there with no running crane (`sim/start-at.ts:17–21,103–121`).
 
-4. **13 tower, proven, “bridge”.** At (−603.88, 24.91, −37.884) stay on the garage side throughout the `across` step. Never use the eye. The goal still says “Attach the cable” at age 2,399 ticks. At 2,400 the driver announces “Got it!”, the cable becomes taut and the tower later falls. Out begins with `used('eye')` false.
+4. *repaired (65d02c1f4)* The [script](../../scripted/13-bus-loop.md) and the no-crossing test require a fallback. Lee’s fire flares at the post before the tilt. Only attaching the eye gets a cable pull and the driver’s answer.
+
+   **13 tower, proven, “bridge”.** At (−603.88, 24.91, −37.884) stay on the garage side throughout the `across` step. Never use the eye. The goal still says “Attach the cable” at age 2,399 ticks. At 2,400 the driver announces “Got it!”, the cable becomes taut and the tower later falls. Out begins with `used('eye')` false.
    - `bridge.ts:365–371,555–564`, `sim/big.ts:298–301`, `client/stage/missions/13.ts:292–295`. The 80 s deadline completes the player's work. Require the hook or account for who attached it.
 
 5. **14 gun, proven, “in motion” and “film”.** Start the hoist (−738.6, 16, 79.6). Finish lighting the fuse (−735.6, 15.9, 72.4) about 19 s into rotation. “Light the fuse” points at the gun bed. Damage goes to wagons (−694, 10.4, 116) while the recoil shot starting at 0.8 s picks the camp (−764, 16.2, 106).
    - `index.ts:201,223`, `works.ts:117–130,172–192,204–214`, `places.ts:112–116`, `client/stage/film/scenes/office-hours.ts:26–36`. The simulation keeps the previous stop until the next one starts. The camera picks the nearest bearing. Both should follow the shot. **Read** at `client/stage/missions/14.ts:151–157`, every impact also removes both the powder and the camp fire, even a watchtower hit.
 
-6. **13 out → counted, proven, “foot” and “both lost”.** Leave a friend near the bus at (−592.92, 13.4, −44.93). Have one walk to the lobby (−409.56, −6.86, 261.69) and wait just over 12 s with nobody aboard. Counted starts with the bus still at the loop. Alternatively destroy both buses and reach the lobby. This also completes the drive.
+6. *repaired (0ccb4aa2f)* A surviving bus must reach the bend, even for a split crew. Both wrecks still allow the scripted walk. The sister’s pickup, walkers and sleeper now belong at the hall.
+
+   **13 out → counted, proven, “foot” and “both lost”.** Leave a friend near the bus at (−592.92, 13.4, −44.93). Have one walk to the lobby (−409.56, −6.86, 261.69) and wait just over 12 s with nobody aboard. Counted starts with the bus still at the loop. Alternatively destroy both buses and reach the lobby. This also completes the drive.
    - `index.ts:323–355`, `crowd.ts:224–237`, `client/stage/missions/13.ts:155–156,250–253,298–303`, `client/stage/film/scenes/bus-loop.ts:28–41`. The fallback should account for how the students reached the hall. At ending times 3.5 and 7.5 s the stage places the first walking passenger at (−593, 13, −41) and (−419, −5, 229). With both buses wrecked, the same actor is at (−526.25, 6.31, 59.24) at 5 s. **Read** the no-bus branch omits the sleeping student while the driver still counts eighteen.
 
 7. **14 gun → learned → last, proven, “door”.** Send one ahead to (−581, 2.3, 145.3) before the shot. One tick after learned starts, last begins. After another 25 full ticks the mission has ended while three players are still west and the student is at (−649.62, −5.07, 219.56) in the probe seeded with her at the bench.
@@ -45,7 +49,9 @@ Local filenames below belong to `content/missions/13-bus-loop` or `14-office-hou
 
 10. **14 forge, proven, “caught”.** Keep looking at the green tank (−654.3, −3.9, 225.1) until caught. From that decision the probe reaches valve opening at tick 52, damage at 143 and scheduled wave impact at 263. Only the damage timer loses four seconds. The wave should accompany the blast. `bench.ts:152–156,229–232`, `works.ts:65–79`, `sim/blow.ts:7–11`, `shared/blow.ts:219–234`.
 
-11. **13 queue, proven, “blind jackson”.** Approach from (−550.38, 18.43, −82.02). The standing space is clear. Three rays to the leader are blocked at 0.45, 1 and 1.65 m, and the chest ray hits drywall centred at (−550.19, 20.04, −81.46). Yet found/jackson fires with “We thought you were them.” Require a meeting through an opening. `places.ts:78–84`, `crowd.ts:71–75`, `sim/runtime.ts:142–148`.
+11. *repaired (0ccb4aa2f)* A nearby living player needs a clear path to the speaker at chest height. A friend inside can still call them.
+
+   **13 queue, proven, “blind jackson”.** Approach from (−550.38, 18.43, −82.02). The standing space is clear. Three rays to the leader are blocked at 0.45, 1 and 1.65 m, and the chest ray hits drywall centred at (−550.19, 20.04, −81.46). Yet found/jackson fires with “We thought you were them.” Require a meeting through an opening. `places.ts:78–84`, `crowd.ts:71–75`, `sim/runtime.ts:142–148`.
 
 12. **14 forge, proven, “cut bell”.** Cut the rope at (−629.92, −3.8, 206.33), then hold fire for 16 ticks during the truce. Even with the bell marked used, drawing emits bell/runs and bell/rung and orders reinforcements. Respect the disabled alarm. `index.ts:104,171`, `bench.ts:233–238,309`, `works.ts:55–61`.
 
@@ -55,9 +61,13 @@ Local filenames below belong to `content/missions/13-bus-loop` or `14-office-hou
 
 15. **14 forge, proven, “taken” and “left”.** Player ID 2 takes the gun at (−648.3, −4.05, 223.9), then leaves. The cue remains `bench/by/2`. The roster is now [0,1,3], and Lay it down still accepts activation. **Read** the prop transfers to ID 3 without a handoff, or vanishes if the last slot left. The carrier should retain a stable identity or drop it. `bench.ts:311–316,358–361`, `sim/index.ts:329–342`, `client/stage/missions/14.ts:110–115`.
 
-16. **13 queue → tower, proven, “unarrived” and “count”.** Call the groups and block their routes for over 45 s without an active stop-sign dispute. The probe keeps all three at their starts. The driver promises a van for the stragglers, all three count as in, no group reached the kerb (−575.6, 13.99, −38.1), and 16 ticks later he calls “Eighteen”. Keep the fallback and count those actually present. `crowd.ts:97–126`, `index.ts:263,276,316–318`.
+16. *repaired (0ccb4aa2f)* A van assignment resolves a group without putting it in line, in a bus seat or in the driver’s count. A missing leader gets the same treatment.
 
-17. **13 tower, proven, “dropped” and “under”.** Lift the wounded student during comes and put him down at (−615.8, 24.91, −36.9). The marker stays at his old place (−609.94, 24.91, −42.72). In a separate injected carry directly under safety (−608.5, 14.05, −31.89), he is declared safe 10.86 m below the intended floor. Track his position and storey. `bridge.ts:233,258–260,269–283`. I did not establish a path down before the rally.
+   **13 queue → tower, proven, “unarrived” and “count”.** Call the groups and block their routes for over 45 s without an active stop-sign dispute. The probe keeps all three at their starts. The driver promises a van for the stragglers, all three count as in, no group reached the kerb (−575.6, 13.99, −38.1), and 16 ticks later he calls “Eighteen”. Keep the fallback and count those actually present. `crowd.ts:97–126`, `index.ts:263,276,316–318`.
+
+17. *repaired (65d02c1f4)* The rescue points at the student’s current position after a drop and checks the height of the safe spot as well as distance across the roof.
+
+   **13 tower, proven, “dropped” and “under”.** Lift the wounded student during comes and put him down at (−615.8, 24.91, −36.9). The marker stays at his old place (−609.94, 24.91, −42.72). In a separate injected carry directly under safety (−608.5, 14.05, −31.89), he is declared safe 10.86 m below the intended floor. Track his position and storey. `bridge.ts:233,258–260,269–283`. I did not establish a path down before the rally.
 
 18. **14 gun, proven, “before” and “after”.** Break the chain at (−650, −4, 220.4) just before a friend reaches the lawn and starts the hoist, so the boiler bursts just after the first attack is ordered. Both `gun/first/worse` and `gun/first` fire. The probe injects the pending burst and checks which attacks are ordered. I did not follow the arriving groups. **Read** turning off printers after 12 s can likewise order both versions. The chain is disabled on gun entry (line 204), so I did not establish this for the third wave. Each attack should choose one group. `index.ts:42–49,225–228`, `sim/acts.ts:410–420`.
 
@@ -73,7 +83,13 @@ Local filenames below belong to `content/missions/13-bus-loop` or `14-office-hou
 
 23. **14 site and forge, proven coordinates, consequences read.** Check the ammo at (−646.7, 4.83, 219.4) in class3. A 4 cm radius probe from 5 cm to 17 cm above it overlaps furnishing 76357, a partition body at (−646.43, 5.06, 219.49). The slope brick and ammo share (−690, 7.5, 178), 72 cm above ground. Stage separates the second prop by 75 cm, both pickup tests use the same elevated point. Align the pickup locations and their props. `index.ts:87,92–94`, `places.ts:75,87`, `client/stage/common.ts:195–204`, `sim/offers.ts:184–190`. No claim these three are unreachable.
 
-24. **13 queue, proven placement, “student”.** Look beside the ballroom leader before calling anyone. The stage places ballroom2 at (−537.23, 14.30, −11.6). A 25 cm radius body from 10 cm above the feet overlaps partition 119984. Give the waiting student clear space. `client/stage/missions/13.ts:108–113,129–132`, `sim/world.ts:671–708`. I did not measure the final pose after client adjustments.
+24. *repaired (0ccb4aa2f)* The beckoning student waits on the aisle side. All 15 waiting followers cleared the same body probe.
+
+   **13 queue, proven placement, “student”.** Look beside the ballroom leader before calling anyone. The stage places ballroom2 at (−537.23, 14.30, −11.6). A 25 cm radius body from 10 cm above the feet overlaps partition 119984. Give the waiting student clear space. `client/stage/missions/13.ts:108–113,129–132`, `sim/world.ts:671–708`. I did not measure the final pose after client adjustments.
+
+## Bus Loop repair checks
+
+Developer tested on `0ccb4aa2f`. Repeated all six findings with the seed 1 probe on `8e9000083`. In [the regression cases](../../../tests/missions/progression-13.test.ts), nine failed against those original mission and stage files and the real-hook control passed. All ten passed with the repairs. The tests step selected act ticks and inspect stage instructions, with the actual city for Jackson and the ballroom. The relief trip happens off screen. No change to act-only Continue or to Office Hours. [Handoff](../../audit/repair-13.md).
 
 ## Checks that held and limits
 

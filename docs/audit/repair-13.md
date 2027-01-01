@@ -1,0 +1,11 @@
+# Bus Loop repair handoff
+
+Developer tested on `0ccb4aa2f`. The [original steps and results](../evidence/codex/logic-m13-14.md) are numbered 4, 6, 11, 16, 17 and 24. I reproduced all six on `8e9000083` with seed 1 before editing the mission.
+
+- `65d02c1f4` In `bridge.ts` and the [score](../../src/client/stage/missions/13.ts), only a used eye pulls the cable and gets the driver’s answer. At 80 seconds the burning corner flares and gives way if nobody crossed. Removing that route would break the [script](../scripted/13-bus-loop.md) and the existing wait test in [west](../../tests/missions/west.test.ts). The wounded student’s actual position guides a second lift. Rescue checks the roof height.
+- `0ccb4aa2f` In `crowd.ts`, `index.ts`, `turn.ts`, `places.ts` and the score, a van assignment resolves a group without giving it a place in the line or a bus seat. A live bus has to reach Tower Hall. With both wrecked, a living player still has to reach the lobby. The relief trip happens off screen. The van can park out of sight at the drive, where the last passengers and their bag appear in the ending. Jackson needs an opening between a living player and the leader. Ballroom’s beckoning student stands clear of the partition.
+- [Focused tests](../../tests/missions/progression-13.test.ts) against the original mission and score failed nine cases. The manual hook control passed. All ten passed on `0ccb4aa2f`, including two players at Jackson and the drive, and 15 follower placements against city geometry. TypeScript passed. The test under the roof injects a carry. No path there in time was established.
+
+No shared files changed. Act-only Continue stays with its owner. A separate-machine game, the full journey and audio were not tested. Next, play through the split-party drive and both wrecks. Check the final camera when all three groups go by van but the empty bus also arrives. The shot in [bus-loop.ts](../../src/client/stage/film/scenes/bus-loop.ts) still follows a surviving bus.
+
+The original city probe completed before the repairs. Repeating it afterward hit the one-minute limit. The ten focused cases above completed separately. The longer mission batches and one silent game page are waiting for the shared machine. No result claimed from either yet.
