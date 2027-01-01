@@ -15,7 +15,13 @@ The camera goes below the street, the bank cuts through the boat and the car you
 | Chase camera | Refused. The bus exit fails even at rest. |
 | Engine and tyres | Accepted for the pickup bend and Suburban approach. Refused for impact clarity in the mix. |
 
-## Reproduce on this build
+## Follow-up on build `3fdd7e089` — still refused
+
+Checkout `fdd1c700e` has the fetched build plus this review, simulation `15e16fc4-592cb6ca`. Seed 1. The three earlier cases below use the same recorded keys and starting commands in a fresh Session. Positions in `reports/dr4/compare.log` and `<order>.new.json`. This is a new measurement alongside the original pictures. It cannot clear a rendering fault.
+- **5, lake — shore penetration remains.** At tick 710, matching the [2.30 s picture](driving-4/shore.jpg) in lake/0004, the standing player's feet are at (827.615, −38.270, −518.129). The world reports ground at −37.116 there, 1.15 m above his feet. Still 0.56 m above him at tick 745. The centre-only shore check is unchanged.
+- **13, out — bus exit still open.** Same stationary bus, same exit to (−594.265, 13.401, −49.915) by tick 440 as in [coach/0010](driving-4/coach.jpg). I found no change to the boarding animation or camera that would explain a different result. No new view under the pavement confirmed.
+
+## Reproduce on the first build
 
 Local films live in `reports/dr4/<name>/<four digits>.mp4`. Seconds from each film's start. Each folder has the keys in run.log, positions in log.jsonl and the input tape at each order in `<number>.json`.
 I used the game's key listeners and clock in a local copy of tools/play, batched the orders, saved lab tapes and logged the vehicles. No pilot. Films at 30 fps, 768 × 432. Positions below are player coordinates in metres unless marked car. Speeds are from the snapshots alongside the films. Feel is judged from motion at game speed, without a physical controller or an input latency measurement.
