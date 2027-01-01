@@ -6,6 +6,7 @@ import { areas, bays, BRIDGES, CLASS, CLIMBS, CREST, CROSSING, LADDERS, LANDINGS
 import { STRIKES, POT_FLIES, POTS, RUN } from '../../../../content/missions/16-first-day/breach.ts';
 import { tilt, tips } from '../../../../content/missions/16-first-day/ladders.ts';
 import { KEGS, MAIN, TOLD } from '../../../../content/missions/16-first-day/wall.ts';
+import { gives, shoved } from '../shove.ts';
 import { crossingHorse } from '../crossing.ts';
 import { boss } from '../lines.ts';
 import type { Pose } from '../people.ts';
@@ -469,8 +470,9 @@ function ladders(f: Frame) {
     if (falls && down > 14) continue;
     const u = clamp(up / 1.7);
     // Minus is towards the wall.
-    const pitch = falls ? tips(k, down)[0] : 1.5 - (1.5 + lean) * u * u * (3 - 2 * u);
-    f.put('siegeLadder' + k, 'ladder', foot, { yaw: face(foot, top), pitch, height: Math.hypot(far, high) + 0.35, ground: true });
+    const height = Math.hypot(far, high) + 0.35, rises = 1.5 - (1.5 + lean) * u * u * (3 - 2 * u), yaw = face(foot, top);
+    // His hands are on a rung at breast height, its head goes out with them, and from there it falls by itself.
+    f.handled('siegeLadder' + k, 'ladder', { use: 'ladder' + k, done: falls, ...shoved(height, height - 0.3), pose: (n) => ({ position: foot, yaw, pitch: falls ? Math.max(tips(k, down)[0], gives(height, n) - lean) : rises + (u < 1 ? 0 : gives(height, n)) }) }, { height, ground: true });
   }
 }
 

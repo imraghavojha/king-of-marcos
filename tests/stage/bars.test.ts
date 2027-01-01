@@ -10,6 +10,7 @@ import { common } from '../../src/client/stage/common.ts';
 import { Timeline, type Note } from '../../src/client/stage/score.ts';
 import { placed, uses } from '../../src/client/core/uses.ts';
 import { bowl } from '../../content/missions/04-new-year/places.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import { Button, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
 interface Bar {
@@ -41,6 +42,8 @@ for (const bar of BARS) test(`${bar.mission.slice(0, 2)} ${bar.key}: it goes wit
   if (!prop.active) g.runtime.act({ setProp: bar.prop, active: true });
   const p = g.s.players[0], at = prop.position, [X, Z] = [at[0] + bar.from[0], at[2] + bar.from[1]]; p.position = [X, w.groundHeight(X, Z, at[1]), Z]; p.velocity = [0, 0, 0]; p.vehicle = null;
   const yaw = Math.atan2(-(at[0] - X), -(at[2] - Z));
+  // Where it stays it has a body of its own, and that is there as soon as it goes: no wall for itself.
+  const own = (w.panelBase(SET_ID) ?? NaN) + (g.mission.set?.things ?? []).findIndex((thing) => thing.key === bar.key);
   let was: Note | undefined, bright = -1, goes = -1, held = 0, seq = g.s.time;
   const points = (n: Note, count: number) => Array.from({ length: count }, (_, i) => { const t = i / (count - 1); return placed(n, [0, 1, 2].map((k) => bar.ends[0][k] + (bar.ends[1][k] - bar.ends[0][k]) * t) as Vec3); });
   for (let t = 0; t < 30 * 7; t++) {
@@ -56,7 +59,7 @@ for (const bar of BARS) test(`${bar.mission.slice(0, 2)} ${bar.key}: it goes wit
         // What he holds may touch his hands, not his body, and he stands still.
         for (const [x, y, z] of points(n, 15)) {
           const up = y - p.position[1]; assert.ok(!(up > 0.12 && up < 1.75 && Math.hypot(x - p.position[0], z - p.position[2]) < 0.2), `through him, ${up.toFixed(2)} m up`);
-          assert.ok(!w.blocked(x, y - bar.thick, z, bar.thick, bar.thick * 2), `in a wall at ${[x - at[0], y - at[1], z - at[2]].map((v) => v.toFixed(2))} after ${((t - goes) / 30).toFixed(1)} s`);
+          assert.ok(!w.blocked(x, y - bar.thick, z, bar.thick, bar.thick * 2) || w.boxes[w.stopped]?.owner === own, `in a wall at ${[x - at[0], y - at[1], z - at[2]].map((v) => v.toFixed(2))} after ${((t - goes) / 30).toFixed(1)} s`);
         }
       }
     }

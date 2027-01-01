@@ -102,10 +102,10 @@ test('E only advertises the reachable action and consumes precisely that action'
       setup: [
         { reward: 'heal', at: [0, 0, 0] },
         { reward: 'ammo', at: [0, 0, 0] },
-        { reward: 'carbine', at: [0, 0, -1] },
+        { reward: 'carbine', at: [0, 0, -0.7] },
       ],
       props: [
-        { id: 'rope', via: 'use', at: [0, 0, -1], actions: [] },
+        { id: 'rope', via: 'use', at: [0, 0, -0.7], actions: [] },
         { id: 'glass', via: 'shot', at: [0, 0, 0], actions: [] },
       ],
     }),

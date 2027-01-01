@@ -452,3 +452,14 @@ test('what rolls on while he walks up to it he goes after, and not to where it w
   for (let i = 0; i < 60; i++) { if (i < 25) drum.position = [drum.position[0] + 0.03, 0.8, -1.8]; turn(g, 0, B.use); }
   const far = Math.hypot(p.position[0] - drum.position[0], p.position[2] - drum.position[2]); assert.ok(far < 0.72, `${far.toFixed(2)} m from it`);
 });
+test('a gun on the ground he walks up to as well: once, also when the one before it on the list is taken meanwhile, and not at all when somebody else was faster', () => {
+  const lies = (after?: (g: Game, t: number) => void) => {
+    const g = world({}), p = g.s.players[0]; g.s.pickups.push({ reward: 'revolver', position: [0, 0, 40] }, { reward: 'crossbow', position: [0, 0.02, -1.8] }); turn(g, 0); turn(g, 0); assert.deepEqual(p.on, ['pickup', 1]);
+    for (let t = 0; t < 60; t++) { after?.(g, t); turn(g, 0, t ? 0 : B.use); if (g.s.kit[0].guns.includes('crossbow')) return { g, t, far: Math.hypot(p.position[0], p.position[2] + 1.8) }; }
+    return { g, t: -1, far: Math.hypot(p.position[0], p.position[2] + 1.8) };
+  };
+  let r = lies(); assert.ok(r.far < 0.78 && r.t > 5 && r.t < 36, `${r.far.toFixed(2)} m, tick ${r.t}`); assert.equal(r.g.s.pickups.length, 1);
+  r = lies((g, t) => { if (t === 4) g.s.pickups.splice(0, 1); }); assert.ok(r.t > 5 && r.far < 0.78, `tick ${r.t}`); assert.equal(r.g.s.pickups.length, 0);
+  r = lies((g, t) => { if (t === 4) g.s.pickups.splice(1, 1); }); assert.equal(r.t, -1); assert.equal(r.g.s.players[0].nears, undefined, 'he still goes there'); assert.equal(r.g.s.pickups.length, 1);
+  r = lies((g, t) => { if (!t) g.s.kit[0].fireTick = g.s.time; }); assert.equal(r.t, 0, 'in a fight at once');
+});

@@ -24,7 +24,7 @@ for (const plan of ['army', 'lean'] as const) test(plan + ': a duplicate gun res
   assert.equal(g.s.pickups.length, 1);
   assert.deepEqual(k.guns, ['pistol', 'pumpShotgun']);
   friend.reserve = 0;
-  friend.position = [1, 0, 0];
+  friend.position = [0.62, 0, -0.2];
   step(1, Button.use);
   assert.equal(friend.reserve, 15);
   assert.equal(g.s.pickups.length, 0);

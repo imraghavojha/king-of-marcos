@@ -321,6 +321,9 @@ Before, nobody in the game touched what he used: the thing changed in one pictur
 | A gun taken with one press: the free hand goes to it, and from there the gun hangs on the palm as it stands in the finished picture, until he has it | `taken()` in `score.ts`, `palm()` in `motion/player.ts`, `src/client/stage/chests.ts` |
 
 | One press at something farther off than an arm (0.75 m): he walks up without the key being held, and it is done when he is there. At once, where he stands: with an enemy who fights within 6 m, a shot or a blow in the last two seconds, the stick elsewhere, a second press, a wall, an edge. The free hand goes to the outside of the thing | `waits()`, `arrives()` in `src/sim/offers.ts`, the event `touch`, `touch()` in `core/uses.ts` |
+| The key held at something that has no handle of its own: the free hand lies on its outside until it is done | `Uses.step()` in `src/client/core/uses.ts` |
+| What somebody takes goes with his hand. Missions only say that a thing is there and then that it is not, and it was gone before his hand had set out. Now whatever vanishes beside a thing whose word says that he takes it (take, pick up, carry, get, give, load, untie) waits for his hand, goes with it, and is gone when he puts it away; of a heap only the nearest hangs on the hand. One way for all missions, and nothing to write in any of them | `src/client/stage/takes.ts` |
+| A gun on the ground, offered from 2 m: he walks up to it, as to everything else | `waits()`, `arrives()` in `src/sim/offers.ts` |
 | Nobody falls because he holds a key: with every step the floor is looked at, 0.4 m ahead and 0.2 m to both sides. At the big drum of 07 he stood on a beam 25 cm wide, brushed against the drum, and was pushed off | `level()` in `shared/nears.ts`; `tests/sim/offers.test.ts` (red before: "over the end, 0.00"), `tests/missions/walks-up.test.ts` |
 
 Seen in the picture of it, in 12 (the plug): he walks up, kneels, and the plug is out. Two faults belong to the kneeling pose that helping a friend uses too (movement): in the picture in which he begins to kneel the crossbow jumps from his hip to upright, and while he kneels its stock sticks out of his backpack. "Too far" is only said where he may not walk up by himself.
@@ -342,6 +345,7 @@ Done with it so far:
 | 12 | the exit | **nothing was drawn at all**: an open doorway that stopped everybody, under a sign "Push the exit door"; the grilles of the lobby beside it the same | two leaves of steel with push bars and a lock whose lamp burns red while the alarm rings; they swing out onto the steps |
 | 10 | the waiting room | **nothing was drawn but the bar**: one saw the forty sitting behind a wall of air | the wall of church pews, a door in it, and the bar that his hands lift out and lay at the foot of the wall; the door swings in |
 | 09 | the jammed door on nine | **nothing was drawn but a crooked frame** | two leaves of veneer in it, which give way into his room; the bar comes off his back, he prises with it and lays it down ([picture](../evidence/review-interactions-1/after/09-door-on-nine.jpg)) |
+| 16, 13 | the ladders they put up | he stood more than a metre away with his gun in his hands, and the ladder fell by itself | the mark is at the ladder's head; he walks up to it, both hands take the top rung (13: the ends of its rails), it goes out with them and then falls. What gets out of his reach he lets go of, here and everywhere ([16](../evidence/review-interactions-1/after/16-ladder-hands.jpg), [13](../evidence/review-interactions-1/after/13-ladder-hands.jpg)) |
 | all | guns to take | the lid opened by itself from 7 m, and chest and gun were gone together | the chest stands open and stays, empty; the gun comes up in his hand. A gun somebody dropped lies on the ground, without a chest |
 
 The signs of `bar` in 16 and of `gateCourt` and `gateEast` in 15 stood 1.3 to 1.8 m beside their bars, so no hand could have reached them from there; they are on the bars now (16: reach 3.2 m instead of 2.6; from outside that still begins a metre later than before).
@@ -354,6 +358,8 @@ Seen on film from the side: [railing of 02](../evidence/review-interactions-1/af
 | `tests/missions/home-court.test.ts`, "the bar of the last door" | a bar that is somewhere else in the next picture (red before: 6.52 m), on the floor or through the ceiling |
 | `tests/stage/bars.test.ts` | the bars of 02, 15, 16 in the real game, key held: further than 0.32 m in the next picture, gone, through him, through a wall, out of reach of his hands, or in the dark as soon as it moves (all six red before) |
 | `tests/stage/chests.test.ts` | a chest that goes with its gun, a gun that leaves before the hand is there, one that flies to somebody far away, the wrong one of two taken, a chest left behind by what rolled on |
+| `tests/stage/ladders-pushed.test.ts` | a ladder that moves before or without his hands, hands out of reach of it, or one that does not fall |
+| `tests/missions/home-court.test.ts`, "a saved game goes on" | doors and gates that open a second later on the soldiers' map after loading than they did before: one of them took another step, and the same minute ended differently |
 | `tests/sim/offers.test.ts`, last two | not walking up, walking on after letting go, walking against the stick or a wall for ever |
 | `tests/missions/walks-up.test.ts` | a use lost by the walk, in all sixteen missions |
 
@@ -365,9 +371,7 @@ Seen on film, developer tested: both doors of 15, switch of 4, switch of 12, tap
 
 Permanent test of every door that is opened: `tests/missions/doors.test.ts` (6, 9, 10, 12, 15): it stays whole, moves without a jump, goes through no wall, hurts nobody, and he can walk through. In 9 the first leaves stood out into the room and the guard could not get out past them (`top-down-way.test.ts`, "with the bar"); they fly back against the wall now.
 
-Still open, seen on film: the buzzer of 1 has its sign at the handle of a door, and no buzzer can be seen there.
-
-Weak: guns have no walk: one is offered from 4 m, and from there it is still his at once. Whoever has an empty gun in his hands gets the new one into them at the press, without reaching for it. If somebody stands inside the dining room of 02 and lifts the railing, it swings towards him. At the bar most of its way happens after he has let go. The gun comes back into his hands within four pictures, up to 17 cm in one (`mover/arms.ts`, also at a truce): for the owner of movement. Two players who hold the same bar at the same moment were not seen: the first in the list has his hands on it, the other stands beside it. A gun he takes ends beside the one in his hands and is gone there: what is slung on his back is drawn nowhere in the game.
+Weak: Whoever has an empty gun in his hands gets the new one into them at the press, without reaching for it. If somebody stands inside the dining room of 02 and lifts the railing, it swings towards him. At the bar most of its way happens after he has let go. The gun comes back into his hands within four pictures, up to 17 cm in one (`mover/arms.ts`, also at a truce): for the owner of movement. Two players who hold the same bar at the same moment were not seen: the first in the list has his hands on it, the other stands beside it. A gun he takes ends beside the one in his hands and is gone there: what is slung on his back is drawn nowhere in the game.
 
 ## Weak in our own system
 

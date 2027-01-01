@@ -197,6 +197,14 @@ function touch(g: Game, p: PlayerState, prop: number) {
   const at: Vec3 = [...g.s.props[prop].position];
   if (g.runtime.activate(prop)) g.events.push({ type: 'touch', player: p.id, prop, at });
 }
+function picks(g: Game, p: PlayerState, k: Inventory, i: number) {
+  const r = g.s.pickups[i].reward;
+  if (isJunk(r)) return pocket(g, p, i);
+  // Whoever has an empty gun in his hands takes the new one into them, not on his back.
+  const empty = firearm(p.weapon) && !p.ammo && !p.reserve;
+  takeGun(g, p, k, i);
+  if (empty) swapGun(g, p, k, k.guns.indexOf(r as WeaponId));
+}
 /** Does what offer() has said, and nothing else. What wants to be held goes on by itself as long as he has hold of it: work, heavy things, a friend on the ground. */
 function act(g: Game, p: PlayerState, k: Inventory, { use, on, held }: Offer) {
   if (use === 'drive') return void (on ? board(g, p, true, g.s.vehicles.find((v) => v.id === on[1])) : exit(g, p, true));
@@ -215,12 +223,7 @@ function act(g: Game, p: PlayerState, k: Inventory, { use, on, held }: Offer) {
       counter(g.s, 'cutNet');
     }
   } else if (kind === 'pickup') {
-    const r = g.s.pickups[id].reward;
-    if (isJunk(r)) return pocket(g, p, id);
-    // Whoever has an empty gun in his hands takes the new one into them, not on his back.
-    const empty = firearm(p.weapon) && !p.ammo && !p.reserve;
-    takeGun(g, p, k, id);
-    if (empty) swapGun(g, p, k, k.guns.indexOf(r as WeaponId));
+    if (!waits(g, p, k, id, false, true)) picks(g, p, k, id);
   } else if (kind === 'engine') shootEngine(g, p, g.s.army.view.id.indexOf(id));
 }
 /** A captured trebuchet fires along the operator's current bearing. */
@@ -416,8 +419,8 @@ export function playerTick(g: Game, i: number) {
   if (world.course) stuntChanged(g, p, before);
   const pressing = !!(pressed & B.use), due = arrives(g, p, k, pressing), found = grasp(g, p, k, pressing);
   // A second press on the way is the same wish again, and not another one.
-  const hand = due !== undefined && found?.on?.[0] === 'prop' && found.on[1] === due ? null : found;
-  if (due !== undefined) touch(g, p, due);
+  const hand = due && found?.on?.[0] === due[0] && (due[0] === 'pickup' || found.on[1] === due[1]) ? null : found;
+  if (due) (due[0] === 'prop' ? touch(g, p, due[1]) : picks(g, p, k, due[1]));
   haul(g, p, k);
   if (g.s.people.length) tend(g, p, k);
   if (g.s.vehicles.length) jamming(g, p, k);
