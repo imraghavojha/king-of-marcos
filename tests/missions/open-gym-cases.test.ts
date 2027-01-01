@@ -7,6 +7,7 @@ import { ROAD, saddleUp } from '../../content/missions/15-open-gym/home.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
 import { lastDoor } from '../../content/missions/15-open-gym/stairs.ts';
 import { banner, drawUp, herd } from '../../content/missions/15-open-gym/works.ts';
+import { stampede } from '../../src/client/stage/film/scenes/open-gym.ts';
 import { loadCityTile } from '../../src/shared/city-load.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { enterAct } from '../../src/sim/acts.ts';
@@ -101,6 +102,26 @@ test('a groom has to survive to plead, and to give advice later', () => {
   c.retire(g.s.army.view.id[g.s.army.view.count - 1], true);
   g.s.time = 460;
   assert.equal(word('groom2'), false);
+});
+
+test('a distant friend firing cannot startle the herd for a player in court', () => {
+  for (const act of ['ready', 'stampede']) {
+    const g = start(act, 2), [p, q] = g.s.players;
+    p.position = [...areas.middle.center];
+    q.position = [...areas.far.center];
+    const bang = (who: typeof p) => {
+      g.s.time += 30;
+      g.s.noise = 100;
+      g.events.length = 0;
+      g.events.push({ type: 'shot', origin: [...who.position], direction: [1, 0, 0], weapon: 'leverAction', shooter: who.id, seed: 1 });
+      herd(g.runtime);
+    };
+    for (let i = 0; i < 12; i++) bang(q);
+    assert.equal(g.s.counters['herd/hush'], undefined);
+    assert.equal(g.s.counters['herd/loud'], undefined);
+    for (let i = 0; i < 12 && !g.s.counters['herd/hush']; i++) bang(p);
+    assert.ok(g.s.counters['herd/hush']);
+  }
 });
 
 test('standing one floor above the mare cannot take the bridle or foil a whistle', () => {

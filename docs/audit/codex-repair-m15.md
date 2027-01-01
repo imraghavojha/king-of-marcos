@@ -1,0 +1,16 @@
+# Open Gym · logic repair handoff
+
+See [the numbered mission headings and reproduction steps](../evidence/codex/logic-m15-16.md). Mission 16 belongs to its own repairer. The audit files already on the lead branch are copied verbatim at `c4ffb8f98`. When integrating by cherry-pick, start at `d42183966`, the [Last Mile crossing follow-up](codex-repair-m11.md).
+
+All 11 new [simulation checks](../../tests/missions/open-gym-cases.test.ts) failed before repairs (`reports/m15-red.log`). The independent roof probe repeated the failures at the actual mast, cloth and held door (`reports/m15-roof.log`). The two blocked stair positions also failed with the occupied set (`reports/m15-posts.log`).
+
+Changes awaiting the combined rerun
+- `3f0e1add7` follows the actual cloth support in works.ts. The halyard, a bullet and loss of the roof share one exit.
+- `e68b09a5f` brings a downed friend to the ridge without changing their injury or bleed timer.
+- `66c5d8f61` counts impacts on the moving roof door. A shot away from it no longer damages it.
+- `3083c855e` checks living grooms before the plea, advice and warning.
+- `33c15b6e5` tests the same floor for taking the bridle and frustrating a whistle in field.ts and the shared src/sim/bosses/rider.ts.
+
+- The herd checks where a shot, blast, moving piece or vehicle made the noise.
+
+Outstanding work includes stampede control, obsolete offers, horn timing, stair posts and the focused rerun. The act-only Continue cases belong to the shared save owner. No independent play or full run here.

@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { knock } from '../../../src/sim/pressure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
@@ -81,8 +82,14 @@ export function herd(c: C) {
       if (mark(c, 'herd/free')) c.act({ piece: 'herd', do: 'remove' });
       return;
     }
-    const near = standing(c).some((p) => flat(p.position, areas.middle.center) < 46);
-    const loud = near && c.noise > 55 && c.inside('courts');
+    // Noise is the loudest sound anywhere in town. A second player in
+    // the courts cannot bring a shot from the field into the stable.
+    const near = (at: Vec3) => flat(at, areas.middle.center) < 46 && Math.abs(at[1] - areas.middle.center[1]) < 6;
+    const loud = c.noise > 55 && c.inside('courts') && (g.events.some(e =>
+      e.type === 'shot' ? WEAPON_STATS[e.weapon].noise > 55 && near(e.origin)
+        : e.type === 'explosion' ? near(e.position)
+        : e.type === 'heave' && e.energy * 120 > 55 && near(e.position))
+      || s.vehicles.some(v => Math.abs(v.speed) * 2 > 55 && near(v.position)));
     if (!c.used('board') && !c.used('alarm')) {
       if (!loud) return;
       // While they get ready one shot is a warning: heads go up, a groom begs. The horses bear a dozen of them, and give at least eight seconds after the first.
