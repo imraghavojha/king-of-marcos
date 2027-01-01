@@ -2317,7 +2317,12 @@
       "decision": "redo",
       "heard": "Quiet downward statement."
     },
-    "source": "content/missions/02-toll-road/lines.ts:9"
+    "source": "content/missions/02-toll-road/lines.ts:9",
+    "accepted": {
+      "file": "directors/m01-04/orders/c5403b9b0ea5a9e0f04f.wav",
+      "seconds": 1.6233,
+      "reason": "The high strained catch on still lets the fear of losing somebody through."
+    }
   },
   {
     "key": "line.dhruv.is-everybody-still-in-the-truck",
@@ -2357,7 +2362,12 @@
       "decision": "redo",
       "heard": "Careful enunciation, no question."
     },
-    "source": "content/missions/02-toll-road/lines.ts:9"
+    "source": "content/missions/02-toll-road/lines.ts:9",
+    "accepted": {
+      "file": "directors/m01-04/orders/b99907d1d87975449fee.wav",
+      "seconds": 1.5856,
+      "reason": "The raised breathless question projects to the back of a moving truck."
+    }
   },
   {
     "key": "line.raghav.okay-so-we-walk",
@@ -11597,7 +11607,12 @@
       "decision": "redo",
       "heard": "Very relaxed near-field voice."
     },
-    "source": "content/missions/04-new-year/lines.ts:5"
+    "source": "content/missions/04-new-year/lines.ts:5",
+    "accepted": {
+      "file": "directors/m01-04/orders/ce2ca3794251e06a4cab.wav",
+      "seconds": 1.2963,
+      "reason": "The direction strains upward as if reaching someone already running past."
+    }
   },
   {
     "key": "line.oldhand.they-keep-you-out-there-till-midnight",
@@ -11737,7 +11752,12 @@
       "decision": "redo",
       "heard": "Thin level reading, lords runs into is."
     },
-    "source": "content/missions/04-new-year/lines.ts:21"
+    "source": "content/missions/04-new-year/lines.ts:21",
+    "accepted": {
+      "file": "directors/m01-04/orders/f3dd5ac7c90b1742683b.wav",
+      "seconds": 2.2028,
+      "reason": "The voice changes from public address to private doubt when the microphone fails to answer."
+    }
   },
   {
     "key": "line.herald.these-four-broke-a-truce-at-supper-the-king-will-watch-them-",
@@ -11757,7 +11777,12 @@
       "decision": "redo",
       "heard": "Muffled regular rhythm, sentence break has a little hiss."
     },
-    "source": "content/missions/04-new-year/lines.ts:22"
+    "source": "content/missions/04-new-year/lines.ts:22",
+    "accepted": {
+      "file": "directors/m01-04/orders/8d2871a59b325e916140.wav",
+      "seconds": 3.6271,
+      "reason": "The audible catch after the charge makes the threat feel like a real audience is waiting."
+    }
   },
   {
     "key": "line.herald.they-are-standing-still-i-am-told-that-they-are-standing-sti",

@@ -205,5 +205,50 @@
     "seconds": 1.2447,
     "director": "Tight breathy close warning, sounds careful about being heard, firm end.",
     "independent": "The held breath through behind sounds like someone trying to keep a friend from turning too fast."
+  },
+  {
+    "key": "line.aadin.is-everybody-still-in-the-truck",
+    "text": "Is everybody still in the truck?",
+    "mission": "02",
+    "file": "directors/m01-04/orders/c5403b9b0ea5a9e0f04f.wav",
+    "seconds": 1.6233,
+    "director": "Short of air, turns up on truck with a real request for an answer, fits the lower Aadin.",
+    "independent": "The high strained catch on still lets the fear of losing somebody through."
+  },
+  {
+    "key": "line.mohit.is-everybody-still-in-the-truck",
+    "text": "Is everybody still in the truck?",
+    "mission": "02",
+    "file": "directors/m01-04/orders/b99907d1d87975449fee.wav",
+    "seconds": 1.5856,
+    "director": "Thrown out urgently and the last word opens up for an answer. Carries to the back without breaking.",
+    "independent": "The raised breathless question projects to the back of a moving truck."
+  },
+  {
+    "key": "line.aadin.check-the-other-cell",
+    "text": "Check the other cell!",
+    "mission": "04",
+    "file": "directors/m01-04/orders/ce2ca3794251e06a4cab.wav",
+    "seconds": 1.2963,
+    "director": "Short urgent direction, jumps on other and hangs at cell for his friend.",
+    "independent": "The direction strains upward as if reaching someone already running past."
+  },
+  {
+    "key": "line.herald.my-lords-is-this-on",
+    "text": "My lords. Is this on?",
+    "mission": "04",
+    "file": "directors/m01-04/orders/f3dd5ac7c90b1742683b.wav",
+    "seconds": 2.2028,
+    "director": "Public address then waits, turns aside with an uncertain lift, same rounded voice as road summons.",
+    "independent": "The voice changes from public address to private doubt when the microphone fails to answer."
+  },
+  {
+    "key": "line.herald.these-four-broke-a-truce-at-supper-the-king-will-watch-them-",
+    "text": "These four broke a truce at supper. The king will watch them answer for it.",
+    "mission": "04",
+    "file": "directors/m01-04/orders/8d2871a59b325e916140.wav",
+    "seconds": 3.6271,
+    "director": "Public attack on four, clear breath then gives the king weight, lighter fast finish. Matches the mic check.",
+    "independent": "The audible catch after the charge makes the threat feel like a real audience is waiting."
   }
 ]
