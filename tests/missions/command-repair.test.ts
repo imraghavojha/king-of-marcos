@@ -5,12 +5,15 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/sim/start-at.ts';
 import { strikes } from '../../src/sim/bosses/basis.ts';
 import { wound } from '../../src/sim/combat.ts';
+import { Button } from '../../src/shared/types.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { performance } from '../../src/client/stage/missions/08.ts';
 import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
 import { GATE } from '../../content/missions/08-command-performance/sets.ts';
 import { stagePoint } from '../../content/missions/08-command-performance/machines.ts';
+import { lines } from '../../content/missions/08-command-performance/lines.ts';
+import { part } from '../../content/missions/08-command-performance/wardrobe.ts';
 
 const mission = '08-command-performance', level = await levelFor(mission);
 const players = (['raghav', 'mohit', 'dhruv', 'aadin'] as const).map((character, id) => ({ id, name: '', character }));
@@ -101,4 +104,81 @@ test('cutting the rope before the play starts the same swing as the handle', () 
   assert.equal(m['rig/swing'], g.s.told.find((e) => e.id === 'rig/swung')!.at);
   assert.equal(c.prop('rig/swing')!.active, false);
   assert.ok(m['play/stopped'] !== undefined);
+});
+
+test('the hand on the rack gets the crown even with an idle friend in reach', () => {
+  begin('wardrobe');
+  const [friend, user, third, fourth] = c.players;
+  friend.position = [140, -35.29, 272.3];
+  user.position = [141.9, -35.29, 271.5];
+  third.position = [134, -35.29, 270.6];
+  fourth.position = [135.3, -35.29, 270.5];
+  const at = c.prop('coat/king')!.position;
+  for (let n = 0; n < 35 && !c.used('coat/king'); n++) {
+    const yaw = Math.atan2(user.position[0] - at[0], user.position[2] - at[2]);
+    g.input(user.id, { seq: c.tick + 1, moveX: 0, moveY: 0, yaw, pitch: 0, buttons: Button.use, weaponSlot: 0 });
+    tick();
+  }
+  assert.ok(c.used('coat/king'));
+  tick(2);
+  assert.equal(part(c, user.id), 'king');
+  assert.equal(part(c, friend.id), 'coats');
+});
+
+test('a moving friend in the pool does not cancel another player standing still', () => {
+  const m = begin('wood');
+  m['wood/next'] = c.tick;
+  tick();
+  c.players[0].position = stagePoint(-2.6, 2.2);
+  c.players[0].velocity = [2, 0, 0];
+  c.players[1].position = stagePoint(-1.7, 2.2);
+  tick();
+  assert.ok(c.players[0].velocity[0] > 0.5);
+  assert.ok(m['wood/p'] > 0);
+});
+
+test('leaving the light mid-cue lets the scene advance without applause or credit', () => {
+  const m = begin('storm');
+  m['storm/next'] = c.tick;
+  tick();
+  c.players[0].position = stagePoint(0, -2.4);
+  tick(32);
+  assert.ok(m['storm/p'] > 0.3 && m['storm/p'] < 1);
+  c.players[0].position = stagePoint(-3, 2);
+  g.s.time = m['storm/at'] + 781;
+  tick();
+  assert.equal(m['storm/at'], undefined);
+  assert.ok(!m.obeyed);
+  assert.ok(!g.s.told.some((e) => e.id === 'house/claps'));
+});
+
+test('the understudy cannot accept applause after a lethal hit on the last tick of work', () => {
+  const m = begin('storm'), a = g.s.army, i = a.group.indexOf(a.groups.indexOf('life/understudy/0'));
+  assert.ok(i >= 0);
+  wound(g, i, 9999, [0, 0, 0], 'bullet');
+  pull('applaud');
+  tick();
+  assert.ok(!m.house && !g.s.told.some((e) => e.id === 'life/understudy/proud'));
+});
+
+test('a dead understudy leaves no prompt by the mirror', () => {
+  begin('storm');
+  const a = g.s.army, i = a.group.indexOf(a.groups.indexOf('life/understudy/0'));
+  wound(g, i, 9999, [0, 0, 0], 'bullet');
+  tick();
+  assert.equal(c.prop('applaud')!.active, false);
+});
+
+test('the inspector finishes a request without shoving an actor who has left', () => {
+  const m = begin('call');
+  m['call/in'] = c.tick;
+  m['call/at0'] = c.tick - 180;
+  c.players[0].position = [84.88, -34.7, 269.23];
+  tick();
+  assert.ok(!g.s.told.some((e) => e.id === 'call/shoves'));
+  for (const p of c.players) p.position = [84.88 + p.id, -34.7, 269.23];
+  m['call/came'] = c.tick - 1201;
+  tick();
+  assert.ok(m['call/done'] !== undefined);
+  assert.ok(!g.events.some((e) => e.type === 'line' && e.id === lines.through.line));
 });
