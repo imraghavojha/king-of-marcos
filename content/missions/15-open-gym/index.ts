@@ -15,6 +15,10 @@ import set from './set.json' with { type: 'json' };
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
+// After the herd has gone, the gym jobs and the doors it broke have no
+// work left. Use the same list on arrival and when skipping the ride.
+const closeStable: Action[] = ['saddles', 'life/broom', 'life/tread', 'board', 'alarm', 'gateFront', 'gateCourt', 'gateEast']
+  .map(setProp => ({ setProp, active: false }));
 const STILL = { saddles: 'stillSaddles' } as const;
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
@@ -166,6 +170,7 @@ export default {
       enter: 'done',
       region: ['courts', 'gym', 'front', 'back', 'heights'],
       beacon: next,
+      arrive: [{ setProp: 'saddles', active: false }],
       pressure: { limit: 7, rest: [25, 36], mix: grooms },
       beats: [
         ...first,
@@ -185,6 +190,8 @@ export default {
       beacon: (c) => (c.big === '' || c.big === 'saddles' ? stands[Math.min(3, c.players.length - 1)].at : null),
       quiet: true,
       big: theRide,
+      arrive: closeStable,
+      settle: closeStable,
       beats: [...first, alive('line', drawUp), alive('spares', saddles),
         // Whoever has fetched the saddles knows whose they are.
         word('ours', (c) => c.big === 'saddles' && c.used('saddles'), 8), word('saddles', (c) => c.big === 'saddles' && !c.used('saddles'), 8),

@@ -14,6 +14,6 @@ Changes awaiting the combined rerun
 
 - `263a8b9a1` The two stampede views now release control at 1.85 s, before the herd starts. The two-second pause and damage stay intact.
 
-- The guard posts move 0.7 m west and 0.8 m north. Keg coordinates are now independent and unchanged in both the picture and set.
+- `f3c091179` The guard posts move 0.7 m west and 0.8 m north. Keg coordinates are now independent and unchanged in both the picture and set.
 
-The built city repeated the tick 111 hit, dead offers, 16 riders after a late horn, both blocked posts and both act-only starts (`reports/m15-stage.log`). Outstanding work includes obsolete offers, horn timing and the focused rerun. The act-only Continue cases belong to the shared save owner. No independent play or full run here.
+The built city repeated the tick 111 hit, dead offers, 16 riders after a late horn, both blocked posts and both act-only starts (`reports/m15-stage.log`). Saddles close with the trestle, and the ride closes the remaining stable jobs, gates and alarm even on a skip. Horn timing and focused checks remain. The act-only Continue cases belong to the shared save owner. No independent play or full run here.

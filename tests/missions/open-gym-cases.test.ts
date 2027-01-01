@@ -109,6 +109,13 @@ test('players get control in time to dodge the first stampede hit', () => {
   assert.ok(hit / 30 > stampede.control + 0.5, 'hit at ' + hit / 30);
 });
 
+test('the ride has no abandoned jobs, alarm or doors, even without the herd scene', () => {
+  const g = start('ride');
+  g.tick();
+  for (const id of ['saddles', 'life/broom', 'life/tread', 'alarm', 'board', 'gateCourt', 'gateEast', 'gateFront'])
+    assert.equal(g.runtime.prop(id)!.active, false, id);
+});
+
 test('a groom has to survive to plead, and to give advice later', () => {
   const g = start('ready'), c = g.runtime;
   c.players[0].position = [...areas.middle.center];
