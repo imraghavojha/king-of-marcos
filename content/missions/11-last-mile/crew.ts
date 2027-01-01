@@ -10,7 +10,7 @@ import { aboard, BEAT, board, driven, DUCKS, forget, loose, ours, own, point, ro
 import { CREW, HALVES, homeward, roads, TRUCK, type RoadId } from './places.ts';
 import { climb, spotOn } from './riders.ts';
 import { IN, OFF, real, TOUGH } from './into.ts';
-import { nearest, steer, THIEF, track } from './wheel.ts';
+import { free, nearest, steer, THIEF, track } from './wheel.ts';
 import { lines } from './lines.ts';
 import { lost } from './lost.ts';
 
@@ -224,7 +224,7 @@ export function flight(c: C) {
   // With somebody on their bumper they get away faster.
   if (far < 34 && calm < 0.5 && car.speed > 6 && car.speed < cruise) car.speed += 0.12;
   const past = counters['truck/round'] !== undefined && counters['truck/at'] < counters['truck/best'] + LONG ? counters['truck/round'] : 0;
-  const lane = (at: number) => (past ? past * BY : undefined) ?? around('river', at) ?? between(at) ?? Math.sin(c.tick / 34) * (at > OFF ? 0.3 : far < 22 ? 1.9 : 0.8);
+  const lane = (at: number) => (past ? past * BY : undefined) ?? around('river', at) ?? between(at) ?? free(g.world.lot, road, at, Math.sin(c.tick / 34) * (at > OFF ? 0.3 : far < 22 ? 1.9 : 0.8));
   const n = track(road).x.length;
   counters['truck/at'] = steer(car, road, counters['truck/at'], counters['truck/at'] > n - 14 ? Math.max(0, (n - 4 - counters['truck/at']) * 2) : cruise, lane);
   knocks(c, car);
@@ -544,12 +544,12 @@ export function rival(c: C, road: RoadId, leaveAt: Vec3) {
   // Near her house he has lost: he brakes on his own side of the street and stays there. His own place as a goal has no direction: he turned north with his foot down, and drove through a tree.
   if (counters['rival/ends'] !== undefined || Math.hypot(car.position[0] - leaveAt[0], car.position[2] - leaveAt[2]) < 40) {
     counters['rival/ends'] ??= c.tick;
-    counters['rival/at'] = steer(car, roads[road], here, 0, around(road, here) ?? -2.2);
+    counters['rival/at'] = steer(car, roads[road], here, 0, around(road, here) ?? free(g.world.lot, roads[road], here, -2.2));
     return;
   }
   const side = Math.sin((c.tick - counters.rival) / 50) > 0 ? 1 : -1, level = Math.abs(gap) < 4;
   // Up to your door, then over.
-  counters['rival/at'] = steer(car, roads[road], here, Math.max(5, Math.min(23, mine.speed + (gap > 0 ? Math.min(7, 1 + gap * 0.3) : gap * 0.6))), around(road, here) ?? (level ? side * 0.9 : side * 3.2));
+  counters['rival/at'] = steer(car, roads[road], here, Math.max(5, Math.min(23, mine.speed + (gap > 0 ? Math.min(7, 1 + gap * 0.3) : gap * 0.6))), (at) => around(road, at) ?? free(g.world.lot, roads[road], at, level ? side * 0.9 : side * 3.2));
   const hop = level && Math.hypot(car.position[0] - mine.position[0], car.position[2] - mine.position[2]) < 4.6;
   counters['rival/hop'] = hop ? (counters['rival/hop'] ?? 0) + 1 : 0;
   if (counters['rival/hop'] === 20) c.act({ signal: 'riders/stands' });

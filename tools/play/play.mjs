@@ -1,6 +1,6 @@
 // Plays the real game turn by turn, with keys, mouse and pictures only. For players who do not know the way: see README.md here.
 //
-//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle. --at 599.3,-36.1,62.5: the same, at that place's left door; glassBoat:water beside it in the water, glassBoat.2 at the second of them, dirtBike:broken behind one that breaks as he comes
+//   node tools/play/play.mjs start <name> --mission 03-dine-in [--act lane] [--tier high] [--size 1280x720] [--menu] [--beside pickup]   --beside: only for whoever checks, he starts at that vehicle. --at 599.3,-36.1,62.5: the same, at that place's left door; glassBoat:water beside it in the water, glassBoat.2 at the second of them, dirtBike:broken behind one that breaks as he comes, sedan:side at one that lies on its side
 //   node tools/play/play.mjs do <name> "w+shift 2 turn 45 0; e; rmb+lmb 0.4; wait 1" [--every 0.5] [--film]
 //   node tools/play/play.mjs facts <name> [--last 20]      what the simulation knows, for whoever checks a session and never for whoever plays it
 //   node tools/play/play.mjs stop <name>
@@ -73,6 +73,7 @@ async function serve() {
       const side = [-1, 1].find((k) => Math.abs(floor(X + k * x * 2.4, Z + k * z * 2.4) - Y) < 0.8), aboard = where !== 'water' && (side === undefined || want === 'glassBoat');
       const to = where === 'broken' ? [X + Math.sin(v.yaw) * 3.4, Y + 0.1, Z + Math.cos(v.yaw) * 3.4] : where === 'water' ? [X - x * 2.9, Y - 1.2, Z - z * 2.9] : aboard ? [X + Math.sin(v.yaw) * 1.2, Y + 0.5, Z + Math.cos(v.yaw) * 1.2] : [X + side * x * 2.4, Y + 0.1, Z + side * z * 2.4];
       if (where === 'broken') lab.command({ do: 'wreck', vehicle: ctx.snapshot.vehicles.indexOf(v) });
+      if (where === 'side') lab.command({ do: 'lay', vehicle: ctx.snapshot.vehicles.indexOf(v) });
       lab.command({ do: 'teleport', player: 0, to }); view.yaw = where === 'water' ? v.yaw - Math.PI / 2 : aboard || where === 'broken' ? v.yaw : v.yaw + side * (Math.PI / 2);
     }, beside);
     if (place) await opened.page.evaluate((to) => window.__game.lab.command({ do: 'teleport', player: 0, to }), place.split(',').map(Number));

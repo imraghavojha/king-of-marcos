@@ -90,3 +90,8 @@ export function onRoad(c: Chassis): number[] {
   }
   return out;
 }
+
+const ROLL = FIELDS.findIndex(([name]) => name === 'roll');
+/** How far it leans to its side, radians, right side up. The rotation of a car with tyres is only its heading. */
+export const rollOf = (chassis: readonly number[]) => chassis[ROLL] / FIELDS[ROLL][1];
+export const leant = (chassis: readonly number[], roll: number) => chassis.map((c, i) => (i === ROLL ? Math.round(roll * FIELDS[ROLL][1]) : c));

@@ -5,7 +5,7 @@ import { Button as B, type InputFrame, type PlayerState, type Vec3, type Vehicle
 import { CARS } from '../shared/car-specs.ts';
 import { gait, REEL } from '../shared/gait.ts';
 import { freePosition, strike } from '../shared/movement.ts';
-import { AFT, BESIDE, CATCH, doorsOf, floorAt, holds, isAboard, onFoot, ROLLS, sits, THERE, TIGHT, toSeat, walkToDoor } from '../shared/boards.ts';
+import { AFT, BESIDE, CATCH, doorsOf, floorAt, hasDoor, holds, isAboard, onFoot, ROLLS, sits, THERE, TIGHT, toSeat, walkToDoor } from '../shared/boards.ts';
 import { AFLOAT, floorOf, handling, hull, integrateVehicle, outline, rainOf, reach, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
 import { unit, dist, type Car } from './state.ts';
@@ -265,7 +265,27 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number, asks = false): Ve
 const ON_FOOT = 0.8, HORSED = 0.26;
 /** Metres a second at which he can still put a bike on its stand as he gets off, and from which a blow knocks one off it. */
 const STANDS_BY = 1.5;
+/** Ticks until he goes, where he goes so fast that he rolls (RUNS): he was outside, upright beside a shut door, in the next picture, and it opened behind him.
+ * The door moves from the tick of the key on, so he is seen to obey at once (boarding.ts opens it and draws the jump). */
+const OPENS = 8;
+/** He presses the key where he sits. */
+export function getsOut(g: Game, p: PlayerState) {
+  if (p.vehicle === null || p.leaves) return;
+  const v = g.s.vehicles[p.vehicle], seat = v.occupants.indexOf(p.id);
+  if (!hasDoor(v.kind, seat) || !v.health || !gait.on || Math.hypot(v.velocity[0], v.velocity[2]) <= RUNS) return exit(g, p, true);
+  if (!beside(g, p, v, seat, true)) return;
+  p.leaves = true;
+  g.s.counters[`leaves/${p.id}`] = g.s.time + OPENS;
+}
+/** And then he goes, whatever has become of the car meanwhile. */
+export function leaving(g: Game, p: PlayerState) {
+  if (!p.leaves || g.s.time < g.s.counters[`leaves/${p.id}`]) return;
+  delete p.leaves;
+  delete g.s.counters[`leaves/${p.id}`];
+  exit(g, p, true);
+}
 export function exit(g: Game, p: PlayerState, voluntary = false) {
+  if (p.leaves) { delete p.leaves; delete g.s.counters[`leaves/${p.id}`]; }
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
     h = handling[v.kind];
