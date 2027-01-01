@@ -42,7 +42,7 @@ export function riders(g: Game, v: Car, was: Vec3, steps: number) {
     const p = g.s.players[g.playerIndex(id)], kit = g.s.kit[g.playerIndex(id)];
     if (!p || !steps || !v.health) continue;
     const seconds = steps / 30, ax = (v.velocity[0] - was[0]) / seconds / 9.81, ay = (v.velocity[1] - was[1]) / seconds / 9.81, az = (v.velocity[2] - was[2]) / seconds / 9.81;
-    const over = Math.abs(c[ROLL] / FIELDS[ROLL][1]) > 1.1, ducks = !!(kit.frame.buttons & B.crouch), busy = p.aiming || g.s.time - (kit.fireTick ?? -99) < BUSY;
+    const over = Math.abs(c[ROLL] / FIELDS[ROLL][1]) > 1.1, ducks = !!(kit.frame.buttons & B.crouch), busy = p.aiming || (kit.fireTick >= 0 && g.s.time - kit.fireTick < BUSY);
     // Up and down he has his knees for.
     const felt = Math.sqrt(ax * ax + az * az) + Math.max(0, Math.abs(ay) - 1) * 0.5, bears = ducks ? DUCKS : busy ? FREE : HOLDS;
     const old = c[LOOSE[k]] ?? 0;
