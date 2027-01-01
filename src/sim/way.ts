@@ -24,7 +24,7 @@ const ABOUT = 1.07, ROUND = 1.15;
  *  is worth so many on foot, a climb as well, and only a way round that is a good deal longer than that sends him across. */
 const WET = 0.7, SWIM = 2.5, DROP = 3, CLIMB = 1.15, CLIMBS = 8, LONGER = 1.3, ACROSS = 90;
 /** So many metres of his next steps are tried with a body so wide. */
-const BODY = 3, SLIM = 0.31, /** Metres from the middle of his square. */ ASIDE = 0.2;
+const BODY = 3, SLIM = 0.31, /** Metres beside the middle of a square. */ ASIDE = [0, 0.15, -0.15, 0.3, -0.3];
 /** Steps within which he looks for the nearest place, where no way leads to the place itself. */
 const FARTHEST = 1200;
 
@@ -63,8 +63,8 @@ function open(land: Land, a: number, b: number) {
 const walled = (g: Game, { position: [x, y, z] }: PlayerState, u: number, v: number) => g.world.covered(x, y + 1, z, x + u * WALL, y + 1, z + v * WALL);
 
 /** Do his shoulders and his feet get through the first metres of it, from where he really stands? The map knows only the middle of each square, and he may stand half a metre beside it: before a post, not before the gap. */
-function fits({ world: w }: Game, [x, y, z]: Vec3, to: Vec3) {
-  const d = Math.hypot(to[0] - x, to[2] - z), n = Math.ceil(Math.min(d, BODY) / 0.2);
+function fits({ world: w }: Game, [x, y, z]: Vec3, to: Vec3, far = BODY) {
+  const d = Math.hypot(to[0] - x, to[2] - z), n = Math.ceil(Math.min(d, far) / 0.2);
   // Somebody who leans on a wall stands nearer to it than anybody would be sent.
   const r = w.blocked(x, y, z, SLIM, 1.6) ? 0.2 : SLIM;
   for (let k = 1, floor = y; k <= n; k++) {
@@ -141,7 +141,7 @@ function across({ world: w }: Game, [x, y, z]: Vec3, [X, Y, Z]: Vec3, flat: numb
 export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far: number } | null {
   const { land } = g, [x, y, z] = p.position;
   if (!land || p.stance === 'dead' || p.vehicle !== null || p.swimming || p.deck !== undefined || p.stunt) return null;
-  const here = land.near(p.position, 2);
+  let here = land.near(p.position, 2);
   if (here < 0) return null;
   const part = land.part[here], dx = target[0] - x, dz = target[2] - z, flat = Math.sqrt(dx * dx + dz * dz);
   let aim = land.near(target, GROUND, part);
@@ -150,6 +150,13 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   if (aim === here) return straight;
   let all: Reach | 'none' | null = aim < 0 ? 'none' : reach(g, aim, here, p.id);
   if (!all) return null;
+  // Close to a post or between two seats the square under him may be one from where nobody gets anywhere, and the free one is the next.
+  if (all === 'none' && aim >= 0) for (let n = 0; n < 9 && all === 'none'; n++) {
+    const next = land.at(Math.floor(x) + (n % 3) - 0.5, y, Math.floor(z) + Math.floor(n / 3) - 0.5, 0.6);
+    if (next < 0 || next === here || !fits(g, p.position, land.point(next))) continue;
+    const there = reach(g, aim, next, p.id);
+    if (there && there !== 'none') { all = there; here = next; }
+  }
   let steps: number[] = [];
   /** Before the door that is shut, or as near as he can get: there the way is over, and only from there he is shown the place itself. */
   let end = false;
@@ -186,7 +193,7 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   const round = rest(land, way, here), longer = !p.way && p.far !== undefined ? 1 : LONGER;
   if (!end && round > flat * longer + 5 && round > across(g, p.position, target, flat) * longer + 5) return straight;
   // Under a roof there is no open country: there he was shown the place through three walls, as long as none of them stood within nine metres (6, from the locker room to the gym).
-  if (!end && flat > NEAR && land.kind(here) !== 'room' && round < flat * (p.way ? ABOUT : ROUND) + 2 && !walled(g, p, dx / flat, dz / flat) && fits(g, p.position, target)) return { far: round };
+  if (!end && flat > NEAR && land.kind(here) !== 'room' && round < flat * (p.way ? ABOUT : ROUND) + 2 && !walled(g, p, dx / flat, dz / flat) && fits(g, p.position, target, p.way ? WALL * 3 : WALL)) return { far: round };
   // The one he is going to stays until he is there, or has lost sight of it.
   if (p.way && (p.way[0] - x) ** 2 + (p.way[2] - z) ** 2 > REACHED * REACHED) {
     const at = land.near(p.way, 1, part);
@@ -196,9 +203,14 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   while (k > 1 && !plain(land.point(steps[k]), steps[k])) k--;
   // Broken away a moment ago, and the new way is not there yet.
   if (land.gone(steps[k])) return null;
-  const at = land.point(steps[k]), middle = land.point(here);
-  // Beside the gap: first before it.
-  if (k === 1 && Math.hypot(middle[0] - x, middle[2] - z) > ASIDE && !fits(g, p.position, at) && fits(g, p.position, middle)) return ahead(middle, here);
+  const at = land.point(steps[k]);
+  // Right before something narrow: through it, a little beside the middle of the squares if need be, and whoever does not stand before the gap yet goes there first.
+  if (k === 1 && !fits(g, p.position, at)) {
+    const middle = land.point(here), long = Math.hypot(at[0] - middle[0], at[2] - middle[2]) || 1, u = -(at[2] - middle[2]) / long, v = (at[0] - middle[0]) / long;
+    const aside = (q: Vec3, o: number): Vec3 => [q[0] + u * o, q[1], q[2] + v * o];
+    for (const o of ASIDE) if (fits(g, p.position, aside(at, o))) return ahead(aside(at, o), steps[k]);
+    for (const o of ASIDE) { const q = aside(middle, o); if (Math.hypot(q[0] - x, q[2] - z) > 0.1 && fits(g, p.position, q) && fits(g, q, aside(at, o))) return ahead(q, here); }
+  }
   return ahead(at, steps[k]);
 }
 
