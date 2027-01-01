@@ -176,10 +176,12 @@ export function boarding(g: Game, p: PlayerState, f: InputFrame, pressed: number
   // The key he came with is still down for a while, and it points at the car. Any other that leads away from the door is a change of mind.
   const asks = Math.hypot(wx, wz) > 0.5;
   if (since <= 5) g.s.counters[came] = asks ? Math.atan2(wx, wz) : 9;
-  // Into a boat W means "go": he presses it while he still walks to her wheel, and the view has turned astern by then. He walked overboard. On her deck his legs know the way, on the way to her side only back and aside are a change of mind.
-  else if (asks && !(v.kind === 'glassBoat' && (aboard || (f.moveY > 0.5 && Math.abs(f.moveX) < 0.5))) && wx * (x - p.position[0]) + wz * (z - p.position[2]) < 0) {
-    const first = g.s.counters[came] ?? 9, off = Math.atan2(wx, wz) - first;
-    if (first > 8 || Math.cos(off) < 0.6 || (!aboard && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0)) return stops();
+  // Into a boat W means "go": he presses it while he still walks to her wheel, and the view has turned astern by then. He walked overboard. On her deck his legs know the way. On the way
+  // to her side back and aside are a change of mind, and so is W for whoever swam past her with it all the time and still does.
+  else if (asks && !(v.kind === 'glassBoat' && aboard) && wx * (x - p.position[0]) + wz * (z - p.position[2]) < 0) {
+    const first = g.s.counters[came] ?? 9, off = Math.atan2(wx, wz) - first, goes = v.kind === 'glassBoat' && f.moveY > 0.5 && Math.abs(f.moveX) < 0.5;
+    const turned = first > 8 || Math.cos(off) < 0.6;
+    if (turned ? !goes : !aboard && wx * (v.position[0] - p.position[0]) + wz * (v.position[2] - p.position[2]) < 0) return stops();
   }
   // Something stands in the way round it. From here he gets in as well as he can.
   if (aboard ? g.s.counters[deck] && (since - g.s.counters[deck]) % 10 === 9 : since % 10 === 9) { const was = g.s.counters[key] ?? Infinity;

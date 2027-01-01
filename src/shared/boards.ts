@@ -1,5 +1,5 @@
 import { Button as B, type EntityId, type InputFrame, type PlayerState, type VehicleId, type VehicleState } from './types.ts';
-import { PACE } from './gait.ts';
+import { PACE, packRode } from './gait.ts';
 import type { MovementWorld } from './movement.ts';
 import { CLIMB, over, STEP } from './over.ts';
 import { floorOf, outline, withinVehicle } from './vehicle.ts';
@@ -115,7 +115,7 @@ function toSide(world: MovementWorld, p: PlayerState, v: VehicleState): Boards |
   }
 }
 /** At the stern he keeps so far from her middle at most, metres. */
-const CORNER = 0.9;
+const CORNER = 0.9, /** And comes down so far inside: there is no bench, and one that drifts on slid out from under him. */ WELL_IN = 0.9;
 /** Where he goes over, so far outside or (less than nothing) inside. */
 const rim = (v: Seen, b: Boards, beside = BESIDE) => b.stern === undefined ? doorAt(v, b.side, b.fore, beside) : place(v, b.stern, -outline[v.kind].back - beside);
 /** Where he goes next from here on the way to a place beside it, and how far it is in all. */
@@ -137,11 +137,14 @@ export function overSide(p: PlayerState, v: VehicleState | undefined, dt: number
   }
   const rail = v.position[1] + RAIL;
   // It lies on the water and is never quite still: the place he goes to goes with it.
-  [m.x, m.z] = rim(v, b, -BENCH);
+  [m.x, m.z] = rim(v, b, b.stern === undefined ? -BENCH : -WELL_IN);
   m.y = rail;
   const goes = over({ top: (x, z, limit) => (off(v, x, z) < 0 && rail <= limit ? rail : -Infinity), blocked: (x, y, z) => y < rail - STEP + 0.01 && off(v, x, z) < 0.31 }, m, p.position, p.velocity, 0, dt, false);
   m.ticks = goes === 'on' ? m.ticks - 1 : 0;
   if (!m.ticks) m.action = '';
+  // From her edge on she takes him along: she drifted on while he came down from it, and he was in the water again.
+  const [vx, , vz] = v.velocity;
+  if (!m.ticks && vx * vx + vz * vz > 0.01) { p.velocity[0] += vx; p.velocity[2] += vz; m.rode = packRode(vx, vz); }
   p.swimming = false;
   p.stance = m.ticks ? 'mantle' : 'stand';
   return true;
@@ -163,7 +166,7 @@ export function toSeat(p: PlayerState, v: VehicleState) {
     else if (to[0] !== lane * (SEAT / SIDE)) way.push([lane, BOW], [Math.sign(to[0]) * Math.min(SIDE, Math.abs(to[0])), BOW]);
   } else if (!stern && to !== AFT[3] && back >= STERN) {
     // From behind the well as well. He went straight for the wheel and stood at its edge.
-    if (Math.abs(right) < SHY - 0.1) way.push([Math.sign(lane) * SHY, Math.max(STERN + 0.4, back - off * 2.2)]);
+    if (Math.abs(right) < SHY) way.push([Math.sign(lane) * (SHY + 0.1), Math.max(ROUND - 0.2, back - off * 2.2)]);
     way.push([lane, BOW]);
     if (to[0] !== lane * (SEAT / SIDE)) way.push([Math.sign(to[0]) * Math.min(SIDE, Math.abs(to[0])), BOW]);
   } else if (stern && back <= BOW) {
@@ -175,7 +178,7 @@ export function toSeat(p: PlayerState, v: VehicleState) {
   let far = 0, x = right, z = back;
   for (const [a, b] of way) { far += Math.sqrt((a - x) ** 2 + (b - z) ** 2); x = a; z = b; }
   const next = place(v, way[0][0], -way[0][1]);
-  return { x: next[0], z: next[1], far, /** He crosses the deck before the well and has to stop at its other side: so far is that. */ near: back <= BOW && way.length > 1 ? Math.abs(way[0][0] - right) : far };
+  return { x: next[0], z: next[1], far, /** He crosses the deck before the well and has to stop at its other side: so far is that. */ near: way.length > 1 && (back <= BOW || (!stern && back >= STERN && off > 0.3)) ? Math.abs(way[0][0] - right) : far };
 }
 /** Metres to the side at which one walks along beside the well of a boat, and of the benches there. */
 const SIDE = 1, SEAT = 1.05, /** Where the well ends, metres behind the middle. */ BOW = -2.05, STERN = 2.9, /** And where one crosses the deck behind it. */ ROUND = 3.8, BEHIND = 3.4, /** Across the deck he is at a trot and goes on a foot further than he means to: at the edge he fell off it. */ SHY = 0.8;
