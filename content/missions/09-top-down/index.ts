@@ -205,10 +205,10 @@ export default {
   ],
   props: [
     ...things,
-    { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Use the radio', work: 1.4, actions: [cue('radio/on')] },
+    { id: 'radio', at: spot(12, 3.6, 4.95, 1.1), via: 'use', radius: 2.4, says: 'Use the radio', work: 1.4, actions: [cue('radio/on')] },
     { id: 'mast', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Raise the mast', work: 3.6, actions: [cue('mast/up')] },
     { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, says: 'Brace the mast', work: 2, actions: [cue('mast/held')] },
-    { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, says: 'Answer', work: 0.8, actions: [cue('radio/answer')] },
+    { id: 'answer', at: spot(12, 3.6, 4.95, 1.1), via: 'use', radius: 2.4, says: 'Answer', work: 0.8, actions: [cue('radio/answer')] },
     { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, says: 'Take the bar', actions: [cue('bar/taken')] },
     // The lamp on their chest, for whoever has it to himself. crate.ts
     { id: 'crate', says: 'Take the lamp', at: spot(10, -6.1, -2, 0.02), via: 'use', radius: 1.9, work: 0.5, actions: [] },

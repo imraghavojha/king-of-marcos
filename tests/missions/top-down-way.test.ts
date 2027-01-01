@@ -31,7 +31,8 @@ async function later(act: string, at: Vec3, crew = 1, seed = 3) {
 }
 
 test('the aerial slips in the middle of her sentence, and the next corner waits until somebody has held it', built, async () => {
-  const t = await tower(1), { g } = t, p = g.s.players[0], n = g.s.counters, radio = spot(12, 4.9, 3.9), foot = spot(12, 1.1, -4.2);
+  const t = await tower(1), { g } = t, p = g.s.players[0], n = g.s.counters, radio = spot(12, 3.6, 3.9), foot = spot(12, 1.1, -4.2);
+  // In front of the radio. It used to be 1.3 m further east, where the duct of the plant box is drawn, and that is solid now.
   const at = (q: Vec3, seconds: number) => { for (let k = 0; k < seconds * 30; k++) { if (k % 15 === 0) g.s.army.hp.fill(0); if (flat(p.position, q) > 0.6) t.put(p, q); t.step(() => ({ buttons: Button.use })); } };
   t.wait(0.5);
   at(radio, 2.4);

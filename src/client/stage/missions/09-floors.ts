@@ -1,8 +1,9 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { hides, type Cover } from '../../core/surface.ts';
 import { clamp, type Frame, type Model } from '../score.ts';
+import { MESS } from '../../../../content/missions/09-top-down/life.ts';
 import { floors as light } from '../../../../content/missions/09-top-down/floors.ts';
-import { HALF, RACKS, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
+import { HALF, RACKS, SEWN, TABLES, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
 import data from './09-floors.json' with { type: 'json' };
 
 /** Spots beside walls, open places to hang things over, and every window, from tests/missions/b-floors.ts. */
@@ -43,14 +44,16 @@ const looks: Record<number, Look> = {
   // Laid for forty. The candles still burn on the side away from the wind, and the corner is gone.
   11: {
     room: [
-      ...rows(4, (i): Piece[] => [['banquet', -6.9 + 3.8 * i, 7.2, 0.01, 1.571]]),
-      ...rows(8, (i): Piece[] => [['chair', -8.2 + 1.85 * i, 6 + 0.1 * (i % 2), 0, 3.14 + 0.2 * Math.sin(i * 5)], ['chair', -8 + 1.85 * i, 8.4, 0, 0.3 * Math.sin(i * 3)]]),
+      ...rows(4, (i): Piece[] => [['banquet', TABLES[i][0], TABLES[i][1], 0.01, 1.571 + TABLES[i][2]]]),
+      ...rows(8, (i): Piece[] => (i === 7
+        ? [['chair', 6.2, 1.8, 0, 1.4], ['chair', 6.25, 3.3, 0, 1.7]]
+        : [['chair', -8.2 + 1.85 * i, 6 + 0.1 * (i % 2), 0, 3.14 + 0.2 * Math.sin(i * 5)], ['chair', -8 + 1.85 * i, 8.4, 0, 0.3 * Math.sin(i * 3)]])),
       ['chair', -13.2, 4.3, 0.24, 1, 1, 1.5], ['chair', 6.4, 9.8, 0.24, 2.2, 1, 1.5],
       // The roast, and what was meant to go with it.
       ['meal', -3.4, 7.2, 0.82, 0.3, 1.5], ['bread', -3.4, 7.2, 0.96, 0.3, 1.9], ['meal', 1.6, 7.2, 0.82, 1.2, 1.2], ['bread', -7.4, 7.2, 0.9, 1.1, 1.3],
       ['coats', -15.9, 2.4, 0, 1.571, 0.9],
     ],
-    glow: [[-6.9, 7.2, 1.15, 120, 6, FIRE, 1], [-1.2, 7.2, 1.15, 150, 6, FIRE, 1], [4.5, 7.2, 1.15, 120, 6, FIRE, 1]],
+    glow: [[-6.9, 7.2, 1.15, 120, 6, FIRE, 1], [-1.2, 7.2, 1.15, 150, 6, FIRE, 1], [5.05, 2.6, 1.15, 120, 6, FIRE, 1]],
   },
   // Where the Guild slept. Cots, boots in pairs, and sheets over the windows that do not face the light.
   10: {
@@ -115,7 +118,7 @@ const looks: Record<number, Look> = {
       ...offices((x, i): Piece[] => [['deskCloth', -10.25 + i * 4.83, 8.91], ['chair', x, 8, 0, Math.PI], ['spool', x + 0.6, 8.9, 1.12, i, 1]]),
       ...[-1, 1].flatMap((k): Piece[] => rows(5, (j) => [['deskCloth', -3 + k * 11.38, -7 + j * 2.44, 0, k * Math.PI / 2]])),
       // Under every roll that is ready to go.
-      ['table', -7.4, 3, 0, 0], ['table', 1.4, 3.4, 0, 0], ['table', 7.6, -5, 0, 1.571],
+      ...SEWN.map(([x, y, turn]): Piece => ['table', x, y, 0, turn]),
     ],
     hang: [{ model: 'flag', up: 0, size: 0.9 }],
     board: [['curtain', 0, 1.32, 0.16, 0, 0.2]],
@@ -161,10 +164,10 @@ const looks: Record<number, Look> = {
   // Their mess: what six men were eating, in a lobby with daylight on every side.
   1: {
     room: [
-      ['banquet', -15, 14, 0, 0], ['mess', -18.6, 10.4, 0, 0.4], ['chair', -16.3, 13.2, 0, 1.6], ['chair', -13.7, 14.6, 0, -1.6], ['chair', -13.4, 12, 0.24, 1, 1, 1.5],
+      ['banquet', -15, 14, 0, 0], ['mess', ...MESS.pot, 0, Math.PI], ['chair', -16.3, 13.2, 0, 1.6], ['chair', -13.7, 14.6, 0, -1.6], ['chair', -13.4, 12, 0.24, 1, 1, 1.5],
       ['crate', -18, 12.6, 0, 0.2, 1.4], ['crate', -18.2, 13.7, 0, 0.6, 1.4],
     ],
-    glow: [[-18.6, 10.4, 0.7, 170, 7, FIRE, 1]],
+    glow: [[...MESS.pot, 0.7, 170, 7, FIRE, 1]],
   },
 };
 /** Which collapse takes which floors. */
@@ -297,14 +300,16 @@ const opened = (f: Frame, p: Vec3) => holes.some((h) => Math.hypot(h[0] - p[0], 
 
 /** Candles, and tablecloths that stand straight out as soon as the wall is gone. */
 function banquet(f: Frame) {
-  const wind = f.has('kellam/fall/0');
+  const wind = f.has('kellam/fall/0'), [X, Y] = TABLES[3];
   for (let i = 0; i < 12; i++) {
-    const at = spot(11, -8.4 + 1.32 * i, 7.2 + 0.2 * (i % 2), 0.98);
+    // Nine on the row, three on the one beside the wall.
+    const at = i < 9 ? spot(11, -8.4 + 1.32 * i, 7.2 + 0.2 * (i % 2), 0.98) : spot(11, X + 0.2 * (i % 2), Y + 1.32 * (i - 10), 0.98);
     f.put('candle' + i, 'post', [at[0], at[1] - 0.17, at[2]], { size: 0.12 });
     if (!wind || i > 7) f.put('wick' + i, 'flame', at, { size: 0.3 * flicker(f.t, i) });
   }
-  for (let i = 0; i < 4; i++) {
-    const x = -6.9 + 3.8 * i, lift = wind ? 1.25 + 0.16 * Math.sin(f.t * 7 + i) : 0.06 * Math.sin(f.t * 2 + i);
+  // The one that is served from has no cloth.
+  for (let i = 0; i < 3; i++) {
+    const x = TABLES[i][0], lift = wind ? 1.25 + 0.16 * Math.sin(f.t * 7 + i) : 0.06 * Math.sin(f.t * 2 + i);
     for (const s of [-1, 1]) f.put(`linen${i}${s}`, 'sheet', spot(11, x + 0.95 * s, 6.52 - 0.4 * Math.sin(lift), 0.8 - 0.4 * Math.cos(lift)), { yaw: TO.engines, pitch: lift, size: 0.95 });
   }
 }
