@@ -304,7 +304,7 @@ function taken(g: Game, i: number, x: number, y: number, z: number) {
 const conducted: Conduct = { x: 0, z: 0, pace: 0 };
 const ASIDE = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1];
 /** So far down does somebody go in one step who runs for his life. */
-const DROP = 1.2;
+const DROP = 1.2, DEADLY = 4;
 /** Metres in four ticks. */
 const STRIDE = 0.59;
 /** Who is so near that a step may end in him: where he stands, or where his own step takes him. */
@@ -325,6 +325,23 @@ function besides(g: Game, i: number, x: number, y: number, z: number) {
 function thinTop(w: Game['world'], x: number, from: number, z: number, low: number) {
   const top = w.groundHeight(x, z, from);
   return top > low && [[0.22, 0], [0.16, 0.16], [0, 0.22], [-0.16, 0.16]].some(([u, v]) => w.groundHeight(x + u, z + v, top + 0.1) < top - 0.35 && w.groundHeight(x - u, z - v, top + 0.1) < top - 0.35);
+}
+/** Beyond the rail is a fall that kills, or a strip narrower than he is: the rail on its one side, and on the other the floor ends. Men fled over the railing of the new road in 2 and stood in it, on fourteen centimetres of planks nine metres up. */
+function noRoom(w: Game['world'], x: number, top: number, z: number) {
+  const floor = w.groundHeight(x, z, top + 0.1);
+  if (floor < top - DEADLY) return true;
+  // Across him, along four lines: how far it is to one side and to the other.
+  for (const [u, v] of [[1, 0], [0, 1], [0.7, 0.7], [0.7, -0.7]]) {
+    let wide = 0, drops = false;
+    for (const side of [1, -1]) for (let m = 0.07; m < 0.56; m += 0.07) {
+      const X = x + u * m * side, Z = z + v * m * side, falls = w.groundHeight(X, Z, floor + 0.41) < floor - DROP;
+      drops ||= falls;
+      if (falls || w.blocked(X, floor, Z, 0.03, 1.66)) break;
+      wide += 0.07;
+    }
+    if (drops && wide < 0.5) return true;
+  }
+  return false;
 }
 /** No floor under him. Whoever stands at the very edge has one: his way there was added up in four parts, and may end a hair beyond it. */
 function hangs(g: Game, x: number, y: number, z: number) {
@@ -1656,7 +1673,8 @@ export function armyTick(g: Game) {
           // And the way over there, in the steps he takes it in: what stands on the edge of it stops him in the air.
           ![1, 2, 3, 4, 5, 6].some((n) => w.blocked(x + ((tx - x) * n) / 7, top, z + ((tz - z) * n) / 7, 0.28, 1.66)) &&
           !taken(g, i, tx, top, tz) &&
-          !thinTop(w, tx, y + heightLimit, tz, y + 0.39)
+          !thinTop(w, tx, y + heightLimit, tz, y + 0.39) &&
+          !noRoom(w, tx, top, tz)
         ) {
           a.climb[i] = 18;
           if (car) counter(s, 'sim/carClimb');
