@@ -3,7 +3,7 @@ import { voices } from './lines.ts';
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, HALF, hall, HALL, inHall, MID, start, yaw } from './places.ts';
+import { along, areas, booth, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, HALF, hall, HALL, inHall, MID, start, yaw } from './places.ts';
 import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, seeks, silent, turn, wells } from './quiet.ts';
 import { below, pipes, trails } from './pit.ts';
 import { boards, stones, door, DOOR, keepers, knock, open, watches, wayDoor } from './choir.ts';
@@ -118,7 +118,7 @@ export default {
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
     ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'pull3', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'pipe0', 'pipe1', 'pipe2', 'sleeper', 'reedman0', 'reedman1', 'reedman2', 'reedman3', 'lever', ...SUNK, ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
-    { reward: 'crossbow', at: 'booth' },
+    { reward: 'crossbow', at: [booth[0] + 0.8, booth[1], booth[2]] },
     // What is left of a New Year's party that went swimming.
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
   ],
@@ -322,7 +322,7 @@ export default {
       quiet: true,
       arrive: [cue('sky/closes'), cue('walk/begins'), { reward: 'heal', at: walk(1).at }, { checkpoint: true }],
       beats: [
-        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, alongside, strings, rotten, breaks, behindThem, swimmer, herons, keeper),
+        alive('reeds', when('walk', (c) => c.counters['she/s'] !== undefined && c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, alongside, strings, rotten, breaks, behindThem, swimmer, herons, keeper),
       ],
       nudge: (c) => hint(c, 'idleWalk'),
       settle: [cue('walk/gone')],

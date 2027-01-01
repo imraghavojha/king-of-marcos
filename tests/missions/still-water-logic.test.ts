@@ -188,3 +188,50 @@ test('the hand that reaches for a coat gets it even beside a closer friend', () 
   assert.ok(c.counters['cowl/1'] !== undefined);
   assert.equal(c.counters['cowl/0'], undefined);
 });
+
+test('no lament for a glass boat that still has a driver', () => {
+  start('house');
+  put(0, SEAT);
+  const boat = c.vehicle('glass')!;
+  boat.occupants.push(1);
+  c.players[1].vehicle = boat.id;
+  c.counters['house/boat'] = 0;
+  step(250);
+  const lost = c.counters['house/sinks'];
+  step(121);
+  assert.ok(boat.health > 0);
+  assert.equal(lost, undefined);
+  assert.ok(!said(lines.ours.line));
+});
+test('a friend waiting at the first plank hears the warning only when she arrives', () => {
+  start('house');
+  put(0, SEAT);
+  put(1, walk(1).at);
+  c.counters['house/free'] = c.counters['house/current'] = 0;
+  step(91);
+  step();
+  assert.equal(c.counters['say/walk'], undefined);
+  step(Math.ceil(30 * SWIM_TIME));
+  step();
+  assert.ok(c.counters['say/walk'] !== undefined);
+  assert.ok(c.counters['she/s'] !== undefined);
+});
+
+test('crossbow and clerk clear the furniture at spawn and at rest', () => {
+  const four = CHARACTERS.slice(0, 4).map((character, id) => ({ character, id, name: '' }));
+  const game = new Game({ mission, seed: 27, players: four }, level());
+  startAt(game, 'coats');
+  game.s.players.forEach((p, i) => { p.position = i ? hall(6 + i, 0.23, -2) : hall(14.8, 0.23, 0); });
+  const a = game.s.army, v = a.view, hits: string[] = [];
+  for (let tick = 1; tick <= 30; tick++) {
+    game.tick();
+    if (tick !== 1 && tick !== 30) continue;
+    const i = a.group.indexOf(a.groups.indexOf('clerk'));
+    assert.ok(i >= 0 && i < v.count && a.hp[i] > 0);
+    const [x, y, z] = game.s.pickups.find(p => p.reward === 'crossbow')!.position;
+    if (game.world.blocked(x, y + 0.06, z, 0.07, 0.1)) hits.push('crossbow at ' + tick);
+    if (game.world.blocked(v.x[i], v.y[i] + 0.06, v.z[i], 0.26, 1.55)) hits.push('clerk at ' + tick);
+  }
+  game.world.rest();
+  assert.deepEqual(hits, []);
+});
