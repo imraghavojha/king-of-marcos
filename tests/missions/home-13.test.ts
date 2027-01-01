@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
+import { board } from '../../src/sim/vehicles.ts';
 import city13 from '../../content/missions/13-bus-loop/index.ts';
 import { areas, busWay, groups, ids, start as START } from '../../content/missions/13-bus-loop/places.ts';
 import { coach } from '../../content/missions/13-bus-loop/crowd.ts';
@@ -120,4 +121,16 @@ test('a soldier who lost the moving handrail stays where he fell', () => {
   drive(g.runtime);
   assert.ok(!clinging(g.runtime));
   assert.deepEqual([v.x[i], v.y[i], v.z[i]], before);
+});
+
+test('the relief van is for its passengers and never offers a second driver seat', () => {
+  const g = start();
+  g.s.counters['go/jackson'] = 1;
+  g.runtime.act({ goto: 'out' });
+  run(g, 0.3, [-690, 10, 70]);
+  const van = g.runtime.vehicle('van')!;
+  assert.ok(van);
+  const [x, y, z] = van.position;
+  me(g).position = [x, y, z + 1.8];
+  assert.equal(board(g, me(g), false, van), false);
 });

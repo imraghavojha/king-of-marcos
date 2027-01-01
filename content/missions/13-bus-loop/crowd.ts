@@ -254,11 +254,14 @@ export function pickup(c: C) {
   if (wrecked || ids.some(id => called(c, id))) {
     for (const id of ids) if (wrecked || !accounted(c, id)) van(c, id);
   }
-  if (c.counters['queue/van'] === undefined || c.vehicle('van')) return;
-  const g = host(c);
-  if (!hidden(g, ...VAN_STOP) || g.s.vehicles.some(v => flat(v.position, VAN_STOP) < 9)) return;
-  c.act({ vehicle: 'suburban', tag: 'van', at: VAN_STOP, yaw: Math.PI / 2, parked: {} });
-  c.act({ throttle: 'van', enabled: false });
+  if (c.counters['queue/van'] === undefined) return;
+  if (!c.vehicle('van')) {
+    const g = host(c);
+    if (!hidden(g, ...VAN_STOP) || g.s.vehicles.some(v => flat(v.position, VAN_STOP) < 9)) return;
+    c.act({ vehicle: 'suburban', tag: 'van', at: VAN_STOP, yaw: Math.PI / 2, parked: {} });
+  }
+  // The sister keeps the wheel, just as the driver does before the tower falls.
+  c.counters['shut/' + c.vehicle('van')!.id] = c.tick + 2;
 }
 /** Metres along the bus's way of the place on it that is nearest. */
 export function progress(at: Vec3): number {
