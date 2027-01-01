@@ -16,7 +16,24 @@ export interface ParkedChange {
   health: number;
   burn: number;
 }
+/** A car that a mission leaves standing, on a road, a bridge or a ramp. The same thing as any parked car of the town: it gives way, it covers, it burns. */
+export interface OwnCar {
+  /** One of `parkingBounds`. */
+  model: string;
+  /** Where its middle stands. The height within half a metre: it takes its own from what is under its wheels. */
+  at: Vec3;
+  yaw: number;
+  /** Paint, age and what is open or broken. */
+  seed: number;
+  /** As the flags in parked.json: 1 looted, 2 on its roof, 4 on its side, 8 burnt out, 16 crashed. */
+  mood?: number;
+  /** The mission's score draws it, because something hangs on it (`Frame.car`). Its body is the same. */
+  staged?: true;
+}
+/** Cars of a mission have numbers from here on, in its own order. */
+export const OWN = 100_000;
 export interface ParkingArea {
+  cars?: readonly OwnCar[];
   start: Vec3;
   areas: Record<string, { center: Vec3; radius: number }>;
 }
@@ -38,10 +55,19 @@ export function parkedAt(file: ParkedFile, id: number): ParkedFile['cars'][numbe
   return row;
 }
 
+/** What stands there under this number: a car of the town or one of the mission's own. Only those know how high they stand. */
+export function carOf(file: ParkedFile | null, mission: ParkingArea | null, id: number): { model: string; x: number; z: number; yaw: number; seed: number; mood: number; y?: number } {
+  const own = id >= OWN ? mission!.cars![id - OWN] : undefined;
+  if (own) return { model: own.model, x: own.at[0], y: own.at[1], z: own.at[2], yaw: own.yaw, seed: own.seed, mood: own.mood ?? 0 };
+  const [model, x, z, yaw, seed, mood] = parkedAt(file!, id);
+  return { model: file!.models[model], x, z, yaw, seed, mood };
+}
+
 /** One physical roster for every tier. Preserve the placement tool's density ordering. */
-export function parkedForMission(file: ParkedFile, mission: ParkingArea): number[] {
+export function parkedForMission(file: ParkedFile | null, mission: ParkingArea): number[] {
   const zones = [{ center: mission.start, radius: 40 }, ...Object.values(mission.areas)];
-  const result: number[] = [];
+  const result: number[] = [], own = (mission.cars ?? []).map((_, i) => OWN + i);
+  if (!file) return own;
   const count = Math.min(file.cars.length, Math.max(1, Math.floor(file.cars.length * 0.45)));
   for (let i = 0; i < count; i++) {
     const [, x, z] = parkedAt(file, i);
@@ -52,7 +78,7 @@ export function parkedForMission(file: ParkedFile, mission: ParkingArea): number
       }
     }
   }
-  return result;
+  return result.concat(own);
 }
 
 // Half-width including mirrors, roof and bumper limits from vehicles/models.json.

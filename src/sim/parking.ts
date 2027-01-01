@@ -1,6 +1,6 @@
 import {
   parkingBounds,
-  parkedAt,
+  carOf,
   parkedForMission,
   type ParkedChange,
   type ParkedFile,
@@ -49,8 +49,13 @@ function hulls(name: string, flags: number): Hull[] {
     }
   return parts;
 }
-/** What a parked car stands on: the ground, or the paving of a house that lies on it. Also for the picture (client/vehicles), or the two stand apart. */
-export function parkedOn(w: World, x: number, z: number) {
+/** What a parked car stands on: the ground, or the paving of a house that lies on it. Also for the picture (client/vehicles), or the two stand apart.
+ * `near`: for one that a mission left somewhere, which may be a bridge. */
+export function parkedOn(w: World, x: number, z: number, near?: number) {
+  if (near !== undefined) {
+    const y = w.groundHeight(x, z, near + 0.65, true);
+    return Math.abs(y - near) < 1.5 ? y : near;
+  }
   const ground = w.ground?.heightAt(x, z) ?? 0;
   return Math.max(ground, w.groundHeight(x, z, ground + 0.5, true));
 }
@@ -66,15 +71,15 @@ export class Parking {
   private stamp = 0;
   distance = Infinity;
   normal: Vec3 = [0, 1, 0];
-  constructor(file: ParkedFile, mission: ParkingArea, w: World) {
+  constructor(file: ParkedFile | null, mission: ParkingArea, w: World) {
     for (const id of parkedForMission(file, mission)) {
-      const [model, x, z, yaw, , flags] = parkedAt(file, id),
+      const { model, x, z, yaw, mood: flags, y: near } = carOf(file, mission, id),
         c = Math.cos(yaw),
         s = Math.sin(yaw);
-      const height = (u: number, v: number) => parkedOn(w, x + c * u + s * v, z - s * u + c * v);
+      const height = (u: number, v: number) => parkedOn(w, x + c * u + s * v, z - s * u + c * v, near);
       const y = (height(0, -1.35) + height(0, 1.35) + height(-0.75, 0) + height(0.75, 0)) / 4;
       const home = { id, x, y, z, yaw, health: flags & 8 ? 0 : flags & 16 ? 55 : 100, burn: 0 };
-      const car = { home, state: home, c, s, hulls: hulls(file.models[model], flags), stamp: 0, cell: NaN };
+      const car = { home, state: home, c, s, hulls: hulls(model, flags), stamp: 0, cell: NaN };
       this.bodies.set(id, car);
       this.index(car);
     }

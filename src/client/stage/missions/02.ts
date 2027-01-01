@@ -2,7 +2,8 @@ import { along as onRoad } from '../../../../content/missions/02-toll-road/road.
 import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
 import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, barrier, convoyWay, deck, DOORWAY, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { cars, QUEUE, STOPPED, WED, WINDOW } from '../../../../content/missions/02-toll-road/cars.ts';
+import { areas, barrier, BURNT, convoyWay, deck, DOORWAY, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { trunks } from '../../../../content/missions/02-toll-road/trunks.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
@@ -11,6 +12,7 @@ import { CARS_AT, HOODS } from '../../../../content/missions/02-toll-road/cart.t
 import { FRONT } from '../../../../content/missions/02-toll-road/trap.ts';
 import { stacks } from '../../../../content/missions/02-toll-road/load.ts';
 import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
+import { parkingBounds } from '../../../shared/parked.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, embrace, since } from '../meet.ts';
 import { board } from './toll-board.ts';
@@ -32,20 +34,14 @@ function lantern(f: Frame, key: string, at: Vec3, cd = 210, radius = 5.5, pulled
   f.put(key, 'tollLantern', at, { pulled });
   f.light(key + 'candle', f.at(at, 0, 0.18), cd * flicker(f, at[2]), radius, CANDLE);
 }
+/** Where the lamps of a car of this list sit, before and behind. */
+const lamps = (k: number) => { const [, , front, back] = parkingBounds[cars[k].model]; return [front + 0.1, back - 0.1] as const; };
 /** Four lenses that blink together, as long as the battery lasts. `slow`: this one is nearly empty. */
-function hazards(f: Frame, key: string, at: (x: number, y: number, z: number) => Vec3, yaw: number, k: number, slow = false, queueCar?: number) {
+function hazards(f: Frame, key: string, at: (x: number, y: number, z: number) => Vec3, yaw: number, k: number, slow = false, ends: readonly [front: number, back: number] = [-2.23, 2.25]) {
   const beat = Math.sin(f.t * (slow ? 4.1 : 6.3) + k * 1.7);
   if (beat < 0 || (slow && Math.sin(f.t * 0.9 + k) < -0.3)) return;
-  if (queueCar !== undefined) {
-    for (const side of [-1, 1]) {
-      for (const x of [-0.687, 0.687])
-        f.put(key + 'lens' + side + '/' + x, 'tollBlinker', at(x, 0.72, side * 2.093), { yaw, queueCar, size: 0.64 });
-      if (!f.s.lightsOut) f.put(key + side, 'light', at(0, 0.75, side * 2.32), { cd: slow ? 260 : 520, radius: 7.5, color: AMBER, queueCar });
-    }
-    return;
-  }
-  for (const [n, [x, z]] of ([[-0.72, -2.18], [0.72, -2.18], [-0.72, 2.2], [0.72, 2.2]] as const).entries()) f.put(key + 'lens' + n, 'tollBlinker', at(x, 0.72, z), { yaw });
-  for (const z of [-2.5, 2.5]) f.light(key + z, at(0, 0.75, z), slow ? 260 : 520, 7.5, AMBER);
+  for (const [n, [x, z]] of ([[-0.72, ends[0]], [0.72, ends[0]], [-0.72, ends[1]], [0.72, ends[1]]] as const).entries()) f.put(key + 'lens' + n, 'tollBlinker', at(x, 0.72, z), { yaw });
+  for (const z of [ends[0] - 0.25, ends[1] + 0.25]) f.light(key + z, at(0, 0.75, z), slow ? 260 : 520, 7.5, AMBER);
 }
 /** Turns a vehicle's place into a function of metres: right, up, forward is minus. It may stand on its nose. */
 /** How far somebody on the seat of a car goes down until nobody sees him from outside. */
@@ -145,19 +141,20 @@ function living(f: Frame) {
   // Under the bridge, where it is dry: a car that was on its way from a church.
   if (seen(WEDDING) && f.is('strip', 'ines', 'batteries', 'fare', 'gate', 'stall', 'out')) {
     const rattles = f.recent('life/wedding/rattle', 2.5) || (t('wedding') > 33 && t('wedding') < 34.5), shake = rattles ? 0.05 * Math.sin(f.t * 40) : 0;
-    f.put('weddingCar', 'sedan', WEDDING, { yaw: WEDDING_YAW });
-    f.put('wedding', 'tollWedding', WEDDING, { yaw: WEDDING_YAW });
-    f.put('cans', 'tollCans', f.at(CANS, 0, rattles ? Math.abs(shake) : 0, 0), { yaw: WEDDING_YAW + shake, ground: true, ...(spoiled('wedding') && { roll: 0.2 }) });
-    f.light('weddingDome', f.at(WEDDING, 0, 1.05, 0.2, WEDDING_YAW), 150, 3.4, 0xffd9a0);
+    const { at, yaw, health } = f.car(WED), cans = f.at([0, 0, 0], CANS[0] - WEDDING[0], 0, CANS[2] - WEDDING[2], yaw - WEDDING_YAW);
+    f.put('weddingCar', health > 0 ? 'sedan' : 'tollWreck', at, { yaw });
+    if (health > 0) f.put('wedding', 'tollWedding', at, { yaw });
+    f.put('cans', 'tollCans', [at[0] + cans[0], CANS[1] + (rattles ? Math.abs(shake) : 0), at[2] + cans[2]], { yaw: yaw + shake, ground: true, ...(spoiled('wedding') && { roll: 0.2 }) });
+    if (health > 0) f.light('weddingDome', f.at(at, 0, 1.05, 0.2, yaw), 150, 3.4, 0xffd9a0);
   }
   // Two who have found out what the button does.
   if (seen(CAR) && (f.has('gate/falls') || f.is('out'))) {
-    const u = t('window'), held = used('window') || (u > 9 && u < 20), high = held ? 0.24 : 0.2 + 0.2 * Math.sin(u * 1.4), at = (x: number, y: number, z: number) => f.at(CAR, x, y, z, CAR_YAW), age = f.age('life/window/used');
-    f.put('windowCar', 'sedan', CAR, { yaw: CAR_YAW });
-    f.put('pane', 'tollPane', at(-0.8, 0.86 + high - 0.2, 0.05), { yaw: CAR_YAW });
+    const u = t('window'), held = used('window') || (u > 9 && u < 20), high = held ? 0.24 : 0.2 + 0.2 * Math.sin(u * 1.4), { at: car, yaw, health } = f.car(WINDOW), at = (x: number, y: number, z: number) => f.at(car, x, y, z, yaw), age = f.age('life/window/used');
+    f.put('windowCar', health > 0 ? 'sedan' : 'tollWreck', car, { yaw });
+    if (health > 0) f.put('pane', 'tollPane', at(-0.8, 0.86 + high - 0.2, 0.05), { yaw });
     f.put('fob', 'tollFob', KEYS, { ground: true });
-    if (used('window') && age < 9 ? age % 0.7 < 0.35 : false) hazards(f, 'windowHazard', at, CAR_YAW, 1.5707 - f.t * 6.3);
-    f.light('windowDome', at(0, 1.05, 0.2), 210, 4, 0xffd9a0);
+    if (used('window') && age < 9 ? age % 0.7 < 0.35 : false) hazards(f, 'windowHazard', at, yaw, 1.5707 - f.t * 6.3);
+    if (health > 0) f.light('windowDome', at(0, 1.05, 0.2), 210, 4, 0xffd9a0);
   }
   if (!f.is('out', 'motel', 'complete')) return;
   // Two nights on a roof with a flashlight: three short ones for "come", and without a pause for "not now".
@@ -182,7 +179,7 @@ function living(f: Frame) {
 function stranded(f: Frame) {
   // The first car of the queue. It turns over and does not catch, somebody pushes, and somebody waits beside it with a child at the hand.
   if (f.is('line') && near(f, wreckAt[0], 90)) {
-    const yaw = NORTH + wrecks[0][2], on = (x: number, z: number, y = 0) => f.at(wreckAt[0], x, y, z, yaw), side = deck(-5.6, 213.4, wreckAt[0][1]);
+    const { at: car, yaw } = f.car(QUEUE), on = (x: number, z: number, y = 0) => f.at(car, x, y, z, yaw), side = deck(-5.6, 213.4, wreckAt[0][1]);
     f.actor('stranded/turns', 'neighbour', on(-0.36, 0.2, 0.02), 'start', yaw);
     // When the riders come up behind the pickup, the man at the boot
     // waves to the cab, then points across the gap as the driver calls it.
@@ -198,7 +195,7 @@ function stranded(f: Frame) {
   }
   // Half way to the car that is not empty: two behind a boot, small, on the side away from the fire. Whoever goes from car to car comes past them.
   if (f.is('strip', 'ines') && near(f, stoppedAt[12], 60)) {
-    const yaw = stoppedYaw(12), at = (x: number, z: number) => f.at(stoppedAt[12], x, 0, z, yaw);
+    const { at: car, yaw } = f.car(STOPPED + 12), at = (x: number, z: number) => f.at(car, x, 0, z, yaw);
     f.actor('stranded/hides', 'resident', at(-0.3, -2.75), 'hide', yaw + Math.PI, { ground: true });
     f.actor('stranded/small', 'child', at(0.28, -2.6), 'cower', yaw + Math.PI + 0.3, { ground: true });
   }
@@ -240,14 +237,13 @@ const HERS = 5;
 function missing(f: Frame) {
   const up = f.is('strip', 'ines', 'batteries'), opened = f.has('ines/open'), alarm = opened && !f.has('ines/home') && f.age('ines/open') < 40;
   if (near(f, stoppedAt[11], 170)) {
-    for (const [k, at] of stoppedAt.entries()) {
-      const yaw = stoppedYaw(k), on = (x: number, y: number, z: number) => f.at(at, x, y, z, yaw), stuck = k === HORN && f.has('horn/stuck') && f.age('horn/stuck') < 14;
-      f.put('stopped' + k, 'sedan', at, { yaw, queueCar: k, far: 190 });
-      if (!up) continue;
-      if (stuck) hazards(f, 'stoppedHazard' + k, on, yaw, 2.2 * f.t, false, k);
-      else if (k % 5 === 1) hazards(f, 'stoppedHazard' + k, on, yaw, k, k % 2 === 0, k);
+    // The cars are parked cars, and draw themselves. Here are only their lights, and what lies beside them.
+    if (up) for (const [k, home] of stoppedAt.entries()) {
+      const { at, yaw, health } = f.car(STOPPED + k), left = stoppedYaw(k), on = (x: number, y: number, z: number) => f.at(at, x, y, z, yaw), stuck = k === HORN && f.has('horn/stuck') && f.age('horn/stuck') < 14;
+      if (stuck) hazards(f, 'stoppedHazard' + k, on, yaw, 2.2 * f.t, false, lamps(STOPPED + k));
+      else if (k % 5 === 1 && health > 0) hazards(f, 'stoppedHazard' + k, on, yaw, k, k % 2 === 0, lamps(STOPPED + k));
       // What was in it, on the road beside it. Further along somebody has begun to sort.
-      if (k % 4 === 2) f.put('takenOut' + k, stopped[k][0] > -8 ? 'tollSorted' : 'tollLuggage', on(k % 3 ? 2.6 : -2.6, 0, 1), { yaw: yaw + k, ground: true, far: 90 });
+      if (k % 4 === 2) f.put('takenOut' + k, stopped[k][0] > -8 ? 'tollSorted' : 'tollLuggage', f.at(home, k % 3 ? 2.6 : -2.6, 0, 1, left), { yaw: left + k, ground: true, far: 90 });
     }
     if (up) {
       fire(f, 'queueFire', DRUM_FIRE, 1500, 12);
@@ -351,11 +347,10 @@ export const tollRoad: Score = (f) => {
 
   // ---- The queue on the interstate. Hazards, two that burn, one on its side, and flares somebody put out in time.
   if (f.is('line')) {
-    for (const [k, at] of wreckAt.entries()) {
-      const yaw = NORTH + wrecks[k][2], burns = k === 1 || k === 5;
-      f.put('queue' + k, burns ? 'tollWreck' : k === 6 ? 'tollCarSide' : 'sedan', at, { yaw });
+    for (const k of wreckAt.keys()) {
+      const { at, yaw, health } = f.car(QUEUE + k), burns = BURNT.includes(k);
       if (burns) f.light('burning' + k, f.at(at, 0, 2, 0), 5200 * flicker(f, k), 24, FIRE);
-      else if (k % 3 === 0 && k !== 6) hazards(f, 'queueHazard' + k, (x, y, z) => f.at(at, x, y, z, yaw), yaw, k, k === 3);
+      else if (k % 3 === 0 && k !== 6 && health > 0) hazards(f, 'queueHazard' + k, (x, y, z) => f.at(at, x, y, z, yaw), yaw, k, k === 3, lamps(QUEUE + k));
     }
     // The first wreck hides the lane from the cab. A second taper on
     // the opposite shoulder brings the driver back towards the middle.

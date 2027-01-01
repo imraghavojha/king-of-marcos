@@ -1,5 +1,5 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import type { CompiledBuilding } from '../../../src/shared/city.ts';
+import type { OwnCar } from '../../../src/shared/parked.ts';
 import type { UnitId, Vec3, VehicleState } from '../../../src/shared/types.ts';
 import { outline, withinVehicle } from '../../../src/shared/vehicle.ts';
 import { lure } from '../../../src/sim/lure.ts';
@@ -27,10 +27,8 @@ export const stopped: [number, number, number][] = [
 export const stoppedAt = stopped.map(([side, a]) => south(side, a));
 /** Which way each of them faces. */
 export const stoppedYaw = (k: number) => NORTH + (stopped[k][0] < -15 ? Math.PI : 0) + stopped[k][2];
-export const southQueue: CompiledBuilding = {
-  id: 20006, name: 'The other queue', hero: false, enterable: false, min: [2440, -30, -400], max: [2530, -24, -280],
-  panels: stoppedAt.map(([x, y, z], i) => ({ ...panel(x, y + 0.62, z, [2.1, 0.66, 0.85], 'metal', 'metalSheet', 9000), yaw: stoppedYaw(i) + Math.PI / 2 })),
-};
+const KINDS = ['midsize00', 'hatch90', 'estate', 'compact10', 'crossover', 'economy', 'coupe'];
+export const southQueue: OwnCar[] = stoppedAt.map((at, k) => ({ at, yaw: stoppedYaw(k), seed: 7103 + k * 1319, model: KINDS[(k * 3) % KINDS.length], mood: k % 4 === 2 ? 1 : 0 }));
 /** The one whose horn sticks. */
 export const HORN = 0;
 /** Where the two warm their hands, with their backs to her. */

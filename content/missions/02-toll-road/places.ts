@@ -1,4 +1,5 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
+import type { OwnCar } from '../../../src/shared/parked.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { LIP, SPAN, TOP, Z } from './flyover.ts';
@@ -149,10 +150,9 @@ export const closed: CompiledBuilding = {
 export const wrecks: [number, number, number][] = [[-8.4, 214, 0.5], [7.6, 188, -0.35], [-7.2, 166, 1.2], [8.8, 158, 0.1], [9.2, 151, 0.14], [-9.4, 122, -0.2], [8.6, 96, 0.9], [-8.2, 74, 0.25]];
 const roadAt = (along: number) => -25.55 - Math.max(0, along - 40) * 0.0098;
 export const wreckAt = wrecks.map(([side, a]) => deck(side, a, roadAt(a)));
-export const queue: CompiledBuilding = {
-  id: 20003, name: 'The queue', hero: false, enterable: false, min: [2600, -30, -610], max: [2720, -24, -470],
-  panels: wreckAt.map(([x, y, z], i) => ({ ...panel(x, y + 0.62, z, [2.1, 0.66, 0.85], 'metal', 'metalSheet', 9000), yaw: NORTH + wrecks[i][2] + Math.PI / 2 })),
-};
+/** They were panels of steel that nothing moved, and a pickup at full throttle stood before them as before rock. Now they are parked cars like those of the town. Two are burnt out, one lies on its side. */
+export const BURNT = [1, 5];
+export const queue: OwnCar[] = wreckAt.map((at, k) => ({ at, yaw: NORTH + wrecks[k][2], seed: 4021 + k * 977, model: ['midsize00', 'midsize00', 'estate', 'economy', 'crossover', 'fullsize90', 'hatch90', 'compact10'][k], mood: BURNT.includes(k) ? 8 : k === 6 ? 20 : 0 }));
 
 /** Everything that burns, and how wide. The first ones are cars. */
 /** The can of the car park: beside the two cars, and not on the way to them. It stood where the cart has to go. */

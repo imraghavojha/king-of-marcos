@@ -193,7 +193,7 @@ export class Game implements Sim {
       this.mission.ladders,
     );
     this.walls = new Walls(this.world, opts.cityIndex);
-    if (opts.parked) this.world.installParked(opts.parked, this.mission);
+    if (opts.parked || this.mission.cars) this.world.installParked(opts.parked ?? null, this.mission);
     if (opts.trunks) this.world.installTrees(opts.trunks, opts.props, ghostsOf(this.mission.id), this.mission.felled);
     installUnder(this.world, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);

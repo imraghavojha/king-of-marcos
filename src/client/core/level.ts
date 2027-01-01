@@ -60,7 +60,7 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   const field = ground ? loadHeight(ground) : undefined, cuts = index?.cuts ?? [];
   if (field) cutGround(field, cuts);
   const world = new World(appendStructures(buildings, mission), field, mission.ladders);
-  if (parked) world.installParked(parked, mission);
+  if (parked || mission.cars) world.installParked(parked, mission);
   if (trunks) world.installTrees(trunks, props ?? undefined, ghostsOf(mission.id), mission.felled);
   if (mission.course || mission.acts?.some((a) => a.big)) {
     const course = new Course(mission.course ?? {});

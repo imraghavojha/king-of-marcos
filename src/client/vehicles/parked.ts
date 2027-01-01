@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { PARKED_PATH, parkedAt, parkedForMission, type ParkedChange, type ParkedFile, type ParkingArea } from '../../shared/parked.ts';
+import { carOf, OWN, PARKED_PATH, parkedForMission, type ParkedChange, type ParkedFile, type ParkingArea } from '../../shared/parked.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import type { ClientContext } from '../core/context.ts';
 import type { Library, Model } from './library.ts';
@@ -50,8 +50,8 @@ export class Parked {
   private readonly sliding = new Set<Spot>(); private readonly burning = new Set<Spot>(); private changed = new Set<Spot>(); private before: readonly ParkedChange[] | null = null; private readonly old = new Map<number, ParkedChange>();
   private readonly still: Pool; private readonly live: Pool; private readonly stillMarks: Marks; private readonly liveMarks: Marks; private dirty = true; private time = 0;
   private library: Library | null = null;
-  private readonly height: (x: number, z: number) => number; private readonly puffs: Puffs; private readonly blaze: Blaze;
-  constructor(still: Pool, live: Pool, stillMarks: Marks, liveMarks: Marks, puffs: Puffs, blaze: Blaze, height: (x: number, z: number) => number) { this.still = still; this.live = live; this.stillMarks = stillMarks; this.liveMarks = liveMarks; this.puffs = puffs; this.blaze = blaze; this.height = height; }
+  private readonly height: (x: number, z: number, near?: number) => number; private readonly puffs: Puffs; private readonly blaze: Blaze;
+  constructor(still: Pool, live: Pool, stillMarks: Marks, liveMarks: Marks, puffs: Puffs, blaze: Blaze, height: (x: number, z: number, near?: number) => number) { this.still = still; this.live = live; this.stillMarks = stillMarks; this.liveMarks = liveMarks; this.puffs = puffs; this.blaze = blaze; this.height = height; }
 
   /** `mission` null shows the whole town as scenery, for test pages. */
   fill(library: Library, file: ParkedFile, mission: ParkingArea | null): void {
@@ -59,29 +59,30 @@ export class Parked {
     let felt = grounds.get(file); if (!felt) grounds.set(file, felt = []);
     this.library = library;
     const hosted = new Set(mission ? parkedForMission(file, mission) : []);
-    file.cars.forEach((_, id) => {
-      const [kind, x, z, yaw, seed, mood] = parkedAt(file, id);
-      const born = library.models.get(file.models[kind]), model = born && mood & Mood.burnt ? this.husk(born, mood) : born;
+    for (const id of [...file.cars.keys(), ...(mission?.cars ?? []).map((_, i) => OWN + i)]) {
+      const { model: kind, x, z, yaw, seed, mood, y: near } = carOf(file, mission, id), own = near !== undefined; if (own && mission!.cars![id - OWN].staged) continue;
+      const born = library.models.get(kind), model = born && mood & Mood.burnt ? this.husk(born, mood) : born;
       // A car the host does not have would be a ghost to walk through.
-      if (!born || !model || (mission && !hosted.has(id) && inPlay(mission, x, z))) return;
-      const row = this.still.take(model.name); if (row < 0) return;
-      const u = (felt[id] ??= this.under(x, z, yaw)), home = { x, y: (u[0] + u[1] + u[2] + u[3]) / 4, z, yaw }, spot: Spot = { id, row, model, body: new THREE.Matrix4(), home, at: { ...home }, seed, mood, born, scale: stretch(born, model), hosted: hosted.has(id), health: mood & Mood.burnt ? 0 : mood & Mood.crashed ? 55 : 100, burn: 0, blown: Infinity, slide: null, fire: null, due: 0 };
+      if (!born || !model || (mission && !hosted.has(id) && inPlay(mission, x, z))) continue;
+      const row = this.still.take(model.name); if (row < 0) continue;
+      // The list of grounds belongs to the town, and a mission's numbers would mean other cars in the next one.
+      const u = own ? this.under(x, z, yaw, near) : (felt[id] ??= this.under(x, z, yaw)), home = { x, y: (u[0] + u[1] + u[2] + u[3]) / 4, z, yaw }, spot: Spot = { id, row, model, body: new THREE.Matrix4(), home, at: { ...home }, seed, mood, born, scale: stretch(born, model), hosted: hosted.has(id), health: mood & Mood.burnt ? 0 : mood & Mood.crashed ? 55 : 100, burn: 0, blown: Infinity, slide: null, fire: null, due: 0 };
       this.stand(spot, 0, 0, 0, u); this.dress(spot); this.place(spot); this.spots.push(spot); this.byId.set(id, spot); this.index(spot);
-    });
+    }
   }
   private cell(x: number, z: number): number { return (Math.floor(x / CELL) + 4096) * 8192 + Math.floor(z / CELL) + 4096; }
   private index(spot: Spot): void { const k = this.cell(spot.at.x, spot.at.z), list = this.cells.get(k); if (list) list.push(spot); else this.cells.set(k, [spot]); }
   /** Every car whose middle is in the cells round this place, 12 metres and more. */
   beside(x: number, z: number, visit: (spot: Spot) => void): void { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const s of this.cells.get(this.cell(x + a * CELL, z + b * CELL)) ?? []) visit(s); }
   private unindex(spot: Spot): void { const list = this.cells.get(this.cell(spot.at.x, spot.at.z)), i = list?.indexOf(spot) ?? -1; if (i >= 0) list!.splice(i, 1); }
-  private under(x: number, z: number, yaw: number): [front: number, back: number, left: number, right: number] {
-    const s = Math.sin(yaw), c = Math.cos(yaw), ground = (a: number, b: number): number => this.height(x + a * c + b * s, z - a * s + b * c);
+  private under(x: number, z: number, yaw: number, near?: number): [front: number, back: number, left: number, right: number] {
+    const s = Math.sin(yaw), c = Math.cos(yaw), ground = (a: number, b: number): number => this.height(x + a * c + b * s, z - a * s + b * c, near);
     return [ground(0, -1.35), ground(0, 1.35), ground(-0.75, 0), ground(0.75, 0)];
   }
   private floor(x: number, z: number, yaw: number): number { const u = this.under(x, z, yaw); return (u[0] + u[1] + u[2] + u[3]) / 4; }
 
   /** Sets a car on the slope it stands on, leaning as it is pushed. */
-  private stand(spot: Spot, pitch: number, roll: number, lift: number, ground = this.under(spot.at.x, spot.at.z, spot.at.yaw)): void {
+  private stand(spot: Spot, pitch: number, roll: number, lift: number, ground = this.under(spot.at.x, spot.at.z, spot.at.yaw, spot.id >= OWN ? spot.at.y : undefined)): void {
     const { model, mood, at } = spot, [f, b, l, right] = ground, slope = (d: number, span: number): number => Math.max(-0.35, Math.min(0.35, d / span));
     q.setFromAxisAngle(UP, at.yaw).multiply(r.setFromEuler(euler.set(slope(f - b, 2.7) + pitch, 0, slope(right - l, 1.5) + roll, 'YXZ'))); v.set(at.x, at.y + lift, at.z);
     if (mood & Mood.roof) { q.multiply(r.setFromEuler(euler.set(0.06, 0, Math.PI - 0.05))); v.y += model.max.y - 0.1; }
