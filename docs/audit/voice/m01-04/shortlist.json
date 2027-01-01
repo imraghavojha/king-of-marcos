@@ -1,0 +1,128 @@
+[
+  {
+    "key": "line.raghav.no-no-no-no-come-on",
+    "text": "No. No no no. Come on.",
+    "mission": "01",
+    "file": "casting/engine/a724dea5302a997e93c4.wav",
+    "seconds": 1.4585208333333333,
+    "director": "A rasp on the first no, tumbles through and lets the weight fall onto come on. Close and fast.",
+    "independent": "The strained first refusal breaks into a quick, credible appeal without losing words."
+  },
+  {
+    "key": "line.dhruv.let-s-check-downstairs-through-the-kitchen",
+    "text": "Let’s check downstairs. Through the kitchen.",
+    "mission": "01",
+    "file": "casting/opening/7ee7351fdb0ddea18dc8.wav",
+    "seconds": 2.0308,
+    "director": "Light push into downstairs then a quick turn on kitchen, stays close.",
+    "independent": "The private urgency carries through both clauses without a reset."
+  },
+  {
+    "key": "line.neighbour.no-a-horse-like-with-an-outfit",
+    "text": "No, a horse. Like, with an outfit.",
+    "mission": "01",
+    "file": "directors/m01-04/support/64bd54b7995a0a60e5d3.wav",
+    "seconds": 3.6344,
+    "director": "Pleasant turn from no to horse, slightly incredulous wait on like, close phone aside.",
+    "independent": "A searches for outfit. B races through the word like and sounds recorded over a call."
+  },
+  {
+    "key": "line.neighbour.i-don-t-know-some-festival-it-s-eating-our-hedge",
+    "text": "I don’t know, some festival? It’s eating our hedge.",
+    "mission": "01",
+    "file": "directors/m01-04/support/5cddacc7d754de2bedfd.wav",
+    "seconds": 3.6802,
+    "director": "Little breath on know and a natural pause to watch, dry on hedge.",
+    "independent": "The breath after the first guess in A is convincing. B sounds thin and pitches each beat into a question."
+  },
+  {
+    "key": "line.dhruv.they-stopped-why-d-they-all-stop",
+    "text": "They stopped. Why’d they all stop?",
+    "mission": "01",
+    "file": "directors/m01-04/first/4acbf7025f1d6a1efa61.wav",
+    "seconds": 2.3282,
+    "director": "Close startled emphasis, breath escapes at the end of the question. Why’d lightly reduced.",
+    "independent": "The sharply contained first warning and sudden louder question sound like a change of mind. B makes both phrases sound routine."
+  },
+  {
+    "key": "line.raghav.there-s-a-guy-in-the-parking-lot-by-himself",
+    "text": "There’s a guy in the parking lot. By himself.",
+    "mission": "02",
+    "file": "directors/m01-04/first/482b490be2f4f5f95016.wav",
+    "seconds": 2.5746,
+    "director": "Quick low sighting then breath as he scans for company. Slight stress on himself.",
+    "independent": "B takes a real breath while checking for another man. A goes hollow halfway through."
+  },
+  {
+    "key": "line.dhruv.there-s-a-guy-in-the-parking-lot-by-himself",
+    "text": "There’s a guy in the parking lot. By himself.",
+    "mission": "02",
+    "file": "directors/m01-04/first/dff6037e5c9cf94f6f28.wav",
+    "seconds": 2.5241,
+    "director": "Quiet, checks the lot then lowers into himself. Fits the rain close-up.",
+    "independent": "A lowers the voice as if the lone man might hear. B sounds like a second voice appears at parking lot."
+  },
+  {
+    "key": "line.levy.god-give-you-a-dry-bed",
+    "text": "God give you a dry bed.",
+    "mission": "03",
+    "file": "directors/m01-04/support/8ae35d0c81271e112d73.wav",
+    "seconds": 1.4402,
+    "director": "Soft catches on God and bed, feels like a private wish in the rain, very little accent.",
+    "independent": "The close hushed blessing feels personal. B barks it like an order."
+  },
+  {
+    "key": "line.herald.bring-out-the-people-from-the-road",
+    "text": "Bring out the people from the road.",
+    "mission": "04",
+    "file": "directors/m01-04/support/499fcc29a512733141e3.wav",
+    "seconds": 1.8646,
+    "director": "Clear out, lifts people and lands road clean. Similar projection to the shorter Walter read.",
+    "independent": "The command strains the voice right to the end and carries beyond the immediate listener. A disappears into a metallic double."
+  },
+  {
+    "key": "line.mate.the-truck-s-running-go",
+    "text": "The truck’s running! Go!",
+    "mission": "01",
+    "file": "directors/m01-04/support/0fcd97f2fef69dadfda0.wav",
+    "seconds": 1.4765,
+    "director": "American enough on runnin’, catches the breath before a single sharp go. Carries over an engine.",
+    "independent": "The breath between the news and the order makes Go an urgent push to somebody already moving."
+  },
+  {
+    "key": "line.raghav.i-m-not-stopping",
+    "text": "I’m not stopping.",
+    "mission": "01",
+    "file": "directors/m01-04/first/c3fa6d5cb9be745c66a1.wav",
+    "seconds": 1.1038,
+    "director": "Natural short stop-pin, weight on not, jaw sounds set.",
+    "independent": "A has a youthful flash of anger. B drops into an older booming voice. Keep the effort up in the breath."
+  },
+  {
+    "key": "line.dhruv.i-m-not-stopping",
+    "text": "I’m not stopping.",
+    "mission": "01",
+    "file": "directors/m01-04/first/4b41c43ce25ca4010f4b.wav",
+    "seconds": 1.5647,
+    "director": "Breath tightens on stopping, firm without a shout.",
+    "independent": "A has a small shaky edge of defiance. B closes down into a flat statement."
+  },
+  {
+    "key": "line.mohit.get-in-everybody-in",
+    "text": "Get in! Everybody in!",
+    "mission": "01",
+    "file": "directors/m01-04/first/2c4b3e34ee3caaa334d8.wav",
+    "seconds": 2.1398,
+    "director": "Breath after the first cry, reaches out for the others on everybody, good edge.",
+    "independent": "A strains to reach everyone. B is close and much too calm for the distance."
+  },
+  {
+    "key": "line.mohit.the-clubhouse-behind-the-pool",
+    "text": "The clubhouse. Behind the pool.",
+    "mission": "01",
+    "file": "directors/m01-04/first/9cd6068ecc11c74c08b7.wav",
+    "seconds": 1.8798,
+    "director": "Breath already going, spots it, pitches pool a little further. Has momentum.",
+    "independent": "A drives the direction home in one breath. B restarts flat after a long pause."
+  }
+]
