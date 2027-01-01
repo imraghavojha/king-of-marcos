@@ -210,9 +210,9 @@ export default {
         // They stand on guard until then, and a plan is only for men who are awake.
         ...nests.map(({ id }): Beat => ({ id, gap: 0, when: (c) => c.elapsed > 0.5 && (id === 'nest' || c.players.length > 2), actions: [cue('fire/' + id), { band: id, plan: 'nest' }, { group: id, pose: 'join' }] })),
         { id: 'wedges', when: (c) => c.elapsed > 1 && !loose(c), actions: [lines.wedge] },
-        { id: 'saw', gap: 1, when: (c) => c.work('wedge0') > 0 && !out(c, SAW), actions: [lines.saw] },
+        { id: 'saw', gap: 1, when: (c) => c.work('wedge0') > 0 && !c.used('wedge0'), actions: [lines.saw] },
         { id: 'timber', gap: 2, when: (c) => !!c.near(PILE, 7) && !out(c, POST), actions: [lines.timber] },
-        { id: 'bus', gap: 1, when: (c) => !!c.near(BUS.at, 7) && !out(c, TOW), actions: [lines.bus] },
+        { id: 'bus', gap: 1, when: (c) => !!c.near(BUS.at, 7) && !out(c, TOW) && (c.vehicle(BUS.tag)?.health ?? 0) > 0, actions: [lines.bus] },
         { id: 'taut', gap: 0, when: (c) => c.counters['tow/taut'] !== undefined && !out(c, TOW) && !!drives(c), actions: [lines.taut] },
         { id: 'tow', gap: 0, when: (c) => since(c, 'tow/out') > 0.6 && !!c.vehicle(BUS.tag)?.occupants.length, actions: [lines.tow] },
         { id: 'leak', when: (c) => since(c, 'dam/leaks') > 1.2 && !loose(c), actions: [lines.first] },
@@ -221,7 +221,7 @@ export default {
         { id: 'between', when: (c) => c.players.length > 2 && since(c, 'dam/alarm') > 2 && !loose(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'campEast', contingent: 'orsola', horn: true }] },
         { id: 'near', when: (c) => since(c, 'dam/alarm') > 0 && head(c) < 16 && !loose(c), actions: [cue('bed/near')] },
       ],
-      nudge: (c) => [c.players.some((p) => hauls(c, p.id)) ? lines.idlePost : out(c, SAW) && out(c, POST) ? lines.idleBus : lines.idleDam],
+      nudge: (c) => [c.players.some((p) => hauls(c, p.id)) ? lines.idlePost : out(c, SAW) && out(c, POST) && (c.vehicle(BUS.tag)?.health ?? 0) > 0 ? lines.idleBus : lines.idleDam],
       done: (c) => c.id === 'dam' && loose(c),
     },
     {
