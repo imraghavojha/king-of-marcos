@@ -36,7 +36,7 @@ function known(f: Frame, guns: { q: Lying; index: number }[]) {
   }
   for (const [key, list] of here) {
     const all = places.get(key) ?? []; places.set(key, all); const full = all.filter((c) => c.taken === undefined);
-    list.forEach(({ q, index }, i) => { if (full[i]) { full[i].index = index; full[i].reward = q.reward; } else all.push({ key: 'chest' + key + ':' + game.made++, at: f.at(q.position, all.length * 0.75, 0.028), reward: q.reward, bare: q.owner !== undefined, index }); });
+    list.forEach(({ q, index }, i) => { if (full[i]) { full[i].index = index; full[i].reward = q.reward; } else all.push({ key: 'pickup/' + key + ':' + game.made++, at: f.at(q.position, all.length * 0.75, 0.028), reward: q.reward, bare: q.owner !== undefined, index }); });
   }
   signs.clear(); for (const p of f.s.players) if (p.on?.[0] === 'pickup') signs.set(p.id, { index: p.on[1], weapon: p.weapon });
   return [...places.values()].flat();
