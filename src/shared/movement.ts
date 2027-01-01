@@ -299,7 +299,7 @@ function ladderOff(w: MovementWorld, [x, y, z]: Vec3, dx: number, dz: number): V
 
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
-  const p = walk(state, state.boards ? toDoor(state, input, world.boats) : state.nears ? toThing(state, input) : input, world, out);
+  const p = walk(state, state.boards ? toDoor(state, input, world.boats) : state.nears ? toThing(state, input, world) : input, world, out);
   // Whoever wants to go somewhere is on his way, even if his legs have only just begun.
   if (world.crew && world.steerCrew === false) giveWay(p, world);
   else if (world.crew && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1) makeRoom(p, world);

@@ -389,6 +389,19 @@ test('the stick, letting go, a drop, a wall or what is done with one press: none
   // Against a low wall he stops trying, and goes on working over it.
   g = world({ props: [{ ...crate, at: [0, 1.2, -2] }] }, 1, [wall([0, 0.4, -1], [2, 0.4, 0.1], { health: 1e9 })]); p = g.s.players[0]; turn(g, 0); for (let i = 0; i < 60; i++) turn(g, 0, B.use); assert.equal(p.nears, undefined, 'he pushes against the wall for ever'); assert.ok(g.runtime.work('crate') > 0.5);
 });
+test('nobody falls because he holds a key: he stays on a deck that ends just before the thing, and on a beam', () => {
+  const walks = (solid: ReturnType<typeof wall>[]) => {
+    const g = world({ start: [0, 1, 0], props: [{ id: 'drum', via: 'use', at: [0, 1.8, -2], radius: 2.6, work: 3, actions: [] }] }, 1, solid), p = g.s.players[0]; p.position = [0, 1, 0]; p.velocity = [0, 0, 0];
+    turn(g, 0); let least = Infinity; for (let i = 0; i < 60; i++) { turn(g, 0, B.use); least = Math.min(least, p.position[1]); }
+    assert.ok(g.runtime.work('drum') > 0.5, `he does not even work at it: ${JSON.stringify([p.position, p.on, p.no])}`); return { least, far: -p.position[2] };
+  };
+  const hard = { health: 1e9 }, deck = (half: number, to: number) => wall([0, 0.5, (to - 1) / -2], [half, 0.5, (to + 1) / 2], hard);
+  // The same deck without an end, so that it is the end that keeps him.
+  assert.ok(walks([deck(2, 4)]).far > 1.2, 'on a whole deck he walks up to it');
+  let r = walks([deck(2, 1.3)]); assert.ok(r.least > 0.95, `over the end, ${r.least.toFixed(2)}`);
+  // Mission 7: on a beam 25 cm wide, and the corner of something before the thing turns him aside.
+  r = walks([deck(0.13, 4), wall([-0.35, 1.5, -1.3], [0.2, 0.5, 0.2], hard)]); assert.ok(r.least > 0.95, `off the beam, ${r.least.toFixed(2)}`);
+});
 test('what rolls on while he walks up to it he goes after, and not to where it was', () => {
   const g = world({ props: [{ id: 'drum', via: 'use', at: [0, 0.8, -1.8], radius: 2.6, work: 5, actions: [] }] }), p = g.s.players[0], drum = g.s.props[0]; turn(g, 0);
   for (let i = 0; i < 60; i++) { if (i < 25) drum.position = [drum.position[0] + 0.03, 0.8, -1.8]; turn(g, 0, B.use); }

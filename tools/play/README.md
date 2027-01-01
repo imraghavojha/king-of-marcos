@@ -7,7 +7,7 @@ For two to four real pages in one room, see [Playing together](TOGETHER.md).
 ```sh
 node tools/play/play.mjs start anna --mission 03-dine-in          # --act lane begins there, --menu opens the title screen
 node tools/play/play.mjs start me --mission 04-new-year --act "The bowl" --beside golfCart   # only for whoever checks: at the left door of that vehicle
-node tools/play/play.mjs start me --mission 02-toll-road --act strip --beside prop:bar:1.8   # the same before a thing one uses: metres, and after another : the degrees round it
+node tools/play/play.mjs start me --mission 02-toll-road --act strip --beside prop:bar:1.8   # the same before a thing one uses: metres, and after another : the degrees round it. A gun to take: prop:gun.leverAction
 node tools/play/play.mjs beside me prop:life/receipt              # on to the next thing in the same session (only one begun with --act or --beside)
 node tools/play/play.mjs beside me unhurt                       # only to look at a thing in peace: nothing hurts him from now on. Never for judging how a place plays
 node tools/play/play.mjs beside me alone                        # the same for a picture of one thing: no army and no people in the way

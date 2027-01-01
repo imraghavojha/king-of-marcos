@@ -49,10 +49,10 @@ async function serve() {
   const menu = option('menu') === 'true';
   const beside = option('beside'), place = option('at'), query = menu ? '' : `${option('act') || beside || place ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
   const standAt = (asked) => {
-    // Before a thing one uses: prop:<id>[:metres[:degrees round it]]. Without an angle from wherever there is a floor and nothing between.
+    // Before a thing one uses: prop:<id>[:metres[:degrees round it]], and a gun that lies there is prop:gun.leverAction. Without an angle from wherever there is a floor and nothing between.
     if (asked === 'unhurt') return window.__game.lab.command({ do: 'god', on: true });
     if (asked === 'alone') return window.__game.lab.command({ do: 'alone', on: true });
-    const [, id, far = 1.6, round] = asked.split(':'), { ctx, view, lab } = window.__game, { world } = ctx.level, q = ctx.snapshot.props.find((o) => o.id === id); if (!q) throw new Error(`No ${id} here: ${ctx.snapshot.props.map((o) => o.id).join(' ')}`);
+    const [, id, far = 1.6, round] = asked.split(':'), { ctx, view, lab } = window.__game, { world } = ctx.level, q = (ctx.snapshot.props ?? []).find((o) => o.id === id) ?? ctx.snapshot.pickups?.find((o) => 'gun.' + o.reward === id); if (!q) throw new Error(`No ${id} here: ${ctx.snapshot.props.map((o) => o.id).join(' ')}`);
     const [X, Y, Z] = q.position, stand = (a) => { const x = X + Math.sin(a) * far, z = Z + Math.cos(a) * far; return [x, world.groundHeight(x, z, Y + 0.3), z]; }, all = Array.from({ length: 16 }, (_, k) => (k * Math.PI) / 8);
     const a = round === undefined ? all.find((b) => { const [x, y, z] = stand(b); return Y - y < 2 && !world.covered(x, y + 1, z, X, Y, Z) && !world.covered(x, y + 0.5, z, X, y + 0.5, Z); }) ?? 0 : (round * Math.PI) / 180, to = stand(a);
     lab.command({ do: 'teleport', player: 0, to: [to[0], to[1] + 0.05, to[2]] }); view.yaw = a; view.pitch = Math.max(-0.7, Math.min(0.5, Math.atan2(Y - to[1] - 1.5, +far + 1.2)));
