@@ -235,6 +235,9 @@ export class Land {
     const w = this.world;
     // Three looks along a step miss a railing twenty centimetres wide. People ran against it for the rest of the evening (10, both railings of the west street).
     if (w.ground?.fenced(this.x[i], this.y[i], this.z[i], this.x[j], this.y[j], this.z[j], STEP, 1.6)) return false;
+    // One wide look at the middle first: where nothing stands for a whole step around, nothing else has to be tried. That is most of them.
+    const long = Math.hypot(this.x[j] - this.x[i], this.z[j] - this.z[i]), X = (this.x[i] + this.x[j]) / 2, Z = (this.z[i] + this.z[j]) / 2, Y = w.groundHeight(X, Z, (this.y[i] + this.y[j]) / 2 + 0.42, bare),
+      clear = !w.blocked(X, Y, Z, long / 2 + BODY, 1.8, bare);
     for (let k = 1; k < 4; k++) {
       const t = k / 4,
         x = this.x[i] + (this.x[j] - this.x[i]) * t,
@@ -242,10 +245,11 @@ export class Land {
         y = this.y[i] + (this.y[j] - this.y[i]) * t,
         // Feet find the step. Only what stands above it can stop him.
         h = w.groundHeight(x, z, y + 0.42, bare);
-      if (Math.abs(h - y) > 0.6 || w.blocked(x, h, z, 0.13, 1.6, bare)) return false;
+      if (Math.abs(h - y) > 0.6 || (!clear && w.blocked(x, h, z, 0.13, 1.6, bare))) return false;
     }
+    if (clear) return true;
     // A thin one gets through, and with his shoulders? In the middle or a little beside it: doorways seldom stand on the lines of this map.
-    const long = Math.hypot(this.x[j] - this.x[i], this.z[j] - this.z[i]), u = -(this.z[j] - this.z[i]) / long, v = (this.x[j] - this.x[i]) / long;
+    const u = -(this.z[j] - this.z[i]) / long, v = (this.x[j] - this.x[i]) / long;
     return BESIDE.some((o) => {
       for (let k = 1; k < 6; k++) {
         const t = k / 6, x = this.x[i] + (this.x[j] - this.x[i]) * t + u * o, z = this.z[i] + (this.z[j] - this.z[i]) * t + v * o, y = this.y[i] + (this.y[j] - this.y[i]) * t;
