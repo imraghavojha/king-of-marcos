@@ -25,3 +25,5 @@ tools/heavy.sh "$P" -m music.fights.listen
 ```
 
 With the dry client prepared, listen also renders the first 32 seconds of both tapes with the private pack in reports/fights/live. The reels use decoded Opus. Listen with the audio input tool only. Masks use 2.5 seconds per mix, with bed, pulse, lead and power as bits 1, 2, 4 and 8 in MASKS order, then low bed, low power, both. Joins use four seconds each, full then low. Short cues follow each piece with the next, previous, and same. Long cues play forward through the wrap. Field plays six seconds each of the herald and gunfire over the same takes. This last overlay omits live ducking. Continuous gain changes need the live director or a private replay.
+
+Captains and stadium also use isolated drum attacks and rolls from the team's local found/originals/gifts.ogg. The archive identifies the US Army performance as public domain in the US only. For a build without those samples set `FIGHTS_OMIT_FIELD=1` and render those two cues again. The other seven use no part of it.

@@ -77,6 +77,11 @@ def hands(d: Desk):
         if b%4 == 3 and b+1 < d.bars and cue in ('combat','chase'):
             for j, skin in enumerate(('mTO','trO','mMO','tDO')[(b//4+i)%4]):
                 d.hit('pulse',b*4+3.49+.167*j,skin.upper(),.4+.19*j)
+        if cue in ('captains','stadium') and not thin:
+            if b%4 == (0 if cue=='captains' else 1):
+                d.field(4*b+2,(i+b//4)%3,-24 if cue=='stadium' else -26)
+            elif b%4==2:
+                d.field(4*b+.75,3+(b//4+i)%2,-21)
         if cue == 'captains' and b%4==2:
             for j in range(5):
                 d.hit('pulse',b*4+3.39+.112*j,'S',.34+.108*j)

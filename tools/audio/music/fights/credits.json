@@ -48,5 +48,13 @@
     "terms": "https://creativecommons.org/licenses/by/4.0/",
     "copy": "licences/MAIR.LICENSE",
     "use": "All cues. St Paul's Hall, ORTF S03, Main_ORTF_M01_S03_FL.wav and Main_ORTF_M02_S03_FR.wav. Resampled, direct path muted, filtered, normalised and convolved with the performances."
+  },
+  {
+    "author": "United States Army Old Guard Fife and Drum Corps",
+    "title": "Simple Gifts, Celebrating 50 Years",
+    "source": "https://commons.wikimedia.org/wiki/File:SimpleGiftsOldGuardFife.ogg",
+    "licence": "Public domain in the US (PD-USGov-Military-Army). No determination outside the US.",
+    "copy": "licences/gifts.html",
+    "use": "Captains and stadium only. Isolated drum attacks and rolls, cut between 74.49–79 and 138.13–139.14 s, retimed, levelled and re-sequenced. Use FIGHTS_OMIT_FIELD=1 to render without."
   }
 ]

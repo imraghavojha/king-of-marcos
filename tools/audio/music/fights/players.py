@@ -1,6 +1,7 @@
 """Close mics and a shared ORTF pair. All timing except sample offsets is in quarters."""
 from functools import lru_cache
 from pathlib import Path
+import os
 import re
 import numpy as np
 from lib.dsp import SR, add, conv, db, fade, hp, load, pan, peak, st
@@ -75,6 +76,17 @@ SKINS = {
 }
 
 
+@lru_cache(None)
+def roll(i):
+    # Two drags, one long press roll and two bass attacks. Use only the
+    # unaccompanied percussion breaks in the field recording.
+    start, length, beats = ((74.49,.83,1.19),(75.39,1.13,1.9),(78.09,.87,1.46),
+                            (138.13,.45,.65),(138.69,.45,.65))[i]
+    take = load(ROOT.parent/'found/originals/gifts.ogg',start=start,dur=length)
+    x = stretch(st(take),int(SR*beats*BEAT),12*np.log2(length/(beats*BEAT)))
+    return fade(x,.003,.122)
+
+
 class Desk:
     def __init__(self, cue, section, bars):
         self.cue, self.section, self.bars = cue, section, bars
@@ -95,6 +107,13 @@ class Desk:
         x = fade(x, .0007, min(.12, len(x)/SR*.33))
         t = max(.002, beat*BEAT + lag + self.rng.normal(.003,.005))
         add(self.channels[bus], pan(x,side), t*SR, db(gain+3)*vel**1.35)
+
+    def field(self, beat, which, gain):
+        if os.environ.get('FIGHTS_OMIT_FIELD')=='1':
+            return
+        self.players['power'].add('field')
+        x = roll(which)
+        add(self.channels['power'],pan(x,-.25),max(0,beat*BEAT-.044)*SR,trim_gain(x)*db(gain))
 
     def play(self, bus, inst, beat, note, duration, strength=.72, side=0, scoop=0, gain=0):
         if beat >= 4*self.bars:
