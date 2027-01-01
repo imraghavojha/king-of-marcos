@@ -112,13 +112,12 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
   };
   // `player` is whoever is there: the first one who is still up. The friend on the telephone is at his ear.
   const up = s.players.find((p) => p.health > 0);
-  // Keep the recorded line's key, but put it with a living friend if its owner went down in the queue.
-  const owner = s.players.find((p) => p.character === speaker);
-  const player = owner && owner.health > 0 ? owner : owner || speaker === 'player' || speaker === 'phone' ? up : undefined;
+  const player = speaker === 'player' || speaker === 'phone' ? up : s.players.find(p => p.character === speaker && p.health > 0);
   if (player) return { ...line, position: shift(player.position, 0, 1.6), source: speaker === 'phone' ? 'thing' : 'player', entity: player.id };
   const beside = (quiet: boolean): Speech => ({ ...line, position: shift(up?.position ?? m.start, 0, 1.55), source: 'party', ...(quiet && { quiet: true as const }) });
-  // One of the four who is not in this game. Whoever is says it for them.
-  if (CHARACTERS.some((c) => c === speaker) || speaker === 'player' || speaker === 'phone') return beside(!up);
+  // A queued recording has no visible speaker if its owner is absent or has gone down.
+  if (CHARACTERS.some(c => c === speaker)) return beside(false);
+  if (speaker === 'player' || speaker === 'phone') return beside(true);
 
   const soldier = (i: number): Speech => ({ ...line, position: mouthOf(s.soldiers, i), source: 'soldier', entity: s.soldiers.id[i] });
   const actor = (n: Note): Speech => ({ ...line, position: shift(n.position, 0, LOW.has(n.pose ?? '') ? 1.24 : 1.59), source: 'actor', entity: n.key });

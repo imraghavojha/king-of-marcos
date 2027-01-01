@@ -136,14 +136,19 @@ test('two who talk to each other are two men', () => {
 });
 
 for (const [mission, words] of [['05-still-water', 'You hear that? Out on the lake.'], ['06-home-court', 'Lights out. Listen.']]) {
-  test(mission + ': a living friend takes the line when Dhruv is down', () => {
+  test(mission + ': a downed Dhruv sounds like an absent Dhruv, without using a friend’s mouth', () => {
     const { m, lines } = missions.find(q => q.id === mission)!;
     const s = scene(m), friend = s.players[0];
     s.players.push({ ...friend, id: 1, character: 'dhruv', health: 0, position: at(50) });
     const event = say(lines.find(q => q.text === words)!.who, words);
     assert.equal(event.speaker, 'dhruv');
     const voice = locate(event, frame(s, [], m));
-    assert.equal(voice.entity, friend.id);
+    s.players.pop();
+    assert.deepEqual(voice, locate(event, frame(s, [], m)));
+    assert.equal(voice.source, 'party');
+    assert.equal(voice.entity, undefined);
+    assert.equal(voice.quiet, undefined);
+    assert.equal(voice.speaker, 'dhruv');
     assert.equal(voice.position[0], friend.position[0]);
   });
 }
