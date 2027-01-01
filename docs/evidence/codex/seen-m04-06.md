@@ -1,7 +1,7 @@
 # Seen and heard · New Year, Still Water, Home Court
 
 Review of `948060b03749fb449dcdf103aaaeab497b33446b`. Solo, seed 1, High, 832×468. No repairs.
-Local films and input/position logs in `reports/seen-m04-06/`. Seconds from the first picture, positions are the player's (x, y, z).
+Seven local films and their input/position logs in `reports/seen-m04-06/`. Seconds from the first picture, positions are the player's (x, y, z).
 I used the game keys, one hidden page at a time at 30 frames per game second. I sampled each film across its length, then more closely around faults, and listened to the offline mixes. This does not measure live frame rate.
 
 ## 05 · hall · m5hall
@@ -70,4 +70,4 @@ Start on the bridge at (597, −24.93, 85.25). `wait 1 turn 85 -12; wait 18; wai
 | 05 | Men come through the roof. Two rails let me through. I swim in open air. | Coats and lake beyond the transition with my own keys, sky, house, reeds, far, ride, call, lamp, boat controls and combat. |
 | 06 | Pistol lost in mix. Bridge hides the falling board. PA numbers unintelligible. | Doors, keys, pens, out, missing, ready, dark, zero, roof, star, climb and closing scene. |
 
-Samples only. No complete mission, multiplayer, persistence or progression sign-off. I could not establish visible speech sync for the off-screen voices. Repeat the faults from the stated positions before testing repairs.
+Stopped at the agreed quota cutoff. The pending lake capture was cancelled before it started. No complete mission, multiplayer, persistence or progression sign-off. I could not establish visible speech sync for the off-screen voices. Next, repeat the lake drive and underwater approach with keys, then the remaining acts and endings.
