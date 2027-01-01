@@ -39,7 +39,7 @@ import { Carry, coverMs, rampartFade, seen as openStep } from './carry.ts';
 import { Away } from './absent.ts';
 import { inPicture } from './seen.ts';
 import { OWN } from './strikes.ts';
-import { soloTransport, warnUnsaved, type SoloTransport } from './solo.ts';
+import { startSolo, warnUnsaved, type SoloTransport } from './solo.ts';
 import { refusal } from '../ui/refusals.ts';
 import { connect, NetError, ticketFor, type NetTransport } from './transport.ts';
 import { Turns } from './turns.ts';
@@ -171,7 +171,7 @@ export async function run(params: URLSearchParams) {
     const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? net.campaign : save.campaign) : null;
     if (!net) {
       const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '', habits: cleanHabits(save.habits) }] };
-      solo = lab ? await lab.transport(config, level) : await soloTransport(config, level);
+      solo = lab ? await lab.transport(config, level) : startSolo(config, level);
     }
     const transport: Transport = net ?? solo!;
 
@@ -194,12 +194,6 @@ export async function run(params: URLSearchParams) {
     }) : undefined;
     const mirror = level && (level.ground || level.tiles.length) ? new Mirror(level) : null;
     const predictor = mirror?.predictor ?? new Predictor(flatWorld);
-    view.yaw = solo?.resumed?.yaw ?? level?.mission.yaw ?? 0;
-    // An explicit empty campaign loadout starts at slot zero on the host.
-    const guns: string[] = solo?.resumed?.guns ?? [...startingWeapons(level?.mission.weapons, !!level?.mission.acts)];
-    input.slots = guns.length;
-    if (solo?.resumed) input.select(solo.resumed.selected);
-
     let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing || preroll, over = false;
     let pending: SimEvent[] = [];
     const shots = new ShotQueue();
@@ -208,7 +202,7 @@ export async function run(params: URLSearchParams) {
     /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
     let hour: number | null = null, lit = false;
     /** Choices made in this mission, with the moment they were made. A checkpoint takes back whatever came after it. */
-    let choices: { signal: string; tick: number }[] = solo?.resumed?.choices ?? [];
+    let choices: { signal: string; tick: number }[] = [];
     if (net && mirror) { net.carries = mirror.carries; net.floor = mirror.floor; }
     let arrived!: () => void;
     const begun = new Promise<void>((resolve) => { arrived = resolve; });
@@ -230,9 +224,24 @@ export async function run(params: URLSearchParams) {
     // Online, this player's own shots were already shown when they fired.
     transport.onEvents((events) => { pending.push(...(net ? filterLocalEchoes(ctx, events) : events)); });
 
-    const modules = await loading;
-    for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
-    await foreground;
+    // The solo worker builds a separate world. Prepare the picture while it does
+    // so, in the usual module order. Both must finish before the first input.
+    const pictureReady = loading.then(async (modules) => {
+      for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
+      await foreground;
+      return modules;
+    });
+    const [modules] = await Promise.all([pictureReady, solo?.ready]).catch((error) => {
+      solo?.close();
+      throw error;
+    });
+    choices = solo?.resumed?.choices ?? [];
+    view.yaw = solo?.resumed?.yaw ?? level?.mission.yaw ?? 0;
+    // An explicit empty campaign loadout starts at slot zero on the host.
+    const guns: string[] = solo?.resumed?.guns ?? [...startingWeapons(level?.mission.weapons, !!level?.mission.acts)];
+    input.slots = guns.length;
+    if (solo?.resumed) input.select(solo.resumed.selected);
+
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
     const held = new Held(), lastView = new LastView();
     /** Out of here: the picture and the sound go first. */
