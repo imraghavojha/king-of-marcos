@@ -327,8 +327,9 @@ export default {
       arrive: [cue('zero/nothing'), ...['breaker', 'motor', 'buzzer', 'balls'].map((id): Action => ({ setProp: id, active: false }))],
       beats: [
         alive('zero', once('all/free', freeAll), once('sat/down', sitDown), back, register, father, ring, ball, hound, pens, strays, fall, wait, among, button, dusk(17.45)),
-        { id: 'nothing', when: (c) => c.elapsed > 1, actions: [lines.nothing] },
-        { id: 'still', gap: 2, when: (c) => c.elapsed > 4 && since(c, 'wait/over') < 0, actions: [lines.still] },
+        // First what keeps somebody from shooting: it came four seconds after zero, and the blind player had put seven bullets into a man who waited like everybody else.
+        { id: 'still', when: (c) => c.elapsed > 0.4 && since(c, 'wait/over') < 0, actions: [lines.still] },
+        { id: 'nothing', gap: 2, when: (c) => c.elapsed > 4, actions: [lines.nothing] },
       ],
       nudge: () => [lines.idleZero],
       done: (c) => since(c, 'zero/click') > 3.6,

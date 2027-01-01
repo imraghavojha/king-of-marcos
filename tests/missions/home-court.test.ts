@@ -1649,7 +1649,7 @@ test('zero: whoever walks is one of them, whoever runs is looked at once, and wh
   const loudly = from('zero'), hit = () => { const { army } = loudly.s, v = army.view, i = first(loudly, 'torch1'); return { at: [v.x[i], v.y[i] + 1.2, v.z[i]] as Vec3, i }; };
   const first6 = run(loudly, 5.5, { at: court(7, 0, 1), look: court(7, 9, -20), buttons: Button.fire });
   assert.ok(!said(first6, 'wait/some') && !said(first6, 'wait/over') && !prop(loudly, 'button').active);
-  assert.deepEqual(first6.flatMap((e) => (e.type === 'line' ? [e.id] : [])), [lines.nothing.line, lines.still.line]);
+  assert.deepEqual(first6.flatMap((e) => (e.type === 'line' ? [e.id] : [])), [lines.still.line, lines.nothing.line]);
   run(loudly, 2, { at: court(7, 0, 1) });
   assert.ok(prop(loudly, 'button').active);
   // Then only whoever is hit gets up, with those who came in with him.

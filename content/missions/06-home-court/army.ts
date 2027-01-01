@@ -312,9 +312,15 @@ export function empty(c: C) { const a = host(c).s.army; eachSoldier(c, (i) => { 
 /** Light in their eyes, for as long as the old breaker holds it. */
 export function breaker(c: C) {
   const t = since(c, 'breaker/at');
+  // Only with somebody there to blind: with the hall still empty both blind players wasted it, and did not know on whom.
+  if (t < 0 && !c.used('breaker') && c.tick % 10 === 0) {
+    let any = false;
+    eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; any ||= a.hp[i] > 0 && inside(a.groups[a.group[i]], [x, y, z]); });
+    if ((c.prop('breaker')?.active ?? false) !== any) c.act({ setProp: 'breaker', active: any });
+  }
   if (c.used('breaker') && t < 0) { c.counters['breaker/at'] = c.tick; c.act(cue('breaker/on')); halt(c, 2.6); }
   else if (t > 5 && t < 5.1) c.act(cue('breaker/off'));
-  else if (t > (open(c, 'NE') ? 14 : 26)) { delete c.counters['breaker/at']; c.counters['breaker/n'] = (c.counters['breaker/n'] ?? 0) + 1; host(c).s.used = host(c).s.used.filter((id: string) => id !== 'breaker'); c.act({ setProp: 'breaker', active: true }); }
+  else if (t > (open(c, 'NE') ? 14 : 26)) { delete c.counters['breaker/at']; c.counters['breaker/n'] = (c.counters['breaker/n'] ?? 0) + 1; host(c).s.used = host(c).s.used.filter((id: string) => id !== 'breaker'); }
 }
 /** The rows are pushed out again, into whoever stands there. */
 export function rowsOut(c: C) {

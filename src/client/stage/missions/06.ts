@@ -202,7 +202,8 @@ function night(f: Frame) {
   }
   const flash = f.age('breaker/on');
   if (flash >= 0 && flash < 5) for (const [i, [x, z]] of SHAFTS.entries()) f.light('lamps' + i, court(x, 9, z), 5200 * (flash < 0.4 && f.t % 0.13 < 0.06 ? 0.2 : 1) * (1 - clamp((flash - 4.4) / 0.6)), 17, 0xf4f7ff, 100);
-  if (f.active('breaker')) { const at = seat(-26.1, 9.4); f.put('breakerBox', 'lightSwitch', at, { yaw: HALL - Math.PI / 2 }); f.light('breakerLamp', f.at(at, 0.4, 1.7), 110, 3, 0x9dff9a); }
+  // The box is always there. Its lamp burns as long as there is somebody to blind.
+  if (f.is('dark')) { const at = seat(-26.1, 9.4); f.put('breakerBox', 'lightSwitch', at, { yaw: HALL - Math.PI / 2 }); if (f.active('breaker')) f.light('breakerLamp', f.at(at, 0.4, 1.7), 110, 3, 0x9dff9a); }
   if (f.active('motor')) { const at = seat(-19.4, 7.75); f.put('motorBox', 'motorSwitch', at, { yaw: HALL - Math.PI / 2 }); f.light('motorLamp', f.at(at, 0, 1.3), 90, 2.6, 0xffd08a); }
 }
 /** Eight people who were on the road or at work. They sit on the floor of a pen, then high up in the stand, and at the end nobody sits. */
@@ -304,7 +305,12 @@ function inHouse(f: Frame) {
   if (f.has('phones/have') && f.is(...NIGHT)) Object.keys(FACES).slice(2).forEach((id, i) => {
     const p = f.s.people?.find((q) => q.id === id)?.position;
     if (!p) return;
-    f.put('heldPhone' + i, 'takenPhoneLit', f.at(p, 0.2, 1.05, 0.2), { pitch: 1.2, yaw: HALL + Math.PI / 2 });
+    const note = f.notes.find((n) => n.key === 'person:' + id);
+    if (!note) return;
+    // In the right hand, at the height of the eyes, the screen to the face. It hung beside the shoulder.
+    const at = f.at(p, 0.2, note.pose === 'sit' ? 1.12 : 1.42, -0.36, note.yaw);
+    f.put('heldPhone' + i, 'takenPhoneLit', at, { pitch: 1.25, yaw: note.yaw });
+    if (note.pose === 'sit' || note.pose === 'wait') note.rightHand = at;
     if (i % 2 === 0) f.light('heldLight' + i, f.at(p, 0.5, 1.2, 0.5), 60, 3.4, 0xcfe6ff);
   });
   if (f.recent('ring/asks', 60)) { const p = f.s.people?.find((q) => q.id === PAIR[1])?.position; if (p) f.light('ringLight', f.at(p, 0, 1.3), 30, 1.6, 0xfff0cf); }
@@ -511,9 +517,9 @@ function roof(f: Frame) {
   f.put('hornCable1', joined ? 'tapedCable' : 'cutCable', HORNS, { yaw: HALL });
   if (!joined && f.is('roof') && f.t % 0.9 < 0.12) f.light('spark', f.at(HORNS, 0, 0.5, 0.35), 500, 3, 0xbfe0ff);
   if (sounds) f.light('hornGlow', f.at(HORNS, 0, 1.6), 260, 5, 0xffd9ae);
-  // The banner over the front, on a rope that holds more than a banner.
+  // The banner over the front, on a rope that holds more than a banner. A length hangs from its lower end up to the one before: laid the other way round there were gaps at every bend.
   const line = ways.find((w) => w.id === 'banner')!.points;
-  for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < 3; k++) { const a = mix(line[i], line[i + 1], k / 3), b = mix(line[i], line[i + 1], (k + 1) / 3), far = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); f.put(`bannerRope${i}${k}`, 'rope', a, { yaw: face(a, b), pitch: Math.atan2(Math.hypot(a[0] - b[0], a[2] - b[2]), a[1] - b[1]), size: far / 1.95, far: 120 }); }
+  for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < 3; k++) { const a = mix(line[i], line[i + 1], k / 3), b = mix(line[i], line[i + 1], (k + 1) / 3), far = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); f.put(`bannerRope${i}${k}`, 'rope', b, { yaw: face(a, b), pitch: Math.atan2(Math.hypot(a[0] - b[0], a[2] - b[2]), a[1] - b[1]), size: far / 1.95, far: 120 }); }
 }
 /** The two trophy cases in the corridor between the pool and the hall, and two behind one of them. The door goes, and one takes the other by the
  * hand and pulls them past whoever stands in it, and round the corner in the west, where nobody sees them stop. Drawing only: they are never in anybody's way. tools/characters/people */
