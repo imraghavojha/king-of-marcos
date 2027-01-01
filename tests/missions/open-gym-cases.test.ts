@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import gym from '../../content/missions/15-open-gym/index.ts';
+import { ROAD, saddleUp } from '../../content/missions/15-open-gym/home.ts';
+import { areas } from '../../content/missions/15-open-gym/places.ts';
 import { banner, drawUp, herd } from '../../content/missions/15-open-gym/works.ts';
 import { loadCityTile } from '../../src/shared/city-load.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
@@ -9,6 +11,14 @@ import { enterAct } from '../../src/sim/acts.ts';
 import { hurt, shoot } from '../../src/sim/combat.ts';
 import { Game } from '../../src/sim/index.ts';
 
+// Isolate the decision under test. The roof checks use the actual building and its occupied set.
+function start(act: string, count = 1) {
+  const players = (['raghav', 'aadin', 'dhruv', 'mohit'] as const).slice(0, count).map((character, id) => ({ id, name: '', character }));
+  const mission = { ...gym, heroSets: undefined, acts: gym.acts!.map(a => ({ ...a, population: undefined })) };
+  const g = new Game({ mission: gym.id, seed: 1, players }, { mission, capacity: 400 });
+  if (act !== 'stable') enterAct(g, mission.acts.findIndex(a => a.id === act));
+  return g;
+}
 const use = (g: Game, id: string) => g.runtime.activate(g.s.props.findIndex(p => p.id === id));
 function hall() {
   const bytes = readFileSync('assets/built/city/buildings/tiles/-11_1.bin');
@@ -40,4 +50,19 @@ test('shooting the mast retires the rope and starts the same officers exit', () 
   assert.ok(!g.runtime.used('rope'));
   g.s.time += 166;
   assert.ok(gym.acts![6].done(g.runtime));
+});
+
+test('a downed friend reaches the ridge with the party and can still be helped', () => {
+  const g = start('ridge', 2), p = g.s.players[1];
+  p.position = [...areas.banner.center];
+  hurt(g, p, 120, p.position, true);
+  const bleed = g.s.kit[1].bleed;
+  assert.equal(p.stance, 'downed');
+  saddleUp(g.runtime);
+  assert.ok(Math.hypot(p.position[0] - ROAD[1][0], p.position[2] - ROAD[1][2]) < 4);
+  assert.equal(p.stance, 'downed');
+  assert.equal(p.vehicle, null);
+  assert.equal(p.health, 0);
+  assert.equal(g.s.kit[1].bleed, bleed);
+  assert.equal(g.s.players[0].vehicle, g.runtime.vehicle('home/1')!.id);
 });
