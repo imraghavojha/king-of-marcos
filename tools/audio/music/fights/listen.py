@@ -7,6 +7,7 @@ last overlays test masking only. For the director itself use recording.mjs.
 from io import BytesIO
 import json
 from pathlib import Path
+import subprocess
 import sys
 import numpy as np
 import soundfile as sf
@@ -50,7 +51,8 @@ def fields():
     marks = json.loads((DRY/'01-quiet-hours.json').read_text())['log']
     shots = [v[1] for v in marks if v[0]=='play' and v[2].startswith('gun.')]
     assert shots,'Need a recording with shots'
-    at = min(48,max(0,max(shots,key=lambda t:sum(t<=s<t+4 for s in shots))-.6))
+    duration = sf.info(DRY/'01-quiet-hours.wav').duration
+    at = min(duration-6,max(0,max(shots,key=lambda t:sum(t<=s<t+4 for s in shots))-.6))
     print('Shots from',at,'s',flush=True)
     return [scene('04-new-year',9.8),scene('01-quiet-hours',at)]
 
@@ -103,8 +105,23 @@ def reel(cue, backgrounds):
     print(cue,len(joins),'joins',len(masks),'subsets heard on reel,',len(levels),'metered',flush=True)
 
 
+def replay():
+    """If a muted music engine has been prepared, make the dry and private tapes."""
+    if not (DRY/'client/engine.ts').exists():
+        return
+    cmd = ['node','--experimental-strip-types','tools/audio/listen/recording.mjs']
+    if not (DRY/'01-quiet-hours.wav').exists():
+        subprocess.run(cmd + ['--mission','01','--seed','1','--act','armed','--at','0',
+                              '--seconds','32','--old',DRY,'--out',DRY],check=True)
+    for mission in ('01-quiet-hours','04-new-year'):
+        subprocess.run(cmd + ['--report',DRY/'tapes'/mission,'--pack',PACK,'--at','0',
+                              '--seconds','32','--out',DRY.parent/'live'],check=True)
+
+
 if __name__ == '__main__':
     CHECK.mkdir(exist_ok=True)
+    if len(sys.argv)==1:
+        replay()
     backgrounds = fields() if (DRY/'01-quiet-hours.json').exists() else []
     for cue in sys.argv[1:] or ROOTS:
         reel(cue,backgrounds)
