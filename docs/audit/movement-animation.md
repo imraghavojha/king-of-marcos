@@ -266,7 +266,46 @@ New test `tests/sim/seated-legs.test.ts`. Run with it: `company`, `slide`, `over
 
 **Still open here:**
 - A spectator who is approached is moved up to 36 cm while he sits (flat ground, one man; not seen in the film of mission 3). `sit` and `eat` get up and make room instead, which looks right. For the owner of `src/sim`.
-- Thighs of sitters stand 20 cm in their boxes, for the whole time and in sight (meter, mission 3: 15 men among the worst 40). Mine, drawing; belongs to body in world.
-- The clip meter, proposed: do not ask for the hand of a player whose weapon is lowered, and count a shoe as sliding only if the other one does not stand.
+- Thighs of sitters in their boxes, and two misreadings of the clip meter: repaired, see the next two sections.
 
 Films: `/tmp/mvanim/show/2-box/` on this Mac. Before is `0a402ac25`, after is `ad44e04e6` with this change.
+
+## 31 December, later: two questions the clip meter no longer asks
+
+**The rules** (`tools/clip/judge-one.mjs`, `probe.js`). (1) The hand of a player is not asked for while the game has his weapon in the holster or on his back. (2) A shoe is not sliding while the other one stands still and this sole as a whole is more than 1 cm higher than where it last stood itself. Such pictures pause the count, they do not end it.
+
+**The proof.** Each recording was judged by the old rules and by the new ones, from the same raw file. Four players, mission 3 ticks 420 to 538, mission 2 ticks 440 to 600.
+
+| Recording | Hand, old and new | Slide of players | Slide of soldiers | All else |
+|---|---|---|---|---|
+| Known-bad build `213364adc`, mission 3 | 4, 0 | 4, 0 | none | 195, 195 |
+| Known-bad build `213364adc`, mission 2 | none | none | 36, 36 | 155, 155 |
+| Present build, mission 3 | 4, 0 | 4, 1 | none | 233, 233 |
+| Present build, mission 2 | none | none | 56, 56 | 280, 280 |
+| Dragged on purpose: one shoe flat, the other stands; both shoes; the one he stands on while the other is up | | 3 of 3 found, by both rules | | |
+
+- The four steps of the known-bad build and three of the present one that left the count: the other shoe moved 0 to 1 mm a picture, the sole was 1.4 to 6.9 cm over its standing height, 3 to 17 cm a picture. Steps.
+- The one that stays in the present build is Raghav's right shoe, picture 99 to 101: it goes 5 cm deep through an edge. Not looked into.
+- Three versions were thrown away. The lowest corner of the sole instead of the whole sole: a step grazes the ground with its heel, and left the count only by luck. The height of the other shoe where his own is not known: that hid a real drag of soldier 125. Ending the count at a step: that lost soldier 40.
+- The three dragged shoes are now part of `tools/clip/faults.sh`, with a clean step beside them. That clean step (1.5 cm) is passed by the old rules too, so it proves nothing about the change; the eight real steps do.
+- **What the meter loses:** a toe dragged with the heel up while the other shoe stands.
+- So the 56 slides of soldiers in mission 2 are not steps by this rule. That says nothing yet about who is right in the quarrel above.
+
+## 31 December, later: men who sat in their boxes
+
+**One cause.** Two repairs of the same fault had met. One gave everybody who sits in the open a box (`stage/seats.ts`), the other sat him on the ground because the world knows of no seat there (`army/seated.ts`). So he sat on the ground inside his box, hips 20 cm under the lid. In the first seconds 65 men in mission 3, more than 220 in mission 16, some in 8, 10 and 15.
+
+**Repaired:** the box tells its height (`lid`), and who has one sits on it. Without a box he sits on the ground as before.
+
+| Mission 3, same 118 pictures | before | after |
+|---|---|---|
+| Hip joints over the lid (ten men measured) | -20 to -18 cm for who sits or eats, 7 to 11 for spectators | 8 cm for all |
+| Men with thigh, belly or clothes 15 cm or more in a box | 32 | 5 |
+| The same, 10 cm or more | 47 | 22 |
+| Clips, new rules of the meter | 234 | 214 |
+
+**Seen** in the game's own picture: the man in the mail hood at the roadside had his box round his belt, now he sits on it. What is left is at the height of a seat: seat flesh and skirts hang below the hip joint into the lid, the same on every bench; in the picture it is hidden. Two cloaks (soldiers 56 and 67) hang 43 to 45 cm through their boxes: on the list, with the cape.
+
+New test in `seated.test.ts`. Run: `seated`, `stage/seats`, types. Not looked at: mission 16, 8, 10, 15, and the moment the box appears at 70 m, where he rises by 28 cm with it.
+
+Films: `/tmp/mvanim/show/3-seats/before.mp4`, `after.mp4`, `close-before-over-after.jpg`.

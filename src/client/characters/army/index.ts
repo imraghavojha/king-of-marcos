@@ -32,7 +32,7 @@ import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
 import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
-import { boxed } from '../../stage/seats.ts';
+import { boxed, lid } from '../../stage/seats.ts';
 import { AGAIN, arm, casts, CHARGE, Gone, HALF, HORSE, INSIDE, over, stands, struck, TAKES, touches, WITHIN } from '../../core/near.ts';
 
 export const CrowdPose = {
@@ -484,6 +484,7 @@ export class Army implements ClientModule {
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
       if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
+      m.box = lid(id, v.x[i], v.z[i]);
       m.staging = this.overrides[id] || (boxed(id, v.x[i], v.z[i]) && (v.pose?.[i] === 1 || v.pose?.[i] === 2) ? 0 : gestured(v, i)) || seatOf(v.pose?.[i] ?? 0);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;

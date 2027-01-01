@@ -138,6 +138,8 @@ export class Man implements SoldierPose {
   staging = 0;
   /** What he sits on. */
   sits?: Seated;
+  /** Height of the lid of the box under him. */
+  box?: number;
   boarding = false;
   truck?: number;
   duck = 0;
@@ -678,7 +680,7 @@ export function pose(
       : 0);
   // The solver knows the seats it bends itself. A scene is a finished clip.
   const sits = near && m.alive && (seat === 1 || seat === 2 || seat === 6);
-  if (sits) (m.sits ??= new Seated()).fit(ctx.world, m, seat !== 6);
+  if (sits) (m.sits ??= new Seated()).fit(ctx.world, m, seat !== 6, m.box);
   a[o + 22] = seat >= FIRST_LIFE ? 0 : seatWord(seat, sits ? m.sits : undefined);
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
   a[o + 24] = Math.round(m.fade * 255);
