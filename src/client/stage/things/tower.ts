@@ -9,6 +9,23 @@ const steel = look('metal', 0x8d8f90, { under: 0xc4c4c0 }), iron = look('metal',
 const rope = look('cloth', 0x9a8a68, { edge: 0 }), line = look('cloth', 0xcfc7b0, { edge: 0 }), deal = look('wood', 0x8f7350, { under: 0xb79a6e });
 const cream = look('snow', (x, y) => (y > 0.106 && Math.sin(x * 61) + Math.sin(x * 23 + 2) > 0.7 ? 0xb3a995 : 0xdccfb2), { rough: 0.62 }), sponge = look('earth', 0xb98a48), jam = look('glass', 0x5a1216, { rough: 0.3 });
 
+const wool = look('cloth', (x, _y, z) => (Math.sin(z * 240 + Math.sin(x * 9) * 2) > 0.72 ? 0x5d5747 : 0x6b6452), { edge: 0 }), livery = look('cloth', (x, y, z) => (Math.abs(Math.abs(x) - 0.4) < 0.022 || Math.abs(z - 0.41) < 0.022 ? 0xa98b2f : Math.sin(x * 31 + z * 17) > 0.6 ? 0x2c5226 : 0x335d2c), { edge: 0 });
+function laidCloak(m: Make): void {
+  // Under him, brown, with folds. Behind his head it narrows to what two hands have gathered, and goes down over the edge.
+  m.sheet(wool, 14, 26, (u, t) => {
+    const z = mix(-0.95, 1.35, 1 - t), k = clamp((z - 0.86) / 0.49), x = mix(mix(-0.5, 0.5, u), mix(-0.47, -0.13, u), k * k * (3 - 2 * k));
+    return [x + 0.012 * w(t * 26, 0.7), 0.012 + 0.006 * Math.sin(x * 15 + z * 3) * (1 - 0.4 * k) + 0.018 * k * (1 + Math.sin(u * 8)) - 0.1 * k * k, z];
+  });
+  // Over him from his feet to his chest, in the colour of his house with a yellow hem: it falls off him on both sides.
+  m.sheet(livery, 20, 26, (u, t) => {
+    const z = mix(-0.98, 0.43, 1 - t), x = mix(-0.45, 0.45, u), feet = clamp((-0.72 - z) / 0.12), high = mix(mix(0.2, 0.25, clamp((z + 0.75) / 0.7)), 0.27, clamp((z - 0.1) / 0.3)) + 0.07 * (feet > 0 && feet < 1 ? Math.sin(feet * Math.PI) : 0);
+    const body = Math.exp(-((Math.abs(x) / mix(0.2, 0.29, clamp((z + 0.8) / 0.9))) ** 4)), legs = z < -0.15 ? 0.045 * Math.exp(-((x / 0.05) ** 2)) : 0, end = z < -0.86 ? clamp((z + 0.98) / 0.12) : 1;
+    return [x, 0.016 + (high - legs) * body * end + 0.012 * Math.sin(x * 26 + z * 7) * (1 - 0.5 * body), z];
+  });
+  // His kettle helmet, where somebody has put it down beside his head.
+  m.at([-0.34, 0.02, 0.62], [0.06, 0.4, -0.05], () => m.turn(steel, [0, 0, 0], [[0.172, 0], [0.176, 0.006], [0.118, 0.034], [0.112, 0.07], [0.094, 0.115], [0.055, 0.15], [0.001, 0.162]], 20));
+}
+
 /** The cake from angle `a` to angle `b`. Its middle is the origin, its foot at y = 0; the cut faces show what is in it. */
 function cakePiece(m: Make, a: number, b: number, whole = false): void {
   const R = 0.135, H = 0.108, n = Math.max(4, Math.round((b - a) / 0.2)), at = (t: number, r: number, y: number): Vec3 => [r * Math.cos(mix(b, a, t)), y, r * Math.sin(mix(b, a, t))], ring = whole ? 'u' as const : '' as const;
@@ -189,6 +206,8 @@ export const tower = {
     m.rod(iron, [0.002, 0.036, 0], [0, -0.01, 0], 0.005, 0.0045, 5); m.ball(iron, [0, -0.0105, 0], [0.012, 0.005, 0.012], [0, 0, 0], 7, 3); for (let i = 0; i < 3; i++) m.ball(line, [0, 0.002 + i * 0.003, 0], [0.011, 0.0045, 0.011], [0, i, 0], 6, 3);
     m.tube(line, [[0.004, 0.004, 0], [0.03, 0.006, -0.012], [0.05, -0.012, -0.006], [0.047, -0.02, 0]], 0.0026, 3, 8);
   }),
+  /** Somebody of the army has been laid on his own cloak, and half of it over him. The floor he lies on is y = 0, his middle the origin, his head towards +z; there one corner of the cloth goes over an edge, to whoever pulls at it. */
+  laidCloak: thing('stand', [1.02, 0.38, 2.33], laidCloak),
   /** A tenth of a metre of chalk on a floor. It does not shine. Origin in its middle. */
   chalkTick: thing('hand', [0.12, 0.002, 0.013], (m) => chalk(m, 0.12, 0.012, 1)),
 

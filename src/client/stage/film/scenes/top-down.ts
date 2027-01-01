@@ -71,12 +71,13 @@ function coffee(root: T.Group): SetPiece {
 }
 
 /**
- * At the carts, from behind the van, where it has just come from and nothing can stand in the way. The back is open, they lift him out, and he is
- * put down in front of whoever has walked beside the window all the way. Metres of the van: x right, z to its back.
+ * At the carts, from behind the van, where it has just come from. The back is open and they come running. Then from nearer, between the two who
+ * kneel: the one draws him to the edge on his cloak, and the other, who has walked beside the window all the way, has his head in his hands. Metres
+ * of the van: x right, z to its back.
  */
 const meeting = opening('', [
-  take(3.4, { from: [1.5, 1.62, 7.4], to: [1.35, 1.5, 7], look: [0, 1, 2.9], lookTo: [0, 0.8, 3.6], lens: 44, hand: 0.8 }),
-  take(4.7, { from: [-1.7, 1.05, 6.4], to: [-1.5, 1, 6.2], look: [0.05, 0.62, 4.1], lens: 36, hand: 0.7 }),
+  take(3.4, { from: [1.5, 1.62, 7.4], to: [1.35, 1.5, 7], look: [0, 1, 2.9], lookTo: [0, 0.9, 3], lens: 44, hand: 0.8 }),
+  take(4.3, { from: [-0.25, 1.62, 5.9], to: [-0.15, 1.56, 5.45], look: [0, 0.98, 2.9], lookTo: [0.02, 0.94, 2.85], lens: 32, hand: 0.7 }),
 ], { facing: Math.PI, place: (ctx) => aboard(ctx, (v) => v.kind === 'suburban', { origin: [110, -34, 150], yaw: Math.PI }) });
 /** The house falls right after it: the last take holds until that film cuts in, and the picture does not go back to the van in between. */
 export const brothers: Scene = {
@@ -102,7 +103,7 @@ export const down: Scene = ending([
 export function tell(found: boolean) { down.lines = [found ? HOME : LATE]; }
 
 /** Where the eleven floors land, one after the other, the two chimneys last, and send their dust over the car park: metres from the foot of the house towards the camera, and across. */
-const LANDS = [{ at: 9.6, out: 12, side: 0 }, { at: 10.3, out: 14, side: -19 }, { at: 11, out: 14, side: 19 }, { at: 12, out: 31, side: -6 }, { at: 13.6, out: 10, side: 3 }];
+const LANDS = [{ at: 9.1, out: 12, side: 0 }, { at: 9.7, out: 14, side: -19 }, { at: 10.2, out: 14, side: 19 }, { at: 11.1, out: 31, side: -6 }, { at: 12.4, out: 10, side: 3 }];
 
 /** What an office of eleven floors has in it, coming towards the camera with the wind. */
 function papers(root: T.Group, _ctx: ClientContext): SetPiece {

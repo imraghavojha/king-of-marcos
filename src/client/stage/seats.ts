@@ -68,7 +68,10 @@ export class Boxes {
       const k = 1 + ((id % 5) - 2) * 0.02;
       s.back = Math.min(1, Math.max(0, s.back + (s.taken ? -dt : dt) / PUSHES));
       const off = BACK * s.back * (2 - s.back), x = s.x + Math.sin(s.yaw) * off, z = s.z + Math.cos(s.yaw) * off;
-      this.mesh.setMatrixAt(n++, this.m.compose(this.at.set(x, world.groundHeight(x, z, s.y + 0.3) - 0.01, z), this.q.setFromAxisAngle(T.Object3D.DEFAULT_UP, s.yaw + (((id * 7) % 5) - 2) * 0.12), this.size.set(SIZE[0] * k, SIZE[1], SIZE[2] * k)));
+      const floor = world.groundHeight(x, z, s.y + 0.3);
+      // The floor it stood on has gone, and it goes with it: six of them hung in the sky over the fallen house of mission 9.
+      if (floor < s.y - 0.6 && world.groundHeight(s.x, s.z, s.y + 0.3) < s.y - 0.6) { all.delete(id); continue; }
+      this.mesh.setMatrixAt(n++, this.m.compose(this.at.set(x, floor - 0.01, z), this.q.setFromAxisAngle(T.Object3D.DEFAULT_UP, s.yaw + (((id * 7) % 5) - 2) * 0.12), this.size.set(SIZE[0] * k, SIZE[1], SIZE[2] * k)));
     }
     this.mesh.count = n;
     this.mesh.visible = n > 0;

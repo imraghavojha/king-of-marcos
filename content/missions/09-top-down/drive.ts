@@ -1,7 +1,9 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { pose } from '../../../src/sim/roles.ts';
+import { gesture, gestures, type Gesture } from '../../../src/sim/gesture.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { lookOf } from '../../../src/shared/look.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -39,8 +41,8 @@ const flat = (a: Vec3, b: At) => Math.hypot(a[0] - b[0], a[2] - b[1]);
 export const van = (c: C) => c.vehicle('van');
 const pace = (v: { velocity: Vec3 }) => Math.hypot(v.velocity[0], v.velocity[2]);
 export const passed = (c: C) => since(c, 'drive/pass') >= 0, broken = (c: C) => since(c, 'drive/broken') >= 0;
-/** He has been lifted out to his brother, and both have been seen. As long as the film `brothers` runs, src/client/stage/film/scenes/top-down.ts. */
-export const delivered = (c: C) => since(c, 'drive/home') > 7.4;
+/** His brother has his head in his hands, and both have been seen. As long as the film `brothers` runs, src/client/stage/film/scenes/top-down.ts. */
+export const delivered = (c: C) => since(c, 'drive/home') > 7.7;
 const ground = (c: C, [x, z]: At): Vec3 => [x, host(c).world.groundHeight(x, z, -20), z];
 const men = (c: C, group: string) => {
   const a = host(c).s.army, code = a.groups.indexOf(group), out: number[] = [];
@@ -79,11 +81,11 @@ const BED = 0.5;
 /** Whoever lies in it and whoever sits in it, wherever it is by now. */
 function aboard(c: C) {
   const v = van(c)!, at = (x: number, y: number, z: number): Vec3 => [v.position[0] + Math.cos(v.yaw) * x + Math.sin(v.yaw) * z, v.position[1] + y, v.position[2] - Math.sin(v.yaw) * x + Math.cos(v.yaw) * z];
-  const seats: [string, Vec3][] = [['last', at(0, BED, 1.85)], ['sister', at(0.44, 0.47, -0.08)]];
+  const seats: [string, Vec3][] = [['last', at(0, BED, LIES)], ['sister', at(0.44, 0.47, -0.08)]];
   if (guarded(c) && !beside(c, at)) seats.push(['guard', at(-0.44, 0.47, 0.86)]);
   for (const [id, to] of seats) {
-    // His own people have him by then. The other two stay in it, however far it still rolls.
-    if (id === 'last' && since(c, 'drive/home') >= 0) continue;
+    // Once his own people have hold of him they move him. Until then he rolls along with the van, like the other two.
+    if (id === 'last' && since(c, 'last/drawn') >= 0) continue;
     const p = c.person(id), key = 'van/in/' + id;
     if (!p) continue;
     if (id === 'guard' && since(c, key) < 0 && !v.occupants.length) {
@@ -174,12 +176,16 @@ export function post(c: C) {
   if (mark(c, 'drive/set')) {
     c.act({ spawn: { unit: 'sergeant', at: ground(c, POST), group: 'drive/post', fixed: true, pose: 'guard', yaw: 0 } });
     for (const s of [-1, 1]) c.act({ spawn: { unit: 'levy', at: ground(c, [CARTS[0] + 3.4 * s, CARTS[1] + 5]), group: 'drive/carts', fixed: true, pose: 'spectate', yaw: 0 } });
+    // Nobody with a ladder on his back bends down under a tailgate.
+    const view = host(c).s.army.view;
+    for (const i of men(c, 'drive/carts')) for (let k = 0, look = view.look[i]; k < 64 && lookOf(view.unit[i], view.look[i]).pack !== 'none'; k++) view.look[i] = (look & ~1023) | ((look + k) & 1023);
   }
 }
 export function drive(c: C) {
   const v = van(c), g = host(c);
   if (!v) return;
   aboard(c);
+  gestures(c);
   if (v.occupants.length && mark(c, 'drive/off')) c.act({ signal: 'drive/off' });
   post(c);
   if (!g.s.weaponsLowered && c.elapsed > 0.5 && since(c, 'drive/home') < 0 && mark(c, 'drive/broken')) {
@@ -233,42 +239,70 @@ function brother(c: C) {
   helps(c, i);
   if (since(c, 'drive/home') < 0) {
     const to = beyond(v, 2 * side, 1.6), far = Math.hypot(view.x[i] - to[0], view.z[i] - to[1]);
-    if (step(c, i, to, Math.max(1.4, Math.min(4.6, far * 1.5)))) view.anim[i] = anim.idle;
+    if (step(c, i, to, Math.max(1.4, Math.min(6, far * 1.5)))) view.anim[i] = anim.idle;
     return;
   }
   const last = c.person('last');
-  // Round the corner of it, not through it.
-  if (since(c, 'brother/corner') < 0) { if (step(c, i, beyond(v, 1.7 * side, 3.6), 4.2)) mark(c, 'brother/corner'); return; }
-  if (!step(c, i, beyond(v, 0.85 * side, 4.35), 2.4)) return;
-  mark(c, 'brother/there');
-  if (last) face(c, i, last.position[0], last.position[2]);
-  view.anim[i] = since(c, 'last/out') > 0.1 ? anim.pray : anim.idle;
+  // Round the corner of it, not through it, unless he has come running after it and is behind it already. He goes down on his knee before the open
+  // tailgate and the last half metre on it: whoever walked up to the edge had his head in the sheet metal.
+  if (since(c, 'brother/behind') < 0 && ((view.x[i] - v.position[0]) * Math.sin(v.yaw) + (view.z[i] - v.position[2]) * Math.cos(v.yaw) > 3.7 || step(c, i, beyond(v, 1.7 * side, 3.9), 6))) mark(c, 'brother/behind');
+  if (since(c, 'brother/behind') < 0 || !route(c, v, i, 'brother', [[KNEE[0], CLEAR]], 6)) return;
+  if (does(c, v, i, 'tend', since(c, 'brother/down') > 0.3 ? KNEE : [KNEE[0], CLEAR], last ? headOf(v, last.position) : KNEE)) mark(c, 'brother/down');
+  if (since(c, 'brother/down') > 1) mark(c, 'brother/there');
 }
-/** The tailgate is up. Two from the carts take him under the arms, and he comes out to whoever has waited for him. */
+/** Metres of the van: beside his head on the edge of the boot, and where the man stands who pulls the cloak towards them. */
+const KNEE: At = [0.4, 3.22], PULLS: At = [-0.72, 3.27], /** So far back nobody who stands there touches the open tailgate. */ CLEAR = 3.85;
+/** Where he lies in the boot, his head to the back, and how far they draw him out on his cloak: until it is over the edge. His feet lie 0.87 m before his place, his head as far behind it. */
+const LIES = 1.6, DRAWN = 0.35, PACE = 0.35 / 30;
+const headOf = (v: Van, [x, , z]: Vec3): At => [across(v, x, z), (x - v.position[0]) * Math.sin(v.yaw) + (z - v.position[2]) * Math.cos(v.yaw) + 0.8];
+/** From one place behind the van to the next. True at the last. */
+function route(c: C, v: Van, i: number, who: string, way: At[], speed: number) {
+  const n = c.counters, key = 'behind/' + who, k = n[key] ?? 0;
+  if (k < way.length && step(c, i, beyond(v, ...way[k]), speed)) n[key] = k + 1;
+  return (n[key] ?? 0) >= way.length;
+}
+/** What he does there with his hands, and he stays where he is: two of them stand closer together than the ranks allow. His weapon is laid aside for it, gesture.ts. */
+function does(c: C, v: Van, i: number, what: Gesture, at: At, to: At) {
+  const g = host(c), view = g.s.army.view, [x, z] = beyond(v, ...at), [X, Z] = beyond(v, ...to);
+  const d = Math.hypot(x - view.x[i], z - view.z[i]), k = d > 0.03 ? 0.03 / d : 1;
+  view.x[i] += (x - view.x[i]) * k;
+  view.z[i] += (z - view.z[i]) * k;
+  view.y[i] = g.world.groundHeight(view.x[i], view.z[i], view.y[i] + 0.7);
+  const yaw = Math.atan2(view.x[i] - X, view.z[i] - Z);
+  view.yaw[i] = yaw;
+  view.anim[i] = anim.idle;
+  // The last steps first: whoever is moved does not stay on his knees.
+  return d <= 0.03 || what === 'push' ? gesture(g, i, what, { yaw }) : false;
+}
+/** The tailgate is up. One of the two from the carts takes the cloak on which he lies by its corners and draws him to the edge, and there his brother has his head in his hands. Nobody lifts him: he lies on the floor of the boot all the time. */
 function unload(c: C, v: Van) {
   const g = host(c), a = g.s.army, t = since(c, 'drive/home');
-  // It stands while they do that. After it one may go where one likes.
-  if (t < 7) { v.speed *= 0.8; for (const k of [0, 2]) v.velocity[k] *= 0.8; }
-  const hands = men(c, 'drive/carts').sort((i, j) => across(v, a.view.x[i], a.view.z[i]) - across(v, a.view.x[j], a.view.z[j])), first = kinsman(c);
-  // His brother has one side to himself.
-  const his = first < 0 || broken(c) ? 0 : across(v, a.view.x[first], a.view.z[first]) < 0 ? -1 : 1;
+  // It stands while they do that, and nobody drives off with him now.
+  v.speed *= 0.8;
+  for (const k of [0, 2]) v.velocity[k] *= 0.8;
+  if (!v.occupants.length) c.counters['shut/' + v.id] = c.tick + 1;
+  const hands = men(c, 'drive/carts').sort((i, j) => across(v, a.view.x[i], a.view.z[i]) - across(v, a.view.x[j], a.view.z[j]));
+  const kin = kinsman(c) >= 0 && !broken(c), p = c.person('last'), out = since(c, 'last/out') >= 0;
+  let held = false;
   hands.forEach((i, k) => {
     helps(c, i);
-    const side = hands.length > 1 ? (k ? 1 : -1) : -(his || 1), key = 'hands/' + side;
-    if (since(c, key) < 0) { if (step(c, i, beyond(v, 2.1 * side, 3), 4)) mark(c, key); return; }
-    if (!step(c, i, side === his ? beyond(v, 1.9 * side, 4.9) : beyond(v, 0.95 * side, 4), 2.2)) return;
-    const p = c.person('last');
-    if (p) face(c, i, p.position[0], p.position[2]);
-    a.view.anim[i] = side !== his && since(c, 'last/out') > 0.1 && since(c, 'last/out') < 1.5 ? anim.pray : anim.idle;
+    if (k === 0) {
+      if (!route(c, v, i, 'pulls', [[-2.1, 3.9], [PULLS[0], CLEAR + 0.1]], 5.4)) return;
+      const back = p ? headOf(v, p.position)[1] - 0.8 - LIES : 0, at: At = [PULLS[0], PULLS[1] + Math.max(0, back)];
+      // Bent over already when he comes in under the tailgate, both hands in the cloth, and he stays so: to go down on his knees he would have to stand up first.
+      const near = Math.abs(a.view.x[i] - beyond(v, ...at)[0]) + Math.abs(a.view.z[i] - beyond(v, ...at)[1]) < 0.1;
+      held = does(c, v, i, 'push', at, [-0.3, 2.95 + back]) && near && !out;
+    } else if (kin) {
+      if (route(c, v, i, 'stands', [[2.1, 3.4], [1.75, 4.3]], 4)) does(c, v, i, 'stare', [1.75, 4.3], [0, 2.8]);
+    } else if (route(c, v, i, 'kneels', [[2.1, 3.4], KNEE], 4)) does(c, v, i, 'tend', KNEE, p ? headOf(v, p.position) : KNEE);
   });
-  if (since(c, 'last/out') >= 0) return;
-  const p = c.person('last'), ready = t > 1 && (since(c, 'brother/there') > 0.2 || his === 0) || t > 3.4;
+  if (out) return;
+  const ready = t > 3.9 && (since(c, 'brother/there') > 0 || !kin) || t > 5;
   if (!p) return void mark(c, 'last/out');
-  if (!ready) return;
-  // Over the edge first, and then down.
-  const edge = beyond(v, 0, 3.2), down = beyond(v, 0, 4), floor = g.world.groundHeight(down[0], down[1], v.position[1] + 0.7);
-  if (since(c, 'last/edge') < 0) { if (moves(p, [edge[0], v.position[1] + BED + 0.05, edge[1]], 0.05)) mark(c, 'last/edge'); return; }
-  if (moves(p, [down[0], floor, down[1]], 0.04)) mark(c, 'last/out');
+  if (!ready || (!held && hands.length && t < 5.6)) return;
+  mark(c, 'last/drawn');
+  const to = beyond(v, 0, LIES + DRAWN);
+  if (moves(p, [to[0], v.position[1] + BED, to[1]], PACE)) mark(c, 'last/out');
 }
 /** He puts his hand up. Whoever stops is looked at, and whoever does not has told them everything. */
 function halt(c: C) {

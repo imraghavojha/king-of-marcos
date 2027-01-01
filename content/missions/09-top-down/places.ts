@@ -361,6 +361,26 @@ const car: Block[] = (() => {
     ...[-1, 1].map((s): Block => ({ at: [s * (half - 0.1), -tall / 2, 0], half: [0.04, tall / 2, deep], look: 'steel', surface: 'metal' })),
   ];
 })();
+/**
+ * What is left of the tower at the very end: four storeys, and the two stair shafts as high as it once was. When the ground floor gives way all of it comes down on it as one
+ * body, with three quarters of its weight, and leans a little. Every storey is a piece of its own only because each one breaks when it has got to the ground: they all have the
+ * same way. Taken apart where it stood (stages.ts), it hung in the air for three seconds and then went full of holes.
+ */
+const DEEP = levels[11] + 3 - levels[0], DOWN = Math.sqrt((2 * DEEP) / (0.75 * 9.81));
+export const STOREYS = levels.slice(1).map((_, i) => 'storey' + (i + 2));
+/** The half that leans over long before the end (`half` below). Whoever begins at the end has never seen it go: then it still stands, and comes down with the rest. */
+export const UPPER = [7, 8, 9, 10].map((n) => 'upper' + n);
+const falls = (id: string, n: number, upper: boolean): NonNullable<CourseDef['pieces']>[number] => {
+  const low = levels[n - 1] - 0.6, high = n < levels.length ? levels[n] - 0.6 : levels[11] + 9, lands = DOWN * Math.sqrt((low - levels[0]) / DEEP), wide = n < 4 ? 14.2 : 45;
+  return {
+    id, at: spot(1, 0, 0), yaw: TURN, whole: true, blocks: [],
+    // The low wings beside it stay behind on the ground. Above them the shafts stand a little outside the tower.
+    from: { building, ...(upper && { shared: true as const }), boxes: [{ at: spot(1, upper ? (HALF.from + HALF.crack - 1.05) / 2 : n < 4 ? -3 : 0, -1.8, (low + high) / 2 - levels[0]), half: [upper ? (HALF.crack - HALF.from + 0.95) / 2 : wide, (high - low) / 2, upper ? 15 : wide], yaw: TURN }] },
+    keys: [{ t: DOWN, move: [-1.5, -DEEP, 0], turn: [0, 0.05, 0.17], ease: 'fall' }],
+    cues: [{ t: lands, what: 'break', at: [upper ? HALF.x : 0, low - levels[0], 0], energy: n < 7 ? 1 : 0.6, dust: n < 7 ? 1 : 0.3 }],
+  };
+};
+const storeys = [...STOREYS.map((id, i) => falls(id, i + 2, false)), ...UPPER.map((id, i) => falls(id, i + 7, true))];
 export const course: CourseDef = {
   pieces: [
     { id: 'mastBar', at: spot(12, 1.1, -5.4, 2.83), yaw: TO.ponds, keys: [], blocks: [] },
@@ -442,6 +462,7 @@ export const course: CourseDef = {
       blocks: [heap(0, 0.4, [6.4, 0.5, 2.9], 0.34, 0.2), heap(0, -4.2, [6.8, 0.5, 2.9], -0.34, 0.2), heap(-3, -1.9, [2.2, 0.45, 1.6], 0.1, 0.75, 0.5), heap(3.4, -2, [2, 0.4, 1.7], -0.12, 0.7, -0.3)],
       keys: [{ t: 0.3, move: [0, 4.4, 0], ease: 'stop' }],
     },
+    ...storeys,
   ],
   edges: [
     // Between the parts of the torn edge that stand up: the man who had shut himself in behind the boards hangs here.
