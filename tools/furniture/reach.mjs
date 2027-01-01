@@ -1,5 +1,5 @@
 // What hangs on the named buildings without a body, and where somebody gets at it: the bodies for src/shared/hung.json.
-//   tools/heavy.sh node --experimental-strip-types tools/furniture/reach.mjs 06 [--only=strahan]    one mission: looks for a place to stand beside every part
+//   tools/heavy.sh node --experimental-strip-types tools/furniture/reach.mjs 06 [--only=strahan] [--part=0/3]    one mission: looks for a place to stand beside every part
 //   node --experimental-strip-types tools/furniture/reach.mjs --write [strahan…]                    all missions together, for these buildings, or for all
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadMission } from '../../content/missions/index.ts';
@@ -17,8 +17,36 @@ const ROWS = 'reports/hung/',
   HIGH = 1.95,
   OVER = 0.3;
 
-/** A place beside this box where somebody can stand, with the box at his height. Every half metre round it, on every floor. */
-function beside(w, { center: [x, y, z], half: [u, h, d], yaw }) {
+/** The ground of a mission that hangs together with one of its starts or goals (land.ts), in squares of a metre: can somebody get here, or as near as an arm and a step? */
+function within(land) {
+  if (!land) return () => true;
+  const squares = new Map();
+  for (let i = 0; i < land.count; i++) {
+    const key = Math.floor(land.x[i]) + ',' + Math.floor(land.z[i]);
+    if (!squares.has(key)) squares.set(key, []);
+    squares.get(key).push(land.y[i]);
+  }
+  return (x, y, z) => {
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        if (squares.get(Math.floor(x + a) + ',' + Math.floor(z + b))?.some((h) => Math.abs(h - y) < 1)) return true;
+    return false;
+  };
+}
+/** Is there such ground near any part of this building at all? In squares of eight metres. */
+function close(land) {
+  if (!land) return () => true;
+  const squares = new Set();
+  for (let i = 0; i < land.count; i++) squares.add((land.x[i] >> 3) + ',' + (land.z[i] >> 3));
+  return (b) =>
+    b.panels.some(({ center: [x, , z], half }) => {
+      const r = Math.ceil((Math.hypot(half[0], half[2]) + 3) / 8);
+      for (let a = -r; a <= r; a++) for (let c = -r; c <= r; c++) if (squares.has((x >> 3) + a + ',' + ((z >> 3) + c))) return true;
+      return false;
+    });
+}
+/** A place beside this box where somebody can stand, with the box at his height. Every half metre round it, on every floor he gets to. */
+function beside(w, gets, { center: [x, y, z], half: [u, h, d], yaw }) {
   const c = Math.cos(yaw),
     s = Math.sin(yaw),
     low = y - h,
@@ -39,17 +67,19 @@ function beside(w, { center: [x, y, z], half: [u, h, d], yaw }) {
       const g = w.groundHeight(X, Z, from);
       if (g === last || g === -Infinity) continue;
       last = g;
-      if (Math.min(high, g + HIGH) - Math.max(low, g + LOW) < OVER || w.blocked(X, g + LOW, Z, WIDE, 1.3)) continue;
+      if (Math.min(high, g + HIGH) - Math.max(low, g + LOW) < OVER || !gets(X, g, Z) || w.blocked(X, g + LOW, Z, WIDE, 1.3)) continue;
       return [X, g, Z];
     }
   }
 }
-export async function reach(nn, only) {
+export async function reach(nn, only, [part, parts] = [0, 1]) {
   // The world with its stage, for the floors and for where one can stand.
   const { open, missionId } = await import('../sets/survey.mjs'),
     id = missionId(nn),
     { g } = await open(id),
     w = g.world,
+    gets = within(g.land),
+    near = close(g.land),
     out = [];
   for (const tile of missionTiles(index, await loadMission(id))) {
     const data = bytes(tilePath(tile)),
@@ -59,9 +89,9 @@ export async function reach(nn, only) {
     for (const [i, b] of buildings.entries()) {
       const look = looks[i],
         base = w.panelBase(b.id);
-      if (!look.hero || (only && look.hero !== only) || base === undefined) continue;
+      if (!look.hero || (only && look.hero !== only) || base === undefined || b.id % parts !== part || !near(b)) continue;
       for (const part of hung(b, look, live[i])) {
-        const at = w.hp[base + part.id] > 0 && beside(w, part.box);
+        const at = w.hp[base + part.id] > 0 && beside(w, gets, part.box);
         if (at)
           out.push({
             ...part,
@@ -79,11 +109,16 @@ export async function reach(nn, only) {
 }
 if (process.argv[1]?.endsWith('reach.mjs')) {
   const args = process.argv.slice(2),
-    only = args.find((a) => a.startsWith('--only='))?.slice(7);
+    only = args.find((a) => a.startsWith('--only='))?.slice(7),
+    part = args
+      .find((a) => a.startsWith('--part='))
+      ?.slice(7)
+      .split('/')
+      .map(Number);
   mkdirSync(ROWS, { recursive: true });
   for (const nn of args.filter((a) => /^\d\d$/.test(a))) {
-    const rows = await reach(nn, only);
-    writeFileSync(`${ROWS}${nn}${only ? '-' + only : ''}.json`, JSON.stringify(rows));
+    const rows = await reach(nn, only, part);
+    writeFileSync(`${ROWS}${nn}${only ? '-' + only : ''}${part ? '.' + part[0] : ''}.json`, JSON.stringify(rows));
     console.log(
       nn,
       rows.length,
