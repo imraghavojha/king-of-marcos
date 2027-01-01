@@ -21,7 +21,7 @@ import { beaten, calls, CLEAR, enough, tame } from './drum.ts';
  * fleeX is how far down the bed a man is who has left his file (0: he is in it), fleeZ how far from its middle.
  */
 type C = MissionContext;
-export const FILES = 6, RANKS = 50, MEN = FILES * RANKS, STEP = 0.95, GAP = 0.82;
+export const FILES = 6, RANKS = 50, MEN = FILES * RANKS, STEP = 0.95, GAP = 0.92;
 /** Ranks in a company. The cloth is in the middle of the third one. */
 export const DEEP = 5, COMPANIES = RANKS / DEEP;
 export const companyOf = (i: number) => Math.floor(i / (FILES * DEEP));
@@ -38,8 +38,9 @@ const plain = UNITS.indexOf('manAtArms'), cloth = UNITS.indexOf('bearer');
 export const unitOf = (i: number): UnitId => (i === bearerOf(companyOf(i)) ? 'bearer' : i === (RANKS / 2) * FILES + 2 ? 'drummer' : i % 5 === 1 || i % 7 === 3 ? 'spearman' : Math.floor(i / FILES) % 4 === 3 ? 'levy' : 'manAtArms');
 export const torch = (i: number) => Math.floor(i / FILES) % 2 === 0 && (i % FILES === (Math.floor(i / FILES) % 4 ? 0 : 5));
 export const column: Action[] = Array.from({ length: MEN }, (_, i) => {
-  const p = down(WAIT - 16 - Math.floor(i / FILES) * STEP);
-  return { spawn: { unit: unitOf(i), at: [p.x, -44.2, p.z], pose: 'guard', group: 'bed', fixed: true, contingent: i % FILES < 3 ? 'pilgrims' : 'guild' } };
+  // Each in his own file from the first picture on. All six of a rank used to come on one point, and stood in each other until they had walked apart.
+  const p = down(WAIT - 16 - Math.floor(i / FILES) * STEP), off = ((i % FILES) - 2.5) * GAP;
+  return { spawn: { unit: unitOf(i), at: [p.x - p.dz * off, -44.2, p.z + p.dx * off], pose: 'guard', group: 'bed', fixed: true, contingent: i % FILES < 3 ? 'pilgrims' : 'guild' } };
 });
 
 /** Where the men of the front rank are, in metres down the bed. */
@@ -216,9 +217,10 @@ export function bed(c: C) {
     // ---- He stands in his file
     const s = at(c) - rank * STEP, p = down(s), wide = Math.min(GAP, (p.half - 0.7) / 2.6);
     if (rowOf !== rank) { rowOf = rank; for (let k = 0; k < FILES; k++) row[k] = (k - 2.5) * wide; part(list, s, p.half, row); }
+    // Out of line by as much as leaves every man 80 cm to the next one.
     const first = row[file] + 0.07 * Math.sin(i * 12.9);
     const f = fright(shocks, c.tick, i, s, first), lost = f.slip > 0;
-    const off = Math.max(0.5 - p.half, Math.min(p.half - 0.5, first + f.side)), slip = 0.16 * Math.sin(i * 7.7) + f.ds;
+    const off = Math.max(0.5 - p.half, Math.min(p.half - 0.5, first + f.side)), slip = 0.08 * Math.sin(i * 7.7) + f.ds;
     let x = p.x - p.dz * off + p.dx * slip, z = p.z + p.dx * off + p.dz * slip, close = Infinity, aside = 0;
     for (const q of near) {
       const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz);

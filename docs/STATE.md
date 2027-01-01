@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 09:12. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 10:00. Written by the lead, kept current, never a diary. Orders in force: [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. Nothing pushed, nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
@@ -13,7 +13,7 @@
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; two of its points repaired and merged |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | regressions and cloaks repaired; now ranks, then sliding shoes |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks and ranks merged; now sliding shoes, the fall against a wall, then a review |
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, with pillar, lockers and weights of 6; now 2,448 parts of 80 buildings that are only drawn and in reach |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
@@ -29,7 +29,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54, one bot, one seed ([counts](evidence/contact-2026-12-31.md)).
-- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228. Most are bodies, clothes, weapons.
+- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228. Mostly bodies, clothes, weapons.
 - Cars roll on tyres; a crash reaches the driver; a boat's hull stops people; nobody walks through seated men's knees. Developer tested.
 
 ## Broken, shared
@@ -49,6 +49,6 @@ Whole games by anybody who does not know the way. Real-time feel. Everything mar
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work, eight may be open. Nobody holds more than two places or runs longer than twenty minutes at a time; whole runs are the lead's. Whoever ends a turn while something runs says so with `t3_background_wait`, or nobody wakes him.
 
 ## Next
-1. Whole test run on `83c21f343` and `c90c1ff63`, 29 of 34 parts: 162 red, each with its helper or in the waiting list.
+1. Whole test run on `83c21f343` and `c90c1ff63`, 30 of 34 parts: 169 red, each with its helper or in the waiting list.
 2. Review of movement; then wake the paused teams, one for each that ends.
 3. Count all 16 missions again, bodies and picture.
