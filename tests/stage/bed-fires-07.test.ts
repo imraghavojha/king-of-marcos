@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { loadScore } from '../../src/client/stage/missions.ts';
 import { startAt } from '../../src/lab/adapter.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Stage } from '../../tools/lab/witness.ts';
@@ -15,5 +16,6 @@ test('mission 7: the fire of every basket in the bed and on the banks burns in t
   startAt(g, 'bed'); let notes: { key: string; position: readonly number[] }[] = [];
   for (let t = 0; t < 10; t++) { const out = g.tick(); notes = stage.read(g, out.snapshot, out.events).notes; }
   const fires = notes.filter((n) => n.key.startsWith('fireBlaze')); assert.ok(fires.length >= 8, `${fires.length} fires`);
-  for (const { key, position: [x, y, z] } of fires) { const up = y - g.world.groundHeight(x, z, y + 1.4); assert.ok(up > 1.05 && up < 1.4, `${key} burns ${up.toFixed(2)} m above the ground, the basket holds its coals at 1.2`); }
+  // The basket has a body since 31 December, and its rim is not the ground it stands on: the things of the stage are left out.
+  for (const { key, position: [x, y, z] } of fires) { const up = y - g.world.groundHeight(x, z, y + 1.4, false, 0.4, SET_ID); assert.ok(up > 1.05 && up < 1.4, `${key} burns ${up.toFixed(2)} m above the ground, the basket holds its coals at 1.2`); }
 });

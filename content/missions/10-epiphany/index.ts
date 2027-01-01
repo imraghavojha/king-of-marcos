@@ -15,6 +15,7 @@ import { life, props, QUARTERS, setup } from './life.ts';
 import * as list from './list.ts';
 import { market4, props as stands, setup as four } from './stalls.ts';
 import { hands, listened, market, middleOf, next, placed, ROOF, roofWay, stalls, TALKS, waits } from './market.ts';
+import set from './set.json' with { type: 'json' };
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
 type C = MissionContext;
@@ -116,6 +117,7 @@ export default {
   },
   areas,
   ladders,
+  set: set as unknown as Mission['set'],
   structures,
   course,
   objectives: [],
@@ -307,6 +309,8 @@ export default {
     },
     {
       id: 'star',
+      // Beside the generator: where the act before ends is the middle of it, and it has a body.
+      resumeAt: [-170.4, -25.4, 667],
       goal: 'Follow star to roof',
       // The hall is part of it: whoever walks in from the street sees the other end of the same thing. See moment.ts.
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east', 'court', 'over'],

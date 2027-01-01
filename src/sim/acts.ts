@@ -9,6 +9,7 @@ import { grips, propInReach } from './offers.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
 import { markShifted } from './heave.ts';
+import { remapSet, setTick } from './stage-set.ts';
 import { arrived, feedTick, nearDoor } from './feed.ts';
 import { hunters, limitOf } from './director.ts';
 import { bigHolds, bigLeave, bigRaise, bigRetry, bigTick, checkBig } from './big.ts';
@@ -110,6 +111,8 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.acts.nextSpecial = s.time + 900;
   s.acts.anchorAt = s.time;
   g.runtime.run(act.arrive);
+  // What this act draws stands before anybody is posted in it. A guard was put on the ground where a wagon came a moment later, and stood in its hay.
+  g.safe('setTick', setTick);
   g.safe('beacon', () => { s.objective!.target = beacon(g); });
   if (act.cars) g.safe('parked cars', () => parkCars(g, act.cars!));
   if (!s.time) populate(g, 60);
@@ -296,7 +299,7 @@ function arrivals(g: Game) {
     let best = -1,
       near = reach * reach;
     for (let t = 0; t < 60; t++) {
-      const k = Math.floor(chance(g) * land.count),
+      const k = Math.floor(chance(g) * land.town),
         d = (land.x[k] - from[0]) ** 2 + (land.z[k] - from[2]) ** 2;
       if (d < near && land.acts[k]) {
         near = d;
@@ -362,6 +365,12 @@ export function remap(g: Game) {
   const on = (p: PlayerState) => p.vehicle !== null || land.near(p.position, 1) >= 0 || !!(c && c.under(p.position, g.s.time) >= 0);
   land.reset();
   w.stale.length = 0;
+  // The ground under the things of the stage at once, a tenth of a second where most of them have changed (14): they are small, somebody may stand
+  // beside one, and with their ways open later than before the save the same minute went another way.
+  remapSet(g);
+  land.refresh(w.stale);
+  w.stale.length = 0;
+  land.settle();
   // A moving piece can block a route without breaking a single wall. A queued start
   // still lies ahead, so only rebuild footprints that have already changed.
   if (c) c.state.starts.forEach((start, i) => {

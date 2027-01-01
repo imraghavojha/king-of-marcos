@@ -139,7 +139,8 @@ test('chest: every one of them ends at the window, and under their feet nobody h
   t.wait(1.5);
   const c = chestAt(g.runtime);
   // Behind the second one: he has his chin on the lid and looks ahead.
-  t.put([c[0], 13, c[2] - 3], false, true);
+  // Beside the row: the chests that still wait have bodies since 31 December, and he ran on the spot against the next one.
+  t.put([c[0] - 0.45, 13, c[2] - 3], false, true);
   t.wait(0.2);
   assert.ok(sounds(g.runtime).length > 0, 'somebody runs');
   assert.equal(sounds(hushed(g.runtime)).length, 0, 'and nobody hears it');

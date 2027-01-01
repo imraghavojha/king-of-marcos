@@ -499,7 +499,8 @@ export const dineIn: Score = (f) => {
     f.put('cart', 'cart', cart, { yaw: 1.2, ground: true });
     f.put('pot', 'soupPot', f.at(cart, 0, 1.46));
     f.put('potSteam', 'steam', f.at(cart, 0, 2.5), { size: 1.1 });
-    if (!ran) f.actor('ladle', 'cook', f.at(cart, 0, 0, 1.1), 'work', Math.PI, { ground: true });
+    // Beside it on the far side of the queue: the cart stands aslant, and one metre further north was still in it.
+    if (!ran) f.actor('ladle', 'cook', f.at(cart, 0, 0, 1.05, 1.2), 'work', 1.2, { ground: true });
     f.lamp('cartLamp', f.at(cart, 0.5, 1.4), true, 900);
     for (let i = 0; i < 3; i++) f.put('cups' + i, 'tinMug', f.at(cart, -0.5 + i * 0.2, 1.42, 0.35));
     if (!ran) f.actor('tailor', 'owner', f.at('cobbler', 0, 0, 1.44), f.has('camp/awl') ? 'wave' : 'work', 0, { ground: true });
@@ -564,7 +565,8 @@ export const dineIn: Score = (f) => {
   // The cold room: its front from wall to wall, its door, and the bolt somebody has driven through the hasp. She knocks, and all of it jumps.
   const front = room(-5.105, 6.75, 0), out = yaw + Math.PI, hinge = f.at(front, -0.46, 0, -0.005, out), opens = since(f, 'cooler/open', 'cook'), jolt = f.recent('cooler/bang', 0.8) ? Math.sin(f.t * 40) : 0;
   f.put('coolerFront', 'coolerFront', front, { yaw: out });
-  f.put('coolerLeaf', 'coolerLeaf', hinge, { yaw: out + (opens >= 0 ? 1.7 * clamp(opens / 0.7) : 0.008 * Math.max(0, jolt)) });
+  // Thrown right back against its own front. Straight out it reached to the end of the wall opposite, and shut the way through the kitchen that the fallen stove opens.
+  f.put('coolerLeaf', 'coolerLeaf', hinge, { yaw: out + (opens >= 0 ? 2.7 * clamp(opens / 0.9) : 0.008 * Math.max(0, jolt)) });
   // Under somebody's hands it comes up at once, and shakes.
   const pulled = opens < 0 && f.s.players.some((p) => p.use === 'work' && Math.hypot(p.position[0] - front[0], p.position[2] - front[2]) < 3.4);
   if (opens < 0) f.put('cold', 'coolerBolt', f.at(hinge, 0.88, pulled ? 0.88 + 0.02 * Math.sin(f.t * 23) : 0.8, -0.12, out), { yaw: out, roll: pulled ? 0.5 + 0.12 * Math.sin(f.t * 17) : 0.25 * jolt });
@@ -585,8 +587,9 @@ export const dineIn: Score = (f) => {
       f.actor('person:' + id, role, at, t <= 0 ? 'wait' : t < run ? 'run' : 'sit', look, { ground: t < run });
     };
     const taco = f.s.vehicles.find(v => v.kind === 'sedan' && Math.hypot(v.position[0] - delivery[0], v.position[2] - delivery[2]) < 3);
-    board('cook', 'cook', VAN_FRONT, -0.9, 0);
-    if (f.has('meal/boy') || f.has('now/passenger')) board('boy', 'student', VAN_REAR, 0.65, 0.4);
+    // He first, from the far mark, and she behind him: the other way round their ways cross.
+    board('cook', 'cook', VAN_FRONT, -0.9, 0.9);
+    if (f.has('meal/boy') || f.has('now/passenger')) board('boy', 'student', VAN_REAR, 0.65, 0);
   }
   if (van && van.health > 0) {
     const turn = 2 * Math.atan2(van.rotation[1], van.rotation[3]), on = (x: number, y: number, z: number) => f.at(van.position, x, y, z, turn);

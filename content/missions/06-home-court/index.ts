@@ -17,6 +17,7 @@ import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORN
 import { flat, up } from './small.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
 import { areas, court, diners, held, inHall, seat, sides, start } from './places.ts';
+import set from './set.json' with { type: 'json' };
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
@@ -61,6 +62,7 @@ export default {
   yaw: Math.PI / 2,
   areas,
   course: { ...course, pieces: [...course.pieces!, ...LEAVES] },
+  set: set as unknown as Mission['set'],
   structures: [galleries, gateBar],
   objectives: [],
   setup: [
@@ -70,7 +72,8 @@ export default {
     { spawn: { at: 'guardSouth', unit: 'crossbowman', pose: 'guard', group: 'towers', fixed: true, wakes: 'seen' } },
     { spawn: { at: 'guardNorth', unit: 'crossbowman', pose: 'guard', group: 'towers', fixed: true, wakes: 'seen' } },
     ...diners.map(({ at, yaw }, i): Action => ({ spawn: { at, yaw, unit: i === 3 ? 'sergeant' : 'levy', pose: 'eat', group: 'mess', fixed: true, wakes: 'seen' } })),
-    { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true, wakes: 'seen' } },
+    // Behind the scorer's table and not in it: he looks at the book that lies there.
+    { spawn: { at: [605.87, -36.05, 84.05], unit: 'priest', pose: 'work', group: 'mess', fixed: true, wakes: 'seen' } },
     ...sides.flatMap((s) => held[s].map((id, i): Action => ({ person: id, kind: 'prisoner', at: id === 'NW0' ? TUTOR : i ? [areas[`cell${s}`].center[0] - 0.8, areas[`cell${s}`].center[1], areas[`cell${s}`].center[2] + 0.9] : `cell${s}` }))),
     ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
     { person: 'father', kind: 'neighbour', at: WALL },

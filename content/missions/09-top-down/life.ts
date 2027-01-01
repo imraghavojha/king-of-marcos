@@ -50,6 +50,8 @@ export const CHAIR = { at: [4.4, 6.6] as At, up: 2.27 };
 
 const by = ([x, y]: At, dx: number, dy: number): At => [x + dx, y + dy];
 const { cot, other, sits, turns } = BOOTS, { at: copier, wall } = COPIER, { pot, bowl, stands } = MESS;
+/** Beside the table the pot stands on. He used to kneel in the middle of it. */
+const AT_POT = by(pot, 0.5, -0.95);
 const foot = by(copier, -0.9, -0.7), glass = by(copier, -0.05, 0), top = 1.03;
 export const plays: Play[] = [
   {
@@ -87,9 +89,9 @@ export const plays: Play[] = [
     // Six men are eating. He fills a seventh bowl and carries it to the place with the helmet on it.
     id: 'bowl', level: 1, stage: 6, men: ['levy'],
     loop: [
-      { for: 4, men: [[by(pot, 0.8, 0), 'kneel', pot]] }, { for: 1.4, men: [[stands, 'grab', bowl]], cue: 'bowl/down' }, { for: 6, men: [[stands, 'pray', bowl]] },
-      { for: 3, men: [[stands, 'idle', bowl]] }, { for: 1.2, men: [[stands, 'grab', bowl]], cue: 'bowl/up' }, { for: 3, men: [[by(pot, 0.8, 0), 'operate', pot]] },
-      { for: 9, men: [[by(pot, 1.5, 1), 'kneel', bowl]] },
+      { for: 4, men: [[AT_POT, 'kneel', pot]] }, { for: 1.4, men: [[stands, 'grab', bowl]], cue: 'bowl/down' }, { for: 6, men: [[stands, 'pray', bowl]] },
+      { for: 3, men: [[stands, 'idle', bowl]] }, { for: 1.2, men: [[stands, 'grab', bowl]], cue: 'bowl/up' }, { for: 3, men: [[AT_POT, 'operate', pot]] },
+      { for: 9, men: [[by(pot, 1.1, -1.3), 'kneel', bowl]] },
     ],
   },
 ];

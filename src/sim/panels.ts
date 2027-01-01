@@ -36,7 +36,7 @@ export class Walls {
   }
   /** At the end of a tick. Adds an event to `events` where one is missing. */
   check(events: SimEvent[], shown: HeroSets) {
-    const { known, world, index } = this;
+    const { known, world, index } = this, { hp } = world;
     for (const e of events) {
       if (e.type !== 'panelBreak' && e.type !== 'collapse' && e.type !== 'walls') continue;
       const base = world.panelBase(e.building);
@@ -44,9 +44,10 @@ export class Walls {
         known.hp[base + p] = 0;
         if (known.hiddenHp.has(base + p)) known.hiddenHp.set(base + p, 0);
       }
+      if (base !== undefined && e.type === 'walls') for (const p of e.back) { known.hp[base + p] = hp[base + p]; known.hiddenHp.delete(base + p); }
     }
     if (index && Object.entries(shown).some(([slug, sets]) => Object.entries(sets).some(([name, on]) => this.sets[slug]?.[name] !== on))) applyHeroSets(known as unknown as World, index, this.sets, shown);
-    const { hp } = world, found = new Map<number, { gone: number[]; back: number[] }>();
+    const found = new Map<number, { gone: number[]; back: number[] }>();
     // What a moving piece takes along is below zero, and every machine knows it from the course.
     for (let i = this.turn; i < hp.length; i += SLICES) {
       if (hp[i] < 0 || hp[i] > 0 === known.hp[i] > 0) continue;

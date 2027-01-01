@@ -4,6 +4,7 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import { restless } from '../../../src/sim/pastime.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { stepTo, turnTo } from '../../../src/sim/lure.ts';
+import { ontoSeat } from '../../../src/sim/stage-set.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
@@ -95,7 +96,7 @@ function perform(s: Stage, k: number, [to, doing, look, pace = PACE]: Stand) {
   const want = !going && posed ? poses.indexOf(doing as 'sit') : WALKS, move = walks ? anim.walk : blocked ? anim.idle : posed ? [anim.kneel, anim.kneel, anim.brace, anim.operate, anim.idle][POSED.indexOf(doing)] : (anim[doing as 'idle'] ?? anim.idle);
   if (v.pose[i] !== want) v.pose[i] = want;
   if (v.anim[i] !== move) { v.anim[i] = move; v.phase[i] = 0; }
-  if (walks) stepTo(g, i, to, pace / 30, i);
+  if (walks) { if (doing !== 'sit' || !ontoSeat(g, i, to, pace)) stepTo(g, i, to, pace / 30, i); }
   else if (look) turnTo(g, i, Math.atan2(at[0] - look[0], at[2] - look[2]), 0.2);
   return !blocked;
 }
@@ -316,10 +317,10 @@ const pull = (k: number): Key[] => {
   return [
     { t, who: { [a]: [chair, 'sit', next], [b]: [next, 'idle', chair], [d]: [last, 'idle', chair], [HER]: [she, 'idle'] }, cue: 'next' },
     { t: t + 5, who: { [d]: [tooth.holds, 'operate', chair] }, cue: 'open' },
-    { t: t + 11, who: { [a]: [chair, 'shout', next], [b]: [next, 'cower', chair] }, cue: 'out' },
-    { t: t + 14, who: { [a]: [off(chair, -0.5, -0.4), 'idle', she], [d]: [tooth.holds, 'cheer', chair] } },
+    { t: t + 11, who: { [a]: [off(chair, -0.8, -0.6), 'shout', next], [b]: [next, 'cower', chair] }, cue: 'out' },
+    { t: t + 14, who: { [a]: [off(chair, -0.8, -0.6), 'idle', she], [d]: [tooth.holds, 'cheer', chair] } },
     // An onion. She has eleven by now.
-    { t: t + 17, who: { [a]: [off(chair, -0.5, -0.4), 'carry', she] }, cue: 'paid' },
+    { t: t + 17, who: { [a]: [off(chair, -0.8, -0.6), 'carry', she] }, cue: 'paid' },
     { t: t + 20, who: { [a]: [last, 'talk', next], [d]: [off(next, -0.6, -0.6), 'shove', next] } },
   ];
 };
@@ -411,12 +412,15 @@ const knock = (k: number): Key[] => {
     { t: t + 20, who: { 1: [d, 'kneel', shop] }, cue: 'slip/' + k },
   ];
 };
+/** From the man with the shopping cart to its middle. */
+const AHEAD = 0.95;
 const doorScene: Scene = {
   id: 'doors', men: ['porter', 'levy'], first: { 0: off(doors[0], 1.4, 1.2), 1: doors[0] },
   parts: { first: { seconds: 80, keys: [...knock(0), ...knock(1), ...knock(2)] } },
   watch(c, s) {
     const i = s.at(0), cart = host(c).s.props.find((p) => p.id === 'cart');
-    if (i && cart) cart.position = [i[0], i[1] + 0.6, i[2]];
+    // Before him, on the side of the shops, and not round him.
+    if (i && cart) cart.position = [i[0], i[1] + 0.6, i[2] + AHEAD];
     if (once(c, 'said/home', s.t % 24 > 15 && s.t % 24 < 17 && near(c, s.at(1) ?? doors[0], 14))) c.act(lines.home);
     // He gives what is asked for. It is written down.
     if (i && once(c, 'cart/taken', c.used('cart'))) { s.say('receipt'); c.act({ reward: 'ammo', at: off(i, 0.8, -0.9) }); }
@@ -501,7 +505,7 @@ export const handles: Prop[] = [
   hand('holdLight', 'Hold the light', tooth.light, 4, 1.6),
   hand('taste', 'Taste the stew', stew.man, 1, 1.9),
   hand('turnTin', 'Turn the tin round', tins.shelf, 1.2, 1.8),
-  hand('cart', 'Take something', off(doors[0], 1.4, 1.2), 0.8, 2),
+  hand('cart', 'Take something', off(doors[0], 1.4, 1.2 + AHEAD), 0.8, 2),
   hand('otherEnd', 'Hold the line', laundry.line, 3, 2),
   { id: 'spill', via: 'shot', at: off(stew.pot, 0, 0, 0.9), radius: 0.5, actions: [] },
 ];

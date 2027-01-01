@@ -521,7 +521,7 @@ the place of `07`. A patch that is in is deleted here.
 | `halyardPost` | Bollard with two round turns and a hitch, the rest in a coil | 0.885 × 1.1 × 0.623 | 2148 | standing |  | foot |
 | `halyardLine` | The two ropes that go up from it, one half cut | 0.254 × 4.885 × 0.828 | 1188 | standing | gone when cut | foot of the post; goes up towards -z |
 | `coolerFront` | Front of a cold room, 2.3 m wide: panels, dial, switch, list, strips of plastic, ice that ran out | 2.3 × 2.44 × 0.374 | 840 | standing |  | foot; outside at -z |
-| `coolerLeaf` | Its door, beaten outwards from inside, long handle, hasp | 0.946 × 1.95 × 0.15 | 1226 | standing | `yaw` up to +1.7 | its hinge: `f.at(front, -0.46, 0, -0.005, yaw)` |
+| `coolerLeaf` | Its door, beaten outwards from inside, long handle, hasp | 0.946 × 1.95 × 0.15 | 1226 | standing | `yaw` up to +2.7 | its hinge: `f.at(front, -0.46, 0, -0.005, yaw)` |
 | `coolerBolt` | A bent bolt through the hasp with nut, rope and a card | 0.123 × 0.373 × 0.051 | 1078 | the hand | `roll` when she knocks | in the hasp: `f.at(leaf, 0.88, 0.8, -0.12)` |
 | `pullHandle` | Wooden toggle with a rag | 0.18 × 0.288 × 0.047 | 476 | the hand | swings with its chain | its ring |
 | `rackCatch` | Hook on a hinge with a weight, the ring in it | 0.12 × 0.539 × 0.152 | 1390 | the hand |  | middle of the hinge plate; front at -z |

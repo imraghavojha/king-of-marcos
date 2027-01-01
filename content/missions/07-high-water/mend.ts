@@ -56,7 +56,7 @@ export function hammers(c: C) {
  * A company with a plan sets out for the player from the first of these places that has a way to him. `send` waited twenty seconds for
  * room and then put them down anywhere on the map: behind the lake, two minutes away, and nobody ever saw a cloth in the bed. True once they are on their way.
  */
-export function marches(c: C, plan: string, units: UnitId[], team: Contingent, places: string[]) {
+export function marches(c: C, plan: string, units: UnitId[], team: Contingent, places: (string | Vec3)[]) {
   const m = c.counters, g = host(c);
   if (m['set/' + plan]) return true;
   if (c.tick % 10) return false;

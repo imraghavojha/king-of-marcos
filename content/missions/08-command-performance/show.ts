@@ -85,7 +85,7 @@ function mishap(c: C) {
   if (mark(c, 'said/why')) c.act(lines.why);
 }
 /** Where the four of them go to. In the left wing the ramp begins behind them, and two stood on nothing. */
-const stands = (at: keyof typeof areas) => (at === 'wingL' ? [141.5, STAGE, 255] : areas[at].center) as Vec3;
+const stands = (at: keyof typeof areas) => (at === 'wingL' ? [141.6, STAGE, 254.35] : areas[at].center) as Vec3;
 function perform(c: C) {
   // It has been going for a while when the party arrives. The opening scene looks in as the four run down to the footlights.
   if (c.counters['play/began'] === undefined) { c.counters['play/began'] = c.tick - 15 * 30; c.counters['play/line'] = 0; }

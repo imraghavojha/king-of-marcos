@@ -18,6 +18,7 @@ import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, ri
 import { crate, edge, waits } from './crate.ts';
 import { delivered, drive, driveGoal, driveTalk, post, strays } from './drive.ts';
 import { alone, archive, bearers, belowTalk, carried, COT, resumes, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal, windlass } from './below.ts';
+import set from './set.json' with { type: 'json' };
 
 // You use their engines. They throw at whatever hangs red. See PLAN.md, and tower.ts, cloth.ts and people.ts for how.
 type C = MissionContext;
@@ -177,7 +178,7 @@ const always = [...tower, ...talk, alive('dazed', dazed)];
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
   phone: false,
-  id: '09-top-down', supplies: 'army', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
+  id: '09-top-down', supplies: 'army', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, set: set as unknown as Mission['set'], structures, course, ladders,
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 9.2 }, { collapse: building, panels: OPEN }, cue('roof/wind'), cue('roof/flags'),
