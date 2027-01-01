@@ -15,7 +15,7 @@ const MOVED = 6;
 /** Metres round a place in which it may have its ground. A sign hangs high, a bar lies across a door. */
 const GROUND = 5;
 /** Metres. So near he has reached a corner. So many squares of the way are looked at for the next one. */
-const REACHED = 2.5, FAR = 45, NEAR = 25, WALL = 9, /** Free for so far before a corner gives way to the far place again, or the two take turns with every step. */ WHOLE = 60;
+const REACHED = 2.5, LEFT = 6, FAR = 45, NEAR = 25, WALL = 9, /** Free for so far before a corner gives way to the far place again, or the two take turns with every step. */ WHOLE = 60;
 /** How many more squares the way to a place may have than an open field would, if he is to run straight at it. The map goes along its lines, not across. */
 const DETOUR = 1.2, STEP = 2, SHOULDER = 0.28, KNEE = 0.6;
 /** Far off in the open the place itself is shown, as long as the walk is no more than so many times the straight line. A corner once shown stays until it is less than the first. */
@@ -30,13 +30,13 @@ const FARTHEST = 1200;
 
 /** The way to one square from everywhere, as far as it has been worked out. */
 interface Reach { aim: number; revision: number; cuts: number; field: Field; done: boolean; /** Metres from a square, once asked. */ rest: Map<number, number> }
-/** The ways to one place. `old` serves whoever `now` has not reached yet. `waits`: those players. `doors`: as if the shut ones were open. */
-interface Place { doors: boolean; now: Reach; old: Reach | null; waits: Set<number>; used: number }
+/** The ways to one place. `old` serves whoever `now` has not reached yet. `waits`: those players. `doors`: as if the shut ones were open. `end`: the place before a shut door, which may lie beside the goal and must not answer for it. */
+interface Place { doors: boolean; end: boolean; now: Reach; old: Reach | null; waits: Set<number>; used: number }
 /** Only a store: it can be worked out again. Friends may be on their way to different places. `near`: where somebody without a way comes nearest to his. */
 interface Ways { land: Land; places: Place[]; near: Map<number, { key: string; square: number }> }
 const known = new WeakMap<Game, Ways>();
-/** So many places at once: one for each of four, and the same with the doors open. */
-const PLACES = 8;
+/** So many places at once: one for each of four, the same with the doors open, and the door he waits at. */
+const PLACES = 12;
 
 /** The square beside this one under a place, by the links alone. */
 function beside(land: Land, i: number, u: number, v: number) {
@@ -104,18 +104,18 @@ const SIDES = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
 const apart = (land: Land, a: number, b: number) => Math.max(Math.abs(land.x[a] - land.x[b]), Math.abs(land.y[a] - land.y[b]), Math.abs(land.z[a] - land.z[b]));
 const waysOf = (g: Game) => { let w = known.get(g); if (!w || w.land !== g.land) known.set(g, (w = { land: g.land, places: [], near: new Map() })); return w; };
 /** What is known of the way from here to there. Null: not yet. 'none': nobody gets there on foot. */
-function reach(g: Game, aim: number, here: number, id: number, doors = false): Reach | 'none' | null {
+function reach(g: Game, aim: number, here: number, id: number, doors = false, end = false): Reach | 'none' | null {
   const { land } = g, { places } = waysOf(g), from = (field: Field): Reach => {
     field.doors = doors;
     field.fill(land, aim, land.x[aim], land.z[aim], 0, 0, 0, 5000, 0);
     return { aim, revision: land.revision, cuts: land.cuts, field, done: false, rest: new Map() };
   };
-  let w = places.find((p) => p.doors === doors && apart(land, p.now.aim, aim) <= MOVED);
+  let w = places.find((p) => p.doors === doors && p.end === end && apart(land, p.now.aim, aim) <= MOVED);
   if (!w) {
     // His last place, if nobody else goes there. Else the one that was asked for longest ago makes room.
     for (const p of places) p.waits.delete(id);
-    if (places.length < PLACES) places.push((w = { doors, now: from(new Field()), old: null, waits: new Set(), used: 0 }));
-    else { w = places.reduce((a, b) => (b.used < a.used ? b : a)); Object.assign(w, { doors, now: from(w.now.field), old: null }); w.waits.clear(); }
+    if (places.length < PLACES) places.push((w = { doors, end, now: from(new Field()), old: null, waits: new Set(), used: 0 }));
+    else { w = places.reduce((a, b) => (b.used < a.used ? b : a)); Object.assign(w, { doors, end, now: from(w.now.field), old: null }); w.waits.clear(); }
   } else {
     const { now, old } = w;
     // A new one while the last is still on its way to somebody would never arrive with a target that keeps walking.
@@ -197,8 +197,10 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
       if (open !== 'none') { const way = open.field.way(here, 1 << 14), shut = way.findIndex((i, k) => k + 1 < way.length && !land.linked(i, way[k + 1])); if (shut >= 0) stop = way[shut]; }
     }
     if (stop < 0) stop = nearest(g, here, target, p.id);
-    if (stop === here || (land.x[stop] - x) ** 2 + (land.z[stop] - z) ** 2 < REACHED * REACHED) return straight;
-    all = reach(g, stop, here, p.id);
+    // Once he has been there the place stays until he has left: at the door it was shown, two steps on he was called back, and so to and fro (15, the lift of `ride`).
+    const left = !p.way && p.far !== undefined ? LEFT : REACHED;
+    if (stop === here || (land.x[stop] - x) ** 2 + (land.z[stop] - z) ** 2 < left * left) return straight;
+    all = reach(g, stop, here, p.id, false, true);
     if (!all || all === 'none') return null;
     end = true;
     target = land.point(stop);
