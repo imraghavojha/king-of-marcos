@@ -19,7 +19,7 @@ To repeat either positioned shot, the local recording helper is `reports/seen131
 
 ## Additional scene coverage
 
-I watched the silent films under `reports/review-scenes-1/` from the scene reviewer’s worktree (branch tip `6991b97f2`, game `948060b03`). Direct entries, 768×432 at 12 fps. These corroborate [the scene review](review-scenes-1.md) on its build only. They do not test the approach, sound or later fixes.
+I watched the silent films under `reports/review-scenes-1/` from the scene reviewer’s worktree (branch tip `6991b97f2`, game `948060b03`). Direct entries, 768×432 at 12 fps. These corroborate the separate scene review (`review-scenes-1.md` on build) on its build only. They do not test the approach, sound or later fixes.
 
 | Mission, act, film | Seen on a full sampling pass and closer inspection |
 |---|---|
@@ -44,7 +44,7 @@ I watched the silent films under `reports/review-scenes-1/` from the scene revie
 
 - **15 ride · “Won’t start” on a moving horse.** `m15ride` 29.67–31.33, (-1251.23, 21.98, -1.20) at 30. Press W as the horse reaches open grass. Seen, the warning appears over the galloping horse while it carries me another ten metres. The script still holds the reins (`ride.ts:192,252`). `src/sim/offers.ts:368` maps forward input under that lock to the vehicle failure prompt. Keep the horse running without telling me it needs an engine. [30.00](m15-start.jpg)
 
-- **16 wall · rifle fires upward but punches holes below the barrel.** `m16wall` 21.00–22.00, (-318.89, -6.59, 40.16). Run to the logs left of the gate, hold aim for one second, then hold fire too. Seen at 21.10 and 21.23, the flash is high at the gap, but splinters and holes appear down and right under the white cross. Eight rounds leave the magazine with the rifle still tilted up. Either bring the muzzle into line or visibly signal that there is no shot. [Flash and impact](m16-muzzle.jpg)
+- **16 wall · rifle fires upward but punches holes below the barrel.** `m16wall` 21.00–22.00, (-318.89, -6.59, 40.16). The shooter is the solo player, Raghav (default player 0 in the fresh profile, `src/client/core/save.ts:19`), with the **battle rifle** (`battleRifle`, confirmed by `gun.battleRifle.close` at 21.10). Sprint to the palisade on the left of the opening. The camera looks forward past his left shoulder. Raghav is on screen right. The cross is level on a vertical log beside the north post, gate leaf to screen right, looking approximately toward +X and slightly −Z (inferred from `postN` at −318.28,−5.98,40.08 and approach). No turn during the burst. Hold aim for one second, then hold fire too. Seen at 21.10 and 21.23, the flash is high at the gap, but splinters and holes appear down and right under the white cross. Eight rounds leave the magazine with the rifle still tilted up. Either bring the muzzle into line or visibly signal that there is no shot. [Flash and impact](m16-muzzle.jpg)
 
 - **13 rain · shoe kicks up beside his head.** `m13rain` 25.9–26.27, (-506.48, 4.83, 32.31). Sprint off the paving by the tree into the covered walk, release W and press Tab. Seen frame by frame. At 26.00 the paving hides everything below his neck. At 26.03 the camera jumps close, then a trouser leg and shoe swing up beside the pack to ear height, drop, rise again and disappear. He stays upright throughout. Unlike the earlier turn report, this happens on landing as forward input ends. Camera and animation should follow the drop with both feet below his hips. [26.13](m13-drop.jpg)
 
