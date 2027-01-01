@@ -197,3 +197,31 @@ Looked at in time order, same start and same keys.
 - Mission 3: the players climb over boxes on which soldiers sit, through the men (ticks 510 to 538, Raghav and Dhruv). Mine: `over.ts` asks the box, not who sits on it.
 - Mission 2: a man thrown by the truck drags a cape or coat two to three times his length behind him (tick 512).
 - Mission 3, meter, before and after alike: each of the four drags his left shoe 0.6 to 0.75 m over the ground once as he gets on or off a box (ticks 434, 465, 491, 531), and the pistol is drawn 35 cm beside the hand for 0.7 to 1.7 s at the same place. A seated soldier's arm and a player's shin go through each other there, 50 to 85 cm.
+
+## 31 December, late: his own body, before (`edcb21cfb`) and after
+
+Filmed from behind at the distance one plays at, same start and same keys. Film first, numbers only to say how much.
+
+| Fault | Cause | What the film shows | Trace |
+|---|---|---|---|
+| He sinks as he sets off | The start of every jog was played from the recording of a sprinter's start, and played to its end | **Better, clearly seen.** Before: head and pack drop, then he comes up. After: he leans and goes | Head 21 cm down for over half a second; now 10 cm for a quarter of a second |
+| Hips before head | The free head followed the view only. A key to the side changes no view, so the head waited for the body | **Better, seen.** His face is in profile while the pack still shows its back | After 0.1 s the head was at 28 degrees and is at 50, the body at 15 |
+| Chest in a bend | The lean was set for half of what a runner needs | **Better, modest.** To be seen in the slant of the pack | Trunk 8 to 10 degrees, now 13 to 15; legs 15 to 23. `critic` 7 is green |
+| Belly through Raghav's coats in the crouch, mission 8 | Pinholes in the map of what the coat covers: one missed ray at a seam, and the skin under it was drawn | **Gone.** The patterned shirt no longer comes through under his hands | 3.8 % of the coat, now 1.0 % at most |
+| Chest through Mohit's life jacket, mission 7 | None found | **Nothing to repair was seen** from the front, the sides and the back. His shirt shows at the open sides, at the collar and under the edge, as with any open jacket | 4.2 %, limit 3 %: still red |
+
+Two things went wrong on the way and are repaired. At 30 pictures a second the head jumped (6.1 g): it now gathers way instead of starting at full speed. And he leaned into a wall that turned him aside as if it were a bend (7.0 g with the head): who has touched a wall in the last quarter of a second does not lean. `slow` is 12 of 12 again.
+
+**Still to be seen:** crouched in the long coat, its hem lies between his thighs and the trousers come through the skirt.
+
+**Tests.**
+- Changed: in `mover.test.ts`, "held back by a friend at his shoulder": the shoes are now watched from the first picture. A shoe that already stood when the window opened was counted as a landing. Somebody else should check this.
+- Red and mine: `mover` 35, sprint stop at 30 pictures a second, a toe 4.9 cm in the ground in one picture (limit 3). Of 24 moments of letting go one was bad before (6.7 cm) and one is now, another one. An old fault that the test now meets; cause in the rate limits of the legs (`limits.ts`). Open.
+- Red, old, less: `weight` 1 (he still sinks 9.7 cm) and `critic` 6 (hips at 0.85 m, later 0.89).
+- Red, old, less: `weight` 3. The head now goes 0.13 s before the hips (limit 0.05, good) but is halfway round after 0.22 s (limit 0.13). `begins` 1: stepping off to the left he lifts the shoe 14.8 cm.
+- `critic` 4 reads worse, 5.7 cm instead of 3.0. That is at the older pace which this file is still run at and the game no longer has. At the game's pace there are two such places, the same before and after, and in both most of the way is made by a shoe that has already left the ground.
+
+**Proposed, not done; the lead decides.**
+- `wear`, the life jacket: count only cloth that comes through the jacket, not what stands beside its open edge.
+- `critic` and the others listed in `tests/fixtures/legacy-speed.mjs`: run them at the pace of the game, as `leaps`, `slow` and `stance` are.
+- `critic` 4: a shoe more than 2 cm up does not carry, whatever the flag says.
