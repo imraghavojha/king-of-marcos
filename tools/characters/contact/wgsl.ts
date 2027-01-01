@@ -75,10 +75,13 @@ class Reader {
     for (const [op, f] of [['+=', 'add'], ['-=', 'sub'], ['*=', 'mul'], ['/=', 'div']]) if (this.is(op)) return `${to} = $.${f}(${to}, ${this.expression()})`; return to;
   }
   private static readonly LEVELS: string[][] = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!=', '<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
+  /** The last operator of what was just read that is not in brackets. */ private top = '';
+  /** The graphics chip refuses these without brackets, and then draws nobody at all: && beside ||, and anything beside a bit operator or a shift. Here it has to be an error too, or every test is green with an empty street. */
+  private bare(op: string) { const t = this.top; if (t && t !== op && (op === '||' || op === '&&' ? t === '&&' || t === '||' : ['|', '&', '^', '<<', '>>'].includes(op))) throw new Error(`WGSL wants brackets: ${t} beside ${op} near "${this.t.slice(Math.max(0, this.i - 12), this.i + 1).map((k) => k.s).join(' ')}"`); }
   private expression(level = 0): string {
-    if (level === Reader.LEVELS.length) return this.unary(); let a = this.expression(level + 1);
+    if (level === Reader.LEVELS.length) { const u = this.unary(); this.top = ''; return u; } let a = this.expression(level + 1);
     for (let op = Reader.LEVELS[level].find((o) => o === this.s); op; op = Reader.LEVELS[level].find((o) => o === this.s)) {
-      this.i++; const b = this.expression(level + 1), f = ({ '+': 'add', '-': 'sub', '*': 'mul', '/': 'div' } as Record<string, string>)[op];
+      this.bare(op); this.i++; const b = this.expression(level + 1); this.bare(op); this.top = op; const f = ({ '+': 'add', '-': 'sub', '*': 'mul', '/': 'div' } as Record<string, string>)[op];
       a = f ? `$.${f}(${a}, ${b})` : op === '>>' ? `(${a} >>> ${b})` : ['|', '&', '^', '<<'].includes(op) ? `((${a} ${op} ${b}) >>> 0)` : op === '==' ? `(${a} === ${b})` : op === '!=' ? `(${a} !== ${b})` : `(${a} ${op} ${b})`;
     }
     return a;
