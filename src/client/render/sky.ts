@@ -392,6 +392,8 @@ export class Sky {
   private readonly region = new THREE.Box2(new THREE.Vector2(), new THREE.Vector2());
   private readonly destination = new THREE.Vector2();
   private refreshing = 0;
+  /** After a time cut, until the clear sky of the new hour is there. */
+  private airFirst = false;
   private scattering = false;
   private tile = 0; private started = [0, 0, 0]; private driftAt: THREE.Vector2[] = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
   private readonly drift = new THREE.Vector2(); private readonly tint = new THREE.Vector3();
@@ -552,6 +554,7 @@ export class Sky {
     if (cut || all) {
       this.tile = 0;
       this.refreshing = all ? 0 : 2;
+      this.airFirst = !all;
       this.step = this.turn = 0;
     }
     const fast = hurry || this.refreshing > 0;
@@ -567,8 +570,10 @@ export class Sky {
     const probeDue = slot ? slot.probe : step === 18;
     const available = !idle && !plainDue && !mirrorDue && !probeDue;
     // Reserve opportunities for the sky tables without letting a moving
-    // sun starve the clouds. On a time cut rebuild them first.
-    const atmosphere = slot ? slot.atmosphere : all || (available && (step % 4 === 1 || (step >= 20 && step % 2 === 0)));
+    // sun starve the clouds. On a time cut rebuild them first: each cloud
+    // is painted against the clear sky behind it, and the rows painted
+    // before that was new stood in the sky as a slab with straight edges.
+    const atmosphere = slot ? slot.atmosphere : all || (available && (this.airFirst || step % 4 === 1 || (step >= 20 && step % 2 === 0)));
     let busy = false;
     if (atmosphere) {
       if ((all || !this.scattering) && Math.abs(haze.value - this.hazeDrawn) > 0.02) {
@@ -585,8 +590,11 @@ export class Sky {
       if ((all || !busy) && this.drawn.distanceToSquared(environment.solarDirection.value) > 1e-7) {
         this.drawn.copy(environment.solarDirection.value);
         this.dome.render(gpu, domeTarget);
+        this.airFirst = false;
         busy = true;
       }
+      // Nothing of it was old.
+      if (!busy) this.airFirst = false;
     }
     if (all && gpu.webgpu) {
       for (let i = 0; i < 2; i++) {

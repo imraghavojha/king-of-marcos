@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import * as T from 'three/webgpu';
 import { QUALITY } from '../../src/client/render/quality.ts';
 import { Sky } from '../../src/client/render/sky.ts';
+import { environment } from '../../src/client/render/uniforms.ts';
 
 test('a WebGPU cut fills the two live cloud maps directly and leaves the next tile at zero', async () => {
   const maps = [0, 1, 2].map(texture => ({ texture })), seen: unknown[] = [];
@@ -73,4 +74,31 @@ test('the playable sky never draws two passes together, including through a time
   assert.equal(widths.filter(w => w === 1536).length, 32);
   assert.ok(widths.includes(96) && widths.includes(384));
   for (const name of ['plain', 'probe', ...Array.from({ length: 8 }, (_, i) => 'mirror' + i)]) assert.equal(counts.get(name), 6, name);
+});
+
+test('after a time cut no cloud is painted before the clear sky behind it is new, also while the sun moves on', async (t) => {
+  // Two rows of clouds before the old sky and the rest before the new one stood over mission 1 as a slab with straight edges.
+  const was = environment.solarDirection.value.clone();
+  t.after(() => environment.solarDirection.value.copy(was));
+  environment.solarDirection.value.set(0.9, 0.1, 0.4);
+  for (const moves of [0, 0.01]) {
+    const work: string[] = [], maps = [0, 1, 2].map(texture => ({ texture }));
+    const pass = (name: string) => ({ render() { work.push(name); } });
+    const sky = Object.assign(Object.create(Sky.prototype), {
+      quality: QUALITY.high, gpu: { webgpu: true, renderer: { copyTextureToTexture() {} } },
+      strip: { texture: -2 }, region: new T.Box2(new T.Vector2(), new T.Vector2()), destination: new T.Vector2(),
+      tile: 19, turn: 0, step: 7, maps, hazeDrawn: -10, drawn: new T.Vector3(9, 9, 9), drift: new T.Vector2(4, 8),
+      driftAt: maps.map(() => new T.Vector2()), mapA: {}, mapB: {}, brush: { texture: -1 },
+      thin: pass('thin'), scatter: pass('scatter'), dome: pass('dome'), plainPass: pass('plain'), probePass: pass('probe'),
+      drawMirror() {}, settle() {}, readProbe() {}, clouds: pass('clouds'),
+    });
+    let frames = 0;
+    for (; frames === 0 || sky.refreshing; frames++) {
+      environment.solarDirection.value.x -= moves;
+      await sky.draw(false, false, frames === 0);
+      assert.ok(frames < 150, 'the sun that moves must not keep the clouds from being painted');
+    }
+    assert.ok(work.indexOf('dome') >= 0 && work.indexOf('dome') < work.indexOf('clouds'), work.slice(0, 12).join(', '));
+    assert.equal(work.filter(w => w === 'clouds').length, 32);
+  }
 });
