@@ -8,6 +8,7 @@ import { CAMPAIGN } from '../../content/missions/index.ts';
 import { loadScore } from '../../src/client/stage/missions.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { Frame } from '../../src/client/stage/score.ts';
+import { uses } from '../../src/client/core/uses.ts';
 import { Game } from '../../src/sim/index.ts';
 import { startAt } from '../../src/sim/start-at.ts';
 import { levelFor } from '../lab/level.ts';
@@ -144,6 +145,8 @@ export function survey({ g: first, score, fresh: another }, solid, each, only = 
         frame.elapsed + later,
       );
       f.eye = [...s.players[0].position];
+      // What a hand moves takes its time over it. Here it is asked where it is before and after, as by somebody who comes later.
+      uses.reset();
       try {
         common(f, null, 1, g.world.course ?? null);
         listens = true;
