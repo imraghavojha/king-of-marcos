@@ -4,7 +4,11 @@ Independent review of `948060b03749fb449dcdf103aaaeab497b33446b`, solo, High, 83
 Local films and matching input, position and sound logs in `reports/seen1316/<name>.mp4` and `.json` in this checkout. Times in seconds from film start, positions are the player.
 Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline game mix, 30 steps/s. Reviewed with Video Understanding, sampled across each film, then closely around faults. No wall-clock timing or whole-game sign-off.
 
-## Reviewed so far
+## Coverage at the review cutoff
+
+Six films with sound. All four openings, the crane ride and the indoor horse ride. The bus drive was still in the queue when the lead’s cutoff arrived. I cancelled it and closed the queue. No jobs remain.
+The table names the acts sampled. No ending or complete fight was reviewed. Firing at scenery only tests the response of the weapon. Room-to-room guidance, full climbs and every other unsampled sequence remain open.
+To repeat either positioned shot, the local recording helper is `reports/seen1316/near.mjs`. Run from the worktree with the five comma-separated values in `PLACE` (x,y,z,yaw,pitch), and the mission, act and keys below. Next, record 13 `out` from beside the bus, then 16 `breach`.
 
 | Mission | Seen and heard | Not covered |
 |---|---|---|
@@ -22,7 +26,7 @@ Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline gam
 | 15 | Camera misses pool approach | “Won’t start” on moving horse | Interrupted first line |
 | 16 | Muzzle and hit disagree | Diamond leads away from basket | Cook speaks after the cut |
 
-## Failures in order of impact
+## Findings and film times
 
 - **15 ride · the one turn I needed to see is a brick wall.** `m15ride` 14.27–17.86, (-1163.18, 21.27, 53.08). Mount, hands off. The view swings back through the doorway at the trailing horses. As Mohit calls “That’s the pool!” at 14.62 it sweeps along blank masonry, losing rider and route entirely around 15.00–15.50. It recovers behind the rider by 16, but I see the pool only after the line. Keep the turn and breach ahead in view through the bend.
 
