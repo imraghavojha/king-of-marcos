@@ -63,7 +63,7 @@ export const scenes: readonly Scene[] = [
   } },
   // 3 Two carpenters and the face of a king. One has orders that he smiles, and the other has seen him.
   { id: 'smile', men: ['engineer', 'engineer'], first: [off(trestle, -0.9, 0.7), off(trestle, 1.2, 1.2)], seconds: 44, keys: [
-    { t: 0, who: { 0: [off(trestle, -0.5, 0.8), 'operate', trestle], 1: [off(trestle, 1.2, 1.4), 'spot', trestle] }, cue: 'up' }, { t: 11, who: { 0: [off(trestle, -1.9, 1.7), 'carry', off(trestle, -3, 2)], 1: [off(trestle, 0.5, 0.8), 'operate', trestle] }, cue: 'down' },
+    { t: 0, who: { 0: [off(trestle, -0.5, 0.8), 'operate', trestle], 1: [off(trestle, 1.2, 1.4), 'spot', trestle] }, cue: 'up' }, { t: 11, who: { 0: [off(trestle, -1.05, 1.8), 'carry', off(trestle, -1.9, 1.7)], 1: [off(trestle, 0.5, 0.8), 'operate', trestle] }, cue: 'down' },
     { t: 23, who: { 0: [off(trestle, -0.5, 0.9), 'shove', off(trestle, 0.5, 0.8)] }, cue: 'quarrel' }, { t: 26, who: { 1: [off(trestle, 1.2, 1.4), 'point', trestle] } }, { t: 33, who: { 0: [off(trestle, -0.6, 1.7), 'idle', trestle], 1: [off(trestle, 0.6, 1.7), 'idle', trestle] } },
   ], watch(c) {
     // He comes down out of the loft with whatever face he has been given.

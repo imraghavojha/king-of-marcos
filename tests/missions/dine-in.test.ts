@@ -7,6 +7,8 @@ import { Game } from '../../src/sim/index.ts';
 import { anim as A } from '../../src/sim/state.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { problems } from '../../src/sim/population.ts';
+import { poses } from '../../src/sim/roles.ts';
+import { SET_ID } from '../../src/shared/stage-set.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Lens, sight } from '../../tools/lab/view.ts';
 import { mattersNow } from '../../src/lab/adapter.ts';
@@ -523,13 +525,15 @@ const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const slotsAt = (g: Game, name: string, within: number) => { const a = g.s.army, v = a.view; let n = 0; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === name && apart([v.x[i], 0, v.z[i]], room(0, -14.5)) < within + 4) n++; return n; };
 const part = (g: Game, id: string) => Object.keys(scenes.find((s) => s.id === id)!.parts)[g.s.counters['life/' + id] ?? 0];
 
+/** Whoever sits, sits on something, and since 31 December that is solid. Only a seat of the stage counts, as high as a seat and right under him. */
+const hisChair = (g: Game, [x, y, z]: Vec3) => { const b = g.world.boxes[g.world.stopped]; return b?.b === SET_ID && Math.hypot(b.panel.center[0] - x, b.panel.center[2] - z) < 0.5 && g.world.groundHeight(x, z, y + 0.7) - y < 0.6; };
 test('life: thirteen situations go through all they do while nobody is anywhere near', () => {
   const g = start(), seen = new Map<string, Set<string>>();
   assert.equal(scenes.length, 13);
   assert.deepEqual(problems(g), []);
   const events = stay(g, 115, [], 0, () => {
     if (g.s.time % 15) return;
-    for (const s of scenes) s.men.forEach((_, k) => { const i = slot(g, group(s.id, k)); if (i < 0) return; const v = g.s.army.view, p: Vec3 = [v.x[i], v.y[i], v.z[i]]; assert.ok(!g.world.blocked(...p, 0.2, 1.6), `${s.id} ${k} stands in something at ${p.map((x) => x.toFixed(1))}`); const key = group(s.id, k); if (!seen.has(key)) seen.set(key, new Set()); seen.get(key)!.add(`${v.pose[i]}/${v.anim[i]}`); });
+    for (const s of scenes) s.men.forEach((_, k) => { const i = slot(g, group(s.id, k)); if (i < 0) return; const v = g.s.army.view, p: Vec3 = [v.x[i], v.y[i], v.z[i]]; assert.ok(!g.world.blocked(...p, 0.2, 1.6) || (v.pose[i] === poses.indexOf('sit') && hisChair(g, p)), `${s.id} ${k} stands in something at ${p.map((x) => x.toFixed(1))}`); const key = group(s.id, k); if (!seen.has(key)) seen.set(key, new Set()); seen.get(key)!.add(`${v.pose[i]}/${v.anim[i]}`); });
   });
   for (const s of scenes) for (const k of s.parts.first.keys) if (k.cue) assert.ok(said(events, `life/${s.id}/${k.cue}`), `${s.id}: ${k.cue}`);
   // Each of them does at least two different things, and nobody has noticed that there is a player.

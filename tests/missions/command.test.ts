@@ -884,7 +884,7 @@ test('a blocked aisle cannot leave the audience hanging above the floor', () => 
   const { g, step } = evening('fall'), a = g.s.army, v = a.view;
   const seats = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.groups[a.group[i]]?.startsWith('seats'));
   assert.equal(seats.length, 60);
-  const dropped = new Set<number>(), outside = new Set<number>();
+  const dropped = new Set<number>(), outside = new Set<number>(), crossed = new Set<number>();
   for (let t = 0; t < 40 * 30; t++) {
     const before = seats.map((i) => v.y[i]);
     step(1);
@@ -893,11 +893,14 @@ test('a blocked aisle cannot leave the audience hanging above the floor', () => 
       // Crossing the doorway is what counts. A spectator still in view runs on
       // along the corridor, with his health and identity intact.
       const [u, w] = across(v.x[i], v.z[i]);
-      if (a.hp[i] > 0 && Math.abs(u) >= 12.2) {
+      // The wall is ten metres out. Where he is in that very tick counts, and not where he is two metres on: some leave the door at a slant.
+      if (Math.abs(u) < 9.6) crossed.delete(i);
+      else if (Math.abs(u) >= 10 && !crossed.has(i)) {
         const [x, , z] = stagePoint(Math.sign(u) * 10, w);
-        assert.ok(!g.world.blocked(x, v.y[i], z, 0.25, 1.6), `spectator ${i} missed the door`);
-        outside.add(i);
+        assert.ok(a.hp[i] <= 0 || !g.world.blocked(x, v.y[i], z, 0.25, 1.6), `spectator ${i} missed the door`);
+        crossed.add(i);
       }
+      if (a.hp[i] > 0 && Math.abs(u) >= 12.2) { assert.ok(crossed.has(i)); outside.add(i); }
       if (a.hp[i] <= 0 || v.pose[i] !== poses.indexOf('patrol')) continue;
       const floor = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4);
       if (v.y[i] - floor <= 0.35) continue;
