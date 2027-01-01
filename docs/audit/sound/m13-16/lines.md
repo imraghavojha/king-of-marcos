@@ -50,3 +50,14 @@ For the mission writers. The sheet retains the exact game text for audition. Cha
 | 16 | raghav | They’re at the gate. And round the side, watch the side. | Gate! Watch the side! | Flank is already moving during the repeated side. |
 | 16 | raghav | Lift the beam off the gate. Cover me. | I’ll lift the bar. Cover me! | Clarifies who lifts and who covers. |
 | 16 | raghav | Lift the beam off the gate. | Just gotta lift that bar. | The solo player is giving himself a full instruction. |
+
+## Speaker change agreed for the pack exchange
+
+In [mission 6](../../../../content/missions/06-home-court/life.ts) a prisoner teaches the jailer. In [mission 16](../../../../content/missions/16-first-day/life.ts) the former jailer teaches somebody else. Keep “Under, then pull. No. Your other left.” exactly the same both times.
+
+| Scene | Current key | Key at exchange |
+|---|---|---|
+| 06, prisoner | `line.neighbour.under-then-pull-no-your-other-left` | Keep the existing key |
+| 16, former jailer | `line.neighbour.under-then-pull-no-your-other-left` | `line.jailer.under-then-pull-no-your-other-left` |
+
+The lead will change the speaker to `jailer` in mission 16 when exchanging packs. The sheet already requests the new key and records the old file under `current`. Do not replace the prisoner’s file with the jailer’s take.

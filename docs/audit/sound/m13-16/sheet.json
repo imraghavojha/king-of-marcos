@@ -4044,22 +4044,23 @@
     }
   },
   {
-    "key": "line.neighbour.under-then-pull-no-your-other-left",
+    "key": "line.jailer.under-then-pull-no-your-other-left",
     "text": "Under, then pull. No. Your other left.",
-    "speaker": "neighbour",
+    "speaker": "jailer",
     "wants": "Coach the person tying a shoe.",
     "how": "calm",
     "distance": 1.0,
     "pace": "normal",
-    "direction": "Time pull to their fingers. Exhale a small laugh as they choose wrong.",
+    "direction": "Mouth the lesson from memory as his fingers go under. Breathe with the pull. Catch the wrong hand on no and let a small smile into left.",
     "language": "en",
     "mission": "16",
-    "situation": "Untied laces at bench → try knot",
+    "situation": "At the bench, the former jailer passes on the knot he learned from the prisoner in mission 6 → pupil tries again",
     "current": {
       "file": "line.neighbour.under-then-pull-no-your-other-left.ogg",
       "seconds": 2.41,
       "decision": "redo",
-      "heard": "First phrase clear, second grows wispy and doubled."
+      "heard": "First phrase clear, second grows wispy and doubled.",
+      "key": "line.neighbour.under-then-pull-no-your-other-left"
     }
   },
   {
