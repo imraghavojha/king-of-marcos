@@ -2,8 +2,8 @@
 // piece of the course, with its real mesh, its body, and the same place on every machine. Start it with { piece: id, do: 'start' }.
 import type { Piece } from './course.ts';
 import type { Vec3 } from './types.ts';
-export interface Leaf { building: number; /** Middle of the panel, its half size and its turn, as the building has it. */ at: Vec3; half: Vec3; yaw: number; }
-const takes = ({ building, at, yaw }: Leaf): Piece['from'] => ({ building, boxes: [{ at, half: [0.3, 0.3, 0.3], yaw }] });
+export interface Leaf { /** None: a leaf of its own, which stands there shut from the beginning, and the stage draws it. */ building?: number; /** Middle of the panel, its half size and its turn, as the building has it. */ at: Vec3; half: Vec3; yaw: number; }
+const takes = ({ building, at, yaw }: Leaf): Piece['from'] => building === undefined ? undefined : ({ building, boxes: [{ at, half: [0.3, 0.3, 0.3], yaw }] });
 /**
  * `hinge`: at which end of the panel, along its own x. `into`: to which side it opens, along its own z. It is pushed, swings out and comes to rest `angle` radians further.
  * Nobody is crushed by a door: it shoves him aside.

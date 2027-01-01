@@ -1,9 +1,11 @@
 import { Euler, Vector3 } from 'three/webgpu';
 import { SOCKETS } from '../../combat/sockets.ts';
 import { WAYS } from '../../../../content/missions/12-quiet-floor/hold.ts';
+import { fireCourse } from '../../../../content/missions/12-quiet-floor/well.ts';
+import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { inWing } from '../../../../content/missions/12-quiet-floor/door.ts';
-import { areas, BROTHERS, COPYISTS, low, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
+import { areas, BAR, BROTHERS, COPYISTS, GRILLES, leaves, low, NOVICES, TURNS, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { SWITCH } from '../levers.ts';
 import { fire } from './12-fire.ts';
@@ -11,7 +13,7 @@ import { life } from './12-life.ts';
 import { COPY_DESKS, HOUSE, rooms } from './12-rooms.ts';
 
 const mount = new Vector3(), turn = new Euler(0, 0, 0, 'YXZ');
-const WARM = 0xffa54a;
+const WARM = 0xffa54a, moving = new Course(fireCourse);
 /** After the bell nobody up there has a light any more, until they think that you have gone. */
 export const dark = (f: Frame) => f.has('fire/line') || f.has('alkek/dark') && f.age('alkek/dark') >= 0 && !(f.has('alkek/candles') && f.age('alkek/candles') < f.age('alkek/dark'));
 const flicker = (t: number, k: number) => 0.86 + 0.09 * Math.sin(t * 9 + k * 4) + 0.05 * Math.sin(t * 23 + k);
@@ -179,7 +181,11 @@ function steps(f: Frame) {
   if (f.is('candles') || (f.is('quiet') && !f.s.players.some((p) => p.health > 0 && inWing(p.position)))) for (const [i, at] of approach.entries()) f.light('under' + i, at, (510 + 65 * i) * flicker(f.t, i), 9, WARM, 190);
 }
 function door(f: Frame) {
-  const [x, , z] = areas.exit.center, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;
+  const [x, , z] = BAR, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;
+  if (f.s.course) moving.state = f.s.course;
+  // Two leaves of steel, on their hinges. The panel that holds them shut is as thick as they are and not drawn; the lock on the right one is.
+  for (const { id, blocks } of leaves) { const pose = moving.poseAt(moving.piece(id), f.s.tick); f.put(id, 'exitLeaf', toWorld(pose, [blocks[0].at[0], -1.4, 0]), { yaw: Math.atan2(pose.r[6], pose.r[8]) }); if (id === 'exitLeaf1') f.put('exitLock', ringing ? 'exitLockLit' : 'exitLock', toWorld(pose, [blocks[0].at[0], 0.62, 0.026]), { yaw: Math.atan2(pose.r[6], pose.r[8]) }); }
+  for (const [i, { at }] of GRILLES.entries()) f.put('grille' + i, 'lobbyGrille', at, { yaw: 0.139 });
   // A table on its side in one of the ways into the lobby. It gives a little with every blow, and then it is two halves on the floor.
   for (const { id, bar } of WAYS) {
     const stands = f.age(`bar/${id}/stands`), broken = f.age(`bar/${id}/breaks`);
@@ -188,11 +194,10 @@ function door(f: Frame) {
     f.put('bar/' + id, 'table', f.at(bar, jolt, 0.42 * (1 - v)), { yaw: 1.57, roll: (1.5 + jolt) * u * (1 - v * 0.9), ground: false });
   }
   // Everything else in the building burns yellow. This is the only thing with a battery.
-  f.put('exitSign', 'led', [x, 6.5, z - 1.2], { size: 6 });
-  f.light('exitGreen', [x, 6.2, z - 0.6], ringing ? 0 : f.is('door') ? 480 : 15, 8, 0x4dff8a);
+  f.put('exitSign', 'led', [x, 6.5, z + 0.13], { size: 6 });
+  f.light('exitGreen', [x, 6.2, z + 0.73], ringing ? 0 : f.is('door') ? 480 : 15, 8, 0x4dff8a);
   if (ringing) {
     const on = Math.sin(f.t * 9) > 0;
-    f.put('strobe', 'strobe', f.at('lock'));
     f.light('alarmRed', f.at('lock', 0, 0.12, 0.4), on ? 480 : 100, 8, 0xff2a18);
   }
   if (f.active('cable') || f.has('cable/cut')) f.put('cable', f.has('cable/cut') ? 'alarmPostCut' : 'alarmPost', f.at('cable', 0, -1.02), { yaw: -1.57 });

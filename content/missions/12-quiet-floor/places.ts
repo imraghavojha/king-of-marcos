@@ -1,5 +1,6 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { swings } from '../../../src/shared/doors.ts';
 import { polygon } from '../../../src/sim/region.ts';
 
 // Alkek, c27444. Floors at -3, 3.18, 8.6, 13, 17.4, 21.8 and 26.2. The breezeway cuts floor 2 into a north and a south wing.
@@ -27,8 +28,8 @@ export const areas = {
 
   // Ways in and out
   north: spot([-406, 3.18, 34.5], 4),
-  exit: spot([-411, 4, 59.8], 2),
-  breakIn: spot([-411.3, 4, 56.6], 2),
+  exit: spot([-409.7, 4, 59.8], 2),
+  breakIn: spot([-410.1, 4, 56.7], 2),
   lobby: spot([-404, 3.18, 62], 6),
   // Beside the foot of the south-west stair, and two floors above it
   cable: spot([-419.5, 4.2, 84], 1.5),
@@ -107,7 +108,14 @@ const FRONT = 0.128;
 const pane = (center: Vec3, half: Vec3, health: number): Panel => ({
   kind: 'wall', surface: 'metal', build: 'metalDoor', storey: 1, center, half, yaw: FRONT, pitch: 0, health, mass: 140, need: 0, supports: [], outline: null, opening: null,
 });
-export const DOOR = 120001, BOARDS = 120002, RAILS = 120003;
+export const DOOR = 120001, BOARDS = 120002, RAILS = 120003, GRILLE = 120004;
+/** Along the south front, metres east of the middle of the exit, a hand before the glass. */
+const front = (d: number, half: number): { at: Vec3; half: number } => ({ at: [-409.89 + d * 0.9904, 3.18, 58.3 - d * 0.1385], half });
+export const GRILLES = [front(-2.66, 1.5), front(2.6, 1.5), front(5.5, 1.5), front(8.4, 1.5), front(11.3, 1.5), front(14.2, 1.5), front(23.9, 1.5)];
+/** Where one pushes: on the bar, from inside and from outside. And the red box over it. */
+export const BAR: Vec3 = [-409.9, 4.22, 58.32], OUTSIDE: Vec3 = [-409.92, 4.22, 58.13], RED: Vec3 = [-409.41, 5.3, 58.23];
+/** The two leaves of the exit, of steel, with a bar to push. They hang on the outer face of the wall, swing out onto the steps and lie back against it: five people come out here at a run. */
+export const leaves = ([-1, 1] as const).map((s) => swings('exitLeaf' + (s > 0 ? 1 : 0), { at: [-409.911 + 0.495 * s * 0.9904, 4.58, 58.231 - 0.495 * s * 0.1385], half: [0.49, 1.39, 0.04], yaw: 0.139 }, s, -1, { angle: 2.5, seconds: 1.5 }));
 /** The solid part under the grand steps, forty centimetres below them: strips across, as [from, to, top] in metres east of the middle. */
 const UNDER: [number, number, number][] = [[-6.6, -4.5, 2.4], [-4.5, -3, 1.7], [-3, -1.5, 1.1], [-1.5, 0, 0.5], [0, 1.5, -0.1], [1.5, 3, -0.7], [3, 4.5, -1.3], [4.5, 9, -1.8], [9, 10.5, -2.4], [10.5, 12, -2.9], [12, 13.4, -3.3]];
 const TURN = 0.139;
@@ -140,8 +148,13 @@ export const structures: CompiledBuilding[] = [
     panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }, ...UNDER.map((u) => strip(u)), strip([-6.6, 11.7, -2.2], -9.1, 1.95)],
   },
   {
-    id: DOOR, name: 'South lobby', hero: false, enterable: false, min: [-415, 3, 53], max: [-384, 7, 61],
-    // The alarmed door, and the grille that comes down over the wide entrance every evening.
-    panels: [pane([-411, 4.7, 58.3], [1.9, 1.6, 0.07], 900), pane([-398.9, 4.7, 56.9], [4.6, 1.6, 0.06], 5200), pane([-406.2, 4.7, 57.75], [2.9, 1.6, 0.06], 5200), pane([-386.2, 4.7, 55.2], [1, 1.6, 0.06], 5200)],
+    // What keeps everybody in until the alarmed door is open: it goes with the prop of its name. What one sees of it are the two leaves below.
+    id: DOOR, name: 'exitShut', hero: false, enterable: false, min: [-412, 3, 57], max: [-408, 7, 60],
+    panels: [pane([-409.911, 4.58, 58.231], [1, 1.4, 0.05], 900)],
+  },
+  {
+    // The grille that comes down over the other entrances and the windows beside them every evening.
+    id: GRILLE, name: 'South lobby', hero: false, enterable: false, min: [-415, 3, 53], max: [-384, 7, 61],
+    panels: GRILLES.map(({ at: [x, y, z], half }) => pane([x, y + 1.45, z], [half, 1.5, 0.03], 5200)),
   },
 ];
