@@ -4,6 +4,7 @@ import { areas, bearing, BELLS, booth, COAT, DECK, FLOOR, hall, HALL, house, LAK
 import { ROAD } from '../../../../content/missions/05-still-water/call.ts';
 import { DECKED, HIGH, OUTSIDE, SPAN } from '../../../../content/missions/05-still-water/cable.ts';
 import { SWIM_TIME, COIL, SEAT, swept, TRIDENT } from '../../../../content/missions/05-still-water/house.ts';
+import { OPENINGS, WIDE } from '../../../../content/missions/05-still-water/choir.ts';
 import { planks, stand } from '../../../../content/missions/05-still-water/walk.ts';
 import { course, GLASS, LANTERNS, RISES, SINKS, T } from '../../../../content/missions/05-still-water/room.ts';
 import { hollow } from '../../world/inside.ts';
@@ -240,9 +241,9 @@ function shore(f: Frame) {
   f.lamp('hillLamp', hall(-0.1, FLOOR + 1.59, 7), true, 130);
   // Four boards across a side way that leads nowhere.
   if (f.active('boards')) for (let i = 0; i < 4; i++) f.put('board' + i, 'propTimber', hall(32.2 + (i % 2) * 0.05, 0.55 + i * 0.52, 3.5), { yaw: HALL + Math.PI / 2, roll: [0.05, -0.09, 0.03, -0.14][i], size: 0.55 });
-  // The hill door, and beside it a sign that was made for another party.
-  const opens = f.age('door/opens'), shut = f.active('door');
-  if (shut || opens >= 0) f.put('hillDoorLeaf', 'door', hall(-0.8 + (shut ? 0 : 0.85), FLOOR, 6.15 - (shut ? 0 : 0.8)), { yaw: HALL + (shut ? 0 : 1.45) });
+  // The two hill doors, of two leaves each, and beside them a sign that was made for another party. They swing in.
+  const opens = f.age('door/opens'), shut = f.active('door'), swings = shut ? 0 : 1.45 * smooth(clamp(opens / 0.7));
+  if (shut || opens >= 0) for (const [k, x] of OPENINGS.entries()) for (const s of [-1, 1]) f.put(`hillDoorLeaf${k}${s < 0 ? 'W' : 'E'}`, 'door', hall(x + s * WIDE, FLOOR, 6.15), { yaw: HALL + (s < 0 ? swings : Math.PI - swings), size: WIDE / 0.96 });
   if (f.recent('door/sign', 2)) f.put('doorHand', 'glove', hall(-0.4, FLOOR + 1.5, 6.35), { yaw: HALL, pitch: 1.4 });
   // The stairs go with the terrace when the hall comes down.
   // From the slope it is forty metres round to the terrace, and the lamp on the stairs is hidden for all of them. Two on the

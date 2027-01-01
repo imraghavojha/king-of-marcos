@@ -1144,14 +1144,15 @@ test('the lamp waits: a minute on the far bank, and nothing ends by itself', () 
 });
 
 test('the door upstairs: one knock opens it, the wet coat keeps the ushers quiet', () => {
-  const at = hall(-0.8, FLOOR, 7.3);
+  const at = hall(-0.8, FLOOR, 7.3), gaps = [-2.2, -1.5, -0.8, 1, 1.7, 2.4].map((x) => hall(x, FLOOR + 0.1, 6.15));
   const g = from('coats');
   run(g, 0.5, { at: LOBBY });
-  assert.ok(g.world.blocked(...hall(-0.8, FLOOR + 0.1, 6.15), 0.3, 1.7), 'it stands open');
+  // Both openings, and the whole width of them: until 1 January one could walk in beside the leaf and through the other one.
+  for (const [k, gap] of gaps.entries()) assert.ok(g.world.blocked(...gap, 0.3, 1.7), `${k}: it stands open`);
   assert.ok(said(press(g, beside(RACK, 0.6, -0.8)), 'coat/taken/0'));
   const e = press(g, at, 0.1);
   e.push(...run(g, 2, { at }));
-  assert.ok(said(e, 'door/opens') && act(g) === 'hall' && !g.world.blocked(...hall(-0.8, FLOOR + 0.1, 6.15), 0.3, 1.7));
+  assert.ok(said(e, 'door/opens') && act(g) === 'hall' && [gaps[1], gaps[4]].every((gap) => !g.world.blocked(...gap, 0.3, 1.7)));
   const bare = from('coats');
   run(bare, 0.5, { at: LOBBY });
   const reply = [...press(bare, at, 0.1), ...run(bare, 3, { at })];

@@ -30,7 +30,7 @@ const WAYS: Record<string, Way[]> = {
     { act: 'Below', prop: 'back', at: [30042, 0], half: 1.4, opens: 1 }, { act: 'Below', prop: 'farBars', at: [30043, 0], half: 1.4, opens: 1 }, { act: 'Below', prop: 'grilleA', at: [30046, 0], half: 1.4, opens: 3 },
     { act: 'Below', prop: 'mouth', at: [30045, 0], half: 1.4, opens: null },
   ],
-  '05-still-water': [{ act: 'shore', prop: 'knock', at: [30006, 0], half: 0.9, opens: 10, from: 1 }],
+  '05-still-water': [0, 1].map((k) => ({ act: 'shore', prop: 'knock', at: [30006, k] as [number, number], half: 1, opens: 10, from: 1 as const })),
   '06-home-court': [
     { act: 'pens', prop: 'cell/NW', at: [596.15, -36, 74.7, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SW', at: [596.6, -36, 88, Math.PI / 2], half: 1, opens: 2 },
     { act: 'pens', prop: 'cell/NE', at: [600.75, -36, 72.5, Math.PI / 2], half: 1, opens: 2 }, { act: 'pens', prop: 'cell/SE', at: [601.35, -36, 89.9, Math.PI / 2], half: 1, opens: 2 },

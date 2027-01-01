@@ -11,7 +11,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 // A new one turns this red: look at the place without it, then write it down.
 const MAY_GO: Record<string, Record<string, number>> = {
   '04-new-year': { bars: 1, back: 1, farBars: 1, farBack: 1, mouth: 1, grilleA: 1, grilleB: 1, grilleS: 1 },
-  '05-still-water': { bandstand: 21, door: 1, boards: 1, stone: 8 },
+  '05-still-water': { bandstand: 21, door: 2, boards: 1, stone: 8 },
   '06-home-court': { gateBar: 1 },
   '07-high-water': { dam: 6 },
   '15-open-gym': { gateFront: 1 },

@@ -70,7 +70,7 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 | 02 | `bar` "Lift bar" | **was open**, now two rails hold | open |
 | 02 | `windlass` | holds | open after 8 s |
 | 04 | `back`, `farBars`, `grilleA` and the other bars, `mouth` | holds | open; `mouth` only later in the act |
-| 05 | `knock` | **opened by itself** to whoever stood before it (the circle of the ballroom reaches out through the door): now only for somebody who is in there, or after the knock | they let him in |
+| 05 | `knock` | **was open in three ways**: by itself to whoever stood before it (the circle of the ballroom reaches out through the door), beside the leaf (the opening is 2.1 m wide, 0.8 m of it were free), and through a second opening in the same wall that nothing closed. Seen only in the picture: my test had walked straight at the door. Now a door of two leaves in each, as wide as its opening, and the test tries both over their whole width | they let him in, all four leaves swing |
 | 06 | the four cells | holds | open |
 | 06 | `bar` | a beam at the belt: stops who walks or runs, and he can jump over it, as it looks | **stayed shut in the simulation** and was gone in the picture: nobody had called `settle()` on the host. It is called for every mission now (`src/sim/index.ts`) | 
 | 09 | `door` | holds | open |
@@ -85,7 +85,7 @@ Seen on `11e744285` with keys and pictures (`tools/play`).
 | Mission | Walls that can go (panels) |
 |---|---|
 | 04 | `bars`, `back`, `farBars`, `farBack`, `mouth`, `grilleA`, `grilleB`, `grilleS` (1 each, 8) |
-| 05 | `bandstand` 21, `door` 1, `boards` 1, `stone` 8 (31) |
+| 05 | `bandstand` 21, `door` 2, `boards` 1, `stone` 8 (32) |
 | 06 | `gateBar` 1, **new on the host** |
 | 07 | `dam` 6 |
 | 15 | `gateFront` 1, **new on the host** |
@@ -100,7 +100,7 @@ Not ways, although they sound like it: 03 `breakerPin`, `pullChain`, `cutCords`,
 Asked in three ways. `tools/lab/uses-seen.ts` presses each use once and plays the same moment without the press beside it: what does the stage draw otherwise, what has he got, what is only said? That covers 272 uses of 400, in all 16 missions; the other 128 become usable only later in an act or need something done first, and nothing was asked of them. By eye, in the game's own picture: some thirty, in 01 `truck`, 02 `strip`, 08, 09 `ward`, 13 `queue`, 15 `ready` and 16 `wall`. And where the tool saw nothing although the word promises something to see, in the code.
 
 - **231 of 272** change something the stage draws, somebody who answers, or his own count. That something is drawn does not say that one notices it: that only an eye can say.
-- **Untrue and repaired:** 15 "Open the doors" at doors that stand open (now "Lift the bar"); 02 `bar`, 06 `bar`, 15 `gateFront`, 05 `knock` (table above); 08 "Kill the lights"; 09 "Light the lamp"; everything one eats, drinks or takes (29 uses); 04 "Rattle bars", where nothing rattled; 14 "Lend a hand", where no bucket was set down; 12 "Put the light out" at the desk of the maps, where no light was ever drawn (this one the tool found; the picture then showed it hanging in the air, because no desk stands there: now it stands on the floor).
+- **Untrue and repaired:** 15 "Open the doors" at doors that stand open (now "Lift the bar"); 02 `bar`, 06 `bar`, 15 `gateFront`, 05 `knock` (table above); 08 "Kill the lights"; 09 "Light the lamp"; everything one eats, drinks or takes (29 uses); 04 "Rattle bars": the first press opened them in the same step, so that they were gone in one picture and my rattling of 31 December was never seen. Now they rattle for 0.7 s (who presses again does not wait) and run aside into the wall, and so do "Force door" and "Free prisoners"; 14 "Lend a hand", where no bucket was set down; 12 "Put the light out" at the desk of the maps, where no light was ever drawn (this one the tool found; the picture then showed it hanging in the air, because no desk stands there, and gone altogether with its flame: now it stands on the floor, and stays there when it is out, as at the other four desks).
 - **Nothing to see with the tool, by their names because only his hands would show it** (the next piece; the names are the reason, not each was looked at): 01 "Hold the door", "Take the bandage"; 02 "Beat the drum", "Drink the tea"; 03 "Warm your hands", "Hold the light", "Hold the line"; 04 "Bow", "Tap his chest", "Loosen the girth"; 05 "Knock" (two); 07 "Take a hot drink"; 08 "Applaud", "Sew the coat shut", "Buy a ticket"; 09 "Brace the post"; 10 "Pick up" (the telephone); 11 and 16 "Stroke the dog"; 16 "Sit down" (two).
 - **The tool saw nothing, the code draws it** (not seen in the picture): 02 "Tip the pot over", 04 "Push the door", 07 "Shelter the candle", 08 "Repaint the smile" and "Make thunder", 10 "Put it straight", 15 "Send the signal" (a lantern answers after 3.4 s) and "Stop the belt" (the pilgrim gets off).
 - **The tool saw nothing and nobody has looked since:** 07 "Pull him in" and "Pull them in", 08 "Open trapdoor", 09 "Pull clear", 10 "Open the door" at the waiting room. "Listen" in 10 (four) is heard, and that is what it says. The bar of 02 was seen in the picture.
@@ -117,8 +117,10 @@ Asked in three ways. `tools/lab/uses-seen.ts` presses each use once and plays th
 | `tests/missions/use-words.test.ts` | all sixteen: a word at everything (red until the missions give it) |
 | `tests/missions/ways-hold.test.ts` | a way the key opens that is open already, or that stays shut after it (red on 02, 05, 06 and 15 before the repairs) |
 | `tests/missions/given-by-hand.test.ts` | a bag or a chest that appears beside what he has just used |
+| `tests/missions/walls-with-props.test.ts` | a wall that goes with a prop and is not on the list, or stands while its prop does not (red on 6 before) |
+| `tests/stage/bars-04.test.ts` | bars that are gone instead of opening (red before) |
 | `tests/missions/words-true.test.ts` | the lights of 08, the lamp of 09, the five candles of 12, the last pin of 07 |
-| `tests/stage/sign-room.test.ts` | a sign on a word |
+| `tests/stage/sign-room.test.ts` | a sign on a word, also on one that is just fading out |
 | `tests/client/menu-browser.mjs`, `tests/client/screen-browser.mjs` | menus by keys and pad; one text in the corner, names apart, rings, no "Throw" during a truce, a key that does not outlive its thing, cross in seats, marks and names above what is said. Goal and name, names, ring, and marks over what is said were undone one by one, and it turned red each time |
 
 ## Compared with others
@@ -312,7 +314,8 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 
 - Red before this work as well, with the same values on `353cabc18`: `life-14` "the fish: lend a hand" (one of the men from inside is 29 m away), `top-down-way` "the bales" (`load1 is at 1,3`) and "the lift with 4" (4 instead of 3), `life-13` "9 luggage". They belong to the teams of 14, 9 and 13.
 - `life-16` "on foot, quad": of its six places five are reached on both states, and `english` on neither (asked one by one, the search for a way is not done after a minute; whole, it ends in "Map maximum size exceeded"). Red before this work too; it belongs to the team of 16 or to the walking map.
-- Repaired and not yet seen in the picture: the bar of 06 lifted, the knock of 05, the bars of 04, the bucket of 14, the light of 12 on the floor (seen only while it still hung in the air), the crossbow of 05 `shore` over the ammo count, a sign and a subtitle of 08 at the same moment.
+- Seen in the picture on 1 January, after the repair ([after](../evidence/review-interactions-1/after)): `04-bars` rattle and run aside; `05-crossbow` clear of what is said and of the count; `05-doors`; `06-bar` lifted, the way is free (it jumps to the floor from one picture to the next: the hands); `08-costume` (left the sign, right what is said after it. Both in the same moment did not happen there again; `05-crossbow` shows the same rule); `12-light` out, and the lamp stays; `14-bucket` half hidden by his arm, and a first aid bag appears beside the buckets out of nothing.
+- Not seen: the second and third door of 4 ("Force door", "Free prisoners") running aside; they go by the same lines as the bars.
 - The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
 - The horn of 6 after its repair, in the picture.
 - The marker as above: table, films, cost since the last change.
