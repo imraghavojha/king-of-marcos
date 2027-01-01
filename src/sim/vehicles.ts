@@ -265,14 +265,14 @@ function beside(g: Game, p: PlayerState, v: Car, seat: number, asks = false): Ve
 const ON_FOOT = 0.8, HORSED = 0.26;
 /** Metres a second at which he can still put a bike on its stand as he gets off, and from which a blow knocks one off it. */
 const STANDS_BY = 1.5;
-/** Metres a second from which the door opens before he goes, and ticks until he does: he was outside, upright beside a shut door, in the next picture, and it opened behind him.
+/** Ticks until he goes, where he goes so fast that he rolls (RUNS): he was outside, upright beside a shut door, in the next picture, and it opened behind him.
  * The door moves from the tick of the key on, so he is seen to obey at once (boarding.ts opens it and draws the jump). */
-const IN_HASTE = 5, OPENS = 8;
+const OPENS = 8;
 /** He presses the key where he sits. */
 export function getsOut(g: Game, p: PlayerState) {
   if (p.vehicle === null || p.leaves) return;
   const v = g.s.vehicles[p.vehicle], seat = v.occupants.indexOf(p.id);
-  if (!hasDoor(v.kind, seat) || !v.health || !gait.on || Math.hypot(v.velocity[0], v.velocity[2]) < IN_HASTE) return exit(g, p, true);
+  if (!hasDoor(v.kind, seat) || !v.health || !gait.on || Math.hypot(v.velocity[0], v.velocity[2]) <= RUNS) return exit(g, p, true);
   if (!beside(g, p, v, seat, true)) return;
   p.leaves = true;
   g.s.counters[`leaves/${p.id}`] = g.s.time + OPENS;

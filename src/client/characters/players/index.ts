@@ -259,7 +259,7 @@ export class Body {
     s.climbTick = p.stunt?.kind === 'climb' && ctx.level?.world.course ? drawnAt(ctx, ctx.level.world.course) : undefined;
     if (this.stands(dt, ctx)) { this.onDeck(() => a.update(dt, s, null, this.gun ? this.gunMotion : null), ctx.level?.world); /* From here on he is drawn like one who sits: with the vehicle, whichever way it tips. */ this.seat.copy(this.frame).multiply(shift.makeTranslation(this.place.x, this.place.y, this.place.z)).multiply(shift.makeRotationY(a.yaw - this.heads)).multiply(shift.makeTranslation(SEATED[0], SEATED[1], SEATED[2])); seated = true; s.seat ??= STOOD; } else a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose, -this.mien.breath * this.mien.spent);
     if (this.strapped) this.unpack.step(dt, p, this.rig, a.pose);
-    this.mount.userData.empty = this.inClass || this.boarding.leaping || !!p.unarmed || this.unpack.out || p.pack?.opened !== undefined;
+    this.mount.userData.empty = this.inClass || this.boarding.handless || !!p.unarmed || this.unpack.out || p.pack?.opened !== undefined;
     this.mount.userData.socket = a.socket;
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }

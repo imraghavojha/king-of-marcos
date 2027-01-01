@@ -14,6 +14,8 @@ const bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1,
 
 /** Metres a second at which he runs round to a door or up to a saddle. */
 const RUNS = 5.4;
+/** Metres from the door that are no way round anything. */
+const NEAR_DOOR = 1.3;
 /** Seconds from the seat into the fall. */
 const JUMPS = 0.3;
 /** Seconds he takes to get going, and to stop at the saddle. */
@@ -242,8 +244,10 @@ export class Boarding {
     const run = this.climb.runs, u = (this.elapsed-run)/(this.duration-run);
     return this.entering ? smooth(0.72,1,u) : smooth(0.3,0,u);
   }
-  /** He jumps out at speed. His gun, unseen in the car, is seen again when he lies: until then it hung in the air where his fall begins. */
-  get leaping() { return this.jumps; }
+  /** How far he has come from the pose in the seat to the one outside. */
+  private out = 0;
+  /** His hands are not yet where his gun is: on his way out of a car, unless he rides, whose gun is seen in the saddle too. It stood in the air beside the door until he came. */
+  get handless() { return this.elapsed >= 0 && !this.entering && !(this.climbs && this.climb.horse) && (this.jumps || this.out < 0.9); }
   /** The vehicle he is on his way out of. */
   get leaves(): number | null { return this.elapsed >= 0 && !this.entering ? this.car : null; }
   /** Before the animator changes coordinate systems, keep the pose that was actually visible. */
@@ -260,7 +264,7 @@ export class Boarding {
     // He wants his hands: the rest of it goes quicker, but no picture is left out.
     this.hurry = this.entering && this.route.steps.length ? 1 : p.stance === 'mantle' || p.stance === 'slide' || p.stance === 'air' ? 2.2 : p.aiming ? 1.7 : 1;
     if (last === undefined || last === id) return;
-    this.elapsed = -1;
+    this.elapsed = -1; this.out = 0;
     if (last !== null && id !== null) return;
     this.entering = id !== null;
     this.car = id ?? last!;
@@ -369,7 +373,7 @@ export class Boarding {
   /** The way through a door, if there is one that is open to him. */
   private doorway(ctx: ClientContext, car: ReturnType<typeof vehicles.car>, seat: Seat, seats: Seat[], occupants: readonly number[], position: readonly number[]): boolean {
     this.route.steps = [];
-    if (!car || car.wrecked || Math.abs(car.speed) > 5) return false;
+    if (!car || car.wrecked || Math.abs(car.speed) > 6) return false;
     const boat = car.kind === 'glassBoat', bus = car.kind === 'bus';
     if (!bus && (seat.pose !== 'sit' || !boat && (!seat.door || !car.has(seat.door)))) return false;
     local.copy(car.body).invert();
@@ -395,8 +399,9 @@ export class Boarding {
     if (!this.entering && !boat) route.fromSeat(target.copy(this.source).applyMatrix4(local));
     this.door = door ? car.part(door) : -1;
     // Reject a path through an adjacent wall or parked car. The occupied car itself has its own aperture above.
+    // Not for the one step between the door and his place at it, where the rules have put him: a lamp post beside it sent him up through the roof.
     const w = ctx.level?.world;
-    if (w) for (let d=0; d<route.length; d+=0.14) {
+    if (w && route.approach > NEAR_DOOR) for (let d=0; d<route.length; d+=0.14) {
       route.at(d/route.length,point).applyMatrix4(car.body);
       if (w.blocked(point.x,point.y-0.32,point.z,0.26,1.02,true) ||
           w.lot?.overlap(point.x,point.y-0.32,point.z,0.26,1.02) ||
@@ -451,7 +456,7 @@ export class Boarding {
       hip.addScaledVector(this.speed,runs);
       hip.lerp(this.destination,smooth(climb.horse ? .42 : .3,1,u));
     }
-    const blend = climb.horse ? (this.entering ? smooth(0.4,0.95,u) : smooth(0.05,0.8,u)) : smooth(0,1,u);
+    const blend = climb.horse ? (this.entering ? smooth(0.4,0.95,u) : smooth(0.05,0.8,u)) : smooth(0,1,u); this.out = blend;
     for (let i=0;i<BONES*4;i+=4) qblend(draw.local,i,this.start.local,i,pose.local,i,blend);
     // The trunk goes over the neck of the horse while the leg swings behind.
     const bow = Math.sin(Math.PI*smooth(climb.horse ? 0.1 : 0,1,t));
@@ -513,7 +518,7 @@ export class Boarding {
     const route = this.route, u = this.elapsed/this.duration;
     const t = route.progress(this.entering ? this.elapsed : this.duration-this.elapsed, this.duration);
     const k = clamp((t*route.length-route.approach)/Math.max(0.01,route.length-route.approach));
-    const seat = smooth(0,0.93,k), blend = this.entering ? seat : 1-seat;
+    const seat = smooth(0,0.93,k), blend = this.out = this.entering ? seat : 1-seat;
     group.updateMatrix(); this.saved.copy(group.matrix);
     this.destination.fromArray(pose.p).applyMatrix4(group.matrix);
     route.at(t,hip).applyMatrix4(car.body);
