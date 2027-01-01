@@ -35,7 +35,10 @@ function play(from: ReturnType<typeof g.save>, index: number, press: boolean) {
   spot[1] = g.world.groundHeight(spot[0], spot[2], prop.position[1] + 0.3); go(spot);
   const was = g.runtime.id;
   prop.active = true;
-  const done = press ? g.runtime.activate(index) : true;
+  // In the middle of the step, as the key does: what answers to the event of this step would not hear it otherwise.
+  let done = true, waits = press;
+  const host = g as unknown as { safe: (name: string, run: (g: unknown) => void) => void }, safe = host.safe.bind(g);
+  host.safe = (name, run) => { if (waits && name === 'actTick') { waits = false; done = g.runtime.activate(index); } safe(name, run); };
   for (let t = 1; t <= AT.at(-1)!; t++) {
     const f = go(t < 12 ? spot : undefined);
     for (const e of last.events) news.push(e.type);
@@ -44,6 +47,7 @@ function play(from: ReturnType<typeof g.save>, index: number, press: boolean) {
     shots.push({ notes: new Map(f.notes.filter((n) => Math.hypot(n.position[0] - prop.position[0], n.position[2] - prop.position[2]) < (n.model === 'actor' ? NEAR : FAR)).map((n) => [n.key, structuredClone(n)])), me: JSON.stringify(round({ weapon: q.weapon, ammo: q.ammo, reserve: q.reserve, vehicle: q.vehicle, look: (q as { look?: unknown }).look, stunt: q.stunt, holds: (q as { holds?: unknown }).holds })),
       rest: new Map(Object.entries(last.snapshot).filter(([k]) => !['tick', 'time', 'players', 'props', 'seq', 'acks'].includes(k)).map(([k, v]) => [k, JSON.stringify(round(v))])) });
   }
+  host.safe = safe;
   return { shots, news, forced, done, act: was, next: g.runtime.id };
 }
 const tried = new Set<string>(), [part, parts] = (process.env.PART ?? '0/1').split('/').map(Number);

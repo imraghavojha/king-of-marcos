@@ -79,7 +79,7 @@ export default {
     ...stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
   ],
   props: [
-    { id: 'gateFront', at: [-1109.9, 22.1, 43.65], via: 'use', radius: 2.4, work: 0.8, says: 'Open the doors', actions: [] },
+    { id: 'gateFront', at: [-1109.9, 22.1, 43.65], via: 'use', radius: 2.4, work: 0.8, says: 'Lift the bar', actions: [] },
     { id: 'gateCourt', at: [-1088.6, 22.1, 71.6], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
     { id: 'gateEast', at: [-1061, 22.1, 122], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
     { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.4, says: 'Pull the fire alarm', actions: [] },
