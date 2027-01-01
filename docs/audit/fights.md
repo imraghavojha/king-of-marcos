@@ -28,7 +28,7 @@ I heard all nine early takes with the three rifle shots in film-with-sound/clip.
 
 Notation check on 9c76e8c59 (notation.log) found onsets on all four layers of all 41 pieces and all 14 pitched sample indexes. This says nothing about the sound of the encoded pieces.
 
-**Queued again at 17:47 by request.** The two old foreground jobs vanished with turn cancellation or closure, before their queue entries could run. Their empty logs and missing Python output point to shell cleanup, with no exact signal recorded. The replacement has an independent tmux server (PID 76325, parent 1), controller 76331 and first heavy wrapper 76349. The lead asked for this particular render to stay in line at the new usage stop, an exception to the general stop note. Keep this checkout, its links and reports/fights/dry. From this worktree check before restarting.
+**Still queued at the 17:58 usage stop.** The detached controller was alive at 17:59. Only the first queued marker was in render.log. There were 29 GiB free at 17:57. The two old foreground jobs vanished with turn cancellation or closure, before their queue entries could run. Their empty logs and missing Python output point to shell cleanup, with no exact signal recorded. The replacement has an independent tmux server (PID 76325, parent 1), controller 76331 and first heavy wrapper 76349. The lead asked for this particular render to stay in line at the new usage stop, an exception to the general stop note. Keep this checkout, its links and reports/fights/dry. From this worktree check before restarting.
 
 ```sh
 F="$HOME/.t3/king-of-marcos-assets/sound/fights"
