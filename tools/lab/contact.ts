@@ -582,12 +582,16 @@ export async function play(turn: Turn, level: () => SimOptions & { mission: Miss
   const who = CHARACTERS.slice(0, turn.crew).map((character, id) => ({ id, character, name: '' })), session = new Session({ mission: turn.mission, seed: turn.seed, players: who, ...(turn.act && { act: turn.act }) }, level()), { game } = session, g = game.s;
   const people = who.map((_, i) => person(game, turn.seed + i * 31, i)), tracer = new Tracer(game), look = new Contact(game, await loadScore(turn.mission), await scenes(), tracer), began = Date.now();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], stopped = ''; const looked: string[] = [];
+  const capture = process.env.KOM_ENTRIES && !turn.act && turn.crew === 1 && turn.seed === 1
+    ? (await import('./start-at.ts')).capture(game, process.env.KOM_ENTRIES) : undefined;
+  capture?.();
   while (session.tick < turn.minutes * 1800 && !look.finished) {
     if (session.tick % 300 === 0 && (Date.now() - began) / 1000 > enough) { stopped = `not finished after ${enough} s`; break; }
     try {
       const to = led(game, s), frames = people.map((p) => p.play(to)), looks = people.map((p) => [...p.look] as [number, number]);
       ({ snapshot: s, events } = tracer.during(() => session.step(frames, ...looks)));
       for (const e of events) if (e.type === 'brought') people[s.players.findIndex((p) => p.id === e.player)]?.brought(e.yaw);
+      capture?.();
       look.after(session.tick, s, events, looks);
       for (const l of turn.look ?? []) { const [key, at] = l.split('@'), off = session.tick - Number(at); if (Math.abs(off) <= 4 && (key[0] !== 'a' || off % 3 === 0)) looked.push(look.raw(session.tick, key)); }
       if (turn.look && session.tick > Math.max(...turn.look.map((l) => Number(l.split('@')[1]))) + 6) break;

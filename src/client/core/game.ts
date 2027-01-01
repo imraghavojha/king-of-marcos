@@ -9,7 +9,8 @@ import { canUseWeaponInSeat, seatEye } from '../../shared/boards.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
 import { cleanHabits, habitsTold } from '../../shared/habits.ts';
-import { merge, record } from '../../../content/missions/campaign.ts';
+import { merge } from '../../../content/missions/campaign.ts';
+import { decided } from '../../shared/decisions.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { waitingRoom } from '../ui/friends.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
@@ -392,7 +393,7 @@ export async function run(params: URLSearchParams) {
     function complete() {
       over = true;
       // With friends the room knows best: he may have come in after something had been decided.
-      keep({ campaign: net?.decided ? merge(save.campaign, net.decided) : choices.reduce((state, c) => record(state, c.signal), save.campaign) });
+      keep({ campaign: merge(save.campaign, net?.decided ?? decided(choices)) });
       finish(missionId);
       document.exitPointerLock();
       const next = after(missionId);
