@@ -13,7 +13,7 @@
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
 | Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | the [third review](evidence/review-driving-3.md) refused it; two of its points repaired and merged |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | regressions, cloaks and ranks (80 cm from man to man) merged; now sliding shoes, then the fall against a wall, then a review |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | cloaks and ranks merged; now sliding shoes, the fall against a wall, then a review |
 | Bodies for what the stage draws: 956 things had none, now 573, mostly small or soft | `whatever-the-stage-draws-…` | merged, with pillar, lockers and weights of 6; now 2,448 parts of 80 buildings that are only drawn and in reach |
 | Second look at the camera | `independent-review-of-camera-…` | [done](evidence/review-camera-2.md): 6 and the slide of 9 refused; waits |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
@@ -29,7 +29,7 @@ Done and merged: [test audit](audit/tests-changed.md), [reuse before our own](RE
 
 ## Established
 - Rapier moves every body in the simulation. Severe contacts in one whole game each of all 16 missions fell from 1,373 to 54, one bot, one seed ([counts](evidence/contact-2026-12-31.md)).
-- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228. Most are bodies, clothes, weapons.
+- **In the picture little of that arrived:** visible clips in the same 47 recordings went from 1,300 to 1,228. Mostly bodies, clothes, weapons.
 - Cars roll on tyres; a crash reaches the driver; a boat's hull stops people; nobody walks through seated men's knees. Developer tested.
 
 ## Broken, shared
