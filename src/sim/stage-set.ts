@@ -49,13 +49,15 @@ function goes({ s: { army: a, time } }: Game, i: number) {
   return a.view.pose[i] === FLEE || (time - a.goAt[i] <= 2 + a.goFor[i] && a.goX[i] ** 2 + a.goZ[i] ** 2 > 0.25) || (time - a.ledAt[i] <= 2 && a.ledV[i] > 0.5);
 }
 /**
- * Is a player in it, or a car, or a soldier who walks or runs through? It stands in the picture already, but it becomes solid only once they are out.
+ * Is a player in it, or a friend, or a car, or a soldier who walks or runs through? It stands in the picture already, but it becomes solid only once they are out.
  * The rubble of the tower in mission 9 came down over ranks that were running away, and twelve of them stood in it for the rest of the game.
+ * The same for the people of a story: the canvas of mission 10 came down where she begins to run, and she stood in it until somebody gave up.
  */
 function taken(g: Game, t: SetThing) {
   const { view: b } = g.s.army;
   for (let i = 0; i < b.count; i++) if (goes(g, i) && inside(t, b.x[i], b.y[i], b.z[i], 0.3, 0.3, 0, 1.7)) return true;
   return g.s.players.some((p) => p.vehicle === null && p.health > 0 && inside(t, ...p.position, 0.32, 0.32, 0, 1.75)) ||
+    g.s.people.some((h) => (h.health ?? 1) > 0 && inside(t, ...h.position, 0.3, 0.3, 0, 1.7)) ||
     g.s.vehicles.some((v) => {
       if (!(v.health > 0)) return false;
       const { wide, front, back } = outline[v.kind], off = (front - back) / 2, [x, y, z] = v.position;
@@ -123,4 +125,32 @@ export function ontoSeat(g: Game, i: number, at: ArrayLike<number>, pace: number
   v.y[i] += Math.max(-0.12, Math.min(0.12, y - v.y[i]));
   [v.pose[i], v.anim[i]] = [1, anim.idle];
   return true;
+}
+
+/** How he may turn while he gets up, in radians beside the way he wants to go, and the metres he looks at on the way out. */
+const OUTS = [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2, -2, 2.4, -2.4, 2.8, -2.8, Math.PI],
+  LOOK = 0.15,
+  FAR = 1.35;
+/**
+ * The counterpart of ontoSeat: up from a chair, on the side where neither its back nor a table is, with his feet on the floor and never over the seat.
+ * `dx, dz`: where he wants to go. One step of it, or nothing when he is in no chair or all sides are shut, and then he walks on as he would.
+ */
+export function offSeat(g: Pick<Game, 'world'>, at: ArrayLike<number>, dx: number, dz: number, pace: number): [x: number, y: number, z: number] | undefined {
+  const { world: w } = g, [x, y, z] = [at[0], at[1], at[2]];
+  // Between the feet of a rail or under a cloth he is in nothing that holds him.
+  if (!w.blocked(x, y + 0.03, z, 0.24, 1.5) || !w.inThing(x, y + 0.1, z)) return;
+  const want = Math.atan2(dx, dz);
+  for (const turn of OUTS) {
+    const ux = Math.sin(want + turn), uz = Math.cos(want + turn);
+    for (let d = LOOK; d <= FAR; d += LOOK) {
+      const X = x + ux * d, Z = z + uz * d, floor = w.groundHeight(X, Z, y + 0.2);
+      // Over the seat only his hips and what is above them pass: the back of the chair and a table stop those.
+      if (Math.abs(floor - y) > 0.3 || w.blocked(X, y + 0.62, Z, 0.12, 0.9)) break;
+      if (w.inThing(X, y + 0.1, Z) || w.blocked(X, Math.max(floor, y) + 0.03, Z, 0.24, 1.5)) continue;
+      // He does not linger in it.
+      const go = Math.min(d, Math.max(pace, 1.8) / 30), h = w.groundHeight(x + ux * go, z + uz * go, y + 0.2);
+      return [x + ux * go, y + Math.max(-0.12, Math.min(0.12, h - y)), z + uz * go];
+    }
+  }
+  return;
 }

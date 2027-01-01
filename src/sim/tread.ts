@@ -1,4 +1,5 @@
 import type { Game } from './index.ts';
+import { offSeat } from './stage-set.ts';
 import { withinVehicle } from '../shared/vehicle.ts';
 
 // Whoever a mission leads on foot goes through nothing (docs/CONTACT.md, rule 1). A mission says where to, and how many metres in this tick; the
@@ -52,7 +53,10 @@ export function tread(g: Game, { key, at, man, person }: Walker, to: ArrayLike<n
   // 1. What is built. Whoever is put into something by his scene, or is sent into it, comes out of it and gets there.
   let X = to[0], Z = to[2];
   const inIt = shut(g, x, y, z), seat = left < THERE && shut(g, to[0], to[1], to[2]);
-  if (inIt || seat) forget('/x', '/z');
+  // Up from a chair on the side that is open, and not through its back.
+  const up = inIt && !seat ? offSeat(g, here, to[0] - x, to[2] - z, step * 30) : undefined;
+  if (up) { forget('/x', '/z'); [X, Z] = [up[0], up[2]]; }
+  else if (inIt || seat) forget('/x', '/z');
   else {
     if (n[k + '/x'] !== undefined && (Math.hypot(n[k + '/x'] - x, n[k + '/z'] - z) < 0.3 || (g.s.time % 15 === 0 && shutOn(g, here, to, 12) === undefined))) forget('/x', '/z');
     if (n[k + '/x'] === undefined && !(n[k + '/no'] > g.s.time) && shutOn(g, here, to, Math.min(AHEAD, left - 0.3)) !== undefined) {

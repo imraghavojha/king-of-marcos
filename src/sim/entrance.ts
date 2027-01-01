@@ -32,6 +32,8 @@ interface Leaving {
   ids: number[];
   /** The group each of them belonged to. */
   was: number[];
+  /** Where each of them stood when he last got on, and when that was. Only the first of them was asked: behind him one ran against the frame of a door for good. */
+  still?: [x: number, z: number, at: number][];
 }
 /** Made when the first one leaves. Plain data in g.s, so it is saved and restored with everything else. */
 const leaving = (g: Game): Leaving[] => ((g.s as State & { leaving?: Leaving[] }).leaving ??= []);
@@ -260,6 +262,7 @@ export function leaveTick(g: Game) {
     if (a.hp[i] > 0) goes(g, i);
   }
   if (!s.leaving?.length) return;
+  const astray: number[] = [];
   s.leaving = s.leaving.filter((l) => {
     const herd = s.herds.find((h) => h.group === l.group);
     let left = 0,
@@ -277,6 +280,15 @@ export function leaveTick(g: Game) {
       if (!outside(g, v.x[i], v.y[i], v.z[i], DEPARTURE)) l.last[k] = s.time;
       else if (s.time - l.last[k] >= 30 * 30) {
         rest(g, i);
+        continue;
+      }
+      const still = (l.still ??= [])[k];
+      if (!still || Math.hypot(v.x[i] - still[0], v.z[i] - still[1]) > 1 || a.stun[i] || a.thrown[i]) l.still[k] = [v.x[i], v.z[i], s.time];
+      else if (first >= 0 && s.time - still[2] > 45) {
+        // The others are on their way and he is not: he gets one of his own, from where he stands.
+        astray.push(i);
+        a.group[i] = l.was[k];
+        a.exiting[i] = a.herd[i] = 0;
         continue;
       }
       left++;
@@ -311,4 +323,5 @@ export function leaveTick(g: Game) {
     if (!left) s.herds = s.herds.filter((h) => h.group !== l.group);
     return left > 0;
   });
+  for (const i of astray) goes(g, i);
 }

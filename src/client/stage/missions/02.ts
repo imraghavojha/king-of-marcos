@@ -334,7 +334,8 @@ export const tollRoad: Score = (f) => {
     const lies = f.s.props?.find((p) => p.id === 'load/' + id)?.position;
     if (!f.has('load/' + id)) {
       if (near(f, stacks[id], 90)) f.put('heap' + id, model, stacks[id], { yaw: 0.5, ground: true });
-      if (f.active('load/' + id)) lantern(f, 'heapLight' + id, [stacks[id][0] - 0.75, -28.76, stacks[id][2] + 0.35], 420, 4);
+      // The one of the bottles stands in front of them: on their other side is the chest, and it stood in that.
+      if (f.active('load/' + id)) lantern(f, 'heapLight' + id, id === 'gas' ? [stacks.gas[0] + 0.1, -28.76, stacks.gas[2] + 0.6] : [stacks[id][0] - 0.75, -28.76, stacks[id][2] + 0.35], 420, 4);
       continue;
     }
     // The bottles in the bed are drawn by whoever draws bottles.
