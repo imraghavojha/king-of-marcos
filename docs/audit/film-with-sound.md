@@ -26,5 +26,5 @@ Seed 1, Low, 960×540, lab pilot from zero. Tool commits a7d217dfa to 29f7a0ddd.
 
 - `01-quiet-hours.mp4` — phone by the bed, instructions audible above the steps, then the garage. Saw and heard rifle fire at 156–158 s. The three-minute cut ends during a line. After an interrupted queue I encoded the existing 5,400 JPEGs and 34,560,000 PCM bytes with the same ffmpeg options.
 - `05-still-water.mp4` — dock dialogue and steps, then the alarm and shots around 62–68 s. Heard the line about the glass at the bandstand as the hall flooded around 150 s. Saw the camera briefly behind broken roofing at 155 s. Stage and camera reviewers should check the transition.
-- `09-top-down` — tape complete, film queued. Next, finish encoding, watch and listen, put MP4, JSON and tape in the shared folder.
+- `09-top-down` — tape in the shared folder, filming started. Next, finish encoding, watch and listen, put MP4 and JSON in the shared folder.
 - The shared Vite cache reported an outdated dependency (504) once in 01 and five times in 05. Neither log named the resource. No obvious gap heard. 90e3b8930 adds resource names and checks track lengths after encoding. A nonzero tape cut still needs an end-to-end test. Independent review outstanding.
