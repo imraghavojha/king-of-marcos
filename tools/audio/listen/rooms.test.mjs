@@ -36,7 +36,7 @@ test('a field is dry, a street answers, a long wet pipe rattles, a hall is a hal
   const { library, stacks, tunnel, field, open } = ROOMS; assert.ok(library.mid > 3 && library.mid > stacks.mid * 3); assert.ok(tunnel.high > 1.5 && tunnel.flutter > 0.5); assert.ok(field.level < open.level / 3);
 });
 test('a crowd outside is behind the wall when you are inside, and an axe beside you is not', () => {
-  const clock = { currentTime: 1 }, said = [], core = { rate: 48000, say: (...a) => said.push(a) }, bank = { has: () => true, ready: () => true, pick: () => ({ slot: 1, seconds: 1, bytes: 1 }) }, m = new Mixer(clock, bank, core, 'high'); m.frame(0, 1.6, 0, 0, 0, -1);
+  const clock = { currentTime: 1 }, said = [], core = { rate: 48000, say: (...a) => said.push(a) }, bank = { manifest: { sfx: {} }, has: () => true, ready: () => true, pick: () => ({ slot: 1, seconds: 1, bytes: 1 }) }, m = new Mixer(clock, bank, core, 'high'); m.frame(0, 1.6, 0, 0, 0, -1);
   const start = (d) => { said.length = 0; clock.currentTime += 5; m.frame(0, 1.6, 0, 0, 0, -1); m.play('mass.surge', 0, 1.6, -d, 0, OPEN); const a = said.find((c) => c[0] === OP.start); return { level: a[10], cut: a[11] }; }, out = start(60), near = start(5);
   m.shell = 0.55; m.walls = 20; const shut = start(60), here = start(5);
   assert.ok(20 * Math.log10(shut.level / out.level) < -4 && shut.cut < out.cut / 4, `${out.cut} ${shut.cut}`); assert.ok(Math.abs(20 * Math.log10(here.level / near.level)) < 3 && here.cut > 6000);
