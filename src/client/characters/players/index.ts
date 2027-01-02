@@ -16,7 +16,7 @@ import { bodies, wardrobe, type Look } from './api.ts';
 import { Breath } from './breath.ts';
 import { FACE, FACES, loadPerson, loadShared, type Person, type Shared } from './data.ts';
 import { personMaterials, type PersonMaterials } from './material.ts';
-import { uses } from '../../core/uses.ts';
+import { reachable, uses } from '../../core/uses.ts';
 import { clamp, ease, smooth, wrap } from './maths.ts';
 import { outline } from './outline.ts';
 import { DirectSkeleton, Rig, type Pose } from './skeleton.ts';
@@ -493,7 +493,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         const crew = Promise.allSettled(crewOf(ctx).map((id) => person(ctx, id)));
         shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); await crew; if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, crewOf(ctx)[0], wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); outfits.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
-    events(events) { for (const e of events) for (const body of bodies.values()) part('player event ' + e.type, () => body.event(e)); },
+    events(events, ctx) { for (const e of events) if (e.type === 'touch') uses.touch(e.player, e.at, ctx.level?.mission.props?.[e.prop]?.id); for (const e of events) for (const body of bodies.values()) part('player event ' + e.type, () => body.event(e)); },
     update(dt, ctx) {
       const now = ctx.snapshot; if (!ready || !now) return; seen.clear(); outfits.follow(ctx);
       // Every few frames is often enough to know whether anyone dangerous is about.
@@ -502,7 +502,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
       if (--look <= 0) { look = 12; danger = 99; const e = now.soldiers, m = now.players[0]; for (let i = 0; i < e.count; i++) { if (e.anim[i] === DEATH || !m) continue; const d = Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]); if (d < danger) danger = d; } }
       // In the last cut they are students again. Keep their clothes and shoes, leave the gear behind.
       const inClass = ctx.level?.mission.id === '16-first-day' && (now.objective?.id === 'class' || (!now.objective && !!now.weaponsLowered));
-      uses.step(dt, now, (p) => (ctx.local && p.id === ctx.transport.playerId ? ctx.local.state : p));
+      uses.step(dt, now, (p) => (ctx.local && p.id === ctx.transport.playerId ? ctx.local.state : p), (a, b) => reachable(ctx.level?.world, a, b), (i) => !!ctx.level?.mission.props?.[i]?.heavy);
       for (const p of now.players) part('player', () => {
         const mine = ctx.local && p.id === ctx.transport.playerId, body = currentBody(ctx, p) ?? resting.back(ctx, p); seen.add(p.id);
         if (!body) { if (!waiting.has(p.id)) void want(ctx, p); return; }

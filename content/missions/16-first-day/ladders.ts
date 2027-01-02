@@ -34,7 +34,9 @@ const WAYS = CLIMBS.map(({ run, top, land, bridge, through = [] }) => {
   const leap = points.findIndex((_, n) => points[n - 1] === OUT_OF);
   return { points, at, leap, falls: leap < 0 ? 0 : (at[leap] - at[leap - 1]) / Math.sqrt((2 * (points[leap - 1][1] - points[leap][1])) / 9.81), foot: bridge ? 0 : at[run.length - 1], over: at[run.length + 1], bridge: !!bridge, climbs: run.length };
 });
-export const ladderProps: Prop[] = CLIMBS.slice(0, LADDERS).map(({ hand }, k) => ({ id: 'ladder' + k, at: hand, via: 'use', radius: 2.3, work: 0.8, says: 'Push ladder off', repeat: true, actions: [] }));
+/** Where hands take a ladder that leans there: its head, a hand's breadth above the sill. Whoever pushes it walks up to this (sim/offers.ts). */
+const head = ({ top: [x, y, z], land }: (typeof CLIMBS)[number]): Vec3 => { const u = land[0] - x, v = land[2] - z, l = Math.hypot(u, v); return [x + (u / l) * 0.08, y + 0.15, z + (v / l) * 0.08]; };
+export const ladderProps: Prop[] = CLIMBS.slice(0, LADDERS).map((climb, k) => ({ id: 'ladder' + k, at: head(climb), via: 'use', radius: 2.7, work: 0.8, says: 'Push ladder off', repeat: true, actions: [] }));
 
 /** A tower burns and one sees the host. That sentence stands alone: four seconds before it was the third of three at once. */
 export const hush = (c: C) => { const t = since(c, 'seen'); return t >= 0 && t < 5.5; };
@@ -291,7 +293,7 @@ function moves(c: C) {
     a.passive[i] = 1;
   }
 }
-function raise(c: C, k: number) {
+export function raise(c: C, k: number) {
   c.counters['lad/' + k] = c.tick;
   c.act({ signal: `ladder/${k}/up` });
   c.act({ setProp: 'ladder' + k, active: true });

@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 19:10. Written by the lead, never a diary. Orders in force: [1 January](owner/2027-01-01.md). [31 December](owner/2026-12-31.md): every fundamental in all 16 missions first.
+1 January 2027, 20:05. Written by the lead, never a diary. Orders in force: [1 January](owner/2027-01-01.md). [31 December](owner/2026-12-31.md): every fundamental in all 16 missions first.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`: our known-bad build.
 
@@ -12,7 +12,7 @@
 | Part | Branch `t3/…` | State |
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
-| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a fourth time](evidence/codex/review-driving-4.md), much accepted; part one of the repairs merged; part two: falling off, doors in reverse |
+| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a fourth time](evidence/codex/review-driving-4.md), repairs merged; fifth look |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | [refused](evidence/codex/review-movement-1.md); [fights refused](evidence/codex/review-fights-1.md); now stopping, carrying, then the weapon in his hands |
 | Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
 | Codex: week used up until 7 January 19:35; [finished](audit/codex-round.md) | merged | all 16 seen in part: `evidence/codex/seen-*`; [repairs](audit/codex-repair.md) of 2 3 4 5 7 8 11 13 14 15, Continue and the [mix](audit/sound-mix.md) |
@@ -43,7 +43,7 @@ Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit
 5. Shoes still slide (1, 4, 13, 14: a third as long as before), at the ledge in 13 by up to 18 cm. Knees that bend the wrong way as he gets up.
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow by up to 1.6 m.
 7. Sound: shots and orders now come through (measured, nobody else has listened); old voices still in.
-8. Red: ten tests of 7 (one since 1 January), four of 15, one of 1: being repaired.
+8. Red: ten tests of 7 (one since 1 January), four of 15, two of 2, one of 1: being repaired.
 9. Replays that end differently in browser and Node (7, 8, 16): repaired, not proved.
 
 ## Never tested
