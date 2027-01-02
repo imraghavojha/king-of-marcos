@@ -738,8 +738,9 @@ function lesson(f: Frame, saved: FirstDay['homecoming']) {
     const t = clamp(w), over = clamp((w - 1) / 0.08), side = (back ? 1 : -1) * (1 - 2 * over) * 0.52;
     const a = CLASS.hall(12 + i, side), b = CLASS.hall(-11.2, side), at = mix(a, b, back ? 1 - t : t);
     const goes = (back ? face(b, a) : face(a, b)) + (back ? -1 : 1) * Math.PI / 2 * (over ? 1 : 0);
-    f.actor('walker' + i, ['student', 'roommate', 'neighbour', 'student', 'mechanic', 'roommate'][i], at, 'walk', goes, { ground: true });
-    if (i % 2) f.put('books' + i, 'ledger', f.at(at, 0.2, 1.05, -0.2), { pitch: -0.9, size: 0.7 });
+    f.actor('walker' + i, ['student', 'roommate', 'neighbour', 'student', 'mechanic', 'roommate'][i], at, 'walk', goes, { ground: true, ...(i % 2 && { rightHand: f.at(at, 0.17, 1.02, -0.3, goes) }) });
+    // Under his arm, and it turns with him.
+    if (i % 2) f.put('books' + i, 'ledger', f.at(at, 0.17, 1.06, -0.24, goes), { yaw: goes, pitch: -0.9, size: 0.7 });
   }
 }
 /** What the film between the hill and the corridor needs: swords in wet grass, where men were. */
