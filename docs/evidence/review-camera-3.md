@@ -141,7 +141,7 @@ Build: `41575a553` (`t3/port-physics-improve-gameplay` of 1 January, 18:40, merg
 | 07 `bed`, `tide` | **refused**, `bed` | Fault 17. `tide`: fault 18 |
 | 08 `queue`, `wardrobe` | accepted | The narrow way beside the ticket office, 1.6 m (`s08/0003`), and the full hall with 45 men in the seats (`0004`, `0005`): always there. With his back to the wall of the hall his face again, 414 to 440, 105 degrees wide (fault 5). I did not film the stage acts |
 | 10 `houses` | accepted | 59 men on the square, lit: he is to be seen in the turn, in the fight and struck four times (`s10/0004`, `0005`). The fog of fault 17 in small: before the crowd, standing, 321 to 348 only his legs; in the turn 492 to 498 nothing. On the roof with its edge good (`0003`). Under the stairs: fault 19. He did not mount the horse in the house at the stairs |
-| 13 `queue` | **refused**, the bus shelter | Fault 20. In the hall, where the crowd is thickest (only 5 people near him), he is there all the time (`s13/0004`). Fight and bus to come |
+| 13 `queue` | **refused**, the bus shelter | Fault 20. In the hall, where the crowd is thickest (only 5 people near him), he is there in the turn (`s13/0004`) and in the fight (`0005`); there 828 to 840 two of five men stand undimmed right before him and only his cap or an arm shows. Running and sliding along the big window good (`0007`). Bus to come |
 
 ## 10. New faults of part 2
 
