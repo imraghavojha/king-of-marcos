@@ -121,7 +121,8 @@ export function firewallHelp(system: string, port: number) {
   return `Friends cannot reach this game. In your firewall, allow TCP port ${port} for play and UDP port 43871 for discovery on your home network.`;
 }
 
-export function invitation(code: string) {
+/** `first`: nobody has come yet, and he is told how they do. */
+export function invitation(code: string, first = true) {
   const target = new URLSearchParams(location.search).get('server');
   const server = target && new URL(target).host !== location.host ? target : null;
   const label = el('div', '', code);
@@ -138,7 +139,7 @@ export function invitation(code: string) {
     if (!navigator.clipboard) { label.textContent = link; return; }
     void navigator.clipboard.writeText(link).then(() => { copy.textContent = 'Copied'; }, () => { label.textContent = link; });
   });
-  const near = el('div', '', 'Friends on this network: Play with friends, then Join. If this computer asks, allow connections.');
+  const near = el('div', 'near', 'Friends on this network: Play with friends, then Join. If this computer asks, allow connections.');
   const warning = el('div', 'host-warning');
   warning.role = 'status';
   warning.hidden = near.hidden = elsewhere.hidden = true;
@@ -158,7 +159,7 @@ export function invitation(code: string) {
         label.textContent = !game.port ? 'Could not open a network port.' : code + '   ·   ' + address(game);
         warning.hidden = !game.blocked && !offline;
         warning.textContent = offline ? 'This address works only on this computer. Join a home network to invite friends.' : game.blocked ? firewallHelp(game.blocked, game.port) + ' This message clears when the connection works.' : '';
-        near.hidden = elsewhere.hidden = !game.port;
+        elsewhere.hidden = !game.port; near.hidden = !game.port || !first;
         far.hidden = !game.port || elsewhere.getAttribute('aria-expanded') !== 'true';
         if (game.port) explain(game.address, game.port);
       }
@@ -172,7 +173,7 @@ export function invitation(code: string) {
 export function waitingRoom(ui: HTMLElement) {
   const screen = el('div', 'screen shade');
   screen.style.backgroundColor = '#10100f';
-  let invite: HTMLElement | undefined, asking = false;
+  let invite: HTMLElement | undefined, asking = false, left: HTMLElement | undefined;
   let latest = () => {};
   return {
     hide: () => screen.remove(),
@@ -182,13 +183,13 @@ export function waitingRoom(ui: HTMLElement) {
       const { roster, ready, playerId, code, mission } = state;
       const host = playerId === 0, me = roster.find(p => p.id === playerId)!;
       const allReady = roster.every(p => p.id === 0 || !p.connected || ready.includes(p.id));
-      const seats = el('div', 'row');
+      const seats = el('div', 'row seats');
       for (const character of CHARACTERS) {
         const player = roster.find(p => p.character === character);
         const status = !player ? '' : !player.connected ? 'Away' : !player.id ? 'Host' : ready.includes(player.id) ? 'Ready' : 'Choosing';
         const label = character[0].toUpperCase() + character.slice(1);
-        const button = pick(label, () => send({ t: 'choose', character }), character === me.character);
-        button.disabled = !!player;
+        const button = pick(label, () => { if (player !== me) send({ t: 'choose', character }); }, character === me.character);
+        button.disabled = !!player && player !== me;
         const owner = player?.name && player.name !== label ? player.name + ' · ' : '';
         seats.append(el('div', '', button, el('div', '', owner + (player === me ? 'You · ' : '') + status)));
       }
@@ -197,23 +198,31 @@ export function waitingRoom(ui: HTMLElement) {
         : pick(ok ? 'Cancel ready' : 'Ready', () => send({ t: 'ready', ready: !ok }));
       action.disabled = host && !allReady;
       const out = () => { send({ t: 'leave' }); location.search = ''; };
+      // Escape and B: one step back. Whoever is ready is not any more, and after that he goes.
       const leave = pick(host ? 'Close game' : 'Leave', () => {
         if (!host || !roster.some((p) => p.id && p.connected)) return out();
         asking = true; const ask = closing(() => { asking = false; latest(); }, out);
         screen.replaceChildren(ask); ask.querySelector<HTMLElement>('.pick')!.focus();
       });
-      const opener = roster.find((p) => p.id === 0), starts = ok && opener ? el('p', 'hint', `${opener.name || opener.character[0].toUpperCase() + opener.character.slice(1)} starts the game.`) : null;
+      const opener = roster.find((p) => p.id === 0), starts = ok && opener ? el('p', '', `${opener.name || opener.character[0].toUpperCase() + opener.character.slice(1)} starts the game.`) : null;
+      if (!host && ok) action.dataset.back = ''; else leave.dataset.back = '';
       const title = TITLES[mission];
       const heading = el('h2', '', title ? title.date + '   ·   ' + title.place : mission);
       // Someone reading the port instructions should not lose their place when a friend clicks Ready.
       const scroll = screen.firstElementChild?.scrollTop ?? 0;
       const first = !screen.isConnected;
       invite ??= invitation(code);
+      invite.classList.toggle('known', roster.length > 1);
+      const was = document.activeElement instanceof HTMLElement && screen.contains(document.activeElement) ? document.activeElement : null, place = !was ? action : was.closest('.seats') ? 'seats' : invite.contains(was) ? was : was === left ? leave : action;
+      left = leave;
       const menu = el('div', 'menu', heading, invite, seats, starts, action, leave);
       screen.replaceChildren(menu);
       if (first) ui.append(screen);
       menu.scrollTop = scroll;
-      if (!action.disabled && (first || !invite.querySelector('[aria-expanded=true]'))) action.focus({ preventScroll: true });
+      // The light stays where he had it, whoever comes, goes or is ready.
+      const to = place === 'seats' ? seats.querySelector<HTMLElement>('.on') : place;
+      to?.focus({ preventScroll: true });
+      if (to === action && !invite.querySelector('[aria-expanded=true]')) action.scrollIntoView({ block: 'nearest' });
     },
   };
 }

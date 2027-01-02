@@ -74,10 +74,13 @@ window.addEventListener('keydown', (e) => {
   if (!open || e.metaKey || e.ctrlKey || e.altKey) return;
   const now = document.activeElement as HTMLElement, items = [...open.querySelectorAll<HTMLElement>('button:not([disabled]), input')].filter(drawn), at = items.indexOf(now);
   const typing = now instanceof HTMLInputElement && now.type === 'text', row = now?.closest?.('.row') ?? null;
+  const text = open.querySelector<HTMLElement>('.credits');
   const tab = e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0, letters = now?.matches?.('.letter') ? items.filter((i) => i.matches('.letter')) : null, letter = letters?.indexOf(now) ?? 0;
   const way = tab || (e.key === 'ArrowDown' || (!typing && e.code === 'KeyS') ? 1 : e.key === 'ArrowUp' || (!typing && e.code === 'KeyW') ? -1 : 0);
   const side = typing || (now instanceof HTMLInputElement && now.type === 'range' && e.key.startsWith('Arrow')) ? 0 : e.key === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.key === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
   if (e.key === 'Escape') (open.querySelector<HTMLElement>('[data-back]') ?? items.findLast((i) => i.textContent === 'Back' || i.textContent === 'Resume'))?.click();
+  // A text to read has one line below it, and that one keeps the light. Up and down move the text.
+  else if (text && !tab && (way || /^(Page|Home|End)/.test(e.key))) text.scrollBy({ top: e.key === 'Home' ? -1e6 : e.key === 'End' ? 1e6 : e.key === 'PageDown' ? text.clientHeight * 0.9 : e.key === 'PageUp' ? -text.clientHeight * 0.9 : way * 110, behavior: e.repeat ? 'auto' : 'smooth' });
   // The hand that walks with W and S takes with the key it takes things with in the game.
   else if (e.code === 'KeyE' && !typing && !e.repeat && now?.matches?.('.pick') && open.contains(now)) now.click();
   else if (letters && !tab && way && letters[letter + way * ACROSS]) letters[letter + way * ACROSS].focus();
@@ -91,7 +94,7 @@ window.addEventListener('keydown', (e) => {
     if (to?.matches('.letter') && way < 0) to = all[all.length - ACROSS];
     to?.focus(); to?.scrollIntoView({ block: 'nearest' });
   } else if (side && row && at >= 0) {
-    const line = [...row.querySelectorAll<HTMLElement>('.pick')], to = line[line.indexOf(now) + side];
+    const line = [...row.querySelectorAll<HTMLElement>('.pick:not([disabled])')], to = line[line.indexOf(now) + side];
     // The choice draws its line anew and keeps the place, see redraw().
     if (to) { to.focus(); to.click(); }
   } else if (side && now instanceof HTMLInputElement && now.type === 'range') { if (side > 0) now.stepUp(); else now.stepDown(); now.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -266,7 +269,7 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
   const turn = pages(screen);
   const draw = () => {
     const code = options.code();
-    const copy = code ? invitation(code) : null, ends = options.ends?.();
+    const copy = code ? invitation(code, false) : null, ends = options.ends?.();
     const ask = () => {
       const no = pick('Cancel', draw); no.dataset.back = '';
       turn('again', el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), no, pick('Restart checkpoint', options.again!)));

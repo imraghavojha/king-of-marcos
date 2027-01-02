@@ -281,7 +281,7 @@ export class Film implements FilmControl {
       this.kept = down && (this.kept || covered || this.under); this.under = covered;
       const pressed = SKIP.some((k) => this.keys.has(k)) || (down && !this.kept);
       this.held = pressed ? this.held + dt : 0; if (pressed) this.hint = 1;
-      this.hint = Math.max(0, this.hint - dt); d.hold.textContent = ctx.usingPad ? 'Hold A' : 'Hold Space'; d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
+      this.hint = Math.max(0, this.hint - dt); d.hold.textContent = ctx.usingPad || ctx.ui.classList.contains('pad') ? 'Hold A' : 'Hold Space'; d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
       if (this.held >= HOLD || danger(ctx, scene) || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
       if (this.skipping) { this.call(scene); this.cutAway(ctx); return; }
     } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }
