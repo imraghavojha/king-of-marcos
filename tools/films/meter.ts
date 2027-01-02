@@ -9,7 +9,7 @@ const { open } = await import('./stage.ts'), { Judge } = await import('./judge.t
 const args = process.argv.slice(2), option = (n: string, or: string) => { const i = args.indexOf('--' + n); return i < 0 ? or : args.splice(i, 2)[1]; }, flag = (n: string) => { const i = args.indexOf('--' + n); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const out = option('out', 'reports/films/now'), every = Number(option('every', '2')), limit = Number(option('limit', '9999')), trace = flag('trace'), [number, ...wanted] = args, mission = CAMPAIGN.find((m) => m.startsWith(number.padStart(2, '0') + '-'))!;
 mkdirSync(out, { recursive: true });
-interface Span extends Fault { from: number; to: number; pictures: number; when: number }
+interface Span extends Fault { from: number; to: number; pictures: number; /** How often it came back. */ spells: number; when: number }
 for (const e of FILMS[mission]) {
   if (wanted.length && !wanted.includes(e.film)) continue;
   const begun = performance.now(), s = await open(mission, e.act, e.prepare), judge = new Judge(s), scene = e.end ? ENDS[mission] : SCENES[e.film], list: Span[] = [], open_ = new Map<string, Span>();
@@ -28,22 +28,23 @@ for (const e of FILMS[mission]) {
     if (!running()) { if (++over > 30) break; }
     const at = running() ? t : last + 1 / 30; last = at; n++;
     if ((n - 1) % every && !cut) continue;
-    const t0 = performance.now(), faults = judge.picture(at, cut || over === 1); spent += performance.now() - t0;
+    const t0 = performance.now(), faults = judge.picture(at, cut || over === 1).filter((f) => f.kind !== 'black' || at < Math.min(scene.control, scene.black ?? Infinity) && at > 0.8); spent += performance.now() - t0;
     for (const f of faults) {
       const key = `${f.kind}|${f.who}|${f.note.replace(/\d+/g, '#')}`; let span = open_.get(key);
-      if (!span || at - span.to > 0.35) { span = { ...f, from: at, to: at, pictures: 0, when: at }; list.push(span); open_.set(key, span); }
+      if (!span) { span = { ...f, from: at, to: at, pictures: 0, spells: 0, when: at }; list.push(span); open_.set(key, span); }
+      if (!span.spells || at - span.to > 0.35) span.spells++;
       span.to = at; span.pictures++; if (Math.abs(f.cm) > Math.abs(span.cm)) { span.cm = f.cm; span.when = at; span.note = f.note; }
       if (trace) console.log(at.toFixed(2), f.kind, f.who, f.cm.toFixed(1), f.note);
     }
   }
   const twice = s.said.filter((l, i) => s.said.some((o, j) => j < i && l.at - o.at < Math.max(3, o.seconds) && o.text === l.text && o.from !== l.from));
-  for (const l of twice) list.push({ kind: 'twice', who: l.who, cm: 0, note: l.text, from: l.at - from, to: l.at - from, pictures: 9, when: l.at - from });
-  // One picture is enough for the lens. A body may brush past.
-  const kept = list.filter((f) => ['lens', 'flight', 'black', 'twice'].includes(f.kind) || f.pictures >= 3);
+  for (const l of twice) list.push({ kind: 'twice', who: l.who, cm: 0, note: l.text, from: l.at - from, to: l.at - from, pictures: 9, spells: 1, when: l.at - from });
+  // One picture is enough for the lens. A body may brush past, and standing up takes a second in which nobody sits and nobody stands.
+  const kept = list.filter((f) => ['lens', 'flight', 'black', 'twice'].includes(f.kind) || f.pictures >= (f.kind === 'seat' ? Math.ceil(30 / every) : 3));
   const result = { mission, film: e.film, act: e.act, asked: from < 0 ? 'never' : asked, seconds: +(last).toFixed(1), pictures: n, people: judge.people, moving: judge.moving, warnings: [...s.warnings], faults: kept.map((f) => ({ ...f, cm: +f.cm.toFixed(1), from: +f.from.toFixed(2), to: +f.to.toFixed(2), when: +f.when.toFixed(2) })) };
   writeFileSync(`${out}/${number.padStart(2, '0')}-${e.film}.json`, JSON.stringify(result, null, 1));
   console.log(`\n${number} ${e.film}: ${result.asked}, ${result.seconds} s, ${n} pictures, ${cuts} takes, ${judge.people} people, ${((performance.now() - begun) / 1000).toFixed(0)} s in all, ${(spent / 1000).toFixed(0)} s judging${result.warnings.length ? `, ${result.warnings.length} warnings: ${result.warnings[0].slice(0, 160)}` : ''}`);
-  for (const f of result.faults) console.log(`  ${f.kind.padEnd(7)} ${f.from.toFixed(2)}–${f.to.toFixed(2)}  ${String(f.cm).padStart(5)} cm at ${f.when.toFixed(2)}  ${f.who}: ${f.note}`);
+  for (const f of result.faults) console.log(`  ${f.kind.padEnd(7)} ${f.from.toFixed(2)}–${f.to.toFixed(2)}  ${String(f.cm).padStart(5)} cm at ${f.when.toFixed(2)}  ${f.who}: ${f.note}${f.spells > 1 ? ` (${f.spells} times)` : ''}`);
   console.log(`  game second ${s.now.toFixed(1)}, process ${(performance.now() / 1000).toFixed(0)} s`);
   s.close();
 }

@@ -12,6 +12,7 @@ import type { Frame, Note } from './score.ts';
 import { inHand } from './gestures.ts';
 import { Transfer, drape } from './folk/transfer.ts';
 import { Room } from './folk/room.ts';
+import { Seats, seated } from './folk/seat.ts';
 import { forget } from './meet.ts';
 import { hands, helping, pull } from './hand.ts';
 
@@ -229,6 +230,9 @@ class Actor extends T.Object3D {
       here, this.yaw, Math.min(dt, 0.1));
     const blocked = (this.pose === 'flee' || this.pose === 'run') && body.bracing && this.speed < 0.22;
     const wish = this.mind!.think(blocked ? 'huddle' : this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried, this.to);
+    const under = seated(this.pose) ? seats.of(this.key) : null;
+    wish.seat = under?.high ?? null;
+    if (under && wish.clip === 'chair' && under.way !== 'chair') wish.clip = under.way;
     if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
     if (this.pose === 'haul' || this.pose === 'hauled') {
@@ -411,7 +415,7 @@ export function performer(role: string) {
 export const sizeOf = Actor.size;
 
 /** Everybody has room of his own, see folk/room.ts. */
-const room = new Room();
+const room = new Room(), seats = new Seats();
 /** Shots and explosions of the last moment. */
 const bangs: { at: Vec3; loud: number; time: number }[] = [];
 export function heard(at: Vec3, loud: number) {
@@ -454,6 +458,7 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   }
   pairs(f.notes);
   room.place(f, ctx, step, players);
+  sitDown(f, ctx);
   for (const n of f.notes) {
     if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
     else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position, yaw: n.yaw });
@@ -461,6 +466,20 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   if (sights.some((s) => s.kind === 'fire')) soot = Math.min(1, soot + step / 40);
   soldiers(f.s, ctx);
   inHand.update(ctx, f.s.soldiers, step, f.s.people);
+}
+/** Everybody who sits gets to what is under him, or to the floor if nothing is. */
+function sitDown(f: Frame, ctx: ClientContext) {
+  const world = ctx.level?.world;
+  if (!world) return;
+  const stage = ctx.scene.getObjectByName('Stage'), eye = ctx.camera.position;
+  for (const n of f.notes) {
+    if (n.model !== 'actor' || !n.role || !isPerson(n.role)) continue;
+    if (!seated(n.pose ?? 'wait') || n.carrier !== undefined || n.dismount !== undefined || n.fall || n.pitch || n.roll) { seats.forget(n.key); continue; }
+    if ((n.position[0] - eye.x) ** 2 + (n.position[2] - eye.z) ** 2 > 60 ** 2) continue;
+    const [x, y, z] = n.position, at: Vec3 = n.ground ? [x, world.thingFloor(x, y, z), z] : [x, y, z];
+    n.position = seats.place(n.key, world, stage, f.s.vehicles, at, n.yaw, sizeOf(n.key), clock);
+    if (seats.of(n.key)) n.ground = false;
+  }
 }
 /** The nearest few soldiers to the camera on their feet. Nobody can watch a whole host. */
 function soldiers(s: Snapshot, ctx: ClientContext) {
@@ -563,6 +582,7 @@ export function facing(key: string, at: Vec3): number {
 /** Forgets who plays whom, for a new run of the mission. */
 export function strike() {
   room.reset();
+  seats.reset();
   field = undefined;
   forget();
   inHand.reset();

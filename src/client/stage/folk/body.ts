@@ -29,7 +29,7 @@ const PAIRS = [[6, 13], [7, 14], [8, 15], [9, 16], [10, 17], [11, 18], [12, 19],
 const FREE = 0.52, REST = 0.21;
 const HANDS = new Set([9, 10, 11, 12, 40, 41, 42, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 16, 17, 18, 19, 43, 44, 45, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74]);
 
-const t0 = new Float32Array(4), t1 = new Float32Array(4), t2 = new Float32Array(4), v0 = new Float32Array(3), ONE = Float32Array.of(0, 0, 0, 1);
+const t0 = new Float32Array(4), t1 = new Float32Array(4), t2 = new Float32Array(4), v0 = new Float32Array(3), ONE = Float32Array.of(0, 0, 0, 1), held = new Float32Array(4);
 
 /** What somebody should be doing right now. mind.ts decides it, a body carries it out. */
 export interface Wish {
@@ -50,9 +50,14 @@ export interface Wish {
   lean?: number;
   /** Trembles, 0 to 1. It comes in waves and never quite stops. */
   shake?: number;
+  /** Metres from the soles up to what he sits on, if that is known. See seat.ts. */
+  seat?: number | null;
   /** Stays as it was put: lying, hanging or held by something. */
   still: boolean;
 }
+/** From the soles to the underside of the thighs in the clips that sit, for somebody of the shared size. */
+const SEATS: Record<string, number> = { chair: 0.4, desk: 0.4, kerb: 0.22, kerbHead: 0.22, kerbWrap: 0.22, floor: 0.055, floorHug: 0.055, asleep: 0.055 };
+const LEGS = [[20, 21, 22], [24, 25, 26]] as const;
 
 /** One person's pose. No three.js objects: sixty of these are worked out every frame. */
 export class Body {
@@ -196,6 +201,10 @@ export class Body {
     }
     this.bare.set(this.local);
     this.bareRoot.set(this.root);
+    const under = SEATS[clip.name], sits = wish.seat != null && under !== undefined;
+    this.raised = ease(this.raised, sits ? clamp(wish.seat! / this.tall - under, -0.3, 0.5) : 0, this.rose ? 7 : 1e9, dt);
+    this.rose = true;
+    this.root[1] += this.raised;
     if (!wish.still) this.posture(clip);
     // A bang goes through the whole body: knees, back, shoulders, then the head turns. It dies away within a second.
     this.flinch += dt;
@@ -442,6 +451,7 @@ export class Body {
     }
     for (const e of EYES) qeuler(local, e * 4, l.eye * l.on, l.up * l.on, 0);
     for (let i = HEAD + 1; i < BONES; i++) this.joint(i);
+    if (Math.abs(this.raised) > 0.004) this.stand();
     let moved = false;
     TWISTS.forEach((t, side) => {
       const goal = wish.reach?.[side ? 'R' : 'L'];
@@ -466,6 +476,40 @@ export class Body {
       for (let i = HEAD + 1; i < BONES; i++) this.joint(i);
     }
   }
+  /** The seat is higher or lower than the one of the clip: the hips are there already, and now knees and ankles bring the shoes back to where they stood. */
+  private stand() {
+    const { p, q } = this, r = this.motion.rest;
+    for (const [hip, knee, foot] of LEGS) {
+      const h = hip * 3, n = knee * 3, f = foot * 3, long = (a: number, b: number) => Math.hypot(r[b] - r[a], r[b + 1] - r[a + 1], r[b + 2] - r[a + 2]), l1 = long(h, n), l2 = long(n, f);
+      let x = p[f] - p[h], y = p[f + 1] - this.raised - p[h + 1], z = p[f + 2] - p[h + 2];
+      const d = Math.hypot(x, y, z) || 1e-6, L = clamp(d, Math.abs(l1 - l2) + 0.03, (l1 + l2) * 0.995);
+      x /= d; y /= d; z /= d;
+      // The knee stays on the side it is on.
+      const kx = p[n] - p[h], ky = p[n + 1] - p[h + 1], kz = p[n + 2] - p[h + 2], s = kx * x + ky * y + kz * z;
+      let px = kx - x * s, py = ky - y * s, pz = kz - z * s;
+      const m = Math.hypot(px, py, pz) || 1, along = (l1 * l1 + L * L - l2 * l2) / (2 * L), off = Math.sqrt(Math.max(0, l1 * l1 - along * along)) / m;
+      px = x * along + px * off; py = y * along + py * off; pz = z * along + pz * off;
+      t2.set(q.subarray(foot * 4, foot * 4 + 4)); held.set(t2);
+      this.swing(hip, kx, ky, kz, px, py, pz);
+      this.joint(knee); this.joint(foot);
+      this.swing(knee, p[f] - p[n], p[f + 1] - p[n + 1], p[f + 2] - p[n + 2], x * L - px, y * L - py, z * L - pz);
+      this.joint(foot);
+      this.set(foot, held, 1);
+      this.joint(foot + 1);
+    }
+    for (let i = HEAD + 1; i < BONES; i++) this.joint(i);
+  }
+  /** Turns a bone by the shortest way that brings direction a to direction b. */
+  private swing(i: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
+    const a = Math.hypot(ax, ay, az) || 1, b = Math.hypot(bx, by, bz) || 1, w = 1 + (ax * bx + ay * by + az * bz) / (a * b), k = 1 / (a * b);
+    t1[0] = (ay * bz - az * by) * k; t1[1] = (az * bx - ax * bz) * k; t1[2] = (ax * by - ay * bx) * k; t1[3] = w;
+    const n = Math.hypot(t1[0], t1[1], t1[2], t1[3]) || 1; for (let c = 0; c < 4; c++) t1[c] /= n;
+    qmul(t1, 0, t1, 0, this.q, i * 4);
+    this.set(i, t1, 1);
+  }
+  /** How much higher than in the clip he sits, at the shared size. */
+  private raised = 0;
+  private rose = false;
   /** Turns a bone to `Q` in the body's frame, blended by k. Its parent has to be up to date. */
   private set(i: number, Q: Flat, k: number) {
     qblend(this.q, i * 4, this.q, i * 4, Q, 0, k);

@@ -20,7 +20,7 @@ function captors(root: T.Group, _ctx: ClientContext): SetPiece {
   let lamp: LocalLight | null = null;
   // The ropes right in front of his eyes. They come along when the net is pulled, which the real one on the player cannot.
   const hemp = surface(new T.MeshStandardNodeMaterial({ color: 0x6d5538, roughness: 0.95 }), { sheltered: true, porosity: 0.9 }), ropes = new T.Group(); root.add(ropes);
-  const rope = (a: Vec3, b: Vec3, sag: number) => { const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([0, 0.33, 0.66, 1].map((k) => new T.Vector3(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + sag * Math.sin(k * 5), a[2] + Math.sin(k * 4 + a[0] * 9) * 0.03))), 20, 0.0055, 7), hemp); m.frustumCulled = false; ropes.add(m); };
+  const rope = (a: Vec3, b: Vec3, sag: number) => { const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([0, 0.33, 0.66, 1].map((k) => new T.Vector3(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + sag * Math.sin(k * 5), a[2] + Math.sin(k * 4 + a[0] * 9) * 0.03))), 20, 0.0055, 7), hemp); m.frustumCulled = false; m.name = 'net rope'; ropes.add(m); };
   for (const [i, x] of [-0.31, -0.1, 0.12, 0.33].entries()) rope([x - 0.05 + i * 0.02, -0.7, -0.06], [x + 0.07 - i * 0.05, 0.75, 0.05], 0.045 - i * 0.022);
   for (const [i, y] of [-0.03, 0.15, 0.32].entries()) rope([-0.9, y + 0.05, 0.02], [0.9, y + 0.1 - i * 0.07, -0.03], -0.05 + i * 0.012);
   const where = (name: 'lamp' | 'other', t: number) => {

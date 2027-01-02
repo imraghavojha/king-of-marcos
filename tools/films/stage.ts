@@ -11,6 +11,9 @@ const { create } = await import('../../src/client/stage/index.ts'), { onStage } 
 const players = await import('../../src/client/characters/players/index.ts'), { bodies } = await import('../../src/client/characters/players/api.ts');
 const { worldQuery } = await import('../../src/client/core/level.ts'), { ChaseCamera } = await import('../../src/client/core/camera.ts');
 export { bodies, onStage, place };
+// The interiors of the big houses take a minute to put up, and the simulation knows their walls and furniture anyway.
+const { Venues } = await import('../../src/client/stage/venues.ts'), idle = Venues.prototype as unknown as Record<string, () => unknown>;
+idle.init = async () => {}; idle.update = () => {};
 
 const ROOT = new URL('../../assets/built/', import.meta.url);
 const read = async (p: string) => Uint8Array.from(readFileSync(new URL(p, ROOT))).buffer;
@@ -44,7 +47,8 @@ export async function open(mission: string, act: string | undefined, prepare?: (
   ctx.local = look() as never;
   const [x, y, z] = me().position; camera.position.set(x, y + 1.6, z + 3);
   const stage = create(), crew = players.create(), warnings = new Set<string>(), warn = console.warn, error = console.error;
-  const quietly = async <R>(f: () => R | Promise<R>) => { console.warn = console.error = (...a: unknown[]) => void warnings.add(a.map((v) => (v instanceof Error ? v.stack?.split('\n').slice(0, 4).join(' ') : String(v))).join(' ').slice(0, 400)); try { return await f(); } finally { console.warn = warn; console.error = error; } };
+  const note = (text: string) => { if (!/^Stage venue|^Arba is empty/.test(text)) warnings.add(text); };
+  const quietly = async <R>(f: () => R | Promise<R>) => { console.warn = console.error = (...a: unknown[]) => void note(a.map((v) => (v instanceof Error ? v.stack?.split('\n').filter((l) => !l.includes('node:')).slice(0, 6).join(' ') : String(v))).join(' ').slice(0, 400)); try { return await f(); } finally { console.warn = warn; console.error = error; } };
   const said: Said[] = []; let now = 0, pictures = 0, spoken = '';
   const stop = onStageLine((l: { text?: string; id?: string; speaker?: string; duration?: number } | null) => { if (l) said.push({ at: now, text: String(l.text ?? l.id), who: String(l.speaker ?? ''), seconds: l.duration ?? 2, from: 'mission' }); });
   let reel!: Reel, film: unknown;

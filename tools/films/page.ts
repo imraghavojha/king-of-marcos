@@ -10,9 +10,12 @@ registerHooks({
     if (/\.(png|webp|jpg|glb|bin|gz|wasm|css|ktx2|mp3|ogg)(\?|$)|\?(url|raw|worker)/.test(url)) return { format: 'module', source: 'export default ""', shortCircuit: true };
     if (/\.json(\?|$)/.test(url)) return { format: 'module', source: `export default ${readFileSync(new URL(url), 'utf8')}`, shortCircuit: true };
     const file = next(url, context), plain = url.includes('.mjs'), text = /\/src\/client\/|\/tools\/city\//.test(url) ? String(file.source ?? '') : '';
-    return text.includes('import.meta.') ? { ...file, source: text.replaceAll('import.meta.glob', plain ? '((..._) => new Proxy({}, { get: (_, k) => new URL(String(k), import.meta.url).href }))' : '((..._: unknown[]) => ({}))').replaceAll('import.meta.env', plain ? '({})' : '({} as Record<string, string>)').replaceAll('import.meta.hot', plain ? 'undefined' : '(undefined as undefined | { accept(): void; dispose(f: () => void): void; data: any })') } : file;
+    return text.includes('import.meta.') ? { ...file, source: (plain ? text.replaceAll('import.meta.glob(', 'globalThis.filesLike(') : text.replaceAll('import.meta.glob', '((..._: unknown[]) => ({}))')).replaceAll('import.meta.env', plain ? '({})' : '({} as Record<string, string>)').replaceAll('import.meta.hot', plain ? 'undefined' : '(undefined as undefined | { accept(): void; dispose(f: () => void): void; data: any })') } : file;
   },
 });
+
+/** The heroes of the city find no files and stay away: drawing a whole interior takes a minute, and the simulation knows their walls and furniture anyway. */
+(globalThis as unknown as Record<string, unknown>).filesLike = () => ({});
 
 class Canvas {
   width: number; height: number;
@@ -33,13 +36,19 @@ export class Element {
   getContext() { return nothing; }
   append(...all: Element[]) { this.children.push(...all); }
   appendChild(one: Element) { this.children.push(one); return one; }
-  remove() {} setAttribute() {} addEventListener() {} removeEventListener() {}
+  remove() {} setAttribute() {} addEventListener(..._: [string?, (() => void)?]) {} removeEventListener() {}
   querySelector() { return null; }
   /** The first one of this name below it. */
   find(name: string): Element | undefined { for (const c of this.children) { if (c.className === name) return c; const f = c.find?.(name); if (f) return f; } return undefined; }
 }
+/** A picture file is there as soon as somebody asks for it. */
+class Picture extends Element {
+  private heard: (() => void) | null = null;
+  override addEventListener(...[what, then]: [string?, (() => void)?]) { if (what === 'load' && then) this.heard = then; }
+  set src(_: string) { setImmediate(() => this.heard?.call(this)); }
+}
 const world = globalThis as unknown as Record<string, unknown>;
-world.document = { head: new Element(), documentElement: nothing, body: nothing, querySelector: () => null, createElement: () => new Element(), createElementNS: () => new Element(), addEventListener() {}, removeEventListener() {} };
+world.document = { head: new Element(), documentElement: nothing, body: nothing, querySelector: () => null, createElement: () => new Element(), createElementNS: () => new Picture(), addEventListener() {}, removeEventListener() {} };
 world.window = globalThis;
 world.addEventListener ??= () => {}; world.removeEventListener ??= () => {};
 world.requestAnimationFrame ??= () => 0;

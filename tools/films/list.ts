@@ -15,7 +15,7 @@ export const FILMS: Record<string, Entry[]> = {
   '09-top-down': [{ film: 'roof', said: 'repair' }, { film: 'brothers', act: 'drive', wait: 1, said: 'unseen' }, { film: 'down', act: 'look', prepare: at('clear'), said: 'repair' }],
   '10-epiphany': [{ film: 'epiphany', said: 'broken' }, { film: 'names', act: 'names', wait: 45, said: 'broken' }, { film: 'string', act: 'names', end: true, prepare: (g) => { g.s.counters.asks = 0; }, said: 'repair' }],
   '11-last-mile': [{ film: 'key', said: 'broken' }, { film: 'porch', act: 'porch', end: true, prepare: at('porch'), said: 'broken' }],
-  '12-quiet-floor': [{ film: 'pen', said: 'broken' }, { film: 'roll', act: 'names', end: true, said: 'broken' }],
+  '12-quiet-floor': [{ film: 'pen', said: 'broken' }, { film: 'roll', act: 'names', end: true, prepare: (g) => { place(g, 0, [-345.4, -3.69, 37.09]); }, said: 'broken' }],
   '13-bus-loop': [{ film: 'rain', said: 'good' }, { film: 'counted', act: 'counted', end: true, said: 'broken' }],
   '14-office-hours': [{ film: 'printer', said: 'repair' }, { film: 'recoil', act: 'gun', wait: 1, said: 'unseen' }, { film: 'pins', act: 'last', end: true, said: 'broken' }],
   '15-open-gym': [{ film: 'broom', said: 'broken' }, { film: 'stampede', act: 'stampede', wait: 2, said: 'repair' }, { film: 'holland', act: 'last', end: true, said: 'good' }],

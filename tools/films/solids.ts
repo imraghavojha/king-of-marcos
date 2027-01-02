@@ -5,7 +5,7 @@ import type { World } from '../../src/sim/world.ts';
 import { SET_ID } from '../../src/shared/stage-set.ts';
 
 /** Air, light and water: nobody sits on them and nothing hangs on them. */
-const AIR = /(^|[/ ])(light|dust|blaze|sparks?|fume|silt|smoke|flames?|fire|torchFire|spume|steam|glare|flash|led(Red|White)?|gush|dayShaft|poolWake|foamRing|rain[A-Z]\w*|wetWalls|spray|bore|crest|roofMap|lidMap|surge|lakeSeam|beam|glow|halo|shade|mist)\d*($|[/ ])/i;
+const AIR = /(^|[/ ])(light|dust|blaze|sparks?|fume|silt|smoke|flames?|fire|torchFire|spume|steam|glare|flash|led(Red|White)?|gush|dayShaft|poolWake|foamRing|rain[A-Z]\w*|wetWalls|spray|bore|crest|roofMap|lidMap|surge|washEdge-?|jet|lakeSeam|beam|glow|halo|shade|mist)\d*($|[/ ])/i;
 const trees = new WeakMap<T.BufferGeometry, MeshBVH | null>();
 function tree(g: T.BufferGeometry) {
   let t = trees.get(g);

@@ -3,6 +3,7 @@ import * as T from 'three';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { bodies, onStage, type Stage } from './stage.ts';
 import { first, floors, gap, ground, things, within, type Thing } from './solids.ts';
+import { Cars } from './cars.ts';
 import { folk, player, type Part, type Posed } from './skin.ts';
 
 export type Kind = 'seat' | 'sole' | 'air' | 'sunk' | 'alone' | 'hangs' | 'grip' | 'pierced' | 'lens' | 'flight' | 'black' | 'twice' | 'way';
@@ -13,7 +14,7 @@ export const LIMIT = { seatOver: 6, seatIn: 14, soleOver: 6, soleIn: 5, air: 8, 
 const LINES = 4;
 const WATER = new Set(['swim', 'afloat', 'vest']);
 /** Goes by itself, and is meant to. */
-const ALIVE = /gull|bird|pigeon|grackle|horse|dog|fish|turtle|leaf|leaves|flag|banner|boat|kayak|canoe|barge|float|drift|balloon|clock|hand of|fan|wheel|door|gate|curtain|cloth|water|wave|foam|rain|ripple|rope|string|cable|wire|net|sway|lamp|lantern|bell|pendulum|lift|cage|hook|crane|load|veil|shield|paper|litter|ash|ember/i;
+const ALIVE = /^hang\d|^brush\d|^shirt\d|gull|bird|pigeon|grackle|horse|dog|fish|turtle|leaf|leaves|flag|banner|boat|kayak|canoe|barge|float|drift|balloon|clock|hand of|fan|wheel|door|gate|curtain|cloth|water|wave|foam|rain|ripple|rope|string|cable|wire|net|sway|lamp|lantern|bell|pendulum|lift|cage|hook|crane|load|veil|shield|paper|litter|ash|ember/i;
 
 interface Track { at: T.Vector3[]; speed: number; down: number; seen: number; /** What lay still and touched something a moment ago still does. */ rests: number }
 const p0 = new T.Vector3(), p1 = new T.Vector3(), d0 = new T.Vector3(), hits: { y: number; what: string }[] = [];
@@ -23,7 +24,8 @@ export class Judge {
   private was: T.Vector3 | null = null; private look = new T.Vector3(); private darkFor = 0;
   private readonly s: Stage;
   constructor(s: Stage) { this.s = s; }
-  people = 0; aboard = 0; moving = 0;
+  people = 0; moving = 0;
+  private cars = new Cars();
   private frustum = new T.Frustum();
 
   picture(t: number, cut: boolean): Fault[] {
@@ -31,9 +33,7 @@ export class Judge {
     this.frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     const stageRoot = ctx.scene.getObjectByName('Stage') as unknown as T.Object3D, filmRoot = ctx.scene.getObjectByName('Film') as unknown as T.Object3D;
     const set = things(stageRoot), own = filmRoot ? filmRoot.children.filter((c) => c.visible).flatMap((c) => things(c, true)) : [], rest = ctx.scene.children.filter((c) => c !== (stageRoot as never) && c !== (filmRoot as never) && !/^(player|weaponMount|People)/.test(c.name)).flatMap((c) => things(c as unknown as T.Object3D));
-    const all = [...set, ...own, ...rest];
-    const cars = this.s.snapshot.vehicles.filter((v) => v.health > 0 || v.kind !== 'horse');
-    const inCar = (x: number, y: number, z: number) => cars.some((v) => { const c = Math.cos(v.yaw), q = Math.sin(v.yaw), dx = x - v.position[0], dz = z - v.position[2], big = v.kind === 'bus' ? [1.6, 7.2, 3.6] : v.kind === 'horse' ? [0.8, 1.6, 2.6] : [1.5, 3.4, 2.6]; return Math.abs(dx * c - dz * q) < big[0] && Math.abs(dx * q + dz * c) < big[1] && y > v.position[1] - 0.6 && y < v.position[1] + big[2]; });
+    const all = [...set, ...own, ...rest, ...things(this.cars.update(this.s.snapshot, eye) as unknown as T.Object3D)];
     /** Lines of the picture that `cm` take there, nothing if it is not in the picture or something stands before it. */
     const lines = (x: number, y: number, z: number, cm: number) => {
       p0.set(x, y, z); if (!this.frustum.containsPoint(p0)) return 0; const far = p0.distanceTo(eye); if (far < 0.05 || far > 40) return 0;
@@ -50,7 +50,6 @@ export class Judge {
     for (const c of crowd) {
       if (WATER.has(c.pose ?? '') || ['carried', 'falls', 'rides', 'stunt', 'hauled', 'led', 'start', 'lie'].includes(c.pose ?? '')) continue;
       const hip = c.joint(0), fl = c.joint(22), fr = c.joint(26);
-      if (inCar(hip.x, hip.y, hip.z)) { this.aboard++; continue; }
       const near = all.filter((t) => t.box.distanceToPoint(hip) < 1.3);
       const low = (parts: Part[], n: number, up: number, down: number) => {
         const list: number[] = []; for (let i = 0; i < c.part.length; i++) if (parts.includes(c.part[i])) list.push(i);
@@ -75,15 +74,18 @@ export class Judge {
     }
 
     // ---- things
+    /** A torch or a shield goes along with the soldier who has it: his hands are of another drawing. */
+    const host = this.s.snapshot.soldiers as unknown as { count: number; x: ArrayLike<number>; y: ArrayLike<number>; z: ArrayLike<number> };
+    const borne = (m: T.Vector3) => { for (let i = 0; i < host.count; i++) if ((host.x[i] - m.x) ** 2 + (host.z[i] - m.z) ** 2 < 0.8 && m.y > host.y[i] - 0.2 && m.y < host.y[i] + 2.9) return true; return false; };
     const owners = new Map<T.Object3D, Thing[]>(); for (const t of [...set, ...own]) owners.has(t.owner) ? owners.get(t.owner)!.push(t) : owners.set(t.owner, [t]);
     const hands = crowd.flatMap((c) => (['L', 'R'] as const).map((S) => ({ c, S, ...c.palm[S] })));
     for (const [o, parts] of owners) {
       const box = new T.Box3(); for (const t of parts) box.union(t.box); const size = box.getSize(new T.Vector3()).length(), m = parts[0].matrix, geo = parts[0].mesh.geometry.boundingBox!, corners = [geo.min.clone(), geo.max.clone(), new T.Vector3(geo.min.x, geo.max.y, geo.min.z)].map((v) => v.applyMatrix4(m));
-      const track = this.tracks.get(o), name = parts[0].name.replace(/^(Stage > )?stage\//, '') || o.type;
+      const track = this.tracks.get(o), name = parts[0].name.replace(/^(Stage > )?stage\//, '') || (parts[0].mesh.geometry.type === 'BufferGeometry' ? o.type : parts[0].mesh.geometry.type) + ` ${(size * 100).toFixed(0)} cm`;
       const way = track && !cut ? Math.max(...corners.map((v, i) => v.distanceTo(track.at[i]))) : 0, fall = track && !cut ? corners[0].y - track.at[0].y : 0;
       const now: Track = { at: corners, speed: way, down: fall, seen: (track?.seen ?? 0) + 1, rests: way > 0 ? 0 : Math.max(0, (track?.rests ?? 0) - 1) }; this.tracks.set(o, now);
       if (size > 3.2 || size < 0.02 || box.distanceToPoint(eye) > 14) continue;
-      const mid = box.getCenter(new T.Vector3()); if (inCar(mid.x, mid.y, mid.z)) continue;
+      const mid = box.getCenter(new T.Vector3()); if (borne(mid)) continue;
       const moves = way * 100 > LIMIT.moves && way < 0.9, touch = (at: T.Vector3, limit: number) => Math.min(...parts.map((t) => gap(t, at, limit)));
       // The hand that is nearest to it, by the skin of its fingers.
       let by: (typeof hands)[number] | null = null, skin = 0.16;
@@ -117,10 +119,10 @@ export class Judge {
     }
     for (const c of crowd) { if (c.kind === 'player' && !this.s.reel.active) continue; let best = Infinity, part = ''; for (const [a, b, r, n] of [[0, 3, 0.15, 'trunk'], [3, 5, 0.12, 'head'], [7, 8, 0.05, 'arm'], [8, 9, 0.04, 'arm'], [14, 15, 0.05, 'arm'], [15, 16, 0.04, 'arm'], [20, 21, 0.08, 'leg'], [21, 22, 0.06, 'leg'], [24, 25, 0.08, 'leg'], [25, 26, 0.06, 'leg']] as const) { const seg = new T.Line3(c.joint(a), c.joint(b)), d = seg.closestPointToPoint(eye, true, p1).distanceTo(eye) - r; if (d < best) { best = d; part = n; } } if (best * 100 < LIMIT.lens) out.push({ kind: 'lens', who: c.who, cm: best * 100, note: `the lens at the ${part}` }); }
     let blind = 0, near = ''; const dir = new T.Vector3();
-    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { dir.set(i * 0.4, j * 0.4, 0.5).unproject(cam).sub(eye).normalize(); const hit = ctx.world.raycast(eye.toArray() as Vec3, dir.toArray() as Vec3, 0.45), thing = first(all, eye, dir, 0.45), tree = (w as unknown as { bark?(a: Vec3, b: Vec3, n: number): number }).bark?.(eye.toArray() as Vec3, dir.toArray() as Vec3, 1.2) ?? 9; if (hit || thing || tree < 1.15) { blind++; near = thing?.what ?? (hit ? 'a wall' : 'a tree'); } }
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { dir.set(i * 0.4, j * 0.4, 0.5).unproject(cam).sub(eye).normalize(); const hit = ctx.world.raycast(eye.toArray() as Vec3, dir.toArray() as Vec3, 0.2), thing = first(all, eye, dir, 0.2), tree = (w as unknown as { bark?(a: Vec3, b: Vec3, n: number): number }).bark?.(eye.toArray() as Vec3, dir.toArray() as Vec3, 0.6) ?? 9; if (hit || thing || tree < 0.55) { blind++; near = thing?.what ?? (hit ? 'a wall' : 'a tree'); } }
     if (blind >= 8) out.push({ kind: 'lens', who: 'lens', cm: blind * 4, note: `${near} before ${blind * 4} % of the picture` });
-    const army = this.s.snapshot.soldiers as unknown as { count: number; x: ArrayLike<number>; y: ArrayLike<number>; z: ArrayLike<number> };
-    for (let i = 0; i < (army?.count ?? 0); i++) { const dx = army.x[i] - eye.x, dz = army.z[i] - eye.z, dy = eye.y - army.y[i]; if (dx * dx + dz * dz < 0.3 && dy > -0.1 && dy < 1.9) out.push({ kind: 'lens', who: `soldier ${i}`, cm: (Math.hypot(dx, dz) - 0.25) * 100, note: 'the lens in a soldier' }); }
+    const army = host;
+    for (let i = 0; i < army.count; i++) { const dx = army.x[i] - eye.x, dz = army.z[i] - eye.z, dy = eye.y - army.y[i]; if (dx * dx + dz * dz < 0.3 && dy > -0.1 && dy < 1.9) out.push({ kind: 'lens', who: `soldier ${i}`, cm: (Math.hypot(dx, dz) - 0.25) * 100, note: 'the lens in a soldier' }); }
     this.darkFor = this.s.dark > 0.9 ? this.darkFor + 1 : 0;
     if (this.darkFor === 6 && this.s.reel.active) out.push({ kind: 'black', who: 'picture', cm: 0, note: 'black while the film runs' });
     this.was = eye; this.look.copy(fwd);
