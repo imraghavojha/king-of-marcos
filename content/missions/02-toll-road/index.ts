@@ -18,7 +18,7 @@ import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartPr
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
 import { CLAIM, closed as noTug, CORNER, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
 import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props as trapProps, shafts, SIDE, trap } from './trap.ts';
-import { closed as noHarold, everybody, harold, hears, listening, props as haroldProps, WALKIN } from './harold.ts';
+import { closed as noHarold, everybody, harold, hears, listening, props as haroldProps, spared, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
 import { course, landing, LIP, onStair, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
@@ -282,6 +282,7 @@ const always: Beat[] = [
   alive('doors', (c) => { if (!freed(c) && (inPlace(c) || c.counters['door/asks'] !== undefined) && (!['line', 'strip'].includes(c.id) || trusted(c))) free(c); }),
   alive('trap', trap),
   alive('harold', harold),
+  alive('spared', spared),
   alive('ines', ines),
   alive('batteries', (c) => batteries(c, () => board(c))),
   alive('fare', fare),

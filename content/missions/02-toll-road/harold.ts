@@ -1,7 +1,10 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { guardOf } from '../../../src/sim/pressure.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { inside } from '../../../src/sim/region.ts';
 import { lines } from './lines.ts';
+import { areas } from './places.ts';
 
 // Eleven people have paid, and ten stand in the dining room. Harold has worked here for thirty-one years. He sits in the walk-in with the buns.
 // Somebody knocks. If nobody does, Rosa does. He comes out in any case: he only wants to be asked.
@@ -27,6 +30,25 @@ export function listening(c: C) {
   for (const key of ['door/asks', 'harold/at', 'harold/asked', 'harold/knocked'])
     if (n[key] !== undefined) n[key] += elapsed;
   return false;
+}
+
+/** Seconds after his own last shot or blow in which he is fighting and not listening. */
+const FIGHTS = 3;
+/**
+ * They ask through a shut door, and he has to stand still before it, with his back to the car park: he was shot from a hundred to fourteen meanwhile. Whoever listens is left alone by those behind him until
+ * they have let him in and told him of Harold. Whoever shoots or strikes is in a fight like anywhere else.
+ */
+export function spared(c: C) {
+  if (c.id !== 'strip' || c.counters['door/asks'] === undefined || c.counters['harold/tells/0'] !== undefined) return;
+  const g = host(c);
+  for (const [i, p] of g.s.players.entries()) {
+    const k = g.s.kit[i], last = Math.max(k.fireTick, k.meleeTick);
+    if (!(p.health > 0) || p.vehicle !== null || (last >= 0 && g.s.time - last < FIGHTS * 30) || (!inside(areas.dining, ...p.position) && Math.hypot(p.position[0] - areas.bar.center[0], p.position[2] - areas.bar.center[2]) > 6)) continue;
+    const guard = guardOf(g, p), until = g.s.time + 20;
+    guard.shot = Math.max(guard.shot, until);
+    guard.strike = Math.max(guard.strike, until);
+    guard.grab = Math.max(guard.grab, until);
+  }
 }
 
 /** Only in its own act: whoever has let them out from elsewhere finds him among the others. */
