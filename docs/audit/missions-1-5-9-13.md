@@ -202,6 +202,8 @@ Developer tested. Films named here are under `reports/r6`.
 | 13 `shelter-13:9`: two students go through two rows of chairs | The way led straight | By the door and the aisle (13.ts). 2 of 2 green; film m13b/students-4.mp4, students-5.mp4 |
 | 13 `rest-01:9` | The test asked for a rule that `24b5dae9f` had removed on purpose | It now asks that nobody is moved and that the ceiling waits. Somebody else should check it |
 | 13 `life-13:365`, luggage | The test counted on people faster than they have been since 31 December | It waits up to 20 s and asks that the leader stands by the case. Somebody else should check it |
+| 1 `quiet-hours:266`, red again: `runner2` lies between the rifle and the men | The loose horse. It slowed down only for soldiers, and rode down a neighbour who ran for the passage (quiet + 2.8 s, seed 1). At full speed it also needed four metres to turn, hit the police car each time, and pushed it 2 m to the wall (ticks 2268 to 2462): three neighbours and a parent then stood stuck behind it during the whole first fight | `shy()` in dropped.ts: it sees neighbours as well, looks as far ahead as it needs to stop, and slows before it turns. 266 green alone and for two; new test in loose-01, red before. Seeds 1, 2, 3 followed to 15 s after `armed`: nobody down, nobody between, all nine away |
+| 1, logic audit: the second half of two talks at home was never heard; only the first player parted the marchers, also dead; buzzer and box went on working without a picture; `runner3` began 0.38 m in the ground | See the audit | index.ts, drive.ts; three tests in logic-01, red before |
 
 **For movement** (`src/shared/over.ts`, `edge`, with `ways.blocked` in movement.ts:916): a climb asks for 1.75 m of room above the edge also from somebody who crouches. Under the stairs of 9 the wall between the flights is 0.44 m high and has 1.36 m above it: with crouch and jump he stands up in the air, hits his head on the flight above, falls back, and the two with the chest see him. Tried in a throwaway copy: `low ? 1.29 : 1.75` there, and `top-down-crate:47` is green. Nothing else was run with it. In the game as it is, one gets over 0.4 m further down the flight, unseen, but with one tick to spare. `reports/r6/crate.ts`, `crate4.ts`.
 
@@ -212,6 +214,6 @@ Developer tested. Films named here are under `reports/r6`.
 5 and 13 are with other helpers since 1 January.
 
 1. 1 `quiet-hours:131`, the two who run out of the dust: repair in work.
-2. 1 and 9: the logic points in `docs/evidence/codex/logic-m01-02.md` and `logic-m09-10.md` (on the integrated branch).
+2. 9: the logic points in `docs/evidence/codex/logic-m09-10.md`: repaired, the old tests still have to run on it.
 3. 9: "For the team of mission 9" in interactions-screen.md.
 4. 1, `door-bodies-01.test.ts:9`.

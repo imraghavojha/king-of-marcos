@@ -4,13 +4,13 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { unit } from '../../../src/sim/state.ts';
 import { crept } from '../../../src/shared/stride.ts';
-import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
+import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, moves, piles, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
 import { stay, turn, walk } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
 import { freeze } from './people.ts';
-import { drop, living } from './tower.ts';
+import { drop, living, standing } from './tower.ts';
 import { hanging, LAST } from './cloth.ts';
 
 // Three stones too many. What they take on five, four and three is the stairs, and the only thing that still goes down is the lift the
@@ -89,11 +89,11 @@ export function stairs(c: C) {
 
 /** Bales that have to go on so that the car is heavier than the stones. Three and more weigh something themselves. */
 export const wanted = (c: C) => (c.players.length > 2 ? 1 : 2);
-const loaded = (c: C) => LOADS.filter((id) => c.used(id)).length >= wanted(c);
+export const loaded = (c: C) => LOADS.filter((id) => c.used(id)).length >= wanted(c);
 export function liftGoal(c: C): string | Vec3 | null {
   const goal = host(c).s.objective;
   if (goal?.id === 'lift') goal.goal = riding(c) ? (jam(c) ? 'Free the hook' : '') :
-    !loaded(c) ? 'Load the lift' : living(c).some(p => aboard(c, p)) ? 'Release the brake' : 'Board the lift';
+    since(c, 'lift/down') >= 0 ? '' : !loaded(c) ? 'Load the lift' : !standing(c).some(p => aboard(c, p)) ? 'Board the lift' : c.used('brake') ? '' : 'Release the brake';
   if (riding(c)) return jam(c) ? spot(5, SHAFT.x, SHAFT.middle + 0.9, -CAUGHT) : null;
   if (since(c, 'lift/down') >= 0) return 'surgeon';
   if (!cut(c)) return 'loom';
@@ -155,7 +155,7 @@ export function lift(c: C) {
   for (const id of LOADS) prop(id, ready && here && !loaded(c));
   if (ready && here && !loaded(c)) slide(c);
   if (ready && here) approach(c);
-  prop('brake', ready && loaded(c) && living(c).some((p) => aboard(c, p)));
+  prop('brake', ready && loaded(c) && standing(c).some((p) => aboard(c, p)));
   if (c.used('brake') && since(c, 'lift/go') < 0) return board(c);
   if (riding(c)) ride(c);
   else if (ready && loaded(c)) lose(c);
@@ -242,6 +242,8 @@ function clears(c: C) {
 }
 /** Wait for the crew at the gate, then let late arrivals take the stairs. */
 function board(c: C) {
+  // It was released, and everybody has stepped off again or lies on it: an empty lift went down by itself, and that was the ride.
+  if (!standing(c).some((p) => aboard(c, p))) return forget(c, 'lift/ready');
   mark(c, 'lift/ready');
   const out = living(c).filter((p) => !aboard(c, p)), waits = since(c, 'lift/ready');
   if (out.length && waits < 9) return;
