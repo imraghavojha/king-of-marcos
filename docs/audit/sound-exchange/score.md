@@ -29,10 +29,11 @@
 
 Every pair of sections that can meet, in both banks, as the game decodes them: [score.json](score.json), old and new.
 
-* theme, victory and defeat: each new section dies away to below −70 dB before the next begins. No click: the step at the seam is at least 19 dB below the steps the music makes around it. The old sections played through the seam, **so there is now a breath of silence between two sections.** With three sections after one another in the title one will notice it.
+* theme, victory and defeat: each new section dies away to below −70 dB before the next begins. No click: the step at the seam is at least 19 dB below the steps the music makes around it. The old sections played through the seam, **so there is now a silence between two sections** (below −50 dB): theme 1.1 to 1.3 s, victory 0.7 to 1.5 s, defeat 2.0 to 3.7 s. In the title, which goes round for as long as the menu is open, one will notice it.
 * The judge heard theme 0, 1, 2 in a row. The pairs with 3, and 3 back to 0, are measured and not heard.
-* water: every section begins and ends in silence. The third is 5 to 6 dB quieter than the other two (−37.5 against −32.6 and −31.1). It was accepted like that.
-* The single pieces stand between silences. Their edges are being measured.
+* water: every section begins and ends in silence, 4 to 7 s between two of them. The third is 5 to 6 dB quieter than the other two (−37.5 against −32.6 and −31.1). It was accepted like that.
+* The eight single pieces begin and end below −70 dB in both banks and are within 0.1 dB as loud as the old ones. airPocket, candle and keepPlace have higher peaks than before (by 7, 4 and 5 dB) at the same loudness: single strokes stand out more.
+* Nothing failed, so nothing went back to the old section.
 
 Loudness of each cue is brought to the same target the old one had (`CUES` in `tools/audio/music/cues.py`), one gain for the whole cue.
 

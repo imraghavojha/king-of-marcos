@@ -1302,5 +1302,533 @@
     }
    }
   }
+ },
+ "airPocket": {
+  "full": {
+   "old": {
+    "seconds": [
+     32.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -28.0
+    ],
+    "peak": [
+     -14.1
+    ],
+    "first": -80.8,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     40.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -28.0
+    ],
+    "peak": [
+     -6.8
+    ],
+    "first": -80.8,
+    "last": -180.0
+   }
+  },
+  "low": {
+   "old": {
+    "seconds": [
+     32.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -28.0
+    ],
+    "peak": [
+     -14.2
+    ],
+    "first": -80.8,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     40.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -28.0
+    ],
+    "peak": [
+     -6.9
+    ],
+    "first": -74.7,
+    "last": -180.0
+   }
+  }
+ },
+ "cables": {
+  "full": {
+   "old": {
+    "seconds": [
+     20.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -24.0
+    ],
+    "peak": [
+     -3.3
+    ],
+    "first": -80.8,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     23.333
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -24.0
+    ],
+    "peak": [
+     -6.8
+    ],
+    "first": -80.8,
+    "last": -180.0
+   }
+  },
+  "low": {
+   "old": {
+    "seconds": [
+     20.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -24.0
+    ],
+    "peak": [
+     -3.1
+    ],
+    "first": -80.8,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     23.333
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -24.0
+    ],
+    "peak": [
+     -6.7
+    ],
+    "first": -74.7,
+    "last": -180.0
+   }
+  }
+ },
+ "outGlass": {
+  "full": {
+   "old": {
+    "seconds": [
+     19.048
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -21.0
+    ],
+    "peak": [
+     -6.0
+    ],
+    "first": -40.5,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     20.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -21.0
+    ],
+    "peak": [
+     -5.8
+    ],
+    "first": -80.8,
+    "last": -180.0
+   }
+  },
+  "low": {
+   "old": {
+    "seconds": [
+     19.048
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -21.0
+    ],
+    "peak": [
+     -5.6
+    ],
+    "first": -33.9,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     20.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -21.0
+    ],
+    "peak": [
+     -6.0
+    ],
+    "first": -74.7,
+    "last": -180.0
+   }
+  }
+ },
+ "sunRun": {
+  "full": {
+   "old": {
+    "seconds": [
+     5.714
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -19.0
+    ],
+    "peak": [
+     -5.8
+    ],
+    "first": -179.1,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     6.667
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -18.9
+    ],
+    "peak": [
+     -2.7
+    ],
+    "first": -80.8,
+    "last": -180.0
+   }
+  },
+  "low": {
+   "old": {
+    "seconds": [
+     5.714
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -19.0
+    ],
+    "peak": [
+     -5.9
+    ],
+    "first": -78.3,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     6.667
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -19.1
+    ],
+    "peak": [
+     -2.5
+    ],
+    "first": -74.7,
+    "last": -84.3
+   }
+  }
+ },
+ "candle": {
+  "full": {
+   "old": {
+    "seconds": [
+     10.909
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -32.0
+    ],
+    "peak": [
+     -19.0
+    ],
+    "first": -180.0,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     10.909
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -32.0
+    ],
+    "peak": [
+     -14.9
+    ],
+    "first": -180.0,
+    "last": -180.0
+   }
+  },
+  "low": {
+   "old": {
+    "seconds": [
+     10.909
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -32.0
+    ],
+    "peak": [
+     -18.4
+    ],
+    "first": -180.0,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     10.909
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -32.0
+    ],
+    "peak": [
+     -15.1
+    ],
+    "first": -180.0,
+    "last": -180.0
+   }
+  }
+ },
+ "keepPlace": {
+  "full": {
+   "old": {
+    "seconds": [
+     17.778
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -33.9
+    ],
+    "peak": [
+     -22.5
+    ],
+    "first": -180.0,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     17.778
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -34.0
+    ],
+    "peak": [
+     -17.2
+    ],
+    "first": -180.0,
+    "last": -180.0
+   }
+  },
+  "low": {
+   "old": {
+    "seconds": [
+     17.778
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -34.0
+    ],
+    "peak": [
+     -23.1
+    ],
+    "first": -180.0,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     17.778
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -34.0
+    ],
+    "peak": [
+     -16.9
+    ],
+    "first": -180.0,
+    "last": -180.0
+   }
+  }
+ },
+ "spoon": {
+  "full": {
+   "old": {
+    "seconds": [
+     6.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -32.0
+    ],
+    "peak": [
+     -22.5
+    ],
+    "first": -180.0,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     6.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -32.0
+    ],
+    "peak": [
+     -21.5
+    ],
+    "first": -180.0,
+    "last": -180.0
+   }
+  },
+  "low": {
+   "old": {
+    "seconds": [
+     6.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -32.0
+    ],
+    "peak": [
+     -22.5
+    ],
+    "first": -180.0,
+    "last": -180.0
+   },
+   "new": {
+    "seconds": [
+     6.0
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -32.0
+    ],
+    "peak": [
+     -21.4
+    ],
+    "first": -180.0,
+    "last": -180.0
+   }
+  }
+ },
+ "mastFall": {
+  "full": {
+   "new": {
+    "seconds": [
+     26.667
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -25.0
+    ],
+    "peak": [
+     -6.3
+    ],
+    "first": -80.8,
+    "last": -180.0
+   }
+  },
+  "low": {
+   "new": {
+    "seconds": [
+     26.667
+    ],
+    "rings": [
+     3.5
+    ],
+    "loudness": [
+     -25.0
+    ],
+    "peak": [
+     -6.2
+    ],
+    "first": -74.7,
+    "last": -180.0
+   }
+  }
  }
 }
