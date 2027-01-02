@@ -45,3 +45,22 @@ test('whoever rides home in 8 sits on a seat of the bus and not in its back', as
     assert.ok(Math.min(Math.abs(Math.abs(x) - middle - d), Math.abs(Math.abs(x) - middle + d)) < 0.05, `a seat at ${x}`);
   }
 });
+
+// For two seconds the grab rail of the seat across the aisle stood in the lens, cut open, over the face of whoever reads.
+test('the lens of the last film of 8 keeps clear of every rail, pole and seat of the bus', async () => {
+  const { page } = await import('../../../src/client/stage/film/scenes/command-performance.ts');
+  type P = readonly [number, number, number];
+  // By the numbers of `pair` and the poles in tools/models/vehicles/others.py: lines with what is round them, metres.
+  const lines: [P, P, number][] = [];
+  for (const z of [-2.5, -1.68, -0.86]) for (const s of [-1, 1]) {
+    lines.push([[s * 0.34, 1.32, z + 0.22], [s * 0.34, 1.67, z + 0.29], 0.014], [[s * 0.34, 1.67, z + 0.29], [s * 1.16, 1.67, z + 0.29], 0.014]);
+    for (const x of [0.33, 0.535, 0.74, 0.985, 1.19]) lines.push([[s * x, 1.04, z + 0.15], [s * x, 1.64, z + 0.25], 0.045]);
+  }
+  for (const z of [-3.9, -2.9, -1.2]) for (const x of [-0.34, 0.34]) lines.push([[x, 0.62, z], [x, 2.9, z], 0.016]);
+  const from = (p: P, [a, b, r]: [P, P, number]) => { const d = [0, 1, 2].map((i) => b[i] - a[i]), t = Math.max(0, Math.min(1, d.reduce((n, v, i) => n + v * (p[i] - a[i]), 0) / d.reduce((n, v) => n + v * v, 0))); return Math.hypot(...[0, 1, 2].map((i) => p[i] - a[i] - t * d[i])) - r; };
+  const eye = page.shots[0].eye as unknown as [number, P][];
+  for (let t = 0; t <= 14; t += 0.1) {
+    const n = Math.max(1, eye.findIndex(([at]) => at >= t)), [t0, a] = eye[n - 1], [t1, b] = eye[n], k = (t - t0) / (t1 - t0), at = [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * k) as unknown as P, near = Math.min(...lines.map((l) => from(at, l)));
+    assert.ok(near > 0.1, `at ${t.toFixed(1)} s it is ${near.toFixed(2)} m from the nearest, at ${at.map((v) => v.toFixed(2))}`);
+  }
+});
