@@ -1,9 +1,8 @@
-import { Button, type Vec3 } from '../../../src/shared/types.ts';
-import { offer } from '../../../src/sim/offers.ts';
+import { type Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { host, mark, since, user } from '../06-home-court/host.ts';
 import { areas, booth, COAT, FLOOR, HALF, hall, inHall, LAKE, MID, underBallroom } from './places.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from '../06-home-court/small.ts';
 import { say } from './talk.ts';
@@ -44,7 +43,7 @@ export function flock(c: C) {
   if (k['flock/x'] === undefined) { [k['flock/x'], , k['flock/z']] = [man!.at[0] + 2, 0, man!.at[2] + 2]; k.flock = c.tick; }
   const at = flockAt(c), fed = k['flock/fed'] !== undefined ? up(c).find((p) => p.id === k['flock/whom']) ?? up(c)[0] : undefined;
   if (pressed(c, 'crumbs')) {
-    const who = nearest(c, CRUMBS);
+    const who = user(c, 'crumbs') ?? nearest(c, CRUMBS);
     k['flock/whom'] = who?.id ?? 0;
     mark(c, 'flock/fed');
     cue(c, 'flock/fed');
@@ -119,14 +118,8 @@ export function cloakroom(c: C) {
     does(c, 'clerk', stranger || served || since(c, 'coat/number') < 3 && since(c, 'coat/number') >= 0 ? 'talk' : 'work');
   }
   if (pressed(c, 'cowl')) {
-    const g = host(c), rack = g.s.props.findIndex(p => p.id === 'cowl');
-    // Only hands using this rack count. A second press in a coat cannot dress an idle friend.
-    const who = nearest(c, RACK, up(c).filter(p => {
-      const kit = g.s.kit[g.playerIndex(p.id)];
-      if (wears(c, p.id) || !(kit.frame.buttons & Button.use)) return false;
-      const hand = offer(g, p, kit)?.on;
-      return hand?.[0] === 'prop' && hand[1] === rack;
-    }));
+    // Whose hand it was. A second press in a coat cannot dress an idle friend.
+    const by = user(c, 'cowl'), who = by ? (wears(c, by.id) ? undefined : by) : nearest(c, RACK, up(c).filter((p) => !wears(c, p.id) && flat(p.position, RACK) < 3));
     if (who) { k['cowl/' + who.id] = c.tick; k['coat/number'] = c.tick; cue(c, 'coat/taken/' + who.id); }
   }
   on(c, 'cowl', (clerk !== undefined || k['clerk/runs'] !== undefined) && c.big === '' && up(c).some((p) => !wears(c, p.id)));
