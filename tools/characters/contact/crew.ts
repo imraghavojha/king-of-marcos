@@ -37,7 +37,7 @@ export class Crew {
     for (const p of now.players) {
       let body = this.bodies.get(p.id); if (!body) this.bodies.set(p.id, (body = new Body(p.id, p, { groups: [], kinds: [], hair: blank() } as Person, this.shared, rig, ctx))); const s = body.shown, own = p.id === 0; pictures++; const w = this.before.get(p.id) ?? p.position, far = Math.hypot(p.position[0] - w[0], p.position[2] - w[2]) > 3; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = far || k === 1 ? p.position[i] : w[i] + (p.position[i] - w[i]) * k;
       if (own && ctx.local) { const l = ctx.local; s.zoom = l.zoom; s.shoulder = l.shoulder; const x = l.aim[0] - s.position[0], y = l.aim[1] - s.position[1] - 1.45, z = l.aim[2] - s.position[2]; s.yaw = Math.atan2(-x, -z); s.pitch = Math.atan2(y, Math.hypot(x, z)); } else { s.yaw = p.yaw; s.pitch = p.pitch; s.zoom += ((p.aiming ? 1 : 0) - s.zoom) * (1 - Math.exp(-14 * dt)); }
-      s.lowered = !!now.weaponsLowered || !!p.unarmed; s.safe = this.danger > 26; s.cold = false; s.friend = null; s.helping = false; s.other = null; body.update(dt, ctx, this.bodies);
+      s.lowered = !!now.weaponsLowered || !!p.unarmed || p.holding === 'tray'; s.safe = this.danger > 26; s.cold = false; s.friend = null; s.helping = false; s.other = null; body.update(dt, ctx, this.bodies);
     } void wrap;
   }
   /** A point of the body's own frame in the world. */

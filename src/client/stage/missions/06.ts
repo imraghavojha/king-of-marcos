@@ -8,7 +8,7 @@ import { areas, court, fenceAt, HALL, held, inHall, LINE, row, seat, sides, tabl
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/lead.ts';
 import { OVERLOOK, POST2 } from '../../../../content/missions/06-home-court/horn.ts';
-import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
+import { FOOT, HATCH, HORNS, LADDER, ways } from '../../../../content/missions/06-home-court/ladder.ts';
 import { LOCKER, NOOK, ONE } from '../../../../content/missions/06-home-court/missing.ts';
 import { SHUTS } from '../../../../content/missions/06-home-court/gates.ts';
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
@@ -525,7 +525,7 @@ function rolling(f: Frame, pushed: boolean) {
 /** Through a square of evening over the west steps, and up there two horns and a cable that somebody has cut. */
 function roof(f: Frame) {
   if (f.is(...EARLY, 'out', 'missing')) return;
-  if (f.has('ladder/open')) { f.put('roofLadder', 'ladder', f.at(FOOT, -0.72, 0), { yaw: HALL + Math.PI / 2, height: HATCH[1] - FOOT[1] + 0.2 }); f.light('hatchSky', f.at(HATCH, 0.8, -0.5), 520, 7, DAY, 90); }
+  if (f.has('ladder/open')) { f.put('roofLadder', 'ladder', LADDER.foot, { yaw: HALL + Math.PI / 2, height: HATCH[1] - FOOT[1] + 0.2, rails: LADDER.rails }); f.light('hatchSky', f.at(HATCH, 0.8, -0.5), 520, 7, DAY, 90); }
   if (!f.is('roof', 'star')) return;
   const joined = f.has('splice') || f.has('buzzer/zero'), sounds = f.recent('buzzer/zero', 7);
   f.put('hornMast', 'post', HORNS, { size: 1.3 });

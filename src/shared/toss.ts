@@ -5,6 +5,9 @@ import { eyeHeight } from './movement.ts';
 // Order is part of the wire format. Append only.
 export const JUNK = ['bottle', 'brick', 'phone'] as const;
 export type Junk = (typeof JUNK)[number];
+/** What a player has in his hands besides his gun. `tray`: something level that needs both of them, so he neither rolls, dives, jumps nor climbs with it,
+ *  and it falls when he reaches for his gun, is knocked down or has something else to do with his hands. Whose it is and what comes of it the mission says. */
+export type Held = Junk | 'tray';
 export const isJunk = (id: string): id is Junk => (JUNK as readonly string[]).includes(id);
 
 const SPEED = 17,

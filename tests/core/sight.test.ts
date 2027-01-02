@@ -154,3 +154,24 @@ before('one person stepping into a short orbit cannot occupy the lens, even with
   assert.ok(Math.hypot(lens.position.x - man.x[0],lens.position.z - man.z[0]) >= 0.3, 'eye in head at ' + [man.x[0],man.z[0]] + ', lens ' + lens.position.toArray());
   w.rest();
 });
+
+/** One man of the ranks, as the picture gets him. */
+const man = (x: number, z: number, unit = 0) => ({ count: 1, unit: [unit], anim: [0], phase: [0], x: [x], y: [0], z: [z], yaw: [0], flags: [0] }) as never;
+test('a man between the gun and the cross is shown like a wall, for he is the one who is hit', () => {
+  const w = room([[[0, 1.5, -20.1], [6, 1.5, 0.1]]]), eye: Vec3 = [0, 1.5, 0], lens: Vec3 = [0.6, 1.72, 1.5];
+  // The cross goes past him on the right, the shot over the shoulder does not.
+  const beside = man(0.05, -4.5), mark = aimPoint(w, beside, 99, lens, [0, 0, -1], eye); assert.ok(mark[2] < -19, `the cross is on the wall behind him: ${mark}`);
+  const hit = barrelBlock(w, eye, mark, 50, beside, 99); assert.ok(hit && Math.abs(hit[2] + 4.5) < 0.1, `${hit}`);
+  assert.equal(barrelBlock(w, eye, mark, 50, man(-1.2, -4.5), 99), undefined, 'somebody beside the line is no obstacle'); assert.equal(barrelBlock(w, eye, mark, 50, man(0.05, -4.5), 0), undefined, 'nor is a dead man');
+  // With the cross on himself there is nothing to say.
+  const on = man(0.6, -4.5), at = aimPoint(w, on, 99, lens, [0, -0.05, -1], eye); assert.ok(Math.abs(at[2] + 4.5) < 0.1); assert.equal(barrelBlock(w, eye, at, 50, on, 99), undefined); w.rest();
+});
+test('beside his ear and between his arm and his hip the cross is on what is behind him', () => {
+  const w = room([[[0, 1.5, -20.1], [6, 1.5, 0.1]]]);
+  for (const [x, y, hits] of [[0, 1.7, true], [0.3, 1.7, false], [0.3, 1.2, true], [0.3, 0.5, false], [0, 1.93, false]] as const) { const z = aimPoint(w, man(0, -6), 99, [x, y, 1], [0, 0, -1], [x, y, 0])[2]; assert.equal(Math.abs(z + 6) < 0.1, hits, `${x} ${y}: ${z}`); }
+  w.rest();
+});
+test('with the barrel against a wall the sight says so, and before a man at arm\'s length it does not', () => {
+  const near = room([[[0, 1.5, -0.6], [4, 1.5, 0.1]]]), eye: Vec3 = [0, 1.5, 0]; assert.ok(barrelBlock(near, eye, [0, 1.5, -0.5], 50, undefined, 99, 1)); assert.equal(barrelBlock(near, eye, [0, 1.5, -0.5], 50, undefined, 99), undefined); near.rest();
+  const far = room([[[0, 1.5, -20.1], [6, 1.5, 0.1]]]); assert.equal(barrelBlock(far, eye, [0, 1.5, -0.5], 50, man(0, -0.5), 99, 1), undefined); far.rest();
+});
