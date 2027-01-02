@@ -103,11 +103,11 @@ export class Fight {
     if (!b) this.bursts.set(shooter, (b = { at: 0, n: 0, due: 0, x, y, z, db: 0, own }));
     b.n = gap < TOGETHER ? b.n + 1 : 1; b.at = mixer.now; b.x = x; b.y = y; b.z = z; b.db = db; b.due = mixer.now + Math.max(0.13, Math.min(0.3, gap < TOGETHER ? gap * 1.6 : 0.2));
     const on = b.n > 1, late = on ? Math.random() * (own ? 0.013 : 0.03) : 0, tone = on ? 0.95 + Math.random() * 0.1 : 1;
-    // The first shot of a burst is the loud one. Those after it have no edge, no two are as loud as each other, and now and then one of them stands out.
+    // Distant bursts lose their edge. Local rounds retain their close attack, with a shorter tail in the worklet.
     const auto = GOES_ON.has(weapon) && bank.has(`gun.${id}.burst`), some = on ? -1.5 - Math.min(3, 0.8 * (b.n - 1)) + (Math.random() < 0.18 ? 2.5 : -Math.random() * 3) : 0;
     // One ear follows two guns, not four: yours and the nearest. Whoever fires behind those two at the same time is part of the distance.
     const behind = own ? 0 : this.nearer(shooter, d), back = behind * 5;
-    if (own) mixer.play(`gun.${id}.${on && auto ? 'burst' : 'close'}`, x, y, z, db + some, FLAT, tone, late);
+    if (own) mixer.play(`gun.${id}.close`, x, y, z, db + 2 + Math.max(-1.5, some), FLAT | URGENT, tone, late);
     else if (auto && (d > APART || behind)) {
       const far = Math.max(0, Math.min(1, (d - 45) / 60));
       if (far < 0.95) mixer.play(`gun.${id}.away`, x, y, z, db + some - back + 10 * Math.log10(1 - far), 0, tone, late);
