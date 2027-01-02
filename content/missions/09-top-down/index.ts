@@ -457,6 +457,8 @@ export default {
     },
     {
       id: 'out',
+      // Whoever comes here on foot comes from the hospital, where the truce has broken. The van, which the act before points at, stands nowhere for somebody who begins here: he began on the roof.
+      resumeAt: spot(3, COT[0] + 3, COT[1] + 1),
       goal: 'Get everyone clear',
       region: ['low', 'around'],
       enter: 'done',
