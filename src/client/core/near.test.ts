@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { AGAIN, APART, arm, blocks, boxed, casts, CHARGE, crosses, gap, Gone, HALF, hides, HORSE, linked, LONGEST, parts, shape, stands, struck, TAKES, touches, veils, whole, WITHIN, over } from './near.ts';
+import { AGAIN, APART, arm, blocks, boxed, casts, CHARGE, crosses, gap, Gone, HALF, hides, HORSE, linked, LONGEST, parts, shape, stands, struck, TAKES, VEIL, touches, veils, whole, WITHIN, over } from './near.ts';
 import { ANIMS } from '../../shared/constants.ts';
 import type { Vec3 } from '../../shared/types.ts';
 
@@ -104,4 +104,21 @@ test('the car that hit him turns half clear before it covers him, and not when i
 test('the lens in the horse that struck him: it goes before the lens is in it, not when it only passes beside the lens', () => {
   const eye: Vec3 = [0, 1.7, 0]; assert.ok(over(eye, [1.6, 0, 0], Math.PI / 2, -11, 0)); assert.ok(!over(eye, [1.6, 0, 0], Math.PI / 2, 11, 0)); assert.ok(!over(eye, [2.6, 0, 0], Math.PI / 2, -11, 0), 'two pictures before, not nine'); assert.ok(!over(eye, [1.3, 0, -2], 0, 0, 11)); assert.ok(!over(eye, [4, 0, 0], Math.PI / 2, -11, 0), 'no sooner than it must'); assert.ok(!over(eye, [0.6, 0, 0], 0, 0, 11), 'close beside the lens');
   const g = new Gone<number>(); let share = 0; for (let t = 0, x = 4; t < 0.3 && x > 0; t += 1 / 60, x -= 11 / 60) { share = g.ask(1, over(eye, [x, 0, 0], Math.PI / 2, -11, 0) ? 0 : 9, 1 / 60); if (x < 1.2) assert.ok(share > 0.85, `${x.toFixed(2)} m: ${share.toFixed(2)}`); }
+});
+
+/** What of ten men in a row is left before him: each lets so much through as he is clear. */
+const left = (g: Gone<number>, men: number, strikes = -1) => { let through = 1; for (let t = 0; t < 40; t++) { g.next(); through = 1; for (let i = 0; i < men; i++) through *= g.ask(i, 2, dt, 1, true, i === strikes); } return through; };
+test('ten men between the lens and him are no more in the way than one: among many he is found in the picture', () => {
+  const one = left(new Gone<number>(), 1); assert.ok(Math.abs(one - VEIL) < 1e-9); for (const men of [2, 3, 4, 10]) { const seen = left(new Gone<number>(), men); assert.ok(seen > one - 0.05, `${men}: ${seen.toFixed(2)} of him is seen`); }
+  assert.ok(left(new Gone<number>(), 10, 3) > one, 'and who strikes him stays as a shade');
+});
+test('the picture does not flicker when the number of men before him changes: nobody jumps, and alone again he is as one man is', () => {
+  const g = new Gone<number>(); left(g, 10); let was = 1; for (let t = 0; t < 60; t++) { g.next(); const s = g.ask(0, 2, dt, 1, true); assert.ok(Math.abs(s - was) < 0.2, `${was} to ${s}`); was = s; } assert.ok(Math.abs(was - VEIL) < 1e-9); assert.equal(g.dense, false);
+});
+test('in a throng a shield beside the line and a man pressed against him are in the way too', () => {
+  const eye: Vec3 = [0, 1.6, 3], me: Vec3 = [0, 0, 0]; for (const at of [[0.6, 0, 1.5], [0, 0, 0.4]] as Vec3[]) { assert.equal(stands(eye, [me], at, 0, 'man').hides, false); assert.equal(stands(eye, [me], at, 0, 'man', false, true).hides, true); }
+  assert.equal(stands(eye, [me], [0, 0, -0.5], 0, 'man', false, true).hides, false, 'behind him'); assert.equal(stands(eye, [me], [0.5, 0, 0], 0, 'man', false, true).hides, false, 'beside him');
+});
+test('a horse without a rider hides him and is gone when the lens comes into it', () => {
+  const me: Vec3 = [0, 0, 0]; assert.equal(stands([0, 1.6, 3], [me], [0, 0, 1.5], Math.PI / 2, 'horse').hides, true); assert.equal(stands([0, 1.3, 1.9], [me], [0, 0, 1.5], Math.PI / 2, 'horse').far, 0); assert.equal(stands([0, 1.6, 3], [me], [0, 0, 1.5], Math.PI / 2, 'carcass').hides, false, 'one that lies is looked over');
 });
