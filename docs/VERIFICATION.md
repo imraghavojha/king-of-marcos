@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 2d1f3c0ab. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for c648aadcc. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -19,11 +19,11 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 11 Last Mile | **F** | · | **F** | · | **F** | · | · | r | · | r |
 | 12 Quiet Floor | **F** | **F** | · | · | r | r | r | **F** | r | r |
 | 13 Bus Loop | **F** | · | **F** | **F** | **F** | · | · | **F** | r | · |
-| 14 Office Hours | **F** | · | · | · | · | · | · | **F** | · | · |
+| 14 Office Hours | **F** | · | · | · | **V** | · | · | **F** | · | · |
 | 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 3 verified, 59 failed, 0 developer tested, 40 to be repeated, 0 not applicable, 58 not tested.
+Of 160: 4 verified, 59 failed, 0 developer tested, 40 to be repeated, 0 not applicable, 57 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
