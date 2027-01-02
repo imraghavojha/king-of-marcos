@@ -1,6 +1,6 @@
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { Button as B, type Vec3 } from '../../../src/shared/types.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { host, mark, since, user } from '../06-home-court/host.ts';
 import { cast, doing, engage, hurt, one, rise, seek, towards } from '../10-epiphany/cast.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -226,7 +226,7 @@ export function other(c: C) {
   // Whoever has it can put it down where it is of use. Otherwise a second press would undo the first. Shooting drops it anywhere.
   offer(c, 'stopsign', carried ? off(at) > ROOM || (off(at) > CLEAR && Object.values(ASIDE).some((a) => flat(a, at) < 5)) : stands >= 0 && off(at) < CLEAR && !(since(c, 'other/down') >= 0 && since(c, 'other/down') < 0.7));
   if (!carried && pressed(c, 'stopsign')) {
-    const { kit } = s, near = c.players.map((q, i) => ({ id: q.id, d: q.health > 0 && q.vehicle === null ? flat(q.position, at) + (kit[i].frame.buttons & B.use ? 0 : 1.5) : Infinity })).sort((x, y) => x.d - y.d)[0];
+    const { kit } = s, by = user(c, 'stopsign'), near = c.players.map((q, i) => ({ id: q.id, d: q === by ? -1 : q.health > 0 && q.vehicle === null ? flat(q.position, at) + (kit[i].frame.buttons & B.use ? 0 : 1.5) : Infinity })).sort((x, y) => x.d - y.d)[0];
     if (near && near.d < 4) { counters['other/by'] = near.id; mark(c, 'other/touch'); again(c, 'other/up'); tell(c, 'up', lines.up); }
   }
   const talks = !carried && there && stands >= 0 && off(at) < CLEAR;

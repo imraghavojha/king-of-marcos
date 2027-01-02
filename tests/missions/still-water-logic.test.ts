@@ -181,8 +181,7 @@ test('a second press at the rack cannot dress a distant friend', () => {
   put(1, hall(7, 0.23, -2));
   g.tick();
   const rack = c.prop('cowl')!.position;
-  for (const b of [Button.use, 0, Button.use]) press(0, b, rack);
-  assert.ok(c.counters['cowl/0'] !== undefined);
+  for (let n = 0; n < 2; n++) { press(0, Button.use, rack); for (let t = 0; t < 45; t++) press(0, 0, rack); assert.ok(c.counters['cowl/0'] !== undefined); }
   assert.equal(c.counters['cowl/1'], undefined);
 });
 test('the hand that reaches for a coat gets it even beside a closer friend', () => {
@@ -190,9 +189,13 @@ test('the hand that reaches for a coat gets it even beside a closer friend', () 
   put(0, hall(14.8, 0.23, 0.7));
   put(1, hall(15.7, 0.23, 0));
   g.tick();
-  press(1, Button.use, c.prop('cowl')!.position);
-  assert.ok(c.counters['cowl/1'] !== undefined);
+  // One short press: he walks up to it, and the key has long been let go when his hand is there. Until 1 January nobody had it then.
+  const rack = c.prop('cowl')!.position;
+  press(1, Button.use, rack);
+  for (let t = 0; t < 45 && c.counters['cowl/1'] === undefined && c.counters['cowl/0'] === undefined; t++) press(1, 0, rack);
+  assert.ok(c.counters['cowl/1'] !== undefined, 'he has no coat');
   assert.equal(c.counters['cowl/0'], undefined);
+  const at = c.players[1].position; assert.ok(Math.hypot(at[0] - rack[0], at[2] - rack[2]) < 1, 'it came to him through the air');
 });
 
 test('no lament for a glass boat that still has a driver', () => {

@@ -18,4 +18,4 @@ What the owner wants. His words: [owner/](owner/).
 12. **No deadline.** Nothing is gained by being early, by many workers or by much output. A standard is not lowered because checking is slow. The limit is this Mac: its memory, processor, graphics chip and disk.
 13. **Honest words.** What was broken, what was changed, what proves it, what is still broken or was never tried. No marks out of ten, no percentages, no "AAA".
 
-**Always:** nothing that costs money, no release (commits are pushed), no sound through the speakers, no taking over his keyboard, mouse or browser, no filling of his disk (delete your own raw pictures after each film; below 15 GB free tell the lead), no personal data in the repository.
+**Always:** nothing that costs money, no release but the one he orders (Alpha 1.1, 2 January 04:00; commits are pushed), no sound through the speakers, no taking over his keyboard, mouse or browser, no filling of his disk (delete your own raw pictures after each film; below 15 GB free tell the lead), no personal data in the repository.

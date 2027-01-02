@@ -134,7 +134,11 @@ for(const s of sides){
     const z=-15+j*7;
     const p=m.post(base,z,top+1,.85);
     const g=m.slab('concourse',s*(s===1?70.8:74.15),top,z,s===1?7.2:14,7,C,{support:[p],storey:1});
-    g.box(trim,s*(s===1?3.5:6.9),.44,0,.46,1.74,7);
+    // The parapet ends where the east stair, the ramp and its landing come up: it stood across all three.
+    for(const [a,b] of s===1?[[-Infinity,-9.5],[-5.8,35.9],[43.2,Infinity]]:[[-Infinity,Infinity]]){
+      const from=Math.max(a,z-3.5),to=Math.min(b,z+3.5);
+      if(to-from>.05)g.box(trim,s*(s===1?3.5:6.9),.44,(from+to)/2-z,.46,1.74,to-from);
+    }
     if(s===1)g.beam(C,[3,-5,0],[-3.6,-.12,0],.6,.55);
     if(s===1&&j%2===0){
       g.box(steel,3.6,9.7,0,.07,5.76,.07);

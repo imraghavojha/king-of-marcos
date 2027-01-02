@@ -232,7 +232,12 @@ function goes(c: C, i: number, x: number, z: number, top: number, most: number, 
   most = Math.min(heavy ? ARMOURED : 5.5, most);
   // The stair and the landing behind it are hollow. Whoever a blow had set lower than a step was taken for a man in that hollow and ran on inside the stone. Nobody goes in there: here the floor is always the uppermost.
   if (onStair(host(c).s.army.view, i)) top = Math.max(top, CREST.top + 0.3);
-  const g = host(c), a = g.s.army, v = a.view, was = [v.x[i], v.z[i]], key = 'breach/goes/' + v.id[i]; let dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz), k = d > most / 30 ? most / 30 / d : 1;
+  const g = host(c), a = g.s.army, v = a.view;
+  // A player within three metres wakes whoever is passive, and the engine has sent him a step towards that player before the mission leads him. The two steps cancelled out: he stood before the lens and ran on the spot.
+  // So he goes from where he stood when this tick began. What a blow or a body does to him stays.
+  const start = !a.stun[i] && a.groups[a.group[i]] === 'press' ? before(g) : undefined;
+  if (start && i < start.count && start.id[i] === v.id[i]) { v.x[i] = start.x[i]; v.z[i] = start.z[i]; }
+  const was = [v.x[i], v.z[i]], key = 'breach/goes/' + v.id[i]; let dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz), k = d > most / 30 ? most / 30 / d : 1;
   // A blow has him: the engine moves him, and his own legs do not add to it. Both together made 10 m/s.
   if (heavy && a.stun[i]) { dx = dz = 0; k = 1; c.counters[key + '/x'] = c.counters[key + '/z'] = 0; }
   else if (heavy) {
@@ -242,16 +247,7 @@ function goes(c: C, i: number, x: number, z: number, top: number, most: number, 
     if (l2 > can) { ax *= can / l2; az *= can / l2; }
     dx = (vx + ax) / 30; dz = (vz + az) / 30; k = 1;
   }
-  let X = v.x[i] + dx * k, Z = v.z[i] + dz * k;
-  // A nearby player wakes passive soldiers. The army and mission may
-  // therefore issue two moves in one tick. Limit their combined request
-  // before Rapier resolves contacts, leaving any physical impulse alone.
-  const start = !a.stun[i] && a.groups[a.group[i]] === 'press' ? before(g) : undefined;
-  if (start && i < start.count && start.id[i] === v.id[i]) {
-    const far = Math.hypot(X - start.x[i], Z - start.z[i]), most = ARMOURED / 30;
-    if (far > most) { X = start.x[i] + ((X - start.x[i]) * most) / far; Z = start.z[i] + ((Z - start.z[i]) * most) / far; }
-  }
-  [v.x[i], v.z[i]] = [X, Z];
+  v.x[i] += dx * k; v.z[i] += dz * k;
   if (heavy) {
     let vx = (v.x[i] - was[0]) * 30, vz = (v.z[i] - was[1]) * 30; const real = Math.hypot(vx, vz);
     // Carry only the speed he can make under his own power.
@@ -387,6 +383,10 @@ function blows(c: C) {
     c.act({ piece: 'heap', do: 'start', in: TOLD + 0.1 });
     c.act({ piece: 'stair', do: 'remove', in: TOLD + 0.45 });
   }
+  if (since(c, 'breach/blown') >= SMOTHERS && mark(c, 'breach/smothered')) {
+    const { fires } = g.s;
+    for (let k = fires.length - 1; k >= 0; k--) { const [x, y, z] = fires[k].position; if (Math.abs(x - CREST.at[0]) < 3.2 && Math.abs(z - CREST.at[2]) < 6.8 && y < CREST.top) fires.splice(k, 1); }
+  }
   if (since(c, 'breach/goes') < TOLD + MAIN || !mark(c, 'breach/blown')) return;
   mark(c, 'open');
   c.act({ piece: 'wagon1', do: 'remove' });
@@ -415,6 +415,8 @@ const crowdSize = (c: C) => Math.min(45, 36 + 3 * (c.players.length - 1));
 const MUSTER = { x: -297, z: 41.8 };
 /** On their way there, between the stakes in the south and the bronze stallions. */
 const BEND = { x: -285, z: 32 };
+/** Seconds after the blast at which the heap lies, and what burned on the ground under its timber is out: the logs one sees reach two metres further west than what one stands on. Unseen it burned on for seven seconds, and every third man of the crowd went up in flames on a heap on which nothing burned. */
+const SMOTHERS = 1;
 /** Seconds after the blast at which they run into its dust. */
 const INTO_IT = 0.35;
 /** In the order of their ranks: the first seven are the front one, from the north to the south. */
@@ -490,7 +492,7 @@ const PLACES = [[1.16, 0.6], [1.16, -0.6], [0.3, 0.86], [0.3, -0.86], [1.65, 1.2
 /** Metres of the gap before him, and from its middle to the middle of the men beside it. */
 const AHEAD = 1.9, GAPS = 0.66;
 /** At the foot of the heap nobody can step back before him any more: from so many metres before it on they come past him, this far to the side, and stay behind the lens. */
-const NARROWS = 3.6, PAST = 1.12;
+const NARROWS = 3.6, PAST = 1.12, ROUND_THEM = 1.75;
 /** So many men stand on each metre of the way from him to the heap. */
 const HOLDS = 4.5;
 /** Seconds without a step forward after which they stand as close as they can, and by how many metres closer that is. */
@@ -659,10 +661,12 @@ function press(c: C) {
       if (!q && v.y[i] < CREST.top - 0.9) { q = all.find((o) => open(o) && v.x[i] > o.position[0] + 0.15 && Math.abs(v.z[i] - o.position[2]) < 1); if (q) counters[key] = q.id; }
       if (q) {
         const side = v.z[i] < q.position[2] ? -1 : 1, off = Math.abs(v.z[i] - q.position[2]), by = v.x[i] < q.position[0] - 0.9;
+        // Outside of those who stand at his sides and his back: between him and them they came out right before the lens.
+        const taken = men.some((m) => { const o = ring?.get(m); return m !== i && o?.p === q && o.place < 4 && (v.z[m] - q.position[2]) * side > 0.3; }), wide = taken ? ROUND_THEM : by ? 1.35 : PAST, clear = taken ? ROUND_THEM - 0.35 : 0.8;
         // First aside, then on. Behind him they turn round to those who are still in front.
         const on = by && k % 3 > 0;
-        const x = on ? Math.max(-331, v.x[i] - 3) : by ? Math.min(v.x[i], q.position[0] - 1.7 - 0.3 * (k % 4)) : off < 0.8 ? v.x[i] : v.x[i] - 1.5;
-        goes(c, i, x, across(v.x[i], q.position[2] + side * (by ? 1.35 : PAST), v.z[i], true), v.y[i] + 0.7, by && !on ? 2.6 : ARMOURED - 0.4, on ? anim.run : by ? anim.shove : off < 0.8 ? anim.stagger : anim.run, Math.PI / 2, true);
+        const x = on ? Math.max(-331, v.x[i] - 3) : by ? Math.min(v.x[i], q.position[0] - 1.7 - 0.3 * (k % 4)) : off < clear ? v.x[i] : v.x[i] - 1.5;
+        goes(c, i, x, across(v.x[i], q.position[2] + side * wide, v.z[i], true), v.y[i] + 0.7, by && !on ? 2.6 : ARMOURED - 0.4, on ? anim.run : by ? anim.shove : off < clear ? anim.stagger : anim.run, Math.PI / 2, true);
         all.forEach((o, j) => { if (flat(v.x[i], v.z[i], o.position[0], o.position[2]) < REACH) near[j]++; });
         return;
       }
@@ -681,9 +685,11 @@ function press(c: C) {
     for (const p of all) { const d = flat(x, z, p.position[0], p.position[2]); if (d < ELBOW + 0.12) { const u = d > 0.05 ? (ELBOW + 0.12) / d : 1; x = p.position[0] + (x - p.position[0] || 0.7) * u; z = p.position[2] + (z - p.position[2]) * u; } }
     // Behind him is the lens, and none of them between it and him. Whoever has been shoved in there gets out of it to the side first.
     if (c.big === 'crush') for (const p of all) {
-      const stuck = v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < 1.2, side = (stuck ? v.z[i] : z) - p.position[2];
+      // Right behind him are those who have a place at his back. Whoever has none stood in between and pressed them into the lane: he goes outside of them.
+      const behindHim = v.x[i] < p.position[0] - 0.3 && v.x[i] > p.position[0] - 2.4, wide = behindHim && ring ? ROUND_THEM : 1.2;
+      const stuck = v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < wide, side = (stuck ? v.z[i] : z) - p.position[2];
       if (stuck) x = v.x[i];
-      if (x < p.position[0] - 0.3 && Math.abs(side) < 1.2) z = p.position[2] + (side < 0 ? -1.25 : 1.25);
+      if (x < p.position[0] - 0.3 && Math.abs(side) < wide) z = p.position[2] + Math.sign(side || 1) * (wide + 0.05);
     }
     z = across(v.x[i], z, v.z[i]);
     // Before him there is always a gap of one man's width to push into: he sees it, and the fire at its end. Whoever stands in it leaves it to the side on which there is room.
@@ -701,7 +707,7 @@ function press(c: C) {
     // Those who have not come up to the heap yet run on until they have.
     const pace = calm && v.x[i] - x < 2.5 ? 1.8 + lead * 0.44 : ARMOURED;
     const how = calm && pace > 2.6 && v.x[i] - x > 0.6 ? anim.run : calm ? (v.x[i] - x > 0.12 ? anim.walk : k % 5 ? anim.idle : anim.brace) : v.x[i] - x > 1.4 ? anim.run : c.big !== 'crush' ? mixed : behind && does.how === anim.shieldWall ? anim.shove : does.how;
-    const lane = c.big === 'crush' && all.some((p) => v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < 0.9);
+    const lane = c.big === 'crush' && all.some((p) => v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < (ring ? ROUND_THEM - 0.3 : 0.9));
     goes(c, i, x, z, x > CREST.west ? CREST.top + 0.5 : v.y[i] + 0.7, slips ? 1.5 : !crush || lane || parts ? pace : 2.6, slips || lane || parts ? anim.stagger : how, Math.PI / 2 + 0.3 * Math.sin(k * 2.9) + does.turn, !lane && !parts);
     all.forEach((p, j) => { if (flat(v.x[i], v.z[i], p.position[0], p.position[2]) < REACH) near[j]++; });
   });

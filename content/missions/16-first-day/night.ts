@@ -353,6 +353,8 @@ export function atWall(c: C): Vec3 | null {
 
 // --- The Quad ------------------------------------------------------------------------------------------------------
 
+/** It still stands there and can throw. */
+export const engineStands = (c: C) => { const [i] = slots(c, 'gun'); return i !== undefined && host(c).s.army.hp[i] > 0; };
 const broken = (c: C) => {
   const { world } = host(c), base = world.panelBase(THEIRS);
   return base === undefined ? 0 : bays.filter((_, i) => world.hp[base + i] <= 0).length;
@@ -382,8 +384,14 @@ export function quad(c: C) {
       stone.velocity = [dx / t, (y - stone.position[1]) / t + 4.905 * (t + 1 / 30), dz / t];
     }
   }
+  // A single bay that is shot out can be walked through at once, so it lies at once.
+  if (counters.stockade === undefined) {
+    const base = g.world.panelBase(THEIRS);
+    if (base !== undefined) bays.forEach((_, k) => { if (g.world.hp[base + k] <= 0 && mark(c, 'stockade/bay/' + k)) c.act({ signal: 'stockade/bay/' + k }); });
+  }
   // The engine, powder, or lifting the gate bar by hand.
-  if ((broken(c) >= 2 || c.used('bar')) && mark(c, 'stockade')) {
+  // The gate is the middle bay. Shot out of its posts it is as open as without its bar.
+  if ((broken(c) >= 2 || counters['stockade/bay/4'] !== undefined || c.used('bar')) && mark(c, 'stockade')) {
     c.act({ setProp: 'bar', active: false });
     // Damage can open the gate after the beacon was sampled this tick.
     if (g.s.objective?.id === 'quad') g.s.objective.target = atQuad(c);
