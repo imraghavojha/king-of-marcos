@@ -214,6 +214,8 @@ const main: Action[] = [
 ];
 
 export default {
+  // A tree of the town that grew through the roof of a porch.
+  felled: [[2938.99, -197.27]],
   id: '01-quiet-hours', voices,
   day: 0,
   contingent: 'pilgrims',
