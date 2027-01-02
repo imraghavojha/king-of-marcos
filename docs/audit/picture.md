@@ -17,18 +17,25 @@ Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/
 
 ## Looked at and found good
 
-Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 10 (to `court`), 11, 12, 13, 14 (to `learned`), 16. 11 to 14 with the city of c599b2d39, 10 before it. In 8 the last film (`page`) was skipped by the tour and is not judged here.
+Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 (to `ridge`), 16. 11 to 15 with the city of c599b2d39, 10 before it. The last film of 8 (`page`) was looked at by itself and has two faults, below. 14 `last` lasts 0.8 s and goes over into its ending film: seen for 12 s without a fault (`last14/g.jpg`). The tour shows black there, most likely because it holds Space and so skips that film. 15 `last` is black in the tour in the same way and is not seen.
 
-On Low, candidate with the wagons (64a11bcf2): 1, 3 and 9, opening and every act, two pictures each, no error in the page. What is wrong there stands below.
+On Low, candidate with the wagons (64a11bcf2): 1, 3, 9 and 16, opening and every act, two pictures each, no error in the page. What is wrong there stands below.
 
 ## Looked at, no fault found
 
 - 9, empty windows: on High they show the grey sky, on the office floors also fire and land.
 - 16, fire and smoke at the towers: there on High. Medium and Low not looked at.
+- 16 `hill`, Low: the step slabs look twisted in one picture; they have the same shape on High (`class16/g-k-low.jpg`, `g-k.jpg`).
 - 2 and 3, rain that starts only when the player takes over: that is the sound, not the picture. f91e1feab changed it; I have not listened.
 
 ## Still broken
 
+- 8 `page`, the last film: a wall of boards passes through the bus and the lens, 3.7 to 4.1 s after the act begins, for about 0.4 s, and fills the whole picture at its middle (`plank8/g.jpg`, a picture every tenth of a second; seen in three runs). The lens is then at about 124.6 / -34.3 / 322.5. What it is, is not known: nothing in the files of the mission stands there, the only trunk in `trunks.bin` near it is 3 m beside the way of the bus, and from outside, in `bridge`, no wall is to be seen (`out8/s.jpg`).
+- 8 `page`, from about 6 s: the grey side of the seat comes through the reader's chest up to the chin, and two fingertips sink into the board (`film8/f05.jpg` to `f07.jpg`). For the films.
+- 16 `class`, Low: sunlight on the wall of the hall is a narrow strip with steps and a row of small white blocks, in all 9 pictures there (`class16/g-c-low.jpg`); on High there are patches of sun on that wall (`g-c.jpg`). Most likely the shadow map of Low is too coarse for it; not tested.
+- 16 `king`, at the start of the act, Low and High: a white line from top to bottom, and half a metre further back a blue surface over the right 40 % of the picture (`class16/g-k.jpg`). It looks like the edge of a wall or door beside the lens. For the camera.
+- 10 `names`: the trim of the brick arch in the hall is half sunk into the wall on one side (`a-10/51.jpg`). Small.
+- 15 `stable`: a black horse turns very light where the sun meets it, and red blankets far off are pink at the edge (`a-15/05.jpg`). Small; the pink is probably the same cool edge as on the ranks in 3.
 - 11 `wagons`, Low: the side window of the red pickup is an opaque cream-white and its door shines golden (`wain/street-new-low.jpg`). Probably the reflection of the bright morning sky at a flat angle (`lean/things.ts`, `KIND == 11`), read and not proven.
 - 12 `names`, begun at the act, Low and High: the saved people stand in the air over the grass, about 0.8 m by the picture, and below them the same people lie dead (`names12/crop.jpg`). Read, not proven: `calmDown` in `content/missions/12-quiet-floor/index.ts` hands them to the stage and the army still shows them; `SEATS` has a fixed height of -4. Not seen in a game played on from `fire`. For the mission.
 - 9, Low: lettering in pieces: the poster "STUDIO" on floor 3 (`low-09/26.jpg`, whole on High `a-09/26.jpg`), the writing on the whiteboard (`low-09/15.jpg`), the shield "SPEED LIMIT 30" (`low-09/10.jpg`). Probably the simplifier that makes the smaller shapes for Low (`tools/city/buildings/hero.ts`, `tools/lean/men.mjs`); read, not tested.
