@@ -2,7 +2,7 @@
 
 2 January 2027. By the lead. **Alpha 1.1 is the last thing that was done. Everything is stopped until the owner says go on** ([his words](owner/2027-01-02.md)). No helper runs, no job runs, nothing waits for anybody.
 
-**Released:** [Alpha 1.1](https://github.com/imraghavojha/king-of-marcos/releases/tag/v0.1.0-alpha.1.1), commit `85676cd379`, a pre-release. `build` is that commit and pages on top of it. The owner's installed game is still `213364adc`: our known-bad build.
+**Released:** [Alpha 1.1](https://github.com/imraghavojha/king-of-marcos/releases/tag/v0.1.0-alpha.1.1), commit `85676cd379`, a pre-release, public since 03:35 on 2 January ([how it was made](audit/release.md)). `build` is that commit and pages on top of it. The owner's installed game is still `213364adc`: our known-bad build.
 
 **Orders in force once work begins again:** [31 December](owner/2026-12-31.md): build, compare, play blind and attack are separate; nobody approves own work; no threshold is lowered. The release of 2 January was one exception to "no release"; the next one needs a new word.
 

@@ -75,7 +75,12 @@ try {
       const frames = async () => { for (let n = 0; n < 2; n++) await new Promise(requestAnimationFrame); };
       window.__set = (b, on) => { Object.assign(p.buttons[b], { pressed: on, value: +on }); }; window.__hold = async (b, ms) => { window.__set(b, true); await Promise.all([rest(ms), frames()]); window.__set(b, false); await frames(); }; window.__walk = async (y, ms) => { p.axes[1] = y; await rest(ms); p.axes[1] = 0; };
     }, [pad, tier]);
+<<<<<<< HEAD
     if (real) { await button(page, 'Play alone').waitFor(); /* A load cut off is a failed start for the program, and it ends. */ await page.waitForLoadState('load'); await page.reload(); } else await page.goto(`http://127.0.0.1:${servers[i].port}/`); await button(page, 'Play alone').waitFor(); return page;
+=======
+    // Not before the first load has ended: the program takes a broken off first load for a fault and closes.
+    if (real) { await page.waitForLoadState('load'); await page.waitForTimeout(1500); await page.reload(); } else await page.goto(`http://127.0.0.1:${servers[i].port}/`); await button(page, 'Play alone').waitFor(); return page;
+>>>>>>> origin/t3/new-voices-and-score-into-the-game
   };
   let me = await app(0), volume, was;
   await step(me, '01 title, settings and back', async () => { await choose(me, 'Settings'); await me.locator('input[type=range]').first().waitFor(); volume = await slide(me); await back(me); await button(me, 'Play alone').waitFor(); assert.equal(await lit(me), 'Settings'); });
