@@ -71,11 +71,17 @@ function shock(c: C, x: number, z: number) {
     if (topple(g, i, to[0], to[2], 2.2) && stood) pose(g, i, 'flee');
   }
 }
-/** A soldier who ran up the lower rows instead of into the tunnel comes down as they shut, like one of us: he stood on the ledge that is left, 3 m up, for the rest of the evening. */
+/** A soldier who ran up the lower rows instead of into the tunnel comes down as they shut, like one of us: he stood on the ledge that is left, 3 m up, for the rest of the evening.
+ *  And whoever was pushed onto the wall of the tunnel falls in behind the board: up there he had a panel on one side and the drop on the other, and stayed as well. */
 function sweeps(c: C) {
-  const g = host(c), up: number[] = [], to = way(1, 0);
-  eachSoldier(c, (i, x, y, z) => { const [X, Y, Z] = inHall([x, y, z]); if (X > -19 && X < -12.5 && Y > 0.8 && Y < row(18.2) + 0.6 && Z > -6.5 && Z < 7.6) up.push(i); });
-  for (const i of up) { const ran = g.s.army.view.pose[i]; if (topple(g, i, to[0], to[2], 2.4) && ran) pose(g, i, 'flee'); }
+  const g = host(c), falls: [number, Vec3][] = [];
+  eachSoldier(c, (i, x, y, z) => {
+    const [X, Y, Z] = inHall([x, y, z]);
+    if (Y < 0.8 || X > -12.5) return;
+    if (X > -25 && Z > -1.5 && Z < 1.7) falls.push([i, way(0, 0.1 - Z)]);
+    else if (X > -19 && Y < row(18.2) + 0.6 && Z > -6.5 && Z < 7.6) falls.push([i, way(1, 0)]);
+  });
+  for (const [i, to] of falls) { const ran = g.s.army.view.pose[i], l = Math.hypot(to[0], to[2]) || 1; if (topple(g, i, to[0] / l, to[2] / l, 2.4) && ran) pose(g, i, 'flee'); }
 }
 /** The part of a world vector that hall metres give. */
 const way = (x: number, z: number, y = 0): Vec3 => { const a = court(x, 0, z), b = court(0, 0, 0); return [a[0] - b[0], y, a[2] - b[2]]; };

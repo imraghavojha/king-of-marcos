@@ -4,7 +4,7 @@ import { CLOCK, T } from './board.ts';
 import { toWorld } from '../../../src/shared/course.ts';
 import { scatter as sees, scattered as calmed } from '../../../src/sim/scatter.ts';
 import { hidden, pictured } from '../../../src/sim/director.ts';
-import { areas, benches, court, HALL, inHall, table } from './places.ts';
+import { areas, benches, court, HALL, inHall, seat, table } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
 import { lines } from './lines.ts';
@@ -162,6 +162,8 @@ const RUN = T.tears + 1;
 const LATE = 'pushers';
 /** Those on the far side of the board once it lies there. */
 const BACK = 'floodback';
+/** Those who ran up the seats, north and south of it. Straight to the court there is a drop of four metres before them: they go along their row to the aisle and down its steps. */
+const UP = ['floodupN', 'floodupS'];
 /** The board hangs over the court until here, in seconds of the piece. After that nobody has a reason to run any more. */
 const CALM = T.hits + 7.5;
 /**
@@ -217,8 +219,10 @@ export function flood(c: C) {
   if (t > CALM && mark(c, 'flood/calm')) {
     calmed(c, 'board');
     // Whoever has the board between himself and the court goes out by the tunnel. The others would lead him through four tons.
-    const a = g.s.army, k = a.groups.includes(BACK) ? a.groups.indexOf(BACK) : a.groups.push(BACK) - 1;
-    eachSoldier(c, (i, x, y, z) => { const at = inHall([x, y, z]); if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && at[0] < -13 && at[1] < 1) a.group[i] = k; });
+    const a = g.s.army, of = (name: string) => (a.groups.includes(name) ? a.groups.indexOf(name) : a.groups.push(name) - 1), k = of(BACK), up = UP.map(of);
+    eachSoldier(c, (i, x, y, z) => { const at = inHall([x, y, z]); if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && at[0] < -13) a.group[i] = at[1] < 1 ? k : up[at[2] < 0 ? 0 : 1]; });
+    c.act({ herd: UP[0], way: [seat(-18.6, -4.5), seat(-18.6, -8), court(-10.4, 0, -8.3), ...OUT.north.slice(1)], pace: 3, width: 0.4 });
+    c.act({ herd: UP[1], way: [seat(-20, 8.5), court(-10.4, 0, 8.6), ...OUT.south.slice(2)], pace: 3, width: 0.4 });
     c.act({ herd: BACK, way: [TUNNEL, court(-25.8, 0, 0.2), court(-27.2, 0, -6), court(-27.2, 0, -12)], pace: 4.6, width: 1.2 });
     [...FLOOD.map((_, k) => 'flood' + k), LATE].forEach((group, k) => { c.act({ herd: group, way: null }); c.act({ herd: group, way: [court(0, 0, 0), ...[OUT.north, OUT.south, OUT.east][k % 3]], pace: 4.6, width: 2.4 }); }); if (c.id === 'board') scatter(c);
   }

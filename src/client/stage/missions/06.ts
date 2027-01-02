@@ -1,7 +1,8 @@
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toLocal, toWorld, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { CABLES, CLOCK, course, F, T } from '../../../../content/missions/06-home-court/board.ts';
+import { CABLES, CLOCK, F, T } from '../../../../content/missions/06-home-court/board.ts';
+import { course } from '../../../../content/missions/06-home-court/pieces.ts';
 import { areas, court, fenceAt, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/lead.ts';
@@ -78,9 +79,10 @@ function prison(f: Frame) {
       f.put(id, 'penLock', f.at(at, 0, 0, -0.03, yaw), { yaw: yaw + Math.PI });
       f.light(id + '-lamp', f.at(at, 0, 0.51, 0.43, yaw), 162, 3.2);
     } else if (f.has(`pen/${s.toLowerCase()}`)) {
-      // It falls off the hasp before the gate moves, and lies there on its back. Whoever comes in later finds it so.
-      const u = clamp(f.age(`pen/${s.toLowerCase()}`) / 0.45);
-      if (f.is(...EARLY, 'out', 'missing', 'ready')) f.put(id + '-link', 'penLock', f.at(f.at(p, -1.08 * west, 1.13 - 1.1 * u * u, 0.036 * west), 0, 0, -0.03 - 0.3 * u, yaw), { yaw: yaw + Math.PI, pitch: (Math.PI / 2) * u * u });
+      // The lock hangs open on its gate and goes along with it, and the chain falls down. Whoever comes in later finds it so.
+      const slid = steel.piece('pen' + s), u = clamp(f.age(`pen/${s.toLowerCase()}`) / 0.45);
+      if (!steel.state.gone.includes(slid)) f.put(id + '-open', 'penLock', toWorld(steel.poseAt(slid, f.s.tick), toLocal(steel.pose(slid, 0), f.at(at, 0, 0, -0.03, yaw))), { yaw: yaw + Math.PI });
+      f.put(id + '-link', 'chainLink', f.at(p, -0.9 * west, 0.03 + 1.05 * (1 - u * u), 0.3), { yaw: west });
       if (f.recent(`pen/${s.toLowerCase()}`, 2.5)) f.put(id + '-dust', 'dust', f.at(p, 0, 0.8), { size: 0.7 + f.age(`pen/${s.toLowerCase()}`) * 0.4 });
     }
   }

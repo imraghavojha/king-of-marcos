@@ -1,22 +1,22 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ram, rowsOut, student, LEANS, unseen, zero } from './army.ts';
-import { CABLES, course, galleries } from './board.ts';
+import { CABLES, galleries } from './board.ts';
+import { course } from './pieces.ts';
 import { big, fall, waySeats, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL, water } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, lie, loud, wake } from './keys.ts';
 import { ahead, approach, back, eight, gateBar, LANES, lead, waved } from './lead.ts';
-import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
+import { BREAD, LEAF, lost, pack, scent } from './scent.ts';
 import { siege } from './siege.ts';
 import { lines, voices } from './lines.ts';
 import { when, balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, on, up } from './small.ts';
-import { fences, GATES, stout } from './pens.ts';
-import { SHUTTERS } from './gates.ts';
+import { fences, stout } from './pens.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
 import { areas, court, diners, held, inHall, LINE as BRIDGE, LOCKS, seat, sides, start, WALK } from './places.ts';
 import set from './set.json' with { type: 'json' };
@@ -71,7 +71,7 @@ export default {
   start,
   yaw: Math.PI / 2,
   areas,
-  course: { ...course, pieces: [...course.pieces!, ...LEAVES, ...GATES, ...SHUTTERS] },
+  course,
   set: set as unknown as Mission['set'],
   structures: [galleries, gateBar, fences],
   stout,
