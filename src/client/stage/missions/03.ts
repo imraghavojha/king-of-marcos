@@ -196,8 +196,12 @@ function life(f: Frame) {
     const fed = f.has('life/car/given') ? 2 : f.has('life/car/handed') ? 1 : 0;
     for (let i = 0; i < fed; i++) { f.put('carBowl' + i, 'soupBowl', on(-0.3 + i * 0.4, 1.46, 0.1)); if (f.recent('life/car/handed', 9) || f.recent('life/car/given', 20)) f.put('carSteam' + i, 'steam', on(-0.3 + i * 0.4, 1.7, 0.1), { size: 0.2 }); }
   }
-  const old = f.s.people?.find((p) => p.id === 'old')?.position, [does, ago] = last(f, 'car', 'served', 'carry', 'handed', 'empty', 'yours', 'hide');
-  if (old && (does === 'carry' || (does === 'served' && ago > 3))) { f.put('his soup', 'soupBowl', off(old, 0, 0, 1.12)); f.put('his steam', 'steam', off(old, 0, 0, 1.4), { size: 0.18 }); }
+  const old = f.notes.find((n) => n.key === 'person:old'), [does, ago] = last(f, 'car', 'served', 'carry', 'handed', 'empty', 'yours', 'hide');
+  // In both hands before him, and not where his heart is.
+  if (old && (does === 'carry' || (does === 'served' && ago > 3))) {
+    const bowl = f.at(old.position, 0, 1.06, -0.36, old.yaw); f.put('his soup', 'soupBowl', bowl, { yaw: old.yaw }); f.put('his steam', 'steam', f.at(bowl, 0, 0.28), { size: 0.18 });
+    Object.assign(old, { pose: 'carry', leftHand: f.at(bowl, -0.1, 0.03, 0, old.yaw), rightHand: f.at(bowl, 0.1, 0.03, 0, old.yaw) });
+  }
 
   // 9 A folding chair, a head torch, and three people with a cloth round the jaw. The onions are what she has earned.
   f.put('toothChair', 'chair', tooth.chair, { ground: true, yaw: 1.2 });

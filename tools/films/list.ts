@@ -23,6 +23,7 @@ const prop = (g: Game, id: string) => g.s.props.find((p) => p.id === id);
 /** Looked at in the pictures of the game and right as it is. The meter still prints them, as `looked at`, and does not count them. */
 export const LOOKED: { film: string; kind: string; what: RegExp; why: string }[] = [
   { film: 'still', kind: 'alone', what: /^CapsuleGeometry/, why: 'the hand and the arm of the swimmer, they are a set of the film' },
+  { film: 'still', kind: 'hangs', what: /^bowLamp|^BoxGeometry 166 cm/, why: 'the lamp under the roof of the boat, out of focus, and the posts of its windscreen: the boat is a vehicle and not among the things of the meter' },
   { film: 'court', kind: 'hangs', what: /^BoxGeometry 212 cm/, why: 'the face of the score board: the board behind it belongs to the city, which is not loaded here' },
   { film: 'playbill', kind: 'hangs', what: /^bill/, why: 'on the post of the bridge, which belongs to the city' },
 ];
