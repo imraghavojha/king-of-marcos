@@ -22,9 +22,9 @@ test('the turtle scene carries quiet rain into the same weather loop as the stor
   assert.ok(rain[0][5] < -2);
 });
 
-test('the held silence and unrelated films stay clear', () => {
+test('only the held silence and dry weather stay clear', () => {
   assert.deepEqual(intro('07-high-water', 'rain', 'storm', true), []);
   assert.deepEqual(intro('07-high-water', 'rain', 'clear'), []);
-  assert.deepEqual(intro('07-high-water', 'after', 'storm'), []);
-  assert.deepEqual(intro('02-toll-road', 'rain', 'storm'), []);
+  assert.equal(intro('07-high-water', 'after', 'storm').length, 1);
+  assert.equal(intro('02-toll-road', 'line', 'storm').length, 1);
 });
