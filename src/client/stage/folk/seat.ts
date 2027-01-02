@@ -51,8 +51,6 @@ export function seat(world: World, stage: T.Object3D | undefined, cars: Snapshot
 
 const CHAIRS = new Set(['sit', 'sitShake', 'sitHold', 'sitDuck', 'sitMouth', 'sitHead', 'write', 'wrap', 'eat']), LOWER = new Set(['kerb', 'despair', 'huddle', 'floor', 'floorHug', 'asleep']);
 export const seated = (pose: string) => CHAIRS.has(pose) || LOWER.has(pose);
-/** He lies there or is being tipped over, and does nothing any more. Whoever sits goes on sitting, in a bus on a steep bank too. */
-export const toppled = (pose: string, pitch: number, roll: number) => Math.abs(pitch) + Math.abs(roll) > 0.35 && !seated(pose);
 interface Known { at: Vec3; yaw: number; time: number; looks: number; down: number; seat: Seat | null }
 /** Who sits on what. Looked up when somebody sits down or is moved, and now and then again, because a chair can be taken away. */
 export class Seats {

@@ -157,7 +157,7 @@ function guide(f: Frame) {
 export const busLoop: Score = (f) => {
   const bus = f.s.vehicles.filter((v) => v.kind === 'bus' && v.health > 0).at(-1), [x, y, z, w] = bus?.rotation ?? [0, 0, 0, 1], yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
   const gone = f.is('out', 'counted', 'complete'), blink = Math.sin(f.t * 6.6) > 0;
-  // On its way out it goes over banks: whoever sits in it and what lies there tips with it, and he who stands keeps his feet on its floor. At the kerb it stands nearly level, and who is outside stands upright.
+  // On its way out it goes over banks: whoever and whatever is in it tips with it. At the kerb it stands nearly level, and who is outside stands upright.
   const tips = bus && gone ? rides(bus.position, bus.rotation) : null, turned = (turn = 0) => tips?.turned(turn) ?? { yaw: yaw + turn };
   const bay = (dx: number, dy: number, dz: number) => tips?.at(dx, dy, dz) ?? f.at(bus?.position ?? (gone ? VAN_STOP : areas.bus.center), dx, dy, dz, yaw);
 
@@ -262,7 +262,7 @@ export const busLoop: Score = (f) => {
       f.light('busBack', bay(-0.3, 2.3, 0.6), 420, 4, 0xffe2b8);
     } else {
       // He has given up his seat, and stands between them with one hand on the rail.
-      if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw + Math.PI + 0.3 * Math.sin(f.t * 0.7));
+      if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw, turned(Math.PI + 0.3 * Math.sin(f.t * 0.7)));
       for (const id of ids) {
         if (f.has('van/' + id) || (f.is('out') && f.s.people?.some(p => p.id === id))) continue;
         for (let j = 0; j < groups[id].people; j++) {

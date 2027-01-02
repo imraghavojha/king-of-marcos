@@ -73,7 +73,7 @@ export interface Note {
   yaw: number;
   pitch?: number;
   roll?: number;
-  /** Sits in something that tilts with him (aboard.ts), and is drawn as it lies. Without this a slight tilt of somebody is not drawn. */
+  /** Rides in something that tilts with him (aboard.ts), and is drawn as it lies. Without this a slight tilt of somebody is not drawn. */
   tips?: true;
   size?: number;
   height?: number;
