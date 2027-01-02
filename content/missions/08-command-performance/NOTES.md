@@ -51,7 +51,7 @@ What it is and why is in PLAN.md. This is what somebody needs who changes it.
 - **The first two rows** (`house.ts`) do what they do only in the picture (`show()` writes `view.gesture`). As a pose it would change how they hear and run. Sitting and standing do not blend, so a man changes only while no lens has him.
 - **The boards** are boxes in `sets.ts` and ply in `src/client/stage/missions/08-boards.ts`. Whoever moves a box moves its board: a test compares them, and that nothing covers the window of the falling front.
 - **The velvet** (`08-velvet.ts`) hangs round the building's own flat curtains and follows their folds number for number (`curtain` in workroom.mjs).
-- **The bus** stands just west of the long sign wall. The spare one waits further along the road, and `HOME` starts at whatever point lies ahead of the bus. Nobody can step out during `page`.
+- **The bus** stands just west of the long sign wall. The spare one waits further along the road, and `HOME` starts at whatever point lies ahead of the bus. Nobody can step out during `page`. The big trees south and west of the pond belong to the model of the theatre (`planks` in tools/city/heroes/theatre-center/model.mjs) and have **no body**: whatever drives there by a route has to be led round them. `SEATS` are the seats of the model of the bus (`pair` in tools/models/vehicles/others.py).
 - **The closing scene** waits 0.2 s, because the film system starts nothing while somebody hostile is within 12 m, and `depart` clears the bank first.
 - **Fire** is the note model `blaze`. The low tier has eight, so the score never asks for more.
 - **Signals named `moment/<id>`** are also heard by the morning of mission 1. Do not reuse `lights`, `dogs`, `power` or `horn`.

@@ -5,7 +5,7 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 ## State per film, for the release notes (my own eyes and the meter, nobody else's)
 
 - **Right as far as I can see (36):** 01 wake, title · 02 tray · 03 soup, caught · 04 below (meter only) · 05 still, lamp · 06 court, lights · 07 turtle, brown · 08 playbill · 09 roof, down, brothers · 10 epiphany, names, string · 11 key, porch · 12 pen, roll · 13 rain, counted · 14 printer, recoil, pins · 15 broom, holland, stampede · 16 siege, swords, lesson, beside, absent. The five the reviewer already called good (06 court, 13 rain, 15 holland, 16 siege, swords) are among them.
-- **Better, with something left:** 08 page (the bus drives now; scroll and writing board are very close in his hands), 02 hazard (a black gap between hood and windscreen in the model of the pickup).
+- **Better, with something left:** 08 page (the bus drives now; the turning leaf and six bushes on its way are out, **not filmed since**; a block of wood passes through the bus for 0.1 s at about 3.5 s, cause not found), 02 hazard (a black gap between hood and windscreen in the model of the pickup).
 - **Broken: none I know of.** In play, by contrast, most sequences have been measured and not looked at.
 
 ## What was broken, and where it is repaired
@@ -74,6 +74,11 @@ What is left of it, each looked at in pictures: 05 lamp glow and windscreen post
 2. The 32 sequences in play. The meter went through 01, 02, 03, 04, 07, 08, 10, 11, 14, 16 `king` and partly 09, 12, 13. To look at: 03 supper (a bowl slides along the table with him), 04 Below (`way/lantern`). Missing: 16 breach.
 3. 7 water (the bridge), 07 `brown` (angler).
 4. The camera in play: faults 5 and 14 and the corner of 9 ([third look](../evidence/review-camera-3.md)), the trunk before the boat in the reeds of 5, the inside of the bus when one gets in from its left.
+5. People and horses before the lens in play (`src/client/core/near.ts`, `characters/army/mounts.ts`), filmed on `c599b2d39`. 7 `bed` among 63 men: he is found nearly all the time (before: lost for over 9 s of 11), still lost for about half a second once in the first film and twice in the second. 15 `field`: the lens was in no horse, but he sat in the saddle; **the old case, on foot beside an empty horse, is covered by tests only and not seen**. To do after the release, in the lead's order:
+   1. A knight in armour close to the lens hides him wholly for 0.2 to 0.3 s and does not fade: find out why.
+   2. An empty horse of theirs is gone within 0.1 s and back 0.6 s later: softer.
+   3. Torch poles, spears and ladders stay solid while their bearer is half clear.
+6. 1, the door: a post hides half his head for about 0.5 s. Needs a new rule of the lens, left on purpose.
 
 ## Faults of others
 - Hole between hood and windscreen of the pickup; windscreen of the glass boat: whoever owns the models.
