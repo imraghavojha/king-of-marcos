@@ -48,3 +48,11 @@ test('in a car there is none', () => {
   const s = scene(); s.me.vehicle = 3;
   assert.deepEqual(s.run(3), []);
 });
+test('with the next turn at his feet the goal is lit, and nothing if that is far off', () => {
+  const s = scene();
+  s.me.position = [0, 0, 8.5];
+  assert.deepEqual(s.run(3), []);
+  s.goal.target = [0, 0, 28];
+  s.goal.goal = 'Nearer';
+  assert.deepEqual(s.run(3), ['way/0,0,28']);
+});

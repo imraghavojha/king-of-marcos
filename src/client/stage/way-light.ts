@@ -25,8 +25,10 @@ export class WayLight {
       if (this.goal !== o.id + o.goal) { this.goal = o.id + o.goal; this.best = far; this.gone = 0; this.since = f.t; }
       // Nearer than ever before: he has found it. The whole way he comes nearer it stays dark.
       if (far < this.best - NEARER) { this.gone += this.best - far; this.best = far; this.since = f.t; }
-      const asks = this.gone < NEARER * 2 || f.t - this.since > LOST, next = me.way ?? target, off = Math.hypot(next[0] - p[0], next[2] - p[2]);
-      if (asks && straight > 3 && off > 3 && off < REACH && Math.abs(next[1] - p[1]) < 8) at = next;
+      const asks = this.gone < NEARER * 2 || f.t - this.since > LOST, feet = !!me.way && Math.hypot(me.way[0] - p[0], me.way[2] - p[2]) < 3;
+      // The next turn can be at his very feet. Then it is the goal that is lit, if it is on his floor and not far: that is where he will look.
+      const next = feet ? target : me.way ?? target, off = Math.hypot(next[0] - p[0], next[2] - p[2]), high = Math.abs(next[1] - p[1]);
+      if (asks && straight > 3 && off > 3 && off < (feet ? 30 : REACH) && high < (feet ? 3 : 8)) at = next;
     } else this.goal = '';
     const same = at && this.spots.find((s) => Math.hypot(s.at[0] - at![0], s.at[1] - at![1], s.at[2] - at![2]) < 1.5);
     if (at && !same && this.spots.length < 3) this.spots.push({ at: [...at], on: 0, cd: 0, from: f.t });
