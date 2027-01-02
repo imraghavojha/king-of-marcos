@@ -114,7 +114,8 @@ export const quietHours: Score = (f) => {
   soot(f);
   f.put('gate/board', 'turnBoard', turnBoard.at, { yaw: turnBoard.yaw, far: 150 });
   // The paint alone stays dull against the dawn. One arrow after the other flares, towards the turn.
-  for (const [i, x] of [0.93, 0.08, -0.77].entries()) {
+  // It stands still as long as somebody has to stay at the hood.
+  if (!(f.is('truck') && f.active('cables'))) for (const [i, x] of [0.93, 0.08, -0.77].entries()) {
     const flare = Math.max(0, 1 - ((f.t * 1.5 - i * 0.22 + 9) % 1) / 0.55);
     if (flare < 0.04) continue;
     for (const [k, [dx, dy]] of ([[-0.29, 0], [-0.01, 0.235], [-0.01, -0.235], [0.27, 0.47], [0.27, -0.47]] as const).entries())
