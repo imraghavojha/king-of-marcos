@@ -3,10 +3,11 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { vehicles } from '../../vehicles/api.ts';
-import { Group, Matrix4, Vector3 } from 'three/webgpu';
+import { Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { SPECS } from '../../vehicles/specs.ts';
 import { BESIDE, doorsOf, sits } from '../../../shared/boards.ts';
 import { outline } from '../../../shared/vehicle.ts';
+import { B } from './data.ts';
 import { Pose } from './skeleton.ts';
 import { Boarding, Climb, Doorway, HORSE } from './boarding.ts';
 
@@ -330,4 +331,27 @@ for (const kind of ['bus','sedan','golfCart'] as const) test(`out of a ${kind} h
     }
     assert.ok(seen > 60 && most < .12, `up to ${most.toFixed(2)} m from where his hands are`);
   } finally { vehicles.cars.delete(car.id); }
+});
+
+for (const kind of ['horse','dirtBike'] as const) test(`thrown off a ${kind}: in the picture after the saddle he is still in it, and he turns into his fall as he flies`, () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), sits = new Pose(), lies = new Pose(), dt = 1/60, v = 10, body = new Matrix4();
+  const beast = { id:95, kind, occupants:[0], velocity:[0,0,-v], position:[0,0,0], rotation:[0,0,0,1] }, ctx = { snapshot:{ vehicles:[beast] }, alpha:1 };
+  const s = { state:{ id:0, vehicle:95 as number|null, position:[0,0,0], velocity:[0,0,-v], stance:'driving', floored:undefined as number|undefined }, simple:true };
+  const rig = { solve(draw:Pose) { draw.p.set(draw.root); }, reach() {} }, hips = new Vector3(), last = new Vector3(), old = new Quaternion(), yaw = new Quaternion();
+  const saddle = kind === 'horse' ? 1.5 : .97; sits.root.set([0,saddle,0]); lies.root.set([0,.92,0]); rig.solve(sits); rig.solve(lies);
+  // Lying his back is turned over, and he looks the way he flies and not the way he rode.
+  new Quaternion().setFromAxisAngle(new Vector3(1,0,0),-1.4).toArray(lies.local,B.spine1*4);
+  let most = 0, turns = 0, first = 9; const spine = new Quaternion(), before = new Quaternion();
+  for (let i=0; i<50; i++) {
+    const off = i-20, pose = off < 0 ? sits : lies; beast.position[2] = -v*dt*Math.min(i,20);
+    if (!off) { s.state.vehicle = null; s.state.floored = 30; s.state.stance = 'dive'; beast.occupants = []; }
+    board.before(ctx as never,s as never,group,off <= 0 ? sits : lies);
+    // Where the game has him: from a hand's breadth beside the saddle on, for it does not know where the picture had his hips.
+    group.position.set(off < 0 ? 0 : .15,off < 0 ? 0 : saddle-.92+.1+1.2*dt*off,-v*dt*i+(off < 0 ? 0 : .2)); group.quaternion.copy(yaw.setFromAxisAngle(new Vector3(0,1,0),off < 0 ? 0 : 1.2)); group.updateMatrix();
+    const drawn = board.show(dt,s as never,rig as never,pose,group,mount); group.updateMatrix(); hips.fromArray(drawn.p).applyMatrix4(body.copy(group.matrix)); spine.fromArray(drawn.local,B.spine1*4);
+    if (i) { most = Math.max(most,Math.abs(hips.distanceTo(last)-v*dt)); turns = Math.max(turns,group.quaternion.angleTo(old),spine.angleTo(before)); } if (!off) first = Math.max(group.quaternion.angleTo(old),spine.angleTo(before));
+    last.copy(hips); old.copy(group.quaternion); before.copy(spine);
+  }
+  assert.ok(first < .1, `turned by ${first.toFixed(2)} in the first picture`); assert.ok(most < .06, `${most.toFixed(3)} m more or less than he flies in one picture`); assert.ok(turns < .2, `turns by ${turns.toFixed(2)} in one picture`);
+  assert.ok(hips.distanceTo(new Vector3(.15,saddle+.1+1.2*dt*29,-v*dt*49+.2)) < .001, 'and then he is where the game has him');
 });

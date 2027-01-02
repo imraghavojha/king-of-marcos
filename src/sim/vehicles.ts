@@ -21,7 +21,7 @@ import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
 import { broken, leaveSeat, punctures, riders } from './bed.ts';
 import { rises, tumbles, type Ram } from './tumble.ts';
-import { bails, RUNS } from './felled.ts';
+import { jumpsOff, RUNS } from './felled.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
 /** What a man or a beast weighs with everything he wears, kg. Everybody else 85. */
@@ -323,7 +323,7 @@ export function exit(g: Game, p: PlayerState, voluntary = false) {
   // A forced ejection supplies its own impulse.
   if (voluntary && ground && gait.on) {
     const [x, , z] = v.velocity, speed = Math.hypot(x, z);
-    if (speed > RUNS) bails(g, p, x, z, [...v.position]);
+    if (speed > RUNS) jumpsOff(g, p, v, x, z);
     else if (speed > 1) {
       const keep = Math.min(1, 10 / speed);
       strike(p, x * keep, z * keep, 0, Math.min(REEL.steps, Math.ceil(speed * 2)));

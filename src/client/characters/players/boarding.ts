@@ -239,6 +239,8 @@ export class Boarding {
 
   /** Seconds since he pushed the door open at speed (sim/vehicles.ts, getsOut), and whether he is in the jump that follows. */
   private opening = -1; private jumps = false;
+  /** Thrown out of a saddle, or jumped from it at speed. His hips where they were last seen, and then how far he is drawn from where the game has him: that runs out as he flies. */
+  private flung = false; private parting = false; private readonly parts = new Vector3();
   /** His hips at the last moment in the seat, in the car's own frame. */
   private readonly perch = new Vector3();
 
@@ -263,7 +265,7 @@ export class Boarding {
     const oldSlot = this.slot, running = this.elapsed >= 0;
     if (id !== null) this.slot = ctx.snapshot?.vehicles.find(v=>v.id===id)?.occupants.indexOf(p.id) ?? -1;
     if (running) this.locate(ctx,this.car,this.frame);
-    if (this.haste(ctx,s,group,last)) return;
+    if (this.haste(ctx,s,group,pose,last)) return;
     if (ctx.film?.active || p.floored || p.stance === 'dead' || p.stance === 'downed' || p.stunt || p.swimming) {
       this.elapsed = -1; return;
     }
@@ -306,17 +308,25 @@ export class Boarding {
   }
 
   /** Out of a car at speed. The door starts with the key, and he is drawn from the seat through it into his fall, never upright beside a door that is shut. True while he is in that jump. */
-  private haste(ctx: ClientContext, s: Shown, group: Group, last: number | null | undefined): boolean {
+  private haste(ctx: ClientContext, s: Shown, group: Group, pose: Pose, last: number | null | undefined): boolean {
     const p = s.state, id = p.vehicle, falls = !!p.floored && p.stance !== 'dead' && !p.stunt && !p.swimming && !ctx.film?.active;
     if (p.leaves && id !== null) {
       const car = vehicles.car(id), seat = car?.spec.seats[this.slot];
       if (this.opening < 0 && car && seat?.door && car.has(seat.door)) { this.opening = 0; this.car = id; this.door = car.part(seat.door); this.route.side = Math.sign(seat.hip[0]) || -1; car.opens(seat.door); }
       return false;
     }
+    const from = last === undefined || last === null || id !== null || !falls ? undefined : ctx.snapshot?.vehicles.find(v=>v.id===last)?.kind;
+    // Out of a saddle there is no door: from the pose in which he sat into his fall, wherever the game has him by now.
+    if (from === 'horse' || from === 'dirtBike') {
+      group.updateMatrix(); this.rotation.copy(group.quaternion); this.turned = 0;
+      this.start.local.set((this.elapsed >= 0 ? this.draw : pose).local); this.parts.fromArray((this.elapsed >= 0 ? this.draw : pose).p).applyMatrix4(group.matrix);
+      this.jumps = this.flung = this.parting = true; this.opening = -1; this.entering = this.climbs = false; this.car = last!; this.elapsed = 0; this.duration = JUMPS;
+      return true;
+    }
     const was = this.opening >= 0; this.opening = -1;
     if (was && last === this.car && id === null && falls && vehicles.car(this.car)) {
       group.updateMatrix(); this.rotation.copy(group.quaternion); this.turned = 0;
-      this.start.local.set(this.draw.local); this.jumps = true; this.entering = false; this.climbs = false; this.elapsed = 0; this.duration = JUMPS;
+      this.start.local.set(this.draw.local); this.jumps = true; this.flung = false; this.entering = false; this.climbs = false; this.elapsed = 0; this.duration = JUMPS;
       return true;
     }
     if (this.jumps && !(this.elapsed >= 0 && falls && id === null)) { this.jumps = false; this.elapsed = -1; }
@@ -357,6 +367,22 @@ export class Boarding {
     this.destination.fromArray(pose.p).applyMatrix4(group.matrix).applyMatrix4(local.copy(car.body).invert());
     hip.set(mix(this.perch.x,this.destination.x,smooth(0,0.75,u)),mix(this.perch.y,this.destination.y,smooth(0.15,1,u)),mix(this.perch.z,this.destination.z,smooth(0.25,1,u))).applyMatrix4(car.body);
     for (let i=0;i<BONES*4;i+=4) qblend(draw.local,i,this.start.local,i,pose.local,i,smooth(0,0.9,u));
+    rig.solve(draw);
+    this.face(group,smooth(0,1,u));
+    group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
+    group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
+    carry(mount);
+    return draw;
+  }
+
+  /** Over its neck or its bars, or off to the side. */
+  private showFlight(dt: number, s: Shown, rig: Rig, pose: Pose, group: Group, mount: Object3D): Pose {
+    const { draw, parts } = this, u = this.elapsed/this.duration;
+    group.updateMatrix(); this.saved.copy(group.matrix);
+    this.destination.fromArray(pose.p).applyMatrix4(group.matrix);
+    if (this.parting) { this.parting = false; parts.addScaledVector(point.fromArray(s.state.velocity),dt).sub(this.destination); }
+    hip.copy(this.destination).addScaledVector(parts,1-smooth(0,1,u));
+    for (let i=0;i<BONES*4;i+=4) qblend(draw.local,i,this.start.local,i,pose.local,i,smooth(0,1,u));
     rig.solve(draw);
     this.face(group,smooth(0,1,u));
     group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
@@ -512,6 +538,7 @@ export class Boarding {
     const car = vehicles.car(this.car);
     if (this.jumps) {
       this.elapsed += dt;
+      if (this.elapsed < this.duration && this.flung) return this.showFlight(dt,s,rig,pose,group,mount);
       if (this.elapsed < this.duration && car && !car.wrecked) return this.showJump(rig,pose,group,mount);
       this.elapsed = -1; this.jumps = false; return pose;
     }
