@@ -4,7 +4,7 @@ import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
 import { UNITS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { cars, QUEUE, STOPPED, WED, WINDOW } from '../../../../content/missions/02-toll-road/cars.ts';
-import { areas, barrier, blockAt, BURNT, convoyWay, deck, DOORWAY, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, UNDERPASS, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { areas, barrier, blockAt, BURNT, convoyWay, deck, DOORWAY, fires, HOOK, jam, jamYaw, LOTFIRE, NORTH, RING, truckAt, turnOff, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { trunks } from '../../../../content/missions/02-toll-road/trunks.ts';
 import { CANS, CAR, CAR_YAW, DOORS, DRUM, HOSE, KETTLE, KEYS, PAID, PAID_YAW, PHONES, RECEIPTS, ROOF, SHIELD, towelsAt, TROLLEY, turn, WEDDING, WEDDING_YAW, type Id } from '../../../../content/missions/02-toll-road/life.ts';
@@ -413,15 +413,6 @@ export const tollRoad: Score = (f) => {
       f.put('turnOffSmoke' + k, 'steam', f.at(at, 0.1 * Math.sin(f.t + k), 0.7), { size: 0.9 });
     }
     for (const [k, [at]] of fires.ahead.entries()) if (k % 2 === 0) f.light('ahead' + k, f.at(at, 0, 2), 5200 * flicker(f, k), 24, FIRE, 160);
-  }
-  // ---- And under the bridge, when the gate is down: the same lights along the kerb, out to where the sky begins again. It was a black hole between two fires that lead nowhere.
-  if (f.is('out')) for (const [k, x] of [2531, 2543, 2556, 2571, 2588].entries()) {
-    const at: Vec3 = [x, -31.3 - 0.0175 * Math.max(0, x - 2551), UNDERPASS + 3.4];
-    if (!near(f, at, 110)) continue;
-    const spit = 0.75 + 0.25 * Math.sin(f.t * 37 + k * 5);
-    f.put('outFlare' + k, 'tollFlare', at, { yaw: 1.6 + k, ground: true, far: 120 });
-    f.light('outFlareLight' + k, f.at(at, 0, 0.8), 6500 * spit, 15, 0xff3524, 130);
-    f.put('outFlareSmoke' + k, 'steam', f.at(at, 0.1 * Math.sin(f.t + k), 1), { size: 1.6 });
   }
   // ---- The trees they cut for the ramp, beside it.
   if (near(f, trunks[1].at, 260)) for (const t of trunks) f.put('trunk' + t.id, t.look, t.at, { yaw: t.yaw, ground: true, far: 210 });
