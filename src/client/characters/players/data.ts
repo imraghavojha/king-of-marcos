@@ -130,9 +130,3 @@ export async function loadPerson(assets: AssetStore, who: CharacterId, look: 'st
   });
   return { groups: info.groups, kinds, hair, mood: info.mood };
 }
-/**
- * Going up a ladder. One step of the clip, left and right, is four rungs of ours (`ladder()` in stage/props.ts: the first at 0.28 m, then every 0.303): the clip itself climbs a metre with it. It was
- * played as 0.6 m, and counted from the height of the sea: hands and shoes slid down the ladder all the way up. `begins`: metres above its foot at which a step begins.
- * `hands`, `shoes`: what is left to the rung then. `deep`: how far before him the hands of the clip close.
- */
-export const RUNGS = { first: 0.28, each: 0.303, step: 4 * 0.303, begins: -0.113, hands: 0, shoes: 0.075, deep: 0.4 };
