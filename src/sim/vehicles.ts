@@ -21,7 +21,7 @@ import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
 import { broken, leaveSeat, punctures, riders } from './bed.ts';
 import { rises, tumbles, type Ram } from './tumble.ts';
-import { jumpsOff, RUNS } from './felled.ts';
+import { behindDoor, jumpsOff, RUNS } from './felled.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
 /** What a man or a beast weighs with everything he wears, kg. Everybody else 85. */
@@ -323,10 +323,12 @@ export function exit(g: Game, p: PlayerState, voluntary = false) {
   // A forced ejection supplies its own impulse.
   if (voluntary && ground && gait.on) {
     const [x, , z] = v.velocity, speed = Math.hypot(x, z);
-    if (speed > RUNS) jumpsOff(g, p, v, x, z);
+    if (speed > RUNS) jumpsOff(g, p, v, x, z, hasDoor(v.kind, index));
     else if (speed > 1) {
-      const keep = Math.min(1, 10 / speed);
-      strike(p, x * keep, z * keep, 0, Math.min(REEL.steps, Math.ceil(speed * 2)));
+      const keep = Math.min(1, 10 / speed), c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+      // It rolls backwards, and its open door comes after him: his steps lead away from it.
+      const clear = behindDoor(v, x, z, hasDoor(v.kind, index)) * (Math.sign((ground[0] - v.position[0]) * c - (ground[2] - v.position[2]) * s) || 1);
+      strike(p, x * keep + c * clear, z * keep - s * clear, 0, Math.min(REEL.steps, Math.max(clear ? 12 : 0, Math.ceil(speed * 2))));
     }
   }
   // It does not run over whoever has just got out of it.

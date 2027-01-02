@@ -109,11 +109,14 @@ function fromSaddle(g: Game, p: PlayerState, v: Car) {
 /** Metres a second to the side, and up, with which he leaves a saddle by himself. */
 const ASIDE_OFF = 2.4, UP_OFF = 2.2;
 /** He has just left something that goes `x`, `z` metres a second, by his own will or because it burns. Out of a car he rolls from its door, out of a saddle he jumps to the side on which there is room for him (beside() in vehicles.ts). */
-export function jumpsOff(g: Game, p: PlayerState, v: Car, x: number, z: number) {
+export function jumpsOff(g: Game, p: PlayerState, v: Car, x: number, z: number, doored = false) {
   const c = Math.cos(v.yaw), s = Math.sin(v.yaw), side = Math.sign((p.position[0] - v.position[0]) * c - (p.position[2] - v.position[2]) * s) || 1;
   if (fromSaddle(g, p, v)) bails(g, p, x, z, [...v.position], [c * side * ASIDE_OFF, -s * side * ASIDE_OFF], UP_OFF);
-  else bails(g, p, x, z, [...v.position]);
+  else { const clear = behindDoor(v, x, z, doored); bails(g, p, x, z, [...v.position], [c * side * clear, -s * side * clear]); }
 }
+/** Metres a second to the side with which he leaves a car that rolls backwards. Its doors hang in front: the open one comes after him, and when its edge, a metre out, is where he was, he is past it. */
+const CLEARS = 4.6;
+export const behindDoor = (v: Car, x: number, z: number, doored: boolean) => (doored && x * Math.sin(v.yaw) + z * Math.cos(v.yaw) > 0.5 ? CLEARS : 0);
 /**
  * Out of a saddle, against his will: a bike that stops dead, a horse that falls, either of them in flames at speed. The one rule for all of them. He flies from where he sat, the way he went, and lies.
  * It asks no 240 ticks since his last fall: nobody stays in the air because he has fallen before. `costs`: health, never his life.
