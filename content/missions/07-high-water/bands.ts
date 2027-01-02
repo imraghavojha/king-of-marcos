@@ -77,6 +77,29 @@ const belongs = (c: Band) => c.g.s.counters['plank/' + c.player.id] !== undefine
 /** So far from the middle of the bed one walks on the grass, clear of the wall and of the trees behind it. */
 const WALK = 13;
 const less = ([x, , z]: Vec3, v: { x: ArrayLike<number>; z: ArrayLike<number> }, i: number): [number, number] => [x - v.x[i], z - v.z[i]];
+/**
+ * One step aside. What stands in his straight line, a trunk on the bank or a post on the crown, he goes round, on the same side every time.
+ * Until 1 January he walked at it: trees were planted again, one of them on his line, and no wedge ever came back in.
+ */
+const SIDE = [0.5, -0.5, 0.9, -0.9, 1.3, -1.3, 1.7, -1.7];
+function round({ g }: Band, i: number, out: { x: number; z: number }) {
+  const v = g.s.army.view, dx = out.x - v.x[i], dz = out.z - v.z[i], d = Math.hypot(dx, dz);
+  if (d < 0.6) return;
+  const open = (turn: number, far: number) => {
+    const c = Math.cos(turn) / d, s = Math.sin(turn) / d, ux = dx * c - dz * s, uz = dz * c + dx * s;
+    for (let y = v.y[i], t = 0.4; t <= far; t += 0.4) {
+      const x = v.x[i] + ux * t, z = v.z[i] + uz * t, now = g.world.groundHeight(x, z, y + 0.5);
+      if (Math.abs(now - y) > 0.5 || g.world.blocked(x, now + 0.05, z, 0.3, 1.6)) return false;
+      y = now;
+    }
+    return true;
+  };
+  if (open(0, Math.min(d, 1.6))) return;
+  const turn = SIDE.find((t) => open(t, 1.2));
+  if (turn === undefined) return;
+  const c = (Math.cos(turn) * 1.4) / d, s = (Math.sin(turn) * 1.4) / d;
+  out.x = v.x[i] + dx * c - dz * s; out.z = v.z[i] + dz * c + dx * s;
+}
 const crew: Plan<Crew> = {
   id: 'wedge',
   roles: [
@@ -115,9 +138,10 @@ const crew: Plan<Crew> = {
         // Whoever stands in his way he passes seven metres off, on the side of the trees. Any closer, and he stops and waits for his turn to strike like everybody else.
         const him = along(p[0], p[2]), wide = Math.abs(him.off - WALK) < 5 && him.s < here.s + 3 && him.s > here.s - 13 ? 7.5 * Math.sign(side) : 0;
         const [bx, , bz] = inBed(Math.max(0, here.s - 4), side + wide), end = here.s < 6;
-        out.x = (end ? (east > 0 ? 481 : 447) : bx) + n * 0.95 * east; out.z = end ? damZ - 0.5 : bz;
+        // In the east the bus stands across the end of the crown, x 476 to 489, until somebody drives it: they turn in before its bumper.
+        out.x = (end ? (east > 0 ? 475 - n * 0.95 : 447 - n * 0.95) : bx + n * 0.95 * east); out.z = end ? damZ - 0.5 : bz;
       }
-      if (c.phase === 'drive') { out.yaw = Math.PI; out.anim = anim.operate; }
+      if (c.phase === 'drive') { out.yaw = Math.PI; out.anim = anim.operate; } else round(c, i, out);
       return;
     }
     if (!c.is(i, 'cover') || c.far(i) < 3) return false;
