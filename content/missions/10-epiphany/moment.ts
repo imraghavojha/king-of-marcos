@@ -10,7 +10,7 @@ import { stairs, toHers } from './houses.ts';
 import { lines } from './lines.ts';
 import { along as upon, edges as lips, FOOT, GOES, JOLT, LATE, lines as ways, LONG, lost, name, onMast, PART, PARTS, pieces as lengths, RESTS, SIDE, SINKS, SLAM, tip } from './mast.ts';
 import { inside as within } from '../../../src/sim/region.ts';
-import { areas, DOME, saloonEdge } from './places.ts';
+import { areas, DOME, saloonEdge, waitingLeaf } from './places.ts';
 import { yard } from './yard.ts';
 import { ALONG, aside, drop, fallen, FLOOR, HUNG, LANDS, pieces as ringPieces, planks, RADIUS, WIDE } from './ring.ts';
 import { brought, flat, say, stopped } from './trial.ts';
@@ -117,7 +117,7 @@ const stone: Piece = {
   cues: [{ t: FLIGHT, what: 'break', energy: 1, dust: 0.2 }],
 };
 export const course: CourseDef = {
-  pieces: [...ringPieces, ...lengths, deck, star, last, stone, gangway, leaf],
+  pieces: [...ringPieces, ...lengths, deck, star, last, stone, gangway, leaf, waitingLeaf],
   // A vertical mast has no horizontal lip. Until it lands, someone in the
   // alley in line with it could catch it from the far end of the roof.
   edges: [...[-1, 1].map((z) => ({ id: z < 0 ? 'plankEast' : 'plankWest', on: 'bridge', a: [-3.2, 0.05, z * (WIDE + 0.02)] as Vec3, b: [3.2, 0.05, z * (WIDE + 0.02)] as Vec3, out: [0, z] as [number, number], climbs: 0.7 })), ...lips.map((e) => ({ ...e, shut: true as const }))],

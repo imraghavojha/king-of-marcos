@@ -76,12 +76,14 @@ export const openGym: Score = (f) => {
   if (f.is('ready', 'stable') && f.active('saddles')) f.light('saddlesLamp', f.at('saddles', 0, 1.7), f.is('stable') ? 180 : 3200, 11, WARM, 110);
   if (!f.is('officers', 'ridge', 'last', 'complete')) {
     // The ramp hangs on its chain over the water until somebody lets it down, or the first horses of the ride are on it.
-    const lets = f.has('job/ramp') ? 'job/ramp' : 'ride/corner', down = clamp(f.age(lets) / 1.6), dip = f.has(lets) ? down * down * 0.42 : -0.35;
+    const lets = f.has('job/ramp') ? 'job/ramp' : 'ride/corner', winch: Vec3 = [-1183.6, 20.79, 77.1], turned = face(winch, [-1190, 21, 76.35]);
+    // The crank turns in his hand, and the ramp comes down as far as the crank has let it.
+    const crank = f.handled('rampCrank', 'winchCrank', { use: 'winch', done: f.has(lets), hold: [[0.078, 0.235, 0]], round: [1, 0, 0], part: 0.62, seconds: 1.3, pose: (k) => ({ position: f.at(winch, 0.17, 1.055, 0.112, turned), yaw: turned, pitch: -11 * k }) });
+    const down = -(crank.pitch ?? 0) / 11, dip = -0.35 + 0.77 * down;
     for (let i = 0; i < 4; i++) f.put('ramp' + i, 'plank', f.at([-1188.4, 21.05 - dip * 1.6, 75.6], 0, 0, (i - 1.5) * 0.42), { yaw: 0, roll: dip, size: 1.9 });
     // From its far edge the chain goes back to a hand winch.
-    const winch: Vec3 = [-1183.6, 20.79, 77.1], edge: Vec3 = [-1188.4 - 1.8 * Math.cos(dip), 21.05 - dip * 1.6 - 1.8 * Math.sin(dip), 76.35], turned = face(winch, edge), drum = f.at(winch, 0, 1.06, -0.05, turned), far = Math.hypot(edge[0] - drum[0], edge[1] - drum[1], edge[2] - drum[2]);
+    const edge: Vec3 = [-1188.4 - 1.8 * Math.cos(dip), 21.05 - dip * 1.6 - 1.8 * Math.sin(dip), 76.35], drum = f.at(winch, 0, 1.06, -0.05, turned), far = Math.hypot(edge[0] - drum[0], edge[1] - drum[1], edge[2] - drum[2]);
     f.put('rampWinch', 'rampWinch', winch, { yaw: turned });
-    f.put('rampCrank', 'winchCrank', f.at(winch, 0.17, 1.055, 0.112, turned), { yaw: turned, pitch: -11 * (f.has(lets) ? down * down : 0) });
     for (let i = 0; i < 4; i++) f.put('rampChain' + i, 'chainLength', mix(drum, edge, i / 4), { yaw: turned, pitch: Math.atan2(Math.hypot(edge[0] - drum[0], edge[2] - drum[2]), drum[1] - edge[1]), size: far / 4 / 1.95 });
     f.put('hornStand', 'hornStand', [-1119.2, 24.99, 37], { yaw: 0.6 });
     if (f.active('horn')) f.put('hornHung', 'oxHorn', f.at([-1119.2, 24.99, 37], 0, 1.33, -0.05, 0.6), { yaw: 0.6 });

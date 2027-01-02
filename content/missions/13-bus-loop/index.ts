@@ -169,7 +169,7 @@ export default {
   props: [
     { id: 'eye', at: aboard(0, 13.1, 2.1), via: 'use', radius: 2.8, says: 'Attach the cable', work: 1.3, actions: [cue('hook/on')] },
     // Whoever puts a shoulder to it is rid of that ladder, and of everybody on it.
-    ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, -0.6), via: 'use' as const, radius: 2, says: 'Push ladder off', work: 0.7, actions: [cue(id + '/topple')] })),
+    ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, 0.05, 26.3), via: 'use' as const, radius: 2.7, says: 'Push ladder off', work: 0.7, actions: [cue(id + '/topple')] })),
     ...lifeProps, ...turnProps,
   ],
   // One warned shot or throw from the side at a time, also for somebody alone. See src/sim/second.ts.

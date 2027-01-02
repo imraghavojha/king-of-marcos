@@ -78,7 +78,7 @@ test('whoever has no weapon throws it all the same, and shoves with it in his ha
 test('there is room for one: the other stays where the new one lay', () => {
   const g = range('bottle', []);
   run(g, 1, { buttons: B.use });
-  g.runtime.act({ reward: 'brick', at: [0, 0, 1] });
+  g.runtime.act({ reward: 'brick', at: [0, 0, 0.6] });
   run(g, 2);
   assert.equal(g.s.players[0].use, 'take');
   run(g, 1, { buttons: B.use });

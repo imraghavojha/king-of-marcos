@@ -4,7 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { anim } from '../../src/sim/state.ts';
 import { firstDay } from '../../content/missions/16-first-day/index.ts';
-import { areas, CLASS, corridorStarts, structures, THEIRS } from '../../content/missions/16-first-day/places.ts';
+import { areas, CLASS, CLIMBS, corridorStarts, structures, THEIRS } from '../../content/missions/16-first-day/places.ts';
 import { ALL } from '../../content/missions/16-first-day/king.ts';
 import { lines } from '../../content/missions/16-first-day/lines.ts';
 import { FRIENDS, here } from '../../content/missions/16-first-day/friends.ts';
@@ -66,7 +66,8 @@ test('a ladder that is shoved over takes down who is on it, and nobody raises it
   for (let i = 0; i < 80 && !onTheWay(g, 2).some((j) => g.s.army.view.anim[j] === anim.climb); i++) run(g, 0.25, WALL);
   const on = onTheWay(g, 2).filter((j) => g.s.army.view.anim[j] === anim.climb);
   assert.ok(on.length);
-  const [x, , z] = g.s.props.find((p) => p.id === 'ladder2')!.position;
+  // The mark is at the ladder's head since 1 January, over the sill. He stands behind it on the walk.
+  const [x, , z] = CLIMBS[2].hand;
   assert.ok(heard(run(g, 1.2, [x, 0, z], Button.use), 'ladder/2/falls'), 'it still stands');
   assert.ok(on.every((j) => !(g.s.army.hp[j] > 0)));
   assert.equal(heard(run(g, 12, WALL), 'ladder/2/up'), 0);
