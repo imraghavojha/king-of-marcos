@@ -176,10 +176,10 @@ function living(f: Frame) {
   // Eleven rooms, and every evening each of them gets clean towels. So it is evening.
   if (seen(TROLLEY)) {
     f.put('trolley', 'tollTrolley', TROLLEY, { yaw: 0.7, ground: true });
-    const { at, from, does, door } = towelsAt(f.t), left = 6 - (used('towels') ? 1 : 0), carries = !spoiled('towels') && does !== 'walks';
-    for (let i = 0; i < left - (spoiled('towels') ? 0 : door + (does === 'puts' ? 1 : 0)); i++) f.put('towel' + i, 'tollTowel', f.at(TROLLEY, 0.05, 0.88 + i * 0.058, 0, 0.7), { yaw: 0.7 + 0.06 * Math.sin(i * 5) });
-    for (let i = 0; i <= door; i++) if (i < door || does === 'puts') f.put('given' + i, 'tollTowel', f.at(DOORS[i], 0.2, 0.02, 0.55), { yaw: 0.6 + i, ground: true });
-    if (!spoiled('towels')) { f.actor('keeperOfRooms', 'janitor', at, does === 'walks' ? 'walk' : does === 'knocks' ? 'bang' : does === 'puts' ? 'tend' : 'listen', does === 'walks' ? face(from, DOORS[door]) : -2.5, { ground: true }); if (carries && does !== 'puts') f.put('inHand', 'tollTowel', f.at(at, 0.1, 1.05, -0.32, -2.5), { yaw: -2.5 }); }
+    const { at, from, to, does, given } = towelsAt(f.t), left = 6 - (used('towels') ? 1 : 0), carries = !spoiled('towels') && does !== 'walks';
+    for (let i = 0; i < left - (spoiled('towels') ? 0 : given); i++) f.put('towel' + i, 'tollTowel', f.at(TROLLEY, 0.05, 0.88 + i * 0.058, 0, 0.7), { yaw: 0.7 + 0.06 * Math.sin(i * 5) });
+    for (let i = 0; i < given; i++) f.put('given' + i, 'tollTowel', f.at(DOORS[i], 0.2, 0.02, 0.55), { yaw: 0.6 + i, ground: true });
+    if (!spoiled('towels')) { f.actor('keeperOfRooms', 'janitor', at, does === 'walks' ? 'walk' : does === 'knocks' ? 'bang' : does === 'puts' ? 'tend' : 'listen', does === 'walks' ? face(from, to) : -2.5, { ground: true }); if (carries && does !== 'puts') f.put('inHand', 'tollTowel', f.at(at, 0.1, 1.05, -0.32, -2.5), { yaw: -2.5 }); }
   }
 }
 

@@ -1696,3 +1696,7 @@ test('the stage: whoever joins late sees Ines, the cart and the hoods as everybo
   assert.equal(same(b, u, 'between the cars', hold(b, 150, 0, () => { quiet(); return there(b.runtime); })).length, 5);
   assert.equal(same(b, u, 'one is done', hold(b, 60, 0, () => { quiet(); return ['one', 'two'].some((id) => b.s.counters['fitted/' + id] !== undefined); })).length, 3);
 });
+test('the woman with the towels walks back to her trolley, she is not there in one step', () => {
+  let last = towelsAt(0).at;
+  for (let t = 1; t < 130 * 30; t++) { const { at } = towelsAt(t / 30), d = Math.hypot(at[0] - last[0], at[2] - last[2]); assert.ok(d < 0.08, `${d.toFixed(2)} m in one tick at ${(t / 30).toFixed(1)} s`); last = at; }
+});

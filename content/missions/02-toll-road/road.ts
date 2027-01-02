@@ -277,8 +277,9 @@ export function seated(c: C) {
     const h = c.person(id), v = c.vehicle(car);
     if (!h) continue;
     // To the door on his own feet: from three metres away he was on the seat in one step. Not for ever, and sooner once nobody sees him.
-    const waits = since(c, 'boarding') < 7 || (since(c, 'boarding') < 25 && !hidden(g, ...h.position));
-    if (v?.health && !withinVehicle(v, h.position[0], h.position[2], 0.75) && waits) { left++; if (!g.s.errands[id] && c.tick % 20 === 0) c.act({ person: id, to: v.position, pace: 'run' }); continue; }
+    const t = since(c, 'boarding'), waits = t < 7 || (t < 45 && !hidden(g, ...h.position));
+    // Whoever has somebody standing in his way at the door gets in past him: Ines stood a metre beside hers until she was gone before the player's eyes.
+    if (v?.health && !withinVehicle(v, h.position[0], h.position[2], t < 10 ? 0.75 : 1.4) && waits) { left++; if (!g.s.errands[id] && c.tick % 20 === 0) c.act({ person: id, to: v.position, pace: 'run' }); continue; }
     delete g.s.errands[id];
     g.s.people = g.s.people.filter((p) => p.id !== id);
     c.act({ signal: 'aboard/' + id });
