@@ -137,9 +137,9 @@ function walkers(f: Frame) {
       const car = beside(f, who.position, (v) => v.occupants.length > 0);
       const him = f.notes.find((n) => n.key === 'person:' + PEOPLE[bears]);
       if (k === asleep && carried && him) {
-        // On his back: his knees at the other one's hips, and his head on a shoulder.
-        note.position = f.at(him.position, 0, 0.52, 0.3, him.yaw);
-        [note.pose, note.yaw, note.pitch, note.ground] = ['sit', him.yaw, -0.22, false];
+        // On his back: a knee at each of his hips, the arms round his neck, and the head on a shoulder.
+        note.position = f.at(him.position, 0, 0.1, 0.24, him.yaw);
+        [note.pose, note.yaw, note.ground] = ['borne', him.yaw, false];
         return;
       }
       const yaw = car ? 2 * Math.atan2(car.rotation[1], car.rotation[3]) : note.yaw;
@@ -156,7 +156,7 @@ function walkers(f: Frame) {
       return;
     }
     // He does not put him down when the others stop: he would not get him up again.
-    if (k === bears && carried) { note.pose = 'carry'; return; }
+    if (k === bears && carried) { note.pose = 'bears'; return; }
     if (who.mode === 'hide') { note.pose = 'cower'; return; }
     if (walks) { note.pose = k === lame ? 'limp' : k % 3 === 0 ? 'cold' : 'walk'; return; }
     // Up there they turn to the lights. One sits down first, and then some of the others do.
