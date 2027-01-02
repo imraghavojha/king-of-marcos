@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 034e64ecb. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for d2b1f39ce. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -8,7 +8,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 |---|---|---|---|---|---|---|---|---|---|---|
 | 01 Quiet Hours | **F** | r | **F** | **F** | **F** | · | · | r | **F** | **F** |
 | 02 Toll Road | **F** | r | **F** | · | r | r | · | **F** | r | r |
-| 03 Dine In | **F** | · | · | · | r | · | · | **F** | · | **F** |
+| 03 Dine In | **F** | · | · | · | **F** | · | · | **F** | · | **F** |
 | 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
 | 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | **F** | r | · |
 | 06 Home Court | **F** | · | · | · | r | r | r | **F** | · | r |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | **F** | · | **V** | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 1 verified, 59 failed, 0 developer tested, 45 to be repeated, 0 not applicable, 55 not tested.
+Of 160: 1 verified, 60 failed, 0 developer tested, 44 to be repeated, 0 not applicable, 55 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -110,3 +110,4 @@ Of 160: 1 verified, 59 failed, 0 developer tested, 45 to be repeated, 0 not appl
 - 12 `quiet, signs`, interactions: The mark of the way on his own head at -405.9,3.2,33.6 (fault 9). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
 - 07 `bed`, camera: Among 64 men not to be found for up to 9 s behind layers of glassy men, struck six times in it (fault 17). s07/0004-0005, tick 543-830. (41575a553, camera reviewer 1; [evidence](evidence/review-camera-3.md))
 - 07 `bed`, camera: Among 64 men found at once most of the time, before over 9 s gone. Still gone 0.6, 1.2 and 1.0 s, struck in two of them. c07/0003-0004. (034e64ecb, camera reviewer 1; [evidence](evidence/review-camera-4.md))
+- 03 `house`, camera: On foot round the parked Suburban the lens goes through its inside, 0.5 s without him, no blow (fault 23). The drive is not filmed. c03/0003 tick 415-435, 487-527. (034e64ecb, camera reviewer 1; [evidence](evidence/review-camera-4.md))
