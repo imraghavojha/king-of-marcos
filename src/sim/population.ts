@@ -575,6 +575,8 @@ export function along(way: number[], metres: number) {
   }
   return false;
 }
+/** So close, metres, nobody of a row walks past another. */
+const ROOM = 0.55;
 /** Men of one group who wait, or walk back to their line, make room for each other. */
 function apart(g: Game, q: Squad) {
   const a = g.s.army,
@@ -707,9 +709,21 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     // A foothold below it tells us nothing about room for the rest of him.
     const shut = () => (seen && Math.abs(y - v.y[i]) > 0.6) || g.world.blocked(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66);
     let stopped = shut();
+    // The same for one of his own who stands or comes there: at the start of a round, and wherever a new way turns back, the first of a row
+    // set off through the men behind him. Where there is no room beside them he goes on as before, and they make room (`apart`).
+    const meets = () => {
+      if (seen && !horse) for (let j = q.first; j < q.first + q.count; j++) {
+        if (j === i || a.exiting[j] || a.hp[j] <= 0 || Math.abs(v.y[j] - v.y[i]) > 0.8) continue;
+        const to = Math.hypot(x - v.x[j], z - v.z[j]);
+        if (to < ROOM && to < Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j])) return true;
+      }
+      return false;
+    };
+    const met = !stopped && meets();
+    let next: [number, number, number] | null = met ? [x, y, z] : null;
     // Only the corner: he goes round it, as far as that still brings him on. The same way thought of
     // anew leads past the same corner, and he stood in front of it for the rest of the act.
-    if (stopped) for (const turn of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
+    if (stopped || met) for (const turn of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
       // Straight to the side only if half a metre on it is open there: in front of a whole wall he stops.
       if (Math.abs(turn) > 1.2) {
         const c = (Math.cos(turn * 0.55) * 0.5) / d, n = (Math.sin(turn * 0.55) * 0.5) / d;
@@ -719,8 +733,11 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       x = v.x[i] + dx * c - dz * n;
       z = v.z[i] + dz * c + dx * n;
       y = g.world.groundHeight(x, z, v.y[i] + 0.45);
-      if (!(stopped = shut())) break;
+      if (shut()) continue;
+      if (!meets()) { next = [x, y, z]; break; }
+      next ??= [x, y, z];
     }
+    if (next) { [x, y, z] = next; stopped = false; }
     // The line itself runs through that corner. Let it get ahead of him to the other side, and follow it from there.
     if (stopped && d < 0.9) {
       v.anim[i] = v.flags[i] & 8 ? anim.mounted : anim.idle;

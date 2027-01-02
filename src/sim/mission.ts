@@ -36,6 +36,8 @@ export interface Prop {
   phase?: string;
   bossIn?: string;
   repeat?: boolean;
+  /** One for each of them: the counter that says who has his, with the number of the player after it ('plank/'). To him it is not offered again. */
+  each?: string;
   /** Seconds of holding use, by anybody. Letting go keeps the progress. Acts only. */
   work?: number;
   /** Two to four words beside the key: what it does here. Shown like every prompt, for three seconds. */

@@ -8,7 +8,7 @@ import { areas, court, fenceAt, HALL, held, inHall, LINE, row, seat, sides, tabl
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/lead.ts';
 import { OVERLOOK, POST2 } from '../../../../content/missions/06-home-court/horn.ts';
-import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
+import { FOOT, HATCH, HORNS, LADDER, ways } from '../../../../content/missions/06-home-court/ladder.ts';
 import { LOCKER, NOOK, ONE } from '../../../../content/missions/06-home-court/missing.ts';
 import { SHUTS } from '../../../../content/missions/06-home-court/gates.ts';
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
@@ -402,7 +402,11 @@ function inFront(f: Frame) {
       f.light('hornLight2', f.at(POST2, -0.4, 0.9), 160, 5, FLAME);
     }
   }
-  for (const [n, id] of ['blow', 'blow2'].entries()) if (f.is('yard') && f.active(id)) f.put('carried' + n, 'oxHorn', f.at(id, 0.25, 0.25), { pitch: 0.5 });
+  // Who has it on his back said the simulation last.
+  for (const [n, id] of ['blow', 'blow2'].entries()) {
+    let by = -1, age = Infinity; for (const p of f.s.players) { const a = f.age(`horn/on/${n * 10 + p.id}`); if (a >= 0 && a < age) { by = p.id; age = a; } }
+    if (by >= 0 && f.is(...EARLY)) f.blown('carried' + n, 'oxHorn', id, { by, grip: [0.09, -0.385, 0], tip: [0.212, -0.193, -0.008] });
+  }
   // He comes back every time, so they have tied him up. A bowl nobody has filled.
   if (close(f, LEASH, 46) && f.is(...EARLY, 'board')) {
     f.put('leashPost', 'post', LEASH, { size: 0.7 });
@@ -528,7 +532,7 @@ function rolling(f: Frame, pushed: boolean) {
 /** Through a square of evening over the west steps, and up there two horns and a cable that somebody has cut. */
 function roof(f: Frame) {
   if (f.is(...EARLY, 'out', 'missing')) return;
-  if (f.has('ladder/open')) { f.put('roofLadder', 'ladder', f.at(FOOT, -0.72, 0), { yaw: HALL + Math.PI / 2, height: HATCH[1] - FOOT[1] + 0.2 }); f.light('hatchSky', f.at(HATCH, 0.8, -0.5), 520, 7, DAY, 90); }
+  if (f.has('ladder/open')) { f.put('roofLadder', 'ladder', LADDER.foot, { yaw: HALL + Math.PI / 2, height: HATCH[1] - FOOT[1] + 0.2, rails: LADDER.rails }); f.light('hatchSky', f.at(HATCH, 0.8, -0.5), 520, 7, DAY, 90); }
   if (!f.is('roof', 'star')) return;
   const joined = f.has('splice') || f.has('buzzer/zero'), sounds = f.recent('buzzer/zero', 7);
   f.put('hornMast', 'post', HORNS, { size: 1.3 });

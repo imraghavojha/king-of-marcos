@@ -171,6 +171,8 @@ export interface Line {
   /** At the foot of a ladder: horizontal reach in metres, ticks for hands
    * to take the weight and maximum speed onto it in metres per second. */
   mount?: { reach: number; ticks: number; speed: number };
+  /** climb: the ladder he is on, as it is drawn, in the frame of the line: its foot, the height of its first rung over that and from one to the next, half of its width, and how high its rails stand over the foot. The level end of the line is the floor he steps over to. */
+  ladder?: { foot: Vec3; rung: [first: number, step: number]; wide: number; rails: number };
   /** The line or edge that he goes over to at its end, without touching the ground. After a sweep he is there where it has left him along it. */
   next?: string;
   /** sweep: he goes on his own feet, bent low, and is not tossed about. */

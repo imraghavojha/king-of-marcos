@@ -1,10 +1,12 @@
 import type { Using } from '../../core/uses.ts';
+import { Tray } from './tray.ts';
 import { Leans } from './leans.ts';
 import { atTrim } from '../../core/trims.ts';
 import { Mover } from '../mover/index.ts';
 import type { World } from '../../../sim/world.ts';
 import type { PlayerState, Vec3, VehicleState } from '../../../shared/types.ts';
 import { ClimbPlane } from './climb-plane.ts';
+import { Ladder } from './ladder.ts';
 import { Vaults } from './vaults.ts';
 import { TICK_RATE } from '../../../shared/constants.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
@@ -184,7 +186,7 @@ export class Animator {
   private act: { clip: Clip; t: number; /** Seconds of the clip that were left out. */ from?: number } | null = null;
 
   /** Hanging, climbing, being swept away and held by a hand. */
-  private readonly plane = new ClimbPlane();
+  private readonly plane = new ClimbPlane(); private readonly ladder = new Ladder(); /** He is on a ladder and his hands and boots are on its rungs. */ get rungs_() { return this.stunt === 'climb' && !!this.doing.ladder; }
   /** While a caught edge carries both hands, an aim input must not turn the chest away or draw the weapon. */
   edgeGrip = false;
   readonly stunts = new Stunts(); readonly vaults = new Vaults(this.stunts.hands); private stunt: StuntKind | null = null; private readonly doing: StuntFrame = { kind: 'hang', time: 0, part: 0, side: 0, rise: 0, armed: false, slope: 0, out: 0, up: 0, shift: 0, top: 9, look: 0, lift: 0, deep: 0 }; private along = 0; private alongOn = -1; private gone = 0; private gunOut = 0; private lift = 0; private steep = 0; private reachOut = 0; private gives = 0; private fell = 0; private rises = 0; private springs = 0; private tucks = 0; private towed = false; private haul = 0; private cock = 0; private bring = 0;
@@ -196,6 +198,7 @@ export class Animator {
   tug() { this.stunts.tug(); } private handWas = { L: new Float32Array(7), R: new Float32Array(7) }; private handOff = { L: new Float32Array(7), R: new Float32Array(7) }; private handFade = 1; private handOver = false;
 
   readonly mover?: Mover;
+  private readonly tray = new Tray();
   scripted = false;
   constructor(rig: Rig) { if (rig.motion.clean) this.mover = new Mover(rig, rig.motion.clean); this.rig = rig; this.own = bodyOf(this); this.walk = newGait.on && rig.motion.moves ? new Walk(rig) : null; if (this.walk && this.own) { this.walk.strides.mass = this.own.mass; this.walk.strides.balance = this.own.balance; } }
   /** Walking and running out of recorded takes, only with the new gait. */
@@ -342,6 +345,8 @@ export class Animator {
     this.moved(dt, s, world, gunMotion, m); this.keeps(s);
   }
   private moved(dt: number, s: Shown, world: World | null, gunMotion: GunMotion | null, m: Mover) {
+    // The recorded roll ends in a stand of its own. Once he is off his back and the first heel is down, his own steps take him on.
+    if (this.act?.clip.name === 'roll' && this.act.t > ROSE && (s.state.stance === 'stand' || s.state.stance === 'crouch') && !this.drop.catching) this.act = null;
     const rolled = this.act?.clip.name === 'roll';
     m.update(dt, s, world, gunMotion, this, () => this.legacy(dt,s,world,gunMotion),
       this.scripted || this.deck.on || this.risen || this.holds !== null ||
@@ -517,7 +522,8 @@ export class Animator {
     const landed = this.drop.step(dt, s, world, this.yaw, !this.deck.on && !this.towed && !s.recovering);
     const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' && !(p.stunt.kind === 'borne' && (p.stunt.t > ROLLED || (this.mode !== 'borne' && Math.hypot(p.velocity[0], p.velocity[2]) < 2.5))) && !(p.stunt.kind === 'swept' && world?.course?.def.lines?.[p.stunt.on]?.foot) ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving && stance !== 'downed' ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : landed ? 'ground' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
     this.doing.booth = kind === 'squeeze' ? booth(world?.course?.def.lines?.[st!.on], s.position) : undefined;
-    const slope = kind === 'climb' && world?.course && this.plane.read(world.course, st!.on, s.position, s.climbTick) ? this.plane : undefined;
+    this.doing.ladder = kind === 'climb' && world?.course ? this.ladder.read(world.course, st!.on, s.position, world, s.climbTick) : undefined;
+    const slope = kind === 'climb' && world?.course && !this.doing.ladder && this.plane.read(world.course, st!.on, s.position, s.climbTick) ? this.plane : undefined;
     const transfer = !!slope !== !!this.doing.plane || (slope && this.alongOn !== st!.on);
     this.doing.plane = slope;
     this.water.step(dt, s, world?.waterHeight?.(s.position[0], s.position[2]) ?? -Infinity, mode);
@@ -795,7 +801,7 @@ export class Animator {
     qeuler(pose.local, B.eyeL * 4, this.eyeX, this.eyeY, 0); pose.local.copyWithin(B.eyeR * 4, B.eyeL * 4, B.eyeL * 4 + 4);
 
     this.drop.body(rig, pose, s, cy, sy, this.yaw);
-    this.passes(dt, s, mode, world); this.relax(dt, s, mode); this.arms(dt, s, hold, mix(relYaw, aimYaw, Math.max(s.zoom, this.levels)), gunMotion, speed, mode); this.own?.hands(dt, s);
+    this.tray.step(dt, s, pose, this.yaw, world); this.passes(dt, s, mode, world); this.relax(dt, s, mode); this.arms(dt, s, hold, mix(relYaw, aimYaw, Math.max(s.zoom, this.levels)), gunMotion, speed, mode); this.own?.hands(dt, s);
     if (!this.act && this.sinceShot > 0.32) this.drop.hands(rig, pose, s, world, cy, sy, this.handWas);
     // Thumbs and old finger bones have low numbers, but hang from hands that have only now been placed.
     rig.solve(pose, B.fingAL, B.clavR); rig.solve(pose, B.fingAR, B.thighL); this.dangle(dt, s, cy, sy); rig.solve(pose, 28, BONES); this.express(dt, s, mode, speed);
@@ -1168,7 +1174,7 @@ export class Animator {
     if (this.handOver) this.handFade = 0; this.handFade = Math.min(2, this.handFade + dt / 0.24);
     // The thing off the street is in the free hand, except while the gun needs both. Then it hangs at the belt.
     const swapT = clamp(side * 0.5 + 0.5), spareS: Side = swapT > 0.5 ? 'L' : 'R', needs = p.arming || this.fling < 1 ? 0 : hold.support !== null && (p.aiming || this.sinceShot < 1.2 || p.reloading || runs > 0.5) || this.stunt || this.towed || p.dragging !== undefined || (this.act !== null && !lefty) ? 1 : 0;
-    this.bring = ease(this.bring, p.holding && !needs ? 1 : 0, 9, dt); this.junk.hand = spareS; this.junk.held = this.bring;
+    this.bring = ease(this.bring, (p.holding || p.arming) && !needs ? 1 : 0, p.holding ? 9 : 20, dt); this.junk.hand = spareS; this.junk.held = this.bring;
     if (this.haul > 0.01 && s.other) { const o = s.other, dx = o[0] - s.position[0], dz = o[2] - s.position[2], d = Math.hypot(dx, dz) || 1, near = Math.max(0.28, d - 0.50), c_ = Math.cos(this.yaw), s_ = Math.sin(this.yaw), wx = dx / d * near, wz = dz / d * near; this.stunts.collar(rig, spareS, wx * c_ - wz * s_, 0.40 + o[1] - s.position[1], wx * s_ + wz * c_); }
     const swung_ = smooth(0, 1, this.walk?.weight ?? 0) * (1 - zoom), oneHand = hold.support === null || (hold.kind === 'short' && (runs > 0.5 || p.stance === 'downed'));
     // Wheel, bars or reins: where each wrist belongs there, and as much of his back as his arms are too short for.
@@ -1323,6 +1329,7 @@ export class Animator {
   reaches(dt: number, s: Shown, world: World | null, pose: Pose) {
     const { rig } = this, p = s.state, S = s.shoulder === 1 ? 'L' as const : 'R' as const, c = Math.cos(this.yaw), n = Math.sin(this.yaw), i = B[`hand${S}`], f = i - 1, ua = i - 2, r = WISHED, o = i * 3;
     this.drop.impact = 0; this.drop.step(dt, s, world, this.yaw, !this.deck.on && !this.towed && !s.recovering);
+    /* Here and not earlier: only now it is known where he is turned to in this picture, and both hands go with the tray. */ this.tray.step(dt, s, pose, this.yaw, world); if (p.holding === 'tray') { this.own?.hands(dt, s); return; }
     if (p.floored || p.reloading || p.holding || p.carrying || p.arming) return;
     r.x = pose.p[o]; r.y = pose.p[o + 1]; r.z = pose.p[o + 2]; r.loose = r.fist = 0; q1.set(pose.q.subarray(i * 4, i * 4 + 4));
     const px = pose.p[f * 3] - (pose.p[ua * 3] + r.x) / 2, py = pose.p[f * 3 + 1] - (pose.p[ua * 3 + 1] + r.y) / 2, pz = pose.p[f * 3 + 2] - (pose.p[ua * 3 + 2] + r.z) / 2;
@@ -1487,7 +1494,7 @@ const FLINGS = [0.17, 0.05, 0.24] as const;
 /** Metres a second the hand with the rifle rises over his hips while he sets off. */
 const SLINGS = 1.6;
 /** Seconds from the key to the blow. */ const LANDS = 0.1;
-const WHOLE = new Set(['roll', 'getUp', 'kick']);
+const WHOLE = new Set(['roll', 'getUp', 'kick']); /** Seconds into the roll at which a heel is down. */ const ROSE = 0.46;
 /** Lengths of his arm from which the hand under the barrel takes hold again, and lets go: the shoulder blade gives it some more. */ const LETS = [1.2, 1.26], STRETCH = 1.12;
 const SPINE: [number, number][] = [[1, 0.3], [2, 0.62], [3, 1]], SAVED = new Float32Array(BONES * 4), UP = Float32Array.of(0, 1, 0), PAIR0 = new Float32Array(3), PAIR1 = new Float32Array(3), N3 = new Float32Array(3), U3 = new Float32Array(3), P3 = new Float32Array(3), TARGETS = new Float32Array(10), ZERO = new Float32Array(3);
 const q3save = (i: number) => { SAVED.set(q3, i * 4); };

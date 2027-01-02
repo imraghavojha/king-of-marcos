@@ -179,7 +179,7 @@ export class Hazards {
   /** Where the thing in his raised hand will land. */
   private toss(dt:number) {
     const ctx=this.ctx,me=ctx.snapshot?.players.find(p=>p.id===ctx.transport.playerId),fx=this.fx.particles,p=this.point;
-    if(!me?.arming||(this.dots-=dt)>0)return;
+    if(!me?.arming||!me.holding||(this.dots-=dt)>0)return;
     this.dots=.03;
     const look=this.look,d=look.set(0,0,-1).applyQuaternion(ctx.camera.quaternion),arc=this.arc,step:Vec3=[0,0,0];
     let x=0,y=0,z=0;

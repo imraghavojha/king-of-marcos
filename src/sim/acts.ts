@@ -9,7 +9,7 @@ import { dist } from './state.ts';
 import { grips, propInReach } from './offers.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
-import { markShifted, markSwung } from './heave.ts';
+import { lastLook, markShifted, markSwung } from './heave.ts';
 import { remapSet, setTick } from './stage-set.ts';
 import { arrived, feedTick, nearDoor } from './feed.ts';
 import { hunters, limitOf } from './director.ts';
@@ -347,7 +347,7 @@ export function mapTick(g: Game, steps = 250) {
     if (wide[k] === undefined) wide[k] = g.land.near(s.players[k].position, 4);
     if (phase === 0) soon[k] = g.land.near(s.players[k].position, 4);
     if (soon[k] === undefined || phase > 25) continue;
-    if (phase < 25) g.crowd.prepare(g.land, k, soon[k]);
+    if (phase < 25) g.crowd.prepare(g.land, k, soon[k], phase === 0);
     else {
       wide[k] = soon[k];
       g.crowd.swap(k);
@@ -371,6 +371,8 @@ export function remap(g: Game) {
   const on = (p: PlayerState) => p.vehicle !== null || land.near(p.position, 1) >= 0 || !!(c && c.under(p.position, g.s.time) >= 0);
   land.reset();
   w.stale.length = 0;
+  // What is on its way, in the order in which the map saw it go.
+  const going = new Map((c?.state.starts ?? []).flatMap((_, i) => { const at = lastLook(c!, i, g.s.time); return at === undefined ? [] : [[i, at] as const]; }).sort((a, b) => a[1] - b[1]));
   // The ground under the things of the stage at once, a tenth of a second where most of them have changed (14): they are small, somebody may stand
   // beside one, and with their ways open later than before the save the same minute went another way.
   remapSet(g);
@@ -380,7 +382,7 @@ export function remap(g: Game) {
   // still lies ahead, so only rebuild footprints that have already changed.
   const wide: number[] = [];
   if (c) c.state.starts.forEach((start, i) => {
-    if (!(start && start < g.s.time) && !c.state.gone.includes(i)) return;
+    if (going.has(i) || !(start && start < g.s.time) && !c.state.gone.includes(i)) return;
     const [x, z, X, Z] = c.bounds(i, g.s.time);
     if ((X - x) * (Z - z) > DOOR) wide.push(i);
     else markShifted(g, i);
@@ -391,6 +393,13 @@ export function remap(g: Game) {
   for (const i of wide) markShifted(g, i);
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
+  // While something is on its way all of it at once, and then that piece where the map saw it last: the squares beside a broken wall would else find it where it hangs now.
+  if (going.size) {
+    const look = () => { land.refresh(w.stale); w.stale.length = 0; land.settle(); };
+    look();
+    for (const [i, at] of going) { markShifted(g, i); markShifted(g, i, at); c!.now = at; look(); }
+    c!.now = g.s.time;
+  }
   // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps
   // away. Only if somebody was saved on ground the undamaged town does not have, behind a wall that fell, all of it is needed now,
   // and when a save is loaded into a new game, where nobody waits for a step. Nothing here may ask what was broken before the restart:
