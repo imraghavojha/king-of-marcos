@@ -239,6 +239,8 @@ export function hound(c: C) {
     if (beat(c, 'hound', 31, 12)) cue(c, 'hound/scratches');
     return faces(c, 'hound', since(c, 'hound/hears') >= 0 && since(c, 'hound/hears') < 9 ? areas.northGate.center : [603, -36, 30]);
   }
+  // The gate is chained and he is outside: he runs as far as that and waits there. He ran through the steel. Once they have forced it, he comes.
+  if (c.used('chain') && k['chain/gives'] === undefined && inHall(dog.at)[2] < -39.7) return void runs(c, dog, 'hound/gate', [court(2.4, 0, -40.7)], 'hound/free');
   // Beside his pen, and when he is out, beside him.
   if (c.used('cell/NW') && k.back !== undefined && since(c, 'back') > 6 && since(c, 'hound/free') > 9 && mark(c, 'hound/up')) { cue(c, 'hound/up'); }
   if (runs(c, dog, 'hound/m0', INTO, 'hound/free') && k['hound/up'] !== undefined) runs(c, dog, 'hound/m1', ABOVE, 'hound/up');

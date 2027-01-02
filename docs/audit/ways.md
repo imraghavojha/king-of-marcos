@@ -195,8 +195,16 @@ Each start and person by name: `reports/ways/counts/` (`before-NN`, `after-NN`, 
 
 **The trees:** every count and test here, before and now, ran with the release files of the builder. The integrated branch has newer ones (`~/.t3/king-of-marcos-assets/built-2`), in which trunks stand elsewhere. Not counted with those.
 
+## Mission 6, the order of events
+Found by an auditor ([logic-m05-06](../evidence/codex/logic-m05-06.md), each point marked there), repaired on 1 January, tests in `tests/missions/logic-06.test.ts` (17; each red without its repair, except "finishes it", which guards the other direction; "whoever waits" ran out of time without the repair).
+- **Begun at a later act by its name alone** (an old save, and every `--act` of ours): `dark` let the board fall once more with 84 men under it, and all four at the pens spoke at once. Cause: a piece could not have begun before the game. New order for every mission: `{ piece, do: 'done' }`, it happened long ago, without noise, dust or blow (`pieceDone` in `src/sim/heave.ts`).
+- **Who pressed:** `c.usedBy(id)`. Gifts (`give`), the rope, the hatch and the inhaler go by it, no longer by who stands nearest.
+- The plan was told over the opening film, and afterwards nobody said a word (seen in the picture). It is told when he can walk.
+- A dog freed behind the chained gate waits before it until it is forced.
+
 ## Next
-0. 6: free the dog after the north gate is chained and look: his way into the hall leads through that gate (`INTO` in `life.ts`). Not looked at yet. The railing across the first take of the closing film (`lights`, `seat(-22.4, 8.4)`).
-1. 2: the 9 severe cases left in the whole game ([waiting](waiting.md)), Ines who vanishes in `fare` first; `ines-02.test.ts:52` once more; the bar that cannot be reached (`reach-floor.test.ts:15`), the pickup's health after a checkpoint (`trap.test.ts:150`); the three places of held people seen in the picture.
-2. 14: `way-14.test.ts:99`, `:232`, `:233`. 10: `epiphany-crowd.test.ts:12`, `epiphany.test.ts:545`.
-3. Count all missions again with `tools/lab/ways.ts marks`.
+1. 2, left of the nine severe cases: two men of `trestle` (act `stall`, 9:07, at 2600.6/-424.3 and 2623.7/-423.4) stand at the height of the deck (-18.6) in the edge of `span` and `leaf`, 4.6 m from the middle line, while their places end at 2.8 m. Begun at `stall`, with somebody walking up to them, none of them goes there in 40 s: it needs the whole game of the bot. `stranded/hides` appears in `strip` 56 m away; the suburban jumps 0.75 m in `gate`. Ines at her car and the woman with the towels are repaired (`seats-02.test.ts`, `toll-road.test.ts`), not counted again in a whole game.
+2. 6: the railing across the first take of the closing film (`lights`, `seat(-22.4, 8.4)`).
+3. 10: `epiphany-crowd.test.ts:12`, `epiphany.test.ts:545`. 14 belongs to another helper now.
+4. Count all missions again with `tools/lab/ways.ts marks`.
+5. All missions: the wide fields of the soldiers keep the number of a square of the map in the save (`acts.wide`, `acts.soon`). Loaded into a fresh game the number may mean another place, for four seconds at most. Found while comparing a restored game, not seen in play.

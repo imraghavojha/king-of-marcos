@@ -4,7 +4,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Game } from '../../src/sim/index.ts';
 import { startAt } from '../../src/sim/start-at.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
-import { areas, court } from '../../content/missions/06-home-court/places.ts';
+import { areas, court, inHall } from '../../content/missions/06-home-court/places.ts';
 import { DOOR } from '../../content/missions/06-home-court/lead.ts';
 import { things } from '../../content/missions/06-home-court/ready.ts';
 import { LOCKER, NOOK } from '../../content/missions/06-home-court/missing.ts';
@@ -140,4 +140,15 @@ test('the plan is told when he can walk, and not over the opening film', () => {
   const waits = at(99), skips = at(3);
   assert.ok(waits > 12.2 && waits < 15, `whoever watches it hears it after ${waits} s`);
   assert.ok(skips > 3 && skips < 6, `whoever skips it after 3 s hears it after ${skips} s`);
+});
+test('the dog, freed with the gate chained, waits before it and does not run through the steel', () => {
+  const g = from('ready'), at = () => { const a = g.s.army, i = [...Array(a.view.count).keys()].find((k) => a.hp[k] > 0 && a.groups[a.group[k]] === 'hound')!; return inHall([a.view.x[i], a.view.y[i], a.view.z[i]]); };
+  run(g, 0.5);
+  assert.ok(at()[2] < -40, `he is tied outside: ${at().map((v) => v.toFixed(1))}`);
+  use(g, 'chain'); run(g, 2.5);
+  use(g, 'leash'); run(g, 8);
+  assert.ok(at()[2] < -39.8 && at()[2] > -42, `before the gate: ${at().map((v) => v.toFixed(1))}`);
+  g.s.counters['chain/gives'] = g.s.time; for (const side of ['West', 'East']) g.runtime.act({ piece: 'chainLeaf' + side, do: 'then' });
+  run(g, 8);
+  assert.ok(at()[2] > -38, `and in, once it is open: ${at().map((v) => v.toFixed(1))}`);
 });
