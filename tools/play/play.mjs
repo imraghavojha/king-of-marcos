@@ -45,8 +45,8 @@ async function serve() {
   const { room } = await import('./pages.mjs');
   await room();
   const { open, takeTurn } = await import('../bench/page.mjs');
-  const { KEYS, MOUSE, FRAME, IDLE, LONGEST, FILMED, PIXEL, before, read } = await import('./hands.mjs');
-  const menu = option('menu') === 'true';
+  const { KEYS, MOUSE, FRAME, IDLE, LONGEST, FILMED, PIXEL, before, read, withPad } = await import('./hands.mjs');
+  const menu = option('menu') === 'true', pads = option('pad') === 'true';
   const beside = option('beside'), place = option('at'), query = menu ? '' : `${option('act') || beside || place ? 'lab&go&' : ''}play&person&mission=${option('mission', '01-quiet-hours')}&tier=${option('tier', 'high')}&drs=0${option('act') ? `&act=${option('act')}` : ''}${option('query') ? `&${option('query')}` : ''}`;
   const standAt = (asked) => {
     // Before a thing one uses: prop:<id>[:metres[:degrees round it]], and a gun that lies there is prop:gun.leverAction. Without an angle from wherever there is a floor and nothing between.
@@ -62,7 +62,7 @@ async function serve() {
   };
   const turn = async (work) => { const end = await takeTurn('picture'); try { return await work(); } finally { await end(); } };
   const session = await turn(async () => {
-    const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before });
+    const opened = await open({ query, size: option('size', '1280x720'), ready: menu ? 5000 : 150_000, held: true, before: pads ? async (page) => { await before(page); await withPad(page); } : before });
     if (menu) return opened;
     if (!(await opened.page.evaluate(() => !!window.__game))) throw new Error(`The game did not start: ${opened.errors().slice(0, 3).join(' | ')}`);
     await opened.page.evaluate(() => window.__game.pause(true));
@@ -113,12 +113,13 @@ async function serve() {
     return { tick: s.tick, act: s.objective?.id, goal: s.objective?.goal, at: me.position.map(f), v: f(Math.hypot(me.velocity[0], me.velocity[2])), yaw: f(me.yaw), health: Math.round(me.health), stance: me.stance, weapon: me.weapon, ammo: me.ammo, vehicle: me.vehicle, use: me.use ?? null, on: me.on, no: me.no, around: me.around, marks: document.querySelectorAll('.usable.on').length, aiming: !!me.aiming, stunt: me.stunt?.kind ?? null, film: !!g.ctx.film?.active, lens: f(Math.hypot(c.x - me.position[0], c.y - me.position[1] - 1.5, c.z - me.position[2])), target: s.objective?.target?.map(f), way: me.way?.map(f), far: me.far };
   });
   async function play(text, every = 0.5, film = false) {
-    const steps = read(text), total = steps.reduce((a, b) => a + b.seconds, 0); if (total > LONGEST) throw new Error(`At most ${LONGEST} seconds in one order`); if (film && total > FILMED) throw new Error(`At most ${FILMED} seconds in one order with --film`);
+    const steps = read(text, pads), total = steps.reduce((a, b) => a + b.seconds, 0); if (total > LONGEST) throw new Error(`At most ${LONGEST} seconds in one order`); if (film && total > FILMED) throw new Error(`At most ${FILMED} seconds in one order with --film`);
     return turn(async () => {
       const shots = [], from = at, first = await facts(); n++;
       const shoot = async (path) => { await page.screenshot({ path, type: 'jpeg', quality: 86, timeout: 120_000 }); return path; };
       const each = `${String(n).padStart(4, '0')}-f`; let next = every, frame = 0; if (film) next = Infinity;
-      for (const { keys, seconds, by, click, wheel } of steps) {
+      for (const { keys, seconds, by, click, wheel, pad } of steps) {
+        if (pad) await page.evaluate((held) => window.__hold(...held), pad);
         for (const k of keys) await (k in KEYS ? page.keyboard.down(KEYS[k]) : page.mouse.down({ button: MOUSE[k] }));
         if (click) await page.mouse.click(...click);
         if (wheel) await page.mouse.wheel(0, 100 * wheel);
