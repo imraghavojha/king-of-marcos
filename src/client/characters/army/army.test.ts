@@ -371,12 +371,16 @@ test('the siphon sweep finishes on the arms after contact and yields to stagger'
 });
 
 // The sword of an ordinary man stopped at the moment of the wound and went back, before one had seen it arrive (16 quad, 12.7 s). Only the specialists' arms went on.
-test('the swing of an ordinary man goes through after the wound, and a blow he takes himself stops it', () => {
-  const m = new Man(data, dressUp(data, lookOf('manAtArms', 1)), 1, 1, 1), c = { data, commands: new Uint32Array(COMMAND_WORDS) }; m.anim = 5; m.phase = 0.98;
+test('the swing of an ordinary man goes through after the wound', () => {
+  const d = backup(); for (const clip of d.clips) { if (clip.anim === 'attackHigh') { clip.hit = 0.48; clip.loop = false; clip.layer = 'full'; } else clip.layer = 'body'; }
+  const m = new Man(d, dressUp(d, lookOf('manAtArms', 1)), 1, 1, 1), c = { data: d, commands: new Uint32Array(COMMAND_WORDS) }; m.anim = 5; m.phase = 0.98;
   pose(c, m, 0, {} as ClientContext, 0.016, 0, true, false, 0); const swing = m.body; assert.equal(swing.anim, 'attackHigh'); assert.ok(swing.hit);
   m.anim = 3; m.phase = 0; for (let i = 0; i < 6; i++) pose(c, m, 0, {} as ClientContext, 1 / 60, i / 60, false, false, 0);
   assert.equal(m.recovery?.name, swing.name); assert.ok(m.recoveryPhase > swing.hit! + 0.05, `at ${m.recoveryPhase} of it, the wound at ${swing.hit}`); assert.equal(m.armMix, 1);
-  m.anim = 11; pose(c, m, 0, {} as ClientContext, 0.016, 1, false, false, 0); assert.equal(m.recovery, undefined);
+  // With a pole in both hands his guard moves all of him: the blow itself stays and comes down before he goes back to it.
+  for (const clip of d.clips) clip.layer = 'full'; const n = new Man(d, dressUp(d, lookOf('manAtArms', 1)), 2, 1, 1); n.anim = 5; n.phase = 0.98; pose(c, n, 0, {} as ClientContext, 0.016, 0, true, false, 0); n.anim = 3; n.phase = 0;
+  for (let i = 0; i < 6; i++) pose(c, n, 0, {} as ClientContext, 1 / 60, i / 60, false, false, 0); assert.ok(n.blend < 0.1 && n.oldCycle > n.old.hit! + 0.05, `after a tenth of a second ${n.blend} of his guard, ${n.oldCycle} of the blow`);
+  for (let i = 0; i < 30; i++) pose(c, n, 0, {} as ClientContext, 1 / 60, i / 60, false, false, 0); assert.equal(n.blend, 1);
 });
 
 test('men left in peace each find their own way to stand, and stop when a shot is fired', () => {
