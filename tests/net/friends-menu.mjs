@@ -184,6 +184,9 @@ try {
   if (four) { await servers[0].close(); servers[0] = null; }
   else await host.evaluate(() => window.__game.net.close());
   await Promise.all(closed);
+  // It stays until he has pressed (it went away by itself after 2.4 s).
+  await guest.waitForTimeout(3000); assert.ok(await guest.getByText('The host closed the game.').isVisible());
+  await Promise.all(clients.slice(1).map(page => button(page, 'Back').click()));
   await Promise.all(clients.slice(1).map(page => button(page, 'Play with friends').waitFor()));
   if (four) await start(0, port);
   await host.goto('http://127.0.0.1:' + servers[0].port);

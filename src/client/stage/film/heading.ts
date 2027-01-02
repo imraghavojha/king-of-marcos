@@ -1,6 +1,8 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { WorldQuery } from '../../core/context.ts';
 
+/** As far as anybody asks what stands in the way. */
+const FAR = 9;
 // A doorway can be clear at the spine and solid at the shoulder. Choose one
 // heading before the handoff. Do not steer the player once control returns.
 export function clearHeading(world: Pick<WorldQuery, 'raycast'>, at: Vec3, yaw: number, shoulder = 1) {
@@ -29,7 +31,13 @@ export function clearHeading(world: Pick<WorldQuery, 'raycast'>, at: Vec3, yaw: 
     return Math.min(behind, ahead, 1.6) + 0.25 * ahead - 0.48 * covered;
   };
   let best = room(yaw), chosen = yaw;
-  if (best === 3) return yaw;
+  if (best === 3) {
+    // Nothing is near. But a pillar three metres ahead still stands where the way should be seen: a small turn past it, if there is much more to see there.
+    const far = (angle: number) => Math.min(...[-0.3, 0, 0.3].map((side) => world.raycast([eye[0] + Math.cos(angle) * side, eye[1], eye[2] - Math.sin(angle) * side], [-Math.sin(angle), 0, -Math.cos(angle)], FAR)?.distance ?? FAR));
+    const here = far(yaw);
+    if (here < 5) for (const delta of [-0.14, 0.14, -0.28, 0.28, -0.42, 0.42]) if (far(yaw + delta) > here + 3 && room(yaw + delta) === 3) return yaw + delta;
+    return yaw;
+  }
   for (const delta of [-0.14, 0.14, -0.28, 0.28, -0.42, 0.42, -0.56, 0.56]) {
     const score = room(yaw + delta) - Math.abs(delta) * 0.35;
     if (score > best + 0.08) { best = score; chosen = yaw + delta; }
