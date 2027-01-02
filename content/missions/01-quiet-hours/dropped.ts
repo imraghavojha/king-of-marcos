@@ -165,22 +165,29 @@ export function shy(c: C) {
     far = (p: readonly number[]) => Math.hypot(p[0] - horse.position[0], p[2] - horse.position[2]),
     // By eye, not by the way there: c.nearest() knows nobody when no way leads to the horse.
     close = c.players.filter((p) => p.health > 0 && p.vehicle === null && p.stance !== 'crouch' && far(p.position) < 8).sort((a, b) => far(a.position) - far(b.position))[0];
-  const { army } = host(c).s, men = army?.view, [hx, , hz] = horse.position;
-  /** A man on his feet beside the line from the horse to there. */
+  const { army, people } = host(c).s, men = army?.view, [hx, , hz] = horse.position;
+  /** A man or a neighbour on their feet beside the line from the horse to there. */
   const inWay = (to: readonly number[], reach: number) => {
     const u = to[0] - hx, v = to[2] - hz, d = Math.hypot(u, v) || 1;
+    // The neighbours too. It rode down one of them who ran for the passage and then lay between the rifle and the men for the first shots.
+    for (const { position: [px, py, pz], health, mode } of people) {
+      const x = px - hx, z = pz - hz, on = (x * u + z * v) / d;
+      if (health !== 0 && mode !== 'hide' && on > -1 && on < Math.min(reach, d) && Math.abs(x * v - z * u) / d < 1.7 && Math.abs(py - horse.position[1]) < 2) return true;
+    }
     if (men) for (let i = 0; i < men.count; i++) {
       const x = men.x[i] - hx, z = men.z[i] - hz, on = (x * u + z * v) / d;
       if (army.hp[i] > 0 && on > -1 && on < Math.min(reach, d) && Math.abs(x * v - z * u) / d < 1.7 && Math.abs(men.y[i] - horse.position[1]) < 2) return true;
     }
     return false;
   };
-  if (horse.route && far(horse.route[0]) < 5) {
+  if (horse.route && far(horse.route[0]) < 2.5) {
     delete horse.route;
     counters['horse/rests'] = c.tick;
   }
+  // As far ahead as it needs to stop from a gallop, for somebody may just stand there.
   // Nobody holds it, but it does not run into a man it sees: it ran down one of the two who come out of the dust, and the first fight had one man less.
-  if (horse.route) horse.cruise = inWay(horse.route[0], 6) ? 1.2 : 7.5;
+  // And it slows down before it turns. At full speed it took four metres for that, rode against the police car each time, and pushed it up to the wall behind which the neighbours get away.
+  if (horse.route) horse.cruise = inWay(horse.route[0], Math.max(6, horse.speed ** 2 / 4.4 + 2.5)) ? 1.2 : Math.min(7.5, Math.sqrt(9 + 4.4 * Math.max(0, far(horse.route[0]) - 2.5)));
   // While houses fall it never stands: a horse beside a fire is a horse that runs.
   const wild = c.id === 'run' && !!c.big && c.big !== 'corner' && c.big !== 'front',
     from = close ?? (wild ? c.players.find((q) => q.health > 0) : undefined);
@@ -249,7 +256,7 @@ function idle(c: C) {
   });
 }
 /** The two who run out of the dust, those who come behind them, and the rider who has seen somebody do not wait in the loose line with the others. For these seconds they keep on until they have struck, and after that the line sends its men as ever. */
-const PRESS = 2;
+const PRESS = 2, /** Seconds for which the two from the dust go before the others, at most: as soon as one of them has got to somebody he is like all. */ FIRST = 16;
 export function charging(c: C) {
   if (c.tick % 10) return;
   const { army } = host(c).s;
@@ -257,15 +264,18 @@ export function charging(c: C) {
   if (code >= 0 && found >= 0 && found <= 9) for (let i = 0; i < v.count; i++) if (army.group[i] === code && army.hp[i] > 0 && !v.pose[i]) army.rage[i] = Math.max(army.rage[i], 30);
   // Of the line two at a time go straight at each of them, the nearest. The others keep their distance and four metres between them until it is their turn. Six at once stood inside each other.
   if (runs < 0 || runs > 80) return;
-  const mine = ['line/charge', 'line/left', 'line/right'].map((group) => army.groups.indexOf(group)), men: { i: number; d: number; p: number }[] = [];
+  const mine = ['line/charge', 'line/left', 'line/right'].map((group) => army.groups.indexOf(group)), men: { i: number; d: number; p: number; first: number }[] = [];
   for (let i = 0; i < v.count; i++) {
     if (!(army.hp[i] > 0) || v.pose[i] || !mine.includes(army.group[i])) continue;
     let d = Infinity, p = -1;
     c.players.forEach((q, n) => { const e = Math.hypot(q.position[0] - v.x[i], q.position[2] - v.z[i]); if (q.health > 0 && e < d) [d, p] = [e, n]; });
-    men.push({ i, d, p });
+    // The left file comes out of the dark ten metres nearer. Chosen by distance alone it took the turn of the second of them, who then trotted behind for good.
+    const there = 'line/there' + v.id[i];
+    if (d < 2.5) mark(c, there);
+    men.push({ i, d, p, first: runs < FIRST && army.group[i] === mine[0] && c.counters[there] === undefined ? 0 : 1 });
   }
   const sent = new Map<number, number>();
-  for (const { i, p } of men.sort((a, b) => a.d - b.d)) {
+  for (const { i, p } of men.sort((a, b) => a.first - b.first || a.d - b.d)) {
     const n = sent.get(p) ?? 0;
     sent.set(p, n + 1);
     army.rage[i] = n < PRESS ? Math.max(army.rage[i], 30) : 0;

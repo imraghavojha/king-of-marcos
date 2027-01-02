@@ -14,7 +14,7 @@ import { lines, voices } from './lines.ts';
 import { calm, voiced } from './voice.ts';
 import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
-import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
+import { arrived, BALES, cut, lift, liftGoal, liftTalk, loaded, LOADING, LOADS, NEAR, riding } from './shaft.ts';
 import { crate, edge, waits } from './crate.ts';
 import { delivered, drive, driveGoal, driveTalk, post, strays } from './drive.ts';
 import { alone, archive, bearers, belowTalk, carried, COT, resumes, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal, windlass } from './below.ts';
@@ -276,7 +276,8 @@ export default {
       beats: [
         ...always,
         { id: 'after', when: (c) => c.elapsed > 4 && c.used('answer') && highest(c) > 10, actions: [{ send: ['climber', 'manAtArms', 'levy', 'climber'], from: 'eleven' }] },
-        { id: 'knock', once: false, when: (c) => !c.counters['guard/found'] && c.elapsed % 7 < 0.5, actions: [cue('nine/knock')] },
+        // Not as a beat that comes again and again: each of those counted as getting on, and whoever stood there was never told where to go.
+        alive('knock', (c) => { if (!c.counters['guard/found'] && Math.round(c.elapsed * 30) % 210 === 1) c.act(cue('nine/knock')); }),
         { id: 'who', gap: 3, when: (c) => (c.elapsed > 13 || highest(c) < 11) && calm(c), actions: [lines.knock] },
         { id: 'lamps', when: (c) => lowest(c) <= 10, actions: [cue('ten/lamps')] },
       ],
@@ -369,7 +370,7 @@ export default {
       pressure: { limit: 6, mobs: false, specials: false, every: [16, 24], rest: [18, 28], mix: ropes },
       // Whoever comes after them down the stairs does not wait for room: shaft.ts.
       beats: always,
-      nudge: (c) => (riding(c) ? undefined : [lines.idleLift]),
+      nudge: (c) => (riding(c) || loaded(c) ? undefined : [lines.idleLift]),
       settle: [],
       done: (c) => arrived(c) || (!riding(c) && c.counters['lift/ready'] === undefined && stays(c, 4, 6)),
     },
@@ -384,7 +385,7 @@ export default {
       arrive: [{ director: true }, { weaponsLowered: true }],
       population: [
         { id: 'wounded', kind: 'camp', at: spot(3, -5.6, 3.2), count: [6, 7, 8, 9], units: ['levy', 'spearman', 'levy'], pose: 'sit', calm: true },
-        { id: 'wounded', kind: 'guard', at: spot(3, 2.6, 3.4), count: 1, units: ['surgeon'], pose: 'work', calm: true },
+        { id: 'wounded', kind: 'guard', at: spot(3, 2.6, 3.4), count: [1, 1, 1, 1], units: ['surgeon'], pose: 'work', calm: true },
         { id: 'bridge', kind: 'guard', at: spot(3, 28, -2), count: [6, 7, 8, 10], units: ['crossbowman', 'crossbowman', 'pavise'] },
         { id: 'saws', kind: 'guard', at: spot(2, -2, 5), count: [4, 5, 6, 7], units: ['engineer', 'sapper', 'engineer'], pose: 'work', calm: true },
         { id: 'mess', kind: 'camp', at: spot(1, -15, 14), count: 6, units: ['levy', 'engineer', 'levy'], pose: 'eat', calm: true },
@@ -460,12 +461,12 @@ export default {
       region: ['low', 'around'],
       enter: 'done',
       beacon: wayOutside,
-      arrive: [{ director: true }, cue('van/horn'), cue('cars/horns')],
+      arrive: [{ director: true }],
       pressure: { limit: 9, mobs: false, every: [14, 22], rest: [18, 28], mix: stairs },
       beats: [
         ...always,
         { id: 'van', when: (c) => c.elapsed > 1.5, actions: [lines.van] },
-        { id: 'horn', once: false, when: (c) => c.elapsed % 11 < 0.5, actions: [cue('van/horn'), cue('cars/horns')] },
+        alive('horn', (c) => { if (Math.round(c.elapsed * 30) % 330 !== 1) return; if ((c.vehicle('van')?.health ?? 0) > 0) c.act(cue('van/horn')); c.act(cue('cars/horns')); }),
         { id: 'pillars', when: (c) => lowest(c) === 1 && c.elapsed > 6, actions: [cue('lobby/pillars')] },
         // Outside, and not far enough.
         { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => !outside(c, p) && clearance(p.position[0], p.position[2]) > 1) && (run(c, 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },
