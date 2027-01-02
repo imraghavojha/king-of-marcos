@@ -91,6 +91,8 @@ const outOfDoors = (c: MissionContext): Vec3 => {
 };
 
 export default {
+  // Trees of the town that grew through a stair or a floor here (tools/lab/trunks.ts).
+  felled: [[-211.7, 840.78]],
   id: '10-epiphany', supplies: 'army', voices,
   // The shot already sets this whole group running. A second startle
   // can stop a runner at his previous position as he changes pace.

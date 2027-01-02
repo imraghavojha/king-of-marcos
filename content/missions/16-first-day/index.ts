@@ -50,6 +50,8 @@ export function firstDay(state: Campaign = {}): FirstDay {
   const freed = state.freed, fighting = (Object.keys(CAPTAINS) as Captain[]).filter((house) => (state.captains?.[house] ?? 'fighting') === 'fighting');
   const siege = alive('siege', wall, quad, (c) => friends(c, freed), (c) => { if ((c.id === 'wall' && c.counters.lamps !== undefined) || c.big === 'hold') fray(c, freed); if (c.id === 'breach') breach(c, freed); else if (c.id === 'quad') ruins(c); }, life);
   return {
+    // Trees of the town that grew through a stair or a floor here (tools/lab/trunks.ts).
+    felled: [[-277.81, -79.82], [-135.3, -77.64], [-199.79, -43.79], [-148.08, -47.02], [-72.46, -48.62], [-378.42, 51.01], [-339.67, 34.82], [112.24, 33.53]],
     id: '16-first-day', supplies: 'army', voices,
     // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
     firmHorses: true,

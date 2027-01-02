@@ -222,6 +222,8 @@ export interface Inventory {
   jam: number;
   self: boolean;
   grenades: number;
+  /** He has asked for a throw: the tick he pressed, and how long his arm still goes back. */
+  lob?: { at: number; left: number };
   netSafe: number;
   lastFirearm: number;
   /** swapGun() in guns.ts: the slot his own machine still asks for, the one he has instead, and whether his machine knows. */

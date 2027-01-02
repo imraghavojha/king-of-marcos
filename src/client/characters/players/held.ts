@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Junk } from '../../../shared/toss.ts';
+import type { Junk as Found } from '../../../shared/toss.ts';
 import { B } from './data.ts';
 import type { Animator } from './animator.ts';
 import { qmul, qturn, rotate } from './maths.ts';
@@ -8,9 +8,13 @@ import type { Rig } from './skeleton.ts';
 
 // The one thing off the street a player can carry: in his free hand, or at his belt while the gun needs both. The same sizes as the ones that fly.
 const paint = (g: THREE.BufferGeometry, color: number) => { const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+/** What he throws: off the street, or from his belt while his arm goes back. */
+type Junk = Found | 'grenade';
 const SHAPES: Record<Junk, () => THREE.BufferGeometry> = {
   bottle: () => paint(new THREE.LatheGeometry([[0, -0.13], [0.033, -0.13], [0.037, -0.122], [0.037, 0.02], [0.031, 0.048], [0.0155, 0.085], [0.0135, 0.122], [0.0165, 0.125], [0.0165, 0.138], [0.010, 0.14]].map(([x, y]) => new THREE.Vector2(x, y)), 16), 0x3f6b34),
   brick: () => paint(new THREE.BoxGeometry(0.10, 0.21, 0.07), 0x9a4a33),
+  // The same size as the one that flies (combat/projectiles.ts), the lever along the palm.
+  grenade: () => mergeGeometries([paint(new THREE.LatheGeometry([[0, -0.05], [0.02, -0.047], [0.033, -0.03], [0.036, -0.005], [0.032, 0.02], [0.018, 0.036], [0.012, 0.04], [0.012, 0.055], [0, 0.057]].map(([x, y]) => new THREE.Vector2(x, y)), 14).toNonIndexed(), 0x3d4a2c), paint(new THREE.BoxGeometry(0.012, 0.075, 0.006).translate(0.034, 0.012, 0).toNonIndexed(), 0x8a8a80)]),
   // A phone taped to three firecrackers, its screen lit.
   phone: () => mergeGeometries([...[-0.034, 0, 0.034].map((x) => paint(new THREE.CylinderGeometry(0.018, 0.018, 0.21, 10).translate(x, 0, 0), 0xa8322b)), paint(new THREE.BoxGeometry(0.112, 0.044, 0.04), 0x2b2b2b), paint(new THREE.BoxGeometry(0.068, 0.14, 0.012).translate(0, 0, 0.026), 0x17191d), paint(new THREE.BoxGeometry(0.058, 0.118, 0.003).translate(0, 0, 0.034), 0xbfe4ff)]),
 };

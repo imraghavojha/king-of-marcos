@@ -9,7 +9,7 @@ import { stands, watched } from '../../content/missions/08-command-performance/h
 import { areas, building, gaps, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
 import { SCENES, drawn, lamp, pool, whisper } from '../../content/missions/08-command-performance/scenes.ts';
-import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
+import { RACKS, loud, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
 import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { aboard, bus, cast, everybody, freed, readyToLeave, stopped } from '../../content/missions/08-command-performance/show.ts';
@@ -173,6 +173,15 @@ test('life: whoever only watches changes nothing, and whoever stands in the way 
   for (const s of scenes.filter((s) => s.men.length)) { put([s.first[0][0] + 0.4, s.first[0][1], s.first[0][2] + 2.2]); step(60); }
   assert.ok(!heard.some((h) => /^life\/.*\/off$/.test(h)) && g.s.weaponsLowered && !stopped(c), heard.filter((h) => h.startsWith('life/')).join(' '));
   assert.ok(!['ticket', 'smile', 'sewn', 'shoes', 'severed', 'snow', 'read/ahead'].some((k) => c.counters[k] !== undefined));
+});
+test('life: once they fight nobody sells a ticket, and a coat is not sewn shut over a gun that is out', () => {
+  const { g, step, put } = evening(), open = (id: string) => g.s.props.find((p) => p.id === id)!.active;
+  step(5);
+  assert.ok(open('buy') && open('sew'));
+  // The second shot in the hall ends the play.
+  put(areas.balcony.center); step(120);
+  for (let k = 0; k < 2; k++) { step(1, { buttons: Button.fire }); step(120); }
+  assert.ok(loud(g.runtime) && !open('buy') && !open('sew'));
 });
 test('life: each hand lent changes something, once', () => {
   const { g, c, heard, step, put, s } = evening('storm');

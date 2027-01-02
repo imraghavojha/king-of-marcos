@@ -124,7 +124,12 @@ export class Falcons {
     this.ctx=ctx;
     // Kept from one mission to the next: the shaders belong to the material.
     this.ready=(coming??=fetch(ctx,'falcon','falcon','falcon-relief')).then(got=>{
-      const shapes=got?.made.get('falcon');if(shapes)this.use(ctx.tier==='low'?[shapes[1],shapes[1],shapes[2]]:shapes,got!.look);
+      const shapes=got?.made.get('falcon');
+      // The bones stand in the finest shape only, and Low never draws that one.
+      if(shapes) {
+        shapes[1].userData.bones??=shapes[0].userData.bones;
+        this.use(ctx.tier==='low'?[shapes[1],shapes[1],shapes[2]]:shapes,got!.look);
+      }
     }).catch(e=>{coming=undefined;console.info('Falcon: the older drawing stays.',String(e));});
   }
   use(shapes:T.BufferGeometry[],look:T.Material) {

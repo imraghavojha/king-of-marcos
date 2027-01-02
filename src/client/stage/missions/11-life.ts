@@ -85,7 +85,7 @@ function smith(f: Frame) {
   f.put('life/forge', 'tollBrazier', BRAZIER, { ground: true, far: 140 });
   if (gone < 0) { f.put('life/forgeFire', 'flame', f.at(BRAZIER, 0, 1.0), { size: 2.2 + 0.3 * Math.sin(f.t * 9), far: 140 }); f.light('life/forgeLight', f.at(BRAZIER, 0, 1.2), 160, 6, 0xff9a4a); }
   f.put('life/anvil', 'anvil', f.at(BRAZIER, 0.9, 0, 0.5, row), { ground: true, yaw: row + 0.4, far: 100 });
-  if (!f.has('life/smith/used')) f.put('life/chest', 'tools', CHEST, { ground: true, yaw: row + 1.3, size: 1.2, gives: true });
+  if (!f.has('life/smith/used')) f.put('life/chest', 'tools', CHEST, { ground: true, yaw: row + 1.3, size: 1.2, gives: f.active('life/smith') });
   // What one hears of it, seen: white breath at the wheel that has just had its nail.
   const k = Math.floor(t / WHEEL), hiss = t % WHEEL - HISS;
   if (gone < 0 && k < 4 && hiss > 0 && hiss < 2.4) {

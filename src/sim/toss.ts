@@ -21,6 +21,7 @@ const THINGS: Record<Junk, { noise: number; hurts: number; daze: number }> = {
 export function pocket(g: Game, p: PlayerState, n: number) {
   const pick = g.s.pickups[n],
     what = pick.reward as Junk;
+  if (p.holding === 'tray') return;
   if (p.holding) g.s.pickups[n] = { position: pick.position, reward: p.holding };
   else g.s.pickups.splice(n, 1);
   p.holding = what;
@@ -29,7 +30,7 @@ export function pocket(g: Game, p: PlayerState, n: number) {
 
 /** True in a tick in which the throwing key belongs to the thing in his hand. */
 export function tossing(g: Game, p: PlayerState, k: Inventory) {
-  if (!p.holding) return false;
+  if (!p.holding || p.holding === 'tray') return false;
   if (k.frame.buttons & B.throwItem) {
     p.arming = true;
     return true;

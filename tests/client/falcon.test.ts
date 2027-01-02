@@ -45,3 +45,12 @@ test('the shape: at most 3200 triangles, and about 45 cm by a metre', { skip }, 
   for (const g of s) for (let i = 0; i < g.attributes.skinWeight.count; i++) assert.ok(Math.abs(g.attributes.skinWeight.getX(i) + g.attributes.skinWeight.getY(i) - 1) < 0.01);
   new Bird(s, new T.MeshBasicMaterial(), 0).pose({ beat: 1, power: 1, fold: 0.5, strike: 0.5, pitch: 0 });
 });
+test('on Low it has its bones too, although they stand in the finest shape only', { skip }, async () => {
+  const [fine, middle] = shapes(); assert.ok(fine.userData.bones && !middle.userData.bones);
+  const file = readFileSync(FILE), bytes = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), before = globalThis.createImageBitmap;
+  globalThis.createImageBitmap = (async () => ({ width: 1, height: 1 })) as never;
+  try {
+    const ctx = { tier: 'low', scene: new T.Scene(), camera: new T.PerspectiveCamera(), assets: { buffer: async (path: string) => (path.endsWith('.bin') ? bytes : new ArrayBuffer(4)) } }, f = new Falcons(ctx as never); await f.ready;
+    assert.equal(f.bird({}, new T.Vector3(), 0, 0, 0, 0), true); assert.ok(ctx.scene.children.length >= 2);
+  } finally { globalThis.createImageBitmap = before; }
+});

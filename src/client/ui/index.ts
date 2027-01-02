@@ -296,7 +296,7 @@ export function create(): ClientModule {
       health.classList.toggle('on', alive && now < wellAt); health.classList.toggle('low', me.health < 35);
       // The first seconds with something in the hand. Whoever keeps it longer knows. In a flat where nothing has happened yet the first key a game teaches is not throwing: there it waits until the act has a goal.
       // While everybody keeps his hands down the key does nothing, or ends the truce: it is said when they are up again.
-      if (own?.holding !== held && ((words && !snapshot.weaponsLowered) || !own?.holding)) { held = own?.holding; tossUntil = held ? now + 3500 : 0; }
+      if (own?.holding !== held && ((words && !snapshot.weaponsLowered) || !own?.holding || own.holding === 'tray')) { held = own?.holding === 'tray' ? undefined : own?.holding; tossUntil = held ? now + 3500 : 0; }
       if (now < tossUntil && own) {
         bagHint.hidden = !wearingPack(ctx.level.mission.id, own, snapshot) || !!own.stunt || own.vehicle !== null;
         const binding = ctx.usingPad ? '↓' : 'B';

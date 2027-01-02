@@ -8,7 +8,7 @@ import { areas, court, fenceAt, HALL, held, inHall, LINE, row, seat, sides, tabl
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/lead.ts';
 import { OVERLOOK, POST2 } from '../../../../content/missions/06-home-court/horn.ts';
-import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
+import { FOOT, HATCH, HORNS, LADDER, ways } from '../../../../content/missions/06-home-court/ladder.ts';
 import { LOCKER, NOOK, ONE } from '../../../../content/missions/06-home-court/missing.ts';
 import { SHUTS } from '../../../../content/missions/06-home-court/gates.ts';
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
@@ -500,7 +500,14 @@ function prepared(f: Frame) {
     f.put('dumbbell' + i, 'dumbbell', f.at(at, 0, 0.415), { yaw: HALL + 0.3 * Math.sin(i * 7) });
   }
   // A lamp over each of them that can still be done: from the middle of the hall one sees all four. And the chain lies there before it hangs.
-  for (const t of things) if (f.active(t.id)) f.light('thing/' + t.id, f.at(t.at, 0, 1.3), 420, 5, FLAME, 90);
+  // The one it is about now is so bright that one sees it through the gaps of the stands: all of them had the same small lamp.
+  const goal = f.is('ready') ? f.s.objective?.target : undefined;
+  for (const t of things) if (f.active(t.id)) {
+    const now = !!goal && Math.hypot(goal[0] - t.at[0], goal[2] - t.at[2]) < 2.5;
+    f.light('thing/' + t.id, f.at(t.at, 0, now ? 2.2 : 1.3), now ? 3000 : 420, now ? 10 : 5, FLAME, 90);
+  }
+  // And the gap by the lockers through which he comes back into the hall. From outside it was one grey opening of four.
+  if (f.is('ready') && f.elapsed < 25) f.light('backIn', [605, -33.6, 103.4], 9000, 9, FLAME, 90);
   if (!done('chain') && f.is('ready')) f.put('chainHeap', 'doorChain', f.at(chain, 0.9, -0.96, -0.3, HALL), { yaw: 0.8, pitch: Math.PI / 2, size: 1.1 });
   // Round the two leaves once they have met. Torn it lies before them.
   const torn = f.has('chain/gives');
@@ -525,7 +532,7 @@ function rolling(f: Frame, pushed: boolean) {
 /** Through a square of evening over the west steps, and up there two horns and a cable that somebody has cut. */
 function roof(f: Frame) {
   if (f.is(...EARLY, 'out', 'missing')) return;
-  if (f.has('ladder/open')) { f.put('roofLadder', 'ladder', f.at(FOOT, -0.72, 0), { yaw: HALL + Math.PI / 2, height: HATCH[1] - FOOT[1] + 0.2 }); f.light('hatchSky', f.at(HATCH, 0.8, -0.5), 520, 7, DAY, 90); }
+  if (f.has('ladder/open')) { f.put('roofLadder', 'ladder', LADDER.foot, { yaw: HALL + Math.PI / 2, height: HATCH[1] - FOOT[1] + 0.2, rails: LADDER.rails }); f.light('hatchSky', f.at(HATCH, 0.8, -0.5), 520, 7, DAY, 90); }
   if (!f.is('roof', 'star')) return;
   const joined = f.has('splice') || f.has('buzzer/zero'), sounds = f.recent('buzzer/zero', 7);
   f.put('hornMast', 'post', HORNS, { size: 1.3 });

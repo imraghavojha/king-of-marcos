@@ -51,6 +51,8 @@ import { performer, roles, wardrobe } from './people.ts';
 import { Torch } from './torch.ts';
 import { Timeline, type Note } from './score.ts';
 import { quills } from './quills.ts';
+import { frame } from '../render/uniforms.ts';
+import { WayLight } from './way-light.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
@@ -121,7 +123,7 @@ function make(n: Note, signature: string): Item {
   const real = small.build(n.model, n.key);
   if (real) return { signature, seen: 0, object: real, rigid: true };
   const object =
-    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
+    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!, n.rails)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
   if (rough.has(n.model)) object.material = weave ??= material();
   return { signature, seen: 0, object, rigid: true };
 }
@@ -146,6 +148,7 @@ export function create(): ClientModule & { film(id: string): void } {
     shadows = new PropShadows(),
     siege = new Siege(),
     canopy = new Canopy(),
+    wayLight = new WayLight(),
     venues = new Venues(),
     blocking = new Blocking(),
     film = new Film(),
@@ -462,6 +465,7 @@ export function create(): ClientModule & { film(id: string): void } {
       f.low = ctx.tier === 'low';
       f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
       part('stage of the mission', () => score?.(f));
+      if (!film.active) part('light on his way', () => wayLight.read(f, f.s.players.find((p) => p.id === ctx.local?.state.id), frame.exposure.value as number));
       if (f.m.structures) part('walls of the mission', () => pens(f, ctx.level!.world, f.m.structures));
       part('taken', () => takes.apply(f, dt, (n) => drawnOf(items.get(n.key)?.object), film.active));
       part('falls', () => falls.apply(f, dt, (n) => { const o = items.get(n.key)?.object; return o && { position: o.position.toArray(), turn: [o.rotation.x, o.rotation.y, o.rotation.z], low: low(o) }; }, (x, y, z) => ctx.level?.world.thingFloor(x, y, z) ?? y));
