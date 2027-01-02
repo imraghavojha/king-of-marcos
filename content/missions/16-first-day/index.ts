@@ -219,7 +219,9 @@ export function firstDay(state: Campaign = {}): FirstDay {
         done: (c) => c.inside('westDoor') || c.inside('southDoors') || c.inside('eastPorch') || c.inside('main'),
       },
       {
-        id: 'king', resumeAt: areas.foyer.center,
+        // A good step into the hall: in the middle of the foyer the lens hangs beside the open leaf of the front door, and its edge
+        // was a white line from top to bottom of the first picture.
+        id: 'king', resumeAt: [areas.foyer.center[0] + 1.19, areas.foyer.center[1], areas.foyer.center[2] - 0.17],
         goal: 'Go to the king',
         region: ['main', 'ridge', 'hill'],
         beacon: wayUp,

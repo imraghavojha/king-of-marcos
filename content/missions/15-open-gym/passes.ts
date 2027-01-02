@@ -141,7 +141,8 @@ function ground(c: C, list: number[]) {
 /** They bear round towards whoever runs, until they are so near that no horse can. From there on one can get out of the way. */
 function bears(c: C, key: string, list: number[], until: number) {
   if (!list.length || c.tick % 3) return;
-  const v = host(c).s.army.view, me = middle(c), n = c.counters, x = list.reduce((s, i) => s + v.x[i], 0) / list.length, z = list.reduce((s, i) => s + v.z[i], 0) / list.length, d = Math.hypot(me[0] - x, me[2] - z);
+  // They aim with the man in their middle. With the average of all of them one who had fallen behind moved the aim a metre aside, and they rode past whoever stood still.
+  const v = host(c).s.army.view, me = middle(c), n = c.counters, mid = [...list].sort((a, b) => number(c, a) - number(c, b))[list.length >> 1], x = v.x[mid], z = v.z[mid], d = Math.hypot(me[0] - x, me[2] - z);
   if (d < until || (me[0] - x) * n[key + 'x'] + (me[2] - z) * n[key + 'z'] < 0) { if (d < until) n[key + 'set'] = 1; return; }
   if (n[key + 'set']) return;
   const now = Math.atan2(n[key + 'x'], n[key + 'z']), want = Math.atan2(me[0] - x, me[2] - z), a = now + Math.max(-0.03, Math.min(0.03, Math.atan2(Math.sin(want - now), Math.cos(want - now))));
@@ -186,8 +187,9 @@ export function passes(c: C) {
   const forms = since(c, 'pass/forms');
   if (n['pass/one'] === undefined) {
     const yaw = Math.atan2(-n['pass/ax'], -n['pass/az']), there = list.filter((i) => { const ok = rides(c, i, place(number(c, i), count, FORMS, n['pass/ax'], n['pass/az']), TROT); if (ok) stands(c, i, yaw); return ok; }).length;
+    // Four in five of them, rounded down: of nine that is seven, and two who are still turning at the end of the row do not hold up the rest.
     // Long enough to see what it is. And if somebody has taken their horn, they go without one.
-    if ((there >= list.length * 0.8 && forms > 3.2) || forms > LATE) { if (mark(c, 'pass/stand') && !c.used('horn')) c.act({ signal: 'line/horn' }); }
+    if ((there >= Math.floor(list.length * 0.8) && forms > 3.2) || forms > LATE) { if (mark(c, 'pass/stand') && !c.used('horn')) c.act({ signal: 'line/horn' }); }
     // The trumpet, and two seconds in which nothing moves.
     if (since(c, 'pass/stand') < 1.8) return;
     mark(c, 'pass/one');

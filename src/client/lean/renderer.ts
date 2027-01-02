@@ -303,7 +303,9 @@ export class LeanRenderer {
     part('first'); gl.bindFramebuffer(gl.FRAMEBUFFER, this.to); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); this.bind(0, gl.TEXTURE_2D, this.shadow);
     // The depth of the near houses before everything else. Rooms are small and full of walls, and furniture, cars and people mostly stand behind some:
     // without this pass every pixel of them would be painted several times over.
-    if (knobs.first) { gl.enable(gl.CULL_FACE); gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); gl.disable(gl.CULL_FACE); }
+    // A hair further back than it is: the second program does not always come out at the very same depth, and where it came out behind this pass, the floor had square holes.
+    // The colours write the true depth afterwards, before marks, blood and panes.
+    if (knobs.first) { gl.enable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.CULL_FACE); }
     part('things');
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.onKind = knobs.split ? (name) => part(name) : null; bridge.drawSolid(this.litThings); bridge.onKind = null;
     part('men'); if (crowd?.rows) for (const level of [0, 1] as const) { if (!crowd.groups.some((g) => Math.min(g.level, 1) === level)) continue; const p = lit(level ? P.menFar : P.men); if (level && knobs.near && f.indoor < 0.5) p.int('uVolumes', 0); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } this.pass.men(p, crowd, level); }

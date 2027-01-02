@@ -28,8 +28,8 @@ export const playbill: Scene = {
 const onTheBag = (): SetPiece => ({
   staged(f) {
     const on = carriage(f), note = (key: string) => f.notes.find((n) => n.key === key), leaf = note('page'), reader = note('person:cast1'); if (!on || !leaf) return;
-    leaf.position = on.at(0.93, 1.64, -2.62); leaf.pitch = -0.3;
-    if (reader) { reader.leftHand = on.at(0.77, 1.62, -2.56); reader.rightHand = on.at(1.09, 1.62, -2.56); }
+    leaf.position = on.at(0.985, 1.69, -1.98); leaf.pitch = -0.5;
+    if (reader) { reader.leftHand = on.at(0.825, 1.65, -1.92); reader.rightHand = on.at(1.145, 1.65, -1.92); }
   },
 });
 
@@ -41,8 +41,9 @@ export const page: Scene = {
   unseen: true, control: Infinity, home: [Infinity, Infinity], black: 13, facing: [1.6, 0],
   shots: [
     { at: 0,
-      eye: [[0, [-0.42, 1.72, -2.75]], [5, [-0.3, 1.66, -2.7]], [8, [0.1, 2.16, -2.57]], [14, [0.18, 2.13, -2.55]]],
-      look: [[0, [6, 1.9, -1.2]], [3.2, [6, 1.85, -0.9]], [5.4, [0.95, 1.7, -2.3]], [7.6, [0.93, 1.64, -2.6]], [14, [0.93, 1.64, -2.6]]],
+      // In the middle of the aisle: the grab rail of the seat across it ends at x -0.34, and the lens stood in it.
+      eye: [[0, [-0.2, 1.72, -2.24]], [5, [-0.2, 1.68, -2.19]], [8, [0.1, 2.18, -1.95]], [14, [0.18, 2.15, -1.93]]],
+      look: [[0, [6, 1.9, -1.2]], [3.2, [6, 1.85, -0.9]], [5.4, [1, 1.73, -1.79]], [7.6, [0.985, 1.69, -1.97]], [14, [0.985, 1.69, -1.97]]],
       lens: [[0, 36], [5, 30], [8, 27], [14, 24]], hand: 1.5 },
   ],
   dress: onTheBag,

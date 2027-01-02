@@ -4,8 +4,35 @@ import { layerOf, UV_SCALE, type MeshData } from './mesh.ts';
 // zone. Move them behind the desks, as in jc-kellam/offices.mjs, until the
 // next city bake. The same pass handles the false doors on nine.
 const c = Math.cos(2.509524), s = Math.sin(2.509524);
-export const landingSlabs = [1197, 1205, 1206, 1299];
+/** Two plants per office stand in a doorway, higher than the lens, and nothing stops it there: he stood behind leaves and could not be seen.
+ * Slab to floor and side; the third one of eight stands behind the desks (1206 below). */
+const pots = new Map<number, [foot: number, x: number]>();
+for (const [foot, pond, hill] of [[-29, 486, 490], [-25.69, 593, 597], [-22.03, 750, 754], [-18.37, 863, 867], [-14.71, 976, 980], [-11.05, 1089, 1093], [-7.39, 1202, 0], [-3.73, 1315, 1319], [-0.07, 1428, 1432]]) {
+  pots.set(pond, [foot, -10.75]);
+  if (hill) pots.set(hill, [foot, 4.75]);
+}
+/** Leaves from the rim of the pot up: lower and closer, so that they end at his hip. */
+function trim(p: Float32Array | Int16Array, index: Uint32Array, first: number, count: number, [foot, px]: [number, number]) {
+  const tile = p instanceof Int16Array, scale = tile ? 128 : 1, ox = tile ? 13.855 : 0, oz = tile ? 59.71 : 0, floor = tile ? foot : foot + 33.96;
+  const mx = px * c - 4.73 * s, mz = -px * s - 4.73 * c, leaves = new Set<number>();
+  let top = 0;
+  for (let i = first; i < first + count; i++) {
+    const j = index[i] * (tile ? 10 : 3), h = p[j + 1] / scale - floor;
+    if (h < 0.49 || h > 2.23 || Math.hypot(p[j] / scale - ox - mx, p[j + 2] / scale - oz - mz) > 0.66) continue;
+    leaves.add(j); top = Math.max(top, h);
+  }
+  // Asked again for the same mesh: they are low already.
+  if (top < 1.2) return;
+  for (const j of leaves) {
+    const x = (ox + mx) * scale, y = (floor + 0.51) * scale, z = (oz + mz) * scale, set = (k: number, v: number) => { p[k] = tile ? Math.round(v) : v; };
+    if (p[j + 1] < y + 0.02 * scale) continue;
+    set(j, x + (p[j] - x) * 0.55); set(j + 1, y + (p[j + 1] - y) * 0.3); set(j + 2, z + (p[j + 2] - z) * 0.55);
+  }
+}
+export const landingSlabs = [1197, 1205, 1206, 1299, ...pots.keys()];
 export function clearLanding(p: Float32Array | Int16Array, index: Uint32Array, first: number, count: number, panel: number) {
+  const pot = pots.get(panel);
+  if (pot) return void trim(p, index, first, count, pot);
   if (!landingSlabs.includes(panel)) return;
   // Full meshes are relative to Kellam. The compact tile stores 1/128 m
   // relative to the corner (128, 0, 0) of the square containing these props.
