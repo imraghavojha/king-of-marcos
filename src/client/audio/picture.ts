@@ -124,7 +124,7 @@ export class Pictures {
   update() {
     const { scene, now } = this, { mixer, film } = scene, key = scene.mission.slice(0, 2);
     if (key !== this.key) { this.key = key; this.picture = PICTURES[key] ?? PLAIN; this.born = -1; this.reset(); }
-    if (this.born < 0 && this.born > -1e3 && !film.clear) this.born = now;
+    if (this.born < 0 && this.born > -1e3) this.born = now;
     if (this.stage && this.stage !== 'after' && this.afterAt && now > this.afterAt) this.to('after', null, '');
     if (this.stage === 'after' && now - this.stageAt > 17) this.stage = '';
     // A warning that comes to nothing is forgotten.
