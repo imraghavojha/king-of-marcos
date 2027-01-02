@@ -79,8 +79,8 @@ const WALK = 13;
 const less = ([x, , z]: Vec3, v: { x: ArrayLike<number>; z: ArrayLike<number> }, i: number): [number, number] => [x - v.x[i], z - v.z[i]];
 /** Metres of height under which somebody is down in the bed and no longer on the bank. */
 const LOW = -42.4;
-/** Until when he follows the map, and the points of it that are left. */
-interface Detour { until: number; way: number[] }
+/** Until when he follows the map, and the points of it that are left. `none`: the map had no way, and until then nobody asks it again. */
+interface Detour { until: number; way: number[]; none?: true }
 /**
  * What stands in his straight line, a trunk on the bank or a post on the crown, he goes round as the map knows it, for three seconds, and then he looks again.
  * Until 1 January he walked at it: trees were planted again, some of them on his line, and no wedge ever came back in.
@@ -90,6 +90,7 @@ function round({ g }: Band, i: number, m: Crew, out: { x: number; z: number }, g
   if (on) {
     while (on.way.length && Math.hypot(on.way[0] - v.x[i], on.way[2] - v.z[i]) < 0.5) on.way.splice(0, 3);
     if (on.way.length && now < on.until) { out.x = on.way[0]; out.z = on.way[2]; return; }
+    if (on.none && now < on.until) return;
     delete m.round[i];
   }
   const dx = out.x - v.x[i], dz = out.z - v.z[i], d = Math.hypot(dx, dz);
@@ -103,11 +104,11 @@ function round({ g }: Band, i: number, m: Crew, out: { x: number; z: number }, g
   // On the crown there is nothing to go round but a brace, and the map knows a way over its edge. One step to the river's side of it.
   if (!goal) { out.z = damZ - 0.5; if (Math.abs(v.z[i] - out.z) > 0.25) out.x = v.x[i]; return; }
   const from = land.near([v.x[i], v.y[i], v.z[i]], 3), to = land.near(goal, 3);
-  if (from < 0 || to < 0) return;
-  land.spread(from, 110);
-  const way = Array.from(land.route(to) ?? []);
+  if (from >= 0 && to >= 0) land.spread(from, 110);
+  const way = from >= 0 && to >= 0 ? Array.from(land.route(to) ?? []) : [];
   // The first of them is where he stands.
   if (way.length > 3) { m.round[i] = { until: now + 90, way: way.slice(3) }; out.x = way[3]; out.z = way[5]; }
+  else m.round[i] = { until: now + 30, way: [], none: true };
 }
 const crew: Plan<Crew> = {
   id: 'wedge',
