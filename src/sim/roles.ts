@@ -90,6 +90,15 @@ const tangent = Array.from({ length: 12 }, (_, i) => {
 });
 /** Two who follow keep this much between them, in metres. Their steps see to it: the engine alone lets them come to 0.46, half in each other. */
 const ELBOWS = 0.55;
+/** How high on his shoulder somebody is carried. */
+const SHOULDER = 0.85;
+/** Whoever carried him has left the game or cannot any more: he lies on the floor there, and the next one can lift him. `at`: the feet of whoever carried him. */
+export function setDown(g: Game, h: Game['s']['people'][number], [x, y, z]: Vec3) {
+  const floor = g.world.groundHeight(x, z, y + 0.41);
+  h.position = [x, Number.isFinite(floor) ? floor : y, z];
+  h.mode = 'wait';
+  delete h.player;
+}
 export function peopleTick(g: Game) {
   const s = g.s,
     w = g.world;
@@ -99,12 +108,11 @@ export function peopleTick(g: Game) {
     if (h.mode === 'carry' || h.mode === 'wait') s.climbs.delete(h.id);
     if (h.mode === 'carry') {
       if (!p?.health || p.carrying !== h.id) {
-        h.mode = 'wait';
-        if (p) delete p.carrying;
-        delete h.player;
+        setDown(g, h, p?.carrying === h.id ? p.position : [pos[0], pos[1] - SHOULDER, pos[2]]);
+        if (p?.carrying === h.id) delete p.carrying;
       } else {
         pos[0] = p.position[0];
-        pos[1] = p.position[1] + 0.85;
+        pos[1] = p.position[1] + SHOULDER;
         pos[2] = p.position[2];
         continue;
       }

@@ -234,7 +234,7 @@ export class Underwater {
   active = false; deep = false;
   private sign: Sign | null = null;
   private readonly bubbles: THREE.InstancedMesh; private readonly motes: THREE.Mesh; private readonly born: THREE.InstancedBufferAttribute; private readonly place: THREE.InstancedBufferAttribute;
-  private next = 0; private last = -1e9; private wet = false; private met = false; private readonly breaths = new Map<number, number>(); private readonly torches = new Map<number, LocalLight>();
+  private next = 0; private last = -1e9; private wet = false; private met = false; private cuts = 0; private readonly breaths = new Map<number, number>(); private readonly torches = new Map<number, LocalLight>();
   private readonly eye = new THREE.Vector3(); private readonly calm = matchMedia('(prefers-reduced-motion: reduce)'); private readonly clear = matchMedia('(prefers-contrast: more)');
 
   constructor(scene: THREE.Scene, mission: string) {
@@ -298,7 +298,9 @@ export class Underwater {
     const s = environment.sunDirection.value as THREE.Vector3, flat = 0.75 * Math.hypot(s.x, s.z);
     water.sun.value.set(s.x * 0.75, Math.sqrt(1 - flat * flat), s.z * 0.75);
 
-    const wet = depth > 0, cut = render.snap || !this.met; this.met = true;
+    // A cut of a film is no dive: no splash, and no water running down the lens afterwards.
+    const wet = depth > 0, jumps = render.cuts !== this.cuts, cut = render.snap || !this.met || jumps; this.met = true; this.cuts = render.cuts;
+    if (jumps) { water.plunge.value = water.drops.value = 0; this.last = -1e9; }
     water.plunge.value = Math.max(0, water.plunge.value - dt / 0.9); water.drops.value = wet ? 0 : Math.max(0, water.drops.value - dt / 2.2);
     if (wet !== this.wet && !cut) {
       if (wet) { water.plunge.value = 1; ctx.camera.getWorldDirection(front); this.release(front.multiplyScalar(0.9).add(eye), 70, 0.03, 0.55, 2.5); } else water.drops.value = 1;

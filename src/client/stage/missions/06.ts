@@ -1,3 +1,4 @@
+import { LIES } from '../quills.ts';
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toLocal, toWorld, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
@@ -99,7 +100,7 @@ function scorer(f: Frame) {
   if (!dark(f)) f.light('courtTable', f.at(desk, 0, 2.45), away(f) ? 30 : 260, 5, 0xffdebb);
   const paper = f.at(desk, 0.5, 0.923, 0.1, yaw), reads = f.is(...EARLY) && f.t % 9 < 2.4;
   if (!f.has('names/book')) f.put('list', 'ledger', paper, { yaw });
-  f.put('quill', 'quill', f.at(paper, 0.14 + 0.063 * Math.sin(f.t * 3), 0.055), { roll: reads ? 0.46 : 1.35 });
+  f.put('quill', 'quill', f.at(paper, reads ? 0.08 : 0.16, reads ? 0.04 : 0.01), { roll: LIES, writes: reads });
   const box = f.at(desk, -0.35, 0.92, 0.05, yaw), pressed = f.recent('buzzer/on', 0.6) || (f.has('student/leans') && Math.hypot(...near(f, 'student', table)) < 1.3);
   f.put('scoringBox', 'scorerBox', box, { yaw });
   f.put('buzzerKnob', 'buzzerButton', f.at(box, 0, pressed ? 0.146 : 0.16, 0.03, yaw), { yaw });

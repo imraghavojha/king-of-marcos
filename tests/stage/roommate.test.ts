@@ -7,7 +7,6 @@ import type { ClientContext } from '../../src/client/core/context.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
 import { gather, onStage, performer, wardrobe } from '../../src/client/stage/people.ts';
-import { reach } from '../../src/client/stage/reach.ts';
 import { morning, roommate } from '../../src/client/stage/roommate.ts';
 import { Frame } from '../../src/client/stage/score.ts';
 import { areas } from '../../content/missions/01-quiet-hours/places.ts';
@@ -45,7 +44,7 @@ test('the mug stays in his hand, on the way round and up to the mouth', { skip: 
   let near = 9, least = 9, most = 0;
   for (let k = 0; k < 60 * 30; k++) {
     const { f, him, mug } = frame(k >> 1, { 'moment/dogs': 90 });
-    gather(f, ctx, 1 / 60); a.mesh.position.set(...him.position); a.mesh.rotation.set(0, him.yaw, 0); a.animate(him.pose!, k / 60, false); reach(a.mesh, 1, him.rightHand!); scene.updateMatrixWorld();
+    gather(f, ctx, 1 / 60); a.mesh.position.set(...him.position); a.mesh.rotation.set(0, him.yaw, 0); a.animate(him.pose!, k / 60, false); scene.updateMatrixWorld();
     const s = onStage()[0];
     if (!s || k < 60) continue;
     const p = s.body.p, joint = (i: number) => new T.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).multiplyScalar(s.body.tall), out = new T.Matrix4().makeRotationFromEuler(new T.Euler(mug!.pitch ?? 0, mug!.yaw, 0, 'YXZ')).setPosition(...mug!.position);

@@ -34,6 +34,8 @@ function look() {
   if (!view || kept) asked = 0; else asked ||= performance.now();
   if (asked) until = asked + 4000;
   pad.asks = !!asked || performance.now() < until;
+  const text = open?.querySelector('.credits'), y = p.axes[3] ?? 0;
+  if (text && Math.abs(y) > 0.2) text.scrollTop += y * Math.abs(y) * 24;
   const now = pressed(heldOn(p), state, performance.now());
   if (!now || document.hidden) return;
   document.querySelector('#ui')?.classList.add('pad');
@@ -54,6 +56,13 @@ function look() {
 export function padMenus() {
   const start = () => { if (!runs && standard()) { runs = true; look(); } };
   addEventListener('gamepadconnected', start);
+  // Its cable came out while he played with it. He stands there without hands, so it is the pause, and what is written there is for keys.
+  addEventListener('gamepaddisconnected', (e) => {
+    const ui = document.querySelector('#ui'), other = navigator.getGamepads?.().some((p) => p?.mapping === 'standard' && p.index !== (e as GamepadEvent).gamepad?.index);
+    if (other || !ui?.classList.contains('pad')) return;
+    if (!opened()) window.dispatchEvent(new Event('kom-pause'));
+    ui.classList.remove('pad');
+  });
   // Back to keys or mouse. What only the pad needs goes, and whoever was there writes on in the field. The pad's own keys are not trusted ones.
   const hand = (e: Event) => {
     const ui = document.querySelector('#ui');
