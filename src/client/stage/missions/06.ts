@@ -2,17 +2,20 @@ import { LIES } from '../quills.ts';
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toLocal, toWorld, type Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { CABLES, CLOCK, course, F, T } from '../../../../content/missions/06-home-court/board.ts';
-import { areas, court, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
+import { CABLES, CLOCK, F, T } from '../../../../content/missions/06-home-court/board.ts';
+import { course } from '../../../../content/missions/06-home-court/pieces.ts';
+import { areas, court, fenceAt, HALL, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { DOOR, GATE, PASSAGE } from '../../../../content/missions/06-home-court/lead.ts';
 import { OVERLOOK, POST2 } from '../../../../content/missions/06-home-court/horn.ts';
 import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-court/ladder.ts';
 import { LOCKER, NOOK, ONE } from '../../../../content/missions/06-home-court/missing.ts';
+import { SHUTS } from '../../../../content/missions/06-home-court/gates.ts';
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
 import { SWITCH } from '../levers.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, approach, embrace, since } from '../meet.ts';
+import { bars, figures } from '../figures.ts';
 import { AISLE, FLOOR, FRONT } from './06-camp.ts';
 import { dropped, roofLights, strikes, taut, torches, turned, whip } from './06-fall.ts';
 
@@ -22,9 +25,6 @@ const LEVY = UNITS.indexOf('levy'), SERGEANT = UNITS.indexOf('sergeant'), DEAD =
 const steel = new Course(course), BOARD = steel.piece('board');
 /** Where the daylight falls in, in hall metres on the floor. */
 const SHAFTS = [[-7, -6], [3, 5], [9, -9], [-3, 12]];
-/** Seven bars to a figure, in the usual order: top, two right, bottom, two left, middle. */
-const figures = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
-const bars: [x: number, down: number, upright: boolean][] = [[0, -1, false], [0.5, -0.5, true], [0.5, 0.5, true], [0, 1, false], [-0.5, 0.5, true], [-0.5, -0.5, true], [0, 0, false]];
 /** While somebody still sits behind bars, and while it is night in the hall. */
 const EARLY = ['yard', 'doors', 'keys', 'pens'] as const, NIGHT = ['dark', 'zero', 'roof'] as const;
 /** A pen with somebody in it. Its lock can be used later than it can be seen. */
@@ -65,7 +65,7 @@ function heads(f: Frame) {
 const away = (f: Frame) => f.is('out') || (f.is('missing') && !f.has('one/breathes'));
 function prison(f: Frame) {
   // The dust hangs in the light and nowhere else.
-  const trodden = f.is('board') && steel.state.starts[BOARD] > 0;
+  const trodden = f.is('board') && !!steel.state.starts[BOARD];
   // Through the north doors the hall draws whoever carries the horn past it.
   const west = heads(f);
   if (!dark(f) && !f.from('star') && !trodden) SHAFTS.forEach(([x, z], i) => {
@@ -75,18 +75,21 @@ function prison(f: Frame) {
   if (!trodden) for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
   for (const s of sides) {
     const id = 'cell/' + s, p = f.at(`gate${s}`), west = s.endsWith('W') ? 1 : -1;
-    const yaw = Math.PI / 2 + HALL + (west === 1 ? 0 : Math.PI), at = f.at(p, -1.08 * west, 1.13, 0.036 * west), slid = steel.piece('pen' + s);
+    const yaw = Math.PI / 2 + HALL + (west === 1 ? 0 : Math.PI), at = f.at(p, -1.08 * west, 1.13, 0.036 * west);
     if (shut(f, s)) {
       f.put(id, 'penLock', f.at(at, 0, 0, -0.03, yaw), { yaw: yaw + Math.PI });
       f.light(id + '-lamp', f.at(at, 0, 0.51, 0.43, yaw), 162, 3.2);
     } else if (f.has(`pen/${s.toLowerCase()}`)) {
-      // The lock hangs on its gate and goes along with it, and the chain falls down.
+      // The lock hangs open on its gate and goes along with it, and the chain falls down. Whoever comes in later finds it so.
+      const slid = steel.piece('pen' + s), u = clamp(f.age(`pen/${s.toLowerCase()}`) / 0.45);
       if (!steel.state.gone.includes(slid)) f.put(id + '-open', 'penLock', toWorld(steel.poseAt(slid, f.s.tick), toLocal(steel.pose(slid, 0), f.at(at, 0, 0, -0.03, yaw))), { yaw: yaw + Math.PI });
-      f.put(id + '-link', 'chainLink', f.at(p, -0.9 * west, 0.03, 0.3), { yaw: west });
+      f.put(id + '-link', 'chainLink', f.at(p, -0.9 * west, 0.03 + 1.05 * (1 - u * u), 0.3), { yaw: west });
+      if (f.recent(`pen/${s.toLowerCase()}`, 2.5)) f.put(id + '-dust', 'dust', f.at(p, 0, 0.8), { size: 0.7 + f.age(`pen/${s.toLowerCase()}`) * 0.4 });
     }
   }
+  for (const s of sides) f.put('penFence' + s, 'penFence', fenceAt(s), { yaw: HALL + Math.PI / 2 });
   // Their bowls, for as long as they have a table.
-  if (!(steel.state.starts[BOARD] > 0) && f.is(...EARLY, 'board')) for (const s of [-1, 1]) for (const [i, x] of [-2.72, -1, 0.9, 2.78].entries()) if (!steel.state.gone.includes(steel.piece('bench' + Math.round((s * x) / 2.6)))) f.put('soup' + s + i, i === 2 ? 'soupBowlEmpty' : 'soupBowl', court(s * x, 0.91, s * 0.41), { yaw: x, far: 40 });
+  if (!steel.state.starts[BOARD] && f.is(...EARLY, 'board')) for (const s of [-1, 1]) for (const [i, x] of [-2.72, -1, 0.9, 2.78].entries()) if (!steel.state.gone.includes(steel.piece('bench' + Math.round((s * x) / 2.6)))) f.put('soup' + s + i, i === 2 ? 'soupBowlEmpty' : 'soupBowl', court(s * x, 0.91, s * 0.41), { yaw: x, far: 40 });
   scorer(f);
 }
 const gate = (k: number): Vec3 => [[-1, 0, -6.6], [-1, 0, 6.8], [1.2, 0, -8.8], [1.2, 0, 8.6]][k] as Vec3;
@@ -126,7 +129,7 @@ function door(f: Frame) {
 function scoreboard(f: Frame) {
   const start = steel.state.starts[BOARD], age = start ? Math.max(0, (f.s.tick - start) / 30) : 0, pose = steel.poseAt(BOARD, f.s.tick), at = (p: Vec3) => toWorld(pose, p);
   roofLights(f, age, dark(f));
-  if (!start) { if (!dark(f)) f.light('boardGlow', court(0, 7.6, 0), 520, 9, CLOCKED, 90); return; }
+  if (!start) { seconds(f); if (!dark(f)) f.light('boardGlow', court(0, 7.6, 0), 520, 9, CLOCKED, 90); return; }
   if (f.is('board', 'dark')) { dropped(f, age); strikes(f, age - T.hits, pose, at); }
   if (f.is('board')) torches(f, age);
   // One after another they come loose and hang from the roof.
@@ -159,12 +162,29 @@ function scoreboard(f: Frame) {
 }
 /** The clock on the broken board still runs. In the dark it is the only light in the hall, and it reads from the seats and from the court. */
 function clock(f: Frame, at: (p: Vec3) => Vec3) {
-  if (!f.has('clock/run') || !(dark(f) || f.recent('buzzer/zero', 8))) return;
-  const zero = f.has('buzzer/zero'), left = zero ? 0 : Math.max(0, Math.ceil(CLOCK - f.age('clock/run')));
-  if (zero && f.t % 1 > 0.6) return;
+  if (!f.has('clock/run') || !(dark(f) || f.recent('buzzer/zero', 8))) return seconds(f);
+  // Whoever holds the buzzer long enough is there before the clock. Then it reads zero, as he hears.
+  const zero = f.has('buzzer/zero'), left = zero || f.has('zero/nothing') ? 0 : Math.max(0, Math.ceil(CLOCK - f.age('clock/run')));
+  if (zero && f.t % 1 > 0.6) return seconds(f);
+  seconds(f, left);
   for (const side of [-1, 1] as const) {
     reads(f, at, left, side, steel.poseAt(BOARD, f.s.tick));
     f.light('clock' + side, at([side * 4, 0.6, 0]), left <= 10 ? 1500 + 900 * Math.cos(f.t * 6.28) : 1900, 15, CLOCKED, 90);
+  }
+}
+/** Over each basket, to +z of the hall and to -z: the middle of the clock there. It covers the one painted on the building. */
+const OVER = [-1, 1].map((s) => ({ s, at: court(0, 4.59, s * 13.59) }));
+/** The seconds left, on three sides of both. The board lies askew with its faces to east and west, and whoever fought in the stands never saw it count. */
+function seconds(f: Frame, left?: number) {
+  for (const { s, at } of OVER) {
+    const faces = s < 0 ? 0 : Math.PI;
+    f.put('over' + s, 'shotClock', at, { yaw: HALL + faces, far: 90 });
+    if (left === undefined) continue;
+    for (const [i, [turn, out]] of ([[0, 0.47], [Math.PI / 2, 0.6], [-Math.PI / 2, 0.6]] as const).entries()) {
+      const a = HALL + faces + turn;
+      [Math.floor(left / 10), left % 10].forEach((n, k) => { const x = (k - 0.5) * 0.46; f.put(`over${s}${i}${k}`, `figure${n as 0}`, [at[0] + Math.sin(a) * out + Math.cos(a) * x, at[1], at[2] + Math.cos(a) * out - Math.sin(a) * x], { yaw: a, far: 90 }); });
+    }
+    f.light('overGlow' + s, [at[0], at[1] - 0.2, at[2] - s * 1.6], left <= 10 ? 800 + 500 * Math.cos(f.t * 6.28) : 1000, 12, CLOCKED, 90);
   }
 }
 /** Minutes and seconds on one face of the board: -1 west, 1 east, 0 south. `at` takes a point of the board into the world. */
@@ -276,13 +296,13 @@ function inHouse(f: Frame) {
   if (!f.is(...NIGHT) && close(f, HOOP, 50)) {
     const down = f.age('ball/helmet'), y = down < 0 ? HOOP[1] - 0.32 : Math.max(-35.9, HOOP[1] - 0.32 - 4.9 * down * down);
     f.put('stake', 'helmet', [HOOP[0] + (down < 0 ? 0 : Math.min(0.8, down)), y, HOOP[2] - (down < 0 ? 0 : Math.min(0.5, down * 0.6))], { pitch: down < 0 ? 2.8 : Math.min(3.1, 2.8 + down), yaw: 0.4 });
-    if (!(steel.state.starts[BOARD] > 0)) for (let i = 0; i < 20; i++) f.put('score' + i, 'chalkTick', court(2.2 + 0.09 * (i % 11), 0.001, i < 11 ? 9.4 : 9.8), { yaw: HALL + Math.PI / 2, size: 2 });
+    if (!steel.state.starts[BOARD]) for (let i = 0; i < 20; i++) f.put('score' + i, 'chalkTick', court(2.2 + 0.09 * (i % 11), 0.001, i < 11 ? 9.4 : 9.8), { yaw: HALL + Math.PI / 2, size: 2 });
   }
   const goes = f.age('ball/goes'), misses = f.age('ball/misses'), hit = goes >= 0 && (misses < 0 || goes < misses), t = hit ? goes : misses;
   if (!f.is('yard', 'doors')) {
     if (t >= 0 && t < FLIES) { const u = t / FLIES, p = mix([THROW[0], THROW[1] + 1.7, THROW[2]], [HOOP[0] + (hit ? 0 : 0.27), HOOP[1], HOOP[2] - (hit ? 0 : 0.2)], u); f.put('ballFlies', 'basketball', [p[0], p[1] + 5.2 * u * (1 - u), p[2]], { pitch: -t * 9 }); }
     else if (t >= FLIES && t < ROLLS) { const u = clamp((t - FLIES) / (ROLLS - FLIES)), p = mix(HOOP, THROW, u), fall = t - FLIES; f.put('ballRolls', 'basketball', [p[0], Math.max(-35.93 + 0.9 * Math.abs(Math.sin(fall * 6)) * Math.exp(-fall * 2), HOOP[1] - 4.9 * fall * fall), p[2]], { pitch: t * 7 }); }
-    else if (!(f.id === 'board' && steel.state.starts[BOARD] > 0)) f.put('ball', 'basketball', [THROW[0], -35.93, THROW[2]], { yaw: 0.6 });
+    else if (!(f.id === 'board' && !!steel.state.starts[BOARD])) f.put('ball', 'basketball', [THROW[0], -35.93, THROW[2]], { yaw: 0.6 });
   }
   // Two seats with coats on them. They have not been back since.
   if (!f.is('yard', 'doors', 'star')) {
@@ -295,7 +315,12 @@ function inHouse(f: Frame) {
   if (f.has('phones/have') && f.is(...NIGHT)) Object.keys(FACES).slice(2).forEach((id, i) => {
     const p = f.s.people?.find((q) => q.id === id)?.position;
     if (!p) return;
-    f.put('heldPhone' + i, 'takenPhoneLit', f.at(p, 0.2, 1.05, 0.2), { pitch: 1.2, yaw: HALL + Math.PI / 2 });
+    const note = f.notes.find((n) => n.key === 'person:' + id);
+    if (!note) return;
+    // In the right hand, at the height of the eyes, the screen to the face. It hung beside the shoulder.
+    const at = f.at(p, 0.2, note.pose === 'sit' ? 1.12 : 1.42, -0.36, note.yaw);
+    f.put('heldPhone' + i, 'takenPhoneLit', at, { pitch: 1.25, yaw: note.yaw });
+    if (note.pose === 'sit' || note.pose === 'wait') note.rightHand = at;
     if (i % 2 === 0) f.light('heldLight' + i, f.at(p, 0.5, 1.2, 0.5), 60, 3.4, 0xcfe6ff);
   });
   if (f.recent('ring/asks', 60)) { const p = f.s.people?.find((q) => q.id === PAIR[1])?.position; if (p) f.light('ringLight', f.at(p, 0, 1.3), 30, 1.6, 0xfff0cf); }
@@ -325,7 +350,7 @@ function south(f: Frame) {
 function inFront(f: Frame) {
   if (f.active('coat')) f.put('coatParcel', 'parcel', f.at('coat', -0.25, 0.1, 0.1), { yaw: 0.4 });
   if (f.has('father/hides') && !f.has('father/gives') && !f.is('star')) f.put('coatNote', 'paper', f.at(WALL, 0.5, 0.01, -0.4), { yaw: 1 });
-  if (f.is(...EARLY) && close(f, PHONES, 34)) {
+  if (f.is(...EARLY, 'out') && close(f, PHONES, 34)) {
     const box: Vec3 = [PHONES[0], -36.1, PHONES[2]], taken = f.has('phones/have');
     f.put('phoneBox', 'crate', box, { yaw: 0.2, size: 0.9 });
     const lit = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => f.recent('phones/lights/' + i, 7)) ?? -1, covered = f.recent('phones/covers', 5);
@@ -466,14 +491,20 @@ function prepared(f: Frame) {
   if (!f.is('ready', 'board', ...NIGHT)) return;
   const [rack, chain, wax] = things.map((t) => t.at), done = (id: string) => f.has('ready/' + id);
   for (let i = 0; i < 5; i++) {
-    const at = done('rack') ? f.at(rack, -1.6 + i * 0.8, -0.9, 0.5) : f.at(rack, -3.4, -0.9, -1.4 + i * 0.6);
+    // Against the leaves, and when those are forced they roll out of the way.
+    const gone = f.has('rack/gives') ? clamp(f.age('rack/gives') / 0.7) : 0, x = (2 - i) * 0.5, side = -3.2 - i * 0.56;
+    // One after the other he shoves them over once the leaves have met, the first one the furthest, so that none goes through another. They go along the floor, a little before the leaves.
+    const over = done('rack') ? clamp((f.age('ready/rack') - SHUTS - 0.1 - i * 0.22) / 0.7) : 0, shoved = over * over * (3 - 2 * over), out = 0.95 - 0.12 * Math.sin(Math.PI * shoved);
+    const at = gone ? f.at(rack, x * (1 + 1.5 * gone), -0.9, 0.95 - gone * (0.9 + 0.5 * Math.abs(Math.sin(i * 5))), HALL) : f.at(rack, side + (x - side) * shoved, -0.9, shoved ? out : 0.9, HALL);
     f.put('weight' + i, 'plateStack', at, { yaw: HALL + i * 1.7 });
     f.put('dumbbell' + i, 'dumbbell', f.at(at, 0, 0.415), { yaw: HALL + 0.3 * Math.sin(i * 7) });
   }
   // A lamp over each of them that can still be done: from the middle of the hall one sees all four. And the chain lies there before it hangs.
   for (const t of things) if (f.active(t.id)) f.light('thing/' + t.id, f.at(t.at, 0, 1.3), 420, 5, FLAME, 90);
-  if (!done('chain') && f.is('ready')) f.put('chainHeap', 'doorChain', f.at(chain, 0.5, -0.9, 0.6), { yaw: 0.8, pitch: Math.PI / 2, size: 1.1 });
-  if (done('chain')) for (const s of [-1, 1]) f.put('gateChain' + s, 'doorChain', f.at(chain, 0, 0.1 + s * 0.25), { yaw: HALL + (s > 0 ? Math.PI : 0), size: 1.1 });
+  if (!done('chain') && f.is('ready')) f.put('chainHeap', 'doorChain', f.at(chain, 0.9, -0.96, -0.3, HALL), { yaw: 0.8, pitch: Math.PI / 2, size: 1.1 });
+  // Round the two leaves once they have met. Torn it lies before them.
+  const torn = f.has('chain/gives');
+  if (done('chain') && f.age('ready/chain') > SHUTS) for (const s of [-1, 1]) f.put('gateChain' + s, 'doorChain', torn ? f.at(chain, s * 0.7, -0.96, 0.2 * s, HALL) : f.at(chain, 0, 0.1 + s * 0.25, -0.93, HALL), { yaw: HALL + Math.PI + (torn ? s : 0), ...(torn && { pitch: Math.PI / 2 }), size: 1.1 });
   f.put('waxBucket', 'bucket', f.at(wax, 0.6, -0.8, 0.4), { roll: done('wax') ? 1.5 : 0 });
   if (done('wax')) for (let i = 0; i < 14; i++) f.put('wet' + i, 'wetPrint', court(-10.4 + (i % 3) * 2.2, 0.008, -7.4 + i * 1.18), { yaw: i * 1.9, size: 2.4 });
   if (f.recent('wax/slips', 2)) f.put('slipDust', 'dust', court(-8, 0.3, 0), { size: 0.8 });
@@ -503,9 +534,9 @@ function roof(f: Frame) {
   f.put('hornCable1', joined ? 'tapedCable' : 'cutCable', HORNS, { yaw: HALL });
   if (!joined && f.is('roof') && f.t % 0.9 < 0.12) f.light('spark', f.at(HORNS, 0, 0.5, 0.35), 500, 3, 0xbfe0ff);
   if (sounds) f.light('hornGlow', f.at(HORNS, 0, 1.6), 260, 5, 0xffd9ae);
-  // The banner over the front, on a rope that holds more than a banner.
+  // The banner over the front, on a rope that holds more than a banner. A length hangs from its lower end up to the one before: laid the other way round there were gaps at every bend.
   const line = ways.find((w) => w.id === 'banner')!.points;
-  for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < 3; k++) { const a = mix(line[i], line[i + 1], k / 3), b = mix(line[i], line[i + 1], (k + 1) / 3), far = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); f.put(`bannerRope${i}${k}`, 'rope', a, { yaw: face(a, b), pitch: Math.atan2(Math.hypot(a[0] - b[0], a[2] - b[2]), a[1] - b[1]), size: far / 1.95, far: 120 }); }
+  for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < 3; k++) { const a = mix(line[i], line[i + 1], k / 3), b = mix(line[i], line[i + 1], (k + 1) / 3), far = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); f.put(`bannerRope${i}${k}`, 'rope', b, { yaw: face(a, b), pitch: Math.atan2(Math.hypot(a[0] - b[0], a[2] - b[2]), a[1] - b[1]), size: far / 1.95, far: 120 }); }
 }
 /** The two trophy cases in the corridor between the pool and the hall, and two behind one of them. The door goes, and one takes the other by the
  * hand and pulls them past whoever stands in it, and round the corner in the west, where nobody sees them stop. Drawing only: they are never in anybody's way. tools/characters/people */

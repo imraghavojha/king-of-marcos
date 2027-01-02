@@ -4,6 +4,7 @@ import { guardOf } from './pressure.ts';
 import { newMotion, support } from '../shared/movement.ts';
 import { addVehicle } from './vehicles.ts';
 import { LOOK, MARKER } from '../shared/goals.ts';
+import { missionsHand } from './hand.ts';
 import { dist } from './state.ts';
 import { grips, propInReach } from './offers.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
@@ -273,7 +274,7 @@ function work(g: Game) {
     const prop = s.props[i];
     if (!def.work || !prop.active) return;
     // Four hands are faster than two. Nobody ever needs them.
-    const hands = s.players.filter((p) => grips(g, p, 'prop', i) && propInReach(g, p, i, 0.3)).length;
+    const at = s.players.filter((p) => grips(g, p, 'prop', i) && propInReach(g, p, i, 0.3)), hands = at.length;
     const key = 'work/' + def.id;
     if (hands) {
       s.counters[key] = (s.counters[key] ?? 0) + 1 + 0.6 * (hands - 1);
@@ -282,7 +283,7 @@ function work(g: Game) {
     progress = Math.max(progress, g.runtime.work(def.id));
     if (s.counters[key] >= def.work * 30) {
       if (def.repeat) s.counters[key] = 0;
-      g.runtime.activate(i);
+      g.runtime.activate(i, true, at[0]?.id);
     }
   });
   if (s.objective) s.objective.progress = progress;
@@ -317,7 +318,9 @@ function arrivals(g: Game) {
         continue;
       }
     }
-    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan, atDoor: list[i].atDoor })) list.splice(i--, 1);
+    // Through a door means that one, and not a place somewhere near it.
+    if (list[i].atDoor || list[i].quick) best = land.near(from, 3);
+    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan, atDoor: list[i].atDoor, quick: list[i].quick })) list.splice(i--, 1);
   }
 }
 /** Riders need room, and climbers their wall. */
@@ -414,43 +417,46 @@ export function actTick(g: Game) {
   g.safe('feed', feedTick);
   // A fixed beacon is set once, so that a { target } action can still move it.
   if (typeof act.beacon === 'function') g.safe('beacon', () => { s.objective!.target = beacon(g); });
-  g.safe('act big', bigTick);
-  for (const beat of act.beats ?? []) g.safe('beat ' + act.id + '/' + beat.id, () => {
-    const key = act.id + '/' + beat.id,
-      was = s.acts.beats[key];
-    if (was && beat.once !== false) return;
-    const now = beat.when(ctx);
-    if (!now) s.acts.beats[key] = false;
-    if (!now || was || s.time - s.acts.lastBeat < (beat.gap ?? 0) * 30) return;
-    s.acts.beats[key] = true;
-    s.acts.lastBeat = s.acts.progressAt = s.time;
-    ctx.run(beat.actions);
-  });
-  if (s.time % 30 === 0) {
-    const target = s.objective.target;
-    let near = Infinity;
-    if (target) for (const p of s.players) if (p.health) near = Math.min(near, Math.sqrt(dist(p.position, target)));
-    if (near < s.acts.closest - 4) {
-      s.acts.closest = near;
-      s.acts.progressAt = s.time;
-    } else if (s.time - s.acts.progressAt >= 45 * 30) {
-      s.acts.progressAt = s.time;
-      // A player can stop at several forks. Keep the next direction, but
-      // don't repeat the same recording every time the idle timer fires.
-      // Signals, reinforcements and other consequences keep their cadence.
-      g.safe('nudge', () => {
-       for (const action of act.nudge?.(ctx) ?? []) {
-        if ('line' in action) {
-          const key = 'nudge/' + action.line;
-          if (s.acts.beats[key]) continue;
-          s.acts.beats[key] = true;
-        }
-        ctx.act(action);
-       }
-      });
+  // From here on it is the mission's own code. What comes before belongs to the army, the rounds of the squads above all (hand.ts).
+  missionsHand(g, (g) => {
+    g.safe('act big', bigTick);
+    for (const beat of act.beats ?? []) g.safe('beat ' + act.id + '/' + beat.id, () => {
+      const key = act.id + '/' + beat.id,
+        was = s.acts.beats[key];
+      if (was && beat.once !== false) return;
+      const now = beat.when(ctx);
+      if (!now) s.acts.beats[key] = false;
+      if (!now || was || s.time - s.acts.lastBeat < (beat.gap ?? 0) * 30) return;
+      s.acts.beats[key] = true;
+      s.acts.lastBeat = s.acts.progressAt = s.time;
+      ctx.run(beat.actions);
+    });
+    if (s.time % 30 === 0) {
+      const target = s.objective?.target;
+      let near = Infinity;
+      if (target) for (const p of s.players) if (p.health) near = Math.min(near, Math.sqrt(dist(p.position, target)));
+      if (near < s.acts.closest - 4) {
+        s.acts.closest = near;
+        s.acts.progressAt = s.time;
+      } else if (s.time - s.acts.progressAt >= 45 * 30) {
+        s.acts.progressAt = s.time;
+        // A player can stop at several forks. Keep the next direction, but
+        // don't repeat the same recording every time the idle timer fires.
+        // Signals, reinforcements and other consequences keep their cadence.
+        g.safe('nudge', () => {
+         for (const action of act.nudge?.(ctx) ?? []) {
+          if ('line' in action) {
+            const key = 'nudge/' + action.line;
+            if (s.acts.beats[key]) continue;
+            s.acts.beats[key] = true;
+          }
+          ctx.act(action);
+         }
+        });
+      }
     }
-  }
-  g.safe('act order', moveOn);
+    g.safe('act order', moveOn);
+  });
   guidance(g);
 }
 /** Is this act over, or has somebody gone ahead into another one? */
@@ -490,4 +496,5 @@ export type Send = { at: number; units: import('../shared/types.ts').UnitId[]; f
   contingent?: import('./mission.ts').Contingent;
   plan?: string;
   atDoor?: boolean;
+  quick?: number;
 };

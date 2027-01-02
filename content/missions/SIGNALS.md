@@ -1021,6 +1021,8 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | host/doors | Fists on all doors at the same time, and then none. |
 | rack/holds | Somebody runs against the south gate, and swears. They go away again. |
 | chain/holds | The north gate gives as far as the chain does. They go away again. |
+| rack/gives | They are back with more: the leaves of the south gate fly apart, the weights roll away. |
+| chain/gives | The chain breaks, and the two leaves of the north gate fly apart. |
 | wax/slips | Shoes that find no hold, and a man in iron on his back. |
 | balls | The brake of the cage. |
 | balls/go | Sixty basketballs, down twenty rows in the dark, and what stands at the bottom goes over. |

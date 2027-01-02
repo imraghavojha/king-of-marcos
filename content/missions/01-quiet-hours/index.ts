@@ -745,7 +745,6 @@ export default {
         // For whoever came up another way.
         { id: 'there', when: (c) => !c.alive('van'), actions: van },
         { id: 'behind', when: (c) => c.elapsed > 0.5, actions: main },
-        { id: 'engine', when: (c) => c.elapsed > 1.5, actions: [lines.dead] },
         {
           // Everything counts that a person does when they see that: look, however briefly, walk up to him, shoot.
           id: 'host',
