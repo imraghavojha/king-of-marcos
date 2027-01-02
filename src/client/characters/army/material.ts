@@ -1416,15 +1416,14 @@ export function armyMaterial(
       occlusion.assign(ao);
       // Beyond the soft light beside the lens a man at night was a black shape before black ground, and one shot at nobody. The sky behind
       // him draws his edge, thin and cool. It follows the exposure, so it is always the same small part of the picture, and by day there is none.
-      // Whoever is near enough to fight has most of it. At forty metres, whole ranks shone blue-white before ground that got none of that light.
       const away = positionView.z.negate().toVar(), dusk = smoothstep(0.42, 0.62, environment.fill).toVar();
       // Which way his height grows along his body: up for whoever stands. The dead lie, and must not shine brighter than the living.
       const grows = q1.mul(vBind.y.dFdx()).add(q2.mul(vBind.y.dFdy())).mul(p1.dot(q1).sign()).toVar(),
         stands = smoothstep(0.35, 0.75, grows.y.div(grows.length().max(1e-9))).toVar();
-      If(dusk.greaterThan(0.01).and(away.greaterThan(5)).and(away.lessThan(70)), () => {
+      If(dusk.greaterThan(0.01).and(away.greaterThan(5)).and(away.lessThan(90)), () => {
         const line = bump.dot(tsl.cameraPosition.sub(positionWorld).normalize()).clamp().oneMinus().toVar();
-        light.addAssign(base.mul(0.75).add(0.07).mul(vec3(0.88, 0.96, 1.08)).mul(line.mul(line)).mul(smoothstep(-0.5, 0.2, bump.y).mul(smoothstep(0.45, 0.95, bump.y).mul(-0.85).add(1)))
-          .mul(ao).mul(stands).mul(smoothstep(5, 13, away)).mul(smoothstep(70, 18, away)).mul(dusk).mul(3).div(frame.exposure));
+        light.addAssign(base.mul(0.75).add(0.07).mul(vec3(0.8, 0.95, 1.15)).mul(line.mul(line)).mul(smoothstep(-0.5, 0.2, bump.y).mul(smoothstep(0.45, 0.95, bump.y).mul(-0.85).add(1)))
+          .mul(ao).mul(stands).mul(smoothstep(5, 13, away)).mul(smoothstep(90, 50, away)).mul(dusk).mul(5).div(frame.exposure));
       });
       glow.assign(light);
       cover.assign(covered);
