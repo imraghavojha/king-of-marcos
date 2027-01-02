@@ -12,7 +12,7 @@ import type { Frame, Note } from './score.ts';
 import { inHand } from './gestures.ts';
 import { Transfer, drape } from './folk/transfer.ts';
 import { Room } from './folk/room.ts';
-import { Seats, seated } from './folk/seat.ts';
+import { Seats, seated, toppled } from './folk/seat.ts';
 import { SET_ID } from '../../shared/stage-set.ts';
 import { forget } from './meet.ts';
 import { hands, helping, pull } from './hand.ts';
@@ -158,8 +158,10 @@ class Actor extends T.Object3D {
     if (!seen || !body || !mind || !this.asked) return;
     const { x, y, z } = this.position,
       far = (this.far = troupe!.distance(this.matrixWorld)),
-      tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
+      tipped = toppled(this.pose, this.rotation.x, this.rotation.z),
       still = tipped || this.fall > 0,
+      // He sits in something that is tilted, and is drawn as it lies: a bus on a bank.
+      leans = riding.has(this.key),
       attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start' || this.pose === 'borne';
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
@@ -206,12 +208,12 @@ class Actor extends T.Object3D {
       fast = attached ? 1e9 : this.speed > 0.4 ? 7 : 3.2;
     this.yaw = wrap(this.yaw + clamp(want * (1 - Math.exp(-9 * dt)), -fast * dt, fast * dt));
     shown.set(this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]);
-    if (tipped || this.carried) matrix.copy(this.matrixWorld);
+    if (tipped || leans || this.carried) matrix.copy(this.matrixWorld);
     else matrix.compose(shown, turn.setFromEuler(upright.set(0, this.yaw, 0, 'YXZ')), one);
     seen.world.copy(matrix);
     // Nothing of him is drawn below his floor, so that no shoe sinks into it. Whoever reaches over an edge has an arm down there: it was pressed flat onto
     // the slab and seemed to run through the concrete.
-    seen.floor = tipped || this.carried || this.pose === 'start' || helping(this.key) ? null : shown.y;
+    seen.floor = tipped || leans || this.carried || this.pose === 'start' || helping(this.key) ? null : shown.y;
     this.hold(seen, dt);
     // Far away a pose every second or fourth frame is enough.
     this.rest += dt;
@@ -229,7 +231,7 @@ class Actor extends T.Object3D {
   }
   private think(dt: number) {
     const body = this.body!,
-      still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
+      still = toppled(this.pose, this.rotation.x, this.rotation.z) || this.fall > 0,
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
     body.react(still || this.carried || this.pose === 'lie' || this.pose === 'afloat' || this.pose === 'swim' ? undefined : field,
       here, this.yaw, Math.min(dt, 0.1));
@@ -451,6 +453,8 @@ interface Grip { L?: Vec3; R?: Vec3; turn: [number, number] }
 let ground: NonNullable<ClientContext['level']>['world'] | null = null;
 /** Who holds what, this picture, in the world. */
 const gripping = new Map<string, Grip>();
+/** Who sits in something that tilts: they are drawn as it lies. */
+const riding = new Set<string>();
 const nowhere = new T.Matrix4(), shownAt = new T.Vector3();
 /** The upper arms, left and right: see TWISTS in folk/body.ts. */
 const SHOULDERS = [7, 14];
@@ -485,8 +489,9 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   pairs(f.notes);
   room.place(f, ctx, step, players);
   sitDown(f, ctx);
-  gripping.clear();
+  gripping.clear(); riding.clear();
   for (const n of f.notes) {
+    if (n.tips && seated(n.pose ?? 'wait')) riding.add(n.key);
     if (n.model === 'actor' && (n.leftHand || n.rightHand)) gripping.set(n.key, { L: n.leftHand, R: n.rightHand, turn: [n.leftTurn ?? 0, n.rightTurn ?? 0] });
     if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
     else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position, yaw: n.yaw });

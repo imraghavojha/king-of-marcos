@@ -1,3 +1,4 @@
+import { aboard as rides } from '../aboard.ts';
 import { downpour } from './13-rain.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { aloft, areas, FIRST, groups, ids, KERB, queueSlot, RAILS, RAMP, VAN_STOP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
@@ -156,7 +157,9 @@ function guide(f: Frame) {
 export const busLoop: Score = (f) => {
   const bus = f.s.vehicles.filter((v) => v.kind === 'bus' && v.health > 0).at(-1), [x, y, z, w] = bus?.rotation ?? [0, 0, 0, 1], yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
   const gone = f.is('out', 'counted', 'complete'), blink = Math.sin(f.t * 6.6) > 0;
-  const bay = (dx: number, dy: number, dz: number) => f.at(bus?.position ?? (gone ? VAN_STOP : areas.bus.center), dx, dy, dz, yaw);
+  // On its way out it goes over banks: whoever sits in it and what lies there tips with it, and he who stands keeps his feet on its floor. At the kerb it stands nearly level, and who is outside stands upright.
+  const tips = bus && gone ? rides(bus.position, bus.rotation) : null, turned = (turn = 0) => tips?.turned(turn) ?? { yaw: yaw + turn };
+  const bay = (dx: number, dy: number, dz: number) => tips?.at(dx, dy, dz) ?? f.at(bus?.position ?? (gone ? VAN_STOP : areas.bus.center), dx, dy, dz, yaw);
 
   // ---- What shows the way: a lit thing behind every dark one
   // The west doors are beyond the desk. Once the last walker is
@@ -254,7 +257,7 @@ export const busLoop: Score = (f) => {
     if (!gone) counts(f) || f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
     // Everybody has got out, but for one: asleep in the back, his bag on the seat in front of him.
     else if (f.is('complete') && byVan < 18) {
-      f.actor('asleep', 'student', bay(-0.93, 0.63, 1.2), 'sit', yaw - 0.2);
+      f.actor('asleep', 'student', bay(-0.93, 0.63, 1.2), 'sit', yaw - 0.2, turned(-0.2));
       f.put('bag', 'bag', bay(-0.9, 1.06, 0.38), { yaw: yaw + 0.4, roll: 0.1 });
       f.light('busBack', bay(-0.3, 2.3, 0.6), 420, 4, 0xffe2b8);
     } else {
@@ -266,13 +269,13 @@ export const busLoop: Score = (f) => {
           const i = FIRST[id] + j;
           // Leave the number-card passenger her seat in the eighth row.
           const seat = i < 15 ? i : i + 1;
-          f.actor('rider' + i, ROLES[i % ROLES.length], bay(seat % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (seat >> 1)), 'sit', yaw);
+          f.actor('rider' + i, ROLES[i % ROLES.length], bay(seat % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (seat >> 1)), 'sit', yaw, turned());
         }
       }
     }
   }
 
-  life(f, bay, yaw);
+  life(f, bay, turned());
 
   // ---- The tower: a fire basket under its roof, and the cable once it hangs
   const came = f.age('tower/creak'), stands = !f.has('tower/falls') && !gone;
