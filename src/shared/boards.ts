@@ -58,7 +58,9 @@ export function wayRound(v: Pick<VehicleState, 'kind' | 'position' | 'rotation'>
   // Its own frame, the door always on the right.
   const right = (dx * c - dz * s) * side, ahead = -dx * s - dz * c, out = o.wide + beside;
   let to: [number, number] = [out, fore], far = Math.sqrt((right - out) ** 2 + (ahead - fore) ** 2);
-  if (right < o.wide + Math.min(0.38, beside - 0.02)) {
+  // He touches its side, on the side of the door: a step away from it and along. He was sent round its end, with his shoulder against it, and stood there: beside the boat of mission 5 with "Get in" before him.
+  if (right >= o.wide && right < o.wide + Math.min(0.38, beside - 0.02) && ahead < o.front && ahead > -o.back) to = [out, ahead + Math.max(right - out, Math.min(out - right, fore - ahead))];
+  else if (right < o.wide + Math.min(0.38, beside - 0.02)) {
     far = Infinity;
     for (const end of [o.front + BESIDE, -o.back - BESIDE]) {
       const past = end > 0 ? ahead > end - 0.25 : ahead < end + 0.25, last = out + Math.abs(end - fore);
@@ -94,6 +96,8 @@ export function walkToDoor(world: MovementWorld, p: PlayerState, v: VehicleState
   const { far: _, ...way } = best;
   return way;
 }
+/** Metres his middle is away from her side when he begins to climb: 0.31 is how wide he is. */
+const ARMS = 0.34;
 /** The rail of a boat, metres above its origin, and how far inside of it he comes down: on the bench along its side. */
 const RAIL = 0.78, BENCH = 0.3, /** Metres ahead of and behind its middle where the side is low and straight. */ LOW = 2.6;
 type Seen = Pick<VehicleState, 'kind' | 'position' | 'rotation'>;
@@ -132,7 +136,8 @@ export function overSide(p: PlayerState, v: VehicleState | undefined, dt: number
   if (v?.kind !== 'glassBoat') return false;
   if (!(m.ticks && m.action === 'climb')) {
     const [x, z] = rim(v, b);
-    if (Math.hypot(p.position[0] - x, p.position[2] - z) > 0.3 || p.position[1] > v.position[1] + RAIL) return false;
+    // Not with his chest against her: from there his arms do not get over the rail, and he tried for ever.
+    if (Math.hypot(p.position[0] - x, p.position[2] - z) > 0.3 || p.position[1] > v.position[1] + RAIL || off(v, p.position[0], p.position[2]) < ARMS) return false;
     m.action = 'climb';
     m.ticks = CLIMB;
     m.buffered = m.grace = 0;

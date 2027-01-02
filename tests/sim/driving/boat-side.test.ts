@@ -28,6 +28,21 @@ for (const [name, at] of Object.entries({ 'its left side': [-2.6, 0, 0.5], 'its 
     assert.ok(over > 10 && over < 75 && leap < 0.3 && top > 0.6 && !through, `${over} ticks, ${leap.toFixed(2)} m in one, ${top.toFixed(2)} m up, ${through} in the hull`);
   });
 
+// "Get in" was shown and the key did nothing, wherever his shoulder was against her: he was sent round her end and never got there, or tried to climb with his chest at her side. 72 of 420 places.
+test('into a boat from right against its side, along the whole of it: where the mark offers it the key brings him to its helm', () => {
+  const failed: string[] = []; let offered = 0;
+  for (const right of [1.6, 1.7, 1.82]) for (const side of [1, -1]) for (const z of [-3.5, -2.5, 0, 2.5, 3.5]) {
+    const g = new Game(config(3, 1), { mission: arena({ start: [right * side, 0, z], setup: [{ vehicle: 'glassBoat', at: [0, 0, 0], yaw: 0 }] } as never) }), p = g.s.players[0];
+    let seq = 0; const tick = (buttons = 0) => { g.input(0, { seq: ++seq, buttons, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 }); g.tick(); };
+    for (let t = 0; t < 8; t++) tick();
+    if (p.use !== 'drive') continue;
+    offered++;
+    for (let t = 0; t < 260 && p.vehicle === null; t++) tick(t ? 0 : B.use);
+    if (p.vehicle === null) failed.push(`${right * side} beside, ${z} along it: ${p.stance} at ${p.position.map((q) => q.toFixed(2))}`);
+  }
+  assert.ok(offered >= 24, `offered at ${offered} of 30`); assert.deepEqual(failed, []);
+});
+
 // A player who had never seen the game waded at the side of the boat of mission 5, and stood in the middle of it with his legs under its boards. It had no body for people.
 for (const run of [0, B.sprint]) test(`${run ? 'at a run' : 'on foot'}, wading into it from twelve sides: nobody gets into the hull`, () => {
   for (let k = 0; k < 12; k++) {
