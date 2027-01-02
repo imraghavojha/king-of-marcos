@@ -13,10 +13,11 @@ Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/
 | 3 `supper` | rows of the same little fan in the hole in the roof | drawn in front of the real rain, which falls there anyway | `missions/03.ts` | from above only, in `keys`: no fans, the real rain falls (`q1/hole.jpg`). Not from below |
 | 7 and all torches and fire baskets | a thin tuft of dark red over the rim | the bright part of the flame ended inside the basket | `stage/sprites.ts` (`torchFire`) | yes, in 7: `q1/basket.jpg` (before `a-07/09.jpg`), and in 6: `a-06/f.png` |
 | 4, camp fire | the pot hung in the air | no hook, no handle | `stage/bowl/kit.ts` | yes, `a-04/pot.png` |
+| 11 `wagons`, `bed`: the wagons of the wall | sacks like smooth yellow loaves, boards and wheels in flat colours, and the player stands right before them | the old kit for props (`stage/kit.ts`) paints in plain colours | `stage/things/lastmile.ts` (`wainSacks`, `wainHouse`, `wainBroken`), `missions/11.ts`, `11-wagons.ts`; bodies as before, 9 keeps the old wagons | yes, High and Low, old and new from the same place (`wain/ab.jpg`, `ab-low.jpg`), broken at the kerb (`wain/w.jpg`, `w-low.jpg`) |
 
 ## Looked at and found good
 
-Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 10 (to `court`), 11, 12, 13, 16. 11 to 13 with the city of c599b2d39, 10 before it. In 8 the last film (`page`) was skipped by the tour and is not judged here.
+Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 10 (to `court`), 11, 12, 13, 14 (to `learned`), 16. 11 to 14 with the city of c599b2d39, 10 before it. In 8 the last film (`page`) was skipped by the tour and is not judged here.
 
 ## Looked at, no fault found
 
@@ -26,7 +27,7 @@ Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9,
 
 ## Still broken
 
-- 11 `wagons` and `bed`: the wagons of the wall have no texture. The sacks are smooth yellow like loaves, the boards flat colours, and the player stands right before them (`a-11/54.jpg`, `52.jpg`). The kit for props (`stage/kit.ts`) paints in plain colours, so this is no single mistake. First thing after the release.
+- 11 `wagons`, Low: the side window of the red pickup is an opaque cream-white and its door shines golden (`wain/street-new-low.jpg`). Probably the reflection of the bright morning sky at a flat angle (`lean/things.ts`, `KIND == 11`), read and not proven.
 - 12, gallery on the seventh floor (opening film, `fire`): floor and desk are covered with roof tiles (`a-12/10.jpg`). The palette of the houses knows only one clay tile, `clayTile`, and its picture is `RoofingTiles014A`. It needs a flat floor tile of clay in `palette.json` and the library built with it.
 - 11, opening: the needle of the gauge is broken in two, one half beside the other (`a-11/00.jpg`). For the films.
 - 10 `houses`, `list`: a gap under the arm in the red cardigan, the shirt shows through (`a-10/12.jpg`). For the bodies.
@@ -50,8 +51,10 @@ Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9,
 | 2 `out`, under the bridge | 18.0 | 17.6, 17.6, 22.1, 26.0, 10.9 |
 | 7 `drum`, fire basket | 13.4 | 16.7 |
 | 7 `bed` | 17.3 | 21.0 |
+| 11 `wagons`, street, middle of 13 readings | 11.0 | 10.3 |
+| 11 `bed`, at the wall, middle of 13 readings | 17.3 | 14.2 |
 
-Before is one reading each; the chip was shared with other pages both times, and "after" also held the two repairs of the floors that are out now. In 2 nothing is worse that one could tell. 7 reads 3 to 4 ms higher, from one reading each; whether that is the repair of the flame, the merged build or the other pages is not known.
+The wagons of 11: old and new in the same page, seconds apart. Low has no such reading, so it is not measured there. For the others: before is one reading each; the chip was shared with other pages both times, and "after" also held the two repairs of the floors that are out now. In 2 nothing is worse that one could tell. 7 reads 3 to 4 ms higher, from one reading each; whether that is the repair of the flame, the merged build or the other pages is not known.
 
 ## Ruled out
 
