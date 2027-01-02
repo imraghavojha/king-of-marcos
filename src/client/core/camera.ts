@@ -1591,12 +1591,15 @@ export class ChaseCamera {
   /** Hips and head of the picture before, see context.ts. */
   down: Down | null = null; private fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
   /** Shot down he aims or shoots, see lying.ts: how much of the place is that one's, where it hangs, and where the lens was when he began, as seen from him. */
-  private low_ = { on: false, much: 0, at: [0, 0, 0] as Vec3, from: [0, 0, 0] as Vec3 };
+  private low_ = { on: false, much: 0, at: [0, 0, 0] as Vec3, from: [0, 0, 0] as Vec3, off: [0, 0, 0] as Vec3, way: { way: -1 } };
   private overHim(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[]): void {
     const l = this.low_, on = player.stance === 'downed' && player.vehicle === null && !player.swimming && player.draggedBy === undefined && !!this.down && (player.aiming || this.sinceShot < SHOOTS);
-    if (on && !l.on) { const was = this.steady.last ?? this.position; for (let i = 0; i < 3; i++) l.from[i] = was[i] - shown[i]; l.much = 0; this.steady.release(); }
+    const fresh = on && !l.on; if (fresh) { const was = this.steady.last ?? this.position; for (let i = 0; i < 3; i++) l.from[i] = was[i] - shown[i]; l.much = 0; this.steady.release(); }
     l.on = on; l.much = clamp(l.much + (on ? dt / 0.3 : -dt / 0.8)); if (!l.much || !this.down) return;
-    l.at = overHim(shown, this.down, hand[0], hand[1], this.shoulder, (from, d, far) => solidRay(world, from, d, far, true)); if (on) return;
+    if (fresh) l.way.way = -1; const to = overHim(shown, this.down, hand[0], hand[1], this.shoulder, (from, d, far) => solidRay(world, from, d, far, true), l.way);
+    // It glides from one place to the next, with him and with his hand: seen from him, in the axes of the picture.
+    const c = Math.cos(hand[0]), s = Math.sin(hand[0]), x = to[0] - shown[0], z = to[2] - shown[2], off: Vec3 = [x * c - z * s, to[1] - shown[1], x * s + z * c]; for (let i = 0; i < 3; i++) l.off[i] = fresh ? off[i] : ease(l.off[i], off[i], 9, dt);
+    l.at = [shown[0] + l.off[0] * c + l.off[2] * s, shown[1] + l.off[1], shown[2] - l.off[0] * s + l.off[2] * c]; if (on) return;
     const k = l.much * l.much * (3 - 2 * l.much); for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], l.at[i], k);
   }
   /** As long as he aims nobody else has a say in it: from where the lens was it goes there, in 0.3 s. */
@@ -1676,7 +1679,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     this.pushed = [0, 0];
     this.finds = new Strikes();
     this.blowLens = new BlowLens();
-    this.fallen = new FallLens(); this.low_ = { on: false, much: 0, at: [0, 0, 0], from: [0, 0, 0] };
+    this.fallen = new FallLens(); this.low_ = { on: false, much: 0, at: [0, 0, 0], from: [0, 0, 0], off: [0, 0, 0], way: { way: -1 } };
   }
   private drawTick?: number;
   /** The big blow: where it is and when, see strikes.ts. The game says it before each picture, and so does whoever measures the lens. */

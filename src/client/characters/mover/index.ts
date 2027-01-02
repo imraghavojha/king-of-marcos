@@ -22,7 +22,7 @@ const HIT = .42;
 /** Where on the recorded fall to the knees he waits while he helps himself, seconds. */ const KNEELS = .36;
 
 /** Metres per second his hips get downwards as he comes to stand out of a sprint: 3 cm at most. */
-const SETTLES = .95;
+const SETTLES = 1.3;
 export class Mover {
   private db: Database;
   private rig: Rig;
@@ -715,7 +715,7 @@ export class Mover {
     this.fromY = s.position[1];
     // Out of a sprint he comes to stand within a quarter of a second, and his knees still take the weight of it: he goes on down a little and comes up from there.
 const heavy = this.sprint.heavy && p.stance === 'stand';
-    if (heavy && speed > 1.2) this.settles = true; else if (this.settles) { this.settles = false; if (heavy) { this.sink -= SETTLES; this.give = 13; } }
+    if (heavy && speed > .5) this.settles = true; else if (this.settles) { this.settles = false; if (heavy) { this.sink -= SETTLES; this.give = 16; } }
     if (this.dip || this.sink) {
       const e = Math.exp(-this.give*dt), step = (this.sink+this.give*this.dip)*dt;
       this.dip = Math.min(.05,(this.dip+step)*e); this.sink = (this.sink-this.give*step)*e;
