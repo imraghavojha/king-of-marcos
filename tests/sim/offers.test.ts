@@ -407,11 +407,14 @@ test('what rolls on while he walks up to it he goes after, and not to where it w
   for (let i = 0; i < 60; i++) { if (i < 25) drum.position = [drum.position[0] + 0.03, 0.8, -1.8]; turn(g, 0, B.use); }
   const far = Math.hypot(p.position[0] - drum.position[0], p.position[2] - drum.position[2]); assert.ok(far < 0.72, `${far.toFixed(2)} m from it`);
 });
-test('a horse is no car: a dead one is not "Wrecked", and one that the mission leads does not say that it won’t start', () => {
+test('a horse is no car: a dead one is not "Wrecked", one that is held is not "Locked", and one that the mission leads does not say that it won’t start', () => {
   const at: Vec3 = [-1.5, 0, 0], beside = { vehicle: 'horse' as const, at, tag: 'mare' };
   const g = world({ setup: [beside] }), p = g.s.players[0], yaw = to(p, [-1.5, 0, 0]);
   g.s.vehicles[0].health = 0; turn(g, yaw);
   for (let t = 0; t < 20; t++) { turn(g, yaw, t === 1 ? B.use : 0); assert.ok(p.use !== 'drive' && p.no === undefined, `${t}: ${p.use} ${p.no}`); }
+  // Held by the mission, as in 15 before the ride.
+  const f = world({ setup: [beside] }), r = f.s.players[0]; f.s.counters['shut/' + f.s.vehicles[0].id] = 1e9; turn(f, yaw);
+  for (let t = 0; t < 20; t++) { turn(f, yaw, t === 1 ? B.use : 0); assert.ok(r.use !== 'drive' && r.no === undefined && r.vehicle === null, `held, ${t}: ${r.use} ${r.no}`); }
   const h = world({ setup: [beside, { throttle: 'mare', enabled: false }] }), q = h.s.players[0];
   turn(h, yaw); turn(h, yaw, B.use);
   for (let t = 0; t < 150 && (q.vehicle === null || h.s.vehicles[0].settles); t++) turn(h, yaw);
