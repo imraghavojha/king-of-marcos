@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for ba54c8c7d. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 996f1a2a5. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -67,14 +67,12 @@ Of 160: 0 verified, 56 failed, 0 developer tested, 44 to be repeated, 0 not appl
 - 01 `home`, cutscenes: Local guest joined 0.6 s late. At tick 94 the host was in bed on one screen and standing at the desk on the other. Space skipped for the host and jumped for the guest. Paired home/004 films. (31c74cf70, playing together; [evidence](audit/together.md))
 - 02 `line`, driving: Pickup. Out at 77 km/h: standing after 0.6 s, health 100. Reversing swings the view 138 degrees in 0.7 s. new-np2/0002, 0003. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
 - 11 `chase`, driving: Dirt bike burns in a hedge, rider sits in the fire unhurt. Sedan 51 to 2 km/h, driver untouched. View cuts the suburban open on getting out. new-nbi, new-ns2, new-nsu. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
-- 13 `out`, driving: Bus: walks round to the door, seated in 3 s. Its roof hides the road just ahead, no hard crash tried. new-nbu. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
 - 04 `The bowl`, driving: Golf cart goes through the levy at 33 km/h. Its roof is in the view on getting out among soldiers. new-ngc. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
 - 01 `drive`, driving: Pickup: boards well, fells a rider. Reversing swings the view round, a crash at 51 km/h leaves the driver untouched. new-nc2. (37c4b1f2c, driving reviewer 1; [evidence](evidence/review-driving-1.md))
 - 01 `drive`, driving: The pickup pushes the father of the family ahead of it at 31 km/h, on his feet. A crash at 60 km/h costs the driver 23 now. father/0003, home/0004-0006. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
 - 02 `line`, driving: Getting out at 78 km/h and the camera in reverse are repaired. One crash at 73 km/h paid three times, 100 to 50. np/0002, road/0003-0004. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
 - 04 `The bowl`, driving: The golf cart stands at the wall with W held and its driver keeps losing health at 0 to 3 km/h. cart2/0005. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
 - 11 `chase`, driving: One crash into a parked pickup paid again and again, 92 to 41 at 9 km/h. The dirt bike stands by itself after throwing its rider. Two players in one car work. pays/0003, mile/0002, pair1/003-005. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
-- 13 `out`, driving: Bus into a building: 2.7 s of rooms on the screen, neither bus nor driver. Its roof still hides the road. coach/0004-0007. (463728cca, driving reviewer 2; [evidence](evidence/review-driving-2.md))
 - 02 `strip`, interactions: The bar in the door stops nobody, he walks through the rail. 02-through2, 1.3 s. Finding 1. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 03 `kitchen`, interactions: Six held things, his hands never move; Not hurt instead of the counter. o-24-25-26, 03-bowls. Findings 2, 7, 9. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
 - 05 `shore`, interactions: Take crossbow is drawn across the ammo count. 05-boat, 1.1 s. Finding 4. (83a71dd5b, interactions reviewer 1; [evidence](evidence/review-interactions-1.md))
@@ -92,14 +90,11 @@ Of 160: 0 verified, 56 failed, 0 developer tested, 44 to be repeated, 0 not appl
 - 04 `The bowl`, driving: The broken golf cart burns him to death sitting still, no Get out on the screen. g2/0004-0005. Finding 7. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
 - 07 `lake`, driving: The same walk overboard; from the stern E does nothing. gl/0003. Finding 2. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
 - 11 `chase`, driving: Suburban wedged after a crash, reverse does not free it; he is outside before the door opens; nothing says how to right a car. sub/0003-0004, se/0005, sd. Findings 4, 5, 6. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
-- 13 `out`, driving: A bare young tree stops the bus from 58 to 3 km/h; the camera goes through rooms. bu/0004, bu/0006. Finding 3. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
 - 11 `chase`, camera: Thrown off the dirt bike he lies 0.7 s behind a hedge without a body (fault 13). r11b/0003, tick 249-269. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
 - 09 `ward`, camera: Doorway at 146.77,-7.39,70.4, the floor where lean begins, he stands still: a potted plant without a body hides him 2.0 s completely. m09b/0005, tick 603-662 (fault 16). Put there by the lab. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
-- 13 `out`, driving: Into the bus from left or nose the lens goes through her inside (fault 4), out at 50 km/h he is below the picture for 1.7 s and more (5). coach/0005, 0009, f13/0014. (760e8c3b3, driving reviewer 5; [evidence](evidence/review-driving-5.md))
 - 04 `The bowl`, driving: Golf cart behind mast, fire basket and soldiers for 5 s (fault 12). f04/0008. (760e8c3b3, driving reviewer 5; [evidence](evidence/review-driving-5.md))
 - 11 `chase`, driving: Sedan through a solid block (fault 1), Suburban turns 38 degrees and breaks down in one tick (3). cars/0005, 0015. A friend aboard holds, two2. (760e8c3b3, driving reviewer 5; [evidence](evidence/review-driving-5.md))
 - 02 `line`, driving: A soldier goes through the bed of the pickup (fault 10). f02/0030. Else good. (760e8c3b3, driving reviewer 5; [evidence](evidence/review-driving-5.md))
-- 13 `out`, driving: Bus in, out, drive, crash good. On a steep slope the passengers stand out through roof and side for 2 s (fault 15). c13a/0004, tick 830-896. (034e64ecb, driving reviewer 5; [evidence](evidence/review-driving-5.md))
 - 02 `line`, driving: Pickup in, out standing and at 73 km/h, wall, drop of 7 m without the spin. But a soldier still goes through cab and bed (fault 10), c02c/0003, tick 145-157. c02, c02b. (034e64ecb, driving reviewer 5; [evidence](evidence/review-driving-5.md))
 - 11 `chase`, driving: Sedan, Suburban, bike in, out, crash; faults 1 and 3 gone. But into a car on its side still through the closed roof (13), c11c/0004. Not tried again: hedge (7). Lens behind the burning bike 1.4 s (11). c11a, c11b, c11h. (034e64ecb, driving reviewer 5; [evidence](evidence/review-driving-5.md))
 - 04 `The bowl`, camera: Golf cart past masts good now. Between mast, fire basket and soldiers at 1297,-169 hidden 4.5 s, lens leaps 4.3 m on getting out. c04/0008, 0005. (034e64ecb, driving reviewer 5; [evidence](evidence/review-driving-5.md))
