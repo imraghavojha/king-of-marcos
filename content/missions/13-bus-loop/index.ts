@@ -131,7 +131,7 @@ const towerParts = [
 
 export default {
   // An oak of the town, 98 cm thick, came up through the broad stair from the mall to the porch.
-  felled: [[-515.66, 32.18]],
+  felled: [[-515.66, 32.18], [-680.34, -91.61]],
   id: '13-bus-loop', supplies: 'army', voices,
   day: 12,
   firmHorses: true,
