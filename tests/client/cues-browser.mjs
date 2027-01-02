@@ -83,6 +83,12 @@ try {
   for (const [name, o] of Object.entries(onBody)) assert.ok(o.shown && o.all >= (name === 'chest' ? 2 : 1) && !o.on, `${name}: ${JSON.stringify(o)}`);
   assert.ok(onBody.chest.y < onBody.free.y - 10, JSON.stringify(onBody));
 
+  // A friend who leaves does not vanish without a word: for five seconds he stands in the list as "Left".
+  const list = () => page.evaluate(() => [...document.querySelectorAll('.mate')].map((n) => n.textContent));
+  await page.evaluate(() => { const s = window.__ctx.snapshot; s.players.push({ ...s.players[0], id: 77, character: 'dhruv', position: [2, 0, -6] }); }); await page.waitForTimeout(200); const before = await list(); assert.ok(before.includes('Dhruv'), before.join());
+  await page.evaluate(() => { const s = window.__ctx.snapshot; s.players = s.players.filter((p) => p.id !== 77); }); await page.waitForTimeout(200); assert.ok((await list()).includes('DhruvLeft'), (await list()).join()); await shot('left');
+  await page.waitForTimeout(5200); assert.ok(!(await list()).some((t) => t.startsWith('Dhruv')), (await list()).join());
+
   assert.deepEqual(errors, []);
   console.log('ok');
 } finally { await close(); }

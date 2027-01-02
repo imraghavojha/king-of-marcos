@@ -1,8 +1,27 @@
 # Menus and signs on the screen
 
-1 January 2027, the seven points from [the first reading](../evidence/codex/review-way-1.md). Developer tested, not yet reviewed. Merged into the lead's branch at `45acda36b`.
+1 January 2027. First the seven points from [the first reading](../evidence/codex/review-way-1.md), merged at `45acda36b`. Then [an independent look](../evidence/review-menus-1.md) refused the keyboard menus and the signs in play; its faults are repaired in the second table. Developer tested. Not yet looked at again.
 
-## What was wrong, what it is now
+## After the independent look
+
+| Fault | Now | File |
+|---|---|---|
+| 1 Start was dead for Enter, Space and E | An open card or menu comes before the film, in all 16 missions. E takes the lit line in every menu | `stage/film/film.ts`, `ui/menu.ts` |
+| 2, 11 Goal and captions on bright ground, too small at 1080 | A dark rim on the letters and a faint ground that fades to the sides, no box. Everything on the screen grows with its height from 720 lines on | `ui/style.css`, `ui/dom.ts` (`grown`) |
+| 3 Another date threw the checkpoint away | "You lose your checkpoint in Tapo Bell." Back comes first. The same for a game with friends | `ui/menu.ts`, `ui/friends.ts` |
+| 5 The date under the cursor did not start | Up and down choose in the list. Enter or A goes on to the button, and the date stays in sight | `ui/dom.ts` (`dates`) |
+| 9 The mark stood on heads | It stands above whoever is before it, himself too, and beside him where there is no room above. It glides | `ui/bodies.ts` (new), `ui/index.ts` |
+| 6 One press ended the game for all | For the host it is "Close game" everywhere, and it asks if somebody else is there. The guest's notice stays until he presses | `ui/friends.ts` (`closing`), `core/game.ts` |
+| 7 Who waits for whom | The ready guest reads "Raghav starts the game." Whoever leaves in play stays in the list for 5 s as "Left" | `ui/friends.ts`, `ui/index.ts` |
+| 8 Wrong codes | A 0, 1, I, L or O is named at once. A code that is not found: each game has a new one. "Connecting…" after 0.4 s. Back leads to the code as he wrote it | `ui/code.ts`, `ui/refusals.ts`, `core/game.ts` |
+| 10 Credits | Up, down, Page, Home, End, D-pad and right stick. The text fades where there is more | `ui/credits.ts`, `ui/pads.ts` |
+| 12 Small ones | Esc and B in the waiting room: first not ready, then out. The instructions go when somebody has come, and the pause has none. His own name is bright. The lit line is in sight at 640x400. Pulling out the pad opens the pause | `ui/friends.ts`, `ui/pads.ts` |
+| Hint to skip under the pause | Gone there. "Hold A" also for whoever has used the pad in the menus only | `ui/style.css`, `stage/film/film.ts` |
+
+Fault 4 (07, "Pull him in") is with the helper of mission 7.
+
+@@PROOF@@
+## The seven points before that
 
 | | Before | Now | File |
 |---|---|---|---|
@@ -21,7 +40,7 @@
 
 The app may now read the clipboard (`tools/app/main.cjs`), for Paste. `tools/play` has a pad for reviewers: `--pad`.
 
-## Proof
+### Proof of the seven points
 
 On the merged state (`45acda36b`):
 
@@ -78,6 +97,5 @@ The first is two games with a pad each, host and guest in separate pictures. The
 ## Seen on the way, not mine
 
 - `pad-join` prints once, in the opening film of 01: "Broken body: player aadin, hips 4.2 m from his place in ground" (animation).
-- In the same film the hint to skip stays on the screen under the pause, and says "Hold Space" to whoever has used the pad in the menus only (`stage/film/film.ts:278`).
 
 Next step: the review above.
