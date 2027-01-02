@@ -2,7 +2,7 @@
 // node tools/app/release.mjs --to <folder> [--modules <folder>] [--electron-zips <folder>] [--checked <file>]
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statfsSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,11 +14,12 @@ const all = ['mac-arm64', 'windows-x64', 'linux-x64'];
 const to = resolve(option('to')), targets = option('for', all.join(',')).split(',');
 if (new Set(targets).size !== targets.length || targets.some(t => !all.includes(t))) throw Error('Bad or duplicate platform');
 const modules = join(root, 'tools/app/node_modules'), packs = join(root, 'dist/packs');
-const guard = join(homedir(), '.cache/kingofmarcos/guard/disk');
+// The rule of tools/heavy.sh since 31 December: never below 15 GB, as measured here and by the guard.
+const FLOOR = 15, guard = join(homedir(), '.cache/kingofmarcos/guard/free');
 const free = path => { const s = statfsSync(path); return s.bavail * s.bsize / 1e9; };
 function room(extra) {
   const available = Math.min(free(root), free(to));
-  if (available < 30.35 + extra || (existsSync(guard) && readFileSync(guard, 'utf8').trim() === 'full'))
+  if (available < FLOOR + .35 + extra || (existsSync(guard) && Number(readFileSync(guard, 'utf8')) < FLOOR))
     throw Error('Disk guard stopped the release with ' + available.toFixed(2) + ' GB free');
 }
 const sum = async path => { const h = createHash('sha256'); for await (const part of createReadStream(path)) h.update(part); return h.digest('hex'); };
@@ -61,6 +62,13 @@ try {
   if (packed && !existsSync(join(packs, 'manifest.json'))) throw Error('Missing dist/packs/manifest.json');
   await build('--prepare-only', ...(packed ? ['--packs', packs] : existsSync(join(packs, 'manifest.json')) ? ['--reuse', packs] : []), ...pass('checked'));
   const id = JSON.parse(readFileSync(manifest)).build;
+  // --keep-packs: the next build takes the packs that are the same from here. The same bytes on the disk, not a second copy.
+  if (args.includes('--keep-packs') && !packed) {
+    const made = join(work, 'game/packs');
+    rmSync(packs, { recursive: true, force: true });
+    mkdirSync(packs, { recursive: true });
+    for (const name of readdirSync(made)) linkSync(join(made, name), join(packs, name));
+  }
   const lines = [];
   for (const target of targets) {
     room(2.1);

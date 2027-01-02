@@ -111,6 +111,8 @@ export default {
   under: WET,
   course,
   set: set as unknown as Mission['set'],
+  // Two trees at the station on the far bank. In the new city their boughs grow through the cabin, and nobody who rode in it saw where to get out.
+  felled: [[593.48, -172.86], [596.41, -184.77]],
   structures: [bandstand, door, boards, ...stones],
   objectives: [],
   setup: [
@@ -161,7 +163,7 @@ export default {
     { id: 'shutter', says: 'Knock', at: SHUTTER, via: 'use', radius: 2.3, repeat: true, actions: [] },
     { id: 'crumbs', says: 'Take the bread', at: CRUMBS, via: 'use', radius: 2.2, repeat: true, actions: [] },
     { id: 'flock', at: GRASS[0], via: 'shot', actions: [] },
-    { id: 'cowl', at: [RACK[0], RACK[1] + 0.9, RACK[2]], via: 'use', radius: 2.2, repeat: true, says: 'Wear wet coat', actions: [] },
+    { id: 'cowl', at: [RACK[0], RACK[1] + 0.9, RACK[2]], via: 'use', radius: 2.2, repeat: true, each: 'cowl/', says: 'Wear wet coat', actions: [] },
     { id: 'line', at: [LINE[0], LINE[1] + 0.9, LINE[2]], via: 'use', radius: 2.4, work: 1.5, says: 'Haul line', actions: [] },
     { id: 'cup', says: 'Drink with him', at: CUP, via: 'use', radius: 2, repeat: true, actions: [] },
     { id: 'coat', says: 'Take the coat', at: [COAT[0], COAT[1] + 0.9, COAT[2]], via: 'use', radius: 5, repeat: true, actions: [] },

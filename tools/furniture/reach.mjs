@@ -1,5 +1,5 @@
 // What hangs on the named buildings without a body, and where somebody gets at it: the bodies for src/shared/hung.json.
-//   tools/heavy.sh node --experimental-strip-types tools/furniture/reach.mjs 06 [--only=strahan] [--part=0/3]    one mission: looks for a place to stand beside every part
+//   tools/heavy.sh node --experimental-strip-types tools/furniture/reach.mjs 06 [--only=strahan,jowers] [--part=0/3]    one mission: looks for a place to stand beside every part
 //   node --experimental-strip-types tools/furniture/reach.mjs --write [strahan…]                    all missions together, for these buildings, or for all
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadMission } from '../../content/missions/index.ts';
@@ -38,9 +38,30 @@ const ROWS = 'reports/hung/',
     'theatre-center': { 331: 'wood', 459: 'metal', 471: 'wood', 475: 'wood', 479: 'wood', wall: 'metal', rail: 'concrete' },
     // Steel plates at the ends of the counters, the letters in the club, the low wall of brick on the steel of the stands.
     stadium: { 127: 'metal', 134: 'metal', 218: 'metal', 860: 'wood', stair: 'brick' },
+    // Everything in the two public floors hangs on their slabs: what stands as high as a door and is as wide as one is a plastered wall, the rest beds, desks and cases.
+    'dorm-tower': { floor: (r) => (r.box.half[1] > 1.2 && Math.max(r.box.half[0], r.box.half[2]) > 0.9 ? 'drywall' : 'wood') },
   },
-  /** Too flat for the rule and yet nobody walks through it: the two rails at the sides of the boards with ten ropes belayed to each. From the floor to their top, as a table is. */
+  /** Too flat for the rule and yet nobody walks through it: the two rails at the sides of the boards with ten ropes belayed to each, and the seats of the eight benches
+   * in the bus shelters beside the parking garage, from the floor to their top as a table is, with the eight panes behind them. */
   ALSO = {
+    51: [
+      [861, 'metal', -609.096, 13.387, -58.393, 0.305, 0.257, 1.6, 0.99],
+      [861, 'metal', -612.441, 13.387, -60.587, 0.305, 0.257, 1.6, 0.99],
+      [865, 'metal', -599.264, 13.797, -42.424, 0.305, 0.257, 1.6, 0.82],
+      [865, 'metal', -602.189, 13.797, -45.151, 0.305, 0.257, 1.6, 0.82],
+      [869, 'metal', -575.041, 14.247, -35.89, 0.305, 0.257, 1.6, 0.78],
+      [869, 'metal', -577.854, 14.247, -38.733, 0.305, 0.257, 1.6, 0.78],
+      [873, 'metal', -566.191, 14.217, -37.833, 0.305, 0.257, 1.6, 0.55],
+      [873, 'metal', -568.283, 14.217, -41.242, 0.305, 0.257, 1.6, 0.55],
+      [861, 'glass', -612.825, 14.48, -60.002, 0.03, 0.89, 1.93, 0.99],
+      [861, 'glass', -609.48, 14.48, -57.808, 0.03, 0.89, 1.93, 0.99],
+      [865, 'glass', -602.667, 14.89, -44.639, 0.03, 0.89, 1.93, 0.82],
+      [865, 'glass', -599.742, 14.89, -41.912, 0.03, 0.89, 1.93, 0.82],
+      [869, 'glass', -578.352, 15.34, -38.241, 0.03, 0.89, 1.93, 0.78],
+      [869, 'glass', -575.539, 15.34, -35.398, 0.03, 0.89, 1.93, 0.78],
+      [873, 'glass', -568.88, 15.31, -40.876, 0.03, 0.89, 1.93, 0.55],
+      [873, 'glass', -566.788, 15.31, -37.467, 0.03, 0.89, 1.93, 0.55],
+    ],
     106: [
       [331, 'wood', 137.27, -34.685, 257.48, 2.205, 0.605, 0.135, 1.716],
       [331, 'wood', 155.065, -34.685, 254.88, 2.205, 0.605, 0.135, 1.716],
@@ -52,6 +73,10 @@ const ROWS = 'reports/hung/',
       ([id, x]) => id === r.id && (x === undefined || Math.abs(r.box.center[0] - x) < 0.05),
     );
 
+const made = (hero, part, surface) => {
+  const own = MADE[hero]?.[part.id] ?? MADE[hero]?.[part.kind] ?? surface;
+  return typeof own === 'function' ? own(part) : own;
+};
 /** The ground of a mission that hangs together with one of its starts or goals (land.ts), in squares of a metre: can somebody get here, or as near as an arm and a step? */
 function within(land) {
   if (!land) return () => true;
@@ -124,7 +149,7 @@ export async function reach(nn, only, [part, parts] = [0, 1]) {
     for (const [i, b] of buildings.entries()) {
       const look = looks[i],
         base = w.panelBase(b.id);
-      if (!look.hero || (only && look.hero !== only) || base === undefined || b.id % parts !== part || !near(b)) continue;
+      if (!look.hero || (only && !only.split(',').includes(look.hero)) || base === undefined || b.id % parts !== part || !near(b)) continue;
       const found = hung(b, look, live[i]).map((part) => ({ part, at: w.hp[base + part.id] > 0 && beside(w, gets, part.box) }));
       for (const { part, at: here } of found) {
         // A row of chairs is one thing: nobody gets between those in the middle, but a shot does.
@@ -136,8 +161,7 @@ export async function reach(nn, only, [part, parts] = [0, 1]) {
             house: b.id,
             name: b.name,
             panels: b.panels.length,
-            surface:
-              part.mesh === 'under' ? 'wood' : (MADE[look.hero]?.[part.id] ?? MADE[look.hero]?.[part.kind] ?? b.panels[part.id].surface),
+            surface: part.mesh === 'under' ? 'wood' : made(look.hero, part, b.panels[part.id].surface),
             at,
           });
       }

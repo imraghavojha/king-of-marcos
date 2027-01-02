@@ -180,7 +180,7 @@ export class Body {
   /** He has his hands on something: he comes round to it, with both of them his gun is on his back, and to what is low he kneels down, as to a friend. */
   turnsTo(u: Shown['uses'], dt: number) {
     const s = this.shown, [x, y, z] = s.position; s.uses = u;
-    if (u) { const n = u.at.length, mid = [0, 1, 2].map((k) => u.at.reduce((sum, at) => sum + at[k], 0) / n); if (Math.hypot(mid[0] - x, mid[2] - z) > 0.15) this.turnedTo = Math.atan2(x - mid[0], z - mid[2]); if (n > 1) s.lowered = true; if (mid[1] - y < KNEELS) s.helping = s.state.stance === 'stand'; }
+    if (u) { const n = u.at.length, mid = [0, 1, 2].map((k) => u.at.reduce((sum, at) => sum + at[k], 0) / n); if (u.mouth) this.turnedTo = s.yaw; else if (Math.hypot(mid[0] - x, mid[2] - z) > 0.15) this.turnedTo = Math.atan2(x - mid[0], z - mid[2]); if (n > 1) s.lowered = true; if (mid[1] - y < KNEELS) s.helping = s.state.stance === 'stand'; }
     this.turned = clamp(this.turned + (u ? dt / 0.25 : -dt / 0.35)); if (this.turned > 0) s.yaw += wrap(this.turnedTo - s.yaw) * smooth(0, 1, this.turned);
   }
   /** What his gun gives way to besides walls: cars that are not parked, and friends who are not on the ground. */
@@ -204,7 +204,7 @@ export class Body {
     if (!this.animator.mover || e.type !== 'body' || e.what === 'fall') this.flesh.event(e);
     const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) this.keeps = false;
-    if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
+    if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' && this.shown.state.vehicle === null) { /* His arm is back already, and comes forward as the key's throw ends, below. */ } else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
     // Every push he stands is seen on him, whatever it came from: a blast's in his hips as well.
     else if (e.type === 'body' && e.player && e.who === this.id && (e.what === 'stagger' || e.what === 'shove')) { if (e.cause === 'blast') a.reaction.contact(e.push, a.yaw); a.sway.pushed(e.push, a.yaw); }
@@ -224,7 +224,7 @@ export class Body {
     const pressed = (p.motion?.buttons ?? 0) & ~this.buttons; this.buttons = p.motion?.buttons ?? 0;
     // Empty hands are called a knife in his state. They strike with either key, and that is seen.
     const bare = !!p.unarmed && !p.holding && p.hooked === undefined;
-    if ((pressed & Button.melee || (bare && pressed & Button.fire)) && p.stance === 'stand' && (bare || (p.weapon !== 'knife' && p.weapon !== 'poleaxe'))) a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed' && !p.holding) a.play('throw');
+    if ((pressed & Button.melee || (bare && pressed & Button.fire)) && p.stance === 'stand' && (bare || (p.weapon !== 'knife' && p.weapon !== 'poleaxe'))) a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.vehicle !== null && !p.holding) a.play('throw');
     // The thing in his hand flies when he lets go of the key, not when he presses it.
     if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
@@ -291,7 +291,7 @@ export class Body {
       }
     }
     const riding = this.boarding.show(dt, s, this.rig, a.pose, this.group, this.mount);
-    this.held.update(this.unpack.out ? null : p.holding ?? null, a, this.rig, this.group);
+    this.held.update(this.unpack.out || p.holding === 'tray' ? null : p.holding ?? (p.arming ? 'grenade' : null), a, this.rig, this.group);
     const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
     if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
     if (this.speech && !this.speech.update(dt, a.face)) this.speech = null;
@@ -518,7 +518,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
           const old = ctx.previous?.players.find((q) => q.id === p.id && q.character === p.character) ?? p, t = ctx.alpha; s.state = p; for (let i = 0; i < 3; i++) s.position[i] = old.position[i] + (p.position[i] - old.position[i]) * t; s.yaw = old.yaw + wrap(p.yaw - old.yaw) * t; s.pitch = old.pitch + (p.pitch - old.pitch) * t; s.zoom = ease(s.zoom, p.aiming ? 1 : 0, 14, dt);
         }
         const sits = sitsIn(ctx.level?.world.course, s.state, now.vehicles); body.sitsAt = sits ? sits.index : -1; if (sits) s.state = { ...s.state, vehicle: sits.id, stunt: undefined };
-        s.lowered = p.pack?.opened !== undefined || !!now.weaponsLowered || !!p.unarmed || body.atHip(p, dt); s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
+        s.lowered = p.pack?.opened !== undefined || p.holding === 'tray' || !!now.weaponsLowered || !!p.unarmed || body.atHip(p, dt); s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
         for (const [id, other] of bodies) { if (id === p.id || other.shown.state.stance === 'dead') continue; const o = other.shown.position, far = Math.hypot(o[0] - s.position[0], o[2] - s.position[2]); if (far < near) { near = far; const e = other.animator.pose.p; s.friend = heads[p.id & 3]; s.friend[0] = o[0]; s.friend[1] = o[1] + e[16] + 0.05; s.friend[2] = o[2]; const k = other.animator.gesture?.kind; s.watched = k === 'look' || k === 'nod'; } }
         const below = p.stunt?.kind === 'grip' && p.stunt.with !== undefined ? now.players.find((q) => q.id === p.stunt!.with)?.stunt : undefined; s.lifting = below?.kind === 'lift' ? clamp((below.t + ctx.alpha) / below.n) : 0;
         // Who is at the other end of the rope, or of the collar.
@@ -531,8 +531,8 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         }
         if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) person(ctx, body.character).catch(() => {}); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
         if (outfits.arrived.length > body.foreseen) { const own = closet.get(`${body.character} ${body.look}`); if (own) { body.foresee(outfits.arrived, own); body.foreseen = outfits.arrived.length; } }
-        const over = outfits.of(p.id); if (over?.name !== (body.worn.what ?? undefined)) { const own = closet.get(`${body.character} ${body.look}`); if (own) body.wear(over, own, ctx); }
-        body.update(dt, ctx, bodies); body.animator.own?.palm(s, uses.palms); if (!inClass && p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
+        const over = outfits.of(p.id); if (!uses.holding.has(p.id) && over?.name !== (body.worn.what ?? undefined)) { const own = closet.get(`${body.character} ${body.look}`); if (own) body.wear(over, own, ctx); }
+        body.update(dt, ctx, bodies); body.animator.own?.palm(s, uses.palms, uses.mouths); if (!inClass && p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
       });
       breath.update(dt);
       for (const [id, body] of bodies) if (seen.has(id)) body.stays(dt); else if (body.vanish(dt)) { bodies.delete(id); resting.add(ctx, id, body); }

@@ -27,8 +27,14 @@ export interface Handled {
 }
 /** Somebody has just used this, his hand went to `at`, and has it `there` seconds after the key. */
 export interface Taking { use?: string; at: Vec3; t: number; there: number }
-/** What the body is told, in the world. */
-export interface Using { at: readonly Vec3[]; round: Vec3; under: boolean }
+/** What the body is told, in the world. `mouth`: it is at his own mouth, lies on his open hand, and he turns to nothing. */
+export interface Using { at: readonly Vec3[]; round: Vec3; under: boolean; mouth?: true }
+/** Something that hangs on somebody and goes to his mouth while the key is held: a horn. In its own space it points to -x: where his hand has it, and what comes to his lips. */
+export interface Blown { by: number; grip: Vec3; tip: Vec3 }
+/** How far it is on its way from his back to his mouth, 0 to 1, and where it is when it is in his hand. */
+export interface Raised { k: number; hand?: Pose }
+/** Radians by which it points up. */ const RAISED = -0.9;
+/** Seconds for which he keeps it there when the key has done its work: it still sounds. */ const SOUNDS = 1.6;
 
 /** Seconds a hand takes to get there at most; before that nothing moves. */ export const ARRIVES = 0.32;
 /** To what lies at his feet he kneels first, and that takes longer: metres over them, and seconds. */ const LOW = 0.4, KNEELS = 0.46;
@@ -108,7 +114,28 @@ export class Uses {
   private last = new Map<number, Taking>();
   /** All of them, and whoever is as good as through with it: the stage knows that it is gone before the hands are asked. */
   *taking(): Iterable<[number, Taking]> { yield* this.last; for (const [id, w] of this.works) if (w.done > NEARLY && !this.last.has(id)) yield [id, { use: w.use, at: w.at, t: 0, there: Math.max(0, w.low - w.t) }]; }
-  reset() { this.things.clear(); this.held.clear(); this.palms.clear(); this.touches.clear(); this.works.clear(); this.last.clear(); }
+  /** Who has something in his hand that he has just taken: stage/takes.ts. */ readonly holding = new Set<number>();
+  /** His mouth and where he looks, as he was drawn last: motion/player.ts. */ readonly mouths = new Map<number, { at: Vec3; yaw: number }>();
+  private blown = new Map<string, Blown & { k: number; done: number; sounds: number; unseen: number }>();
+  /** The stage, in every picture in which he has it on him. `use`: the prop that is used with it. */
+  raised(use: string, spec: Blown): Raised {
+    const b = this.blown.get(use); if (b) Object.assign(b, spec, { unseen: 0 }); else this.blown.set(use, { ...spec, k: 0, done: 0, sounds: 0, unseen: 0 });
+    const k = b?.k ?? 0, palm = this.palms.get(spec.by), m = this.mouths.get(spec.by); if (!k || !palm || !m) return { k: 0 };
+    const turn = { yaw: m.yaw - Math.PI / 2, roll: RAISED }, grip = placed({ position: palm, ...turn }, spec.grip, true); return { k, hand: { position: [palm[0] - grip[0], palm[1] - grip[1], palm[2] - grip[2]], ...turn } };
+  }
+  /** Whether he has one of these at his mouth, or brings it there. */
+  private blows(q: PlayerState, p: PlayerState, s: Snapshot, dt: number): Using | null {
+    let now: Using | null = null;
+    for (const [use, b] of this.blown) {
+      if (b.by !== q.id) continue; if ((b.unseen += dt) > FORGOTTEN) { this.blown.delete(use); continue; }
+      const prop = s.props?.find((o) => o.id === use), m = this.mouths.get(q.id), held = !!prop?.active && q.on?.[0] === 'prop' && s.props?.[q.on[1]] === prop && !!((p.motion?.buttons ?? 0) & Button.use);
+      if (held) b.done = q.done ?? 0; else { if (b.done > NEARLY && !prop?.active) b.sounds = SOUNDS; b.done = 0; b.sounds = Math.max(0, b.sounds - dt); }
+      const up = (held || b.sounds > 0) && !!m && free(p); if (!up) b.sounds = 0; b.k = clamp(b.k + (up ? dt : -dt) / ARRIVES); if (!up) continue;
+      const turn: Pose = { position: m!.at, yaw: m!.yaw - Math.PI / 2, roll: RAISED }; now = { at: [placed(turn, b.grip.map((v, i) => v - b.tip[i]) as Vec3)], round: placed(turn, [-1, 0, 0], true), under: true, mouth: true };
+    }
+    return now;
+  }
+  reset() { this.holding.clear(); this.blown.clear(); this.mouths.clear(); this.things.clear(); this.held.clear(); this.palms.clear(); this.touches.clear(); this.works.clear(); this.last.clear(); }
   /** One press was enough, and it is done (the event of the simulation): his free hand goes there and comes back. If the thing has a handle, `use`, it goes to that, and the thing moves with it. */
   touch(id: number, at: Vec3, use?: string) { this.touches.set(id, { at, t: 0, use }); this.last.set(id, { use, at, t: 0, there: ARRIVES }); }
   /** The stage, in every picture in which the thing is there. Where it is now. */
@@ -129,7 +156,7 @@ export class Uses {
       if (t.by !== null && !t.carried) this.held.set(t.by, t.hold());
     }
     for (const q of s.players) {
-      const p = state(q);
+      const p = state(q), blows = this.blows(q, p, s, dt); if (blows) { this.works.delete(q.id); this.touches.delete(q.id); this.held.set(q.id, blows); continue; }
       // The key held at anything else: his free hand lies on it until it is done.
       const on = q.on?.[0] === 'prop' && q.done !== undefined && q.done > 0 && !drags?.(q.on[1]) ? s.props?.[q.on[1]] : undefined, w = this.works.get(q.id);
       if (on?.active && free(p) && (p.motion?.buttons ?? 0) & Button.use) {

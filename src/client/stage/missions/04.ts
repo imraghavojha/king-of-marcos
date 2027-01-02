@@ -70,12 +70,14 @@ function under(f: Frame) {
     f.handled(id, wide ? 'grilleWide' : 'cageDoor', { use: id, done: up, hold: [[wide ? -3 : -1.4, 1.2, -0.05], [wide ? 3 : 1.4, 1.2, -0.05]], rail: true, round: [1, 0, 0], under: true, part: 0.24, seconds: 0.9, pose: (k) => ({ position: bowl(x, z, 0.2 + 2.3 * Math.max(k, falls)), yaw: turn }) });
   }
   // The next ones, in the pens by the other tunnel.
-  if (!f.is('Out') && !f.has('stadium/salvo'))
+  // Not once the evening is over, also when somebody begins later than that: on the road they would stand there a second time.
+  const waits = !f.is('Out') && !f.is('The road') && !f.has('stadium/salvo');
+  if (waits)
     for (const [i, [x, z]] of ([[31.6, 2], [32.4, 4.4], [33.8, 1.6], [34.6, 3.8], [33.2, 3.1], [31.8, -9.4], [33.4, -7.6], [34.6, -9.2]] as const).entries())
       f.actor('penned' + i, 'held' + ((i * 5 + 3) % 8), bowl(x, z, 0.17), (['sit', 'wait', 'hide', 'sit'] as const)[i % 4], west + i * 1.3 + 0.15 * Math.sin(f.t * 0.27 + i));
   // The queue, six people whom one passes at arm's length and then stands beside until the boards open. They have the only light behind them,
   // so each of them is an outline first. The middle of the tunnel stays free between the two pairs. Nobody turns round; what changes, changes slowly.
-  if (!f.is('Out') && !f.has('stadium/salvo')) {
+  if (waits) {
     const called = f.has('mouth/wait'),
       gone = f.has('mouth/opens') ? f.age('mouth/opens') : -1,
       burns = f.has('ring/burns'),

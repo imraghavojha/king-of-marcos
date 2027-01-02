@@ -315,7 +315,7 @@ function keeper(c: C) {
   if (!c.used('life/goal') && hurt(c, g)) { end(c, id); rise(c, g); return; }
   const [i] = cast(c, g), ahead = goal(0, -30);
   if (i === undefined) return;
-  if (scared(c, id)) return;
+  if (scared(c, id)) { if (!c.used('life/goal')) end(c, id); return; }
   if (c.used('life/goal')) {
     if (mark(c, 'life/goal/relieved')) { c.act({ signal: 'life/goal/relieved' }); c.act({ reward: 'poleaxe', at: goal(-1.1, 0.3) }); }
     const t = since(c, 'life/goal/relieved');

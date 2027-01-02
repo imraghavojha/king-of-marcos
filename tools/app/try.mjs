@@ -20,7 +20,8 @@ const until = async (check, seconds = 10) => {
   }
   throw Error('Timed out: ' + check.toString().slice(0, 180));
 };
-const end = await takeTurn('picture', 20000);
+// Twenty seconds were too short on an evening when everybody films: the release would have gone out without a start.
+const end = await takeTurn('picture', 25 * 60000);
 let child, watcher, browser;
 const stop = () => { if (child && child.exitCode === null) child.kill('SIGTERM'); };
 process.once('exit', stop);
@@ -53,6 +54,8 @@ try {
   console.log('Menu', page.url(), JSON.stringify(info));
   assert(info.secure && info.gpu && info.node === 'undefined');
   assert.deepEqual(info.public, ['quit', 'fullscreen']);
+  // With something to go on with, that stands first, with its day and place.
+  if (args.includes('--resume')) assert.match(info.buttons.shift(), /^Continue/);
   assert.deepEqual(info.buttons, ['Play alone', 'Play with friends', 'Settings', 'Controls', 'Credits', 'Quit']);
   await press('Play with friends');
   await page.getByRole('button', { name: 'Open my game', exact: true }).waitFor();
@@ -63,6 +66,16 @@ try {
       assert.equal(saved.tier, 'low');
       assert.equal(saved.volume, 0);
     } else await page.evaluate(() => localStorage.setItem('kom-settings', JSON.stringify({ tier: 'low', volume: 0 })));
+    // This window never comes to the front, or it would take the mouse of whoever works here. Without the mouse the game takes no keys: so it is told that it has it.
+    // For every page from here on, because a mission begins with a new one.
+    if (args.includes('--walk')) await page.addInitScript(() => {
+      let held = null;
+      Object.defineProperty(document, 'pointerLockElement', { get: () => held });
+      const tell = () => document.dispatchEvent(new Event('pointerlockchange'));
+      Element.prototype.requestPointerLock = async function () { held = this; tell(); };
+      document.exitPointerLock = () => { if (held) { held = null; tell(); } };
+      window.addEventListener('keydown', e => { if (e.key === 'Escape' && held) { e.stopImmediatePropagation(); e.preventDefault(); document.exitPointerLock(); } }, true);
+    });
     await press('Play alone');
     await press(args.includes('--resume') ? 'Continue' : 'Start mission');
     await page.getByRole('button', { name: 'Start', exact: true }).click({ timeout: 47000 });
@@ -79,14 +92,40 @@ try {
     // The first automatic save is on tick 90. Waiting a fixed number of seconds could exit before it.
     await page.waitForFunction(tick => window.__game.ctx.snapshot.tick >= Math.max(120, tick + 60), first.tick);
     await page.keyboard.up('KeyW');
+    // Time going by is not play. --walk sees the opening out, or skips it as a player would, and then he has to go somewhere.
+    if (args.includes('--walk')) {
+      const now = () => page.evaluate(() => { const { snapshot: s, film } = window.__game.ctx; return { tick: s.tick, at: s.players[0].position.map(n => +n.toFixed(2)), film: !!film?.active, mouse: document.pointerLockElement?.tagName ?? null }; });
+      console.log('Before', JSON.stringify(await now()));
+      await page.keyboard.down('Space');
+      await page.waitForFunction(() => !window.__game.ctx.film?.active, null, { timeout: 90000 });
+      await page.keyboard.up('Space');
+      await delay(1500);
+      const from = await now(); console.log('No film', JSON.stringify(from));
+      if (option('--pictures')) await page.screenshot({ path: join(resolve(option('--pictures')), 'walk-before.png') });
+      let way = 0, after;
+      for (const key of ['KeyW', 'KeyD', 'KeyS', 'KeyA']) {
+        await page.keyboard.down(key); await delay(2500); await page.keyboard.up(key);
+        after = await now(); way = Math.hypot(after.at[0] - from.at[0], after.at[2] - from.at[2]);
+        console.log(key, JSON.stringify(after), way.toFixed(2) + ' m');
+        if (way > 1) break;
+      }
+      if (option('--pictures')) await page.screenshot({ path: join(resolve(option('--pictures')), 'walk-after.png') });
+      assert(way > 1, 'The player does not walk');
+    }
     const last = await state();
     console.log('Playing', JSON.stringify(last));
     assert(last.tick > first.tick);
     await page.keyboard.press('Escape');
     await press('Leave');
   }
-  await press('Quit').catch(() => {});
-  await until(() => child.exitCode !== null);
+  // Said apart: a menu that does not come back, a button that does nothing, and a program that closes slowly are three different faults.
+  const left = Date.now(), quit = page.getByRole('button', { name: 'Quit', exact: true });
+  await quit.waitFor({ timeout: 45000 }).catch(async e => { console.error('No menu. On the screen:', (await page.evaluate(() => document.body.innerText)).slice(0, 300)); throw e; });
+  console.log('Menu again after', Date.now() - left, 'ms');
+  const pressed = Date.now();
+  await quit.click().catch(e => { if (!/closed/i.test(e.message)) throw e; });
+  await until(() => child.exitCode !== null, 30);
+  console.log('Closed after', Date.now() - pressed, 'ms');
   assert.equal(child.exitCode, 0);
   const processes = spawnSync('ps', ['-axww', '-o', 'command='], { encoding: 'utf8', maxBuffer: 32e6 });
   assert.equal(processes.status, 0);

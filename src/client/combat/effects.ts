@@ -30,7 +30,7 @@ const festival=[0xff3159,0x59ffbf,0x549eff,0xffbb44,0xf75bff,0xfcf3cf];
 
 class Fire {
   pos: Vec3=[0,0,0];
-  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false; trail=false; embers=false;
+  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false; trail=false; embers=false; mouth=0;
   /** Seconds before its end at which it begins to sink, and its size at this moment. */
   fade=1; shown=0;
 }
@@ -584,7 +584,7 @@ export class Effects {
   private damp() { return Math.max(Number(this.api?.environment.rain.value??0),this.ctx.environment.wetness>.6?.6:0); }
 
   /** `column`: sends up a tall black column, as a burning vehicle does. Left out, everything as large as a burning room does. */
-  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean, embers=false, firePower=1) {
+  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean, embers=false, firePower=1, mouth=0) {
     let f: Fire | undefined;
     for (const b of this.fires) {
       if (b.life>0 && (b.pos[0]-pos[0])**2+(b.pos[1]-pos[1])**2+(b.pos[2]-pos[2])**2<.36) { f=b; break; }
@@ -600,8 +600,8 @@ export class Effects {
     // In Quiet Hours the one high plume belongs to the overpass. A local
     // blaze may light the street, but only its low smoke follows the wind.
     const low = this.ctx.level?.mission.id === '01-quiet-hours';
-    f.size=size;f.column=!low && (column??size>=2.5);f.trail=!low && column===undefined;f.embers=embers;f.fade=Math.min(1,seconds);
-    if (f.lamp) f.lamp.firePower=firePower;
+    f.size=size;f.column=!low && (column??size>=2.5);f.trail=!low && column===undefined;f.embers=embers;f.mouth=mouth;f.fade=Math.min(1,seconds);
+    if (f.lamp) {f.lamp.firePower=firePower;f.lamp.mouth=mouth;}
     f.life=Math.max(f.life,seconds);
   }
 
@@ -619,7 +619,7 @@ export class Effects {
     for (const f of list) {
       const seat=this.seats.find(ctx.level?.world??null,f.position,f.radius,held);
       // Asked for in every step, so it lasts no longer than the wood under it. Puddles of burning petrol send up no column, however wide.
-      if (seat) this.ignite(seat.at,seat.size,.5,this.tick,false,seat.embers);
+      if (seat) this.ignite(seat.at,seat.size,.5,this.tick,false,seat.embers,1,seat.mouth);
     }
   }
 
@@ -697,9 +697,10 @@ export class Effects {
         // Large ones are drawn by the renderer, with depth and into the windows beside them. See render/flames.ts.
         if(f.embers) this.glowing(f);
         else if(size<BODY||!this.api?.render.flames) {
-          const fire=fx.emit(4+f.step%2,f.pos,0xffc765,1.44*size,.54,.79,size>=1.2?3.4:1.9);
-          fire.pos.x+=r.signed()*size*.46;
-          fire.pos.z+=r.signed()*size*.46;
+          const fire=fx.emit(4+f.step%2,f.pos,0xffc765,(f.mouth?.85:1.44)*size,.54,.79,size>=1.2?3.4:1.9);
+          const wide=f.mouth?f.mouth*.4:size*.46;
+          fire.pos.x+=r.signed()*wide;
+          fire.pos.z+=r.signed()*wide;
           fire.pos.y+=size*.38;
           fire.vel.y=size*1.36; fire.wind=.12;
           fire.growth=-.61*size;

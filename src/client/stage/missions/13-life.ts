@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { BAYS, BENCH, BURNS, BUTTON, CABIN, CARD, CASES, COUNTS, CREST, DOOR, FAR, FOOT, FREE, FUSE, GIFTS, HAND, HOURS, KETTLE, KERBSIDE, LAMPS, LAST, MAT, NEAR, PAN, POSTS, SEATS, SIGN, STOP, WHEEL } from '../../../../content/missions/13-bus-loop/life.ts';
+import { BAYS, BENCH, BURNS, BUTTON, CABIN, CARD, CASES, COUNTS, CREST, DOOR, FAR, FOOT, FREE, FUSE, GIFTS, HAND, HOURS, KETTLE, KERBSIDE, LAMPS, LAST, MAT, NEAR, PAN, POSTS, seated, SEATS, SIGN, STOOD, STOP, WHEEL } from '../../../../content/missions/13-bus-loop/life.ts';
 import { edge } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { STAND } from '../../../../content/missions/13-bus-loop/turn.ts';
 import { face, type Frame, type Model } from '../score.ts';
@@ -63,10 +63,10 @@ function number(f: Frame, put: Put, bay: Bay, yaw: number) {
   if (home) return;
   const at = f.at('waiter'), sits = flat(at, BENCH) < 0.12, road = by(BENCH, 2.4, 0, -1.3), left = f.has('number/gone');
   put('herBag', 'bag', up && !sits ? by(at, 0.35, 0, 0.1) : by(BENCH, -0.45, 0.46, 0.75), 2.1, 0.8);
-  if (f.recent('number/ducks', 8)) { f.actor('waiter', 'elder', by(at, -0.5, 0, 0.3), 'cower', face(at, road), { ground: true }); return; }
+  if (f.recent('number/ducks', 8)) { f.actor('waiter', 'elder', flat(at, STOOD) < 1.3 ? STOOD : by(at, -0.5, 0, 0.3), 'cower', face(at, road), { ground: true }); return; }
   if (sits && !up) { f.actor('waiter', 'elder', by(BENCH, 0, 0.05, 0), f.is('out', 'counted') ? 'wave' : 'sit', face(BENCH, road)); return; }
   const goal = up ? DOOR : left ? ([-547, 13.8, -50] as Vec3) : f.has('life/begins') && f.age('life/begins') % 44 > 34 ? BENCH : KERBSIDE, still = flat(at, KERBSIDE) < 0.1 || (left && flat(at, goal) < 0.2);
-  f.actor('waiter', 'elder', at, still ? 'wait' : 'walk', still ? face(at, left ? BENCH : DOOR) : face(at, goal), { ground: true });
+  f.actor('waiter', 'elder', at, still ? 'wait' : 'walk', still ? face(at, left ? BENCH : DOOR) : face(at, goal), { ground: !seated(at) });
 }
 
 // ---- The parapet

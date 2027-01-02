@@ -219,6 +219,8 @@ const acts: Act[] = [
 ];
 
 export default {
+  // Trees of the town that grew through a stair or a floor here (tools/lab/trunks.ts).
+  felled: [[1368.24, -159.84]],
   id: '04-new-year', voices, heavyHorses: true,
   // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
   firmHorses: true,

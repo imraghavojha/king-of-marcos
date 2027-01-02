@@ -1,3 +1,4 @@
+import { ANIMS } from '../../../shared/constants.ts';
 import { fault } from '../../core/held.ts';
 import { kingVeil, satDown } from './king.ts';
 import { supportOnCab } from './board.ts';
@@ -78,6 +79,8 @@ export function soldierPose(ctx: ClientContext, id: number): SoldierPose | undef
   return m && m.seen === army?.frame ? m : undefined;
 }
 
+/** What he is doing when he strikes at somebody. */
+const STRIKES = new Set(['attackHigh', 'attackLow', 'thrust'].map((a) => ANIMS.indexOf(a as (typeof ANIMS)[number])));
 /** Metres from the joints of somebody who lies there to his skin. */
 const FLESH = 0.16;
 /** Whoever is on his way out of the picture for the lens, or gone, and how far (`veil`). What he holds goes with him, see stage/aside.ts. */
@@ -316,7 +319,7 @@ export class Army implements ClientModule {
     }
   }
   /** 0 whole, 1 gone. Whole as long as he does not touch the lens, wherever he stands: the men who strike the player have to be seen, and the lens makes room for that (core/camera.ts). */
-  private readonly gone = new Gone<Man>();
+  private readonly gone = new Gone<object>();
   private between(m: Man, ctx: ClientContext, dt: number) {
     const me = ctx.local, eye = ctx.camera.position;
     if (!m.alive) {
@@ -326,13 +329,13 @@ export class Army implements ClientModule {
       return Math.min(distance(m.head), distance(m.chest), distance(m.knees[0]), distance(m.knees[1])) - FLESH < (m.veil ? AGAIN : WITHIN) ? 1 : 0;
     }
     if (!me || ctx.film?.active) return 0;
-    const at: [number, number, number] = [eye.x, eye.y, eye.z], rides = m.unit !== 10 && !!(m.flags & 8 || m.outfit.look.mount), { far, hides } = stands(at, me.atHim ? [me.position] : [], m.position, m.yaw, m.unit === 10 ? 'dog' : rides ? 'rider' : 'man');
+    const at: [number, number, number] = [eye.x, eye.y, eye.z], rides = m.unit !== 10 && !!(m.flags & 8 || m.outfit.look.mount), { far, hides } = stands(at, me.atHim ? [me.position] : [], m.position, m.yaw, m.unit === 10 ? 'dog' : rides ? 'rider' : 'man', false, this.gone.dense);
     // He drives: the lens goes past people as fast as the car, so they go sooner, and only for the lens itself.
     if (me.state.vehicle !== null) { const { velocity: v } = me.state; return this.gone.ask(m, far - TAKES * Math.hypot(v[0] - m.vx, v[2] - m.vz), dt); }
     // The horse that is about to run into him stays whole until the two are apart: the lens goes aside for it. The one that hit him, and one he lies beside: never gone, half clear at most.
     if (rides) { const hips = me.down?.hips ?? [0, 1, 0], near = Math.hypot(m.position[0] - me.position[0] - hips[0], m.position[2] - me.position[2] - hips[2]) - 0.8, it = !!me.hit && !me.hit.car && me.hit.id === m.id; if ((it && me.hit!.whole) || touches(m.position, m.yaw, HORSE, [m.vx, 0, m.vz], me.position, me.state.velocity, arm(m.anim)) < CHARGE) return this.gone.ask(m, it && me.hit!.met && over(at, m.position, m.yaw, m.vx - me.state.velocity[0], m.vz - me.state.velocity[2]) ? 0 : 9, dt, HALF); if (it || struck(me.down?.falls, near)) return this.gone.ask(m, far < INSIDE ? 0 : 9, dt, HALF); }
     // On foot the lens does not move for people: whoever stands before him is seen through, see VEIL.
-    return this.gone.ask(m, this.gone.soon(m, far, dt), dt, 1, hides);
+    return this.gone.ask(m, this.gone.soon(m, far, dt), dt, 1, hides, STRIKES.has(m.anim));
   }
 
   /** Every voice that was started since the last frame gets the mouth it came out of, and whoever stands by looks at him. */
@@ -501,7 +504,8 @@ export class Army implements ClientModule {
       c.begin();
       this.falls.update(dt, ctx, c);
     }
-    if (hasVehicles) this.mounts!.update(ctx, dt, this.frame, vehicles);
+    this.gone.next();
+    if (hasVehicles) this.mounts!.update(ctx, dt, this.frame, vehicles, this.gone);
     const dense = ctx.tier === 'low' && closeCount > 42;
     let count = 0,
       band = 0,

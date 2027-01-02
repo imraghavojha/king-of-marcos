@@ -1652,8 +1652,10 @@ test('zero: whoever walks is one of them, whoever runs is looked at once, and wh
   assert.ok(alive(calm, 'torch0') >= 3 && pose(calm, 'torch0') > 0);
   const at = place(calm, 'torch0'), pace: How = { look: [at[0] - 40, at[1] + 1.6, at[2] - 0.7], forward: 1, buttons: Button.sprint, each: (h) => { if (h.s.time % 45 === 0) h.s.players[0].position = [at[0] + 5, at[1], at[2] - 0.7]; } };
   assert.ok(said(run(calm, 3, { ...pace, until: (e) => said(e, 'torch/looks') }), 'torch/looks') && pose(calm, 'torch0') > 0);
+  // He who looked up. Until 1 January that was always torch0: since a sprint is at full speed after 0.3 s and not 0.65 he is quick enough to be looked at while he is still beside the next one.
+  const who = `torch${calm.s.counters['torch/who']}`; assert.ok(pose(calm, who) > 0);
   run(calm, 9, pace);
-  assert.equal(pose(calm, 'torch0'), 0, 'one can run up and down before him');
+  assert.equal(pose(calm, who), 0, 'one can run up and down before him');
   // Whoever still has his finger on the trigger at zero has not begun it again. Seven seconds nobody moves, and nobody can press anything.
   const loudly = from('zero'), hit = () => { const { army } = loudly.s, v = army.view, i = first(loudly, 'torch1'); return { at: [v.x[i], v.y[i] + 1.2, v.z[i]] as Vec3, i }; };
   const first6 = run(loudly, 5.5, { at: court(7, 0, 1), look: court(7, 9, -20), buttons: Button.fire });

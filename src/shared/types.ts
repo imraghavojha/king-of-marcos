@@ -76,7 +76,7 @@ export interface PlayerState {
   reaching?: number;
   /** One thing off the street. The throwing key throws it before any grenade. */
   pack?: import('./pockets.ts').Pack;
-  holding?: import('./toss.ts').Junk;
+  holding?: import('./toss.ts').Held;
   /** The throwing key is down and his arm is back. He throws when it is let go. */
   arming?: boolean;
   /**

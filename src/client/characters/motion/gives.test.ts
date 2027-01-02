@@ -1,4 +1,4 @@
-// Struck from all sides he gives ground, he never has two shoes on one spot, he turns by stepping, he brakes wide, and on a truck his feet belong to the truck.
+// Struck from all sides he ducks where he stands, he never has two shoes on one spot, he turns by stepping, he brakes wide, and on a truck his feet belong to the truck.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
@@ -11,11 +11,13 @@ const clips = { skip: existsSync(new URL('../../../../assets/built/characters/pl
 const RATES: [string, number | number[]][] = [['60', 1], ['30', 2], ['20', 3], ['15', 4], ['uneven', [1, 3, 1, 5, 2, 1, 4]]];
 const cm = (v: number) => (v * 100).toFixed(0);
 
-for (const [name, slow] of RATES) test(`struck eleven times at ${name} pictures a second he goes back a third of a metre with a real step, never the same answer twice`, clips, () => {
-  const all = struck(PLAN, false, slow), said: string[] = [];
+// Until 1 January 2027 this asked for a step of a third of a metre away from the blow, before it fell. The game knew nothing of it and hurt him where he had stood: in the picture he got out of the way of the blow that hurt him.
+// He ducks where he stands now, and goes back when he has been hit, because the game pushes him. So: his hips stay within 25 cm of his place, and he is no post.
+for (const [name, slow] of RATES) test(`struck eleven times at ${name} pictures a second he ducks where the game has him, never the same answer twice`, clips, () => {
+  const all = struck(PLAN, false, slow), home = all.find((x) => x.t >= 1.9)!, said: string[] = [];
   for (const [when] of PLAN) {
-    const r = all.filter((x) => x.t >= when - 1e-6 && x.t < when + 1.4), f = r[0], at = r.find((x) => x.t >= when + 0.35)!, far = Math.hypot(at.x - f.x, at.z - f.z), told = `at ${when} s: ${cm(far)} cm`;
-    assert.ok(far > 0.27 && far < 0.72, `${told}; walk-13 had 12`); const up = r.find((x) => !x.down[0] || !x.down[1]); assert.ok(up && up.t - when < 0.19, `${told}, first shoe after ${up && (up.t - when).toFixed(2)} s`);
+    const r = all.filter((x) => x.t >= when - 1e-6 && x.t < when + 1.4), f = r[0], far = Math.max(...r.map((x) => Math.hypot(x.x - home.x, x.z - home.z))), low = f.head - Math.min(...r.map((x) => x.head)), told = `at ${when} s: hips ${cm(far)} cm from his place, head ${cm(low)} cm down`;
+    assert.ok(far < 0.25, `${told}; until today 46 to 85`); assert.ok(low > 0.05, `${told}: like a post`);
     for (const x of r) assert.ok(Math.hypot(x.feet[0][0] - x.feet[1][0], x.feet[0][2] - x.feet[1][2]) > 0.2, `${told}, two shoes on one spot at ${x.t.toFixed(2)}`);
     said.push((r.find((x) => x.t > when + 0.1) ?? r[1]).answer ?? '-');
   }
@@ -37,5 +39,5 @@ for (const rate of [60, 30, 20, 15]) test(`on the bed of a truck at ${rate} pict
   }
 });
 test('behind his gun he gives less ground and stays before the lens', clips, () => {
-  const all = struck(PLAN, true); for (const [when] of PLAN) { const r = all.filter((x) => x.t >= when - 1e-6 && x.t < when + 0.6), f = r[0], far = Math.max(...r.map((x) => Math.hypot(x.x - f.x, x.z - f.z))), low = f.head - Math.min(...r.map((x) => x.head)); assert.ok(far > 0.06 && far < 0.45, `at ${when} s: ${cm(far)} cm`); assert.ok(low < 0.17, `at ${when} s: head ${cm(low)} cm down`); for (const x of r) assert.ok(Math.hypot(x.feet[0][0] - x.feet[1][0], x.feet[0][2] - x.feet[1][2]) > 0.18, `at ${x.t.toFixed(2)} s two shoes on one spot`); }
+  const all = struck(PLAN, true); for (const [when] of PLAN) { const r = all.filter((x) => x.t >= when - 1e-6 && x.t < when + 0.6), f = r[0], far = Math.max(...r.map((x) => Math.hypot(x.x - f.x, x.z - f.z))), low = f.head - Math.min(...r.map((x) => x.head)); assert.ok(far < 0.25, `at ${when} s: ${cm(far)} cm`); assert.ok(low < 0.17, `at ${when} s: head ${cm(low)} cm down`); for (const x of r) assert.ok(Math.hypot(x.feet[0][0] - x.feet[1][0], x.feet[0][2] - x.feet[1][2]) > 0.18, `at ${x.t.toFixed(2)} s two shoes on one spot`); }
 });

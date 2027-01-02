@@ -1,6 +1,7 @@
 import { HANG, OFF, hands as REACH } from '../../../shared/stunts.ts';
 import type { StuntKind } from '../../../shared/stunts.ts';
 import type { ClimbPlane } from './climb-plane.ts';
+import type { Ladder } from './ladder.ts';
 import { B, BONES } from './data.ts';
 import { clamp, ease, mix, qaxis, qblend, qeuler, qmul, qturn, rotate, smooth, type Flat } from './maths.ts';
 import { supper, type booth } from './supper.ts';
@@ -15,7 +16,7 @@ const SIDES = ['L', 'R'] as const, q = new Float32Array(4), r = new Float32Array
 interface Hold { x: number; y: number; fx: number; fy: number; tx: number; ty: number; t: number; took: number; wait: number }
 const newHold = (): Hold => ({ x: 0, y: 0, fx: 0, fy: 0, tx: 0, ty: 0, t: 1, took: 0.3, wait: 0 });
 export interface StuntFrame {
-  plane?: ClimbPlane;
+  plane?: ClimbPlane; ladder?: Ladder;
   booth?: ReturnType<typeof booth>;
   /** climb: the bar he braces himself against, both ends in the body's frame, and metres per second at which the floor carries him forwards. See `rail` in shared/course.ts. */ rail?: Flat; rush?: number; /** Which of the four he is: no two brace themselves alike. */ who?: number;
   /** Swept down a river: metres the water stands above his feet. 0 everywhere else. */ deep: number;
@@ -130,6 +131,7 @@ export class Stunts {
   /** Hand over hand up a wall, a pipe or rubble: opposite hand and foot move together, and the hips go from side to side over the foot that carries. */
   climb(rig: Rig, pose: Pose, f: StuntFrame, dt: number) {
     if (f.rail) { this.brace(rig, pose, f, dt); return; }
+    if (f.ladder) { f.ladder.show(this, rig, pose, f.out, f.rise); return; }
     if (f.plane) { this.scramble(rig, pose, f, f.plane); return; }
     this.pull += f.rise * dt / 0.62; const beat = this.pull * Math.PI * 2, going = clamp(Math.abs(f.rise) / 0.4), sway = Math.sin(beat) * going; this.effort = 0.35 + going * 0.4 + (f.armed ? 0.2 : 0);
     pose.root[0] = sway * 0.05; pose.root[1] = 0.02 * Math.cos(beat * 2) * going; pose.root[2] = 0.02; qeuler(q, 0, sway * 0.12 + (f.armed ? 0.5 : 0), -0.05, sway * 0.08); pose.local.set(q, 0); qeuler(r, 0, -sway * 0.05, 0.02, -sway * 0.06); for (const b of [B.spine1, B.spine2, B.chest]) pose.local.set(r, b * 4); rig.solve(pose, 0, B.chest + 1);

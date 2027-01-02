@@ -12,6 +12,7 @@ import { credits } from './credits.ts';
 import { padMenus } from './pads.ts';
 import { closing, friends, invitation } from './friends.ts';
 import { typed } from './refusals.ts';
+import { VERSION } from '../../shared/version.ts';
 import { ACROSS, codeField } from './code.ts';
 import { dates, drawn, el, go, leaving, light, opened, pages, pick } from './dom.ts';
 
@@ -23,6 +24,9 @@ function who(): HTMLElement {
   draw();
   return row;
 }
+
+/** Quiet, in the lower corner. */
+const version = () => el('small', 'version', VERSION);
 
 function howHard(): HTMLElement {
   const row = el('div', 'row');
@@ -157,11 +161,11 @@ export function showMenu(ui: HTMLElement) {
     const title = el('h1', 'name', 'KING OF', el('br'), 'MARCOS');
     if (desktop) {
       show('home', title, onward(), pick('Play alone', () => void play()), pick('Play with friends', () => friends(screen, home)),
-        pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks), pick('Quit', () => desktop.quit()));
+        pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks), pick('Quit', () => desktop.quit()), version());
       return;
     }
     show('home', title, onward(), pick('Play', () => void play()), pick('Explore', explore), pick('Join', () => join()), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
-      /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
+      /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null, version());
   };
   const play = async (day?: string) => {
     const slot = await continuation().catch(() => undefined);
@@ -275,7 +279,7 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
       turn('again', el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), no, pick('Restart checkpoint', options.again!)));
     };
     turn('pause', el('div', 'menu', pick('Resume', options.resume), copy, options.again ? pick('Last checkpoint', ask) : null, pick('Settings', () => turn('settings', settingsPanel(draw, true))),
-      pick('Controls', () => turn('controls', controlsPanel(draw))), pick(ends ? 'Close game' : 'Leave', ends === 'others' ? () => turn('close', closing(draw, options.leave)) : options.leave)));
+      pick('Controls', () => turn('controls', controlsPanel(draw))), pick(ends ? 'Close game' : 'Leave', ends === 'others' ? () => turn('close', closing(draw, options.leave)) : options.leave), version()));
   };
   ui.append(screen);
   return { show(on: boolean) { screen.hidden = !on; ui.classList.toggle('paused', on); if (on) { draw(); light(screen, 'Resume'); } }, get open() { return !screen.hidden; } };

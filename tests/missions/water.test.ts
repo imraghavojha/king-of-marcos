@@ -496,8 +496,11 @@ test('nobody runs or swims inside somebody else', () => {
   } });
   assert.ok(worst < 10, `two of them share a place for ${(worst / 3).toFixed(1)} s`);
 });
-test('whoever never moves gets there as well', () => {
-  const g = toMoment(), events = race(g, 120, { idle: [0], until: finished });
+// Changed on 1 January with the design: the last pin no longer comes out by itself after 24 seconds, it wants a hand (9a45bc0a3, water-decisions.test.ts). So he pulls it, and then he never moves again.
+test('whoever pulls the pin and never moves again gets there as well', () => {
+  const g = toMoment();
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'pin'));
+  const events = race(g, 120, { idle: [0], until: finished });
   assert.deepEqual(steps(events), ALL.slice(1));
   assert.ok(finished(events) && g.s.players[0].health > 0);
 });

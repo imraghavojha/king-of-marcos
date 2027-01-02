@@ -17,8 +17,12 @@ for (const count of [1, 4]) test(`the first of ${count} can sit from the aisle a
   const id = count === 1 ? 0 : 2, first = g.s.players[id], [x, y, z] = areas.seat.center;
   first.position = [x - 1.15, y, z];
   g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: -1.5, pitch: 0, weaponSlot: 0, buttons: Button.use });
-  for (let t = 0; t < 4 && g.s.counters.seated === undefined; t++) g.tick();
-  assert.ok(g.s.counters.seated !== undefined);
+  // One press, and the key is up again. He is on his way at once, takes the one step to the chair and sits.
+  for (let t = 0; t < 4; t++) g.tick();
+  assert.ok(g.s.counters.seated !== undefined || first.nears, 'nothing answers the key');
+  g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: -1.5, pitch: 0, weaponSlot: 0, buttons: 0 });
+  for (let t = 0; t < 30 && g.s.counters.seated === undefined; t++) g.tick();
+  assert.ok(g.s.counters.seated !== undefined, 'he never gets to the chair');
   const chairs = [CLASS.crew[1], CLASS.crew[2], CLASS.crew[0]];
   for (let t = 0; t < 465; t++) {
     let i = 0;

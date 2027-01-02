@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { enter, exit } from '../../src/sim/vehicles.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
@@ -291,6 +292,20 @@ test('smith: passed, his chest, and frightened', () => {
   assert.ok(!drawn(g).has('life/forgeFire'));
 });
 
+test('smith: his chest is offered while a car there needs it, also once he has run', () => {
+  const g = start(), car = g.s.vehicles.find((v) => v.tag === 'blue')!, chest = () => g.s.props.find((p) => p.id === 'life/smith')!.active;
+  const near: Vec3 = [CHEST[0] + 3, CHEST[1], CHEST[2]];
+  for (const v of g.s.vehicles) if (v !== car && flat(v.position, FORGE.at) < 30) v.health = 1e9;
+  car.position = [FORGE.at[0] + 8, FORGE.at[1], FORGE.at[2] - 8]; car.speed = 0;
+  stand(g, near, 1); assert.ok(!chest(), 'nothing is broken, and he may repair it');
+  shoot(g, FORGE.at, 9); stand(g, near, 3);
+  assert.ok(g.s.told.some((t) => t.id === 'life/smith/spoiled'), 'he goes on hammering');
+  car.health = 80; stand(g, near, 0.2); assert.ok(chest());
+  press(g, 'life/smith');
+  assert.equal(g.s.vehicles.find((v) => v.tag === 'blue')!.health, 280);
+  stand(g, near, 0.2); assert.ok(!chest(), 'it is empty');
+});
+
 const where = (g: Game, id: string) => g.s.props.find((p) => p.id === id)!.position;
 test('mare: she runs beside whoever drives, keeps off the road, and stands when you do', () => {
   const g = start(), home = [...where(g, 'life/mare')];
@@ -468,4 +483,16 @@ test('whoever joins late sees what somebody sees who was there all the time', ()
   stand(g, [KITE[0] + 20, KITE[1], KITE[2]], 8, { each: look });
   stand(g, [DRIVE[0] + 9, DRIVE[1], DRIVE[2] + 6], 8, { each: look });
   assert.ok(n > 2000, `${n} ticks`);
+});
+
+test('the three on the kerb sit from the first picture until the engine runs, whatever they hear', () => {
+  const g = start(), { view: v, groups, group } = g.s.army, p = g.s.players[0];
+  const crew = () => Array.from({ length: v.count }, (_, i) => i).filter((i) => groups[group[i]] === 'crew');
+  for (let t = 0; t < 14 * 30; t++) {
+    // He runs up and down beside them, and that is loud.
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: p.yaw + (t % 60 ? 0 : Math.PI), pitch: 0, weaponSlot: 0, buttons: Button.sprint });
+    tick(g);
+    assert.equal(crew().length, 3);
+    for (const i of crew()) assert.ok(v.pose[i] === poses.indexOf('sit') && ANIMS[v.anim[i]] === 'kneel', `man ${i} at ${(t / 30).toFixed(1)} s: ${poses[v.pose[i]]}, ${ANIMS[v.anim[i]]}`);
+  }
 });

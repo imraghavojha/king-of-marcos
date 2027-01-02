@@ -1,6 +1,7 @@
 // What a named building draws on its walls and posts past their own boxes: brick piers at a gate, the sides of a locker, plates on a bar. `g.box` in a model
 // draws and gives no body, only `m.wall`, `m.slab` and `m.post` do, and the search for tables (mesh.mjs) looks at floors alone.
 // This finds such parts in the packed meshes: as a connected piece, as the box it fills, and only where the town has nothing solid yet.
+import { moveInterior } from '../../src/client/world/buildings/room-moves.ts';
 import { readMeshes } from '../../src/client/world/buildings/mesh-file.ts';
 import { bulky } from '../sets/solid.mjs';
 import { bytes } from './catalogue.mjs';
@@ -220,6 +221,8 @@ export function hung(b, look, solid) {
     [ox, oy, oz] = look.origin,
     bodies = solid.panels.flatMap((p) => [...(p.opening ? [] : [p]), ...(p.furniture ?? [])]),
     out = [];
+  // Furniture the game shifts clear of a doorway stands where the game draws it.
+  if (meshes.inside) moveInterior(b.id, look.build, meshes.inside, look.origin);
   for (const [id, p] of b.panels.entries()) {
     const c = Math.cos(p.yaw),
       s = Math.sin(p.yaw),

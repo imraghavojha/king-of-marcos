@@ -1120,6 +1120,7 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | horn/toot | A wet, short, miserable note. |
 | horn/answer | From the yard, one just like it, and two hundred men laughing. |
 | horn/have | A hand takes it from the post. |
+| horn/on/<number> | Who has it on his back now: 0 to 3 for the first horn, 10 to 13 for the second one. |
 | horn/looks | He looks behind the post, in the basket, under his own hat. |
 | phones | A box in the lobby with eight telephones in it. |
 | phones/lights/n | One of them lights up and crawls about in the box, humming. |

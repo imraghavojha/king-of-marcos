@@ -1,4 +1,4 @@
-import { moves } from './room-moves.ts';
+import { moves, movesOf } from './room-moves.ts';
 import packed from './packed-rooms.json' with { type: 'json' };
 import fixtures from './room-fixtures.json' with { type: 'json' };
 import hung from './hung.json' with { type: 'json' };
@@ -234,9 +234,9 @@ function furnishPacked(b: CompiledBuilding, look: BuildingLook) {
   // `also`: the next build of the same house, looked through and with the same tops and seats. It may be put in place before or after this file.
   if (!site || !look.origin || (site.build !== look.build && site.also !== look.build) || site.panels !== b.panels.length) return;
   const [ox, oy, oz] = look.origin;
-  const plan = moves[b.id];
+  const plan = movesOf(b.id, look.build);
   for (const [i, [id, shape, u, v, w, angle]] of site.rows.entries()) {
-    const move = plan?.seed === look.build ? plan.changes.find((row) => row[1] === i) : undefined;
+    const move = plan.find((row) => row[1] === i);
     if (move && move.length === 10) continue;
     const [a, h, d, axis, edge, top] = site.shapes[shape],
       yaw = angle / 10000;

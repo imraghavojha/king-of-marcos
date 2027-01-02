@@ -205,7 +205,18 @@ export function cutPanel(p: PanelSpec, seed: number, detail: number): Chunk[] {
       sheets(0.55, 0.5, true, (a, b, c, d) => add('flake', a, b, c, d, 0, p.kind === 'partition' ? 0.12 : 1, p.outer, 0.8));
       if (p.kind === 'partition') { sheets(0.6, 0.55, true, (a, b, c, d) => add('flake', a, b, c, d, 0.88, 1, p.inner, 0.8)); snapped(0.5, 0.15, 0.85); }
       break;
-    case 'metal': grid(p.kind === 'rail' ? 0.9 : 2, p.kind === 'rail' ? 0.35 : 1.6, false, (a, b, c, d) => add('block', a, b + (d - b) * (p.kind === 'rail' ? 0.8 : 0), c, d, 0, 1, p.outer, 1.4)); break;
+    case 'metal':
+      // Hoops for bicycles and the like: bent pipe with air in between. As one block of the size of their box they stood in the car that had hit them like a cube of concrete.
+      if (p.build === 'railing' && p.kind === 'partition' && T > 0.15) {
+        const n = Math.max(1, Math.round(W / 0.4)), pipe = 0.025, deep = pipe / T;
+        for (let k = 0; k < n; k++) {
+          const x = -W + (2 * W * (k + 0.5)) / n;
+          for (const at of [0, 1 - deep]) add('block', x - pipe, -H, x + pipe, H - 2 * pipe, at, at + deep, p.outer, 1.4);
+          add('block', x - pipe, H - 2 * pipe, x + pipe, H, 0, 1, p.outer, 1.4);
+        }
+        break;
+      }
+      grid(p.kind === 'rail' ? 0.9 : 2, p.kind === 'rail' ? 0.35 : 1.6, false, (a, b, c, d) => add('block', a, b + (d - b) * (p.kind === 'rail' ? 0.8 : 0), c, d, 0, 1, p.outer, 1.4)); break;
   }
   if (!pen && !timber && !flat && !p.outline && (family === 'stud' || p.kind === 'partition') && W > 0.75 && H > 0.85) {
     if (p.opening && family === 'stud' && r() < 0.5) { const [a, b] = p.opening; if (a - 0.5 > -W && b - 0.2 > -H) whole('frame', a + 0.2, b + 0.3, 1.3, 1.5, Math.max(0.12, T * 1.8), 0, p.outer); }
