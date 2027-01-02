@@ -4,7 +4,7 @@ import * as T from 'three/webgpu';
 
 // Just enough of a page for a scene to run in.
 const listeners: Record<string, ((e: unknown) => void)[]> = {};
-class Node_ { className = ''; textContent = ''; style: Record<string, string> = {}; names = new Set<string>(); classList = { add: (n: string) => this.names.add(n), remove: (n: string) => this.names.delete(n), toggle: (n: string, on: boolean) => (on ? this.names.add(n) : this.names.delete(n)) }; card = false; append() {} querySelector() { return this.card ? this : null; } }
+class Node_ { className = ''; textContent = ''; style: Record<string, string> = {}; names = new Set<string>(); classList = { contains: (n: string) => this.names.has(n), add: (n: string) => this.names.add(n), remove: (n: string) => this.names.delete(n), toggle: (n: string, on: boolean) => (on ? this.names.add(n) : this.names.delete(n)) }; card = false; append() {} querySelector() { return this.card ? this : null; } }
 Object.assign(globalThis, { document: { createElement: () => new Node_(), head: { append() {} } }, window: { addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] ??= []).push(f) } });
 const key = (type: string, code: string) => listeners[type]?.forEach((f) => f({ code, repeat: false }));
 
