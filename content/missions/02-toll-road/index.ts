@@ -18,7 +18,7 @@ import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartPr
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
 import { CLAIM, closed as noTug, CORNER, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
 import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props as trapProps, shafts, SIDE, trap } from './trap.ts';
-import { closed as noHarold, everybody, harold, listening, props as haroldProps, WALKIN } from './harold.ts';
+import { closed as noHarold, everybody, harold, hears, listening, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
 import { course, landing, LIP, onStair, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
@@ -478,8 +478,9 @@ export default {
       id: 'strip',
       goal: PLACE,
       region: everywhere,
-      // The door, those inside, and then his door: one place for each thing the goal says. It named the top of the sign, went from the door to the walk-in and back, and said the same all the time.
-      beacon: (c) => down(c) ?? shafts(c) ?? { [PLACE]: 'bar', [HEAR]: 'dining', [HAROLD]: WALKIN }[visit(c)]!,
+      // The door, and then his door: one place for each thing the goal says. It named the top of the sign, went from the door to the walk-in and back, and said the same all the time.
+      // While they talk and he hears them there is nothing to reach. A mark on them led him forty metres round the house as long as the bar was on.
+      beacon: (c) => down(c) ?? shafts(c) ?? (visit(c) === HAROLD ? WALKIN : visit(c) === HEAR && hears(c) ? null : 'bar'),
       // Nobody new comes: those who are here have an idea of their own.
       arrive: [{ director: 'no waves' }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [

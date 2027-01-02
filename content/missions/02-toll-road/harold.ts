@@ -16,12 +16,14 @@ const TALKS = [[0.4, lines.haroldTaken], [2.8, lines.haroldLeaving], [6, lines.h
 /** From the moment they let somebody in. */
 const ASKED = 9.4, ALONE = 15, OUT = 13.6;
 
+/** Somebody is near enough to them. */
+export const hears = (c: C) => !!(c.near('bar', 6) || c.near('dining', 12) || c.near(WALKIN, 3));
 /** Pause the conversation while the last listener is away, including
  * the delay before Rosa knocks for them. The bar itself stays lifted. */
 export function listening(c: C) {
   const n = c.counters, elapsed = c.tick - (n['diner/last'] ?? c.tick);
   n['diner/last'] = c.tick;
-  if (c.near('bar', 6) || c.near('dining', 12) || c.near(WALKIN, 3)) return true;
+  if (hears(c)) return true;
   for (const key of ['door/asks', 'harold/at', 'harold/asked', 'harold/knocked'])
     if (n[key] !== undefined) n[key] += elapsed;
   return false;

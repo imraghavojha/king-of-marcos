@@ -8,14 +8,14 @@ import { WALKIN } from '../../content/missions/02-toll-road/harold.ts';
 // The blind player of 2 January stood two metres before the door of the burger place and nothing happened; inside the mark went from the door to the walk-in and back to the
 // door, and the goal ended a minute later out on the car park. What the goal says and what the mark shows is one place, and whoever is there has reached it.
 const level = await levelFor('02-toll-road');
-/** The mark moves only when the goal changes, or within a tenth of a second of it. How many goals there were. */
+/** The mark moves only when the goal changes, or within a tenth of a second of it. While they talk and he hears them there is none. How many goals there were. */
 function steady(seen: { goal?: string; at: number[] | null }[]) {
-  let goals = 1, changed = 0;
+  let goals = 1, changed = 0, last = seen[0].at;
   for (let i = 1; i < seen.length; i++) {
-    const a = seen[i - 1], b = seen[i];
-    if (a.goal !== b.goal) { goals++; changed = i; }
-    assert.ok(a.at && b.at, `no mark for “${b.goal}”`);
-    assert.ok(Math.hypot(a.at[0] - b.at[0], a.at[2] - b.at[2]) < 1 || (changed && i - changed < 3), `the mark goes from ${a.at} to ${b.at}, and the goal is still “${b.goal}”`);
+    const b = seen[i];
+    if (seen[i - 1].goal !== b.goal) { goals++; changed = i; last = null; }
+    if (b.at && last && i - changed > 3) assert.ok(Math.hypot(last[0] - b.at[0], last[2] - b.at[2]) < 1, `the mark goes from ${last} to ${b.at}, and the goal is still “${b.goal}”`);
+    if (b.at && i - changed >= 3) last = b.at;
   }
   return goals;
 }
@@ -30,7 +30,7 @@ function visit() {
       const o = g.s.objective; if (g.runtime.id === 'strip') seen.push({ goal: o?.goal, at: o?.target ? [...o.target] : null });
     }
   };
-  return { g, n: g.s.counters, seen, stay, off: () => { const t = g.s.objective!.target!; return Math.hypot(p.position[0] - t[0], p.position[2] - t[2]); } };
+  return { g, n: g.s.counters, seen, stay, off: () => { const t = g.s.objective!.target; if (!t) return Infinity; return Math.hypot(p.position[0] - t[0], p.position[2] - t[2]); } };
 }
 test('from far away the mark is at the door, and whoever stands before the door has reached it', () => {
   const { g, n, seen, stay, off } = visit();
@@ -40,6 +40,8 @@ test('from far away the mark is at the door, and whoever stands before the door 
   stay(2390, -361, 1);
   assert.ok(n['door/asks'] !== undefined, 'two metres before the door nothing happens');
   assert.notEqual(g.s.objective!.goal, first, 'the goal still says the same');
+  assert.equal(g.s.objective!.target, null, 'he hears them, and a mark sends him round the house');
+  stay(2405, -380, 1); assert.ok(off() < 30 && g.s.objective!.target![0] > 2386, 'whoever walks off is led back to the door');
   steady(seen);
 });
 test('whoever comes in through a wall and not by the door has reached it too', () => {
