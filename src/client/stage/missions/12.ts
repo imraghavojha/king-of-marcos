@@ -232,7 +232,8 @@ export const quietFloor: Score = (f) => {
   }
   // The lens is underneath the barrel. Keep its case and reflected light on
   // the same animated socket, including on stairs and during a weapon change.
-  for (const me of f.s.players) {
+  // At the bench they read by the lamp that stands there. Their own swept over the page and turned it from gold to blue.
+  if (!f.is('complete')) for (const me of f.s.players) {
     const gun = f.weapon?.(me.id);
     if (!gun?.visible || !gun.parent?.visible || me.health <= 0) continue;
     const [, bore, tip] = SOCKETS[me.weapon].muzzle;

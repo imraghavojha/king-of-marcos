@@ -1,3 +1,4 @@
+import { LIES } from '../quills.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { BALES, DROPS, HIT, LANDS } from '../../../../content/missions/09-top-down/shaft.ts';
 import { BEDS, FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
@@ -175,7 +176,7 @@ function nine(f: Frame) {
   const desk = spot(9, 1.7, 5), page = f.has('guard/book');
   f.put('desk', 'table', desk, { yaw: TO.engines });
   f.put('book', 'ledger', f.at(desk, 0.02, 0.8, 0, TO.engines), { yaw: TO.engines + 0.1 });
-  f.put('quill', 'quill', f.at(desk, page && f.age('guard/book') < 3 ? 0.2 : 0.36, 0.84, 0.05 * Math.sin(page ? f.t * 9 : 0), TO.engines), { yaw: TO.engines + 1.1 });
+  f.put('quill', 'quill', f.at(desk, page && f.age('guard/book') < 3 ? 0.2 : 0.36, page && f.age('guard/book') < 3 ? 0.84 : 0.8, 0, TO.engines), { yaw: TO.engines + 1.1, roll: LIES, writes: page && f.age('guard/book') < 3 });
   f.lamp('deskLamp', f.at(desk, -0.4, 0.78, 0, TO.engines), true, 130);
 }
 

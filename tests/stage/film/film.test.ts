@@ -4,7 +4,7 @@ import * as T from 'three/webgpu';
 
 // Just enough of a page for a scene to run in.
 const listeners: Record<string, ((e: unknown) => void)[]> = {};
-class Node_ { className = ''; textContent = ''; style: Record<string, string> = {}; names = new Set<string>(); classList = { add: (n: string) => this.names.add(n), remove: (n: string) => this.names.delete(n), toggle: (n: string, on: boolean) => (on ? this.names.add(n) : this.names.delete(n)) }; card = false; append() {} querySelector() { return this.card ? this : null; } }
+class Node_ { className = ''; textContent = ''; style: Record<string, string> = {}; names = new Set<string>(); classList = { contains: (n: string) => this.names.has(n), add: (n: string) => this.names.add(n), remove: (n: string) => this.names.delete(n), toggle: (n: string, on: boolean) => (on ? this.names.add(n) : this.names.delete(n)) }; card = false; append() {} querySelector() { return this.card ? this : null; } }
 Object.assign(globalThis, { document: { createElement: () => new Node_(), head: { append() {} } }, window: { addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] ??= []).push(f) } });
 const key = (type: string, code: string) => listeners[type]?.forEach((f) => f({ code, repeat: false }));
 
@@ -116,7 +116,8 @@ test('a scene waits behind the loading card and for the simulation', () => {
 });
 test('sounds and lines arrive once, in the world', () => {
   const { ctx, film, run } = stage(), heard: { id: string; position: number[] }[] = [], off = onStageSound((s) => s && heard.push(s as never)); film.play(scene, ctx); run(4); off();
-  assert.deepEqual(heard.map((h) => h.id), ['knock', 'voice/phone/1']); assert.deepEqual(heard[0].position, [10, 2, 5]);
+  // `film/end`, once and last: with it the film hands the mix back to the game (since f91e1feab).
+  assert.deepEqual(heard.map((h) => h.id), ['knock', 'voice/phone/1', 'film/end']); assert.deepEqual(heard[0].position, [10, 2, 5]);
 });
 test('tracks pass through their keys and never overshoot a hold', () => {
   const keys: [number, [number, number, number]][] = [[0, [0, 0, 0]], [1, [1, 0, 0]], [2, [1, 0, 0]], [3, [3, 0, 0]]];
@@ -279,6 +280,11 @@ test('a doorway clear at the spine alone is not a clear handoff', async () => {
   assert.equal(clearHeading(open, [0,0,0], 0), 0);
   const jamb = { raycast: (o: number[], d: number[]) => o[0] > 0.5 && d[2] > 0 && d[0] > -0.2 ? { distance: 0.8 } : null };
   assert.ok(clearHeading(jamb as never, [0,0,0], 0) < -0.2);
+  // Mission 15 gave control back behind a pillar three metres ahead. A wall all the way is no pillar: there he looks where he should.
+  const pillar = (half: number) => ({ raycast(from: number[], way: number[], limit: number) { if (way[2] > -0.1) return null; const k = (-3 - from[2]) / way[2]; return k > 0 && k < limit && Math.abs(from[0] + way[0] * k) < half ? { distance: k, surface: 'stone' } : null; } });
+  const past = clearHeading(pillar(0.3) as never, [0, 0, 0], 0);
+  assert.ok(Math.abs(past) > 0.1 && Math.abs(past) < 0.43, `past the pillar: ${past}`);
+  assert.equal(clearHeading(pillar(20) as never, [0, 0, 0], 0), 0);
 });
 
 test('the truck opening explicitly accepts a driver', async () => {
@@ -397,4 +403,17 @@ test('a late guest joins the film where the others are, without its old sounds, 
     assert.equal(film.play(scene, ctx, ctx.snapshot!.tick - Math.ceil(scene.control * 30)), false);
     assert.ok(!film.holds && !film.active);
   } finally { off(); }
+});
+
+// Mission 10: the film of the names was still on the screen when the mission was over, and its end was refused.
+test('the end of a mission follows a film that still runs, and an end that runs is not begun again', async () => {
+  const { close, ENDS, SCENES } = await import('../../../src/client/stage/film/index.ts');
+  const { ctx, film, run } = stage();
+  assert.ok(film.play(SCENES.names, ctx)); run(3);
+  assert.ok(film.active && !film.closes);
+  assert.ok(close(film, '10-epiphany', ctx));
+  assert.ok(film.closes); run(2);
+  const at = film.time; assert.ok(at > 1);
+  assert.ok(!close(film, '10-epiphany', ctx)); assert.equal(film.time, at);
+  assert.ok(ENDS['10-epiphany'] && !close(film, '01-quiet-hours', ctx));
 });

@@ -41,7 +41,7 @@ import { Away } from './absent.ts';
 import { inPicture } from './seen.ts';
 import { OWN } from './strikes.ts';
 import { startSolo, warnUnsaved, type SoloTransport } from './solo.ts';
-import { refusal } from '../ui/refusals.ts';
+import { refusal, retype, typed } from '../ui/refusals.ts';
 import { connect, NetError, ticketFor, type NetTransport } from './transport.ts';
 import { Turns } from './turns.ts';
 import { passOn, passedOn, soundIsFree, waitingFor } from './seam.ts';
@@ -84,17 +84,24 @@ export async function run(params: URLSearchParams) {
   function returnHome() {
     document.exitPointerLock();
     titleCard(ui, '').fail('The host closed the game.');
-    setTimeout(() => location.replace(location.pathname), 2400);
   }
+  // A friend's card has no name yet. From the start, for before he is asked at all there are files to read.
+  const calls = params.has('join') ? setTimeout(() => card?.say('Connecting…'), 400) : 0;
   try { await start(); moduleReady(); } catch (error) {
+    clearTimeout(calls);
     if (retryModule(error)) return;
     if (error instanceof NetError && error.reason === 'room-closed') return returnHome();
     console.error(error);
     if (!card) throw error;
+    // Back leads to the page where he wrote the code, and it still stands there.
+    if (error instanceof NetError && params.get('join')) retype(params.get('join')!, params.get('server'));
     const words = isApp() && error instanceof NetError ? refusal(error.reason) : undefined;
     if (words) return card.fail(words.said, words.again, words.hints);
     card.fail(explain(error), lost(error) || (error instanceof InstallError && error.reason === 'offline'));
   }
+
+  /** Does the game end when he leaves, and for somebody else as well? */
+  function ending(net: NetTransport | null) { return !net?.closes ? null : net.roster.some((r) => r.connected && r.id !== net.playerId) ? 'others' : 'alone'; }
 
   /**
    * He comes when the mission is over already: his window was closed at the last picture, or a friend is late. There is nothing left to load in it,
@@ -104,7 +111,7 @@ export async function run(params: URLSearchParams) {
     const over = net.mission, next = after(over);
     if (back) { keep({ campaign: merge(save.campaign, net.decided ?? {}) }); finish(over); }
     card?.open();
-    const update = endScreen(ui, next, () => { if (next && net.leads) net.startMission(next); }, () => { net.close(); location.search = ''; });
+    const update = endScreen(ui, next, () => { if (next && net.leads) net.startMission(next); }, () => { net.close(); location.search = ''; }, () => ending(net));
     net.onRoster(() => update(net.leads, net.hostAway));
     // The card of the next one, as soon as it is being built.
     net.onBuilding((mission) => { if (mission === over || shown === mission) return; update.remove(); card = named(shown = mission); });
@@ -142,7 +149,8 @@ export async function run(params: URLSearchParams) {
           name: save.name, habits: cleanHabits(save.habits), campaign: save.campaign,
           token: ticket,
         });
-      } finally { lobby.hide(); }
+      } finally { clearTimeout(calls); card?.say(''); lobby.hide(); }
+      typed();
       missionId = net.mission;
       playsAs(net.roster, net.playerId);
       // From here a reload comes back to the same place in the same room.
@@ -307,6 +315,7 @@ export async function run(params: URLSearchParams) {
     net?.onBuilding((mission) => { if (over && !going && mission !== missionId) comes(mission); });
     // A new mission means a different part of town, so the page begins anew. Before and after it stands the same card: the name and the date of the next mission.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else onward(() => { passOn(s.mission); location.reload(); }, s.mission); });
+    const ends = () => ending(net);
     const leave = () => {
       if (going) return;
       const saved = !over && solo?.flush?.();
@@ -315,7 +324,7 @@ export async function run(params: URLSearchParams) {
     const pause = machine ? null : pauseScreen(ui, {
       // The browser may keep the mouse. The menu closes all the same.
       resume: () => { void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) { pause!.show(false); paused = false; } }); },
-      code: () => net?.code ?? null, leave,
+      code: () => net?.code ?? null, leave, ends,
       ...(solo?.again && { again: () => { solo.again!(); pause!.show(false); void input.capture().then(() => { if (!over && document.pointerLockElement !== canvas) paused = false; }); } }),
     });
     if (pause) document.addEventListener('pointerlockchange', () => {
@@ -425,7 +434,7 @@ export async function run(params: URLSearchParams) {
             if (!next) return;
             if (!net) onward(() => { location.search = `?mission=${next}`; }, next);
             else if (net.leads) net.startMission(next);
-          }, leave);
+          }, leave, ends);
           if (net) net.onRoster(() => update(net!.leads, net!.hostAway));
           else update(true);
         }, dark ? 100 : 1200);

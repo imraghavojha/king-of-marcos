@@ -86,10 +86,13 @@ const all = Object.values(scenes);
 /** Seconds into the present round. `tick / 30` on both sides. */
 export const turn = (id: Id, seconds: number) => (seconds + all.findIndex((s) => s.id === id) * 7) % scenes[id].round;
 
-/** Where the woman with the towels is, and what she does there: a quarter of the round for each door, the last few steps back to the trolley. */
-export function towelsAt(seconds: number): { at: Vec3; from: Vec3; does: 'walks' | 'knocks' | 'waits' | 'puts'; door: number } {
-  const t = turn('towels', seconds), door = Math.floor(t / 15), u = t % 15, from = door ? DOORS[door - 1] : TROLLEY, goal = DOORS[door], k = Math.min(1, u / 4);
-  return { at: [0, 1, 2].map((i) => from[i] + (goal[i] - from[i]) * k) as Vec3, from, does: u < 4 ? 'walks' : u < 7 ? 'knocks' : u < 11 ? 'waits' : 'puts', door };
+/** Where the woman with the towels is, and what she does there. She takes four off the trolley, one for each door, and then walks back to it. `into`: seconds since she began to do it. */
+const EACH = 13.5, BACK = EACH * DOORS.length, WALK_BACK = 5.4;
+export function towelsAt(seconds: number): { at: Vec3; from: Vec3; to: Vec3; does: 'walks' | 'knocks' | 'waits' | 'puts'; door: number; into: number; done: boolean } {
+  const t = turn('towels', seconds), done = t >= BACK, door = Math.min(DOORS.length - 1, Math.floor(t / EACH)), u = done ? t - BACK : t % EACH;
+  const from = done ? DOORS[door] : door ? DOORS[door - 1] : TROLLEY, to = done ? TROLLEY : DOORS[door], k = Math.min(1, u / (done ? WALK_BACK : 4));
+  const [does, since] = k < 1 ? ['walks', 0] as const : done ? ['waits', WALK_BACK] as const : u < 7 ? ['knocks', 4] as const : u < 10 ? ['waits', 7] as const : ['puts', 10] as const;
+  return { at: [0, 1, 2].map((i) => from[i] + (to[i] - from[i]) * k) as Vec3, from, to, does, door, into: u - since, done };
 }
 
 /** Men, car and things, before anybody is there. */
