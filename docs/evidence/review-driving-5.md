@@ -123,10 +123,11 @@ Of the maker's own list (read after section 2): under the broken bridge of 7, th
 ## 8. Repairs in mission 2 for the second cut, one answer each
 
 On the branch, not in the merged build. Lab placing, then keys.
-- **"Get in the car"**, yes, `11ba50407b`, again `c46f5293ca`: both cars stand while he walks about for 20 s; if he stands still the first leaves after 8 to 13 s, the second stops again for him. Passengers' shoes stick out below the big car.
+- **"Get in the car"**, yes, `11ba50407b`, again `c46f5293ca`: both cars stand while he walks about for 20 s; if he stands still the first leaves after 8 to 13 s, the second stops again for him.
+- **Feet through the floor of both cars**, yes, `fadf94fae7`; on `2766e84873` two pairs hung under the big car and one foot under the blue one. Gone from beside, both sides, standing and rolling, `feet/0020`, and with the big one rolled over its roof edge, `tip2/0013-0014`. Not seen: the bare underside square on, the blue car tipped, the driver's hands exactly on the wheel.
 - **"E Push"**, half, `5c2b2b5f4d`: he walks to the bumper and along with it, lets go at once, the car comes free. From the side he walks sideways with the pistol in his hands, no hand on the metal.
-- **"Block the ramp top", "Hold on"**, yes, `fb05bf045d`. Once he is up again "Hold on" and a mark back at the edge return for 7 s.
+- **"Block the ramp top", "Hold on"**, yes, `fb05bf045d`. There both came back for 7 s once he was up again; gone on `543e7a45f4`, next comes "Reach the lit motel".
 - **Side window and far wall**, yes, `c46f5293ca`: no mark leads out.
-- **"Hear them out" with followers**, no on `fb05bf045d` to `3bcf694117` (five runs, struck down in the middle of the talk), yes on `73b9d102ba`: at the door untouched until 4 s after "Get Harold out" can be read, `door5/0009`. Behind the counter, 4 m from the walk-in, he hears all of it, but that goal never showed, `win3/0009`.
+- **"Hear them out" with followers**, no on `fb05bf045d` to `3bcf694117` (five runs, struck down in the middle of the talk), yes on `73b9d102ba`: at the door untouched until 4 s after "Get Harold out" can be read, `door5/0009`. Behind the counter, 4 m from the walk-in, he hears all of it, but that goal never showed, `win3/0009`: a spoken line had swallowed it. On `6271836f39` "Open the walk-in" and its mark at 8 m stand about 4 s after he is let in, yes. Small: it comes just before Harold is first mentioned, and after the knock nothing says what to do while the followers strike him (down to 21).
 
 **Read beyond the brief:** lines 1 to 108 of the fourth page, not only its orders, the start of the third, and the tests of the three later repairs. My start was therefore not blind.

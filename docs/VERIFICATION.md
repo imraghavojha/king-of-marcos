@@ -1,13 +1,13 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 84e1c95a0. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for a2ea25e58. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
 | | physics | movement | driving | animation | camera | aiming | selection | interactions | cutscenes | progression |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 01 Quiet Hours | **F** | r | **F** | **F** | **F** | · | · | r | **F** | **F** |
-| 02 Toll Road | **F** | r | **F** | · | · | r | · | **F** | r | r |
+| 02 Toll Road | **F** | r | **F** | r | · | r | · | **F** | r | r |
 | 03 Dine In | **F** | · | · | · | · | · | · | **F** | · | r |
 | 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
 | 05 Still Water | **F** | r | r | **F** | **F** | r | r | **F** | r | · |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | r | · | **F** | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 0 verified, 56 failed, 0 developer tested, 44 to be repeated, 0 not applicable, 60 not tested.
+Of 160: 0 verified, 56 failed, 0 developer tested, 45 to be repeated, 0 not applicable, 59 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
