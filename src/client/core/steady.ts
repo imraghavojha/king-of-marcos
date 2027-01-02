@@ -13,7 +13,7 @@ type Free = (target: Vec3, eye: Vec3, wallOnly?: boolean) => boolean;
  * for the finished shot and remember where the lens actually stood before the hit. */
 export class Steady {
   closeUp = 0;
-  private last: Vec3 | null = null;
+  last: Vec3 | null = null;
   private previous: Vec3 | null = null;
   private yaw = 0;
   private pitch = 0;

@@ -436,6 +436,8 @@ test('the press is never lost: the stick, a second press, a wall or an edge, and
   r = presses({}, () => [0, 1]); assert.ok(r.far < 0.8, `by his own stick, ${JSON.stringify(r)}`);
   r = presses({}, (_, t) => [t === 6 ? B.use : 0, 0]); assert.equal(r.t, 6);
   r = presses({}, undefined, [wall([0, 0.4, -1], [2, 0.4, 0.1], { health: 1e9 })]); assert.ok(r.t < 25, JSON.stringify(r));
+  // Along a slanting one he slides, and comes a little nearer all the time: round the pile of timber in 7 that took him two seconds.
+  const slow = [0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 0.8].map((yaw) => presses({}, undefined, [wall([0, 0.4, -1], [2, 0.4, 0.1], { health: 1e9, yaw })]).t); assert.ok(Math.max(...slow) < 36, slow.join());
 });
 test('in a fight nobody is held up: with an enemy within six metres or a shot in the last two seconds it is done at once', () => {
   const shot = (ago: number) => (g: Game) => { for (let i = 0; i < 90; i++) turn(g, 0); g.s.kit[0].fireTick = g.s.time - ago; };

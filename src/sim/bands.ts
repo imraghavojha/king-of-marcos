@@ -76,6 +76,8 @@ export interface BandState {
   about: About | null;
   /** 0 to 1: how likely somebody spoils it. */
   clumsy: number;
+  /** Who finds no way to his place, by slot, and the tick at which he looks again. */
+  lost?: Record<number, number>;
 }
 /** The thing a goal is about. */
 export type About = { at: Vec3 } | { car: string } | { person: string } | { player: number };
@@ -172,6 +174,10 @@ export class Band {
       z += b.z[i] / n;
     }
     return [x, y, z];
+  }
+  /** He finds no way to the place the plan gave him, and stands where he is. Go on without him, or wait. */
+  cannot(i: number) {
+    return this.data.lost?.[i] !== undefined;
   }
   /** Metres from a man to the player. */
   far(i: number) {

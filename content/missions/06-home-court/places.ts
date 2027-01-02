@@ -1,6 +1,5 @@
 import type { Area } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { slides } from '../../../src/shared/doors.ts';
 import { polygon } from '../../../src/sim/region.ts';
 
 // c38384, the hall. Marks from tools/city/heroes/strahan/PLACES.md, and the rest measured in the compiled building.
@@ -62,9 +61,17 @@ export const areas = {
 
 export type Side = 'NW' | 'SW' | 'NE' | 'SE';
 export const sides: Side[] = ['NW', 'SW', 'NE', 'SE'];
-/** Opened, the gate of a pen slides along its bars, on the side of the hall. The south-west one stops before the table. */
-export const penGates = ([['NW', [596.16, -34.76, 74.7], 1, 1, 0.1], ['SW', [596.65, -34.76, 88.03], 1, 1, 0.4], ['NE', [600.69, -34.76, 72.47], -1, -1, 0.1], ['SE', [601.33, -34.76, 89.92], 1, -1, 0.1]] as [Side, Vec3, 1 | -1, 1 | -1, number][])
-  .map(([s, at, way, into, short]) => slides('pen' + s, { building, at, half: [2.07, 1.29, 0.08], yaw: 1.607 }, way, into, { short }));
+/** The four pens, and in each the panel that is its gate. */
+export const pens = Array.from({ length: 20 }, (_, i) => 495 + i), gates: Record<Side, number> = { NW: 499, SW: 504, NE: 509, SE: 514 };
+/** West or east, and north or south of the middle of the court. */
+const where: Record<Side, [number, number]> = { NW: [-1, -1], SW: [-1, 1], NE: [1, -1], SE: [1, 1] };
+/** The front of a pen is 6.2 m long and its gate 4.14 m. Beside it was nothing: whoever was locked up could walk out. There is a fixed piece of fence now, half a hand further in, and the gate slides in front of it. */
+const FRONT = 2.3, MIDST = 7.7, GATE = 1.03;
+export const FENCE = 2.14;
+export const gateAt = (s: Side): Vec3 => court(FRONT * where[s][0], 1.29, MIDST * where[s][1] + GATE * where[s][0] * where[s][1]);
+export const fenceAt = (s: Side): Vec3 => court((FRONT + 0.27) * where[s][0], 0, MIDST * where[s][1] - 2.05 * where[s][0] * where[s][1]);
+/** So far and that way the gate slides, in metres of the world. */
+export const slide = (s: Side): Vec3 => { const d = -1.98 * where[s][0] * where[s][1]; return [d * sin, 0, d * cos]; };
 /** The locks hang on the gates, on the side of the hall: there the hand goes. */
 export const LOCKS: Record<Side, Vec3> = { NW: [596.32, -34.92, 74.74], SW: [596.82, -34.92, 88.04], NE: [600.58, -34.92, 72.46], SE: [601.18, -34.92, 89.86] };
 /** Their table, in the middle of the court. */

@@ -13,8 +13,12 @@ const door: Vec3[] = [[2381, -28.1, -360.95], [2386.1, -28.2, -359.55], [2387.4,
 const lot: Vec3[] = [[2387.85, -28.2, -356.8], [2394.1, -28.45, -356.8], [2395.5, -28.5, -364.5], [2398.3, -28.65, -374.4]];
 const distance = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[2] - q[2]);
 type Axes = (x: number, y: number, z: number) => Vec3;
-/** `full`: players sit in it. */
-export interface Ride { at: Axes; full: boolean; near: boolean }
+/** `full`: players sit in it. `lost`: seconds since it became a wreck. `ways`: where they run from it, one after the other, and how many seconds ago each was free. */
+export interface Ride { at: Axes; full: boolean; near: boolean; lost?: number; ways?: readonly { since: number; way: readonly Vec3[] }[] }
+/** Metres at which nobody can tell whether somebody sits in a car. At sixty, as it was, whoever left one of the two behind saw it empty itself. */
+export const TELL = 95;
+/** Metres a second, and seconds to climb out. */
+const RUN = 4.65, OUT = 0.6;
 
 /**
  * Eight at the tables, and from there into the two cars. They stay in them, with their heads down, for as long as the cars are on their way: before, whoever stood
@@ -24,8 +28,8 @@ export function board(f: Frame, roles: string[], out: number, cars: (Ride | unde
   waiting.forEach((start, i) => {
     const key = 'held' + i, role = roles[i], time = out - i * 0.36, ride = cars[i >> 2], car = ride?.at;
     if (busy.has(i)) return;
-    // Their car has burned, or is far away.
-    if (out > 18 && !ride?.near) return;
+    // Their car is far away.
+    if (out > 18 && !ride?.near && ride?.lost === undefined) return;
     if (time <= 0 || !car) {
       f.actor(key, role, start, i % 3 === 0 ? 'hide' : i % 3 === 1 ? 'sit' : 'wait', 2.7 + i * 0.52, { ground: true });
       return;
@@ -35,12 +39,12 @@ export function board(f: Frame, roles: string[], out: number, cars: (Ride | unde
     // The door on their side they reach straight across the lot. To the other
     // one they go round the tail, wide enough for the post that stands there.
     const end = lot[lot.length - 1], near = distance(end, step) < distance(end, car(-side * 1.55, 0, row));
-    let p = start, remaining = time * 4.65;
+    let p = start, remaining = time * RUN;
     for (const q of [...door, ...lot, ...(near ? [] : [car(side * 0.3, 0, 4.3), corner]), step]) {
       const d = distance(p, q);
       // Start the swing a quarter-second before he gets to the sill. Close
       // behind his feet, without leaving it open while he ducks out of sight.
-      if (q === step && remaining >= d - 1.2 && remaining < d + 0.62 * 4.65) {
+      if (q === step && remaining >= d - 1.2 && remaining < d + 0.62 * RUN) {
         f.holdDoor?.(f.s.vehicles[1 + (i >> 2)].id, (row ? 'doorR' : 'doorF') + (side < 0 ? 'L' : 'R'));
       }
       if (remaining < d) {
@@ -50,9 +54,31 @@ export function board(f: Frame, roles: string[], out: number, cars: (Ride | unde
       remaining -= d;
       p = q;
     }
-    const s = remaining / 4.65;
+    const s = remaining / RUN;
+    // Whoever had not got in yet turns round at its door.
+    if (ride!.lost !== undefined) { flees(f, key, role, i, ride!, Math.min(ride!.lost, s), s - ride!.lost > 0.55, side, row); return; }
     // With players on the seats there is room for them on the floor only.
     const seat = car(side * 0.46, ride!.full ? -0.33 : 0.02, row);
     f.actor(key, role, mix(step, seat, clamp(s / 0.55)), s < 0.4 ? 'hide' : 'sitDuck', face(car(0, 0, 0), car(0, 0, -1)));
   });
+}
+
+/** Out of the wreck on his own side, and away from it, one after the other. Where his way ends he keeps his head down, until there is another one. */
+function flees(f: Frame, key: string, role: string, i: number, ride: Ride, lost: number, sat: boolean, side: number, row: number) {
+  const { at } = ride, step = at(side * 1.55, 0, row), seat = sat ? at(side * 0.46, 0.02, row) : step, late = (i % 4) * 0.35, t = lost - late;
+  if (t < OUT) { f.actor(key, role, mix(seat, step, clamp(t / OUT)), sat && t < 0.1 ? 'sitDuck' : 'hide', t < 0.1 ? face(at(0, 0, 0), at(0, 0, -1)) : face(at(0, 0, 0), at(side, 0, 0)), { ground: !sat || t > OUT / 2 }); return; }
+  let p = step, yaw = face(at(0, 0, 0), at(side, 0, 0));
+  for (const { since, way } of ride.ways ?? []) {
+    let left = (Math.min(since, lost) - late - OUT) * RUN;
+    if (left <= 0) break;
+    for (const [n, w] of way.entries()) {
+      // Not in single file, and at its end not in each other.
+      const to = way[n + 1] ?? w, from = way[n + 1] ? w : way[n - 1] ?? p, yawed = face(from, to), aside = (i % 4 - 1.5) * 0.8, q: Vec3 = [w[0] + Math.cos(yawed) * aside, w[1], w[2] - Math.sin(yawed) * aside], d = distance(p, q);
+      if (d > 0.01) yaw = face(p, q);
+      if (left < d) { f.actor(key, role, mix(p, q, left / d), 'run', yaw, { ground: true }); return; }
+      left -= d;
+      p = q;
+    }
+  }
+  f.actor(key, role, p, 'hide', yaw, { ground: true });
 }

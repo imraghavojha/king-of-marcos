@@ -1,4 +1,5 @@
 import type { Game } from './index.ts';
+import { inHand } from './hand.ts';
 import type { PlayerState, UnitId, Vec3 } from '../shared/types.ts';
 import type { Pressure } from './mission.ts';
 import type { Goal, Option, Sentence } from './choice.ts';
@@ -527,7 +528,7 @@ function lean(g: Game) {
       continue;
     }
     men.forEach((i, rank) => {
-      if (!along(b.way, Math.max(0, at - rank * 1.25))) return;
+      if (inHand(g, i) || !along(b.way, Math.max(0, at - rank * 1.25))) return;
       const dx = spot[0] - v.x[i],
         dz = spot[2] - v.z[i],
         d = Math.hypot(dx, dz);

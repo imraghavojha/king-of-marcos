@@ -40,6 +40,16 @@ test('the inspector completes every turn when all four stay in line', () => {
   assert.equal(s.game.runtime.id, 'play');
 });
 
+test('an act begun by itself has all four in the line on the dock, and after that on the boards', () => {
+  for (const act of ['call', 'storm', 'wood', 'battle', 'swords', 'death', 'bridge']) {
+    const line = act === 'call', at = (line ? areas.dockWest : areas.lectern).center;
+    for (const p of open(act, 4).game.s.players) {
+      const [x, y, z] = p.position;
+      assert.ok(Math.hypot(x - at[0], z - at[2]) < (line ? 4.5 : 3) && Math.abs(y - at[1]) < 0.6, `${act}: number ${p.id} begins at ${p.position.map((n) => n.toFixed(1))}`);
+    }
+  }
+});
+
 test('the Herald returns from the orchestra pit via a wing without crossing the solid stage', () => {
   const s = open('herald', 1), g = s.game, v = g.s.army.view;
   for (let k = 0; k < 10; k++) still(s);

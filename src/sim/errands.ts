@@ -15,6 +15,8 @@ export interface Errand extends Walk {
   to?: Vec3;
   /** There is no way there just now: he goes as near as he can, waits, and asks again when something has opened, fallen or moved. */
   short?: true;
+  /** He stands on ground the map does not know, and gives it until this tick. */
+  waits?: number;
 }
 /** Five who are sent to one place do not stand in each other there: a step beside whoever has it already, or is on his way to it. Nothing if it is free. */
 function place(g: Game, id: string, at: readonly number[]): Vec3 | [] {
@@ -53,14 +55,19 @@ export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
   }
   h.mode = 'wait';
   delete h.player;
-  g.s.errands[id] = { ...wayTo(g, h, to), done: 0, run };
+  g.s.errands[id] = { ...wayTo(g, h, to, g.s.time + GROWS), done: 0, run };
 }
 /** The state of the map in which somebody who waits has asked last. Only a store: without it he asks once more and gets the same answer. */
 const asked = new WeakMap<Errand, number>();
+/** Ticks in which the map reaches a cell that has just been opened. */
+const GROWS = 120;
 /** From where he stands to the place, or to the door that is shut before it. */
-function wayTo(g: Game, h: { id: string; position: Vec3 }, to: Vec3): Pick<Errand, 'way' | 'to' | 'short'> {
+function wayTo(g: Game, h: { id: string; position: Vec3 }, to: Vec3, until = 0): Pick<Errand, 'way' | 'to' | 'short' | 'waits'> {
   const { land } = g, from = land.near(h.position, 6), goal = from < 0 ? -1 : land.near(to, 10, land.part[from]);
-  if (from < 0) return { way: [...h.position, ...h.position], to: [...to], short: true };
+  // The map knows no ground that is shut in. A cell has been opened and it has not got there yet: the nearest square it has is behind a wall, and he ran against that.
+  // Some ground it never gets to, between the seats and behind lockers. From there he tries after a while, as well as he can.
+  const off = from >= 0 && g.s.time < until && Math.hypot(land.x[from] - h.position[0], land.z[from] - h.position[2]) > 1.1 && g.world.covered(h.position[0], h.position[1] + 1, h.position[2], land.x[from], land.y[from] + 1, land.z[from]);
+  if (from < 0 || off) return { way: [...h.position, ...h.position], to: [...to], short: true, ...(off && { waits: until }) };
   const { steps, there } = land.toward(from, goal, to, 2000), route = land.corners(steps), end = route.slice(-3);
   route.push(...place(g, h.id, end));
   return { way: [...h.position, ...route], to: [...to], ...(!there && { short: true as const }) };
@@ -73,7 +80,7 @@ const BARRED = 24;
  * The map of ways knows the town and no car. Whoever is held up by one that stands goes round its corners, on the shorter side, and then on.
  * The engine only led him round what is narrow: before the broad side of a car he walked against it until his way was over.
  */
-function past(g: Game, h: { position: Vec3 }, e: Errand) {
+function past(g: Game, h: { position: Vec3 }, e: Errand): boolean {
   const [x, y, z] = h.position;
   for (const v of g.s.vehicles) {
     if (v.kind === 'glassBoat' || Math.abs(v.speed) > 0.5 || Math.abs(v.position[1] - y) > 2) continue;
@@ -117,8 +124,9 @@ function past(g: Game, h: { position: Vec3 }, e: Errand) {
     // A step ahead of him, or the first thing he did would be to turn back to where he was a tick ago.
     e.done = e.at = Math.min(0.4, far(here, best[0]));
     delete e.held;
-    return;
+    return true;
   }
+  return false;
 }
 export function errandTick(g: Game) {
   const { errands, people } = g.s;
@@ -129,13 +137,14 @@ export function errandTick(g: Game) {
     // A car has knocked him down (cars.ts). He goes on when he stands again.
     if (h?.down) continue;
     // A new order from the mission or a player ends the errand.
-    const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }, 0.2) : null;
-    if (h && e.held && e.held % 30 === LOOKS) past(g, h, e);
+    let at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4), undefined, { x: h.position[0], z: h.position[2] }, 0.2) : null;
+    // The new way begins where he stands. Measured with the metres of the old one he was past its end, and his errand was over in the middle of the car park.
+    if (h && e.held && e.held % 30 === LOOKS && past(g, h, e)) at = e.done;
     // A door has been shut before him, or opened while he waited at it.
-    if (h?.mode === 'wait' && e.to && (e.held === BARRED || (e.short && (g.s.time + n * 5) % 15 === 0 && asked.get(e) !== g.land.revision))) {
-      const next = wayTo(g, h, e.to);
+    if (h?.mode === 'wait' && e.to && (e.held === BARRED || g.s.time >= (e.waits ?? Infinity) || (e.short && (g.s.time + n * 5) % 15 === 0 && asked.get(e) !== g.land.revision))) {
+      const next = wayTo(g, h, e.to, e.waits);
       asked.set(e, g.land.revision);
-      if (!next.short || !e.short) { errands[id] = { ...next, done: 0, run: e.run, ...(e.pace !== undefined && { pace: e.pace }) }; continue; }
+      if (!next.short || !e.short || (e.waits && !next.waits)) { errands[id] = { ...next, done: 0, run: e.run, ...(e.pace !== undefined && { pace: e.pace }) }; continue; }
     }
     // Sent to a car, or to where others stand already, he is there when he can get no nearer.
     const there = !!h && (e.held ?? 0) > 60 && Math.hypot(e.way[e.way.length - 3] - h.position[0], e.way[e.way.length - 1] - h.position[2]) < 1.4;
@@ -184,6 +193,7 @@ export function errandTick(g: Game) {
       x = h.position[0] + (x - h.position[0]) * step * 1.35 / distance;
       z = h.position[2] + (z - h.position[2]) * step * 1.35 / distance;
     }
-    h.position = [x, g.world.groundHeight(x, z, spot[1] + 0.6), z];
+    // The floor under his own feet. His route has the height it had when he set out, and a rising floor or a sinking raft is not in it.
+    h.position = [x, g.world.groundHeight(x, z, h.position[1] + 0.6), z];
   }
 }

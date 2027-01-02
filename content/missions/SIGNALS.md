@@ -1021,6 +1021,8 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | host/doors | Fists on all doors at the same time, and then none. |
 | rack/holds | Somebody runs against the south gate, and swears. They go away again. |
 | chain/holds | The north gate gives as far as the chain does. They go away again. |
+| rack/gives | They are back with more: the leaves of the south gate fly apart, the weights roll away. |
+| chain/gives | The chain breaks, and the two leaves of the north gate fly apart. |
 | wax/slips | Shoes that find no hold, and a man in iron on his back. |
 | balls | The brake of the cage. |
 | balls/go | Sixty basketballs, down twenty rows in the dark, and what stands at the bottom goes over. |
@@ -1118,6 +1120,7 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | horn/toot | A wet, short, miserable note. |
 | horn/answer | From the yard, one just like it, and two hundred men laughing. |
 | horn/have | A hand takes it from the post. |
+| horn/on/<number> | Who has it on his back now: 0 to 3 for the first horn, 10 to 13 for the second one. |
 | horn/looks | He looks behind the post, in the basket, under his own hat. |
 | phones | A box in the lobby with eight telephones in it. |
 | phones/lights/n | One of them lights up and crawls about in the box, humming. |

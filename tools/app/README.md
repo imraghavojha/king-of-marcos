@@ -2,7 +2,7 @@
 
 On the build Mac, run `bash tools/app/release.sh "$PWD/dist"` from the source tree with the matching web packs. Use the source tree path without /dist to rebuild asset packs. The script uses the cached Electron 45.8.2 binaries and pinned desktop build dependencies, with no upload step.
 
-The release prepares the renderer and Node server once. It builds each platform in turn, checks its architecture, shell, server and packs, and replaces that archive only after verification. Only a complete set receives SHA256SUMS.txt. Look for three matching build IDs and the final Ready line in the log. The destination defaults to ~/.cache/kingofmarcos/app/out. Check there with `shasum -a 256 -c SHA256SUMS.txt`.
+The release prepares the renderer and Node server once. It builds each platform in turn, checks its architecture, shell, server and packs, and replaces that archive only after verification. Only a complete set receives SHA256SUMS.txt. Look for three matching build IDs and the final Ready line in the log. The destination defaults to ~/.t3/king-of-marcos-release. It stops below 15 GB of free disk, like tools/heavy.sh. Check there with `shasum -a 256 -c SHA256SUMS.txt`.
 
 On a fresh Mac extraction, run `node tools/app/try.mjs "$FOLDER" --profile "$PROFILE" --play`. Repeat with --resume. Run `node tools/app/room-test.mjs "$FOLDER/King of Marcos.app/Contents/Resources"` to start the packaged room server with two clients on loopback. Neither test needs internet access. The app test waits for the GPU, mutes the window and uses a separate profile.
 
