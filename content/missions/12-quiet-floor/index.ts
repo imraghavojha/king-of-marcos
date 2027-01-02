@@ -36,13 +36,9 @@ const calmDown = (c: C) => {
   // They let the people with the books live, and somebody up there noticed.
   c.act(cue(copyistsLeft(c) >= 4 ? 'stacks/safe' : 'stacks/lost'));
   const g = host(c), a = g.s.army, v = a.view;
-  // Hand each occupied seat to the stage in the tick the army releases
-  // it. Everyone else leaves by the usual route, out of sight.
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) {
-    const seat = c.counters['fire/seat/' + v.id[i]];
-    if (seat !== undefined) c.act(cue('fire/saved/' + (a.groups[a.group[i]] === 'blind' ? 'blind' : seat)));
-    c.retire(v.id[i], seat !== undefined);
-  }
+  // Whoever sits in the grass stays there: camp() in fire.ts keeps them on the ground they sit on. Given to the stage instead,
+  // each of them lay there dead and stood in the air above it. Everyone else leaves by the usual route, out of sight.
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && c.counters['fire/seat/' + v.id[i]] === undefined) c.retire(v.id[i]);
   g.s.missiles.length = 0;
 };
 /** The two with the chest end up outside, near the bench. When the door is open they are done and go, as soon as nobody sees them. Otherwise they would vanish beside whoever comes out. */
