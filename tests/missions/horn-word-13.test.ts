@@ -27,3 +27,11 @@ test('mission 13: twenty seconds in, the horn, and then what to do about it', bu
   assert.ok(told > 20 * 30 && told < 27 * 30, `told at ${told}`);
   assert.ok(horn > 0 && told - horn < 150, `${horn} ${told}`);
 });
+
+test('mission 13: a start in an act stands where the act before it ends', built, async () => {
+  // Counted in at the kerb, and on the roof of the garage as the tower falls. Until 1 January the one stood in the ballroom, the other already below the stairs he is sent down.
+  for (const [act, x, y, z] of [['tower', -575.6, 14, -38.1], ['out', -613.7, 24.9, -47.1]] as const) {
+    const g = await begin('13-bus-loop', act), p = g.s.players[0].position;
+    assert.ok(Math.hypot(p[0] - x, p[1] - y, p[2] - z) < 3, `${act} begins at ${p.map((n) => n.toFixed(1))}`);
+  }
+});

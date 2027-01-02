@@ -35,7 +35,10 @@ export function kerb(c: C) {
   const g = host(c), v = g.s.army.view;
   if (mark(c, 'crew')) for (const { at, yaw } of CREW) c.act({ spawn: { unit: 'manAtArms', at, yaw, group: 'crew', contingent: 'redBoar', pose: 'sit', fixed: true, passive: true } });
   if (c.counters.engine !== undefined) return;
-  for (const i of members(c, 'crew')) {
+  const men = members(c, 'crew');
+  // Nothing they hear makes them get up and have a look: until 1 January a noise of the first second did, and five seconds later they sat down again.
+  if (g.s.lures.some((l) => men.includes(l.slot))) g.s.lures = g.s.lures.filter((l) => !men.includes(l.slot));
+  for (const i of men) {
     if (!v.pose[i]) continue;
     own(g, i);
     const p = c.nearest([v.x[i], v.y[i], v.z[i]]);

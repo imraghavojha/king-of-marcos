@@ -11,10 +11,11 @@ interface Door { mission: string; act: string; prop: string; /** Used before. */
 const DOORS: Door[] = [
   { mission: '15-open-gym', act: 'ready', prop: 'gateCourt', leaves: ['courtLeaf0', 'courtLeaf1'], from: [-1088.35, 21.09, 71.35], to: [-1085.3, 21.09, 68.2] },
   { mission: '15-open-gym', act: 'ready', prop: 'gateEast', leaves: ['eastLeaf0', 'eastLeaf1'], from: [-1060.2, 21.09, 122.3], to: [-1056.6, 21.09, 124.8] },
-  { mission: '06-home-court', act: 'pens', prop: 'cell/NW', leaves: ['penNW'], from: [597.66, -36.05, 74.70], to: [594.56, -36.05, 74.70] },
-  { mission: '06-home-court', act: 'pens', prop: 'cell/SW', leaves: ['penSW'], from: [598.15, -36.05, 88.03], to: [595.05, -36.05, 88.03] },
-  { mission: '06-home-court', act: 'pens', prop: 'cell/NE', leaves: ['penNE'], from: [599.19, -36.05, 72.47], to: [602.29, -36.05, 72.47] },
-  { mission: '06-home-court', act: 'pens', prop: 'cell/SE', leaves: ['penSE'], from: [599.83, -36.05, 89.92], to: [602.93, -36.05, 89.92] },
+  // The gate slides in front of the fixed piece of fence beside it: two metres are open then, and there one goes through.
+  { mission: '06-home-court', act: 'pens', prop: 'cell/NW', leaves: ['penNW'], from: [597.66, -36.05, 75.78], to: [594.56, -36.05, 75.78] },
+  { mission: '06-home-court', act: 'pens', prop: 'cell/SW', leaves: ['penSW'], from: [598.15, -36.05, 86.95], to: [595.05, -36.05, 86.95] },
+  { mission: '06-home-court', act: 'pens', prop: 'cell/NE', leaves: ['penNE'], from: [599.19, -36.05, 71.39], to: [602.29, -36.05, 71.39] },
+  { mission: '06-home-court', act: 'pens', prop: 'cell/SE', leaves: ['penSE'], from: [599.83, -36.05, 91.00], to: [602.93, -36.05, 91.00] },
   { mission: '09-top-down', act: 'door', prop: 'door', first: 'bar', leaves: ['nineLeaf0', 'nineLeaf1'], shut: [[90041, 0]], inside: [153.02, -3.73, 53.94], from: [151.45, -3.73, 55.58], to: [153.32, -3.73, 53.23] },
   { mission: '10-epiphany', act: 'court', prop: 'waiting', over: ['mo', 'mo/go', 'mo/done'], leaves: ['waitingLeaf'], shut: [[130012, 0]], from: [-171.3, -25.34, 717.95], to: [-166.6, -25.34, 717.9] },
   { mission: '12-quiet-floor', act: 'door', prop: 'exit', first: 'cable', leaves: ['exitLeaf0', 'exitLeaf1'], shut: [[120001, 0]], from: [-409.7, 3.18, 60.2], to: [-410.2, 3.18, 56.2] },

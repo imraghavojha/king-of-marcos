@@ -100,6 +100,9 @@ export const LINE_YAW = -2.36;
 export const line = (n: number): Vec3 => [-1290 + (n - 6) * 2.5 * 0.7071, 21.95, -28 - (n - 6) * 2.5 * 0.7071];
 /** Further out, where the charge begins (passes.ts), and the same row there. It looks at where the ride ends. */
 export const FORMS: Vec3 = [-1330, 22, -58];
+/** Riders for one to four players, a third fewer if nobody can blow the horn on the climbing wall any more. Always an odd number: they aim with the middle of the line,
+ * and with ten of them that was a gap, which rode at whoever stood still and left him standing. works.ts draws up as many as passes.ts sends. */
+export const ridersFor = (players: number, horn: boolean) => { const n = [9, 11, 13, 15][Math.min(3, Math.max(0, players - 1))] * (horn ? 0.67 : 1); return 2 * Math.round((n - 1) / 2) + 1; };
 export const formed = (n: number, of: number): Vec3 => { const s = (n - (of - 1) / 2) * 2.7; return [FORMS[0] - 0.57 * s, FORMS[1], FORMS[2] + 0.82 * s]; };
 
 /** What they see from Holland Street: torches on the slope between them and Old Main. Nobody carries them, they are only light. */

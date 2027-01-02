@@ -278,8 +278,11 @@ export class Crowd {
     return w.field;
   }
   /** Works on the next wide field, a slice per tick. The old one stays in use meanwhile. */
-  prepare(land: Land, k: number, square: number) {
-    this.spread((this.coming[k] ??= this.slot()), land, square, 1500);
+  prepare(land: Land, k: number, square: number, anew = false) {
+    const slot = (this.coming[k] ??= this.slot());
+    // Whoever stays where he is gets a new one too: something may have come down beside him since.
+    if (anew) slot.square = -2;
+    this.spread(slot, land, square, 1500);
   }
   swap(k: number) {
     [this.wide[k], this.coming[k]] = [this.coming[k] ?? this.slot(), this.wide[k] ?? this.slot()];

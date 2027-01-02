@@ -10,7 +10,7 @@ import { dist, type Inventory } from './state.ts';
 
 const free = (p: PlayerState) => p.health > 0 && p.vehicle === null && !p.swimming && !p.stunt && !p.carrying &&
   p.dragging === undefined && p.draggedBy === undefined && p.hooked === undefined && !p.floored &&
-  !p.arming && !p.reloading && !p.under && !p.netTicks && (p.stance === 'stand' || p.stance === 'crouch');
+  !p.arming && p.holding !== 'tray' && !p.reloading && !p.under && !p.netTicks && (p.stance === 'stand' || p.stance === 'crouch');
 const openTo = (g: Game, p: PlayerState, q: PlayerState) =>
   q !== p && free(q) && dist(p.position, q.position) <= 2.25 &&
   !g.world.covered(p.position[0], p.position[1] + 1, p.position[2], q.position[0], q.position[1] + 1, q.position[2]);
@@ -29,7 +29,7 @@ function close(p: PlayerState, k: Inventory) {
 
 function ready(g: Game, p: PlayerState, k: Inventory, bag: Pack, item: Find) {
   if (isJunk(item)) {
-    const old = p.holding;
+    const old = p.holding === 'tray' ? undefined : p.holding;
     bag.loops[bag.slot] = null;
     if (old && !fits(bag, bag.slot, old)) {
       bag.loops[bag.slot] = item;
@@ -62,7 +62,7 @@ function ready(g: Game, p: PlayerState, k: Inventory, bag: Pack, item: Find) {
 
 function fill(g: Game, p: PlayerState, k: Inventory, bag: Pack) {
   const slots = bag.loops, slot = bag.slot;
-  if (p.holding) {
+  if (p.holding && p.holding !== 'tray') {
     if (fits(bag, slot, p.holding)) {
       slots[slot] = p.holding;
       delete p.holding;

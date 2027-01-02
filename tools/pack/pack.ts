@@ -1,7 +1,7 @@
 // node tools/pack/pack.ts        Packs assets/built into dist/packs and writes dist/shell.json and dist/sw.js.
 // Run after `vite build`, or use `node tools/pack/build.mjs`, which does both.
 import { createHash } from 'node:crypto';
-import { constants, copyFile, cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { constants, copyFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,8 +31,10 @@ async function list(dir: string, root = dir): Promise<string[]> {
   const out: string[] = [];
   for (const item of await readdir(dir, { withFileTypes: true })) {
     if (item.name.startsWith('.')) continue;
-    if (item.isDirectory()) out.push(...(await list(join(dir, item.name), root)));
-    else if (item.isFile()) out.push(relative(root, join(dir, item.name)).split(sep).join('/'));
+    // An asset folder may borrow its parts from another one by links. Skipped, they made a game without a town, and nobody was told.
+    const kind = item.isSymbolicLink() ? await stat(join(dir, item.name)) : item;
+    if (kind.isDirectory()) out.push(...(await list(join(dir, item.name), root)));
+    else if (kind.isFile()) out.push(relative(root, join(dir, item.name)).split(sep).join('/'));
   }
   return out.sort();
 }

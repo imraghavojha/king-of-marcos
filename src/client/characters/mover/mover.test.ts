@@ -1121,7 +1121,8 @@ test('on the drawn stairs of the city each shoe stands on its tread and never sl
         const q=a.pose.p, c=Math.cos(a.yaw), n=Math.sin(a.yaw);
         const toes=[69,81].map(j=>[s.position[0]+c*q[j]+n*q[j+2],s.position[1]+q[j+1],s.position[2]+c*q[j+2]-n*q[j]]);
         const over=toes.map(t=>t[1]-tread(world,t[0],t[2],t[1]+.4));
-        if (was && i>50) {
+        // From the 44th picture on, not the 50th: since 1 January 2027 he is at full speed 0.3 s after the key, and over the flight so much sooner.
+        if (was && i>44) {
           draws++; deep=Math.max(deep,...over.map(h=>.012-h));
           if (toes.some((t,k)=>over[k]<.035 && Math.hypot(t[0]-was![k][0],t[2]-was![k][2])*60<.35)) stood++;
         }
