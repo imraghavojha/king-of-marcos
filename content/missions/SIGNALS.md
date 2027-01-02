@@ -1824,7 +1824,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | taper | The one candle on her stairs, in the hand of whoever is in front. Everybody behind him is in the dark. |
 | beam | The beam itself. It is where it is: on four shoulders, across the landing, on the floor. |
 | captain/leans | He is out of breath, and leans on the sword. |
-| captain/grips | His fist closes over the key, and he gets up. Whoever had a hand on it is pushed off. Once. |
+| captain/grips | His fist closes over the key. He cannot get up, and whoever holds on has it. Once. |
 | belt | The key, on his belt. It is where he is. |
 | now/free-saloon, now/free-taproom, now/free-harvers, now/free-barfish, now/free-root | Nothing new, as above. |
 | pull0, pull1, pull2 | The cord of the same generator, now in front of the taproom, one pull after the other. |

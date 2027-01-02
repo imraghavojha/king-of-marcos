@@ -508,6 +508,8 @@ export default {
     },
     {
       id: 'ines',
+      // At the bar, where he counts them. The goal of the act before is the sign, a good way from there.
+      resumeAt: areas.bar.center,
       goal: 'Climb bank to Ines',
       region: everywhere,
       // Who is missing, and where she is: he says it, and only then is there somewhere to go.
@@ -613,6 +615,8 @@ export default {
     },
     {
       id: 'stall',
+      // Beside the opening, where whoever has pulled the gate down waits for the cars.
+      resumeAt: BESIDE,
       goal: 'Push Walt’s car',
       region: everywhere,
       beacon: (c) => down(c) ?? stallBeacon(c),
