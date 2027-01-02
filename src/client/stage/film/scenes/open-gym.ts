@@ -34,7 +34,7 @@ export const broom = opening('Open Gym', [
 export const stampede: Scene = {
   place: { origin: [0, 0, 0], yaw: 0 }, control: 1.85, home: [1.45, 2.25], facing: [-0.78, 0.02], leave: 0.3,
   shots: [
-    { at: 0, eye: [[0, hall(0.5, -10.6, 22.5)], [1.1, hall(1.4, -10.8, 22.5)]], look: [[0, hall(15, -15.2, 22.4)], [1.1, hall(15, -15.2, 22.5)]], lens: [[0, 31], [1.1, 28]], hand: 0.7 },
+    { at: 0, eye: [[0, hall(-0.5, -10, 22.5)], [1.1, hall(0.3, -10.2, 22.5)]], look: [[0, hall(15, -15.2, 22.4)], [1.1, hall(15, -15.2, 22.5)]], lens: [[0, 31], [1.1, 28]], hand: 0.7 },
     { at: 1.1, eye: [[1.1, hall(-28.5, 2.5, 26.6)], [2.25, hall(-27.5, 2.2, 26.3)]], look: [[1.1, hall(0, 0, 21.4)], [2.25, hall(-6, 0.5, 21.4)]], lens: [[1.1, 44], [2.25, 48]], hand: 2.2 },
   ],
   grade: { stops: -0.05, saturation: 0.84, contrast: 1.24, vignette: 0.36 },

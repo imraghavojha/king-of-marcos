@@ -76,7 +76,7 @@ try {
       if (!on && !end && i === Math.ceil(wait * fps)) await page.evaluate((id) => { const g = window.__game; g.ctx.film.stop?.(g.ctx); g.modules.find((m) => m.name === 'stage').film(id); }, args.entry);
     }
     if (!on) {
-      const state = await page.evaluate(() => { const { ctx } = window.__game, s = ctx.snapshot; return { tick: s.tick, objective: s.objective?.id, scene: !!ctx.film.scene, seen: ctx.film.time, players: s.players.map((p) => [p.stance, p.health, p.position.map(Math.round)]), told: s.told?.slice(-6).map((e) => e.id) }; });
+      const state = await page.evaluate(() => { const { ctx } = window.__game, s = ctx.snapshot; return { tick: s.tick, objective: s.objective?.id, scene: !!ctx.film.scene, seen: ctx.film.time, players: s.players.map((p) => [p.stance, p.health, p.position.map(Math.round)]), told: s.told?.slice(-6).map((e) => e.id), log: window.__li?.log }; });
       throw new Error(`${args.entry} never began: ${JSON.stringify(state)}`);
     }
   }

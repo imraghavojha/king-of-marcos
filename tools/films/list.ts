@@ -46,7 +46,9 @@ export const FILMS: Record<string, Entry[]> = {
   '14-office-hours': [{ film: 'printer', said: 'repair' }, { film: 'recoil', act: 'gun', wait: 12, prepare: (g) => { at('fuse')(g); g.s.counters['gun/first'] = 0; g.s.counters['gun/turn'] = (targets[1].from + 1) * 30; },
     // He lights it, as in the game. Whoever stands before the barrel runs, and then it fires.
     during: (g) => { if (prop(g, 'fuse')?.active && !g.s.used.includes('fuse')) g.s.used.push('fuse'); }, said: 'unseen' }, { film: 'pins', act: 'last', end: true, said: 'broken' }],
-  '15-open-gym': [{ film: 'broom', said: 'broken' }, { film: 'stampede', act: 'stampede', wait: 2, said: 'repair' }, { film: 'holland', act: 'last', end: true, said: 'good' }],
+  '15-open-gym': [{ film: 'broom', said: 'broken' }, { film: 'stampede', act: 'stampede', wait: 12, prepare: at('alarm'),
+    // At the red box on the wall, with his hand on it until it rings.
+    during: (g) => { if (prop(g, 'alarm')?.active) return Button.use; }, said: 'repair' }, { film: 'holland', act: 'last', end: true, said: 'good' }],
   '16-first-day': [{ film: 'siege', said: 'good' }, { film: 'swords', act: 'class', said: 'good' }, { film: 'lesson', act: 'class', wait: 18, said: 'broken' }, { film: 'beside', act: 'king', wait: 40, prepare: at('king'),
     // He waits until the king has asked, goes to the bench and sits down.
     during: (g) => { if (!prop(g, 'bench')?.active) return; place(g, 0, g.point('bench')); return Button.use; }, said: 'unseen' }, { film: 'absent', act: 'king', wait: 65, prepare: (g) => { at('ladder')(g); g.s.counters.above = 0; },
