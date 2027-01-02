@@ -30,6 +30,8 @@ function hangs(f: Frame, p: NonNullable<Snapshot['people']>[number], at: Vec3, a
   return true;
 }
 const smooth = (a: number, b: number, v: number) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+/** 4: ten people walk home together, and there are eight of the old faces. The four of the far cells have their own, or each of the first is there twice. */
+const FREED: Record<string, string> = { 'far/1': 'held7', 'far/2': 'held0', 'far/3': 'student', 'far/4': 'coach' };
 export function common(f: Frame, previous: Snapshot | null, alpha: number, course = hands.course) {
   f.m.ladders?.forEach((l, i) => {
     const { foot, height } = l;
@@ -161,7 +163,7 @@ export function common(f: Frame, previous: Snapshot | null, alpha: number, cours
       // They do not all stand and stare. Most of them have found a wall to sit against and something else to look at.
       const k = [...p.id].reduce((n, c) => n + c.charCodeAt(0), 0),
         still = !walk && p.mode === 'wait';
-      f.actor('person:' + p.id, 'held' + (k % 8), pos, walk ? pose : still ? (['sit', 'hide', 'sit', 'wait', 'sit'] as const)[k % 5] : 'wait', walk ? face(before, p.position) : k * 2.1 + 0.18 * Math.sin(f.t * 0.23 + k));
+      f.actor('person:' + p.id, FREED[p.id] ?? 'held' + (k % 8), pos, walk ? pose : still ? (['sit', 'hide', 'sit', 'wait', 'sit'] as const)[k % 5] : 'wait', walk ? face(before, p.position) : k * 2.1 + 0.18 * Math.sin(f.t * 0.23 + k));
       continue;
     }
     if (p.id === 'resident' && f.is('Help next door')) continue;
