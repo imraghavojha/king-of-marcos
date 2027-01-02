@@ -334,6 +334,7 @@ export function placeOf(g: Game, [kind, id]: Thing): Vec3 | undefined {
 }
 
 /** Further than this he does not walk by himself: such a thing is meant from where he stands. */ const WALKS = 2.8;
+/** Ticks he has for the walk, to begin with and for every metre: who slides along a pile comes nearer all the time and still is not there after two seconds. */ const [SETS_OUT, A_METRE] = [12, 18];
 /** Ticks without coming nearer after which he stays where he is. */ const STUCK_AT = 6;
 /** While he works at a thing that his hands do not reach from here he walks up to it, see shared/nears.ts. Never over an edge, a step or into water, and never to what he drags or holds open. */
 function walksUp(g: Game, p: PlayerState, k: Inventory, o: Offer | null) {
@@ -372,7 +373,7 @@ export function waits(g: Game, p: PlayerState, k: Inventory, on: number, short =
   const at = (gun ? g.s.pickups : g.s.props)[on].position, dx = at[0] - p.position[0], dz = at[2] - p.position[2], far = Math.sqrt(dx * dx + dz * dz);
   if (far < REACHES || far > WALKS || Math.abs(at[1] - p.position[1]) > 2.2 || p.stance !== 'stand' || p.vehicle !== null || p.boards || p.stunt || p.floored || p.swimming || p.carrying || p.dragging !== undefined || p.hooked !== undefined
     || k.frame.buttons & HASTE || strays(k, dx, dz) || fights(g, p) || !level(g.world, p.position, dx / far, dz / far, far - STANDS)) return false;
-  k.goes = { on, far, stuck: 0, ...(short && { short }), ...(gun && { gun: { reward: g.s.pickups[on].reward, at: [...at] as Vec3 } }) }; p.nears = [at[0], at[2], 1]; return true;
+  k.goes = { on, far, stuck: 0, left: Math.round(SETS_OUT + A_METRE * (far - REACHES)), ...(short && { short }), ...(gun && { gun: { reward: g.s.pickups[on].reward, at: [...at] as Vec3 } }) }; p.nears = [at[0], at[2], 1]; return true;
 }
 const HASTE = B.aim | B.fire | B.jump | B.melee | B.throwItem;
 /** In every tick of that walk. The press is never lost: when he is there it is done, and also as soon as he comes no nearer, goes elsewhere, presses again or has to fight. */
@@ -381,6 +382,7 @@ export function arrives(g: Game, p: PlayerState, k: Inventory, pressed: boolean)
   const { gun } = goes; if (gun) { goes.on = g.s.pickups.findIndex((q) => q.reward === gun.reward && dist(q.position, gun.at) < 1); if (goes.on < 0) { delete k.goes; delete p.nears; return; } gun.at = [...g.s.pickups[goes.on].position]; }
   const at = gun?.at ?? g.s.props[goes.on].position, dx = at[0] - p.position[0], dz = at[2] - p.position[2], far = Math.sqrt(dx * dx + dz * dz);
   if (far < goes.far - 0.01) { goes.far = far; goes.stuck = 0; } else goes.stuck++;
+  if (goes.left !== undefined && --goes.left <= 0) goes.stuck = STUCK_AT;
   // What wants to be held he walks up to only as long as he holds the key, and from where it is offered it goes on as always.
   const work = !gun && !!g.mission.props![goes.on].work, there = gun ? reachable(g, p, at) && wants(g, p, k, goes.on) : !goes.short || propInReach(g, p, goes.on);
   if (work && (there || !(k.frame.buttons & B.use))) { delete k.goes; delete p.nears; return; }
