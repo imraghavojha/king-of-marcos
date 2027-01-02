@@ -4,7 +4,7 @@ import { launch } from '../../../src/sim/combat.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { aloft, areas, busWay, groups, ids, queueSlot, type GroupId } from './places.ts';
+import { aloft, areas, busWay, groups, ids, queueSlot, VAN_STOP, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
 import { other } from './turn.ts';
 
@@ -29,7 +29,17 @@ export function along(way: readonly Vec3[], d: number): { at: Vec3; from: Vec3; 
 // ---- The people
 export const called = (c: C, id: GroupId) => c.counters['go/' + id] !== undefined;
 export const queued = (c: C, id: GroupId) => c.counters['in/' + id] !== undefined;
-export const everybody = (c: C) => ids.every((id) => queued(c, id));
+export const accounted = (c: C, id: GroupId) => queued(c, id) || c.counters['van/' + id] !== undefined;
+export const everybody = (c: C) => ids.every((id) => accounted(c, id));
+
+/** The sister collects this group separately. Keep the destination in the save
+ * and in the stage cues, even after their leader has left the picture. */
+function van(c: C, id: GroupId) {
+  if (!mark(c, 'van/' + id)) return;
+  mark(c, 'go/' + id);
+  c.act({ signal: 'van/' + id });
+  if (mark(c, 'queue/van')) c.act(lines.late);
+}
 /** Seconds after the king's men have gone in which the last group waits to be fetched. Then it comes by itself. It decides how long `queue` is. */
 export const PATIENCE = 25;
 /** The king's men stand in front of the bus door, behind the stop sign. See turn.ts. */
@@ -57,19 +67,20 @@ export function people(c: C) {
   const g = host(c), { counters } = c;
   for (const [k, id] of ids.entries()) {
     const h = c.person(id);
-    if (queued(c, id)) continue;
+    if (accounted(c, id)) continue;
     // A missing leader must not strand a visible queue. The driver's
     // relief van can collect them, as when the party goes to the roof early.
     if (!h) {
-      if (c.id === 'queue' && c.elapsed > 5 && !held(c)) {
-        mark(c, 'go/' + id);
-        mark(c, 'in/' + id);
-        if (mark(c, 'queue/van')) c.act(lines.late);
-      }
+      if (c.id === 'queue' && c.elapsed > 5 && !held(c)) van(c, id);
       continue;
     }
     if (!called(c, id)) {
-      if (c.near(h.position, 4.5)) {
+      // A friend through the door can call them even when the nearest
+      // player is outside the wall. No need to aim at the speaker.
+      const [x, y, z] = h.position;
+      if (c.players.some(({ health, position: [px, py, pz] }) => health > 0 &&
+        Math.abs(py - y) < 2.5 && Math.hypot(px - x, pz - z) <= 4.5 &&
+        !g.world.covered(px, py + 1.4, pz, x, y + 1.4, z))) {
         call(c, id);
         mark(c, 'met/' + id);
         c.act(lines.found[id]);
@@ -110,8 +121,7 @@ export function people(c: C) {
         if (since(c, 'leaving/' + id) < 45 || held(c)) continue;
         // The driver has a second pickup. Don't count people who missed
         // this bus, move them to the kerb or make the mission wait for them.
-        mark(c, 'in/' + id);
-        if (mark(c, 'queue/van')) c.act(lines.late);
+        van(c, id);
         continue;
       }
     }
@@ -122,7 +132,7 @@ export function people(c: C) {
       if (count) c.act(count);
     }
     // Whoever was on the way already stands in the line, but nobody gets past the king's men to the door.
-    if (held(c) && ids.every((o) => o === id || queued(c, o))) continue;
+    if (held(c) && ids.every((o) => o === id || accounted(c, o))) continue;
     if (mark(c, 'in/' + id)) {
       // Whoever is in the line stays in it, whatever happens to those who fetched them.
       c.act({ checkpoint: true });
@@ -235,8 +245,23 @@ export function ride(c: C) {
   // It goes only after somebody who is ahead of it, and not while somebody else is still running after it.
   const here = progress(bus.position), up = c.players.filter((p) => p.health > 0).map((p) => p.position), before = up.filter((at) => progress(at) > here + 10);
   steer(c, !before.length || up.some((at) => !before.includes(at) && flat(at, bus.position) < 60) ? 0 : lost ? (counters.lost < 1200 ? 0 : 8.5) : waits || far < 16 || c.elapsed < 40 ? 0 : 3.4);
-  // A driver on foot can return to this bus. If everyone has gone ahead
-  // to the hall, the driver will fetch the remaining passengers separately.
+}
+
+/** A skipped queue may still have a group on the way. After a second wreck
+ * the driver asks for the same lift for everyone. The van waits off the bus route. */
+export function pickup(c: C) {
+  const wrecked = !coach(c) && !!c.vehicle('second');
+  if (wrecked || ids.some(id => called(c, id))) {
+    for (const id of ids) if (wrecked || !accounted(c, id)) van(c, id);
+  }
+  if (c.counters['queue/van'] === undefined) return;
+  if (!c.vehicle('van')) {
+    const g = host(c);
+    if (!hidden(g, ...VAN_STOP) || g.s.vehicles.some(v => flat(v.position, VAN_STOP) < 9)) return;
+    c.act({ vehicle: 'suburban', tag: 'van', at: VAN_STOP, yaw: Math.PI / 2, parked: {} });
+  }
+  // The sister keeps the wheel, just as the driver does before the tower falls.
+  c.counters['shut/' + c.vehicle('van')!.id] = c.tick + 2;
 }
 /** Metres along the bus's way of the place on it that is nearest. */
 export function progress(at: Vec3): number {

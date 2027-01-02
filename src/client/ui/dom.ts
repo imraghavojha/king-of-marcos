@@ -13,10 +13,15 @@ export function pick(text: string, run: () => void, on?: boolean) {
   return button;
 }
 
+/** The menu that is open now, if there is one. While it is, keys and pad belong to it alone. */
+export const opened = () => [...document.querySelectorAll<HTMLElement>('#ui .screen:not([hidden]):not(.off)')].at(-1);
+/** Not hidden, and not in a part of the page that is not drawn. */
+export const drawn = (n: HTMLElement) => n.getClientRects().length > 0;
+
 /** The line that is lit when a page opens: where he writes, or what is chosen there, or the first one. `was`: the line he left this page by. */
 export function light(screen: HTMLElement, was?: string) {
-  const lines = [...screen.querySelectorAll<HTMLElement>('input, .pick')].filter((n) => !n.hidden);
-  const to = (was && lines.find((n) => n.textContent === was)) || lines.find((n) => n instanceof HTMLInputElement && n.type === 'text') || lines.find((n) => n.classList.contains('on')) || lines[0];
+  const lines = [...screen.querySelectorAll<HTMLElement>('input, .pick, .letter')].filter((n) => !n.hidden);
+  const to = (was && lines.find((n) => n.textContent === was)) || lines.find((n) => n.matches('#ui.pad .letter')) || lines.find((n) => n instanceof HTMLInputElement && n.type === 'text') || lines.find((n) => n.classList.contains('on')) || lines[0];
   to?.focus({ preventScroll: true }); to?.scrollIntoView({ block: 'nearest' });
 }
 /** The pages of one screen. Whoever goes back comes back to the line he left by, whoever goes on finds what is chosen there. */

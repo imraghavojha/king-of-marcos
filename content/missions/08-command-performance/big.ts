@@ -7,7 +7,7 @@ import { strike } from '../../../src/shared/movement.ts';
 import { company } from './fight.ts';
 import { bars, building } from './places.ts';
 import { BLADE, GATE } from './sets.ts';
-import { stop } from './show.ts';
+import { onBoards, stop } from './show.ts';
 import { haunted } from './wardrobe.ts';
 import { lines } from './lines.ts';
 
@@ -63,9 +63,9 @@ export function dying(c: C) {
     c.act(cue('house/laugh')); c.act(cue('death/early'));
   }
   // The third time everybody goes down who is up there, light or no light. It is the only thing they were ever good at.
-  if (step === 'cut' && now && since(c, 'big/cut') < 0) { m['big/cut'] = c.tick; for (const p of upon(c)) p.floored = 66; c.act(cue('death/down')); }
+  if (step === 'cut' && now && since(c, 'big/cut') < 0) { m['big/cut'] = c.tick; for (const p of c.players) if (onBoards(p)) p.floored = 66; c.act(cue('death/down')); }
   if (step === 'cut' && since(c, 'big/cut') > 1.6 && mark(c, 'big/still')) { c.act(cue('death/still')); c.act(lines.ours); }
-  if (step === 'cut' && since(c, 'big/cut') > 3 && upon(c).some((p) => !p.floored && Math.hypot(p.velocity[0], p.velocity[2]) > 1)) mark(c, 'big/stirred');
+  if (step === 'cut' && since(c, 'big/cut') > 3 && c.players.some((p) => onBoards(p) && !p.floored && Math.hypot(p.velocity[0], p.velocity[2]) > 1)) mark(c, 'big/stirred');
   if (step === 'rise' && mark(c, 'big/risen')) { m['house'] = (m['house'] ?? 0) + 2; c.act(cue('house/roars')); }
   // They have clapped long enough. Now his company wants its evening back, and the house does not want to give it.
   if (step === 'over' && mark(c, 'big/company')) { const ghosts = haunted(c) > 0; if (ghosts) c.act(lines.ghosts); stop(c, false, ghosts); company(c, 3, 2, 3); }

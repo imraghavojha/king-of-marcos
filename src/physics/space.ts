@@ -1,6 +1,7 @@
 import RAPIER, { type Collider, type RigidBody } from './rapier.ts';
 import { fromMatrix, panelShapes, turned, upright } from './shapes.ts';
 import { manned } from '../shared/solid.ts';
+import { BEND } from '../shared/trunks.ts';
 import { heading, shapeOf } from '../shared/vehicle.ts';
 import type { Vec3, VehicleState } from '../shared/types.ts';
 import type { Hull } from '../sim/parking.ts';
@@ -33,6 +34,8 @@ export const SHIN = 0.4;
 const INSTANT = 1e-7;
 /** Side of the cubes in which the town is loaded. A step costs a little for everything that is loaded, also for what stands still: so it is only what is near. */
 const CELL = 4;
+/** So many sides has a trunk that stands at a slant. */
+const SIDES = 16;
 const key = (a: number, b: number, c: number) => a + 32768 + (c + 32768) * 65536 + (b + 512) * 4294967296;
 /** Steps after which a cube that nobody was in is given back, and how often somebody looks. */
 const KEEPS = 90, LOOKS = 32;
@@ -50,6 +53,7 @@ function ship(wide: number, long: number, low: number, top: number) {
 }
 
 interface Things { panels: number[]; solids: number[] }
+const NONE: number[] = [];
 /** What touches a cube. The same for every space over the same town. */
 const maps = new WeakMap<World['boxes'], Map<number, Things>>();
 function mapOf({ boxes, ground }: World) {
@@ -62,8 +66,8 @@ function mapOf({ boxes, ground }: World) {
         for (let c = Math.floor(z0 / CELL); c <= Math.floor(z1 / CELL); c++) {
           const k = key(a, b, c);
           let t = map!.get(k);
-          if (!t) map!.set(k, (t = { panels: [], solids: [] }));
-          t[kind].push(id);
+          if (!t) map!.set(k, (t = { panels: NONE, solids: NONE }));
+          if (t[kind] === NONE) t[kind] = [id]; else t[kind].push(id);
         }
   };
   for (let i = 0; i < boxes.length; i++) {
@@ -76,6 +80,8 @@ function mapOf({ boxes, ground }: World) {
     const xs = [a[p], a[p + 3], a[p + 6], a[p + 9]], ys = [a[p + 1], a[p + 4], a[p + 7], a[p + 10]], zs = [a[p + 2], a[p + 5], a[p + 8], a[p + 11]];
     put('solids', p, Math.min(...xs), Math.min(...ys) - a[p + 12], Math.min(...zs), Math.max(...xs), Math.max(...ys), Math.max(...zs));
   }
+  // An array that is filled one by one keeps room for sixteen more.
+  for (const t of map.values()) { if (t.panels.length > 1) t.panels = t.panels.slice(); if (t.solids.length > 1) t.solids = t.solids.slice(); }
   return map;
 }
 
@@ -92,7 +98,7 @@ export class Space {
   /** By panel: what of it is in the engine, and by how many cubes it is held. */
   private panels = new Map<number, { list: Collider[]; held: number }>();
   private solids = new Map<number, { c: Collider | null; held: number }>();
-  private trunks = new Map<number, { c: Collider | null; held: number }>();
+  private trunks = new Map<number, { list: Collider[]; held: number }>();
   private parked = new Map<number, { body: RigidBody; colliders: Collider[]; x: number; y: number; z: number; yaw: number; used: number }>();
   private pieces = new Map<number, { body: RigidBody; tick: number }>();
   private cars = new Map<number, { body: RigidBody; colliders: Collider[]; /** What it looked like when it was put there. */ as?: object }>();
@@ -145,12 +151,13 @@ export class Space {
       for (const p of things.solids) { const o = this.solids.get(p); if (o) o.held++; else this.solids.set(p, { c: this.solid(p), held: 1 }); }
     }
     // A trunk may stand on the edge of the next one and reach in here.
-    if (t) for (const i of t.near(a * CELL - 1, c * CELL - 1, a * CELL + CELL + 1, c * CELL + CELL + 1)) {
+    if (t) for (const i of t.near(a * CELL - 1 - t.leans, c * CELL - 1 - t.leans, a * CELL + CELL + 1 + t.leans, c * CELL + CELL + 1 + t.leans)) {
+      if (t.leans && !t.reaches(i, a * CELL - 1, c * CELL - 1, a * CELL + CELL + 1, c * CELL + CELL + 1)) continue;
       const o = i * 6, low = t.data[o + 1] - 0.5, high = t.data[o + 1] + t.data[o + 4] * 0.6;
       if (low > b * CELL + CELL || high < b * CELL) continue;
       cell.trunks.push(i);
       const there = this.trunks.get(i);
-      if (there) there.held++; else this.trunks.set(i, { c: this.trunk(i), held: 1 });
+      if (there) there.held++; else this.trunks.set(i, { list: this.trunk(i), held: 1 });
     }
   }
   private unload(k: number) {
@@ -160,7 +167,7 @@ export class Space {
       for (const i of things.panels) { const p = this.panels.get(i)!; if (!--p.held) { for (const c of p.list) this.drop(c); this.panels.delete(i); } }
       for (const p of things.solids) { const o = this.solids.get(p)!; if (!--o.held) { if (o.c) this.drop(o.c); this.solids.delete(p); } }
     }
-    for (const i of cell.trunks) { const o = this.trunks.get(i)!; if (!--o.held) { if (o.c) this.drop(o.c); this.trunks.delete(i); } }
+    for (const i of cell.trunks) { const o = this.trunks.get(i)!; if (!--o.held) { for (const c of o.list) this.drop(c); this.trunks.delete(i); } }
   }
   private panel(i: number) {
     const w = this.town, { panel: p, rail, open } = w.boxes[i], { list } = this.panels.get(i)!;
@@ -176,9 +183,16 @@ export class Space {
     return d ? this.own(this.engine.createCollider(d.setFriction(0)), kind <= 3 || kind === 9 ? Kind.ground : Kind.solid, -1 - p) : null;
   }
   private trunk(i: number) {
-    const t = this.town.trees!, o = i * 6, d = t.data, half = (d[o + 4] * 0.6 + 0.5) / 2;
-    if (d[o + 3] <= 0 || !t.solid(i)) return null;
-    return this.own(this.engine.createCollider(RAPIER.ColliderDesc.cylinder(half, d[o + 3]).setTranslation(d[o], d[o + 1] - 0.5 + half, d[o + 2]).setFriction(0)), Kind.tree, i);
+    const t = this.town.trees!, o = i * 6, d = t.data, r = d[o + 3], low = d[o + 1] - 0.5, high = d[o + 1] + d[o + 4] * 0.6, list: Collider[] = [];
+    if (r <= 0 || !t.solid(i)) return list;
+    const post = (from: number) => { t.axis(i, from); const half = (high - from) / 2; list.push(this.own(this.engine.createCollider(RAPIER.ColliderDesc.cylinder(half, r).setTranslation(t.ax, from + half, t.az).setFriction(0)), Kind.tree, i)); };
+    if (!t.slants(i)) { post(low); return list; }
+    // Every slice of it is level and as round as the rules have it (shared/trunks.ts), which a cylinder laid at a slant is not.
+    const bend = Math.min(high, d[o + 1] + BEND), pts: number[] = [], out = r / Math.sqrt(Math.cos(Math.PI / SIDES));
+    for (const y of [low, bend]) { t.axis(i, y); for (let k = 0; k < SIDES; k++) pts.push(t.ax + out * Math.cos((k * 2 * Math.PI) / SIDES), y, t.az + out * Math.sin((k * 2 * Math.PI) / SIDES)); }
+    list.push(this.own(this.engine.createCollider(RAPIER.ColliderDesc.convexHull(new Float32Array(pts))!.setFriction(0)), Kind.tree, i));
+    if (high > bend + 0.05) post(bend);
+    return list;
   }
   private park(id: number) {
     const car = this.town.lot!.bodies.get(id)!, { x, y, z, yaw } = car.state, was = this.parked.get(id);
@@ -227,8 +241,9 @@ export class Space {
       }
       if (w.trees) for (const [i, o] of this.trunks) {
         const on = w.trees.solid(i);
-        if (on === !!o.c) continue;
-        if (o.c) { this.drop(o.c); o.c = null; } else o.c = this.trunk(i);
+        if (on === o.list.length > 0) continue;
+        for (const c of o.list) this.drop(c);
+        o.list = this.trunk(i);
       }
     }
     if (w.lot) for (const car of w.lot.changed) if (this.parked.has(car.home.id)) this.park(car.home.id);

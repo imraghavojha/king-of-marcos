@@ -19,12 +19,12 @@ function run(g, seconds, each, parts) {
 const of = (g, p) => g.heard.filter((h) => h.id.startsWith(p));
 
 // Keep the pitch and spacing checks repeatable even when two random pitches round to the same value.
-for (const seed of [1, 2, 3]) test(`a burst: a loud first shot, no edge on the others, no two alike, and the place answers once, when the last one is out (seed ${seed})`, (t) => {
+for (const seed of [1, 2, 3]) test(`a burst: a close attack on every local round, no two alike, and the place answers once, when the last one is out (seed ${seed})`, (t) => {
   let state = seed;
   t.mock.method(Math, 'random', () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32));
   const g = stage(); let next = 0, n = 0;
   run(g, 3, (t) => { if (n < 10 && t >= next) { g.scene.fight.events([shot(0)]); next += 0.09; n++; } }, (s, dt) => s.fight.update(dt));
-  const first = of(g, 'gun.carbine.close'), shots = [...first, ...of(g, 'gun.carbine.burst')], rolls = of(g, 'roll.'); assert.equal(first.length, 1); assert.equal(shots.length, 10); assert.ok(of(g, 'gun.body.rifle').length < 8);
+  const first = of(g, 'gun.carbine.close'), shots = [...first, ...of(g, 'gun.carbine.burst')], rolls = of(g, 'roll.'); assert.equal(first.length, 10); assert.equal(shots.length, 10); assert.ok(of(g, 'gun.body.rifle').length < 8);
   assert.equal(of(g, 'tail.').length, 1, 'one tail, for the first'); assert.equal(rolls.length, 1); assert.ok(rolls[0].at > shots.at(-1).at + 0.1 && rolls[0].at < shots.at(-1).at + 0.35);
   // Speed and level of every start, from the commands themselves.
   const starts = g.spoken.filter((c) => c[0] === OP.start), key = new Set(starts.map((c) => `${c[4].toFixed(4)}`)); assert.ok(key.size > starts.length * 0.9, `${key.size} pitches in ${starts.length} sounds`);
@@ -37,7 +37,7 @@ test('four guns at once: yours and the nearest friend have an edge, the others a
   const g = stage(), at = [0, 6, 9, 12]; let next = 0;
   run(g, 2, (t) => { if (t >= next) { g.scene.fight.events([0, 1, 2, 3].map((who) => shot(who, at[who]))); next += 0.1; } }, (s, dt) => s.fight.update(dt));
   // The very first moment nobody can know who will go on firing.
-  const late = g.heard.filter((h) => h.at > 0.3), n = (id) => late.filter((h) => h.id === id).length; assert.equal(n('gun.carbine.close'), 0); assert.ok(n('gun.carbine.burst') > 20 && n('gun.carbine.burst') < 40, `${n('gun.carbine.burst')} with an edge`); assert.ok(n('gun.carbine.away') > 8, `${n('gun.carbine.away')} far`);
+  const late = g.heard.filter((h) => h.at > 0.3), n = (id) => late.filter((h) => h.id === id).length; assert.equal(n('gun.carbine.close'), 17); assert.ok(n('gun.carbine.burst') > 8 && n('gun.carbine.burst') <= 17, `${n('gun.carbine.burst')} with an edge`); assert.ok(n('gun.carbine.away') > 8, `${n('gun.carbine.away')} far`);
   const far = stage(); next = 0; run(far, 1, (t) => { if (t >= next) { far.scene.fight.events([shot(1, 18)]); next += 0.1; } }, (s, dt) => s.fight.update(dt)); assert.equal(of(far, 'gun.carbine.close').length + of(far, 'gun.carbine.burst').length, 0, 'eighteen metres away it is a rattle');
 });
 test('the answer to a hit: the first is news, those that follow at once are only just there', () => {

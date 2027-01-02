@@ -9,6 +9,7 @@ import type { Ground } from './ground.ts';
 import type { Light } from './light.ts';
 import { Plants } from './plants.ts';
 import { CURVE, SHADERS, type ShaderName } from './shaders.ts';
+import { BATCH, Batches } from './batches.ts';
 import type { Touch, Town } from './town.ts';
 
 /** What the modules hand over for one picture. Nothing here knows about missions. */
@@ -56,8 +57,12 @@ export class LeanRenderer {
     this.canvas = canvas; this.knobs = { ...KNOBS, ...knobs };
     const gl = this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' })!;
     if (!gl) throw new Error('This browser has no WebGL 2');
+    this.pass = new Batches(gl, this.drawn);
     gl.getExtension('EXT_color_buffer_half_float'); this.clock = new Clock(gl); this.empty = gl.createVertexArray()!;
-    for (const [name, [v, f, d]] of Object.entries(SHADERS)) this.programs[name as ShaderName] = new Program(gl, name, v, f, d);
+    for (const [name, [v, f, d]] of Object.entries(SHADERS)) {
+      const batch = this.pass.multi && (name === 'men' || name === 'menFar' || name === 'menDepth');
+      this.programs[name as ShaderName] = new Program(gl, name, v, f, batch ? { ...d, DRAWS: BATCH } : d);
+    }
     this.plants = new Plants(gl, this.programs, { trees: this.knobs.trees, cards: this.knobs.cards });
     this.menTable = new Table(gl, 3, MOST); this.live = new Table(gl, 120, LIVE); this.dress = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.dress); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 32, DRESSES); nearest(gl, gl.TEXTURE_2D);
     const instanced = (rows: number, floats: number): [WebGLBuffer, WebGLVertexArrayObject] => { const b = gl.createBuffer()!, vao = gl.createVertexArray()!; gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, rows * floats * 4, gl.DYNAMIC_DRAW); for (let i = 0; i < floats / 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, floats * 4, i * 16); gl.vertexAttribDivisor(i, 1); } gl.bindVertexArray(null); return [b, vao]; };
@@ -112,7 +117,7 @@ export class LeanRenderer {
 
   private readonly bind = (unit: number, target: number, texture: WebGLTexture): void => { this.gl.activeTexture(this.gl.TEXTURE0 + unit); this.gl.bindTexture(target, texture); };
   private readonly drawn = (triangles: number): void => { this.draws++; this.triangles += triangles; };
-  private readonly pass = ([first, count]: [number, number]): void => { this.gl.drawElements(this.gl.TRIANGLES, count, this.gl.UNSIGNED_INT, first * 4); this.drawn(count / 3); };
+  private readonly pass: Batches;
 
   // ---- shadows
   /** Something that stands has changed. The kept maps are drawn again soon, together with whatever else changes until then. */
@@ -150,7 +155,7 @@ export class LeanRenderer {
     this.clock.begin('moving shadows'); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.stillTo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.shadowTo); gl.blitFramebuffer(0, 0, NEAR_MAP, NEAR_MAP, 0, FAR_MAP, NEAR_MAP, FAR_MAP + NEAR_MAP, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
     if (knobs.shadows === 2) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowTo); gl.viewport(0, FAR_MAP, NEAR_MAP, NEAR_MAP); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, FAR_MAP, NEAR_MAP, NEAR_MAP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 3);
-      const { crowd } = this; if (crowd?.rows) { const p = this.programs.menDepth.use().mat('uLight', this.nearClip); this.menPass(p); for (const g of crowd.groups) { /** Beyond 60 m nobody throws a shadow into this map: it ends 26 m from its middle. */ if (g.level > 1) continue; const [first, count] = crowd.info.kinds[g.kind].levels[1]; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); this.drawn(count / 3 * g.count); } }
+      const { crowd } = this; if (crowd?.rows) { const p = this.programs.menDepth.use().mat('uLight', this.nearClip); this.menPass(p); this.pass.men(p, crowd, 'shadow'); }
       this.bridge.drawShadows(this.nearClip); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.SCISSOR_TEST);
     }
     this.clock.end();
@@ -213,9 +218,14 @@ export class LeanRenderer {
     if ((mask || this.slot < 0) && slot !== this.slot) { this.slot = slot; gl.bindBufferRange(gl.UNIFORM_BUFFER, 1, this.nearBlock, slot * this.stride * 4, 640); }
     let n = 0; for (let m = mask & 255; m; m &= m - 1) n++; return n;
   }
+  /** The bridge selects lamps for each object. Avoid binding a default set that it immediately replaces. */
+  private bindLight(p: Program): void {
+    if (!this.told) this.tell();
+    p.use().int('uShadow', 0).int('uProbes', 9);
+  }
   /** Gives a program everything that light needs. */
   readonly lit = (p: Program, lamps = 8): Program => {
-    if (!this.told) this.tell(); p.use().int('uShadow', 0).int('uProbes', 9); this.setReach(p, (1 << Math.min(lamps, this.lampCount)) - 1 | this.f.rooms.count << 8);
+    this.bindLight(p); this.setReach(p, (1 << Math.min(lamps, this.lampCount)) - 1 | this.f.rooms.count << 8);
     return p;
   };
   /**
@@ -247,7 +257,7 @@ export class LeanRenderer {
     };
   }
   /** The same for things from the scene, some of which turn to the lens or burn. */
-  private readonly litThings = { near: (p: Program, x: number, y: number, z: number, r: number, rooms: boolean): void => this.setReach(p, r < 0 ? (1 << Math.min(4, this.lampCount)) - 1 | (rooms ? this.f.rooms.count << 8 : 0) : this.reaching(x - r, y - r, z - r, x + r, y + r, z + r, 4, rooms)), apply: (p: Program): void => { this.lit(p, 4); const { gl } = this; gl.uniform3f(p.loc('uRight'), this.right[0], this.right[1], this.right[2]); gl.uniform3f(p.loc('uUp'), this.up[0], this.up[1], this.up[2]); p.float('uTime', this.f.time).float('uSunSide', this.side); } };
+  private readonly litThings = { near: (p: Program, x: number, y: number, z: number, r: number, rooms: boolean): void => this.setReach(p, r < 0 ? (1 << Math.min(4, this.lampCount)) - 1 | (rooms ? this.f.rooms.count << 8 : 0) : this.reaching(x - r, y - r, z - r, x + r, y + r, z + r, 4, rooms)), apply: (p: Program): void => { this.bindLight(p); const { gl } = this; gl.uniform3f(p.loc('uRight'), this.right[0], this.right[1], this.right[2]); gl.uniform3f(p.loc('uUp'), this.up[0], this.up[1], this.up[2]); p.float('uTime', this.f.time).float('uSunSide', this.side); } };
 
   /** The two lamps that shine brightest on each man, three on whoever is near, written into his row. One set for all of them left everybody black who stood under any other lamp. */
   private lightMen(crowd: LeanCrowd): void {
@@ -296,7 +306,7 @@ export class LeanRenderer {
     if (knobs.first) { gl.enable(gl.CULL_FACE); gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); gl.disable(gl.CULL_FACE); }
     part('things');
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.onKind = knobs.split ? (name) => part(name) : null; bridge.drawSolid(this.litThings); bridge.onKind = null;
-    part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => Math.min(g.level, 1) === level)) continue; const p = lit(level ? P.menFar : P.men); if (level && knobs.near && f.indoor < 0.5) p.int('uVolumes', 0); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } for (const g of crowd.groups) if (Math.min(g.level, 1) === level) { const [first, count] = crowd.info.kinds[g.kind].levels[g.level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
+    part('men'); if (crowd?.rows) for (const level of [0, 1] as const) { if (!crowd.groups.some((g) => Math.min(g.level, 1) === level)) continue; const p = lit(level ? P.menFar : P.men); if (level && knobs.near && f.indoor < 0.5) p.int('uVolumes', 0); this.menPass(p); if (!level) { p.int('uGrain', 6); this.bind(6, gl.TEXTURE_2D, this.grain); } this.pass.men(p, crowd, level); }
     part('town'); const houses = (p: Program): void => { lit(p).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night).int('uLit', 11).vec('uPane', f.panes[0], f.panes[1]); this.bind(11, gl.TEXTURE_2D, this.town.lit); }, walls = this.family(houses, P.townBare, P.townLamps, P.town); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); gl.enable(gl.CULL_FACE);
     this.town.draw(walls.begin(), seen, x, z, knobs.detail, knobs.rooms, this.pass, false, false, walls); gl.disable(gl.CULL_FACE); this.ground.drawStreets(walls.begin(), seen, drawn, walls);
     part('plants'); this.plants.draw(lit, f.time, f.light.wind, drawn);

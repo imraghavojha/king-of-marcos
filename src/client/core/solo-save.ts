@@ -60,7 +60,7 @@ export async function continuation() {
   return usable(summary, __SIM_BUILD__) ? summary : undefined;
 }
 
-/** A checkpoint is a structured clone of the simulation, including typed arrays. Never mix simulation builds: of another one only the act counts. */
+/** A checkpoint is a structured clone of the simulation, including typed arrays. Across builds keep only the act and the decisions in its summary. */
 export async function resumeSlot(config: SessionConfig): Promise<{ point?: Checkpoint; retry?: Checkpoint; act?: string; choices: SoloChoice[] }> {
   // Read both keys in one transaction. Another window can save a completely
   // different character or mission between two independent reads.

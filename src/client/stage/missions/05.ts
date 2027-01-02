@@ -611,6 +611,8 @@ function swimmer(f: Frame) {
   const at = f.at('swimmer');
   if (!f.is('house', 'reeds', ...LAST_ACTS) || !Number.isFinite(at[0])) return;
   const t = f.age('house/current'), waiting = Math.hypot(at[0] - SEAT[0], at[2] - SEAT[2]) < 4;
+  // On the path round the lake she is still in the air box.
+  if (waiting && t < 0 && f.is(...LAST_ACTS)) return;
   if (t >= 0 && (t < SWIM_TIME || waiting || f.is('house'))) {
     const age = Math.min(t, SWIM_TIME), here = swept(age).at;
     const heading = face(swept(Math.max(0, age - 0.18)).at, swept(age + 0.18).at);

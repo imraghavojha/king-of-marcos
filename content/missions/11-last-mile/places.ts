@@ -34,6 +34,8 @@ export const starts: Vec3[] = [start, [-168.6, -25.5, 694.4], [-173.4, -25.4, 69
 /** The truck, in front of the courthouse, nose to the east. */
 export const TRUCK: Vec3 = [-172, -25.35, 685.5];
 export const EAST = -1.72;
+/** Mrs. Ybarra's place, right, up and back from the vehicle origin. */
+export const passenger = (kind: VehicleId): Vec3 => kind === 'pickup' ? [0, 0.95, 1.1] : kind === 'dirtBike' ? [0, 0.7, 0.52] : [0.42, 0.32, 0.62];
 export const areas = {
   square: spot([-175, -25, 688], 60),
   /** Where the engine looks after the ground. Between these places there is only street, and what ahead.ts puts on it. */

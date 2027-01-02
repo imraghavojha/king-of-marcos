@@ -153,9 +153,9 @@ export const course: CourseDef = {
       }),
     },
     // The bank climbs almost two metres in one between the fires and the road.
-    // A timber loading ramp reaches the same lit kerb, from the foot of the bank.
-    { id: 'bankRamp', at: bowl(206, -90.25, 2.13), yaw, keys: [], blocks: [
-      { at: [0, 0, 0], half: [2.15, 0.13, 5.24], pitch: Math.atan2(5.7, 8.65), surface: 'wood', look: 'wood' },
+    // A timber loading ramp reaches the same lit kerb, from the car park. At 33 degrees a cart drove its nose into the foot of it, stood there, and then crept up.
+    { id: 'bankRamp', at: bowl(206, -86.55, 2.113), yaw, keys: [], blocks: [
+      { at: [0, 0, 0], half: [2.15, 0.13, 9.114], pitch: Math.atan2(5.74, 17.3), surface: 'wood', look: 'wood' },
     ] },
     ...guild,
     { id: 'frame', on: 'tower', at: [0, 0, 0], late: true, blocks: frame, keys: [] },
@@ -180,7 +180,7 @@ function ready(ctx: MissionContext) {
   return alive.every((p) => {
     const [x, y, z] = local(p.position);
     return !p.stunt && y >= 14 && Math.abs(x - TOWER.x) < 2.3 && Math.abs(z - TOWER.z) < 2.3;
-  }) || (since(ctx, 'tm') >= 24 && !alive.some((p) => p.stunt?.kind === 'climb'));
+  }) || (since(ctx, 'tm/climb') >= 24 && !alive.some((p) => p.stunt?.kind === 'climb'));
 }
 // Keep the entrance between the gateposts. The wreck, the other gates and the pens stay solid.
 const breach = pieces.flatMap(({ thing, panels }) => {
@@ -287,6 +287,8 @@ export function moment(ctx: MissionContext, midnight: () => void) {
     ctx.act({ checkpoint: true });
   }
   if (!step || step === 'climb') {
+    // The scene can wait outside the bowl indefinitely before the climb begins.
+    if (step === 'climb') mark(ctx, 'tm/climb');
     // The approach beacon stays at the foot. Once he takes the ladder the lens must not look back down.
     if (g.s.players.some((p) => p.stunt?.kind === 'climb') && mark(ctx, 'tm/grip'))
       ctx.act({ gaze: { at: bowl(TOWER.x + 2.5, TOWER.z, TOWER.top), pull: 0, wider: 0 } });

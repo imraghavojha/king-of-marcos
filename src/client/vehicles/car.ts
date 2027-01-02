@@ -39,7 +39,7 @@ export class Car {
   readonly position = new THREE.Vector3(); readonly velocity = new THREE.Vector3(); readonly forward = new THREE.Vector3(0, 0, -1);
   speed = 0; health = 1; throttle = 0; braking = false; steer = 0; occupied = false; wrecked = false; engine = false; grounded = true;
   /** 0 to 1: how hard it was hit since trail.ts last looked, and where: -1 in front, 1 behind, 0 from the side. */ crash = 0; struck = 0;
-  /** A car with tyres (shared/car.ts): it says itself how it leans and what each wheel does. `rub`: how fast each tyre is dragged over the road, m/s. */ tyres = false; /** Radians it lies on its side, never below 0. */ leaning = 0; readonly rub = [0, 0, 0, 0]; private readonly loose = [0, 0]; private pull = 0; private clock = 0; lockNow = 0; private readonly tread = [0, 0, 0, 0];
+  /** A car with tyres (shared/car.ts): it says itself how it leans and what each wheel does. `rub`: how fast each tyre is dragged over the road, m/s. */ tyres = false; /** Radians it lies on its side, never below 0. */ leaning = 0; readonly rub = [0, 0, 0, 0]; private readonly loose = [0, 0, 0]; private pull = 0; private clock = 0; lockNow = 0; private readonly tread = [0, 0, 0, 0];
   /** 1 when the boat's canopy is cut away for its driver. */ cutaway = 0;
   mud = 0; dust: number; blood = 0; burnt = 0;
   readonly state: Float32Array; readonly swing: Float32Array; private readonly wanted: Float32Array;
@@ -312,7 +312,7 @@ export class Car {
     // Around its weight, which stands h above the road.
     const middle = w.set(0, h, -ahead).applyQuaternion(this.spin).add(v.set(this.position.x, base, this.position.z));
     this.body.compose(middle.sub(v.set(0, h, -ahead).applyQuaternion(q)), q, ONE);
-    this.loose[0] = mix(was.looseL, is.looseL) / 63; this.loose[1] = mix(was.looseR, is.looseR) / 63; this.clock = around.time;
+    this.loose[0] = mix(was.looseL, is.looseL) / 63; this.loose[1] = mix(was.looseR, is.looseR) / 63; this.loose[2] = mix(was.looseBack, is.looseBack) / 63; this.clock = around.time;
     this.pull = clamp(mix(was.yawRate, is.yawRate) * this.speed / 9.81, -1, 1);
     this.lockNow = wheelsOf(to, is, this.rub);
     this.throttle = is.gas; this.braking = this.occupied && (is.brake > 0.15 || Math.abs(this.speed) < 0.4);

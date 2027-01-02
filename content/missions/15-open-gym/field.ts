@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
 import { ended, phaseOf } from '../../../src/sim/bosses/basis.ts';
-import { rider, type Country } from '../../../src/sim/bosses/rider.ts';
+import { byBridle, rider, type Country } from '../../../src/sim/bosses/rider.ts';
 import { planks, type Pen } from '../../../src/sim/bosses/works.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { inside } from '../../../src/sim/region.ts';
@@ -157,7 +157,7 @@ function held(c: C) {
   const n = c.counters, h = phaseOf(c, 'rider') === 2 && !beaten(c) ? horse(c, 'orsola/horse') : undefined;
   if (!h || h.health <= 0 || since(c, 'boss/rider/thrownAt') < 2) { delete n['captain/held']; return; }
   if (h.occupants.length) return yields(c);
-  if (!standing(c).some((p) => flat(p.position, h.position) < 2.4)) { delete n['captain/held']; return; }
+  if (!standing(c).some((p) => byBridle(p.position, h.position, 2.4))) { delete n['captain/held']; return; }
   mark(c, 'captain/held');
   if (since(c, 'captain/held') > HOLDS) yields(c);
 }

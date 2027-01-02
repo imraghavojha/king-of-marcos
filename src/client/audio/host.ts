@@ -40,6 +40,8 @@ export class Host {
   private readonly weight = new Float64Array(6);
   private readonly cx = new Float64Array(6); private readonly cy = new Float64Array(6); private readonly cz = new Float64Array(6);
   private readonly count = new Uint16Array(6);
+  private lantern = -1;
+  private lanternDistance = Infinity;
   private readonly tellAt = new Float64Array(TELLS.length);
   private readonly tellBest = new Float64Array(TELLS.length); private readonly tellWho = new Int32Array(TELLS.length);
   private readonly drumBest = new Float64Array(6); private readonly drumWho = new Int32Array(6);
@@ -54,7 +56,7 @@ export class Host {
   private bossAt = 0; private neighAt = 0; private dogAt = 0; private gaspAt = 0; private wasFighting = 0;
 
   constructor(scene: Scene) { this.scene = scene; }
-  reset() { this.truce = false; this.lastAnim.fill(0); this.threat = 0; this.strength = 0; this.boss = null; this.tellAt.fill(0); this.bossAt = 0; this.birdAt = 0; this.foughtAt = -100; }
+  reset() { this.truce = false; this.lastAnim.fill(0); this.threat = 0; this.strength = 0; this.boss = null; this.lantern = -1; this.tellAt.fill(0); this.bossAt = 0; this.birdAt = 0; this.foughtAt = -100; }
 
   /** Seconds since anybody near fought. */
   get peace() { return this.scene.mixer.now - this.foughtAt; }
@@ -185,10 +187,19 @@ export class Host {
 
     for (let t = 0; t < TELLS.length; t++) {
       const [, id, every, reach] = TELLS[t], i = this.tellWho[t];
-      if (i < 0 || this.tellBest[t] > reach * reach || now < this.tellAt[t]) continue;
+      if (i < 0 || this.tellBest[t] > reach * reach) {
+        if (id === 'warn.lantern') this.lantern = -1;
+        continue;
+      }
+      if (now < this.tellAt[t]) continue;
+      if (id === 'warn.lantern') {
+        const distance = Math.sqrt(this.tellBest[t]);
+        if (this.lantern === s.id[i] && distance >= this.lanternDistance - 3) continue;
+        this.lantern = s.id[i]; this.lanternDistance = distance;
+      }
       // A man who walks up and down in peace is no clock.
       this.tellAt[t] = now + every * (this.secret ? 1.3 + Math.random() * 2.6 : 0.8 + Math.random() * 0.45);
-      mixer.play(id, s.x[i], s.y[i] + 1, s.z[i], 0, URGENT);
+      mixer.play(id, s.x[i], s.y[i] + 1, s.z[i], id === 'warn.lantern' ? -5 : 0, URGENT);
     }
 
     if (aw > 0) {

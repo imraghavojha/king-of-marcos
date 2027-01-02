@@ -8,7 +8,7 @@ import { arena } from '../sim/arenas.ts';
 import { Evening, LINES } from './friends.ts';
 
 /** `yaw`: how three of them stand across his way. `rides`: metres a second at which they come towards him. */
-async function field(ping: 80 | 150, seed: number, yaw: number, rides: number, hand: (t: number) => Partial<InputFrame>, seconds: number) {
+async function field(ping: 80 | 150, seed: number, yaw: number, rides: number, hand: (t: number, fast: number) => Partial<InputFrame>, seconds: number) {
   const e = new Evening(LINES[ping], seed, { mission: arena({ setup: [{ vehicle: 'horse', at: [1.2, 0, 0], yaw: 0 }] as never }) });
   try {
     await e.arrive('arena'); await e.arrive();
@@ -27,7 +27,7 @@ async function field(ping: 80 | 150, seed: number, yaw: number, rides: number, h
     for (const f of e.friends) { f.pulls.length = 0; f.steps = 0; }
     // Test hook: PLAIN=1 is the player's machine as it was, with the riders where the last answer had them.
     if (process.env.PLAIN) (rider.mirror.drive as unknown as { before?: unknown }).before = undefined;
-    rider.hand = hand;
+    rider.hand = (t) => hand(t, Math.hypot(v.velocity[0], v.velocity[2]));
     let least = Infinity, slow = Infinity;
     for (let t = 0; t < seconds * 30; t++) {
       const b = a.view;
@@ -42,9 +42,16 @@ async function field(ping: 80 | 150, seed: number, yaw: number, rides: number, h
     return out;
   } finally { e.time.restore(); }
 }
-for (const ping of [80, 150] as const) for (const [how, yaw, rides] of [['stand across his way', Math.PI / 2, 0], ['ride towards him', Math.PI, 5]] as const)
-  test(`at ${ping} ms he gallops into three knights who ${how}: his own machine stops him where the room does`, async () => {
-    const o = await field(ping, 5, yaw, rides, () => ({ moveY: 1, buttons: B.sprint }), 6);
+for (const ping of [80, 150] as const) for (const [how, yaw, rides] of [['stand across his way', Math.PI / 2, 0], ['ride towards him', Math.PI, 5]] as const) {
+  // At a trot his horse is stopped. Where they meet at 29 km/h and more it falls, and he flies: that is the second case (sim/tumble.ts). They walk about at five metres a second themselves.
+  if (!rides) test(`at ${ping} ms he trots into three knights who ${how}: his own machine stops him where the room does`, async () => {
+    const o = await field(ping, 5, yaw, rides, (_, fast) => ({ moveY: fast < 2.2 ? 0.5 : 0 }), 16);
     assert.ok(o.on && o.least < 2.6, `they never met: ${o.least.toFixed(1)} m`);
     assert.ok(o.worst < 0.75 && o.over <= 3, `${o.over} corrections of more than 30 cm, the worst ${o.worst.toFixed(2)} m\n${o.lines.join('\n')}`);
   });
+  test(`at ${ping} ms he gallops into three knights who ${how}: he is thrown, and until then his own machine has him where the room does`, async () => {
+    const o = await field(ping, 5, yaw, rides, () => ({ moveY: 1, buttons: B.sprint }), 6);
+    assert.ok(!o.on && o.least < 2.6, `nobody fell: ${o.least.toFixed(1)} m`);
+    assert.ok(o.worst < 0.75 && o.over <= 3, `${o.over} corrections of more than 30 cm, the worst ${o.worst.toFixed(2)} m\n${o.lines.join('\n')}`);
+  });
+}

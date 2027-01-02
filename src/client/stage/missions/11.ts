@@ -4,7 +4,7 @@ import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { GATE } from '../../../../content/missions/11-last-mile/wagons.ts';
 import { HOLDS } from '../../../../content/missions/11-last-mile/jumpers.ts';
-import { DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
+import { DOOR as HOME, HALVES, OUT, passenger, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { cars } from './11-cars.ts';
 import { life } from './11-life.ts';
@@ -153,9 +153,8 @@ export const lastMile: Score = (f) => {
       if (v.kind === 'horse') continue;
       const dx = guest.position[0] - v.position[0], dz = guest.position[2] - v.position[2];
       if (dx * dx + dz * dz > 9 && (v.health <= 0 || best < 1)) continue;
-      const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]), sin = Math.sin(yaw), cos = Math.cos(yaw), bed = v.kind === 'pickup';
-      const distance = Math.hypot(dx * cos - dz * sin - (bed ? 0 : 0.42), dx * sin + dz * cos - (bed ? 1.1 : 0.62),
-        guest.position[1] - v.position[1] - (bed ? 0.95 : 0.32));
+      const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]), sin = Math.sin(yaw), cos = Math.cos(yaw), [side, up, back] = passenger(v.kind);
+      const distance = Math.hypot(dx * cos - dz * sin - side, dx * sin + dz * cos - back, guest.position[1] - v.position[1] - up);
       if (distance < best && (v.health > 0 || distance < 1)) [car, best] = [v, distance];
     }
     if (car && rider < 0 && atWheel(f)) {
@@ -169,7 +168,7 @@ export const lastMile: Score = (f) => {
       f.actor('ybarra', 'shawl', lifted(f, 'saddle', car, f.at(at, 0.05, 0.95, -0.55, yaw)), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
       f.put('cold', 'iceChest', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
     } else if (car) {
-      const yaw = bolted(car).yaw, open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(car, 0.42, 0.32, 0.62);
+      const yaw = bolted(car).yaw, open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(car, ...passenger(car.kind));
       f.actor('ybarra', 'shawl', lifted(f, 'car', car, seat), 'sit', open ? yaw + Math.PI : yaw);
       if (open) f.put('cold', 'iceChest', on(car, 0, 1.5, 1.48), { yaw, size: 0.8 });
     }

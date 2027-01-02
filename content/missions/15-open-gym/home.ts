@@ -1,6 +1,8 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
+import { letGo } from '../../../src/sim/drag.ts';
+import { standingRoom } from '../../../src/sim/standing-room.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
 import { host, mark } from '../06-home-court/host.ts';
@@ -13,24 +15,31 @@ export const ROAD: Vec3[] = [[-1379.4, 22.6, 87], [-1376.6, 22.6, 87.8], [-1382.
 /** Where the road turns towards the hill. The straight line there goes through gardens, and a horse stops at the first wall. */
 export const BEND: Vec3 = [-1378.6, 24.3, 6];
 export const wayHome = (c: C): Vec3 | string => ((c.players.find((p) => p.health > 0) ?? c.players[0]).position[2] > 22 ? BEND : 'ridge');
-/** In the saddle, after a blink. Somebody on the ground gets up for it. */
+/** Keep a downed friend on the road beside their mount, still in reach of help. */
 export function saddleUp(c: C) {
   if (c.id !== 'ridge' || !mark(c, 'home')) return;
   const g = host(c), { s } = g;
   s.missiles.length = 0;
+  for (const p of s.players) letGo(g, p);
   s.players.forEach((p, k) => {
     const [x, y, z] = ROAD[k % ROAD.length], at: Vec3 = [x, g.world.groundHeight(x, z, y + 1), z], tag = 'home/' + (k + 1);
     c.act({ vehicle: 'horse', at, yaw: 0, tag });
-    if (p.health <= 0) return;
+    if (p.stance === 'dead') return;
     if (p.vehicle !== null) exit(g, p);
-    p.position = [...at];
+    const down = p.stance === 'downed';
+    const beside: Vec3 = [x + 1, at[1], z];
+    p.position = down ? standingRoom(g, beside, s.players.map(q => q.position)) ?? beside : [...at];
     p.velocity = [0, 0, 0];
     p.motion = newMotion();
     delete p.stunt;
-    p.stance = 'stand';
-    p.health = 100;
+    delete p.deck;
+    delete p.hooked;
     p.yaw = 0;
-    enter(g, p);
+    if (!down) {
+      p.stance = 'stand';
+      p.health = 100;
+      enter(g, p);
+    }
     g.events.push({ type: 'brought', player: p.id, yaw: 0 });
   });
 }

@@ -1,0 +1,195 @@
+id	group	key or cue	text or sections	ship	why
+1	01-quiet-hours	line.student.move-you-can-t-stay-here	Move! You can’t stay here!	yes	The breath caught after Move makes the warning cost her something.
+2	01-quiet-hours	line.neighbour.no-a-horse-like-with-an-outfit	No, a horse. Like, with an outfit.	yes	The hesitation before describing the outfit makes the absurdity believable.
+3	01-quiet-hours	line.neighbour.i-don-t-know-some-festival-it-s-eating-our-hedge	I don’t know, some festival? It’s eating our hedge.	yes	The shift from guessing to seeing the hedge go lands without a wink.
+4	01-quiet-hours	line.dryer.there-is-nobody-inside-it-i-looked	There is nobody inside it. I looked.	yes	The quiet breath before I looked makes it an uneasy admission.
+5	01-quiet-hours	line.mohit.everybody-s-running-into-three	Everybody’s running into three.	no	The tight little lift on three sounds like a punchline.
+6	01-quiet-hours	line.father.hey-hey-we-ve-got-a-kid-here	Hey! Hey! We’ve got a kid here!	no	The first call sounds like Haze before the voice goes hollow.
+7	01-quiet-hours	line.mechanic.hey-i-can-t-do-this-alone	Hey! I can’t do this alone!	no	The plea has a metallic double around it.
+8	01-quiet-hours	line.mechanic.clubhouse-behind-the-pool-i-need-jumper-cables	Clubhouse, behind the pool. I need jumper cables.	yes	The gulp between directions and asking for cables earns the rush.
+9	02-toll-road	line.rosa.that-s-my-insulin-that-s-everybody-s-everything	That’s my insulin. That’s everybody’s everything.	no	A glassy echo overtakes everything just when the loss should register.
+10	02-toll-road	line.driver.that-s-one	That’s one.	no	The metallic ring on one makes it sound transmitted.
+11	02-toll-road	line.dhruv.is-everybody-still-in-the-truck	Is everybody still in the truck?	no	The voice changes colour halfway through everybody.
+12	02-toll-road	line.ines.two-days-walt-i-could-see-you-eating	Two days, Walt. I could see you eating.	no	The accusation rattles through both sentences without letting Walt react.
+13	02-toll-road	line.aadin.under-the-burger-sign-try-the-door	Under the burger sign. Try the door.	no	The deep intimate whisper sounds like a trailer voice.
+14	02-toll-road	line.teo.in-the-walk-in-since-yesterday-he-says-it-s-the-only-quiet-r	In the walk-in. Since yesterday. He says it’s the only quiet room.	no	The thin buzzing vowels make the walk-in story hard to follow.
+15	02-toll-road	line.mohit.it-s-on-go-go	It’s on. Go. Go!	no	The two go calls come out as one flat word.
+16	02-toll-road	line.aadin.did-you-feel-that	Did you feel that?	no	The question sounds like a routine check with no shock.
+17	03-dine-in	line.raghav.sign-s-coming-down-move	Sign’s coming down! Move!	yes	Move bursts out as if he sees the sign drop.
+18	03-dine-in	line.marshal.kitchen-s-closed-back-to-the-table	Kitchen’s closed. Back to the table.	no	The smooth final cadence sounds like seating diners.
+19	03-dine-in	line.cobbler.would-you-hold-this	Would you hold this?	no	Hold this gets so blurred that the request is unclear.
+20	03-dine-in	line.neighbour.second-gear-push-push-now-i-let-it-go	Second gear! Push, push, now I let it go!	no	The push count floats above the work without exertion.
+21	03-dine-in	line.cook.he-really-bought-that-it-doesn-t-run	He really bought that? It doesn’t run?	no	The boxy second question barely registers as a question.
+22	03-dine-in	line.mohit.it-ll-go-on-without-us-out-quietly	It’ll go on without us. Out. Quietly.	no	Out quietly slides into a polite announcement.
+23	03-dine-in	line.sergeant.what-did-i-just-say	What did I just say?	no	The reprimand is buried under a metallic doubling.
+24	03-dine-in	line.sergeant.off-off-he-s-waiting-and-you-re-warming-your-hands	Off, off! He’s waiting, and you’re warming your hands!	no	Off off runs together without moving anyone.
+25	04-new-year	line.student.wait-we-can-t-go-that-fast	Wait! We can’t go that fast!	no	Wait is as calm as the explanation that follows.
+26	04-new-year	line.rider.whose-list-is-it-now	Whose list is it now?	no	The question sounds submerged.
+27	04-new-year	line.rider.that-one-s-on-the-list	That one’s on the list.	no	The last consonants rattle against a hollow echo.
+28	04-new-year	line.rider.what-s-under-there	What’s under there?	no	The low watery resonance obscures the threat.
+29	04-new-year	line.dhruv.bolts-by-the-stakes	Bolts by the stakes!	yes	The short hard attack gets the location across on one breath.
+30	04-new-year	line.mohit.it-s-coming-down-move	It’s coming down. Move!	no	Move trails off as if finishing a report.
+31	04-new-year	line.herald.one-of-them-went-for-a-walk-he-is-back	One of them went for a walk. He is back.	no	The second sentence has a papery rasp that blurs the return.
+32	04-new-year	line.king.you-never-said	You never said.	no	The metallic bass makes this sound like a masked villain.
+33	05-still-water	line.raghav.they-saw-it-they-re-coming-in	They saw it. They’re coming in.	no	The warning recedes behind a hollow filter after saw.
+34	05-still-water	line.raghav.motor-off-off	Motor off. Off!	no	The second off loses force instead of stopping the motor.
+35	05-still-water	line.raghav.it-s-right-under-us-under-the-light	It’s right under us. Under the light.	no	The second location sounds like a distant copy of the first.
+36	05-still-water	line.mohit.is-there-water-under-us	Is there water under us?	no	The neat rise sounds like a classroom question.
+37	05-still-water	line.dhruv.nobody-touch-anything-nobody-even-breathe	Nobody touch anything. Nobody even breathe.	no	The last word sounds like breathes.
+38	05-still-water	line.student.my-foot-s-in-the-grate-he-brings-me-air-he-just-won-t-let-me	My foot’s in the grate. He brings me air. He just won’t let me go.	no	The account of being trapped comes out in one unconcerned list.
+39	05-still-water	line.raghav.they-re-asking-if-he-s-okay-ring-it-ring-it-like-he-did	They’re asking if he’s okay. Ring it. Ring it like he did.	no	The command rings with a second metallic voice.
+40	05-still-water	line.mohit.it-went-for-the-bell-it-doesn-t-care-who-rings-it	It went for the bell. It doesn’t care who rings it.	no	The polished explanation leaves no room for the discovery.
+41	06-home-court	line.mohit.so-who-s-at-the-front-nobody-s-at-the-front	So who’s at the front? Nobody’s at the front.	no	The answer repeats the question’s bright sing-song shape.
+42	06-home-court	line.raghav.easy-let-it-down-easy-that-s-not-me-doing-that	Easy. Let it down easy. That’s not me doing that.	no	The voice goes hollow just as control slips.
+43	06-home-court	line.raghav.one-more-hole-drop-the-scoreboard-on-that-tunnel	One more hole. Drop the scoreboard on that tunnel.	no	The tunnel instruction sounds spoken through a tube.
+44	06-home-court	line.neighbour.he-went-out-with-them-the-one-with-the-shoes-he-s-got-the-ke	He went out with them! The one with the shoes. He’s got the keys!	yes	The three breathless attempts to identify him build naturally to keys.
+45	06-home-court	line.aadin.hold-on-to-something	Hold on to something!	no	There is no effort to reach the person in danger.
+46	06-home-court	line.raghav.okay-so-we-blow-the-horn	Okay. So we blow the horn.	yes	He catches the plan between Okay and the sudden shout.
+47	06-home-court	line.raghav.red-to-red-my-dad-would-kill-me-for-this	Red to red. My dad would kill me for this.	no	The second red dissolves into a nasal blur.
+48	06-home-court	line.dhruv.that-s-a-parking-lot-that-s-an-actual-parking-lot-out-there	That’s a parking lot. That’s an actual parking lot out there.	no	The hollow doubling on parking lot obscures his disbelief.
+49	07-high-water	line.student.it-only-grows-here-mind-the-leaves	It only grows here. Mind the leaves.	no	Both sentences land like a cheerful tour guide.
+50	07-high-water	line.ranger.it-s-doors-mostly-doors-and-my-kayaks	It’s doors, mostly. Doors and my kayaks.	no	Doors wobbles between two voice colours.
+51	07-high-water	line.raghav.it-s-going-hold-on-to-something	It’s going. Hold on to something.	yes	The ragged shout sends the warning across a distance.
+52	07-high-water	line.sergeant.i-was-in-command-of-this	I was in command of this.	no	The hollow metallic tail swallows the admission.
+53	07-high-water	line.mate.you-hold-this	You. Hold this.	yes	The terse handoff sounds aimed straight at one person.
+54	07-high-water	line.aadin.where-s-the-river	Where’s the river?	no	The question has no sense that a river is missing.
+55	07-high-water	line.ranger.they-shut-it-at-the-road-bridge-took-them-three-days	They shut it at the road bridge. Took them three days.	no	The voice turns hollow on shut and never recovers.
+56	07-high-water	line.neighbour.same-time-tomorrow	Same time tomorrow?	yes	The tentative rise makes the invitation sound risky.
+57	08-command-performance	line.prompter.this-time-don-t-duck-fall-down-stay-down	This time don’t duck. Fall down. Stay down.	no	The instructions turn into a thin mechanical chant.
+58	08-command-performance	line.dhruv.he-can-t-leave-a-light-empty-watch-him	He can’t leave a light empty. Watch him.	no	The voice sinks into a tube before watch him.
+59	08-command-performance	line.aadin.don-t-say-anything-i-m-a-tree	Don’t say anything. I’m a tree.	no	The joke rushes through the pause where someone might give him away.
+60	08-command-performance	line.driver.three-who-s-missing	Three. Who’s missing?	no	The count rings like a station announcement.
+61	08-command-performance	line.dhruv.there-s-a-lever-for-that-floor	There’s a lever for that floor.	no	The voice takes on a tinny second layer at lever.
+62	08-command-performance	line.stagehand.stairs-on-the-left-get-in-line	Stairs on the left! Get in line!	yes	The breath between orders makes the crowd feel real.
+63	08-command-performance	line.sergeant.go-on-next	Go on. Next!	yes	The quick impatient dismissal moves the line along.
+64	08-command-performance	line.raghav.these-are-ours	These are ours.	no	The metallic veil makes the claim sound remote.
+65	09-top-down	line.caller.oh-finally-i-ve-been-on-hold-since-wednesday-is-this-financi	Oh, finally. I’ve been on hold since Wednesday. Is this Financial Aid?	no	The whole phone complaint comes out on one practised cadence.
+66	09-top-down	line.raghav.it-won-t-stand-on-its-own-somebody-has-to-hold-it	It won’t stand on its own. Somebody has to hold it!	no	The plea to hold it recedes into a boxy echo.
+67	09-top-down	line.surgeon.you-hear-that-those-are-our-saws-nobody-s-told-them-we-re-st	You hear that? Those are our saws. Nobody’s told them we’re still up here.	no	The saws observation is lost in a low electronic buzz.
+68	09-top-down	line.aadin.everybody-say-something-anything	Everybody? Say something. Anything.	no	He gives nobody an instant to answer before anything.
+69	09-top-down	line.raghav.nobody-talk-nobody-shoot	Nobody talk. Nobody shoot.	no	The ring behind talk turns the whisper mechanical.
+70	09-top-down	line.surgeon.no-weapons-in-here-two-minutes-and-i-can-move-the-last-of-th	No weapons in here. Two minutes, and I can move the last of them.	no	The second sentence changes acoustic space mid-plea.
+71	09-top-down	line.neighbour.six-days-i-kept-that-floor-tidy	Six days I kept that floor tidy.	no	The voice suddenly sounds far away after days.
+72	09-top-down	line.driver.well-that-s-that-floor-it	Well, that’s that. Floor it!	no	Floor it is a soft continuation of the shrug.
+73	10-epiphany	line.held.he-stepped-out	He stepped out.	yes	Her short level answer sounds guarded.
+74	10-epiphany	line.raghav.the-one-with-the-light-through-the-walls-if-we-have-to	The one with the light. Through the walls, if we have to.	no	The phrase through the walls is clouded by a phasey double.
+75	10-epiphany	line.phil.do-you-have-a-helmet-on-say-no-if-it-s-no	Do you have a helmet on? Say no if it’s no.	no	The bouncing delivery sells the joke too hard.
+76	10-epiphany	line.ofelia.the-green-one-then-wait-till-they-re-right-in-front-of-it	The green one. Then wait till they’re right in front of it.	no	The countdown is blurred by a metallic second voice.
+77	10-epiphany	line.aadin.that-s-mrs-okafor-she-does-the-lights	That’s Mrs. Okafor. She does the lights.	no	Okafor and the explanation run together like one label.
+78	10-epiphany	line.okafor.marisol-vega	Marisol Vega?	no	The name is flattened into a synthetic drone.
+79	10-epiphany	line.pageBoy.third-row-walk-up-like-you-were-asked-nobody-stops-a-candle	Third row. Walk up like you were asked. Nobody stops a candle.	no	The brittle doubled vowels drown out the quiet advice.
+80	10-epiphany	line.phil.left-other-left-i-can-see-your-shoes	Left. Other left. I can see your shoes.	no	The broad comic shout advertises the punchline.
+81	11-last-mile	line.aadin.he-s-reaching-for-her-brake	He’s reaching for her! Brake!	yes	The sharp break into Brake sounds like a sudden realisation.
+82	11-last-mile	line.raghav.that-was-our-turn	That was our turn!	no	The missed turn gets a soft declarative finish.
+83	11-last-mile	line.raghav.chain-s-off-get-clear	Chain’s off! Get clear!	no	Get clear recedes precisely when it needs to carry.
+84	11-last-mile	line.aadin.they-ve-got-mrs-ybarra	They’ve got Mrs. Ybarra!	no	The report of a capture is delivered at conversational ease.
+85	11-last-mile	line.dhruv.pull-alongside-jump-onto-the-bed	Pull alongside. Jump onto the bed!	no	The two commands sound tapped out to a count.
+86	11-last-mile	line.ybarra.my-husband-drove-worse-not-much	My husband drove worse. Not much.	no	The wobbling double obscures the dry correction.
+87	11-last-mile	line.ybarra.go-on-i-ll-mind-the-truck	Go on. I’ll mind the truck.	no	The reassurance sounds like a filtered intercom.
+88	11-last-mile	line.aadin.they-took-the-river-road	They took the river road.	no	The lead is read like a street name on a map.
+89	12-quiet-floor	line.mohit.not-that-way-not-that-way	Not that way. Not that way!	no	The second warning gets smaller without changing the listener’s course.
+90	12-quiet-floor	line.ceiling.the-library-closes-in-fifteen-minutes	The library closes in fifteen minutes.	yes	The distant even cadence belongs on a library loudspeaker.
+91	12-quiet-floor	line.mohit.it-s-open-go-go	It’s open! Go, go!	no	The go pair repeats the flat cadence of the earlier escape.
+92	12-quiet-floor	line.porter.we-have-you-forty-books-are-heavier	We have you! Forty books are heavier!	no	The rescuer sounds like he is inside a metal tank.
+93	12-quiet-floor	line.archivist.i-hear-the-porters-jump	I hear the porters. Jump!	no	Jump lands with a cartoon bounce.
+94	12-quiet-floor	line.dhruv.he-doesn-t-see-look-at-him-he-s-listening	He doesn’t see. Look at him. He’s listening.	no	The change to a muffled voice swallows the discovery.
+95	12-quiet-floor	line.student.are-you-real-we-ve-been-reading-them-the-tax-code	Are you real? We’ve been reading them the tax code.	no	The question and the tax code run together without waiting for a reply.
+96	12-quiet-floor	line.mohit.that-s-going-to-disappoint-somebody	That’s going to disappoint somebody.	no	The carefully spaced punchline sounds rehearsed.
+97	13-bus-loop	line.flagman.down-everybody-down	Down! Everybody down!	no	The order is a hollow murmur.
+98	13-bus-loop	line.raghav.good-afternoon-this-is-the-line-for-taxes	Good afternoon. This is the line for taxes.	no	The greeting turns electronic on the second sentence.
+99	13-bus-loop	line.raghav.stay-good-line	Stay. Good line.	no	The command and reward blur into stay good line.
+100	13-bus-loop	line.dhruv.they-re-leaving-nobody-told-them-what-it-was-for	They’re leaving. Nobody told them what it was for.	no	The change of timbre after leaving breaks the thought.
+101	13-bus-loop	line.student.i-am-not-leaving-the-car-okay-i-m-leaving-the-car	I am not leaving the car. Okay. I’m leaving the car.	no	The change of mind sounds prearranged.
+102	13-bus-loop	line.dhruv.back-down-to-the-bus	Back down to the bus!	yes	The compressed breath makes the short direction urgent.
+103	13-bus-loop	line.aadin.slowly-they-re-following-a-stop-sign	Slowly. They’re following a stop sign.	no	The stop sign comes out as a routine observation.
+104	13-bus-loop	line.raghav.that-s-a-bus-somebody-s-actually-driving-a-bus	That’s a bus. Somebody’s actually driving a bus.	no	The second bus sounds like it comes from another room.
+105	14-office-hours	line.student.who-no-you-can-t-nod-a-name	Who? No. You can’t nod a name.	no	Nod a name sounds like not a name.
+106	14-office-hours	line.dhruv.don-t-look-down	Don’t look down.	no	Look all but vanishes.
+107	14-office-hours	line.mohit.top-floor-two-staircases-or-the-scaffold-round-the-back-pick	Top floor. Two staircases, or the scaffold round the back. Pick one.	no	The brisk list sounds like menu options.
+108	14-office-hours	line.mohit.nobody-wants-to-be-in-front-of-it-look-at-them-go	Nobody wants to be in front of it. Look at them go!	no	Look at them go has no delight or surprise.
+109	14-office-hours	line.aadin.he-had-his-eyes-shut	He had his eyes shut!	no	The flat close makes the dangerous detail incidental.
+110	14-office-hours	line.raghav.somebody-in-there-is-giving-them-orders-in-english-follow-th	Somebody in there is giving them orders. In English. Follow the light.	no	The reveal in English is lost in a harsh doubled rasp.
+111	14-office-hours	line.mohit.arm-s-down-get-clear	Arm’s down! Get clear!	yes	The second call cuts sharply through the first to clear the way.
+112	14-office-hours	line.raghav.watchtower-all-the-way-round-light-it	Watchtower. All the way round. Light it!	no	Light it fades into a breathy aside.
+113	15-open-gym	line.mohit.that-s-the-pool-that-s-the-pool	That’s the pool. That’s the POOL!	no	The second pool retreats instead of breaking into recognition.
+114	15-open-gym	line.dhruv.there-s-a-line-of-them-at-the-far-end-they-re-just-standing-	There’s a line of them. At the far end. They’re just… standing there.	no	He skips the hesitation before standing there.
+115	15-open-gym	line.groom.you-want-them-gone-so-do-i-take-the-four-in-the-middle-the-r	You want them gone? So do I. Take the four in the middle. The rest follow the grey.	no	So do I runs into Take and sounds like a question.
+116	15-open-gym	line.mohit.it-s-not-him-it-s-the-horse-she-s-scared-of-noise	It’s not him, it’s the horse. She’s scared of noise.	no	The correction has the measured cadence of a lesson.
+117	15-open-gym	line.aadin.grab-a-saddled-horse-get-on	Grab a saddled horse! Get on!	no	The gravelly low voice sounds like a different older man.
+118	15-open-gym	line.mohit.they-re-nervous-already-one-loud-thing-would-do-it	They’re nervous already. One loud thing would do it.	no	The neat even delivery gives no sense of nearby animals.
+119	15-open-gym	line.groom.not-so-loud-please-they-ve-been-awake-for-two-nights	Not so loud. Please. They’ve been awake for two nights.	no	He bellows the plea for quiet.
+120	15-open-gym	line.aadin.our-saddles-get-on	Our saddles. Get on!	no	The breathy older rasp breaks continuity with the road calls.
+121	16-first-day	line.teacher.all-right-who-did-the-reading	All right. Who did the reading?	no	The question gets distinctly grainy on reading.
+122	16-first-day	line.student.please-nobody-sneeze	Please. Nobody sneeze.	yes	The held space after please makes the tiny whisper feel dangerous.
+123	16-first-day	line.mechanic.the-rack-s-by-the-steps-it-only-needs-a-match	The rack’s by the steps. It only needs a match.	no	The words sound suspended inside a hollow pipe.
+124	16-first-day	line.surgeon.he-was-the-last-one-he-said-he-would-be	He was the last one. He said he would be.	no	The loss goes by in one unbroken explanatory breath.
+125	16-first-day	line.mechanic.basket-by-the-gate-light-it-when-you-re-ready	Basket by the gate. Light it when you’re ready.	yes	The quick intake after gate separates the location from permission.
+126	16-first-day	line.student.upstairs-they-re-coming-through-the-windows	Upstairs! They’re coming through the windows!	no	The high shriek makes the middle words almost disappear.
+127	16-first-day	line.mohit.that-thing-throws-a-piano-turn-it-around	That thing throws a piano. Turn it around.	no	The turn instruction sounds like a calm tutorial.
+128	16-first-day	line.neighbour.somebody-held-one-of-these-for-me	Somebody held one of these for me.	yes	The slight catch before held makes the memory personal.
+129	ambient	calm:pilgrims.pray.00	Lord, have mercy.	yes	The breath before the last invocation makes the repetition feel lived in.
+130	ambient	calm:pilgrims.pray.30	Lord, have mercy.	no	A stray mouth-like pop trails Domine.
+131	ambient	calm:household.calm.10	Nothing to report.	no	An unprompted second moan follows the order.
+132	ambient	calm:household.heard.00	Go and look.	yes	The quick questioning lift sounds genuinely alert.
+133	ambient	calm:household.argue.10	You were late. The bell was late.	no	The answer suddenly acquires a metallic double.
+134	calls	v:falconer.call.0	Go, my beauty! Find them!	no	A low electronic burp follows the release call.
+135	calls	v:looter.gun.0	I have the thunder pipe!	no	The final Rohr is barely formed.
+136	calls	player:aadin.reload.1	I'm reloading, cover me.	yes	The breathless switch from reporting to asking for cover is immediate.
+137	calls	v:pilgrims.pain.10	Mother! Have mercy!	no	The repeated cry has a steady buzzy pitch without pain.
+138	calls	player:mohit.roof.1	Up top, look up!	yes	The second up hits harder as if the first warning missed.
+139	other	line.prompter.get-up-get-up-look-at-them	Get up. Get up! Look at them!	no	The second order blurs into get out.
+140	other	line.raghav.on-the-right-look-at-the-handle-on-that-thing-show-them-that	On the right. Look at the handle on that thing. Show them that.	no	Each successive direction grows more hollow.
+141	other	line.clerk.one	One.	no	The number is projected like an announcer’s cue.
+142	other	line.levy.cold	Cold?	no	The vowel rings with an electronic double.
+143	other	line.neighbour.eight-of-us-they-ll-hear-four-then-four	Eight of us, they’ll hear. Four. Then four.	no	The voice changes rooms before the count.
+144	other	line.dhruv.somebody-s-coming-round-the-other-way	Somebody’s coming round the other way!	no	The warning leaps into a cartoon squeal.
+145	other	line.teo.he-s-doing-it-by-hand-he-s-doing-all-of-it-by-hand	He’s doing it by hand. He’s doing all of it by hand.	no	The repeat has the same synthetic drone despite the discovery.
+146	other	line.levy.four	…Four.	no	The number breaks into a digital rasp.
+147	other	line.held.present	Present.	yes	The modest quick reply sounds like someone answering roll.
+148	other	line.prompter.down-on-your-knees-he-likes-knees	Down on your knees. He likes knees.	no	The second knees sounds like a rehearsed rimshot.
+149	other	line.harold.occupied	Occupied.	no	The metallic buzz makes the man sound like a machine.
+150	other	line.ahead.this-way-keep-up	This way! Keep up!	yes	The gap gives the runners a chance to hear before he calls back.
+	score	airPocket	1	no	The two exposed plucks promise intimacy but strings swell over the answer.
+	score	approach	5	no	The same heavy footfall dictates the phrase through five changes of colour.
+	score	archivist	5	no	The bright ticking chord keeps hammering through choir, organ and strings with no release.
+	score	away	1	yes	The snare accelerates the sense of pursuit then dies away into a convincing distance.
+	score	awayEnd	1	no	The repeated clap competes with every twist of the twanging guitar.
+	score	backwash	1	no	The low brass swoops turn the retreat into a comic sigh.
+	score	breach	1	no	The chopped male choir sounds like triggered syllables.
+	score	cables	1	no	The string preset swamps an excellent metallic ticking figure.
+	score	candle	1	yes	The bowed answer leaves a striking gap before those two last bare notes.
+	score	captains	5	no	The lurch from grand choir to jaunty brass to a flute jig loses the captains’ identity.
+	score	champion	5	no	The same galloping orchestral block bulldozes every melodic change.
+	score	chase	5	no	The rubbery slides in 2 and 4 make the pursuit sound comic.
+	score	combat	12	no	The massed voices and strings in 3, 9 and 11 sustain a climax so long there is nowhere to escalate.
+	score	defeat	4	no	The continuous soft-focus swell dictates the grief even under the lovely isolated slide in 2.
+	score	dread	6	no	The high sustained shimmer in 1 and 4 replaces the unnerving gaps that worked in 0 and 3.
+	score	eightBelow	1	no	The last high string stabs squeak like a comic double take.
+	score	finale	7	no	The middle choir and orchestra bury the intimate sliding figure that makes the opening and return belong together.
+	score	flight	1	no	The exaggerated sliding fall sounds like a slapstick sting.
+	score	handhold	1	yes	The rough low bow strokes break away to leave a clear two-note answer.
+	score	herald	5	no	The rigid two-chop offbeat makes even the choir sound like a fairground organ.
+	score	homeSide	1	yes	The drum and rounded plucks trade short questions before the run takes off.
+	score	keepPlace	1	no	The exposed high string sounds switched off, leaving a dry hole.
+	score	kerb	1	no	The repeated low grunts undercut a strong, wiry guitar entrance.
+	score	king	6	no	The cymbal wash signposts the end of every variation so clearly it announces the loop.
+	score	library	5	yes	The long wait between a low pluck and the wavering bowed reply makes even the silence feel watched.
+	score	list	1	no	The organ-like drone stays locked in place behind every bend of the lead.
+	score	nearEnd	1	no	The exposed choir cycles through conspicuously sampled vowels.
+	score	outGlass	1	no	The bouncy low string jabs turn the wiry opening into a caper.
+	score	quarter	5	no	The high slide in 2 yowls over the march like a siren.
+	score	question	1	no	The opening horn sounds like one keyboard patch retriggered at successive pitches.
+	score	seven	5	no	The same guttural jab lands so regularly that I start counting it instead of feeling chased.
+	score	spoon	1	no	The little bowed flourish cuts off like a released key.
+	score	stadium	5	no	The constant glittering string bed flattens the contrast between snare, slide and chorus.
+	score	stageFall	1	no	The dry bassoon-like honks tell the audience when to laugh.
+	score	stair	1	no	The exposed low grunts sound so much like animals that I listen for a creature.
+	score	stand	1	no	The abrupt change from a brass charge to clean plucks and chanting sounds like a second cue starting.
+	score	sunRun	1	no	The same exaggerated pitch scoop turns every note into a wink.
+	score	theme	4	no	The single wavering string that gives the opening character disappears into a generic choral crescendo.
+	score	trade	1	yes	The rapid rolls fall away one by one to reveal a surprisingly fragile plucked ending.
+	score	trestle	1	no	The choir articulates each vowel like a separate key press.
+	score	turns	1	no	The stiff synchronized string attacks sound programmed.
+	score	understudy	1	no	The bright lead rattles through the changes like a keyboard demo.
+	score	victory	4	no	The constant bright chimes turn the returning melody into a greeting card.
+	score	water	3	no	The shimmering string pad blankets the extraordinary submerged plucks for nearly the entire cue.

@@ -2,25 +2,15 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { cars } from '../../../src/shared/solid.ts';
-import type { VehicleId, VehicleState } from '../../../src/shared/types.ts';
-import { handling, outline } from '../../../src/shared/vehicle.ts';
+import type { VehicleId } from '../../../src/shared/types.ts';
+import { handling } from '../../../src/shared/vehicle.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
-import { keys } from './both.ts';
+import { deep, keys } from './both.ts';
 
 const was = cars.on;
 after(() => { cars.on = was; });
-/** How deep two of them are in each other, seen from above: the least of the four ways out. */
-export function deep(a: VehicleState, b: VehicleState) {
-  const box = (v: VehicleState) => { const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]), { front, back, wide } = outline[v.kind], mid = (back - front) / 2; return { x: v.position[0] + Math.sin(yaw) * mid, z: v.position[2] + Math.cos(yaw) * mid, axes: [[Math.sin(yaw), Math.cos(yaw), (front + back) / 2], [Math.cos(yaw), -Math.sin(yaw), wide]] }; };
-  const A = box(a), C = box(b);
-  let least = 99;
-  for (const [x, z] of [...A.axes, ...C.axes]) {
-    const half = (o: typeof A) => o.axes.reduce((n, [u, w, l]) => n + Math.abs(u * x + w * z) * l, 0);
-    least = Math.min(least, half(A) + half(C) - Math.abs((A.x - C.x) * x + (A.z - C.z) * z));
-  }
-  return Math.max(0, least);
-}
+export { deep };
 function two(a: VehicleId, b: VehicleId, at: { x: number; z: number; yaw: number }, { kmh = 0, both = true, walls = [] as ReturnType<typeof building>[] } = {}) {
   const g = new Game(config(2, 3), { mission: arena({ setup: [{ vehicle: a, at: [0, 0, 0] }, { vehicle: b, at: [at.x, 0, at.z], yaw: at.yaw }] } as never), buildings: walls } as never);
   const [p, q] = g.s.players, [v, o] = g.s.vehicles;

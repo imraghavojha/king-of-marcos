@@ -10,7 +10,7 @@ import { LIVE } from '../../../src/client/vehicles/material.ts';
 import type { Pool } from '../../../src/client/vehicles/pool.ts';
 import { cars } from '../../../src/shared/solid.ts';
 import { Button as B, type InputFrame, type VehicleId, type VehicleState } from '../../../src/shared/types.ts';
-import { stepVehicle, type DrivingState, type VehicleWorld } from '../../../src/shared/vehicle.ts';
+import { outline, stepVehicle, type DrivingState, type VehicleWorld } from '../../../src/shared/vehicle.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { arena, building, config, wall } from '../arenas.ts';
 
@@ -78,4 +78,15 @@ export const ROWS: readonly Row[] = [
 if (process.argv[1]?.endsWith('both.ts')) {
   const kinds: VehicleId[] = ['pickup', 'sedan', 'suburban', 'bus'], all = [false, true].map((on) => { cars.on = on; return ROWS.map(([, d, of]) => kinds.map((k) => of(k).toFixed(d)).join(' / ')); });
   console.log(`| ${kinds.join(' / ')} | today | with tyres |\n|---|---|---|`); ROWS.forEach(([what], i) => console.log(`| ${what} | ${all[0][i]} | ${all[1][i]} |`));
+}
+/** How deep two of them are in each other, seen from above: the least of the four ways out. */
+export function deep(a: VehicleState, b: VehicleState) {
+  const box = (v: VehicleState) => { const yaw = 2 * Math.atan2(v.rotation[1], v.rotation[3]), { front, back, wide } = outline[v.kind], mid = (back - front) / 2; return { x: v.position[0] + Math.sin(yaw) * mid, z: v.position[2] + Math.cos(yaw) * mid, axes: [[Math.sin(yaw), Math.cos(yaw), (front + back) / 2], [Math.cos(yaw), -Math.sin(yaw), wide]] }; };
+  const A = box(a), C = box(b);
+  let least = 99;
+  for (const [x, z] of [...A.axes, ...C.axes]) {
+    const half = (o: typeof A) => o.axes.reduce((n, [u, w, l]) => n + Math.abs(u * x + w * z) * l, 0);
+    least = Math.min(least, half(A) + half(C) - Math.abs((A.x - C.x) * x + (A.z - C.z) * z));
+  }
+  return Math.max(0, least);
 }

@@ -26,9 +26,11 @@ type P = readonly [x: number, z: number];
 
 // ---- The place, in the metres of the stadium (places.ts)
 /** The east door, the foot of the timber ramp up to the road, the edge of the road at its head, and where one sees the town. */
-export const DOOR: P = [86, 14], FOOT: P = [206, -85.2], KERB: P = [206, -99], TOWN: P = [150, -103];
+export const DOOR: P = [86, 14], FOOT: P = [206, -77.2], KERB: P = [206, -99], TOWN: P = [150, -103];
+/** Where the bank itself begins, under the ramp. How far they have come is measured from here. */
+const BANK: P = [206, -85.2];
 /** The first metres of the ramp. */
-const SLOPE: P = [206, -88.8];
+const SLOPE: P = [206, -80.8];
 /** Three ways to the same bank. Straight on between the fires, round the cart they load there, or round the outside where it is dark. */
 export const WAYS = {
   fires: [DOOR, [127.5, -20.5], [130.5, -25], [138, -28], [146, -34], [174, -65], [190, -76], FOOT, KERB, TOWN],
@@ -286,6 +288,9 @@ function joins(c: C) {
   for (const id of ALL) {
     const h = c.person(id);
     if (!h || n['rd/in/' + id] !== undefined) continue;
+    // Keep their route to the yard until they emerge. A friend on the other side
+    // of the cell wall can already be within the first group's joining distance.
+    if (n.away !== undefined && !outside(h.position) && h.mode !== 'follow') continue;
     if (first && outside(h.position) ? !up.some((p) => flat(p.position, h.position) < 90) : !up.some((p) => flat(p.position, h.position) < (first ? 34 : 8))) continue;
     n['rd/in/' + id] = 1;
     c.act({ person: id, mode: 'wait' });
@@ -297,7 +302,7 @@ function joins(c: C) {
     // Whoever stands nearest takes him on his back, and lifts him: from two metres away he was on it in one step.
     const s = us[us.length - 1], is = c.person(s)!.position, b = us.filter((id) => id !== s && index(id) !== n['rd/limp']).sort((p, q) => flat(c.person(p)!.position, is) - flat(c.person(q)!.position, is))[0];
     n['rd/sleep'] = index(s); n['rd/bear'] = index(b);
-    if (flat(c.person(b)!.position, is) > 0.3) n['rd/heave'] = Math.max(OVER, Math.ceil(flat(c.person(b)!.position, is) / 0.08));
+    if (flat(c.person(b)!.position, is) > 0.3) delete n['rd/heave/n'], n['rd/heave'] = Math.max(OVER, Math.ceil(flat(c.person(b)!.position, is) / 0.08));
   }
   tellWho(c);
 }
@@ -366,6 +371,8 @@ function keepLanding(c: C, id: string) {
 }
 /** The row keeps 1.3 m behind its leader. Closer than this to somebody's place he has come back to them, and they stand so far aside, in metres from the middle. */
 const OPENS = 1.15, ASIDE = 0.95;
+/** So much faster than the row goes whoever has to catch up with it, metres a second. */
+const HURRIES = 0.5;
 function people(c: C) {
   const n = c.counters, g = host(c);
   comeOut(c);
@@ -440,6 +447,9 @@ function people(c: C) {
     if (far > 5 && Math.abs(h.position[1] - to[1]) < 40) {
       if (!errand || (c.tick + k * 7) % 45 === 0) {
         c.act({ person: id, to, pace: far > 12 ? 'run' : 'walk' });
+        // A walk is slower than the row: the lame one, five metres behind at the door, was thirteen behind at the fires.
+        const sent = g.s.errands[id];
+        if (sent && !sent.run) sent.pace = groupPace(c) + HURRIES;
         if (!outside(h.position)) keepLanding(c, id);
       }
       return;
@@ -458,11 +468,13 @@ function people(c: C) {
       // He goes on sleeping in the cart until somebody stands beside it and takes him.
       // placed: he lies in the bed of the car and goes along with it.
       h.position = inCar(cart, BEDS[cart.kind]![n['rd/lies/bed'] ?? 0]);
-      if (n['rd/off/' + b] === undefined && flat(on_.position, besides(cart, on_.position)) < 0.7) { delete n['rd/lies']; delete n['rd/lies/bed']; n['rd/heave'] = OVER; }
+      if (n['rd/off/' + b] === undefined && flat(on_.position, besides(cart, on_.position)) < 0.7) { delete n['rd/lies']; delete n['rd/lies/bed']; n['rd/heave'] = OVER; delete n['rd/heave/n']; }
     } else if (n['rd/heave']) {
-      const u = 1 / n['rd/heave'];
-      h.position = [h.position[0] + (back[0] - h.position[0]) * u, h.position[1] + (back[1] - h.position[1]) * u, h.position[2] + (back[2] - h.position[2]) * u];
-      if (!--n['rd/heave']) delete n['rd/heave'];
+      // How far he still is from that back shrinks evenly, and he goes along with it. After a back that walks on he went faster and faster, 7.8 m/s in the end.
+      if (n['rd/heave/n'] === undefined) { n['rd/heave/n'] = n['rd/heave']; back.forEach((q, j) => { n['rd/heave/' + j] = h.position[j] - q; }); }
+      const u = --n['rd/heave'] / n['rd/heave/n'];
+      h.position = [0, 1, 2].map((j) => back[j] + n['rd/heave/' + j] * u) as Vec3;
+      if (!n['rd/heave']) for (const k of ['', '/n', '/0', '/1', '/2']) delete n['rd/heave' + k];
     } else h.position = back;
   }
   if (c.elapsed > 9 && limps(c) && !why && mark(c, 'rd/say/limp')) c.act(LINES.limp);
@@ -548,7 +560,7 @@ function boards(c: C, us: string[]) {
       if (bed === undefined) { forget(id); continue; }
       forget(id); delete g.s.errands[id];
       n['rd/car/' + id] = k; n['rd/bed/' + id] = bed; n['rd/up/' + id] = OVER;
-      if (id === sleeps(c)) { delete n['rd/lies']; delete n['rd/lies/bed']; delete n['rd/heave']; }
+      if (id === sleeps(c)) { delete n['rd/lies']; delete n['rd/lies/bed']; delete n['rd/heave']; delete n['rd/heave/n']; }
       if (!inside.length) cue(c, 'road/ride');
       inside.push(id); cue(c, 'road/in');
     }
@@ -622,10 +634,32 @@ export function verdict(c: C, k: number): Answer {
   return sum >= 20 ? 'away' : sum >= -6 ? 'silent' : 'tells';
 }
 const GALLOP = 6.4, TROT = 3.2;
-/** On a horse, round the fires. True when he is there. */
-function gallop(c: C, i: number, to: Vec3, speed: number, near = 0.5) {
-  const v = view(c), g = host(c), d = flat(where(c, i), to);
-  if (d < near) { v.pose[i] = 8; v.anim[i] = anim.mounted; return true; }
+/** Ticks after which a rider asks the map again, and how near to a corner of his way he takes the next one. */
+const ASKS = 90, CORNER = 1.6, /** Squares he looks ahead. All the way at once took 65 ms. */ AHEAD = 32;
+/** Where the k-th rider heads on his way there: the next corner of the way a horse has room on. In a straight line they stood before a row of parked cars for forty seconds and pushed each other. */
+function heads(c: C, k: number, i: number, to: Vec3): Vec3 {
+  const n = c.counters, { land } = host(c), key = 'rd/r/way' + k, from = where(c, i), next = (): Vec3 => [n[key + '/x'], 0, n[key + '/z']];
+  if (n[key] === undefined || c.tick - n[key] >= ASKS || flat([n[key + '/tx'], 0, n[key + '/tz']], to) > 2 || (flat(next(), from) < CORNER && flat(next(), to) > 0.1)) {
+    const a = land?.near(from, 3) ?? -1, b = a < 0 ? -1 : land.near(to, 3, land.part[a]);
+    let at = to;
+    if (b >= 0 && a !== b) {
+      const m = land.spread(a, AHEAD, b, true);
+      let end = b;
+      // Further off than he looks: to where he is nearest to it.
+      if (land.cost(b) < 0) for (let q = 0, best = Infinity; q < m; q++) { const j = land.reached[q], far = Math.hypot(land.x[j] - to[0], land.z[j] - to[2]); if (far < best) [best, end] = [far, j]; }
+      const way = land.route(end) ?? [];
+      if (end !== b && way.length) at = [way[way.length - 3], 0, way[way.length - 1]];
+      for (let q = 3; q < way.length - 3; q += 3) if (flat([way[q], 0, way[q + 2]], from) >= CORNER) { at = [way[q], 0, way[q + 2]]; break; }
+    }
+    [n[key], n[key + '/x'], n[key + '/z'], n[key + '/tx'], n[key + '/tz']] = [c.tick, at[0], at[2], to[0], to[2]];
+  }
+  return next();
+}
+/** On a horse, round the fires and whatever is parked there. True when he is there. */
+function gallop(c: C, i: number, goal: Vec3, speed: number, near = 0.5, k = 0) {
+  const v = view(c), g = host(c);
+  if (flat(where(c, i), goal) < near) { v.pose[i] = 8; v.anim[i] = anim.mounted; return true; }
+  const to = heads(c, k, i, goal), d = Math.max(0.01, flat(where(c, i), to));
   let dx = (to[0] - v.x[i]) / d, dz = (to[2] - v.z[i]) / d;
   for (const f of FIRES) { const q = at(f.at), ox = v.x[i] - q[0], oz = v.z[i] - q[2], o = Math.hypot(ox, oz); if (o < 5 && o < d && flat(q, to) > 3.6) { const s = dx * oz - dz * ox > 0 ? 1 : -1, w = (5 - o) / 2; dx += ((ox / o) * 0.6 - (oz / o) * 0.8 * s * -1) * w; dz += ((oz / o) * 0.6 + (ox / o) * 0.8 * s * -1) * w; } }
   // The rider asks for a heading. The horse body takes the step against parked cars.
@@ -657,8 +691,8 @@ function riders(c: C) {
     // Not in the same minute as the dogs. What they think of the evening shows up on the road (hunt.ts, above).
     if (n['rd/h/behind'] !== undefined) return;
     // Half way across, wherever they cross it.
-    const half = flat(f, on(c, FOOT)) < 96 || c.elapsed > 100;
-    if (!half || !park || c.elapsed < 20 || flat(f, on(c, FOOT)) < 14) return;
+    const half = flat(f, at(BANK)) < 96 || c.elapsed > 100;
+    if (!half || !park || c.elapsed < 20 || flat(f, at(BANK)) < 14) return;
     go(c, 'come');
     for (const k of [0, 1, 2]) c.act({ spawn: { unit: 'cavalry', at: at([UNDER[0] + 2.4 * (k - 1), UNDER[1] - 2 * k]), pose: 'guard', group: RIDERS, fixed: true, contingent: 'orsola', yaw: south } });
     engage(c, RIDERS);
@@ -668,7 +702,7 @@ function riders(c: C) {
   if (!men.length) { mark(c, 'rd/r/over'); return; }
   if (!fighting && hurt(c, RIDERS) && t('strikes') < 0) { go(c, 'strikes'); rise(c, RIDERS); mark(c, 'rd/fight'); [n['rd/struck'], n['rd/struck/x'], n['rd/struck/z']] = [c.tick, p.position[0], p.position[2]]; return; }
   if (fighting) return;
-  const all = (to: Vec3, speed: number) => { const from = where(c, men[0]), was = [n['rd/r/x'], 0, n['rd/r/z']]; if (n['rd/r/x'] === undefined || flat(was, to) > 0.5) [n['rd/r/x'], n['rd/r/z'], n['rd/r/fx'], n['rd/r/fz']] = [to[0], to[2], from[0], from[2]]; const back: Vec3 = [n['rd/r/fx'], 0, n['rd/r/fz']]; return men.map((i, k) => gallop(c, i, beside(to, back, k), speed * (1 - 0.04 * k))).every(Boolean); };
+  const all = (to: Vec3, speed: number) => { const from = where(c, men[0]), was = [n['rd/r/x'], 0, n['rd/r/z']]; if (n['rd/r/x'] === undefined || flat(was, to) > 0.5) [n['rd/r/x'], n['rd/r/z'], n['rd/r/fx'], n['rd/r/fz']] = [to[0], to[2], from[0], from[2]]; const back: Vec3 = [n['rd/r/fx'], 0, n['rd/r/fz']]; return men.map((i, k) => gallop(c, i, beside(to, back, k), speed * (1 - 0.04 * k), 0.5, k)).every(Boolean); };
   const leave = (key: string) => { if (t(key) >= 0 && t('leave') < 0) go(c, 'leave'); };
   if (t('leave') >= 0) {
     // Back under the bridge, and on to the next car park. Nobody has told them that there is none.
@@ -751,7 +785,8 @@ function riders(c: C) {
   if (t('found') > 0.6 && mark(c, 'rd/say/found')) c.act(LINES.found);
   gallop(c, men[0], h.position, 1.6, 2.6);
   men.forEach((i) => faces(c, i, h.position));
-  const between = living(c).some((q) => flat(q.position, h.position) < 3.2 || (flat(q.position, where(c, men[0])) < 3.2 && flat(q.position, h.position) < 5));
+  // In between, and not only near the horse: whoever stood behind it, without a move of his own, had answered for him.
+  const rider = where(c, men[0]), between = living(c).some((q) => flat(q.position, h.position) < 3.2 || (flat(q.position, rider) < 3.2 && flat(q.position, h.position) < Math.min(5, flat(rider, h.position))));
   if (between && t('found') > 1.2 && g.s.weaponsLowered) n['rd/r/held'] = (n['rd/r/held'] ?? 0) + 1;
   if ((n['rd/r/held'] ?? 0) > 3.2 * 30) { go(c, 'let'); c.act(LINES.let); leave('found'); return; }
   if (t('found') > 9 && !between) { go(c, 'taken'); n['rd/lost/now'] = n['rd/r/one']; n['rd/in/' + id] = 0; delete n['rd/car/' + id]; delete g.s.errands[id]; h.mode = 'wait'; loses(c, id); leave('found'); }
@@ -781,16 +816,19 @@ function loses(c: C, id: string) {
 
 // ---- The road, and the lights.
 /** Everybody who is up there with them. */
-export const brought = (c: C) => members(c).filter((id) => flat(c.person(id)!.position, on(c, TOWN, -26)) < 12);
+function atTown(position: Vec3, top: Vec3, radius: number) {
+  return flat(position, top) < radius && Math.abs(position[1] - top[1]) < 4;
+}
+export const brought = (c: C, top = on(c, TOWN, -26)) => members(c).filter(id => atTown(c.person(id)!.position, top, 12));
 function arrives(c: C) {
-  const n = c.counters, top = on(c, TOWN, -26), here = living(c).filter((p) => flat(p.position, top) < 9 && Math.abs(p.position[1] - top[1]) < 4);
+  const n = c.counters, top = on(c, TOWN, -26), here = living(c).filter(p => atTown(p.position, top, 9));
   if (living(c).some((p) => above(p.position))) tell(c, 'road/up');
   if (here.length && mark(c, 'rd/first')) cue(c, 'road/town');
   if (n['rd/end'] !== undefined) return;
   // Somebody who has seen the town and turns round for the others meets them on the road, or they walk past him and wait up there. All of
   // them are up and he is not far off: that is the end too. Without this they stood there, and the marker sent him back to the bank.
   const us = members(c), met = here.length || n['rd/first'] === undefined ? undefined : living(c).find((p) => flat(p.position, top) < 45),
-    up = met ? us.filter((id) => { const q = c.person(id)!.position; return above(q) && (flat(q, met.position) < 25 || flat(q, top) < 12); }) : brought(c);
+    up = met ? us.filter((id) => { const q = c.person(id)!.position; return above(q) && (flat(q, met.position) < 25 || flat(q, top) < 12); }) : brought(c, top);
   if (!here.length && !met) return;
   // A runner need not wait, but do not cut away while friends are still walking up the bank.
   // Count progress along their path, even where it bends away from the destination.
@@ -815,7 +853,7 @@ export const ROAD = 'The road';
 function chased(c: C) {
   const p = leader(c), f = front(c), n = c.counters;
   if (!p || !f || n['rd/end'] !== undefined) return hunt(c, undefined);
-  hunt(c, { front: f, count: members(c).length, leader: p, trail: (m) => along(c, n['rd/at'] - m / STEP), foot: on(c, FOOT), town: on(c, TOWN, -26), above, asleep: sleeps(c), bearer: bears(c), liked: () => verdict(c, 0) === 'away' });
+  hunt(c, { front: f, count: members(c).length, leader: p, trail: (m) => along(c, n['rd/at'] - m / STEP), foot: on(c, BANK), town: on(c, TOWN, -26), above, asleep: sleeps(c), bearer: bears(c), liked: () => verdict(c, 0) === 'away' });
   // Whoever is hunted may defend himself without asking first.
   if (hunted(c).length && host(c).s.weaponsLowered) c.act({ weaponsLowered: false });
   // The one who had him on his back walks beside them now. The other way round if nobody else has taken him.
@@ -827,8 +865,8 @@ export function road(c: C) {
     c.counters['rd/h/off'] ??= HUNT ? 0 : 1;
     c.act({ weaponsLowered: true, allowRaise: true });
     // The old man's cart, if the evening has gone by without it.
-    if (!c.vehicle('walter')) c.act({ vehicle: 'golfCart', at: at([79.4, 30], -0.2), yaw: south, tag: 'walter' });
-    for (const id of ALL) if (c.person(id)) c.act({ person: id, mode: 'wait' });
+    if (!c.vehicle('walter')) c.act({ vehicle: 'golfCart', at: on(c, [79.4, 30]), yaw: south, tag: 'walter' });
+    // joins takes over each walk individually. The others keep following or running to the yard.
     cue(c, 'road/begin');
   }
   givesUp(c);
@@ -866,7 +904,12 @@ export function roadGoal(c: C): Vec3 {
   if (near && near.vehicle !== null) { const [x, , z] = local(near.position); if (x < 103 && z > 9 && z < 45) return on(c, [98.5, 6]); }
   const next = near ? bank(near.position) : FOOT;
   // Whoever has parked there has parked on the mark, and nobody gets to it any more. Then it is on the ramp, in front of the bonnet.
-  if (next === FOOT && host(c).s.vehicles.some((v) => flat(v.position, at(FOOT)) < 3.5)) return on(c, SLOPE, -34.5);
+  if (next === FOOT && host(c).s.vehicles.some((v) => flat(v.position, at(FOOT)) < 3.5)) {
+    // Whoever stands beside the ramp would run against its side: back to where it is no higher than a step, up there past the car, and then on.
+    const [x, , z] = near ? local(near.position) : [FOOT[0], 0, 0], side = x - FOOT[0];
+    if (Math.abs(side) < 1.8) return on(c, SLOPE, -34.5);
+    return z < FOOT[1] - 2.1 ? on(c, [FOOT[0] + Math.sign(side) * 3.2, FOOT[1] + 0.6]) : on(c, [FOOT[0] + Math.sign(side) * 0.6, FOOT[1] - 1.9], -34.5);
+  }
   return on(c, next, next === TOWN ? -26 : next === KERB ? -28 : undefined);
 }
 /** Nine seconds in which nothing happens. */

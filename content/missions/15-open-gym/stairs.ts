@@ -1,5 +1,5 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
-import type { Key, Piece } from '../../../src/shared/course.ts';
+import { toLocal, type Key, type Piece } from '../../../src/shared/course.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
@@ -214,9 +214,19 @@ export function lastDoor(c: C) {
   if (side) {
     const at = DOORWAY[side].at, i = man(c, DOOR);
     let level = n['hall/door/level'] ?? 0;
+    const course = g.world.course!, piece = course.piece('door-' + side);
+    // Several pellets can hit the same leaf. Count the shot once, and
+    // only when its impact is on the moving door or its handle.
+    let shot = false;
     for (const e of g.events) {
-      if (e.type === 'shot' && e.origin[1] > ROOF - 0.5 && flat(e.origin, at) < 4 && e.weapon !== 'knife' && c.players.some((p) => up(p) && flat(p.position, e.origin) < 1)) level += 0.09;
-      else if (e.type === 'explosion' && flat(e.position, at) < 4.5 && Math.abs(e.position[1] - ROOF) < 3) level = 1;
+      if (e.type === 'shot') shot = e.weapon !== 'knife' && c.players.some(p => p.id === e.shooter && up(p));
+      else if (shot && e.type === 'impact' && flat(e.position, at) < 2) {
+        const hit = toLocal(course.pose(piece, c.tick), e.position);
+        if (course.def.pieces![piece].blocks.some(b => b.surface === e.surface && b.half.every((h, k) => Math.abs(hit[k] - b.at[k]) <= h + 0.01))) {
+          level += 0.09;
+          shot = false;
+        }
+      } else if (e.type === 'explosion' && flat(e.position, at) < 4.5 && Math.abs(e.position[1] - ROOF) < 3) level = 1;
     }
     n['hall/door/level'] = level;
     if (level >= 1 || i < 0) {

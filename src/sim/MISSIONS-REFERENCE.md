@@ -125,7 +125,7 @@ const stage = {
 
 ## Truces, spectators and people
 
-Use `{ weaponsLowered: true }` to place the party in a breakable truce. Aim, fire, melee or a throw raises the weapon for the party. Use `{ weaponsLowered: true, allowRaise: false }` for a locked peaceful scene, then `{ weaponsLowered: false }` to resume combat. Watch `snapshot.weaponsLowered` for hands, HUD and camera. Both settings survive a checkpoint. Existing signals `truce/lower`, `truce/broken`, `truce/over`, `sky/closes` and `class/fluorescents` set the corresponding state.
+Use `{ weaponsLowered: true }` to place the party in a breakable truce. Aim, fire, melee or a throw raises the weapon for the party. Use `{ weaponsLowered: true, allowRaise: false }` for a locked peaceful scene, then `{ weaponsLowered: false }` to resume combat. Watch `snapshot.weaponsLowered` for hands, HUD and camera. Both settings survive a checkpoint. Existing signals `truce/lower`, `truce/broken`, `truce/over` and `class/fluorescents` set the corresponding state.
 
 Set a spawn's `pose` to `sit`, `eat`, `guard`, `work`, `talk`, `spectate` or `flee`. These ranks stay out of the active budget and clear counts until a matching `{group:'supper',pose:'join'}` action. Loud noise and proximity still wake ordinary passive units. A group action can switch directly between poses. Author the truce break in a trigger with `posture` or `melee:true`, or query `ctx.posture(player.id)`, `ctx.melee(player.id)` or `ctx.melee()` in update. Posture values are lowered, aim, reload, fire and melee. Fire and melee report actions that actually happened this tick.
 

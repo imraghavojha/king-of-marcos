@@ -9,7 +9,7 @@ import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { atBolt, stores } from './boss.ts';
 import { atWash, base, boarded, dark, firstPost, from, heading, hide, hopeful, lull, lit, locked, mare, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
-import { bowlProps, cleared, grief, kitchen, kitchenHint, served, servedAll, where } from './kitchen.ts';
+import { BOWLS, bowlProps, cleared, grief, kitchen, kitchenHint, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, propUp, signTick, T } from './sign.ts';
@@ -273,7 +273,16 @@ export default {
         alive('usher', usher),
         alive('manners', manners),
         alive('round', (c) => { const r = ['count', 'boy', 'knock', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
-        { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.used('pennies') ? lines.pennies : served(c, 'his') ? (burnt(c) ? lines.seatBurnt : c.counters.spilt ? lines.seatSpilt : lines.seatServed) : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },
+        { id: 'laid', when: (c) => {
+          if (c.big !== 'seat' || since(c, 'tb/since') <= 0.4) return false;
+          if (rude(c)) c.act(lines.seatRude);
+          else if (c.used('pennies')) c.act(lines.pennies);
+          else if (!served(c, 'his')) c.act(c.inside('hall') ? lines.seat : lines.seatBack);
+          else if (burnt(c)) c.act(lines.seatBurnt);
+          else if (c.counters.spilt) c.act(lines.seatSpilt);
+          else c.act(BOWLS.every(id => served(c, id)) ? lines.seatServed : lines.seat);
+          return true;
+        }, actions: [] },
         { id: 'bang', when: (c) => c.big === 'knock' && !ruined(c), actions: [cue('cooler/bang')] },
         { id: 'bang2', once: false, when: (c) => c.big === 'knock' && !ruined(c) && c.elapsed % 11 > 9.6, actions: [cue('cooler/bang')] },
         // Dust in the soup. He brushes it off the page and says nothing.
@@ -371,14 +380,16 @@ export default {
         { id: 'shove', when: (c) => pushing(c) && !ours(c), actions: [lines.shove] },
         { id: 'shoveBoy', when: (c) => pushing(c) && ours(c), actions: [lines.shoveBoy] },
         // One thing at a time: it runs, take that one, and only then where to.
-        { id: 'plan', when: (c) => since(c, 'van/go') > 1.8, actions: [lines.van2, cue('delivery/lit')] },
-        { id: 'where', when: (c) => since(c, 'van/go') > 5.6, actions: [lines.van3] },
+        { id: 'plan', when: (c) => !!c.vehicle('van')?.health && since(c, 'van/go') > 1.8, actions: [lines.van2, cue('delivery/lit')] },
+        { id: 'where', when: (c) => !!c.vehicle('van')?.health && since(c, 'van/go') > 5.6, actions: [lines.van3] },
         { id: 'believed', gap: 2, when: (c) => c.counters['van/believed'] !== undefined && !!c.near('van', 9), actions: [lines.believed] },
-        { id: 'roll', when: (c) => (!c.vehicle('van')?.health || c.elapsed > 105) && !pushing(c) && mark(c, 'van/go'), actions: [] },
-        { id: 'lean', when: (c) => !!c.near('van', 8) && c.counters['van/go'] === undefined && mark(c, 'push/at'), actions: [] },
+        { id: 'roll', when: (c) => !!c.vehicle('van')?.health && c.elapsed > 105 && !pushing(c) && mark(c, 'van/go'), actions: [] },
+        { id: 'lean', when: (c) => !!c.vehicle('van')?.health && !!c.near('van', 8) && c.counters['van/go'] === undefined && mark(c, 'push/at'), actions: [] },
       ],
       nudge: (c) => [pushing(c) ? lines.idlePush : lines.idleLane],
-      done: (c) => c.id === 'lane' && since(c, 'van/go') > 9,
+      // If it was destroyed, reach the van as usual and continue in the delivery car without her departure.
+      done: (c) => c.id === 'lane' && (c.vehicle('van')?.health ? since(c, 'van/go') > 9
+        : !!c.near('van', 8) || c.counters['push/at'] !== undefined || c.counters['van/go'] !== undefined || c.elapsed > 105),
     },
     {
       // She goes one way with the children, and whoever has the light goes the other.
@@ -392,10 +403,10 @@ export default {
       beats: [
         alive('van', van), alive('now', now), alive('ride', ride), alive('strays', strays), alive('life', life),
         { id: 'car', when: (c) => c.elapsed > 8 && c.counters['ride/on'] === undefined, actions: [lines.idleRide] },
-        { id: 'plug', when: (c) => dark(c) && since(c, 'light/out') > 5, actions: [lines.idlePlug] },
+        { id: 'plug', when: (c) => !!c.vehicle('delivery')?.health && dark(c) && since(c, 'light/out') > 5, actions: [lines.idlePlug] },
         { id: 'lit', when: (c) => c.used('plug') && (lit(c), true), actions: [] },
       ],
-      nudge: (c) => (atWash(c) ? [] : [dark(c) ? lines.idlePlug : boarded(c) ? lines.idleDrive : lines.idleRide]),
+      nudge: (c) => (atWash(c) || !c.vehicle('delivery')?.health ? [] : [dark(c) ? lines.idlePlug : boarded(c) ? lines.idleDrive : lines.idleRide]),
       done: rideOver,
     },
     {

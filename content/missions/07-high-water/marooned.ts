@@ -25,6 +25,8 @@ export const PLACES: Up[] = [
 /** Those on the timber bridge, from west to east. They are the same men who hold it afterwards, lake.ts: nobody comes and nobody goes in between. */
 const BRIDGE: [yaw: number, anim: Up['anim'], also?: Up['anim']][] = [[SOUTH - 0.4, 'cower'], [SOUTH, 'spot', 'shout'], [SOUTH + 0.3, 'kneel'], [0.4, 'point', 'idle'], [SOUTH + 0.5, 'cower', 'shout'], [SOUTH - 0.2, 'kneel'], [0.2, 'idle', 'point']];
 export const berthOf = (k: number, n: number): [number, number, number] => [DECK.from[0] + ((DECK.to[0] - DECK.from[0]) * (k + 0.5)) / n, DECK.y, DECK.from[1]];
+// Only the party that first reaches the bridge determines how many men stand there.
+export const bridgeSize = (c: C) => c.counters['lake/guards'] ??= holding(c.players.length);
 const inGroup = (g: G, i: number, name: string) => g.s.army.groups[g.s.army.group[i]] === name;
 export const strands = (g: G, i: number) => inGroup(g, i, 'marooned') || inGroup(g, i, 'holdouts') || inGroup(g, i, 'lake');
 export function marooned(c: C) {
@@ -39,7 +41,7 @@ export function marooned(c: C) {
       const floor = o.roof ? g.world.groundHeight(Math.fround(x), Math.fround(z), y + 0.4) : y;
       c.act({ spawn: { unit: o.unit, at: [x, floor, z], yaw: o.yaw, pose: 'guard', wakes: 'hurt', fixed: true, group: 'marooned', contingent: 'pilgrims' } });
     }
-    const n = holding(c.players.length);
+    const n = bridgeSize(c);
     for (let k = 0; k < n; k++) c.act({ spawn: { unit: HOLDS[k], at: berthOf(k, n), yaw: BRIDGE[k % BRIDGE.length][0], pose: 'guard', wakes: 'hurt', fixed: true, group: 'holdouts', contingent: 'redBoar' } });
     // The men of the lake as well. The four of the bus and those whose place is too near to the dam stand up on the terrace until nobody can see them go.
     crew.forEach((man, k) => { const near = man.spot === 'bus' || tooNear(g, man.at); if (!near) m['lawn/' + k] = 1; c.act({ spawn: { unit: man.unit, at: near ? terrace(k) : man.at, yaw: UP, pose: 'guard', wakes: 'hurt', fixed: true, group: 'lake', contingent: 'pilgrims' } }); });
@@ -112,10 +114,11 @@ function lawns(c: C) {
 /** The men on the bridge, until they have seen the boat. */
 export function waits(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
+  const n = bridgeSize(c);
   let k = -1;
   for (let i = 0; i < v.count; i++) {
     if (!inGroup(g, i, 'holdouts')) continue;
-    const [yaw, anim, also] = BRIDGE[++k % BRIDGE.length], n = holding(c.players.length);
+    const [yaw, anim, also] = BRIDGE[++k % BRIDGE.length];
     if (a.hp[i] <= 0) continue;
     keep(c, i);
     const [x, y, z] = berthOf(k, n);
