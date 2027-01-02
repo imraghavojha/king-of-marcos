@@ -341,8 +341,6 @@ function bank(f: Frame) {
   if (down) f.light('lastGap', f.at(wick, 0, 0.05), 26, 2, FLAME);
   else if (!out) { f.put('lastFlame', 'flame', f.at(wick, 0, 0.18), { size: 1.2 }); f.light('lastLight', f.at(wick, 0, 0.5), 520, 12, FLAME, 190); }
   else if (t >= 0 && t < 5) f.put('lastSmoke', 'fume', f.at(wick, 0, 0.6 + t * 0.2), { size: 0.4 });
-  // Whoever steps out of the cabin stands above it and behind a corner: until the first bell it lights the whole bank below him.
-  if (f.is('call') && !down && !out && !f.has('call/bell')) f.light('lastBank', f.at(wick, 0, 2.6), 14000, 22, FLAME, 190);
 }
 /** Three herons that stand still until somebody comes. */
 function herons(f: Frame) {
