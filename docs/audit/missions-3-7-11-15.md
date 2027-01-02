@@ -4,6 +4,36 @@ Faults whose cause lies in a shared system, for the owners of those systems. Not
 Times are those of the film. Ticks are 30 a second. "Game" is a whole counted game, seed 1, one player: `npm run lab -- contact <nr> --seed 1 --crew 1`.
 The player in every film and count is the lab's bot. Nobody has played these missions by hand for this list.
 
+## Open on 2 January 2027, when everything stopped for Alpha 1.1
+
+The release is `4e764e1a0`. Nothing runs and nothing is begun. Start here: the sections below are older, and where they differ this one is right. Numbers are from scripts and the bot, never from a person with keys.
+
+**Ready, and not in the release: `9cb8294df`, the charge in 15** (`content/missions/15-open-gym/passes.ts`, `places.ts`; branch `t3/missions-3-7-11-15-make-the-way-forward`).
+- What it repairs: in act `field` the horn came at 10.1 s instead of 4.7 s for somebody in the middle of the grass, and on the bare field of the test the riders passed 1.24 m beside whoever stood still (0.85 m is a hit). Two tests of `gym.test.ts` are red in the release because of it: "the line waits until somebody is on the grass" and "whoever stands in their way".
+- Why: they aimed with the average position of all riders, so one out of place moved the aim. Now with the man in the middle. And the horn waited for eight of nine, now for seven.
+- Proof: all 25 tests of `gym.test.ts` green, in five parts, and `contact-15`, `saddle-15`; no test changed. At the real place the middle of the grass is hit in both passes, also with the release; somebody standing by the timber is not hit alone, in neither.
+- **Nobody else has looked at it, and the charge has not been seen in pictures.** `herd-solid-15`: all five green, run one by one.
+- Scripts and numbers: `reports/way-after/charge-15/` (not in the repository; copy a script into `tests/missions/` to run it).
+- Next step: film `field`, standing in the middle of the grass, alone and with four; then merge.
+
+**7 High Water**
+- `water.test.ts:519`, "the front stays behind whoever runs", is red in the release: 5.48 m in the last tick before the water takes him, limit 6 m. Agreed with the lead and not begun: measure only until the water reaches his feet, the limit stays; beside it the same with four players, none of whom may be taken before the front runs at its own speed. The reason goes into the test and into [tests-changed.md](tests-changed.md).
+- With four, nearest at the wagon 7.16, 6.16, 3.62 and 4.80 m, nobody taken there. What the long ride in the water costs four players was not measured.
+- The way out of the river behind the dam (`3911515a9`, `e617f29bd`) is in the release. Tests only, no film.
+- Friends who are left behind, and the mare: never filmed.
+
+**11 Last Mile**
+- "Repair the car" is still offered after the smith has fled.
+- `chase`, 144.9 s: the pickup jumps 17.6 m. `wagons`, 448.1 s: Ybarra jumps 1.6 m. Cause not looked for.
+
+**15 Open Gym**
+- `duel`: a horse stands in a wooden post. The captain's ride indoors was never filmed.
+
+**3 Dine In**
+- Flames come out beside the can at the cooking fires, not out of it.
+
+**All four.** The way forward (light, people, open doors) was judged from stills only, by me and, for twenty sheets, by the lead. Nobody has walked it with keys. Red tests and places of these missions that were known before are in [waiting.md](waiting.md).
+
 ## Shared faults
 
 ### Camera (`src/client/core/camera.ts`)
@@ -245,7 +275,7 @@ States as in the owner's order of 31 December. A bot played, never a person, alw
 | Progression | Needs revalidation: one game to the end | Needs revalidation: one game to the end | Not tested as a whole | Needs revalidation: one game to the end |
 
 Never tested in any of the four: dying, saving, loading and resuming in the middle of a scripted sequence, doing things out of order on purpose, a second person at a real keyboard, sound.
-Never looked at in a film: mission 7 `bed`, mission 11 `porch`, mission 15 `field`, `stable`, `duel`, `officers`, `ridge` and `last`.
+Never looked at in a film: mission 7 `bed`, mission 11 `porch` (stills only), mission 15 `field`, `stable`, `duel`, `officers`, `ridge` and `last`.
 
 ## Shared faults by owner
 
