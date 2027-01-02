@@ -74,6 +74,10 @@ export function army(capacity: number) {
     /** The same for somebody whom a scene or a boss's plan leads. */
     ledV: f(),
     ledAt: new Uint32Array(capacity),
+    /** The last step in which the mission walked him, see hand.ts. */
+    handAt: new Uint32Array(capacity),
+    /** Until then he is not held: the mission had only corrected his place (hand.ts). */
+    handFree: new Uint32Array(capacity),
     morale: f(),
     wind: u(),
     delay: u(),
@@ -204,7 +208,7 @@ export interface Inventory {
   /** On his way to it: how near he has come, and for how many ticks he has not come nearer. */
   nears?: [far: number, stuck: number];
   /** One press at something farther off than his arm: the thing, which waits until he has walked up to it, and the same two numbers. */
-  goes?: { on: number; /** It is a gun on the ground: which, and where it lay last. Their numbers change whenever one is taken. */ gun?: { reward: string; at: Vec3 }; far: number; stuck: number; short?: boolean };
+  goes?: { on: number; /** It is a gun on the ground: which, and where it lay last. Their numbers change whenever one is taken. */ gun?: { reward: string; at: Vec3 }; far: number; stuck: number; /** Ticks he has left for it. */ left?: number; short?: boolean };
   /** Until when a press counts that found nothing: he was half a step too soon. */
   early?: number;
   no?: { why: NonNullable<import('../shared/types.ts').PlayerState['no']>; until: number };
@@ -218,6 +222,8 @@ export interface Inventory {
   jam: number;
   self: boolean;
   grenades: number;
+  /** He has asked for a throw: the tick he pressed, and how long his arm still goes back. */
+  lob?: { at: number; left: number };
   netSafe: number;
   lastFirearm: number;
   /** swapGun() in guns.ts: the slot his own machine still asks for, the one he has instead, and whether his machine knows. */

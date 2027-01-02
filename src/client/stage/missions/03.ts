@@ -1,3 +1,4 @@
+import { LIES } from '../quills.ts';
 import { tippedTables } from '../../core/supper.ts';
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
@@ -9,6 +10,7 @@ import { BOY } from '../../../../content/missions/03-dine-in/boy.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { borne } from '../../core/borne.ts';
 
 // Black, violet neon, red lamps. The hall is the one warm room in it, until the violet comes in through the roof.
 const NEON = 0x9a4dff, RED = 0xff3524, WARM = 0xffb469, FIRE = 0xff8a36, NIGHT = 0x8fa4d8, FLOUR = 0xf1ead8;
@@ -28,10 +30,10 @@ function fire(f: Frame, key: string, at: Vec3, cd: number, radius: number) {
   f.put(key + 'can', 'fireCan', at, { ground: true });
   f.light(key, f.at(at, 0, 1.3), cd * flicker(f, at[0]), radius, FIRE);
 }
-/** A rope between two points, piece by piece. */
+/** A rope between two points, piece by piece. A piece reaches upwards from where it is put. */
 function rope(f: Frame, key: string, from: Vec3, to: Vec3) {
   const far = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), n = Math.max(1, Math.ceil(far / 1.9)), flat = Math.hypot(to[0] - from[0], to[2] - from[2]);
-  for (let i = 0; i < n; i++) f.put(key + i, 'rope', mix(from, to, i / n), { yaw: face(from, to), pitch: Math.atan2(flat, from[1] - to[1]), size: far / n / 1.95 });
+  for (let i = 0; i < n; i++) f.put(key + i, 'rope', mix(from, to, i / n), { yaw: face(from, to), pitch: Math.atan2(-flat, to[1] - from[1]), size: far / n / 1.95 });
 }
 
 /** The violet sign: on its ropes, on its way down, on the table. Its light goes where it goes. */
@@ -76,8 +78,9 @@ function supper(f: Frame) {
   f.actor('quartermaster', 'quartermaster', room(-1.55, -2.7), tally ? 'write' : wrap >= 0 && wrap < 7 ? 'wrap' : down ? 'sit' : 'eat', yaw + Math.PI + (tally ? -0.2 : turn));
   f.light('supper', spot(0, 1.95, -0.6), 900, 5.5, WARM);
   f.light('candles', spot(0.4, 1.25, -0.7), 110 * flicker(f, 2), 2.4, 0xffa04f);
-  f.put('ledger', 'ledger', spot(0, 0.83, -0.75), { yaw });
-  f.put('quill', 'quill', spot(0.16, 0.89, -0.75), { yaw, roll: tally ? 0.2 * Math.sin(f.t * 7) : 1.3 });
+  // Before him, where he can write in it.
+  f.put('ledger', 'ledger', spot(-0.07, 0.83, -0.12), { yaw });
+  f.put('quill', 'quill', spot(tally ? 0.03 : 0.16, tally ? 0.86 : 0.83, -0.12), { yaw, roll: LIES, writes: tally });
   if (wrap >= 0) f.put('parcel', 'parcel', spot(-0.5, 0.84, -0.6), { yaw, size: 0.5 + 0.5 * clamp(wrap / 3) });
   // Four places are laid, whoever comes. They steam until somebody eats, and an empty one is an empty one.
   for (let i = 0; i < 4; i++) {
@@ -170,7 +173,7 @@ function life(f: Frame) {
   }
   f.put('letterBoard', 'crate', off(letter.desk, -0.5, 0.15), { ground: true, size: 0.55, yaw: 0.3 });
   f.put('letterPage', 'letterPage', off(letter.desk, -0.5, 0.15, 0.3), { yaw: 0.4 });
-  if (!fled('letter')) f.put('letterQuill', 'quill', off(letter.desk, -0.42, 0.2, 0.31), { yaw: 0.4 + 0.2 * Math.sin(f.t * 6), roll: 0.3 });
+  if (!fled('letter')) f.put('letterQuill', 'quill', off(letter.desk, -0.42, 0.2, 0.31), { yaw: 0.4, roll: LIES, writes: hold === 'write' });
   else if (kind) f.put('letterBread', 'loaf', off(letter.desk, -0.2, 0.7, 0), { ground: true });
 
   // 6 The net: over one of them, or in the air, or in the heap. It gives after somebody has been at its cords.
@@ -196,8 +199,12 @@ function life(f: Frame) {
     const fed = f.has('life/car/given') ? 2 : f.has('life/car/handed') ? 1 : 0;
     for (let i = 0; i < fed; i++) { f.put('carBowl' + i, 'soupBowl', on(-0.3 + i * 0.4, 1.46, 0.1)); if (f.recent('life/car/handed', 9) || f.recent('life/car/given', 20)) f.put('carSteam' + i, 'steam', on(-0.3 + i * 0.4, 1.7, 0.1), { size: 0.2 }); }
   }
-  const old = f.s.people?.find((p) => p.id === 'old')?.position, [does, ago] = last(f, 'car', 'served', 'carry', 'handed', 'empty', 'yours', 'hide');
-  if (old && (does === 'carry' || (does === 'served' && ago > 3))) { f.put('his soup', 'soupBowl', off(old, 0, 0, 1.12)); f.put('his steam', 'steam', off(old, 0, 0, 1.4), { size: 0.18 }); }
+  const old = f.notes.find((n) => n.key === 'person:old'), [does, ago] = last(f, 'car', 'served', 'carry', 'handed', 'empty', 'yours', 'hide');
+  // In both hands before him, and not where his heart is.
+  if (old && (does === 'carry' || (does === 'served' && ago > 3))) {
+    const bowl = f.at(old.position, 0, 1.06, -0.36, old.yaw); f.put('his soup', 'soupBowl', bowl, { yaw: old.yaw }); f.put('his steam', 'steam', f.at(bowl, 0, 0.28), { size: 0.18 });
+    Object.assign(old, { pose: 'carry', leftHand: f.at(bowl, -0.1, 0.03, 0, old.yaw), rightHand: f.at(bowl, 0.1, 0.03, 0, old.yaw) });
+  }
 
   // 9 A folding chair, a head torch, and three people with a cloth round the jaw. The onions are what she has earned.
   f.put('toothChair', 'chair', tooth.chair, { ground: true, yaw: 1.2 });
@@ -250,6 +257,8 @@ function idleHands(f: Frame) {
     f.light(id + 'Light', off(floor, 0, 0, 2.3), 160 * hum(f), 3, NEON);
   }
 }
+/** Where a tray was in whose hands last, for when he lets go of it. */
+const held_ = new Map<number, { at: Vec3; yaw: number; high: number }>();
 /** Before supper: four bowls on trays, on the counter, in somebody's hands, or where they were wanted. */
 export function bringing(f: Frame) {
   if (!f.is('kitchen', 'supper') || f.has('now/over')) return;
@@ -275,9 +284,12 @@ export function bringing(f: Frame) {
     }
     if (state === 2 && p) {
       // It leans before it goes over, and everybody can see that.
-      const slides = f.recent('tray/slides/' + who, 0.9) ? 0.3 * Math.sin(f.age('tray/slides/' + who) * 11) : 0, spilt = (f.cues.get('tray/spilt/' + who) ?? -1) >= held, at = f.at(p.position, -0.42 * Math.sin(p.yaw), p.stance === 'crouch' ? 0.8 : 1.08, -0.42 * Math.cos(p.yaw));
-      f.put('tray' + k, 'tray', at, { yaw: p.yaw, roll: slides, size: 1.05 });
-      f.put('trayBowl' + k, spilt ? 'soupBowlEmpty' : 'soupBowl', f.at(at, 0.12 * slides, 0.04), { roll: slides, yaw: p.yaw });
+      const slides = f.recent('tray/slides/' + who, 0.9) ? 0.3 * Math.sin(f.age('tray/slides/' + who) * 11) : 0, spilt = (f.cues.get('tray/spilt/' + who) ?? -1) >= held, has = borne.get(p.id), age = f.age(`tray/${id}/${who}`), up = age < 0.35 ? age / 0.35 : 1,
+        // Where his hands have it in this picture. It comes off the counter with them.
+        to = has?.position ?? f.at(p.position, -0.42 * Math.sin(p.yaw), p.stance === 'crouch' ? 0.8 : 1.08, -0.42 * Math.cos(p.yaw)), at = up < 1 ? mix(trays[k], to, up * up * (3 - 2 * up)) : to, turned = has?.yaw ?? p.yaw, tips = has?.pitch ?? 0;
+      held_.set(who, { at: [...to] as Vec3, yaw: turned, high: to[1] - p.position[1] });
+      f.put('tray' + k, 'tray', at, { yaw: turned, pitch: tips, roll: slides, size: 1.05 });
+      f.put('trayBowl' + k, spilt ? 'soupBowlEmpty' : 'soupBowl', f.at(at, 0.12 * slides, 0.04), { roll: slides, pitch: tips, yaw: turned });
       if (!spilt) f.put('traySteam' + k, 'steam', f.at(at, 0, 0.32), { size: 0.24 });
       if (spilt && f.recent('tray/spilt/' + who, 2)) for (let i = 0; i < 3; i++) f.put(`slop${k}${i}`, 'steam', f.at(p.position, 0.3 * Math.cos(i * 2), 0.15 + f.age('tray/spilt/' + who) * 0.3, 0.3 * Math.sin(i * 2)), { size: 0.5 });
     } else if (state <= 1 && f.is('kitchen')) {
@@ -291,6 +303,13 @@ export function bringing(f: Frame) {
       // HEAD is at his face. The bowl belongs on the table.
       f.put('served' + k, 'soupBowl', id === 'his' ? room(-1.55, -3.06, 0.816) : f.at(goes[id].to, 0, 0.8));
     }
+  }
+  // Out of his hands it falls, lies there for a while, and the next one stands on the counter.
+  for (const [who, was] of held_) {
+    const t = f.cues.has('tray/spilt/' + who) ? f.age('tray/spilt/' + who) : 99; if (t > 7) continue;
+    const down = Math.min(was.high - 0.02, 4.9 * t * t), lies = clamp(down / Math.max(0.1, was.high - 0.02)), at = f.at(was.at, 0.1 * lies, -down);
+    f.put('fell/tray' + who, 'tray', at, { yaw: was.yaw + 0.5 * lies, roll: 0.5 * Math.sin(Math.PI * lies), size: 1.05 });
+    f.put('fell/bowl' + who, 'soupBowlEmpty', f.at(at, 0.34 * lies, 0.04 * (1 - lies) + 0.07 * lies), { yaw: was.yaw, roll: 1.5 * lies });
   }
   if (f.is('kitchen')) f.light('pass', room(5, 4.4, 2), ready ? 420 : 95, 4, WARM);
   // He who mended the van still has his lamp.
@@ -498,7 +517,7 @@ export const dineIn: Score = (f) => {
     const cart = f.at('cook', 1.5, 0, 2.6), ran = f.has('camp/rude');
     f.put('cart', 'cart', cart, { yaw: 1.2, ground: true });
     f.put('pot', 'soupPot', f.at(cart, 0, 1.46));
-    f.put('potSteam', 'steam', f.at(cart, 0, 2.5), { size: 1.1 });
+    f.put('potSteam', 'steam', f.at(cart, 0, 2.05), { size: 0.7 });
     // Beside it on the far side of the queue: the cart stands aslant, and one metre further north was still in it.
     if (!ran) f.actor('ladle', 'cook', f.at(cart, 0, 0, 1.05, 1.2), 'work', 1.2, { ground: true });
     f.lamp('cartLamp', f.at(cart, 0.5, 1.4), true, 900);

@@ -30,7 +30,7 @@ import { waterTick } from './water.ts';
 import { installUnder } from '../shared/under.ts';
 import { sought, torches } from './lost.ts';
 import { breath, underTick, unseen } from './under.ts';
-import { peopleTick, withdrawReserves } from './roles.ts';
+import { peopleTick, setDown, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { trailTick } from './continuity.ts';
 import { direct, hunt, press } from './director.ts';
@@ -210,6 +210,11 @@ export class Game implements Sim {
       this.world.install(course);
       this.s.course = course.state;
     }
+    for (const { building, panels, health } of this.mission.stout ?? []) {
+      const base = this.world.panelBase(building);
+      // Isolated tests may leave the town out.
+      if (base !== undefined) for (const p of panels) this.world.hp[base + p] = health;
+    }
     this.cityIndex = opts.cityIndex;
     if (opts.cityIndex)
       applyHeroSets(this.world, opts.cityIndex, this.s.heroSets, initialSets(opts.cityIndex, this.mission.id));
@@ -345,6 +350,8 @@ export class Game implements Sim {
     if (i < 0) return;
     exit(this, this.s.players[i]);
     letGo(this, this.s.players[i]);
+    const borne = this.s.players[i].carrying && this.runtime.person(this.s.players[i].carrying!);
+    if (borne && borne.mode === 'carry') setDown(this, borne, this.s.players[i].position);
     if (this.s.hook?.player === id) this.s.hook = null;
     const holder = this.s.players.find((q) => q.dragging === id);
     if (holder) letGo(this, holder);

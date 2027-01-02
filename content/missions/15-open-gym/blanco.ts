@@ -56,6 +56,9 @@ export const OPEN: { id: string; at: Vec3; floor: number }[] = [
   { id: 'back', at: [-1279.8, 19.1, 273.12], floor: 17.95 },
   { id: 'balcony', at: [-1304.22, 30.54, 237.69], floor: TOP },
 ];
+/** The door across the corridor of the top floor, halfway between the two stairs. The watch runs from one to the other through here, so they have left it open.
+ *  Nobody goes through a shut door any more, and with this one shut they ran over the roof, or down to the lobby and up again. */
+const CORRIDOR: Vec3 = [-1305.1, 30.48, 244.72];
 export const doorstep: Record<'portal' | 'back', Vec3> = { portal: [-1325.99, 23.67, 212.07], back: [-1279.7, 18, 275] };
 
 // ---- Who lives there
@@ -117,6 +120,7 @@ function movein(c: C) {
   const m = host(c), n = Math.min(4, Math.max(1, c.players.length));
   respite(c);
   for (const o of OPEN) open(c, o.at);
+  open(c, CORRIDOR);
   moved(c);
   const go = (group: string, unit: UnitId, at: Vec3, to: Vec3) => { const s = one(group, unit, at, looks(at, to)); if ('spawn' in s) s.spawn.contingent = 'household'; c.act(s); };
   go(G.watch, WATCH[0], STAIRS.west.stand[1], STAIRS.west.well);

@@ -82,6 +82,7 @@ export const COIN = 14;
 const AWAY: Vec3[] = [[-152, -26.3, 702], [-151, -26.4, 711], [-146, -26.8, 727]];
 function shrine(c: C) {
   const id = 'life/shrine', gone = ago(c, 'life/shrine/spoiled') < Infinity;
+  on(c, id, !gone && ago(c, 'life/shrine/used') > 10);
   if (!gone && (hurt(c, id) || bang(c, METER, 32))) { cue(c, 'life/shrine/spoiled'); on(c, id, false); }
   if (gone) return void (flee(c, id), leave(c, id, AWAY));
   engage(c, id);
@@ -132,7 +133,7 @@ function dog(c: C) {
   const stolen = counters.stolen !== undefined, off = ago(c, 'life/dog/spoiled') < Infinity;
   if (!off && !stolen && (a.hp[i] < a.max[i] || bang(c, SITS, 30))) cue(c, 'life/dog/spoiled');
   a.hp[i] = a.max[i];
-  on(c, id, !stolen && !off);
+  on(c, id, !stolen && !off && ago(c, 'life/dog/used') > 4);
   const leg = counters['life/dog/leg'] ?? 0;
   if ((off && leg > 0) || leg >= AFTER.length) return void leave(c, id, HOMEWARD, 3.4);
   if (stolen || off) {
@@ -215,13 +216,15 @@ export function flats(t: number): number[] {
 const CORNERS: Vec3[] = [about(1.45, 1.4), about(1.45, -1.4), about(-1.45, -1.4), about(-1.45, 1.4)], BEHIND = [about(1.6, -3), about(-1.6, -3)], BEFORE = [about(-1.6, 3), about(1.6, 3)];
 function smith(c: C) {
   const id = 'life/smith', { at } = FORGE, off = ago(c, 'life/smith/spoiled') < Infinity, car = comes(c, at);
+  // His chest has everything a car needs. He would not know what for. It stays there when he has run, and is offered only while a car stands there that needs it.
+  const needs = host(c).s.vehicles.filter((v) => v.health > 0 && v.health < handling[v.kind].hp && flat(v.position, at) < 30);
+  if (pressed(c, id) && mark(c, 'life/smith/used')) {
+    cue(c, 'life/smith/used');
+    for (const v of needs) v.health = Math.min(handling[v.kind].hp, v.health + 200);
+  }
+  on(c, id, needs.length > 0 && c.counters['life/smith/used'] === undefined);
   if (off) return void (flee(c, id), leave(c, id, [about(-9, 4), about(-15, 14)]));
   if (hurt(c, id) || bang(c, at, 26) || (car && car.d < 4 && car.fast > 3)) { cue(c, 'life/smith/spoiled'); return; }
-  if (pressed(c, id) && mark(c, 'life/smith/used')) {
-    // His chest has everything a car needs. He would not know what for.
-    cue(c, 'life/smith/used'); on(c, id, false);
-    for (const v of host(c).s.vehicles) if (v.health > 0 && flat(v.position, at) < 30) v.health = Math.min(handling[v.kind].hp, v.health + 200);
-  }
   if (reach(c, at) > 130) return;
   engage(c, id);
   const [i] = cast(c, id), t = now(c, 'smith'), k = Math.floor(t / WHEEL), u = t % WHEEL;

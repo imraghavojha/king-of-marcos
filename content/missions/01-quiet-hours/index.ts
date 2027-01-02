@@ -214,6 +214,8 @@ const main: Action[] = [
 ];
 
 export default {
+  // A tree of the town that grew through the roof of a porch.
+  felled: [[2938.99, -197.27]],
   id: '01-quiet-hours', voices,
   day: 0,
   contingent: 'pilgrims',
@@ -745,7 +747,6 @@ export default {
         // For whoever came up another way.
         { id: 'there', when: (c) => !c.alive('van'), actions: van },
         { id: 'behind', when: (c) => c.elapsed > 0.5, actions: main },
-        { id: 'engine', when: (c) => c.elapsed > 1.5, actions: [lines.dead] },
         {
           // Everything counts that a person does when they see that: look, however briefly, walk up to him, shoot.
           id: 'host',

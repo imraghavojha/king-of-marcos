@@ -169,6 +169,8 @@ export { over, spoons } from './table.ts';
 const NOW = { dead: 'light/dead', over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped', runs: 'van/go', passenger: 'van/boy', lit: 'light/on', dark: 'light/out', drive: 'ride/on', taken: 'light/taken', boy: 'boy/said', keys: 'keys/have' } as const;
 export function now(c: C) {
   if (c.tick % 30 === 0) for (const [name, key] of Object.entries(NOW)) if (c.counters[key] !== undefined) c.act(cue('now/' + name));
+  // Supper has begun without it: it is out of his hands.
+  if (c.id !== 'kitchen') for (const p of host(c).s.players) if (p.holding === 'tray') delete p.holding;
   if (c.tick % 30 === 0 && (c.id === 'kitchen' || c.id === 'supper')) for (const id of ['window', 'cold', 'wall', 'his']) c.act(cue(`now/bowl/${id}/${c.counters['tray/' + id] ?? 0}`));
 }
 

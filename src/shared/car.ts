@@ -248,13 +248,14 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   let cx = x0 - s0 * ahead, cz = z0 - c0 * ahead;
   const vx0 = -s0 * u + c0 * w, vz0 = -c0 * u - s0 * w, nx = cx + vx0 * STEP, nz = cz + vz0 * STEP, { course } = W, sp0 = sine(c.pitch), sr0 = Math.abs(c.roll) < 1 ? sine(c.roll) : 0, middle = y0 + 0.64;
   // On a slope the wheels stand closer together, seen from above.
-  const near = Math.max(0.5, cosine(c.pitch)), beside = Math.max(0.5, Math.abs(c.roll) < 1 ? cosine(c.roll) : 1);
+  const onEnd = Math.abs(c.pitch) > STANDS, near = Math.max(0.5, cosine(c.pitch)), beside = Math.max(0.5, Math.abs(c.roll) < 1 ? cosine(c.roll) : 1);
   let grounded = false, cliff = 0, soft = 0;
   const wet = c.wet;
   for (let i = 0; i < 4; i++) {
     A[i] = (i < 2 ? s.base : -s.base) - ahead; Bs[i] = (i % 2 ? s.track : -s.track) - right;
     const fa = A[i] * near, fb = Bs[i] * beside, gx = nx - s1 * fa + c1 * fb, gz = nz - c1 * fa - s1 * fb;
-    const reach = middle + A[i] * sp0 + Bs[i] * sr0;
+    // On end half of it is under the road for a moment, and the wheels down there found no ground over them: it was told that the road stands as steep as it does, and stood on its nose for good, turning like a top.
+    const sunk = middle + A[i] * sp0 + Bs[i] * sr0, reach = onEnd ? Math.max(sunk, middle) : sunk;
     let top = W.groundHeight(gx, gz, reach, true), on: readonly [number, number, number] = ROAD;
     if (course) { const t = course.top(gx, gz, reach); if (t > top) { top = t; on = GROUND[course.surface] ?? ROAD; } }
     // One wheel is asked for what it stands on in each step for itself: roads end where one wheel is still on them.
@@ -331,6 +332,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   // A little help that no real car gives: a spin dies down when nobody asks for it. More of it the farther the tail is out.
   const wide = fast + Math.abs(w) > 3 ? Math.min(1, (Math.abs(w) * 2.2) / (fast + Math.abs(w))) : 0, calm = 0.35 + (hand ? 0 : wide * (into ? 0.9 : 2.4));
   let slipping = 0;
+  // Over on its side or on end it has only the swing it came with: see below.
+  const over = onEnd || Math.abs(c.roll) > 1, had = over ? G * up + (u * u + w * w + vy * vy + (Ix * vr * vr + Iy * vp * vp) / m) / 2 : 0; let sunk = 0;
   for (let k = 0; k < PARTS; k++) {
     const sp = sine(pitch), cp = cosine(pitch), sr = sine(roll), cr = cosine(roll), t = (k + 1) / PARTS;
     let Fu = 0, Fw = 0, Fy = 0, Mz = 0, Mp = 0, Mr = 0;
@@ -396,6 +399,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
         // Between the wheels and beyond them the ground is not always as they have it. With its hind wheels on a planter the tail was told that the planter goes on under it, and was thrown up with six times its weight.
         if (deep > 0 && j < 8 && j % 4 < 2) { const fa = a * near, fb = lat * beside; at = Math.min(at, W.groundHeight(nx - s1 * fa + c1 * fb, nz - c1 * fa - s1 * fb, at + 0.1, true)); if (course) at = Math.max(at, Math.min(up + h + high + deep, course.top(nx - s1 * fa + c1 * fb, nz - c1 * fa - s1 * fb, at + deep + 0.1))); deep = at - (up + h + high); }
         if (deep <= 0) continue;
+        if (deep > sunk) sunk = deep;
         const rate = vy + a * vp + lat * vr, N = clamp(deep * m * 260 - rate * m * 9, 0, m * G * 3), px = u + r * lat, pw = w - r * a, sl = Math.sqrt(px * px + pw * pw), drag = (N * 0.5) / Math.max(sl, 1.2);
         if (j === 8 || j % 4 < 2) hung += N;
         Fy += N; Fu -= drag * px; Fw -= drag * pw; Mz += a * drag * pw - lat * drag * px; Mp += a * N - drag * px * (h + high) * 0.3; Mr += lat * N - drag * pw * (up + h - at) * 0.5; grounded = true;
@@ -416,6 +420,12 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     last.along = du + w * r; last.side = dw - u * r;
   }
   last.u = u; last.w = w;
+  // On a steep bank its edges meet the ground anew with every turn, and each time that threw it on: a golf cart with nobody in it rolled five metres uphill, over and over, and a bus eight. What lies there
+  // and turns gains nothing by itself. Only if it has sunk in it comes out again, slowly.
+  if (over) {
+    const may = had + (sunk > 0.1 ? G * 0.02 : 0), goes = (u * u + w * w + vy * vy + (Ix * vr * vr + Iy * vp * vp) / m) / 2, left = may - G * up;
+    if (goes > left) { const k = left > 0 ? Math.sqrt(left / goes) : 0; u *= k; w *= k; vy *= k; vr *= k; vp *= k; if (left < 0) up = may / G; }
+  }
   // Never under the ground, whatever happened.
   if (up < under - 0.3) { up = under - 0.3; vy = Math.max(0, vy); }
 
@@ -458,6 +468,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   finish(v, c, x0, y0, z0, ex, ez, u, w, up);
 }
 
+/** Radians of its nose up or down from which it stands on end. No road is half as steep. */
+const STANDS = 0.7;
 /** How hard somebody brakes in a car that has broken, of all it has. */
 const BROKEN = 0.6;
 /** Metres a second up to which all four wheels pull on soft ground. At twice that only its own do. */

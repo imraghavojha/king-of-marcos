@@ -64,7 +64,7 @@ export function create(): ClientModule {
   /** Height of the ground where the mission starts. Mist lies a little above it. */
   let home: number | null = null;
   /** What the eye is used to, as a power of two in nits. */
-  let sight = 10, used = 10;
+  let sight = 10, used = 10, shown = 0;
   const wrote = { wet: 0, white: 0 };
   let smoked = -1;
   let forced: Partial<ClientContext['environment']> | null = null;
@@ -163,8 +163,11 @@ export function create(): ClientModule {
     goal = Math.max(goal, used - 0.35);
     render.lights.sky = lux;
     if (render.snap || (seen && seen.id < 4)) sight = goal;
+    // A film cuts from a dark house to a bright roof. Until the new picture has been measured, the light that falls there is the better guide than the house.
+    else if (shown !== render.cuts && ctx.world && ctx.world.groundHeight(eye.x, eye.z) < eye.y && Math.abs(Math.log2(guess) - sight) > 2) sight = used = THREE.MathUtils.clamp(Math.log2(guess), -6.6, 13);
     // An eye does not get used to lightning. If it did, every flash would leave a few seconds of darkness behind.
     else if (dazzled === 0) sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 / (1 + Math.max(goal - sight - 1, 0)) : 1)));
+    shown = render.cuts;
     // Bright scenes are shown bright, dim rooms a little dim, and night stays night.
     const depth = sight * Math.LOG10E * Math.LN2, dark = THREE.MathUtils.clamp((depth + 0.8) / 2.6, 0, 1);
     // A low sun is worth seeing against dark ground. Evening everything out would lose it.

@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { unseen } from './army.ts';
 import { host, mark, since } from './host.ts';
-import { cue, flat, on, up, type C } from './small.ts';
+import { cue, flat, nearest, on, up, type C } from './small.ts';
 import { column, eight, gather, waits, watch } from './lead.ts';
 import { lines } from './lines.ts';
 
@@ -21,6 +21,8 @@ export const LOOK: { id: string; route: Vec3[] }[] = [
 const GIVES = 7;
 /** Seconds she has to get to her corner. After that she is put there while nobody looks, or found wherever she is. */
 const LATE = 30;
+/** Whom she follows. */
+const leads = (c: C) => up(c).find((p) => p.id === c.counters['one/with']) ?? nearest(c, kid(c));
 const kid = (c: C) => c.person(ONE)?.position ?? NOOK;
 export const found = (c: C) => since(c, 'one/found') >= 0;
 /** What she went back for. */
@@ -32,9 +34,10 @@ export function wayBack(c: C): Vec3 {
   if (!found(c)) return since(c, 'one') > LATE ? corner : NOOK;
   if (!c.used('locker')) return LOCKER;
   if (!breath(c)) return corner;
-  const z = Math.min(...up(c).map((p) => p.position[2]), 200), leg = ROUND.find((l) => z > l.until);
+  // Hers, and not anybody's: with a friend on the court the mark skipped every turn and the two at the lockers saw it through the walls.
+  const guide = leads(c), z = guide?.position[2] ?? 200, leg = ROUND.find((l) => z > l.until);
   // She is behind somebody or she is not: lost at fourteen metres, found again at seven. With one line for both the marker turns round on it, thirty times a second.
-  const away = Math.min(...up(c).map((p) => flat(kid(c), p.position)));
+  const away = guide ? flat(kid(c), guide.position) : 99;
   if (away > 14) c.counters['one/lost'] = 1; else if (away < 7) delete c.counters['one/lost'];
   return !leg ? waits(0) : c.counters['one/lost'] ? kid(c) : leg.at;
 }
@@ -57,10 +60,12 @@ export function missing(c: C) {
   if (near && t > 2 && (t > LATE || flat(child, NOOK) < 2) && mark(c, 'one/found')) { cue(c, 'one/found'); c.act(lines.inhaler); }
   on(c, 'locker', found(c) && !c.used('locker'));
   if (c.used('locker') && mark(c, 'one/locker')) cue(c, 'one/locker');
-  if (near && c.used('locker') && mark(c, 'one/runs')) { cue(c, 'one/breathes'); c.act(lines.breathes); }
+  // Whoever has it in his hand, not whoever sits with her. If he is down, it lies there and anybody has brought it.
+  const has = up(c).find((p) => p.id === c.usedBy('locker')), brought = has ? flat(has.position, child) < 2.6 : !!near;
+  if (brought && c.used('locker') && mark(c, 'one/runs')) { cue(c, 'one/breathes'); c.act(lines.breathes); }
   if (!breath(c)) return;
   // With whoever is nearest. Somebody who goes down does not take her along.
-  const lead = [...up(c)].sort((a, b) => flat(a.position, child) - flat(b.position, child))[0];
+  const lead = nearest(c, child);
   if (c.tick % 30 === 0 && lead && c.counters['one/with'] !== lead.id) { c.counters['one/with'] = lead.id; c.act({ person: ONE, mode: 'follow', player: lead.id }); }
 }
 /** She is through the gate. Or it has taken so long that she has found the way herself. */

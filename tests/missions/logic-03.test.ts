@@ -171,6 +171,8 @@ for (const serving of [false, true]) test('holding Use on the roof cannot ' + (s
   const p = g.s.players[0];
   p.position = serving ? room(-3.4, -4.3, 3.6) : room(4.2, 3.8, 3.6);
   if (serving) Object.assign(n, { 'tray/window': 2, 'tray/window/by': 0, 'tray/window/carrier': 0, 'tray/window/version': g.slotVersion(0) });
+  // Since 1 January the tray is a thing in both his hands (shared/toss.ts), and whoever has none there has dropped it.
+  if (serving) p.holding = 'tray';
   for (let k = 0; k < 16; k++) press(Button.use);
   assert.equal(n['tray/window'], serving ? 2 : 1);
   assert.equal(c.prop(serving ? 'give/window' : 'take/window')?.active, false);

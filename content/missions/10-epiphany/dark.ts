@@ -136,6 +136,7 @@ export function dark(c: C, engine: Vec3, n: number, t: number) {
     else if (elbows(g, i, v.x[i], v.z[i], ROOM)) {
       // Not into somebody: whoever is pushed out of somebody else goes on moving when the light comes. He goes round him, or waits.
       const dx = v.x[i] - x, dz = v.z[i] - z, d = Math.hypot(dx, dz);
+      // placed: back to where he stood before this step, and then the step is taken by tread().
       [v.x[i], v.y[i], v.z[i]] = [x, y, z];
       if (d > 0.001 && !tread(g, i, dx / d, dz / d, d, (X, Z) => elbows(g, i, X, Z, ROOM))) doing(c, i, 'stand', engine);
     }

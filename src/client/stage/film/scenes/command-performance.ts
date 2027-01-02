@@ -27,9 +27,8 @@ export const playbill: Scene = {
 /** Somebody has left a bag on that seat. It stands on her knees now, up to 1.6 m, and she reads over it. */
 const onTheBag = (): SetPiece => ({
   staged(f) {
-    const on = carriage(f), note = (key: string) => f.notes.find((n) => n.key === key), leaf = note('page'), turns = note('leaf'), reader = note('person:cast1'); if (!on || !leaf) return;
+    const on = carriage(f), note = (key: string) => f.notes.find((n) => n.key === key), leaf = note('page'), reader = note('person:cast1'); if (!on || !leaf) return;
     leaf.position = on.at(0.93, 1.64, -2.62); leaf.pitch = -0.3;
-    if (turns) { turns.position = on.at(0.93, 1.66, -2.62); turns.pitch = -0.3; }
     if (reader) { reader.leftHand = on.at(0.77, 1.62, -2.56); reader.rightHand = on.at(1.09, 1.62, -2.56); }
   },
 });
@@ -38,7 +37,8 @@ const onTheBag = (): SetPiece => ({
 export const page: Scene = {
   place: (ctx) => aboard(ctx, bus, { origin: [142, -36, 324], yaw: 1.6 }),
   // It goes dark on the page while the bus still rolls, and stays dark.
-  control: Infinity, home: [Infinity, Infinity], black: 13, facing: [1.6, 0],
+  // Whoever plays sits in front of her, with everything he has on his back. The lens is where he is.
+  unseen: true, control: Infinity, home: [Infinity, Infinity], black: 13, facing: [1.6, 0],
   shots: [
     { at: 0,
       eye: [[0, [-0.42, 1.72, -2.75]], [5, [-0.3, 1.66, -2.7]], [8, [0.1, 2.16, -2.57]], [14, [0.18, 2.13, -2.55]]],

@@ -95,7 +95,7 @@ async function takes(held: number, high: number, says = 'Take the bread') {
       const t = f * dt - BEGINS, works = t > 0 && t < held, gone = t >= held && t > 0; state.motion!.buttons = works ? Button.use : 0; state.done = works ? t / held : 0; if (gone && prop.active) { prop.active = false; if (!held) shared.touch(0, prop.position, 'bread'); }
       // Another mission says it is on his back from the same moment on, and far away something goes by itself.
       const notes = [...(gone ? [{ key: 'carried', model: 'plank', position: [0, 1, 1], yaw: 0, carrier: 0 }] : [{ key: 'bread', model: 'plank', position: [0.1, high, 0.05], yaw: 0 }, { key: 'heap', model: 'plank', position: [-0.4, high, 0], yaw: 0 }, { key: 'far', model: 'sack', position: [2, high, 0], yaw: 0 }])] as unknown as Note[], frame = { notes, m: { props: [{ id: 'bread', says }] } } as unknown as Frame;
-      stage.apply(frame, dt, (n) => ({ long: 0.3, middle: n.position })); shared.step(dt, snapshot); const u = shared.of(0); shown.uses = u; shown.helping = !!u && u.at[0][1] < 0.72; a.update(dt, shown, null, null); body.palm(shown, shared.palms);
+      stage.apply(frame, dt, (n) => ({ long: 0.3, middle: n.position })); if (gone) assert.equal(shared.holding.has(0), notes.some((n) => n.key === 'bread'), 'he wears it while it is still in his hand'); shared.step(dt, snapshot); const u = shared.of(0); shown.uses = u; shown.helping = !!u && u.at[0][1] < 0.72; a.update(dt, shown, null, null); body.palm(shown, shared.palms);
       const bread = notes.find((n) => n.key === 'bread'); out.push({ t, bread: bread?.position as Vec3 | undefined, twice: !!bread && notes.some((n) => n.key === 'carried'), heap: notes.filter((n) => n.key === 'heap').length, other: notes.some((n) => n.key === 'far'), palm: [...shared.palms.get(0)!] as Vec3, hand: !!u });
     }
   } finally { on.hands = was; shared.reset(); }
@@ -123,4 +123,21 @@ test('out of a box: what he gets is in his hand when that is there, what hangs o
     assert.ok(back >= 30 + 0.3 / dt, `on his back after ${((back - 30) * dt).toFixed(2)} s`);
     if (gives) { assert.ok(first > 30 + 0.25 / dt && (last - first) * dt > 0.4 && (last - first) * dt < 0.6, `in his hand from ${first} to ${last}`); assert.ok(Math.abs(back - last) < 4, `in his hand from ${first} to ${last}, on his back at ${back}`); } else assert.equal(first, -1);
   } } finally { on.hands = was; shared.reset(); }
+});
+
+test('a horn comes round him to his mouth while he holds the key, sounds on for a moment after it, and goes back without a jump; whoever aims drops it at once', clips, async () => {
+  const { make } = await animator(), was = on.hands, HORN = { by: 0, grip: [0.09, -0.385, 0] as Vec3, tip: [0.212, -0.193, -0.008] as Vec3 }; on.hands = true;
+  try { for (const aims of [false, true]) {
+    const a = make(), body = (a as unknown as { own: Body | null }).own ?? new Body(a), uses = new Uses(), prop = { id: 'blow', position: [0, 1.1, 0] as Vec3, active: true }; (a as unknown as { own: Body }).own = body;
+    const state = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0.7, pitch: 0, stance: 'stand', health: 100, weapon: 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, on: ['prop', 0], motion: newMotion() } as unknown as PlayerState;
+    const shown = { state, position: [0, 0, 0], yaw: 0.7, pitch: 0, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false } as unknown as Shown, snapshot = { players: [state], props: [prop] } as unknown as Snapshot, ks: number[] = [], off: number[] = [], at: Vec3[] = [], pointed: number[] = []; let jump = 0, last: Vec3 | undefined;
+    for (let f = 0; f < 330; f++) {
+      const t = (f - 30) * dt, held = t > 0 && t < 1.5; prop.active = t < 1.5; state.motion!.buttons = held ? Button.use : 0; state.done = held ? t / 1.5 : 0; if (!prop.active) delete state.on; state.aiming = aims && t > 1; if (aims && t > 1) state.motion!.buttons = 0;
+      const r = uses.raised('blow', HORN); uses.step(dt, snapshot); shown.uses = uses.of(0); a.update(dt, shown, null, null); body.palm(shown, uses.palms, uses.mouths); ks.push(r.k);
+      const now = uses.raised('blow', HORN); if (now.hand && r.k >= 1) { const m = uses.mouths.get(0)!.at, tip = placed(now.hand, HORN.tip); off.push(gap(tip, m)); const bell = placed(now.hand, [-0.2, -0.29, 0]); pointed.push(bell[1] - m[1]); assert.ok(-Math.sin(0.7) * (bell[0] - m[0]) - Math.cos(0.7) * (bell[2] - m[2]) > 0.2, 'it points backwards'); }
+      const palm = [...uses.palms.get(0)!] as Vec3; at.push(palm); if (last && f > 30 && !aims) jump = Math.max(jump, gap(palm, last)); last = palm;
+    }
+    const up = ks.findIndex((k) => k >= 1), down = ks.findIndex((k, i) => i > up && k < 1); assert.ok(up > 30 && up < 30 + 0.4 / dt, `up at ${up}`); assert.equal(ks.at(-1), 0);
+    if (aims) assert.ok(down < 30 + 1.1 / dt, `it stays ${down}`); else { assert.ok(down > 30 + 2.9 / dt && down < 30 + 3.3 / dt, `down at ${down}`); off.sort((x, y) => x - y); assert.ok(off[off.length >> 1] < 0.03 && off.at(-1)! < 0.08, `${(off[off.length >> 1] * 100).toFixed(1)} cm from his lips, at most ${(off.at(-1)! * 100).toFixed(1)}`); assert.ok(Math.min(...pointed) > 0.1); assert.ok(jump < 0.13, `his hand jumps ${(jump * 100).toFixed(1)} cm`); }
+  } } finally { on.hands = was; }
 });

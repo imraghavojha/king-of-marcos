@@ -9,8 +9,7 @@ import type { SimEvent } from '../../shared/types.ts';
 import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
-import { reach } from './reach.ts';
-import { beamPose, shoulderPose, slungPose } from './carry.ts';
+import { beamPose, shoulderPose, hornPose, slungPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
 import { piece } from './kit.ts';
@@ -28,6 +27,7 @@ import { build, isThing } from './things/index.ts';
 import { city } from '../world/buildings/api.ts';
 import { pens, planks } from './pens.ts';
 import { Takes } from './takes.ts';
+import { Falls } from './falls.ts';
 import * as small from './small.ts';
 import { dayShaft, foamFront, foamRing, poolWake, roofMap, sprite, wetWalls } from './sprites.ts';
 import { bore, crest, gush, gushes, sparse } from './flood.ts';
@@ -50,6 +50,7 @@ import { tied } from '../../../content/missions/02-toll-road/camp.ts';
 import { performer, roles, wardrobe } from './people.ts';
 import { Torch } from './torch.ts';
 import { Timeline, type Note } from './score.ts';
+import { quills } from './quills.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
@@ -59,7 +60,7 @@ import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
 import type { combatFor } from '../combat/index.ts';
 import { Blocking } from './film/blocking.ts';
-import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
+import { close, ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageCut, onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
 /** Cloth and wood of mission 2. Made when the first of it is drawn. */
@@ -120,13 +121,14 @@ function make(n: Note, signature: string): Item {
   const real = small.build(n.model, n.key);
   if (real) return { signature, seen: 0, object: real, rigid: true };
   const object =
-    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
+    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!, n.rails)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
   if (rough.has(n.model)) object.material = weave ??= material();
   return { signature, seen: 0, object, rigid: true };
 }
 
 /** `film` starts a scene by name, for tests and recordings. */
 export function create(): ClientModule & { film(id: string): void } {
+  const falls = new Falls(), low = (o?: T.Object3D) => { const g = (o as T.Mesh | undefined)?.geometry; if (!g) return 0; if (!g.boundingBox) g.computeBoundingBox(); return -g.boundingBox!.min.y; };
   const takes = new Takes(), extent = new T.Box3(), span = new T.Vector3();
   const drawnOf = (o?: T.Object3D) => { if (!o) return; extent.setFromObject(o); return { long: Math.max(...extent.getSize(span).toArray()), middle: extent.getCenter(span).toArray() as [number, number, number] }; };
   const group = new T.Group(),
@@ -197,7 +199,7 @@ export function create(): ClientModule & { film(id: string): void } {
     stand.reset();
     boxes.reset();
     siege.reset();
-    timeline.reset(); takes.reset();
+    timeline.reset(); takes.reset(); falls.reset();
     torch.reset();
     shock.reset();
     arrivals.reset();
@@ -306,7 +308,8 @@ export function create(): ClientModule & { film(id: string): void } {
     obj.rotation.set(n.pitch ?? 0, n.yaw, n.roll ?? 0, 'YXZ');
     if (n.carrier !== undefined) {
       const carrier = ctx.snapshot?.players.find((p) => p.id === n.carrier);
-      if (carrier) (n.hugged ? beamPose : n.slung ? slungPose : shoulderPose)(ctx, carrier, obj);
+      if (carrier) if (n.raised) hornPose(ctx, carrier, obj, n.rises ? { k: 1 - n.rises.k, hand: { position: n.rises.from } } : n.raised); else (n.hugged ? beamPose : n.slung ? slungPose : shoulderPose)(ctx, carrier, obj);
+      if (n.rises && !n.raised) { const { from, k } = n.rises, t = k * k * (3 - 2 * k); obj.position.set(from[0] + (obj.position.x - from[0]) * t, from[1] + (obj.position.y - from[1]) * t, from[2] + (obj.position.z - from[2]) * t); }
     }
     if (!item.actor) {
       obj.scale.setScalar(n.size ?? 1);
@@ -323,8 +326,6 @@ export function create(): ClientModule & { film(id: string): void } {
       n.carrier !== undefined,
       n.fall,
     );
-    if (item.actor && n.leftHand) reach(item.actor.mesh, -1, n.leftHand);
-    if (item.actor && n.rightHand) reach(item.actor.mesh, 1, n.rightHand);
   }
   let score: Awaited<ReturnType<typeof loadScore>> = null;
   return {
@@ -428,9 +429,9 @@ export function create(): ClientModule & { film(id: string): void } {
       for (const e of events) {
         if (e.type === 'brought' && e.player === ctx.local?.state.id) brought = true;
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
-          if (e.phase === 'restore') { resetLoose(ctx); timeline.reset(); takes.reset(); torch.reset(); arrivals.reset(); }
+          if (e.phase === 'restore') { resetLoose(ctx); timeline.reset(); takes.reset(); falls.reset(); torch.reset(); arrivals.reset(); }
           if (e.phase.startsWith('film/') && !ctx.transport.watches) asked = e.phase.slice(5);
-          if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
+          if (e.phase === 'complete') close(film, e.id, ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
           pending.push(e);
         } else if (e.type === 'line' || e.type === 'panelBreak' || e.type === 'collapse') pending.push(e);
@@ -463,10 +464,12 @@ export function create(): ClientModule & { film(id: string): void } {
       part('stage of the mission', () => score?.(f));
       if (f.m.structures) part('walls of the mission', () => pens(f, ctx.level!.world, f.m.structures));
       part('taken', () => takes.apply(f, dt, (n) => drawnOf(items.get(n.key)?.object), film.active));
+      part('falls', () => falls.apply(f, dt, (n) => { const o = items.get(n.key)?.object; return o && { position: o.position.toArray(), turn: [o.rotation.x, o.rotation.y, o.rotation.z], low: low(o) }; }, (x, y, z) => ctx.level?.world.thingFloor(x, y, z) ?? y));
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();
       else part('shock', () => shock.apply(f, ctx.level!.world));
       around.struck = shock.eyes;
+      part('quills', () => quills(f));
       film.staged(f);
       const cut = film.takeCut() || brought, sees = seen(ctx);
       part('arrivals', () => arrivals.apply(f, sees, [f.eye!], ctx.level!.world, cut));

@@ -8,13 +8,14 @@ export const lines = {
   holdStill: say('aadin', 'Hold still. Let ’em lower their bows.'),
   // Roof
   see: say('raghav', 'They’re not aiming at us. They hit the flag.'),
-  call: say('driver', 'Kellam roof? Nobody’s landing in this wind, honey. You come down to me.'),
+  call: must('driver', 'Kellam roof? Nobody’s landing in this wind, honey. You come down to me.'),
   called: say('driver', 'I’m on the hill road, with the lights on. My brother’s in there somewhere, on nights.'),
   after: say('driver', 'If anybody’s got this radio, I’m on the hill road. Bring my brother.'),
   idleRoof: say('dhruv', 'Either stairwell. Head down.'),
   idleRadio: say('aadin', 'Can we answer that thing before we go?'),
-  hello: say('driver', 'Kellam roof? Oh, thank God. Is my brother with you? He’s on nights, he’s—'),
-  crackle: say('driver', '—lam roof? You’re breaking up, I can’t—'),
+  // What comes out of the radio answers his hand. By the way it was waited out by shouts and by the ladder, and nobody ever heard her.
+  hello: must('driver', 'Kellam roof? Oh, thank God. Is my brother with you? He’s on nights, he’s—'),
+  crackle: must('driver', '—lam roof? You’re breaking up, I can’t—'),
   mast: must('dhruv', 'Ladder on the stairwell. Get the antenna up!'),
   slips: must('raghav', 'It won’t stand on its own. Somebody has to hold it!'),
   // Eight, over the edge

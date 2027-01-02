@@ -289,7 +289,9 @@ export const models = {
     p.egg(tar, [0.31, 0.17, -0.028], [0.078, 0.093, 0.078]);
   },
 };
-export function ladder(p: Part, h: number) {
+/** `rails`: how high they go over the edge it leans at, for whoever steps off up there. Without it they end a hand's breadth over the wood. */
+export function ladder(p: Part, h: number, rails = h + 0.25) {
+  const top = rails - 0.25;
   for (const s of sides) {
     const x = 0.34 * s;
     p.box(oak, [x, h / 2, 0], [0.084, h, 0.118]);
@@ -297,9 +299,9 @@ export function ladder(p: Part, h: number) {
       steel,
       [
         [x, h - 0.25, 0],
-        [x, h + 0.17, 0],
-        [x, h + 0.25, -0.165],
-        [x, h + 0.19, -0.31],
+        [x, top + 0.17, 0],
+        [x, top + 0.25, -0.165],
+        [x, top + 0.19, -0.31],
         [x, h - 0.11, -0.32],
       ],
       0.07,
