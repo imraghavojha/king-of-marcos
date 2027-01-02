@@ -40,10 +40,10 @@ export function listening(c: C) {
 const FIGHTS = 3;
 /**
  * They ask through a shut door, and he has to stand still before it, with his back to the car park: he was shot from a hundred to fourteen meanwhile. Whoever listens is left alone by those behind him until
- * they have let him in and told him of Harold. Whoever shoots or strikes is in a fight like anywhere else.
+ * somebody has knocked at Harold's door, Rosa if nobody else does: their lines wait for each other, and what the goal says then is on the screen some twenty seconds after it is set. Whoever shoots or strikes is in a fight like anywhere else.
  */
 export function spared(c: C) {
-  if (c.id !== 'strip' || c.counters['door/asks'] === undefined || since(c, 'harold/tells/0') > 3) return;
+  if (c.id !== 'strip' || c.counters['door/asks'] === undefined || since(c, 'harold/knocked') > 2) return;
   const g = host(c);
   for (const [i, p] of g.s.players.entries()) {
     const k = g.s.kit[i], last = Math.max(k.fireTick, k.meleeTick);
