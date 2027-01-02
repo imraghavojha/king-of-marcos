@@ -1,7 +1,7 @@
 import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { dazzled } from './dark.ts';
-import { areas, barAt, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
+import { areas, barAt, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW, waitingLeaf } from './places.ts';
 import { climbed } from './stairs.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
@@ -365,6 +365,8 @@ export default {
         { id: 'wood', gap: 4, when: (c) => !opened(c) && key(c) && !!c.near(SILL, 6) && c.elapsed > 2, actions: [lines.wood] },
       ],
       nudge: () => [lines.idleCourt, cue('court/knock')],
+      // Whoever begins at the names finds the waiting room open.
+      settle: [{ setProp: 'waitingShut', active: false }, { piece: waitingLeaf.id, do: 'done' }],
       done: (c) => opened(c) && passed(c) && key(c),
     },
     {
