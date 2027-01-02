@@ -54,8 +54,8 @@ try {
     // A film is looked at for ten seconds before it is skipped.
     await picture(1); if (first.film) { await delay(4000); await picture('film-1'); await delay(5000); await picture('film-2'); } await noFilm(); await delay(1500); await picture(2); const free = await me();
     await page.keyboard.down('KeyW'); await delay(2000); await page.keyboard.up('KeyW'); await picture(3); const walked = await me();
-    await delay(26000); await picture(4); const later = await me(), wrong = errors.slice(before), good = first.act === made.act && later.tick > first.tick + 600 && !wrong.length; if (!good) bad++;
-    console.log(made.mission, made.act, good ? 'OPENS AND RUNS' : 'NOT GOOD', JSON.stringify({ first, free, walked, later, wrong })); await leave();
+    await delay(26000); await picture(4); const later = await me(), wrong = errors.slice(before), again = later.act === made.act && later.tick < walked.tick /* he only stands there: a cavalry charge rides him down and the act begins again */, good = first.act === made.act && walked.tick > first.tick + 60 && (again || later.tick > first.tick + 600) && !wrong.length; if (!good) bad++;
+    console.log(made.mission, made.act, good ? again ? 'OPENS AND RUNS, HE FELL AND BEGAN AGAIN' : 'OPENS AND RUNS' : 'NOT GOOD', JSON.stringify({ first, free, walked, later, wrong })); await leave();
   }
   console.log('errors', errors); await button('Quit').click().catch(() => {}); await until(() => child.exitCode !== null, 30); await browser.close().catch(() => {});
   assert(!bad, bad + ' acts did not open and run');
