@@ -165,7 +165,7 @@ export class Stairs {
     this.clear = keep ? Math.max(this.clear,need) : need;
   }
   /** Up a step the shoe goes up before it goes forward, or it kicks the riser. */
-  private pace(f: Shoe, t: number) { return smooth(f.to[1] > f.from[1]+.05 ? .08 : 0,f.to[1] < f.from[1]-.05 ? .9 : this.near ? .94 : 1,t); }
+  private pace(f: Shoe, t: number) { return smooth(f.to[1] > f.from[1]+.05 ? .08 : 0,f.to[1] < f.from[1]-.05 ? .9 : .94,t); }
   private height(f: Shoe, t: number) {
     return mix(f.from[1],f.to[1],f.to[1] > f.from[1] ? smooth(0,.55,t) : smooth(.34,1,t));
   }
@@ -398,10 +398,11 @@ export class Stairs {
         }
         // On a descent the old tread can already be several steps above
         // the hips' path by mid-swing. Once the ball clears its edge let
-        // the leg unfold with the body, keeping clearance over each step.
+        // the leg unfold with the body, keeping clearance over each step:
+        // never slower than he goes down himself, and two metres a second more.
         if (world && this.treads && moves && f.at[1] > at[1]+.22 && slope < -.12) {
           const ground = tread(world,f.at[0],f.at[2],f.at[1]+.14);
-          f.at[1] = Math.min(f.at[1],Math.max(ly-dt*2.6,at[1]+.22,ground+SOLE+.04));
+          f.at[1] = Math.min(f.at[1],Math.max(ly-dt*Math.max(2.6,2-slope*speed),at[1]+.22,ground+SOLE+.04));
         }
         // While he comes round it lands the way he will face then, not the way he faced when it was aimed.
         const lands = spins > 1 ? yaw+clamp(spin*left,-.5,.5) : f.turned;

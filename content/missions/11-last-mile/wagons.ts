@@ -17,10 +17,10 @@ import { air } from './alone.ts';
 import { aboard, driven, loose, ours, own, point, type Car } from './bed.ts';
 import { roomy, truck } from './crew.ts';
 import { HER, changeTrucks, her, lane, toward } from './guest.ts';
-import { areas, OUT, roads, WALL } from './places.ts';
+import { areas, OUT, roads, WAGONS, WALL, wagon } from './places.ts';
 import { pack, spotOn } from './riders.ts';
 import { nearest, steer, track } from './wheel.ts';
-import { past, wall } from './wall.ts';
+import { past, stands, wall } from './wall.ts';
 
 /**
  * The wagons, on foot. The one gate the truck does not get through, and the only time somebody else drives it. See NOTES.md, "The wagons".
@@ -295,6 +295,15 @@ const leaveOpen = (c: C) => {
   for (const key of ['camp', 'camp/oxen', 'camp/pulled', 'camp/open', 'wagon/' + GATE, 'said/through']) mark(c, key);
   c.act({ collapse: WALL, panels: [GATE] });
 };
+/**
+ * As an act after the wall begins: if the gate is gone and nobody has been told, it is said now. Whoever drove round the wall, or begins later, saw the wagon stand in the gap and
+ * walked through it. One that is only unchained still stands, and is drawn.
+ */
+export function gap(c: C) {
+  if (c.elapsed > 0.1 || host(c).s.told.some(({ id }) => id === 'oxen/bolt' || id === `wagon/${GATE}/gone`) || stands(c, wagon(WAGONS[GATE]))) return;
+  mark(c, 'wagon/' + GATE);
+  cue(c, `wagon/${GATE}/gone`);
+}
 
 // ---- 2 and 3 At the wheel
 /** Ids of nobody. She drives, and beside her sits the cooler: whoever is alone or with one friend stands on the bed. */

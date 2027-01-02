@@ -73,6 +73,8 @@ export interface Note {
   yaw: number;
   pitch?: number;
   roll?: number;
+  /** Rides in something that tilts with him (aboard.ts), and is drawn as it lies. Without this a slight tilt of somebody is not drawn. */
+  tips?: true;
   size?: number;
   height?: number;
   /** A ladder: how high its rails stand over its foot, for whoever steps off at its top. */

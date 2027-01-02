@@ -15,6 +15,7 @@ import { build as bundle } from 'rolldown';
 import { build } from 'vite';
 import { loadRules, pack } from '../pack/pack.ts';
 import { leaks } from './leaks.ts';
+import { whole } from '../whole.ts';
 
 const here = fileURLToPath(new URL('./', import.meta.url)), root = fileURLToPath(new URL('../../', import.meta.url)), args = process.argv.slice(2);
 const option = (name, or) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
@@ -36,6 +37,8 @@ const cut = {
 };
 const licences = join(out, 'licences');
 if (!args.includes('--package-only')) {
+// A copy from git alone lacks the furniture of Arba, and Vite says nothing about it.
+whole(root);
 if (!args.includes('--keep-game') || !existsSync(join(game, 'packs/manifest.json'))) {
   await build({ root, logLevel: 'error', plugins: [cut], /* The simulation runs in workers, which Vite builds apart. */ worker: { format: 'es', plugins: () => [cut] }, build: { outDir: game, emptyOutDir: true, sourcemap: false } });
   const source = option('packs');
