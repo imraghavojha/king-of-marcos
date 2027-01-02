@@ -111,6 +111,8 @@ export default {
   under: WET,
   course,
   set: set as unknown as Mission['set'],
+  // Two trees at the station on the far bank. In the new city their boughs grow through the cabin, and nobody who rode in it saw where to get out.
+  felled: [[593.48, -172.86], [596.41, -184.77]],
   structures: [bandstand, door, boards, ...stones],
   objectives: [],
   setup: [

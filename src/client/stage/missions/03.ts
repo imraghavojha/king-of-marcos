@@ -353,6 +353,8 @@ function washing(f: Frame) {
   for (const s of [-1, 1]) for (const [k, u] of [-5.4, 5.4].entries()) f.put(`washEdge${s}${k}`, 'stripe', bay(u, 1.7 * s, 4.1), { yaw: turn, pitch: 1.57, size: 1.1 });
   // Red as long as it works, green when somebody may drive out.
   f.light('washOut', bay(6.6, 2.4, 2.6), 620, 6, t > BELT.out ? 0x5cff8a : RED);
+  // Here they wait for her, behind the wash: the one warm light among the cold ones.
+  if (f.is('home') && !f.has('home/lights')) { f.lamp('homeLamp', bay(19, 2.4, 0.05), true, 900); f.light('homeGlow', bay(19, 0.6, 2.4), 3000, 11, WARM); }
   if (!runs) return;
   // Strips of cloth, thrown outwards. They close on the car while it goes by.
   const near = t > 0 ? -FROM_WASH + 0.44 * t : -9;
@@ -471,6 +473,8 @@ export const dineIn: Score = (f) => {
   // The door he is sent to stands open, and it is the brightest thing on that side.
   if (f.is('among')) f.light('frontStep', f.at('porch', 0, 1.45), 1850, 7, WARM);
   f.light('neonBack', room(0, 12.6, 3), 1500, 12, RED);
+  // To her van: out at the back. The kitchen has three openings and was lit the same in all of them.
+  if (f.is('lane')) { f.lamp('backLamp', room(1.15, 9.9, 2.25), true, 900); f.light('backDoor', room(0, 8.6, 2), 5200, 10, WARM); }
   for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), 1500 * flicker(f, x), 9, RED);
   // Shut, and somebody in it: the lamp over the cold room goes round, slowly, and the rest of the kitchen is dim beside it. With every
   // blow the cold comes out along the top of the door. Seen from the hall there is one thing in there that asks for somebody.

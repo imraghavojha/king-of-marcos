@@ -219,7 +219,8 @@ function roof(f: Frame) {
   f.lamp('radioLamp', f.at(post, 0.33, 0.605, -0.08, looks), true, 150);
   // The corner hides the handset from the starting side of the
   // roof. Let its light reach the near face while the receiver is live.
-  if (live) f.light('radioGlow', f.at(at, 1.25, 1, 0), 440 + (speaks ? 160 : 0), 7, 0xffb868);
+  // It is day up here: with a fiftieth of this nobody saw it from the stairs he comes up by.
+  if (live) f.light('radioGlow', f.at(at, 1.25, 1, 0), 20000 + (speaks ? 9000 : 0), 11, 0xffb868);
 }
 
 // ---- Red cloth
