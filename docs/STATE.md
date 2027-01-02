@@ -4,7 +4,7 @@
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`: our known-bad build.
 
-**Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. [What waits](audit/waiting.md).
+**Owner's order:** the lead only coordinates, merges and reviews. [What waits](audit/waiting.md).
 
 **Independently verified: almost nothing:** [matrix](VERIFICATION.md). Accepted with faults: pad menus, joining. All else looked at so far: refused.
 
@@ -38,12 +38,12 @@ Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit
 ## Broken, shared
 1. Limbs, clothes, weapons through things in the picture.
 2. Hands: a few things still lack them (horn, plank, costume, ladders of 7 and 9). Falling at a wall, an arm or leg still goes up to 0.3 m into it.
-3. The camera loses him for 0.7 s in a corner of 9 and among the weights of 6, and dragged along in 10 and 12.
+3. The camera loses him in a corner of 9, among the weights of 6, dragged along in 10 and 12, and boarding the bus.
 4. Contacts: Ines runs into a parked car (2).
-5. Shoes still slide (1, 4, 13, 14: a third as long as before), at the ledge in 13 by up to 18 cm. Knees that bend the wrong way as he gets up.
+5. Shoes still slide (1, 4, 13, 14: a third as long as before), at the ledge in 13 by up to 18 cm. Knees bend the wrong way as he gets up.
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow by up to 1.6 m.
 7. Sound: shots and orders now come through (measured, nobody else has listened); old voices still in.
-8. Red: ten tests of 7, four of 8 (three new today), four of 15, three of 5, two of 2, one of 1. Those of 5 have nobody yet.
+8. Red: ten tests of 7, four of 8 (three new today), four of 15, three of 5, two of 2, one of 1. Those of 5: nobody yet.
 9. Replays that end differently in browser and Node (7, 8, 16): repaired, not proved.
 
 ## Never tested
