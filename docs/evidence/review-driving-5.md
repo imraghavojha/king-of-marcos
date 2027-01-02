@@ -19,7 +19,7 @@ Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a
 
 **1. The sedan drives through a block of concrete as tall as its boot, and back through it.** Seen, 11 `chase`, sedan put at (−224, 708), yaw 2.55, `w 5; wait 1`, `w 4; s 2; w 3`, `cars/0005`, 3.77 to 5.2 s, tick 396 to 440, at about (−236, 682), before the ballet school: at 55 km/h the block comes in through the bonnet, stands in the cabin and the rear window and out of the boot; the car stops at the shop behind it and reverses through it again. [Picture](review-driving-5/block.jpg)
 
-**2. Out of the boat's seat he is gone under her roof, and when he jumps he comes through it.** Seen, 5 `lake`, after the crash `w 2; e; wait 0.5; space 0.3; wait 1.2; d+space 0.8`, `lake2/0004`: the lens cuts through the canvas and rides above it, and from 2.3 to 5.0 s, tick 715 to 796, one sees only blue canvas. Twice, 2.8 and 4.6 s, his head, shoulders and pack stick out of it. He is shot at meanwhile and loses 34 health. The same canvas lies over him on the way to the wheel, `lake2/0002`, 3.5 to 4.1 s. [Picture](review-driving-5/boat-roof.jpg)
+**2. Out of the boat's seat he is gone under her roof, and when he jumps he comes through it.** Seen, 5 `lake`, after the crash `w 2; e; wait 0.5; space 0.3; wait 1.2; d+space 0.8`, `lake2/0004`: the lens cuts through the canvas and rides above it, and from 2.3 to 5.0 s, tick 715 to 796, one sees only blue canvas. Twice, 2.8 and 4.6 s, his head, shoulders and pack stick out of it. He is shot at meanwhile and loses 34 health. The same canvas lies over him on the way to the wheel, `lake2/0002`, 3.5 to 4.1 s, and without any crash, from her right side `e; wait 5; s 4; w+d 4; e; wait 1; w 2`, `f05/0009`, 2.7 to 3.9 s and, as he lets go of the wheel, 13.9 to 14.8 s; then the lens stands in his face for two pictures, 15.1 s. [Picture](review-driving-5/boat-roof.jpg)
 
 **3. The Suburban turns 38° and breaks down in one picture.** Seen and measured, 11 `chase`, put at (−233, 708), yaw 2.97, `w 6; w+d 2; w 3`, `cars/0015`, 9.63 to 9.67 s, tick 387 to 388: wedged between two parked cars at a wall, at 10 km/h and full throttle, yaw 2.64 to 3.30, health 622 to 0, his 89 to 71, and it burns. No explosion is told in the log. The same tick without a picture. [Picture](review-driving-5/suburban-jump.jpg)
 
@@ -42,3 +42,17 @@ Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a
 **12. In the golf cart a mast, a fire basket and soldiers stand between lens and cart.** Seen, 4 `The bowl`, after the drive of `f04/0005`, `@near:golfCart:-2:0; @block:golfCart:-1.1:0:levy; e; wait 4; w 3`, `f04/0008`, 0.9 to 6 s, tick 945 to 1098: he is not to be seen, of the cart a corner, and not where it goes. Getting out there, `f04/0005`, 9.23 to 9.8 s, one sees only the roof from above. [Picture](review-driving-5/cart-fire.jpg)
 
 **13. Into a car that lies on its side he goes through the closed roof or the floor.** Seen, 11 `chase`. `@lay:sedan; -wait 1.5; @near:sedan:-2.4:0; e; wait 3; a 1.5; w 2; e`, `rest/0004`, 0.7 to 0.9 s: the roof faces him, and he sits down through it, no door moves. Suburban from the other side, `rest/0010`, 0.6 to 0.75 s: through the floor pan. A second later "Rock it over" with A and D puts both back on their wheels in half a second, without a jump. [Picture](review-driving-5/car-side.jpg)
+
+## 3. What the camera shows
+
+Counted over 85 films, 23,316 pictures, two thirds of them at the wheel, then looked at.
+- **In the saddle and in cars on open road: good.** He or the car is in the picture, the road ahead is free, no lens in a wall. Wheels, doors, people beside the car can be seen. Also good after a fall at speed from sedan, Suburban, pickup and bike: the lens stays with him, not with the car.
+- **Bad at the bus** (faults 4, 5, 9), **at the boat** (2), **beside houses, masts, fire and trees** (6, 11, 12). One cause may stand behind most of it (inferred): the lens avoids walls, but not masts, leaves, flames, people or the vehicle he is just getting into.
+- **Jumps** of more than 2 m in one picture outside films: eight. In the golf cart beside a mast, 4.3 m there and back (`f04/0008`, tick 948; 3.4 m in `f04/0005, 0013`); on taking the boat's wheel, 3.3 m (`lake2/0002`, tick 148); on mounting the bike beside a tree, 2.9 m (`f11b/0019`, tick 57).
+- After getting into the bus its roof fills the lower half for 0.7 to 1.9 s. One can drive, but not see what is right before the nose.
+
+## 4. The newer build, `12631c556`
+
+- **Into the boat of 5 from right against her side: holds.** From the right, the left and near the stern he puts his hands on the rail and is up within 1.2 s, `n05/0003, 0008, 0013`. Fault 2 is unchanged there: from the stern the canvas hides him from 2.3 to 3.5 s, and for the 1.8 s after he lets go of the wheel, `n05/0013`, 8.3 s on.
+- **Leaves before the lens on Low, bus in 13: gone where I drove.** 30 s past and under trees, `n13/0003–0006`: the crowns stay beside or before the bus, never over the picture. On High not seen.
+- **Fault 4 is unchanged:** left side, `n13/0003`, 1.3 to 2.7 s, tick 322 to 363; nose, `n13/0010`, 0.7 to 1.2 s.
