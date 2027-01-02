@@ -11,7 +11,7 @@ exports.record = (page, local, test) => {
   const mine = e => e.sender === page && local(e.senderFrame.url);
   const close = () => { file?.end(); file = null; };
   // The game's own picture and sound, without the rest of the screen: macOS asks for nothing but the microphone.
-  session.defaultSession.setDisplayMediaRequestHandler((_, answer) => answer({ video: page.mainFrame, audio: page.mainFrame }));
+  session.defaultSession.setDisplayMediaRequestHandler((_, answer) => answer({ video: page.mainFrame, audio: page.mainFrame, enableLocalEcho: true /* or he hears nothing while it records */ }));
   ipcMain.on('record-start', (e, ending) => {
     if (!mine(e)) return;
     close(); mkdirSync(folder, { recursive: true });
