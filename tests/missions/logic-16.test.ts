@@ -4,7 +4,7 @@ import test from 'node:test';
 import mission from '../../content/missions/16-first-day/index.ts';
 import { ALL, king as kingBeat } from '../../content/missions/16-first-day/king.ts';
 import { slots } from '../../content/missions/16-first-day/night.ts';
-import { areas, bays, CLASS, corridorStarts, ROUND, THEIRS } from '../../content/missions/16-first-day/places.ts';
+import { areas, bays, CLASS, corridorStarts, ROOF_SEAT, ROUND, THEIRS } from '../../content/missions/16-first-day/places.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { enterAct } from '../../src/sim/acts.ts';
@@ -130,6 +130,17 @@ test('the four small scenes of the Quad keep their people through the breach', b
   enterAct(g, 2);
   tick(12);
   assert.ok(there().every((n) => n > 0), 'on the Quad ' + there());
+});
+test('bench: whoever presses two steps away walks up to it, and sits although the key is up again', built, () => {
+  begin('king');
+  for (let t = 0; t < 100 * 30 && !g.runtime.prop('bench')!.active; t++) { here(0, [areas.bench.center[0] + 1.5, areas.bench.center[1], areas.bench.center[2]]); tick(); }
+  const p = g.s.players[0];
+  here(0, [areas.bench.center[0] + 1.5, areas.bench.center[1], areas.bench.center[2]]);
+  const yaw = Math.PI / 2;
+  for (const buttons of [Button.use, 0]) { g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: -0.3, weaponSlot: 0, buttons }); tick(); }
+  for (let t = 0; t < 45 && g.s.counters.sits === undefined; t++) tick();
+  assert.ok(g.s.counters.sits !== undefined, 'he never gets there');
+  assert.ok(Math.hypot(p.position[0] - ROOF_SEAT.origin[0], p.position[2] - ROOF_SEAT.origin[2]) < 0.3, 'nobody sits at ' + p.position);
 });
 test('class: the chair is for him who pressed, nobody sits there wounded, and nobody shares one', built, () => {
   begin('class');
