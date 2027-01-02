@@ -237,7 +237,7 @@ Nothing was repaired during that run; what has been since says so. Worst first:
 | Second | What | Kind |
 |---|---|---|
 | 316, 323 | Beside the truck, with the back to it, where one stands to cover the mechanic: the camera sits over the cab, its light bar fills the picture, and I was hit blind | Camera |
-| 347 | In full view, within half a second: mechanic and battery vanish, a woman in a red robe and the yellow road lamps appear. **Repaired since:** she was the mechanic, drawn as an ordinary neighbour from `drive` on (stage/missions/01.ts, test mechanic-01). The lamps still come on at once | `truck` to `drive` |
+| 347 | In full view, within half a second: mechanic and battery vanish, a woman in a red robe and the yellow road lamps appear. **Repaired since:** she was the mechanic, drawn as an ordinary neighbour from `drive` on (stage/missions/01.ts, test mechanic-01). His place at the side lay behind the parked pickup, and he shuffled along its front wing for two seconds: it is now at `START + 3.7, -9.8`, past its nose, 9 m in one line (`hideAt` in index.ts). quiet-hours:266 green alone and for two, as he also runs there when it is loud. The lamps still come on at once | `truck` to `drive` |
 | 376 to 422 | Trees and posts stand close to the kerb and the truck skids wide. Five hits took health from 60 to 1, and it had not come back 50 s later; no first aid on the way | Driving, my driving too |
 | 143, 172, 228 | Sliding along a wall the view turns by itself, 60 to 110 degrees. At the way out of the house, W held then runs back inside. 3 to 4 s each time | Camera |
 | 131 to 144 | Ran past the open door to the courtyard, 10 s of searching, no mark | `run` |
@@ -256,6 +256,10 @@ Strong, and to be left alone: the falling house front, the lot on fire, both fig
 
 ## Next
 
-5 and 13 are with other helpers since 1 January.
+Release night, 2 January, 03:15. Everything of mine is on `24fa20e6f2`; no job and no page of mine runs. Developer tested, no more.
 
-1. 9: play the lift with keys once more on the merged state. The lamp is played (1 January, 21:10): the mark is on it and it can be lit from where he stands.
+1. 13, the coach: lead both bends below and beyond the loop together, or have it slower in the second. Traces of both bends from any start: `reports/r6/tools/bend.ts <seed> <seconds> <variant>`, the whole game `whole13.ts`. Always play the whole game afterwards: the single bend was clean while the next one broke.
+2. 1, `truck`: the camera over the cab for whoever covers the mechanic with his back to the truck (316 and 323 s above). The worst place left in 1. Camera, shared.
+3. 9, doorway on eight, and 1, the mechanic's new way: neither was in a picture of mine.
+4. 9: play the lift with keys once more on the merged state. The lamp is played (1 January, 21:10): the mark is on it and it can be lit from where he stands.
+5. `tools/play/play.mjs`: keeping one's turn at the chip for four minutes, and a clock that stands still between orders in sessions begun at the title, worked for a whole mission. Not committed, by order; the change is `reports/r6/tools/play-keep-turn.patch`.
