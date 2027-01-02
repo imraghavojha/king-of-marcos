@@ -1,8 +1,8 @@
 import type { TierName } from '../../shared/types.ts';
 import type { Bank, Take } from './bank.ts';
 import { BUS, Core, FLAT_MODE, NEAR_MODE, OP, PAN_MODE } from './core.ts';
-import { FOCUS } from './dsp.ts';
-import { SPOKEN, voiced } from '../core/voices.ts';
+import { FOCUS, HORN_WAIT } from './dsp.ts';
+import { caption, SPOKEN, voiced } from '../core/voices.ts';
 import { airCutoff, falloff, specOf, toGain, type Bus, type Spec } from './sounds.ts';
 
 /** Heard inside the head: own gun, weather, interface. No position. */
@@ -22,9 +22,14 @@ export const FAR = 64;
 /** A teammate addressing the listener. Keep the words clear without giving a reload the priority of a warning. */
 export const TEAM = 128;
 export const BESIDE = 256;
+const horn = /^(?:horn\.|car\.horn$|train\.horn$|sig\.horn|film\..*horn|warn\.hornblower)/;
+const impact = /^(?:imp\.|fall\.|moment\.|blast\.|collapse\.|heave\.hit|tire\.skid|.*squeal|.*brake)/;
 const crash = /^(?:break\.|glass\.fall$|car\.crash$|door\.break$|sig\.books\.crash$)/;
 const request = /^player:[^.]+\.(?:down\.\d+|reload\.1)$/;
 export function focusOf(id: string, flags: number) {
+  if ((flags & FLAT) && id.startsWith('gun.') && id.endsWith('.close')) return FOCUS.shot;
+  if (horn.test(id)) return id.startsWith('film.') ? FOCUS.pictureHorn : FOCUS.horn;
+  if (impact.test(id)) return FOCUS.impact;
   if (flags & BESIDE) return FOCUS.rescue;
   if (id.startsWith('player:')) return request.test(id) ? FOCUS.request : 0;
   return crash.test(id) ? FOCUS.crash : 0;
@@ -85,6 +90,8 @@ export class Mixer {
   private readonly waiting = new Map<string, { count: number }>();
   private readonly cuts: { x: number; send: number } = { x: 20000, send: 0 };
   private turn = 0;
+  private lastFall = -1;
+  private readonly materialAt = new Map<string, number>();
   private scan = 1;
 
   constructor(ac: BaseAudioContext, bank: Bank, core: Core, tier: TierName) {
@@ -135,6 +142,8 @@ export class Mixer {
     const e = this.ear, behind = d > 1 && ((c.x - e.x) * e.fx + (c.y - e.y) * e.fy + (c.z - e.z) * e.fz) / d < -0.2;
     this.cuts.x = Math.min(20000, airCutoff(d) * (behind ? 0.72 : 1)) * 0.05 ** Math.min(1.2, wall);
     if (directed) this.cuts.x = Math.max(5400, this.cuts.x);
+    // Keep individual cries in the foreground, never on the repeated bed.
+    if (c.loop?.id.startsWith('crowd.murmur.')) { this.cuts.x = Math.min(this.cuts.x, 950); level *= .50; }
     if ((this.boards.db || this.boards.cut) && spec.crowd) { level *= toGain(this.boards.db); if (this.boards.cut) this.cuts.x = Math.min(this.cuts.x, this.boards.cut); }
     const { deep, top } = this.water;
     if (deep) {
@@ -190,6 +199,9 @@ export class Mixer {
     const rough = toGain(spec.gain + db) * (flat ? 1 : falloff(spec, d));
     if (!(flags & URGENT) && rough < (spec.priority < 5 ? 0.0016 + 0.05 * this.din * this.din : 0.0011)) return 0;
     const at = this.now + delay + (flat || flags & NOW ? 0 : travel(d));
+    const debris = id.startsWith('fall.');
+    if (debris && (this.now - this.lastFall < .055 || this.now - (this.materialAt.get(id) ?? -1) < .15)) return 0;
+    if (id.startsWith('line.') && this.all.some(c => c.score && c.id === id && c.end > at)) return 0;
     let live = 0, fresh = 0, quietest: Channel | null = null, least = Infinity;
     for (const c of this.all) if (c.spec === spec && c.end > this.now && c.score) {
       live++;
@@ -207,18 +219,22 @@ export class Mixer {
     if (!take) { if (spec.priority > 3) this.late(id, x, y, z, db, flags, rate, delay, fadeOut); return 0; }
     const c = this.claim(score);
     if (!c) { this.dropped++; this.heard?.('full', id, take, this.now, 0, spec.bus, flags, d); return 0; }
+    const focus = focusOf(id, flags);
     const speed = rate * (1 + (Math.random() * 2 - 1) * spec.vary);
-    this.load(c, spec, take, x, y, z, db, flags, null, at, at + take.seconds / speed, score, flat, d);
+    this.load(c, spec, take, x, y, z, db, flags, null, at, at + take.seconds / speed + (focus === FOCUS.horn ? HORN_WAIT : 0), score, flat, d);
     c.id = id;
     const level = c.mode === FLAT_MODE ? c.level : c.level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1);
-    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z, 0, focusOf(id, flags));
+    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z, 0, focus);
     // End a hard-cut recording on the audio clock, even if the next picture is late.
     if (fadeOut > 0) {
       const fade = Math.min(fadeOut, (c.end - at) / 2);
       this.core.say(OP.stop, c.index, fade / 4, Math.round((c.end - fade) * this.core.rate));
     }
+    if (debris) { this.lastFall = this.now; this.materialAt.set(id, this.now); }
     this.played++;
     this.heard?.('play', id, take, at, c.level, spec.bus, flags, d);
+    const words = this.bank.manifest.voice?.[id]?.text;
+    if (words && level > 0 && (spec.bus === 'line' || id.startsWith('player:'))) caption(words, this.ac, at, c.end, () => c.start === at && c.id === id && c.score > 0);
     // Mouths move to it (characters/army/speech.ts).
     if (!flat && SPOKEN.test(id)) voiced({ id, at: [x, y, z], wait: at - this.now, seconds: take.seconds / speed, bytes: () => this.bank.spoken(id) });
     return take.seconds / speed + (at - this.now);
@@ -296,7 +312,7 @@ export class Mixer {
     const { rate } = this.core, from = PAD * rate, to = (take.seconds - PAD) * rate;
     // Two loops of the same recording must not run in step. A chant begins at its first word.
     const offset = l.id.startsWith('mass.chant') ? from : from + Math.random() * Math.max(0, to - from - 0.05 * rate);
-    this.core.say(OP.start, c.index, take.slot, 0, l.rate, from, to, offset, LINE[spec.bus], c.mode, c.level, this.cuts.x, this.cuts.send, 0.14, l.x, l.y, l.z);
+    this.core.say(OP.start, c.index, take.slot, 0, l.rate, from, to, offset, LINE[spec.bus], c.mode, c.level, this.cuts.x, this.cuts.send, 0.14, l.x, l.y, l.z, 0, focusOf(l.id, l.flags));
   }
 
   /** Ends every sound whose name starts like this, including those still waiting to start. */
@@ -308,7 +324,7 @@ export class Mixer {
   /** Everything stops: a checkpoint, a new mission, or the pause menu. */
   silence(fade = 0.08) {
     for (const c of this.all) if (c.end > this.now) this.stop(c, fade);
-    this.waiting.clear(); this.loops.clear();
+    this.lastFall = -1; this.materialAt.clear(); this.waiting.clear(); this.loops.clear();
   }
 
   get active() { let n = 0; for (const c of this.all) if (c.end > this.now) n++; return n; }

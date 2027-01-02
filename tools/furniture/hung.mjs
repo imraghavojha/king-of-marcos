@@ -26,7 +26,7 @@ export function pieces(mesh, id) {
       }
       return a;
     },
-    key = (i) => `${Math.round(v[3 * i] * 250)},${Math.round(v[3 * i + 1] * 250)},${Math.round(v[3 * i + 2] * 250)}`;
+    key = (i) => `${Math.round(v[3 * i] * 1000)},${Math.round(v[3 * i + 1] * 1000)},${Math.round(v[3 * i + 2] * 1000)}`;
   const at = new Map(),
     faces = [];
   for (let j = start; j < end; j += 3) {
@@ -70,6 +70,23 @@ export function pieces(mesh, id) {
     delete one.faces;
   }
   return [...out.values()];
+}
+/** How much of its box a board fills that leans with its slope, as the low wall before the first row of the stands: measured along the slope, not upright. */
+function leaning(points, volume, { yaw, pitch }) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw),
+    C = Math.cos(pitch),
+    S = Math.sin(pitch),
+    lo = [Infinity, Infinity, Infinity],
+    hi = [-Infinity, -Infinity, -Infinity];
+  for (const [x, y, z] of points)
+    [x * c - z * s, y * C + (x * s + z * c) * S, (x * s + z * c) * C - y * S].forEach((q, k) => {
+      lo[k] = Math.min(lo[k], q);
+      hi[k] = Math.max(hi[k], q);
+    });
+  const [w, h, d] = lo.map((q, k) => hi[k] - q);
+  // It stands across the slope: a kerb or a rail that runs up with it has no upright box of its own.
+  return w > h && h > d && h > 0.6 ? volume / (w * h * d) : 0;
 }
 /** The smallest upright box round these corners: along one of its own edges or along the panel. */
 export function fitted(points, yaw) {
@@ -174,6 +191,29 @@ function together(parts) {
   }
   return list;
 }
+/** Seats and table tops that the artist drew with the ceiling over them instead of the floor under them: mesh.mjs looks for them above their own floor and finds
+ * none. Solid from that floor up to the top, as all tables are. */
+function under(b, p, pieces, bodies) {
+  const tops = [];
+  for (const { points } of pieces) {
+    const box = fitted(points, p.yaw),
+      [u, h, d] = box.half,
+      [x, y, z] = box.center,
+      top = y + h;
+    if (h > 0.1 || Math.min(u, d) < 0.16 || Math.max(u, d) < 0.2 || Math.max(u, d) > 2 || top > p.center[1] - p.half[1]) continue;
+    const floor = Math.max(
+      ...b.panels
+        .filter((q) => q.kind === 'floor' && !q.pitch && q !== p && q.center[1] + q.half[1] < top && outside(q, [x, q.center[1], z]) < 0)
+        .map((q) => q.center[1] + q.half[1]),
+    );
+    if (!(top - floor > 0.36 && top - floor < 1.25)) continue;
+    const at = [x, (top + floor) / 2, z];
+    // What lies on a top is not another one, and what the town has already is left alone.
+    if (tops.some((t) => outside(t, at) < 0 || outside(box, t.center.with(1, y)) < 0) || bodies.some((f) => outside(f, at) < 0)) continue;
+    tops.push({ ...box, center: at, half: [u, (top - floor) / 2, d] });
+  }
+  return tops;
+}
 /** Everything one named building hangs out without a body. `solid`: the building as the game loads it. */
 export function hung(b, look, solid) {
   const meshes = readMeshes(bytes('city/buildings/heroes/' + look.hero + '.mesh')),
@@ -192,17 +232,21 @@ export function hung(b, look, solid) {
         // Smaller than a hand's width in two directions is never more than trim, alone or together.
         if (size[0] < 0.3 || size[1] < 0.1) continue;
         // A frame, a slanting beam or a sheet does not fill its box, and a box there would stop people in the air.
-        const fills = volume / (8 * box.half[0] * box.half[1] * box.half[2]);
+        const fills = Math.max(volume / (8 * box.half[0] * box.half[1] * box.half[2]), p.pitch ? leaning(points, volume, p) : 0);
         if (!(fills > FILLS)) continue;
         box.center = box.center.map((q, k) => q + [ox, oy, oz][k]);
+        box.out = outward(p, box);
         // A door and its panes move, or are nobody's wall.
         if (p.opening) {
           const u = (box.center[0] - p.center[0]) * c - (box.center[2] - p.center[2]) * s,
             y = box.center[1] - p.center[1],
             [x0, y0, x1, y1] = p.opening;
           if (u > x0 - 0.05 && u < x1 + 0.05 && y > y0 - 0.05 && y < y1 + 0.05) continue;
+          // The wall itself in one piece, door and all: its box would shut the doorway.
+          const a = box.yaw - p.yaw,
+            wide = Math.abs(Math.cos(a)) * box.half[0] + Math.abs(Math.sin(a)) * box.half[2];
+          if (Math.abs((x0 + x1) / 2 - u) < wide && Math.abs((y0 + y1) / 2 - y) < box.half[1] && box.out < OUT) continue;
         }
-        box.out = outward(p, box);
         const close = bodies.filter(
           (f) => Math.hypot(...f.center.map((q, k) => q - box.center[k])) < Math.hypot(...f.half) + Math.hypot(...box.half),
         );
@@ -238,7 +282,13 @@ export function hung(b, look, solid) {
       }
     }
     // The rule of the stage (tools/sets/solid.mjs), and nothing of its own.
-    for (const o of together(parts)) if (o.far >= OUT && bulky({ getSize: (v) => v.set(...o.box.half.map((q) => 2 * q)) })) out.push(o);
+    const found = together(parts).filter((o) => o.far >= OUT && bulky({ getSize: (v) => v.set(...o.box.half.map((q) => 2 * q)) }));
+    out.push(...found);
+    if (p.kind === 'floor' && !p.pitch && meshes.inside) {
+      const all = pieces(meshes.inside, id).map((q) => ({ points: q.points.map((v) => v.map((w, k) => w + look.origin[k])) }));
+      for (const box of under(b, p, all, [...bodies, ...found.map((o) => o.box)]))
+        out.push({ id, mesh: 'under', kind: p.kind, build: p.build, parts: 1, fills: 1, free: 1, far: 9, box });
+    }
   }
   return out;
 }

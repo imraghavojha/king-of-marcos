@@ -6,7 +6,8 @@ import { contactPlayer } from './body.ts';
 import { hurt } from './combat.ts';
 import { controlOf, helpless, REST, resting, took } from './control.ts';
 import type { Game } from './index.ts';
-import { counter } from './state.ts';
+import { counter, type Car } from './state.ts';
+import { exit } from './vehicles.ts';
 
 // What takes a player off his feet by its weight alone: a car, a horse that meets him with its chest, a blast beside him. One rule for all three.
 // It costs him no health beyond what the thing itself does. He lies, gets up, and until he has stood for 0.7 s nobody strikes him (resting() in
@@ -81,9 +82,9 @@ const SKINS = 2.6;
  * He gets out of something that goes `x`, `z` metres a second. He keeps most of that, rolls along the road until it has run out, and gets up.
  * This is his own doing: it asks no 240 ticks since the last fall, and nobody's leave.
  */
-export function bails(g: Game, p: PlayerState, x: number, z: number, at: Vec3) {
-  const speed = Math.hypot(x, z), up = 1.2, goes = Math.min(MOST_ROLL, speed * 0.75), far = thrownFar(goes, up), free = ground(g, p, x / speed, z / speed, far), v = thrownBy(Math.min(far, free), up) / speed;
-  strike(p, x * v, z * v, up);
+function bails(g: Game, p: PlayerState, x: number, z: number, at: Vec3, aside: readonly [number, number] = [0, 0], up = 1.2) {
+  const speed = Math.hypot(x, z), goes = Math.min(MOST_ROLL, speed * 0.75), far = thrownFar(goes, up), free = ground(g, p, x / speed, z / speed, far), v = thrownBy(Math.min(far, free), up) / speed;
+  strike(p, x * v + aside[0], z * v + aside[1], up);
   // He lies until he has stopped, and not a moment less.
   topple(p, Math.max(RISE.least, Math.min(RISE.most + 15, Math.round((speed * v) / 5.9 * 30) + 8)), true);
   const kit = g.s.kit[g.playerIndex(p.id)];
@@ -94,7 +95,45 @@ export function bails(g: Game, p: PlayerState, x: number, z: number, at: Vec3) {
   g.s.counters[`fall/rest/${p.id}`] = g.s.time + (p.floored ?? LIES) + REST;
   counter(g.s, 'fall/bail');
   hurt(g, p, Math.min(p.health - 1, (speed - RUNS) * SKINS), at);
-  contactPlayer(g, p, { what: 'fall', part: 'torso', cause: 'vehicle', push: [x * v, up, z * v], ticks: LIES, metres: Math.min(far, free) });
+  contactPlayer(g, p, { what: 'fall', part: 'torso', cause: 'vehicle', push: [x * v + aside[0], up, z * v + aside[1]], ticks: LIES, metres: Math.min(far, free) });
+}
+/** Metres over the ground at which whoever sits there has his feet when he stretches his legs: so high he begins to fly, and his hips are where they were in the saddle. */
+const SADDLE: Partial<Record<Car['kind'], number>> = { horse: 0.58, dirtBike: 0.05 };
+/** He begins where he sat. He was put down on his feet beside it first, on the far side of a hedge if that was the free one, and fell from there: from the saddle to the ground in one picture, and no flight. */
+function fromSaddle(g: Game, p: PlayerState, v: Car) {
+  const lift = SADDLE[v.kind], [x, y, z] = v.position;
+  if (lift === undefined || g.world.blocked(x, y + lift, z, 0.31, 1.5, false, false, v)) return false;
+  p.position = [x, y + lift, z];
+  return true;
+}
+/** Metres a second to the side, and up, with which he leaves a saddle by himself. */
+const ASIDE_OFF = 2.4, UP_OFF = 2.2;
+/** He has just left something that goes `x`, `z` metres a second, by his own will or because it burns. Out of a car he rolls from its door, out of a saddle he jumps to the side on which there is room for him (beside() in vehicles.ts). */
+export function jumpsOff(g: Game, p: PlayerState, v: Car, x: number, z: number, doored = false) {
+  const c = Math.cos(v.yaw), s = Math.sin(v.yaw), side = Math.sign((p.position[0] - v.position[0]) * c - (p.position[2] - v.position[2]) * s) || 1;
+  if (fromSaddle(g, p, v)) bails(g, p, x, z, [...v.position], [c * side * ASIDE_OFF, -s * side * ASIDE_OFF], UP_OFF);
+  else { const clear = behindDoor(v, x, z, doored); bails(g, p, x, z, [...v.position], [c * side * clear, -s * side * clear]); }
+}
+/** Metres a second to the side with which he leaves a car that rolls backwards. Its doors hang in front: the open one comes after him, and when its edge, a metre out, is where he was, he is past it. */
+const CLEARS = 4.6;
+export const behindDoor = (v: Car, x: number, z: number, doored: boolean) => (doored && x * Math.sin(v.yaw) + z * Math.cos(v.yaw) > 0.5 ? CLEARS : 0);
+/**
+ * Out of a saddle, against his will: a bike that stops dead, a horse that falls, either of them in flames at speed. The one rule for all of them. He flies from where he sat, the way he went, and lies.
+ * It asks no 240 ticks since his last fall: nobody stays in the air because he has fallen before. `costs`: health, never his life.
+ */
+export function unseats(g: Game, p: PlayerState, v: Car, way: { x: number; z: number; up: number }, costs: number) {
+  const from: Vec3 = [...v.position];
+  exit(g, p);
+  fromSaddle(g, p, v);
+  throws(g, p, { ...way, cause: 'vehicle', at: from });
+  const kit = g.s.kit[g.playerIndex(p.id)];
+  p.reloading = false;
+  kit.reload = kit.stage = 0;
+  took(g, p);
+  g.s.counters[`fall/last/${p.id}`] = g.s.time;
+  g.s.counters[`fall/rest/${p.id}`] = g.s.time + LIES + REST;
+  counter(g.s, 'fall/saddle');
+  hurt(g, p, Math.min(p.health - 1, costs), from);
 }
 /** Metres a second he rolls away with at most: at 100 km/h he would roll 30 m, through half a scene, and lie there for four seconds. */
 const MOST_ROLL = 10.5;

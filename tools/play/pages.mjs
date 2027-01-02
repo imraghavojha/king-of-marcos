@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 export function seats(words) {
   if (!/(^|\/)node$/.test(words[0] ?? '')) return 0;
   if (words.some((x, i) => x.endsWith('play.mjs') && words[i + 1] === 'serve')) return 1;
-  if (!words.some(x => /(^|\/)together\.mjs$/.test(x))) return 0;
+  if (!words.some(x => /(^|\/)(together|pad-join)\.mjs$/.test(x))) return 0;
   const i = words.indexOf('--players');
   return i < 0 ? 2 : Number(words[i + 1]);
 }

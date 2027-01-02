@@ -95,6 +95,17 @@ test('holding a key skips from the first frame, and a tap does not', () => {
   film.play(scene, ctx); run(0.1); key('keydown', 'Space'); run(0.2); key('keyup', 'Space'); run(0.2); assert.ok(film.holds, 'a tap only shows the prompt');
   key('keydown', 'Space'); run(0.7); assert.ok(!film.active && !film.holds); assert.equal(heard.at(-1), null, 'whatever still sounds is told to stop'); key('keyup', 'Space'); off();
 });
+test('a card or a menu in front of the film has the keys, and the press that closed it skips nothing', () => {
+  const { ctx, film, run, ui } = stage(), pad = { mapping: 'standard', buttons: [{ pressed: false }] }, had = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const press = (code: string, repeat = false) => { let taken = false; listeners.keydown.forEach((f) => f({ code, repeat, preventDefault() { taken = true; }, stopImmediatePropagation() { taken = true; } })); return taken; };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [pad] } });
+  try {
+    film.play(scene, ctx); run(0.1);
+    for (const code of ['Enter', 'Space', 'KeyE']) { ui.card = true; assert.ok(!press(code), `${code} does not reach the button`); run(0.1); ui.card = false; for (let i = 0; i < 18; i++) { assert.ok(press(code, true)); run(1 / 30); } assert.ok(film.holds, `${code}, still down from there, skips`); key('keyup', code); }
+    ui.card = true; pad.buttons[0].pressed = true; run(0.1); ui.card = false; run(0.6); assert.ok(film.holds, 'A, still down from there, skips');
+    pad.buttons[0].pressed = false; run(0.1); pad.buttons[0].pressed = true; run(0.6); assert.ok(!film.holds, 'pressed anew it does');
+  } finally { film.stop(ctx); Object.defineProperty(globalThis, 'navigator', had!); }
+});
 test('no scene for a player in danger, and danger ends one', () => {
   const near = stage([{ x: 14, anim: 3, pose: 0 }]); assert.equal(near.film.play(scene, near.ctx), false); assert.ok(!near.film.holds);
   const calm = stage([{ x: 14, anim: 3, pose: 4 }]); assert.ok(calm.film.play(scene, calm.ctx), 'somebody at work is no danger');

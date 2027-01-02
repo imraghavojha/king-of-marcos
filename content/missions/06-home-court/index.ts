@@ -16,7 +16,7 @@ import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, COR
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, up } from './small.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
-import { areas, court, diners, held, inHall, seat, sides, start } from './places.ts';
+import { areas, court, diners, held, inHall, LOCKS, seat, sides, start } from './places.ts';
 import set from './set.json' with { type: 'json' };
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
@@ -82,7 +82,7 @@ export default {
   ],
   props: [
     ...CABLES.map(({ id, at, radius }) => ({ id, at: court(...at), via: 'shot' as const, radius, actions: [] })),
-    ...sides.map((s) => ({ id: 'cell/' + s, at: `gate${s}`, via: 'use' as const, radius: 2.4, says: 'Hold: open the pen', work: 1.2, actions: [cue('pen/' + s.toLowerCase())] })),
+    ...sides.map((s) => ({ id: 'cell/' + s, at: LOCKS[s], via: 'use' as const, radius: 2.4, says: 'Hold: open the pen', work: 1.2, actions: [cue('pen/' + s.toLowerCase())] })),
     { id: 'keys', at: BARS, via: 'use', radius: 2.1, says: 'Take the keys', repeat: true, actions: [] },
     { id: 'blow', at: HORN, via: 'use', radius: 2.4, says: 'Hold: blow the horn', work: 1.5, actions: [] },
     { id: 'blow2', at: POST2, via: 'use', radius: 2.4, says: 'Hold: blow the horn', work: 1.5, actions: [] },

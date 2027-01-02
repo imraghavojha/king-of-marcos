@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { inside } from '../../../src/sim/region.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BESIDE_BENCH, DOOR, DOWN, READERS, TURNS, UP } from './places.ts';
+import { areas, BESIDE_BENCH, DOOR, DOWN, leaves, READERS, TURNS, UP } from './places.ts';
 import { ring } from './ears.ts';
 import { barProps, hold } from './hold.ts';
 import { lines } from './lines.ts';
@@ -60,8 +60,8 @@ export function wayDown(c: C, p = c.players.find((q) => q.health > 0), key = 'do
   return BESIDE_BENCH;
 }
 
-/** Seconds until the door is down. */
-const LIES = 1.2;
+/** Seconds until the door stands open. */
+const LIES = 2.6;
 // Clear the exit in single file and wait on the open terrace. Below the
 // first landing the rail narrows to one route for both the party and the students.
 export const TERRACE: Vec3[] = [
@@ -78,7 +78,8 @@ function leave(c: C) {
   const waiting = group.filter((id) => c.counters['leaves/' + id] === undefined);
   const k = group.length - waiting.length;
   if (!waiting.length || t < LIES + k * 0.7) return;
-  const [u, , v] = areas.exit.center;
+  // From the west side of the lobby and not from the door: they come from the east, and two at the same distance from it would share the two metres between its posts.
+  const [u, v] = [-411, 59.8];
   let first = '', nearest = Infinity;
   for (const id of waiting) {
     const h = c.person(id);
@@ -95,7 +96,7 @@ export function door(c: C) {
   const pushed = c.used('exit') || c.used('breakIn');
   if (gone && counters['door/open'] === undefined) {
     if (!c.used('cable') && counters.pushed === undefined) ring(c, 'door');
-    open(c, true);
+    open(c);
   }
   const o = g.s.objective;
   if (o?.id === 'door') o.goal = counters['door/open'] !== undefined ? 'Down the front steps'
@@ -129,10 +130,11 @@ export function door(c: C) {
   // The cable feeds the lock as well: cut while it rings it still ends it.
   if (t > lock(c) || c.used('switch') || c.used('lock') || c.used('cable')) open(c);
 }
-function open(c: C, destroyed = false) {
+function open(c: C) {
   if (!mark(c, 'door/open')) return;
-  if (!destroyed) c.act({ collapse: DOOR, panels: [0] });
-  for (const id of ['exit', 'breakIn', 'switch', 'lock', 'cable', ...barProps.map((p) => p.id)]) c.act({ setProp: id, active: false });
+  // The leaves swing out, and a blast throws them open as well.
+  for (const { id } of leaves) c.act({ piece: id, do: 'start' });
+  for (const id of ['exitShut', 'exit', 'breakIn', 'switch', 'lock', 'cable', ...barProps.map((p) => p.id)]) c.act({ setProp: id, active: false });
   // The last column is already on its way. The alarm must not keep
   // raising fresh waves behind the readers all the way down the steps.
   if (c.id === 'door') c.act({ director: 'no waves' });

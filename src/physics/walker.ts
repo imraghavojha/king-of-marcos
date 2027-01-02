@@ -37,6 +37,8 @@ export class Walker {
     this.space = new Space(town);
     const w = (this.world = Object.create(town) as MovementWorld);
     w.blocked = (x, y, z, r, h) => this.blocked(x, y, z, r, h);
+    w.lets = (p) => town.lets(p);
+    w.hangs = (x, y, z, r, h) => this.blocked(x, y, z, r, h, SOLID & ~Kind.tree);
     w.slide = (p, dx, dz, r, h) => this.slide(p, dx, dz, r, h);
     w.push = (x, y, z, r, h) => this.push(x, y, z, r, h);
     w.reaches = (x, y, z, X, Y, Z, r, h) => this.reaches(x, y, z, X, Y, Z, r, h);
@@ -69,10 +71,10 @@ export class Walker {
     if (!c) this.round.set(id, (c = new RAPIER.Capsule(Math.max(0.01, h / 2 - r), r)));
     return c;
   }
-  blocked(x: number, y: number, z: number, r: number, h: number) {
+  blocked(x: number, y: number, z: number, r: number, h: number, kinds = SOLID) {
     this.space.near(x, y, z, r, h);
     this.space.fresh();
-    return !!this.space.inside(x, y, z, r, h, SOLID);
+    return !!this.space.inside(x, y, z, r, h, kinds, undefined, this.town.own ? this.foreign : undefined);
   }
 
   /** People close enough to be met in this step. */
@@ -114,7 +116,7 @@ export class Walker {
       this.meet(p, go, h);
       for (let k = 0; k < 7 && go > 1e-5; k++) {
         const from = { x, y: up, z }, way = { x: dx, y: 0, z: dz };
-        const hit = space.engine.castShape(from, upright, way, c, SKIN, 1, false, undefined, 0xffff0000 | MEETS, undefined, undefined, left.size ? this.others : undefined);
+        const hit = space.engine.castShape(from, upright, way, c, SKIN, 1, false, undefined, 0xffff0000 | MEETS, undefined, undefined, left.size || this.town.own ? this.others : undefined);
         let far = hit ? hit.time_of_impact : 1, nx = hit ? hit.normal1.x : 0, nz = hit ? hit.normal1.z : 0, who = -1;
         for (let i = 0; i < met.length; i++) {
           const o = met[i], t = o.shape.castShape(o.at, o.turn, stands, c, from, upright, way, SKIN, 1, false);
@@ -149,7 +151,10 @@ export class Walker {
     slid.x = x; slid.z = z;
     return slid;
   }
-  private readonly others = (c: Collider) => !this.left.has(c.handle);
+  private readonly others = (c: Collider) => !this.left.has(c.handle) && !this.his(c);
+  private readonly foreign = (c: Collider) => !this.his(c);
+  /** The horse or the bike he is falling off, see `lets` in shared/movement.ts. */
+  private his(c: Collider) { const { own } = this.town, o = own && this.space.ownerOf(c); return !!o && o.id === own!.id && (o.kind === Kind.car || o.kind === Kind.driven); }
   private flank(o: { at: { x: number; z: number }; turn: { y: number; w: number } }, x: number, z: number): [number, number] {
     const yaw = 2 * Math.atan2(o.turn.y, o.turn.w), s = Math.sin(yaw), c = Math.cos(yaw), u = (x - o.at.x) * c - (z - o.at.z) * s, v = (x - o.at.x) * s + (z - o.at.z) * c,
       a = Math.max(-0.28, Math.min(0.28, u)), b = Math.max(-1.05, Math.min(1.05, v)), du = u - a || u, dv = v - b;
@@ -185,7 +190,7 @@ export class Walker {
       const at = { x: x + out[0], y: up + out[1], z: z + out[2] };
       space.engine.collidersWithAabbIntersectingAabb(at, { x: r, y: half, z: r }, (o) => {
         const kind = space.ownerOf(o)?.kind ?? 0;
-        if (!(kind & from)) return true;
+        if (!(kind & from) || this.his(o)) return true;
         let t = o.contactShape(c, at, upright, 0);
         if (!t || -t.distance <= deep) return true;
         let l = Math.hypot(t.normal1.x, t.normal1.z);

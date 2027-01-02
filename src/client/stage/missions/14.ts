@@ -1,8 +1,9 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { FELLED, TRAILS, areas, hall, LANDING_RAILS, LOW, outdoors, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
+import { FELLED, TRAILS, areas, hall, LANDING_RAILS, LOW, outdoors, porch, porchYaw, RAILS, shotAt, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
 import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
 import { LAY, MASTER, PROOF, TABLE, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
+import { WHEEL } from '../levers.ts';
 import { life } from './14-life.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
@@ -108,16 +109,17 @@ export const officeHours: Score = (f) => {
   // His table, two of them end to end. They stand on one side of it and he on the other.
   TABLE.forEach((at, i) => f.put('talkTable' + i, 'table', at)); f.put('proofTable', 'table', [PROOF[0], floor, PROOF[2]], { yaw: 2.29 });
   if (f.has('bench/laid')) f.put('shopGun', 'shopGun', [LAY[0], top, LAY[2]], { yaw: 0.9 });
-  else if (f.has('bench/taken')) {
+  else if (f.has('bench/taken') && !f.active('proof')) {
     // In both hands, held out a little, until it is put down.
-    const by = f.s.players[[0, 1, 2, 3].find((i) => f.has('bench/by/' + i)) ?? 0];
+    const by = f.s.players.find(p => f.age('bench/by/' + p.id) === f.age('bench/taken'));
     if (by && !ENDED.some((e) => f.has('bench/' + e))) f.put('shopGun', 'shopGun', f.at(by.position, 0.05, 1.08, -0.42, by.yaw), { yaw: by.yaw + 0.25, roll: 0.12 });
   } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
   if (talk) {
     // One lamp over the table where they stand, and a small one that makes the gun shine.
     f.light('talkLamp', [-650.85, -2.85, 223.45], 1400, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
   }
-  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.96, 219.9], { pitch: Math.PI / 2, yaw: 0.6 }); }
+  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); }
+  f.put('chainEnd', 'chain', [-650.4, -4.96, 219.9], { pitch: Math.PI / 2, yaw: 0.6 });
   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-646.19 + (i - 1) * 0.273, -4.12, 220.84 - (i - 1) * 0.455]; f.put('printer' + i, 'printer', at, { yaw: -2.11 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }
   if (f.active('bell')) f.put('alarm', 'bell', [-630.17, -3.5, 206.04], { yaw: 2.3, roll: f.has('bell/rung') ? Math.sin(w * 11) * 0.5 : 0 });
 
@@ -131,7 +133,9 @@ export const officeHours: Score = (f) => {
       f.light('storeOut' + k, at, 9500 + 1500 * Math.sin(w * 2.3 + k), 20, YELLOW, 220);
       for (let i = 0; i < 4; i++) { const t = (w * 0.15 + i / 4 + k * 0.13) % 1; f.put('fume' + k + i, 'fume', [at[0] + 0.5 + t * 1.6, at[1] + 0.4 + t * 6.5, at[2] + 0.4 + t * 1.2], { size: 0.9 + t * 2.6, far: 190 }); }
     }
-    if (f.active('tap')) { f.put('tapWheel', 'valve', f.at('tap'), { yaw: 0.9 }); f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
+    f.put('tapPipe', 'valve', f.at('tap'), { yaw: 0.9 });
+    f.handled('tapWheel', 'valveWheel', { ...WHEEL, use: 'tap', done: f.has('store/tap'), part: 0.6, pose: (k) => ({ position: f.at('tap'), yaw: 0.9, roll: 2 * WHEEL.turn * k }) });
+    if (f.active('tap')) { f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
   } else if (f.age('store/gone') < 40) for (let i = 0; i < 5; i++) f.put('storeFire' + i, 'blaze', hall(-4.6 + i * 2.3, 0.6 + (i % 2) * 0.8), { size: 1.8 - i * 0.12, far: 190 });
 
   // ---- The gun
@@ -148,13 +152,14 @@ export const officeHours: Score = (f) => {
   if (f.active('fuse')) { f.put('fuseFlame', 'flame', f.at('fuse', 0, -0.2)); f.light('fuseLight', f.at('fuse', 0, 0.2), 700, 5, 0xff9a4a); }
   if (f.has('gun/lit') && shot < 0) { f.light('match', f.at(GUN, 0, 0.6, 1.7, yaw), 1400 + 700 * Math.sin(w * 40), 6, 0xffc070); f.put('spark', 'flame', f.at(GUN, 0, 0.45, 1.7, yaw)); }
   for (let i = 0; i < 4; i++) f.put('charge' + i, 'keg', f.at(areas.gun.center, 2.6 + (i % 2) * 0.6, 0, -2 - (i >> 1) * 0.65), { yaw: i, ground: true });
-  const gone = f.has('gun/hits') ? f.age('gun/hits') : -1;
+  const gone = f.age('gun/hits'), struck = shotAt(yaw);
   // What it can hit: powder on carts, a camp, a tower.
   for (const [i, t] of targets.entries()) {
-    if (i === 0 && gone < 0) for (let k = 0; k < 9; k++) f.put('powder' + k, 'keg', f.at(t.at, ((k % 3) - 1) * 0.75, (k >> 2) * 0.02, (Math.floor(k / 3) - 1) * 0.75), { yaw: k, ground: true, far: 130 });
-    if (i === 1 && gone < 0) { f.put('campFire', 'blaze', f.at(t.at, 0, 0.05), { size: 0.6 }); f.light('campLight', f.at(t.at, 0, 1), 1300 + 260 * Math.sin(w * 9), 11, FORGE, 150); }
+    if (gone >= 0 && t === struck) continue;
+    if (i === 0) for (let k = 0; k < 9; k++) f.put('powder' + k, 'keg', f.at(t.at, ((k % 3) - 1) * 0.75, (k >> 2) * 0.02, (Math.floor(k / 3) - 1) * 0.75), { yaw: k, ground: true, far: 130 });
+    if (i === 1) { f.put('campFire', 'blaze', f.at(t.at, 0, 0.05), { size: 0.6 }); f.light('campLight', f.at(t.at, 0, 1), 1300 + 260 * Math.sin(w * 9), 11, FORGE, 150); }
   }
-  if (gone >= 0 && gone < 30) for (let i = 0; i < 4; i++) { const at = targets.reduce((a, t) => (Math.abs(Math.sin(yaw - face(GUN, t.at))) < Math.abs(Math.sin(yaw - face(GUN, a.at))) ? t : a)).at; f.put('struck' + i, 'blaze', f.at(at, Math.cos(i * 1.7) * 2.6, 0, Math.sin(i * 1.7) * 2.6), { size: 2 - i * 0.3 }); }
+  if (gone >= 0 && gone < 30) for (let i = 0; i < 4; i++) f.put('struck' + i, 'blaze', f.at(struck.at, Math.cos(i * 1.7) * 2.6, 0, Math.sin(i * 1.7) * 2.6), { size: 2 - i * 0.3 });
 
   // ---- McCoy's door
   const lit = f.is('learned', 'last', 'complete');

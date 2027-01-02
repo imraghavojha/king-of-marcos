@@ -24,7 +24,11 @@ test('they stand in their stalls and go round every wall, post and tree', async 
   const g = new Game({ seed: 1, mission: '15-open-gym', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor('15-open-gym'))()), w = g.world;
   // Their own bodies are gone when they go.
   for (const piece of ['herd', 'five']) g.runtime.act({ piece, do: 'remove' });
-  for (let i = 0; i < 15; i++) g.tick();
+  // And so are the bars: the front is theirs only after somebody has lifted its bar (opened() in works.ts), and with their first step no gate has one any more. Its body has to go with it.
+  const bar = g.s.props.find((p) => p.id === 'gateFront')!.position, lies = () => w.blocked(bar[0], bar[1] - 0.45, bar[2], 0.2, 0.6);
+  for (let i = 0; i < 15; i++) g.tick(); assert.ok(lies(), 'the bar of the front lies there until then');
+  for (const prop of ['gateFront', 'gateCourt', 'gateEast']) g.runtime.act({ setProp: prop, active: false });
+  for (let i = 0; i < 15; i++) g.tick(); assert.ok(!lies(), 'its body has stayed');
   let asked = 0, leaves = 0;
   // The doors they break open are open.
   for (const way of WAYS) for (const [x, y, z] of GATE[way]) for (const j of w.around(x, z, 1.6)) {

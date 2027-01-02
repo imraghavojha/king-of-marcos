@@ -78,7 +78,37 @@ const around: Vec3[] = [[0, 0.012, -0.243], [0, 0.25, -0.243], [0, 0.45, -0.246]
 const alongBelt = (t: number): [Vec3, Vec3] => { const k = clamp(t) * (around.length - 1), i = Math.min(around.length - 2, Math.floor(k)), a = around[i], b = around[i + 1], d = Math.hypot(b[1] - a[1], b[2] - a[2]); return [[0, mix(a[1], b[1], k - i), mix(a[2], b[2], k - i)], [0, (b[2] - a[2]) / d, -(b[1] - a[1]) / d]]; };
 function beltPart(m: Make, a: number, b: number): void { for (let i = Math.floor(a * 8); i < b * 8; i++) { const from = Math.max(a, i / 8), to = Math.min(b, (i + 1) / 8), n = alongBelt((from + to) / 2)[1]; if (to - from < 0.001) continue; strap(m, belt, 1, (t) => alongBelt(mix(from, to, t * 0.9999))[0], () => [0.025, 0, 0], [0, n[1], n[2]], 0.005); } }
 
+const green = look('lacquer', (x, y, z) => blend(0x46584c, 0x33413a, 0.5 + 0.5 * noise(x, y, z)), { under: 0x8f9292, underMetal: 1, wear: 0.16 });
+function bolt(m: Make, glow: number): void {
+  m.box(black, [0, 0.1, 0.035], [0.5, 0.2, 0.07], [0, 0, 0], 0.01); m.box(steel, [0, 0.1, 0.071], [0.43, 0.13, 0.006], [0, 0, 0], 0.002);
+  m.box(look('glass', glow ? 0xff1408 : 0x4a0d0a, { edge: 0, glow }), [0, 0.1, 0.08], [0.37, 0.075, 0.03], [0, 0, 0], 0.012);
+  for (const s of sides) for (const y of [0.05, 0.15]) m.rod(steel, [s * 0.232, y, 0.066], [s * 0.232, y, 0.076], 0.009, 0.009, 6);
+}
 export const library = {
+  /** One leaf of the fire exit, 98 cm wide, its foot in the middle at the origin. Inside, towards +z, is the bar one pushes, across its whole width, and over it a pane with wire in it. */
+  exitLeaf: thing('stand', [0.98, 2.78, 0.145], (m) => {
+    const glass = look('glass', (x, y) => (Math.abs(Math.sin(x * 125)) > 0.94 || Math.abs(Math.sin(y * 125)) > 0.94 ? 0x23272a : 0x6d7f7c), { edge: 0 }), red = look('lacquer', 0xb3261c, { under: 0xd8d2c8, wear: 0.2 });
+    // Round the pane, and not through it.
+    m.box(green, [0, 0.69, 0], [0.98, 1.38, 0.05]); m.box(green, [0, 2.44, 0], [0.98, 0.68, 0.05]); for (const s of sides) m.box(green, [s * 0.32, 1.74, 0], [0.34, 0.72, 0.05]); m.box(glass, [0, 1.74, 0], [0.3, 0.72, 0.012], [0, 0, 0], 0);
+    for (const z of sides) { m.box(steel, [0, 0.17, z * 0.027], [0.9, 0.28, 0.004], [0, 0, 0], 0.001); for (const s of sides) m.box(steel, [s * 0.155, 1.74, z * 0.027], [0.016, 0.75, 0.006], [0, 0, 0], 0.001); for (const y of [1.374, 2.106]) m.box(steel, [0, y, z * 0.027], [0.326, 0.016, 0.006], [0, 0, 0], 0.001); }
+    for (const s of sides) m.box(black, [s * 0.4, 1.04, 0.05], [0.07, 0.12, 0.05], [0, 0, 0], 0.006); m.rod(steel, [-0.4, 1.04, 0.088], [0.4, 1.04, 0.088], 0.034, 0.034, 10);
+    m.box(red, [0, 1.17, 0.028], [0.5, 0.08, 0.005], [0, 0, 0], 0.001); m.rod(steel, [-0.42, 0.95, -0.03], [-0.42, 1.2, -0.03], 0.02, 0.02, 8);
+  }),
+  /** One of two leaves of an office door, 77 cm, its hinge at +x: veneer, a strip of glass, a handle and a plate of steel at the foot. Foot in the middle at y = 0. */
+  officeLeaf: thing('stand', [0.77, 2.5, 0.15], (m) => {
+    const veneer = look('wood', (x, y, z) => blend(0x9a6a3c, 0x7d5230, 0.5 + 0.5 * Math.sin(x * 46 + Math.sin(y * 2.3) * 2.2 + noise(x * 3, y * 0.4, z))), { under: 0xc9a06c, wear: 0.1 }), pane = look('glass', 0x59666a, { edge: 0 });
+    m.box(veneer, [0, 0.5, 0], [0.77, 1, 0.044], [0, 0, 0], 0.004); m.box(veneer, [0, 2.3, 0], [0.77, 0.4, 0.044], [0, 0, 0], 0.004); m.box(veneer, [0.135, 1.55, 0], [0.5, 1.1, 0.044], [0, 0, 0], 0.004); m.box(veneer, [-0.345, 1.55, 0], [0.08, 1.1, 0.044], [0, 0, 0], 0.004); m.box(pane, [-0.21, 1.55, 0], [0.19, 1.1, 0.01], [0, 0, 0], 0);
+    for (const z of sides) { m.box(steel, [0, 0.12, z * 0.0235], [0.73, 0.2, 0.003], [0, 0, 0], 0.001); m.rod(steel, [-0.325, 0.94, z * 0.062], [-0.325, 1.3, z * 0.062], 0.02, 0.02, 10); for (const y of [0.98, 1.26]) m.rod(steel, [-0.325, y, z * 0.02], [-0.325, y, z * 0.062], 0.013, 0.013, 8); }
+  }),
+  /** What holds the exit shut: a box of steel on the leaf with a red lamp across it. Its back is at the origin, it looks towards +z. */
+  exitLock: thing('stand', [0.5, 0.2, 0.1], (m) => bolt(m, 0)),
+  exitLockLit: thing('stand', [0.5, 0.2, 0.1], (m) => bolt(m, 26)),
+  /** Three metres of the grille that comes down over the entrances in the evening. */
+  lobbyGrille: thing('stand', [3, 2.9, 0.06], (m) => {
+    for (let i = 0; i < 25; i++) m.rod(steel, [-1.49, 0.1 + i * 0.1145, 0], [1.49, 0.1 + i * 0.1145, 0], 0.012, 0.012, 5);
+    for (let i = 0; i <= 12; i++) m.box(iron, [-1.485 + i * 0.2475, 1.47, 0], [0.022, 2.84, 0.014], [0, 0, 0], 0);
+    m.box(iron, [0, 0.035, 0], [3, 0.07, 0.06], [0, 0, 0], 0.006);
+  }),
   /** A folding board, 0.48 m, and all men of a game but one: the white queen stands on it as a thing of its own, at square (3, 5), and goes to (7, 1), which is mate. Squares are 55 mm; (0, 0) is the corner at -x and -z; white plays from +z. */
   chessGame: thing('stand', [0.484, 0.104, 0.495], (m) => {
     chessTable(m);

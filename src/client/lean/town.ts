@@ -1,3 +1,4 @@
+import type { Batches } from './batches.ts';
 import type { AssetStore } from '../core/context.ts';
 import type { CityIndex } from '../../shared/city.ts';
 import type { Sent } from '../world/buildings/worker.ts';
@@ -116,8 +117,8 @@ export class Town {
     for (const [id, had] of [...this.gone]) { const now = next.get(id); this.show(id, [...had].filter((p) => !now?.has(p)), true); } for (const [id, list] of next) this.show(id, list, false);
   }
 
-  /** `pass` draws one stretch of the index. Houses near the camera are whole, and their rooms show within `rooms` metres. Panes there are left out: `panes` draws them once everything behind them stands. */
-  draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: (range: Range) => void, panes = false, only = false, touch: Touch | null = null): void {
+  /** Houses near the camera are whole, and their rooms show within `rooms` metres. Panes there are left out: `panes` draws them once everything behind them stands. */
+  draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: Batches, panes = false, only = false, touch: Touch | null = null): void {
     const { gl, order, squares, runs } = this;
     // The same for every pass of a picture.
     if (this.sorted[0] !== x || this.sorted[1] !== z) { this.sorted = [x, z]; order.length = 0; const reach = this.reach.plain * 1.3; for (const t of this.tiles) { const d = this.away(t, x, z); if (d < reach) order.push([d, t]); } order.sort((a, b) => a[0] - b[0]); }
@@ -142,8 +143,9 @@ export class Town {
         if (!full) { if (!panes) list(s[1], Infinity); continue; } if (panes) { if (near < rooms) list(s[3], rooms); continue; } list(s[0], Infinity); if (near < rooms) list(s[2], rooms); list(s[3], Infinity, near < rooms ? rooms : -1);
       }
       // One program after the other, the one for rooms first, because rooms are what the camera stands in.
-      let bound = false; for (let g = runs.length - 1; g >= 0; g--) { const r = runs[g]; let state = -1, X = NaN, Z = NaN; for (let i = 0; i < r.length; i += 5) {
-        if (!bound) { bound = true; gl.bindVertexArray(source.vao); } if (touch && r[i + 2] !== state) { const q = touch.set(p, state = r[i + 2]); if (q !== p) { p = q; X = NaN; } } if (r[i + 3] !== X || r[i + 4] !== Z) p.vec('uCorner', X = r[i + 3], 0, Z = r[i + 4]); pass([r[i], r[i + 1]]);
+      let bound = false; for (let g = runs.length - 1; g >= 0; g--) { const r = runs[g]; let state = -1, X = NaN, Z = NaN; for (let i = 0; i < r.length;) {
+        if (!bound) { bound = true; gl.bindVertexArray(source.vao); } if (touch && r[i + 2] !== state) { const q = touch.set(p, state = r[i + 2]); if (q !== p) { p = q; X = NaN; } } if (r[i + 3] !== X || r[i + 4] !== Z) p.vec('uCorner', X = r[i + 3], 0, Z = r[i + 4]);
+        i = pass.town(r, i);
       } }
     }
   }

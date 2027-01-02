@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { GATES, RING, ringed, things } from './camp.ts';
+import { CAMP_ID, GATES, pieces, RING, ringed, things } from './camp.ts';
 import { bowl, local } from './places.ts';
 import { call, DOORS } from './waits.ts';
 import { please } from './crowd.ts';
@@ -20,17 +20,27 @@ export const LANES = [0, 1] as const;
 const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 
 /** What brings a horse down: the carts and the stakes that stand inside the ring, and the tower once it lies there. */
-const posts = things.filter((t) => (t.kind === 'wreck' || t.kind === 'stakes') && ringed(t.x, t.z) < 0.85);
-export function trips(ctx: MissionContext, x: number, z: number): boolean {
-  const [X, , Z] = local([x, 0, z]);
-  // As far from the saddle as the breast of the horse is: it goes down in front of it and not in the middle of it.
-  return posts.some((t) => Math.hypot(t.x - X, t.z - Z) < 2.6) || inTower(ctx, x, z, 0.7);
+const obstacles = pieces.flatMap(({ thing, panels }) => {
+  const { x, z, kind } = things[thing];
+  if (!['wreck', 'stakes', 'brazier'].includes(kind) || ringed(x, z) >= 0.97) return [];
+  return [{ x, z, panels, r: kind === 'brazier' ? 1.7 : 3, trips: kind !== 'brazier' && ringed(x, z) < 0.85 }];
+});
+function intact(ctx: MissionContext, panels: number[]) {
+  const { world } = host(ctx), base = world.panelBase(CAMP_ID);
+  return base !== undefined && panels.some(id => world.hp[base + id] > 0);
 }
-/** What a horse goes round that is not at the charge: the same, and the fires along the fence. Metres it keeps between them and the saddle. */
-const ROUND = things.filter((t) => ['wreck', 'stakes', 'brazier'].includes(t.kind) && ringed(t.x, t.z) < 0.97).map((t) => ({ x: t.x, z: t.z, r: t.kind === 'brazier' ? 1.7 : 3 }));
+function nearPost(ctx: MissionContext, x: number, z: number, radius: number) {
+  const [X, , Z] = local([x, 0, z]);
+  return obstacles.some(t => t.trips && Math.hypot(t.x - X, t.z - Z) < radius && intact(ctx, t.panels));
+}
+export function trips(ctx: MissionContext, x: number, z: number): boolean {
+  // As far from the saddle as the breast of the horse is: it goes down in front of it and not in the middle of it.
+  return nearPost(ctx, x, z, 2.6) || inTower(ctx, x, z, 0.7);
+}
 /** Where to ride first on the way from one place of the ring to another, in the metres of the bowl. A horse is two and a half metres long, and who sits on it only looks after himself. */
-export function round(x: number, z: number, X: number, Z: number): [number, number] {
-  for (const t of ROUND) {
+export function round(x: number, z: number, X: number, Z: number, ctx?: MissionContext): [number, number] {
+  const standing = ctx ? obstacles.filter(t => intact(ctx, t.panels)) : obstacles;
+  for (const t of standing) {
     // Not into it either.
     const dx = X - t.x, dz = Z - t.z, d = Math.hypot(dx, dz);
     if (d < t.r) [X, Z] = d > 0.1 ? [t.x + (dx / d) * t.r, t.z + (dz / d) * t.r] : [t.x + ((RING.x - t.x) / 9) * t.r, t.z + ((RING.z - t.z) / 9) * t.r];
@@ -39,7 +49,7 @@ export function round(x: number, z: number, X: number, Z: number): [number, numb
   if (far < 0.5) return [X, Z];
   const ux = (X - x) / far, uz = (Z - z) / far;
   let first = Infinity, to: [number, number] = [X, Z];
-  for (const t of ROUND) {
+  for (const t of standing) {
     const dx = t.x - x, dz = t.z - z, along = dx * ux + dz * uz, off = dx * uz - dz * ux, d = Math.hypot(dx, dz);
     if (along < 0 || along > far + t.r || Math.abs(off) >= t.r || along >= first) continue;
     first = along;
@@ -49,7 +59,7 @@ export function round(x: number, z: number, X: number, Z: number): [number, numb
     to = d < t.r ? [x + way[0] - t.x - dx * 0.6, z + way[1] - t.z - dz * 0.6] : way;
   }
   // Beside one of them already, on the way to the next: along it, and no nearer.
-  for (const t of ROUND) {
+  for (const t of standing) {
     const dx = t.x - x, dz = t.z - z, d = Math.hypot(dx, dz), into = ((to[0] - x) * dx + (to[1] - z) * dz) / (d || 1);
     if (d < t.r && into > 0) to = [to[0] - (dx / d) * into, to[1] - (dz / d) * into];
   }
@@ -99,7 +109,7 @@ export function circling(ctx: MissionContext) {
     a.wind[i] = 0;
     a.delay[i] = Math.max(a.delay[i], 25);
   };
-  const ride = (i: number, X: number, Z: number) => { const [x, , z] = local([v.x[i], 0, v.z[i]]); go(i, ...flat(bowl(...round(x, z, X, Z)))); };
+  const ride = (i: number, X: number, Z: number) => { const [x, , z] = local([v.x[i], 0, v.z[i]]); go(i, ...flat(bowl(...round(x, z, X, Z, ctx)))); };
   const crew = ctx.players.filter((p) => p.health > 0),
     lanes = LANES.filter((L) => !L || (c['r2/w1'] !== undefined && alive.length > 2)),
     busy = new Map<number, number>();
@@ -123,7 +133,7 @@ export function circling(ctx: MissionContext) {
     const from: Vec3 = [v.x[who], v.y[who], v.z[who]],
       // Somebody who has lost this round before, or lies there every time, they ride past. It is close enough for the stand.
       // Whoever has got behind a cart, as he was told, is ridden at straight through it.
-      hides = posts.some((t) => { const [X, , Z] = local(p.position); return Math.hypot(t.x - X, t.z - Z) < 3; }),
+      hides = nearPost(ctx, p.position[0], p.position[2], 3),
       miss = !hides && (g.s.director.recovering || (c['fell/' + p.id] ?? 0) >= 2) ? 2.7 : 0,
       far = Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) || 1,
       at: Vec3 = [p.position[0] + ((p.position[2] - from[2]) / far) * miss, p.position[1], p.position[2] - ((p.position[0] - from[0]) / far) * miss],
@@ -229,6 +239,9 @@ function pass(ctx: MissionContext, i: number, L: number, go: (i: number, X: numb
     c.busy = ctx.tick;
   }
   mark(ctx, 'lane/spent' + L);
+}
+export function endCharges(ctx: MissionContext) {
+  for (const lane of LANES) if (ctx.counters['lane/who' + lane] !== undefined) close(ctx, lane, 0);
 }
 function close(ctx: MissionContext, L: number, left: number) {
   const c = ctx.counters;

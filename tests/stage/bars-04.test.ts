@@ -18,8 +18,11 @@ test('04 the bars: shaken they rattle where they stand, then they run aside. The
   const p = g.s.players[0], [X, , Z] = g.runtime.prop('bars')!.position, [x, y, z] = bowl(62.4, 14, 0.3), key = { seq: 0, moveX: 0, moveY: 0, yaw: Math.atan2(x - X, z - Z), pitch: -0.1, weaponSlot: 0, buttons: 0 };
   p.position = [x, g.world.groundHeight(x, z, y + 0.6), z]; p.velocity = [0, 0, 0];
   s.step([key]); assert.equal(g.runtime.prop('bars')!.active, true);
+  // One press. The key goes in when his hand is there, and the press is not lost on the way.
+  const told = () => g.s.told.some((t) => t.id === 'bars/rattle');
   s.step([{ ...key, buttons: Button.use }]);
-  assert.ok(g.s.told.some((t) => t.id === 'bars/rattle'), 'the key has not reached them');
+  for (let t = 0; t < 45 && !told(); t++) s.step([key]);
+  assert.ok(told(), 'the key has not reached them');
   const yaws = new Set<number>(); let shut = 0, before = still.position, ran = 0;
   for (let t = 0; t < 60; t++) {
     const n = at(s.step([key]));

@@ -174,8 +174,12 @@ export function tower(c: C) {
   if (since(c, 'big/rammed') >= 0 && state.shut.includes('lip')) c.act({ course: 'lip', open: true });
   waits(c);
   makeRoom(c);
-  // While somebody hangs on the edge or climbs back over it, nobody watches a tower. It hangs too, and its beams creak.
-  if (c.big === 'taut') mark(c, 'taut/began');
+  // The same retreat follows a pull and a burnt-through post. Only a real hook
+  // lets the driver take the strain or call back to the person who attached it.
+  if (c.big === 'taut' && mark(c, 'taut/began') && c.used('eye')) {
+    c.act({ signal: 'hook/taut' });
+    c.act(lines.hooked);
+  }
   // At the end of the bridge the player turns all the way round. Give the
   // shoulder view time to follow him before looking back at the falling roof.
   if (state.gaze && (c.big === 'tips' || c.big === 'falls')) {
@@ -216,7 +220,7 @@ export function tower(c: C) {
     else if (c.big === 'taut' || c.big === 'tips') goal.goal = 'Back across the bridge';
     else goal.goal = '';
   }
-  // Lee's petrol. It never reaches anybody: the fire is for the eye, and for the light. stage/siege/inferno.ts draws it.
+  // Lee's petrol catches below the bridge. Left long enough it takes the corner post.
   if (c.big === 'across' && since(c, 'bridge/first') > BURNS && mark(c, 'tower/burns')) for (const act of [{ signal: 'tower/burns' }, lines.fire]) c.act(act);
   waves(c);
   if ((c.big === 'falls' || c.big === 'look back' || c.big === 'over') && mark(c, 'tower/down')) c.act({ signal: 'tower/falls' });
@@ -256,8 +260,9 @@ const borne = (c: C) => c.players.find((p) => p.health > 0 && (p.carrying === 'w
 const busy = (c: C) => (borne(c) ? since(c, 'hurt/lifted') < 15 : since(c, 'hurt/safe') >= 0 && since(c, 'hurt/safe') < 4.5);
 /** Where he has to go, or to be fetched from, while the towers come. Null once he lies far enough from the wall, or it is too late to begin. */
 export function errand(c: C): Vec3 | null {
-  if (c.big !== 'comes' || since(c, 'hurt/safe') >= 0 || !c.person('wallHurt')) return null;
-  return borne(c) ? SAFE : HURT;
+  const hurt = c.person('wallHurt');
+  if (c.big !== 'comes' || since(c, 'hurt/safe') >= 0 || !hurt) return null;
+  return borne(c) ? SAFE : hurt.position;
 }
 function hold(c: C) {
   if (c.id !== 'tower') return;
@@ -269,7 +274,9 @@ function hold(c: C) {
   const p = borne(c), hurt = c.person('wallHurt');
   if (!hurt || since(c, 'hurt/safe') >= 0) return;
   if (p) mark(c, 'hurt/lifted');
-  const there = since(c, 'hurt/lifted') >= 0 && Math.hypot(hurt.position[0] - SAFE[0], hurt.position[2] - SAFE[2]) < 1.8, late = at > 0 && !p, fight = c.big === 'across';
+  // A carried student rides 85 cm above the carrier's feet.
+  const there = since(c, 'hurt/lifted') >= 0 && Math.abs(hurt.position[1] - SAFE[1]) < 1.25 &&
+    Math.hypot(hurt.position[0] - SAFE[0], hurt.position[2] - SAFE[2]) < 1.8, late = at > 0 && !p, fight = c.big === 'across';
   if (!there && !late && !fight) return;
   // Put down as soon as he is there, or when the first of them come over the bridge: nobody has to look for a key then.
   mark(c, 'hurt/safe');
@@ -551,8 +558,10 @@ export const bridge: Big = {
         { signal: 'bridge/men' }, { signal: 'winch/turns' }, { signal: 'ladders/up' }, lines.winch,
       ],
     },
-    // They see what the cable is tied to. Nobody who is left on the bridge fights any more, or one looks at him and not at what the tower does.
-    { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14.2, -1], half: [2.3, 2.9, 3.4] }, stand: floor, late: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked, { group: 'bridgemen', pose: 'flee' }] },
+    // Without a hook, wait for Lee's fire to burn through the tower instead.
+    { id: 'taut', after: 3, atMost: Infinity,
+      when: (c) => c.used('eye') || (since(c, 'bridge/first') >= 80 && since(c, 'tower/burns') > 15),
+      matters: { on: 'keep', at: [0, 14.2, -1], half: [2.3, 2.9, 3.4] }, stand: floor, late: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { group: 'bridgemen', pose: 'flee' }] },
     // Whoever falls off now is put back on the tower, not on the roof: it has to tip with somebody on it.
     // The cable holds, the wheels of the bus spin. It gives when somebody looks along the bridge, or as soon as he runs: at 2.4 s whoever
     // ran at once was over it, and it waited seven more, until he stood on the roof with his back to it and saw sky and houses.

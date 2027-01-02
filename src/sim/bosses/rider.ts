@@ -299,6 +299,10 @@ export function comeBack(g: Body['g'], h: Car, at: Vec3) {
   return true;
 }
 
+/** A runner on the gallery above the mare cannot take her bridle. */
+export const byBridle = (at: Vec3, mare: Vec3, reach: number) =>
+  Math.abs(at[1] - mare[1]) < 1.2 && flat(at, mare) < reach;
+
 function foot(b: Body, l: Country) {
   const { g, c } = b, tag = l.tag ?? TAG, horse = c.vehicle(tag), at = b.at;
   const taken = !!horse?.occupants.length, gone = !horse || horse.health <= 0 || horse.held !== undefined;
@@ -309,7 +313,7 @@ function foot(b: Body, l: Country) {
     return;
   }
   // Somebody with a hand on her bridle is as good as somebody in the saddle.
-  const holds = !gone && !taken && horse!.position && b.standing().some((p) => flat(p.position, horse!.position) < 2.2);
+  const holds = !gone && !taken && horse!.position && b.standing().some((p) => byBridle(p.position, horse!.position, 2.2));
   const w = b.since('whistle');
   if (w === 0 || w < WHISTLE) {
     b.act('cheer', w / WHISTLE);

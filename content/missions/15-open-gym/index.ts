@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
 import { nobodyOut, passes, ridden } from './passes.ts';
-import { banner, drawUp, frontBar, gates, herd, job, JOBS, left, loose, opened, out, over, peace, regroup } from './works.ts';
+import { banner, drawUp, frontBar, gates, herd, job, JOBS, leaves, left, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { course, ride, stands, theRide } from './ride.ts';
 import { handrails, housePieces } from './stairs.ts';
@@ -15,6 +15,10 @@ import set from './set.json' with { type: 'json' };
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
+// After the herd has gone, the gym jobs and the doors it broke have no
+// work left. Use the same list on arrival and when skipping the ride.
+const closeStable: Action[] = ['saddles', 'life/broom', 'life/tread', 'board', 'alarm', 'gateFront', 'gateCourt', 'gateEast']
+  .map(setProp => ({ setProp, active: false }));
 const STILL = { saddles: 'stillSaddles' } as const;
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
@@ -53,7 +57,7 @@ export default {
   heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  course: { ...course, pieces: [...course.pieces!, ...housePieces] }, set: set as unknown as Mission['set'], structures: [...timber, handrails, frontBar],
+  course: { ...course, pieces: [...course.pieces!, ...housePieces, ...leaves] }, set: set as unknown as Mission['set'], structures: [...timber, handrails, frontBar],
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -85,7 +89,7 @@ export default {
     { id: 'gateEast', at: [-1059.51, 22.1, 122.78], via: 'use', radius: 3, work: 0.8, says: 'Open the doors', actions: [] },
     { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.4, says: 'Pull the fire alarm', actions: [] },
     { id: 'saddles', at: [-1140, 21, 45.5], via: 'use', radius: 2.6, work: 1.5, says: 'Take the saddles', actions: [cue('job/saddles')] },
-    { id: 'winch', says: 'Let the ramp down', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp')] },
+    { id: 'winch', says: 'Let the ramp down', at: [-1183.46, 21.85, 76.85], via: 'use', radius: 3, work: 2.8, actions: [cue('job/ramp')] },
     { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, says: 'Take their horn', actions: [cue('job/horn')] },
     { id: 'board', at: 'board', via: 'shot', radius: 1.3, actions: [] },
     { id: 'rope', at: [-1326.6, 33.2, 212.6], via: 'use', radius: 2.6, work: 3.5, says: 'Cut the banner down', actions: [cue('rope/cut')] },
@@ -150,8 +154,8 @@ export default {
         word('many', (c) => c.elapsed > 4 && !loose(c) && left(c).length === JOBS.length, 12),
         word('jobs', (c) => told(c, 'many') && ago(c, 'many') > 4.5 && !loose(c) && left(c).length === JOBS.length, 25),
         // The one who begs, and then the one who offers. In this order, or it is a different person.
-        word('groom', (c) => c.elapsed > 9 && !!c.near('middle', 18) && c.noise < 30, 20),
-        word('groom2', (c) => ago(c, 'groom') > 6 && (!!c.near('middle', 22) || !!c.near('pool', 12)), 30),
+        word('groom', (c) => c.alive('grooms') > 0 && c.elapsed > 9 && !!c.near('middle', 18) && c.noise < 30, 20),
+        word('groom2', (c) => c.alive('grooms') > 0 && ago(c, 'groom') > 6 && (!!c.near('middle', 22) || !!c.near('pool', 12)), 30),
         word('sunset', (c) => !!c.near('ramp', 9), 5),
         // Somebody has been loud after all.
         { id: 'early', when: (c) => loose(c), actions: [{ goto: 'stampede' }] },
@@ -166,6 +170,7 @@ export default {
       enter: 'done',
       region: ['courts', 'gym', 'front', 'back', 'heights'],
       beacon: next,
+      arrive: [{ setProp: 'saddles', active: false }],
       pressure: { limit: 7, rest: [25, 36], mix: grooms },
       beats: [
         ...first,
@@ -185,6 +190,8 @@ export default {
       beacon: (c) => (c.big === '' || c.big === 'saddles' ? stands[Math.min(3, c.players.length - 1)].at : null),
       quiet: true,
       big: theRide,
+      arrive: closeStable,
+      settle: closeStable,
       beats: [...first, alive('line', drawUp), alive('spares', saddles),
         // Whoever has fetched the saddles knows whose they are.
         word('ours', (c) => c.big === 'saddles' && c.used('saddles'), 8), word('saddles', (c) => c.big === 'saddles' && !c.used('saddles'), 8),
@@ -195,6 +202,7 @@ export default {
     },
     {
       id: 'field',
+      settle: [{ setProp: 'horn', active: false }],
       goal: 'Break their cavalry charge',
       // Out here they are after the ride, or on foot if they would not get on. Nobody strolls past the stable by accident.
       enter: 'done',

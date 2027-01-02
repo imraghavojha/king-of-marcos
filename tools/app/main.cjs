@@ -47,7 +47,7 @@ function open(port) {
   const origin = 'http://127.0.0.1:' + port;
   const local = url => url.startsWith(origin + '/');
   const s = session.defaultSession;
-  const allowed = new Set(['pointerLock', 'fullscreen', 'clipboard-sanitized-write']);
+  const allowed = new Set(['pointerLock', 'fullscreen', 'clipboard-sanitized-write', 'clipboard-read']);
   s.setPermissionRequestHandler((_, name, answer) => answer(allowed.has(name)));
   s.setPermissionCheckHandler((_, name) => allowed.has(name));
   s.on('will-download', e => e.preventDefault());

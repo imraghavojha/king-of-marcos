@@ -16,6 +16,8 @@ export interface MovementWorld {
   groundHeight(x: number, z: number, maxY: number, sceneryOnly?: boolean): number;
   parkedAt?(x: number, y: number, z: number, r: number): number;
   blocked?(x: number, y: number, z: number, radius: number, height: number, sceneryOnly?: boolean): boolean;
+  /** The same without trees. Nobody ducks for a trunk that stands at a slant, he stops at it. */
+  hangs?(x: number, y: number, z: number, radius: number, height: number): boolean;
   vehicleTop?(x: number, z: number, limit: number, radius?: number): number;
   ladderAt?(x: number, y: number, z: number): { foot: Vec3; height: number; face?: number } | undefined;
   /** With y the water at that height, which can stand lower in a pocket of air. See dive.ts. */
@@ -45,6 +47,8 @@ export interface MovementWorld {
   reaches?(x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, h: number): boolean;
   /** All vehicles that somebody can get into, by number. */
   boats?: readonly import('./types.ts').VehicleState[];
+  /** Whoever falls out of a saddle is not held by what he sat on: that one is no wall for him during this step. Null: for everybody again. */
+  lets?(p: Pick<PlayerState, 'floored' | 'position'> | null): void;
   /** Everybody who plays. */
   crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle' | 'stunt'>[];
   ladder?(x: number, y: number, z: number): boolean;
@@ -298,7 +302,9 @@ function ladderOff(w: MovementWorld, [x, y, z]: Vec3, dx: number, dz: number): V
 
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
+  world.lets?.(state);
   const p = walk(state, state.boards ? toDoor(state, input, world.boats) : state.nears ? toThing(state, input, world) : input, world, out);
+  world.lets?.(null);
   // Whoever wants to go somewhere is on his way, even if his legs have only just begun.
   if (world.crew && world.steerCrew === false) giveWay(p, world);
   else if (world.crew && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1) makeRoom(p, world);
@@ -1005,9 +1011,11 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   // What only his shoulder brushes, like the next flight of a stair beside him, is a wall to slide along. He ducks for it when he gets no further.
   // Once he has ducked for it he stays down as long as his shoulders would touch it: slantwise at the edge of a stage he used to bob up and down ten times a second.
   const skull = gait.on && (m.pressing ?? 0) < 12 && !ducked ? 0.15 : radius;
+  const hangs = (X: number, Z: number, r: number) => !!(world.hangs ? world.hangs(X, y, Z, r, 1.75) : world.blocked?.(X, y, Z, r, 1.75));
   const beam =
-    grounded && !swimming && !down && !low && push > 0.3 && !!world.blocked?.(nx, y, nz, skull, 1.75) && !world.blocked(nx, y, nz, radius, 1.29);
-  const under = !!world.blocked?.(x, y, z, radius, 1.75);
+    grounded && !swimming && !down && !low && push > 0.3 && hangs(nx, nz, skull) && !world.blocked!(nx, y, nz, radius, 1.29);
+  // Somebody who crept in under it stays down there.
+  const under = p.stance === 'crouch' ? !!world.blocked?.(x, y, z, radius, 1.75) : hangs(x, z, radius);
   const crouch = low || beam || (under && (skull === radius || world.blocked!(x, y, z, skull, 1.75)));
   const height = down || floored || (m.ticks && m.action !== 'gap') ? 0.89 : crouch || under ? 1.29 : 1.75;
   if (m.ticks) {

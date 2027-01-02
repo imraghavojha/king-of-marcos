@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { knock } from '../../../src/sim/pressure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
@@ -9,6 +10,8 @@ import { areas, formed, GATE, LINE_YAW, line } from './places.ts';
 import { COUNT, EMPTY, horse, WAYS, type Way } from './herd.ts';
 import { shout, tell } from './words.ts';
 import { solid } from '../06-home-court/solid.ts';
+import type { Piece } from '../../../src/shared/course.ts';
+import { rolls, swings } from '../../../src/shared/doors.ts';
 
 // The herd, the line of riders and the banner. All memory is in the saved counters.
 type C = MissionContext;
@@ -35,6 +38,13 @@ export function regroup(c: C) {
 const PROP: Record<Way, string> = { front: 'gateFront', court: 'gateCourt', east: 'gateEast' };
 /** The leaves of the front stand open, and the bar lies across between them at the height of a belt. Whoever wants to go out there lifts it or jumps over it. */
 export const frontBar = solid(150090, 'gateFront', 'wood', [{ at: [-1109.87, 21.93, 43.6], half: [1.2, 0.12, 0.06], yaw: -0.777 }]);
+/** Court: two steel leaves that swing out. East: the two halves of a rolling door. Whoever opens them opens them; only the horses go through a door that is shut. */
+const LEAVES: Record<Way, Piece[]> = {
+  front: [],
+  court: ([[[-1088.54, 22.64, 69.8], -1], [[-1086.82, 22.64, 71.49], 1]] as [Vec3, 1 | -1][]).map(([at, hinge], k) => swings('courtLeaf' + k, { building: 3, at, half: [1.18, 1.53, 0.04], yaw: -0.777 }, hinge, -1)),
+  east: ([[-1058.83, 22.66, 122], [-1060.02, 22.66, 123.65]] as Vec3[]).map((at, k) => rolls('eastLeaf' + k, { building: 3, at, half: [1.01, 1.55, 0.04], yaw: -2.195 })),
+};
+export const leaves = WAYS.flatMap((w) => LEAVES[w]);
 export function breakGate(c: C, way: Way) {
   const w = host(c).world;
   for (const [x, y, z] of GATE[way])
@@ -48,7 +58,7 @@ const DONE = [['saddles', 'saddles1'], ['winch', 'winch'], ['horn', 'hornGone']]
 export const opened = (c: C) => WAYS.filter((w) => c.counters['open/' + w] !== undefined);
 export function gates(c: C) {
   for (const [id, line] of DONE) if (c.used(id)) tell(c, line);
-  for (const w of WAYS) if (c.used(PROP[w]) && mark(c, 'open/' + w)) { breakGate(c, w); c.act({ signal: 'gate/' + w }); }
+  for (const w of WAYS) if (c.used(PROP[w]) && mark(c, 'open/' + w)) { for (const { id } of LEAVES[w]) c.act({ piece: id, do: 'start' }); c.act({ signal: 'gate/' + w }); }
 }
 
 // ---- One job. Their horn on the climbing wall is worth having (a third fewer riders on the field), but nobody who sees it for the first time knows that, so no
@@ -81,13 +91,19 @@ export function herd(c: C) {
       if (mark(c, 'herd/free')) c.act({ piece: 'herd', do: 'remove' });
       return;
     }
-    const near = standing(c).some((p) => flat(p.position, areas.middle.center) < 46);
-    const loud = near && c.noise > 55 && c.inside('courts');
+    // Noise is the loudest sound anywhere in town. A second player in
+    // the courts cannot bring a shot from the field into the stable.
+    const near = (at: Vec3) => flat(at, areas.middle.center) < 46 && Math.abs(at[1] - areas.middle.center[1]) < 6;
+    const loud = c.noise > 55 && c.inside('courts') && (g.events.some(e =>
+      e.type === 'shot' ? WEAPON_STATS[e.weapon].noise > 55 && near(e.origin)
+        : e.type === 'explosion' ? near(e.position)
+        : e.type === 'heave' && e.energy * 120 > 55 && near(e.position))
+      || s.vehicles.some(v => Math.abs(v.speed) * 2 > 55 && near(v.position)));
     if (!c.used('board') && !c.used('alarm')) {
       if (!loud) return;
       // While they get ready one shot is a warning: heads go up, a groom begs. The horses bear a dozen of them, and give at least eight seconds after the first.
       if (c.id !== 'stampede') {
-        if (mark(c, 'herd/uneasy')) shout(c, 'uneasy');
+        if (mark(c, 'herd/uneasy') && c.alive('grooms')) shout(c, 'uneasy');
         n['herd/loud'] = (n['herd/loud'] ?? 0) + 1;
         if (n['herd/loud'] < 12 || since(c, 'herd/uneasy') < 8) return;
       }
@@ -152,6 +168,9 @@ export const RIDERS = [10, 12, 14, 16];
 export const over = (c: C) => loose(c) && way(c) === 'front';
 /** Riders in one row at the far end, before anybody comes out of the gym. */
 export function drawUp(c: C) {
+  // Once the riders have answered the call, taking the horn cannot
+  // keep any of them at supper. Already taking it counts below.
+  if (c.prop('horn')?.active) c.act({ setProp: 'horn', active: false });
   if (!mark(c, 'line/up')) return;
   // Nobody has blown the horn from the climbing wall: a third of them are still at supper.
   const n = Math.round(RIDERS[Math.min(3, Math.max(0, c.players.length - 1))] * (c.used('horn') ? 0.67 : 1));
@@ -166,16 +185,24 @@ export const broken = (c: C) => c.counters['line/up'] !== undefined && (over(c) 
 // ---- The banner
 export const fallen = (c: C) => c.counters['banner/down'] !== undefined;
 export function banner(c: C) {
-  if (fallen(c) || !c.used('rope')) return;
+  if (fallen(c) || (!c.used('rope') && !c.prop('rope')?.active)) return;
+  // The mark is the bollard, 1.2 m from the mast. Follow the roof cloth's
+  // support so a bullet or a lost roof and a cut line have the same result.
+  const w = host(c).world, [x, y, z] = areas.banner.center;
+  const cloth = w.around(x, z, 2).find(j => {
+    const { panel: p, owner } = w.boxes[j];
+    return owner === j && p.surface === 'cloth' && p.center[1] > y + 1 &&
+      Math.hypot(p.center[0] - x, p.center[2] - z) < 2 && p.supports.length === 1;
+  });
+  if (cloth !== undefined) {
+    const { base, panel } = w.boxes[cloth], mast = base + panel.supports[0];
+    if (!c.used('rope') && w.hp[mast] > 0 && w.hp[cloth] > 0) return;
+    if (w.hp[mast] > 0) w.damage(host(c), mast, Infinity, [0, -10, 0], w.boxes[mast].panel.center);
+  } else if (!c.used('rope')) return;
+  c.act({ setProp: 'rope', active: false });
   mark(c, 'banner/down');
   c.act({ signal: 'banner/down' });
   tell(c, 'down', 5);
-  // The cloth hangs from the mast, and the mast from one rope.
-  const w = host(c).world, [x, y, z] = areas.banner.center;
-  for (const j of w.around(x, z, 1.2)) {
-    const { panel, owner, b } = w.boxes[j];
-    if (owner === j && w.hp[j] > 0 && panel.center[1] > y + 0.6 && panel.half[1] > 1 && Math.hypot(panel.center[0] - x, panel.center[2] - z) < 0.9) c.act({ collapse: b, panels: [j - w.panelBase(b)!] });
-  }
   const s = host(c).s;
   scatter(c, areas.banner.center, 95, 16);
   s.missiles.length = 0;

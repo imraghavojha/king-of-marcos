@@ -90,7 +90,7 @@ try {
     assert.equal(next.act, before.act); assert.equal(next.weapon, before.weapon); assert.deepEqual(next.campaign, before.campaign);
     const info = await (await fetch(`${at}friends/host`, { headers: { 'x-kom': 'friends' } })).json(), his = await app('guest');
     const guest = await open(`http://127.0.0.1:${his.port}/`, true);
-    await button(guest, 'Play with friends').click(); await button(guest, 'Join').click(); await guest.getByLabel('Code or address and code').fill(`127.0.0.1:${info.port} ${info.code}`); await button(guest, 'Join').click();
+    await button(guest, 'Play with friends').click(); await button(guest, 'Join').click(); await guest.getByLabel('5-character code or invite link').fill(`127.0.0.1:${info.port} ${info.code}`); await button(guest, 'Join').click();
     const g = await inside(guest, 'the friend', 2); await shoot(page, '4-host'); await shoot(guest, '5-guest');
     assert.equal(g.act, next.act); assert.deepEqual(g.campaign, next.campaign); assert.ok(flat((await state(page)).at, (await state(guest)).at) < 15, 'they stand together'); assert.ok(g.health > 0);
   }

@@ -795,7 +795,7 @@ test('kitchen: alone the one for the cooler and his, with four all four, and the
     const at = (phase: string) => events.findIndex((e) => e.type === 'mission' && e.phase === phase);
     if (n === 4) assert.ok(at('tray/up/wall') < at('tray/down/window'));
     // With four somebody ought to have stood at the pot.
-    const word = (g.s.counters['pot/burnt'] ?? 0) > 1 ? lines.seatBurnt : lines.seatServed, then = dine(g, 16, [{}], (e) => line(e, word));
+    const word = (g.s.counters['pot/burnt'] ?? 0) > 1 ? lines.seatBurnt : n === 4 ? lines.seatServed : lines.seat, then = dine(g, 16, [{}], (e) => line(e, word));
     assert.ok(line(then, word));
   }
 });

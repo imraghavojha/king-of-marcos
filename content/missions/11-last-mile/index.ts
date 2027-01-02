@@ -7,11 +7,11 @@ import { ahead } from './ahead.ts';
 import { away, done, gone } from './away.ts';
 import { mercy } from './alone.ts';
 import { beds, driven, ours } from './bed.ts';
-import { again, barrels, dead, loses, saves, together, flight, kerb, leaps, lift, limit, patch, rival, theft, truck, locked, LOCKED } from './crew.ts';
+import { again, barrels, dead, engine, loses, saves, together, flight, kerb, leaps, lift, limit, patch, rival, theft, truck, locked, LOCKED } from './crew.ts';
 import { grab, guest, her, HER, lane, ready, takes, toward, waits, wanted } from './guest.ts';
 import { halted, hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
-import { GATE, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode, spareBed } from './wagons.ts';
+import { GATE, atCamp, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode, spareBed } from './wagons.ts';
 import { arrived, back, coming, garage, into, lost, OFF } from './into.ts';
 import { big } from './garage.ts';
 import { lines } from './lines.ts';
@@ -91,8 +91,9 @@ export function lastMile(state: Campaign = {}): Mission {
         arrive: [cue('film/key')],
         beats: [
           alive('life', life),
-          alive('kerb', kerb, dead, (c) => { if (c.used('bonnet')) mark(c, 'engine'); }, theft, locked, (c) => { if (c.counters.stolen !== undefined) beds(c); }),
-          { id: 'cooler', when: (c) => c.elapsed > 3 && !c.used('cooler'), actions: [lines.cooler] },
+          alive('kerb', kerb, dead, engine, theft, locked, (c) => { if (c.counters.stolen !== undefined) beds(c); }),
+          // The unskipped key scene holds the controls for 10.5 seconds.
+          { id: 'cooler', when: (c) => c.elapsed > 10.5 + 3 && !c.used('cooler'), actions: [lines.cooler] },
         ],
         nudge: () => [lines.idleSquare],
         settle: [cue('cooler/up')],
@@ -146,7 +147,7 @@ export function lastMile(state: Campaign = {}): Mission {
         beats: [alive('life', life), alive('drive', back, (c) => { if (c.elapsed < 0.1) rested(c, 75); }, guest, ...wheels, spareBed, homeHunt, halted, saves, (c) => together(c, false), wall)],
         // Twice is a hint. The third time it is a parrot, and from another man's saddle it is a joke at her cost.
         nudge: (c) => (c.counters.her === 2 || (c.counters.nudged = (c.counters.nudged ?? 0) + 1) > 2 ? [] : [lines.idleRun]),
-        done: (c) => c.counters.lid !== undefined && !!c.near('before', 50),
+        done: (c) => c.counters.lid !== undefined && atCamp(c) && !!c.near('before', 50),
       },
       {
         id: 'wagons',

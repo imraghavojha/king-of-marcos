@@ -230,8 +230,9 @@ export function furnishSites(buildings: CompiledBuilding[]) {
 // Rectangular tops and seats recovered from the packed interior triangles by tools/furniture/packed.mjs.
 // The build fingerprint changes when the artist moves a chair or rebatches its parent mesh.
 function furnishPacked(b: CompiledBuilding, look: BuildingLook) {
-  const site = (packed as Record<string, { panels: number; build: string; shapes: number[][]; rows: number[][] }>)[look.hero!];
-  if (!site || !look.origin || site.build !== look.build || site.panels !== b.panels.length) return;
+  const site = (packed as Record<string, { panels: number; build: string; also?: string; shapes: number[][]; rows: number[][] }>)[look.hero!];
+  // `also`: the next build of the same house, looked through and with the same tops and seats. It may be put in place before or after this file.
+  if (!site || !look.origin || (site.build !== look.build && site.also !== look.build) || site.panels !== b.panels.length) return;
   const [ox, oy, oz] = look.origin;
   const plan = moves[b.id];
   for (const [i, [id, shape, u, v, w, angle]] of site.rows.entries()) {
