@@ -139,7 +139,7 @@ Run and red as they should be when the code is broken: a person 7 cm narrower (`
 Changed, with the reason in the text of each test:
 
 - `tests/missions/water.test.ts`: two. "One that is half out": he stands before the wedge, since his old place is inside a fire basket that has a body now. "Whoever pulls the pin": the last pin no longer comes out by itself (`9a45bc0a3`), so he pulls it first.
-- `tests/missions/water-drift.test.ts`: two. `cut()` looks at the rope before it presses. In the case of the lost horse the people who flee through her lane are taken out first, so it no longer shows that she finds her way through them.
+- `tests/missions/water-drift.test.ts`: two. `cut()` looks at the rope before it presses. In "run the boat into them" the soldiers who have fled into the river in front of the boat are taken out first, so the test no longer shows that the boat gets through them.
 - `tests/missions/water-lake.test.ts`: the roof case asks the opposite of before. Somebody who is ashore reads nothing on the wall of the shed.
 - `tests/missions/herd-15.test.ts`: the bar of the front gate is lifted first. It has had a body since 31 December. No limit changed.
 
