@@ -63,6 +63,8 @@ const life = [laces, register, pilgrim, saint, father, ring, ball, hound, horn, 
 const AROUND = ['outside', 'yard', 'northSide', 'jowers'];
 
 export default {
+  // Trees of the town that grew through a stair or a floor here (tools/lab/trunks.ts).
+  felled: [[645.39, 97.59]],
   id: '06-home-court', supplies: 'army', voices,
   day: 4,
   contingent: 'pilgrims',

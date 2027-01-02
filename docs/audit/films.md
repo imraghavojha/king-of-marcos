@@ -4,8 +4,7 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 
 ## State per film, for the release notes (my own eyes and the meter, nobody else's)
 
-- **Right as far as I can see (34):** 01 wake, title · 02 tray · 03 soup, caught · 04 below (meter only) · 05 still, lamp · 06 court, lights · 07 turtle, brown · 08 playbill · 09 roof, down, brothers · 10 epiphany, names · 11 key, porch · 12 pen · 13 rain, counted · 14 printer, recoil, pins · 15 broom, holland, stampede · 16 siege, swords, lesson, beside, absent. The five the reviewer already called good (06 court, 13 rain, 15 holland, 16 siege, swords) are among them.
-- **Better, last change not seen in pictures:** 10 string (was never shown when the film before it ran long), 12 roll (light).
+- **Right as far as I can see (36):** 01 wake, title · 02 tray · 03 soup, caught · 04 below (meter only) · 05 still, lamp · 06 court, lights · 07 turtle, brown · 08 playbill · 09 roof, down, brothers · 10 epiphany, names, string · 11 key, porch · 12 pen, roll · 13 rain, counted · 14 printer, recoil, pins · 15 broom, holland, stampede · 16 siege, swords, lesson, beside, absent. The five the reviewer already called good (06 court, 13 rain, 15 holland, 16 siege, swords) are among them.
 - **Better, with something left:** 08 page (the bus drives now; scroll and writing board are very close in his hands), 02 hazard (a black gap between hood and windscreen in the model of the pickup).
 - **Broken: none I know of.** In play, by contrast, most sequences have been measured and not looked at.
 
@@ -27,7 +26,7 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 | 01 wake, 06 court, 13 rain, 15 holland | | unchanged; wake seen |
 | 02 tray | cup, cloth and tray beside the hands | he carries them; seen |
 | 02 hazard | black gap between hood and windscreen | **open**: a hole in the model of the pickup |
-| 03 soup | steam beside the pot, ropes that end in the sky, the old man's soup before him without hands | all belong to something; seen except the soup. The lantern poles of the soldiers are 12 mm thick and cannot be seen at this distance: theirs |
+| 03 soup | steam beside the pot, ropes that end in the sky, the old man's soup before him without hands | all belong to something; seen, the soup too. The lantern poles of the soldiers are 12 mm thick and cannot be seen at this distance: theirs |
 | 03 caught | six things moved alone | seen |
 | 04 below | sat in the floor | meter silent; pictures before the last change |
 | 05 still | a piece of the boat seemed to hang | the glow of the lamp lies behind the boat; seen. Afterwards he looks straight at the boat, and a bush stands in the way: way forward |
@@ -39,15 +38,15 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 | 10 epiphany, names | bulbs and scrolls without hands, the reader out of the picture, lens through brick | seen |
 | 11 key, porch | key moved alone, lens through the post | seen. The porch lamp has no bracket: **open** |
 | 12 pen | pen without a hand, calls before the deed | seen |
-| 12 roll | lens in the tree; lamp and page turned cold for 3 s | seen; the cold light was the lamp at his own gun, it is off when the mission is over (not seen yet) |
-| 10 string | **never shown** if the film of the names still ran when the mission was over | follows it (`film/index.ts`, `close`); test in `film.test.ts` |
+| 12 roll | lens in the tree; lamp and page turned cold for 3 s | seen; the cold light was the lamp at his own gun, it is off when the mission is over; warm to the end, seen |
+| 10 string | **never shown** if the film of the names still ran when the mission was over | follows it (`film/index.ts`, `close`); test in `film.test.ts`; seen |
 | 15 stampede | a see-through horse before the lens, a pillar before him afterwards | lens stands clear, he looks past a pillar that is near (`film/heading.ts`, all films); seen |
 | 13 counted | black inside the film, runners who cowered in the next take | they leave the picture first; seen |
 | 14 printer | lens past a trunk at 1 cm | cuts; seen |
 | 14 pins | pins without hands | she stands at the table and pushes them; seen, hand 11 cm from the cloth |
 | 15 broom | hands beside the broom | close on it; seen |
 | 16 lesson | sat in the air | on the chairs; seen |
-| 16 beside | **he stood on the bench with his rifle up instead of sitting**: the bench had become solid and the film no longer knew him | sits, hands on his thighs; test in `bench-16.test.ts`; seen. One take moved 35 cm so that the king's hands do not cover his face: not seen |
+| 16 beside | **he stood on the bench with his rifle up instead of sitting**: the bench had become solid and the film no longer knew him | sits, hands on his thighs; test in `bench-16.test.ts`; seen. One take moved 35 cm so that the king's hands do not cover his face: seen |
 | 16 absent | white flash at the start, a horse's head before the lens | the eye takes the light of a new take at once (`render/post.ts`, `render/index.ts`, all films); the lens stands on the other side; seen |
 | 16 swords, siege | books that did not turn with their readers, an iron beside her hand | seen |
 
@@ -71,11 +70,10 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 What is left of it, each looked at in pictures: 05 lamp glow and windscreen posts, 11 porch lamp, 16 `patient`: right, the meter lacks what they rest on (list with reasons: `LOOKED` in `tools/films/list.ts`). 16 legs of the horse and the arrows, 14 pins (hand 11 cm off), 09 cup, 09 cloak (the fists are a soldier's, which the meter does not know), 12 pen and 11 porch (the page and the pickup are what the lens is there for), 16 siege (the pickup of the play stands behind): right. 03 soup: repaired since. **Left: 07 `brown`, the angler sits 17 cm over what the meter knows, and 10 `names`/`epiphany`, a hand in a garland.**
 
 ## Open, in this order
-1. Pictures of 10 `string` and 12 `roll`.
-2. Pictures of everything above that says "not seen", then the reviewer's strips.
-3. The 32 sequences in play. The meter went through 01, 02, 03, 04, 07, 08, 10, 11, 14, 16 `king` and partly 09, 12, 13. To look at: 03 supper (a bowl slides along the table with him), 04 Below (`way/lantern`). Missing: 16 breach.
-4. 7 water (the bridge), 07 `brown` (angler).
-5. The camera in play: faults 5 and 14 and the corner of 9 ([third look](../evidence/review-camera-3.md)), the trunk before the boat in the reeds of 5, the inside of the bus when one gets in from its left.
+1. Pictures of everything above that says "not seen", then the reviewer's strips.
+2. The 32 sequences in play. The meter went through 01, 02, 03, 04, 07, 08, 10, 11, 14, 16 `king` and partly 09, 12, 13. To look at: 03 supper (a bowl slides along the table with him), 04 Below (`way/lantern`). Missing: 16 breach.
+3. 7 water (the bridge), 07 `brown` (angler).
+4. The camera in play: faults 5 and 14 and the corner of 9 ([third look](../evidence/review-camera-3.md)), the trunk before the boat in the reeds of 5, the inside of the bus when one gets in from its left.
 
 ## Faults of others
 - Hole between hood and windscreen of the pickup; windscreen of the glass boat: whoever owns the models.
