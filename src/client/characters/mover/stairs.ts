@@ -163,7 +163,7 @@ export class Stairs {
     this.clear = keep ? Math.max(this.clear,need) : need;
   }
   /** Up a step the shoe goes up before it goes forward, or it kicks the riser. */
-  private pace(f: Shoe, t: number) { return smooth(f.to[1] > f.from[1]+.05 ? .08 : 0,f.to[1] < f.from[1]-.05 ? .9 : 1,t); }
+  private pace(f: Shoe, t: number) { return smooth(f.to[1] > f.from[1]+.05 ? .08 : 0,f.to[1] < f.from[1]-.05 ? .9 : .94,t); }
   private height(f: Shoe, t: number) {
     return mix(f.from[1],f.to[1],f.to[1] > f.from[1] ? smooth(0,.55,t) : smooth(.34,1,t));
   }

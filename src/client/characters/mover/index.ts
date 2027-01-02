@@ -442,7 +442,7 @@ export class Mover {
     return Number.isFinite(x);
   }
 
-  private readonly came = new Float32Array([NaN,0,0]); private rises = false; private readonly ankles = new Float32Array(6); private readonly soleTurns = new Float32Array(8);
+  private readonly came = new Float32Array([NaN,0,0]); private rises = false; private risen = false; private readonly ankles = new Float32Array(6); private readonly soleTurns = new Float32Array(8);
   /** Up from the ground, out of a roll: his shoes go under him and his hips come up over them. Joint by joint, from tucked to standing, his legs would be straight half way, out in the air before him. */
   private gathers(pose: Pose, dt: number) {
     const { p, q } = this.outgoing, k = 1-Math.exp(-12*dt);
@@ -892,8 +892,9 @@ export class Mover {
       const checks = !this.falling && p.stance === 'stand' && speed > .6 && this.slows > (stairs.on ? 1.5 : 6);
       // The recording takes over from a shoe that is drawn standing, and only if the other one is about where it has it.
       const meets = stairs.on && stairs.apart(pose.p,s.position,this.yaw,true) < .24;
-      // Out of a roll no recording knows where his shoes are: the one that is down stands, the other one comes under him in a step.
-      const flight = !inAir && !this.stepping.active && (this.handoff <= 0 || this.rises) && !p.floored && (stairs.look(world,s.position,vx,vz,this.yaw) || this.rises ||
+      // Out of a roll no recording knows where his shoes are: the one that is down stands, the other one comes under him in a step. He may be up before it has landed: it lands first.
+      this.risen = this.rises || this.risen && stairs.on;
+      const flight = !inAir && !this.stepping.active && (this.handoff <= 0 || this.risen) && !p.floored && (stairs.look(world,s.position,vx,vz,this.yaw) || this.rises ||
         // A stop and a turn round are never as long as their recording. The
         // steps are chosen for the way he really has, then handed back.
         (p.stance === 'stand' || p.stance === 'crouch') && (starting || yields || !!stairs.goal || action === 'Brake' || action === 'Halt' || action === 'Pivot' || this.aslant || this.rounding || this.whirls || checks ||
