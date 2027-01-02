@@ -1,6 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
-import type { Course, CourseDef, Key } from '../../../src/shared/course.ts';
+import { along as onCourse, type Course, type CourseDef, type Key } from '../../../src/shared/course.ts';
+import { start as onLine } from '../../../src/shared/stunts.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { stepTo, turnTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -277,7 +278,7 @@ function blackout(c: C, v: NonNullable<ReturnType<C['vehicle']>>) {
 /** Somebody has pushed the plug back in. */
 export function lit(c: C) {
   const g = host(c), a = g.s.army;
-  if (!mark(c, 'light/on')) return;
+  if (!c.vehicle(TAG)?.health || !mark(c, 'light/on')) return;
   c.counters['ride/off'] = c.tick;
   g.s.props.find((p) => p.id === 'plug')!.active = false;
   c.act({ throttle: TAG, enabled: true });
@@ -328,10 +329,32 @@ function shut(c: C, now: boolean) {
   c.players.forEach((p, i) => { if (seat(c, p)) out(c, i); });
   c.act({ course: 'seats', open: false });
 }
+// The belt has taken the occupants out of the vehicle. Until its doors open,
+// put new arrivals on the same moving line, leaving the original walkers alone.
+function lateSeats(c: C, t: number) {
+  if (t > BELT.idea + 1) return;
+  const g = host(c), course = g.world.course!, line = course.def.lines!.findIndex(l => l.id === 'seats');
+  for (const p of g.s.players) {
+    const key = 'wash/guest/' + p.id, version = g.slotVersion(p.id);
+    if (c.counters[key] === version) continue;
+    c.counters[key] = version;
+    if (!t || p.vehicle !== null || p.stunt || p.health <= 0 || !inside(c).length) continue;
+    const seats = course.line(line), occupied = inside(c).map(q => q.stunt!.u);
+    const u = seats.along.find(distance => occupied.every(at => Math.abs(at - distance) > 0.5));
+    if (u === undefined) continue;
+    const at = Math.min(seats.length - 0.05, u + 0.05);
+    p.position = onCourse(seats.points, seats.along, at).at;
+    p.velocity = [0, 0, 0];
+    p.stance = 'mantle';
+    onLine(p, course, 'squeeze', line, at, seats.out);
+  }
+}
+
 /** The belt, the foam and the men who feel their way through it. */
 function wash(c: C) {
   const g = host(c), { counters: n } = c, t = inWash(c), v = c.vehicle(TAG)!, a = g.s.army, b = a.view;
   const at = (key: string, when: number, ...what: Action[]) => { if (t >= when && mark(c, key)) for (const x of what) c.act(x); };
+  lateSeats(c, t);
   at('wash/belt', 1.4, lines.steering);
   if (t >= BELT.foam && mark(c, 'wash/foam')) {
     c.act(cue('wash/foam'));
@@ -351,8 +374,20 @@ function wash(c: C) {
     const [u, x] = along(v.position), free = t > BELT.out + 1.5;
     walk(c, i, free ? bay(Math.max(12, u - 3.5 + k), x + [-2.6, 4.4, 2.6][k % 3]) : bay(17 + (k % 2) * 2, (k - 1) * 3.2), free ? 3.1 : 4, v.position, anim.brace);
   }
+  // Only a blow, shot or blast in this bay breaks cover. Hearing one
+  // is enough for pursuit, but the searcher needs to reach a sleeve to claim it.
+  const nearby = (at: Vec3) => flat(at, bay(0)) < 14 && Math.abs(at[1] - bay(0)[1]) < 4;
+  const outside = alive(c).filter(p => !seat(c, p) && nearby(p.position));
+  if (t > 4 && (outside.some(p => c.melee(p.id) || c.posture(p.id) === 'fire') ||
+      g.events.some(e => e.type === 'explosion' && nearby(e.position)))) mark(c, 'wash/found');
   const caught = n['wash/found'] !== undefined;
   for (const [k, i] of slotsOf(c, 'gropers').entries()) {
+    const touches = outside.find(p => flat(p.position, [b.x[i], 0, b.z[i]]) < 1.25 &&
+      Math.abs(p.position[1] - b.y[i]) < 1.4 && !g.world.covered(b.x[i], b.y[i] + 1, b.z[i], p.position[0], p.position[1] + 1, p.position[2]));
+    if (touches && (caught || Math.hypot(touches.velocity[0], touches.velocity[2]) > 3.1)) {
+      mark(c, 'wash/found');
+      if (mark(c, 'wash/sleeve')) c.act(lines.found);
+    }
     if (caught) continue;
     // Along the car, one on each side, with their hands on the glass. When it is out they are still looking for the way.
     const side = k % 2 ? 1 : -1, sweep = 2.6 * Math.sin((t - 6.5) * 0.42 + k * 1.9), [u] = along(v.position), [out, x] = along([b.x[i], b.y[i], b.z[i]]),
@@ -361,9 +396,8 @@ function wash(c: C) {
     // He comes in from outside at a run, and only by the car do his hands go up.
     const comes = out > 9.5 || u > 10;
     walk(c, i, to, comes ? 3.4 : 1, v.position, comes ? anim.brace : anim.operate);
-    if (alive(c).some((p) => !seat(c, p) && flat(p.position, [b.x[i], 0, b.z[i]]) < 1.25 && Math.hypot(p.velocity[0], p.velocity[2]) > 3.1) && mark(c, 'wash/found')) c.act(lines.found);
   }
-  if (t > 4 && alive(c).some((p) => !seat(c, p)) && (c.noise > 45 || c.melee()) && mark(c, 'wash/found')) c.act(lines.found);
+  if (caught && n['wash/gropers'] === c.tick) c.act({ group: 'gropers', pose: 'join' });
   if (n['wash/found'] !== undefined && mark(c, 'wash/shout')) { c.act(cue('wash/found')); for (const group of ['gropers', 'mouth', 'after']) { for (const i of slotsOf(c, group)) a.passive[i] = 0; c.act({ group, pose: 'join' }); } }
   // The doors open again between the second pair of brushes and the last.
   c.players.forEach((p, i) => { if (seat(c, p) && t > BELT.idea + 1 && (wantsOut(c, i) || p.health <= 0)) out(c, i); });
@@ -392,6 +426,11 @@ export function ride(c: C) {
   }
   if (mark(c, 'ride/at')) { c.act({ throttle: TAG, enabled: true }); posts(c, 0); }
   if (!v || n['wash/near'] !== undefined) return;
+  if (v.health <= 0) {
+    c.act({ setProp: 'plug', active: false });
+    if (mark(c, 'ride/lost')) c.act(lines.dead);
+    return;
+  }
   // Nine bags of soup in the boot and a sign on the roof: a little faster than a horse, and not much.
   v.speed = Math.max(-5, Math.min(11, v.speed));
   // A brick belongs on a pedal, and this one is needed.
@@ -404,7 +443,8 @@ export function ride(c: C) {
     if (mark(c, 'ride/on')) { c.act(cue('ride/on')); c.act(lines.taco); }
     n['ride/off'] = c.tick;
     let leg = n['ride/leg'] ?? 0;
-    // Reached, or left behind some other way.
+    // A detour can rejoin at any later bend, including the mouth of the wash.
+    for (let j = way.length - 1; j > leg; j--) if (flat(v.position, way[j]) < 13) { n['ride/leg'] = leg = j; break; }
     while (leg < way.length - 1 && (flat(v.position, way[leg]) < 13 || flat(v.position, way[leg + 1]) < flat(way[leg], way[leg + 1]) - 4)) n['ride/leg'] = ++leg;
     pursuit(c, leg);
     gather(c);
@@ -414,7 +454,7 @@ export function ride(c: C) {
   // Who has fallen behind far enough has lost the light.
   if (c.tick % 20 === 0) for (const i of [...slotsOf(c, 'hounds').filter((i) => g.s.army.view.pose[i] !== 3), ...slotsOf(c, 'crowd')]) if (!alive(c).some((p) => flat(p.position, [g.s.army.view.x[i], 0, g.s.army.view.z[i]]) < 75)) c.retire(g.s.army.view.id[i]);
   // Whoever has got out and is still about may get in again. In the dark it does not go on for ever, in the seats or out of them.
-  const idle = n['ride/on'] === undefined ? since(c, 'ride/at') - 85 : dark(c) ? since(c, 'light/out') - 70 : since(c, 'ride/off') - (v.health <= 0 ? 3 : alive(c).some((p) => flat(p.position, v.position) < 40) ? 45 : 16);
+  const idle = n['ride/on'] === undefined ? since(c, 'ride/at') - 85 : dark(c) ? since(c, 'light/out') - 70 : since(c, 'ride/off') - (alive(c).some((p) => flat(p.position, v.position) < 40) ? 45 : 16);
   if (idle > 0) mark(c, 'ride/lost');
 }
 export const rideOver = (c: C) => c.counters['wash/near'] !== undefined || since(c, 'ride/lost') > 0.5;
@@ -424,6 +464,7 @@ export function heading(c: C): Vec3 {
   const v = c.vehicle(TAG);
   if (inWash(c) >= 0) return inside(c).length ? bay(1.5, 2.2) : bay(4.5);
   if (!v) return delivery;
+  if (v.health <= 0) return base(c);
   if (c.counters['light/out'] !== undefined && c.counters['light/on'] === undefined) return host(c).s.props.find((p) => p.id === 'plug')!.position;
   // Beside the car it is the road that counts, and that is too far to walk.
   if (!boarded(c)) return c.counters['ride/by'] ? way[Math.min(way.length - 1, (c.counters['ride/leg'] ?? 0) + 3)] : v.position;
@@ -463,16 +504,20 @@ function swing(c: C, i: number, horse: { position: Vec3 }, side: number, k: numb
 /** True as soon as he has found somebody. */
 function afoot(c: C, i: number): boolean {
   const g = host(c), a = g.s.army, v = a.view, { counters: n } = c, t = since(c, 'hide/down'), at: Vec3 = [v.x[i], v.y[i], v.z[i]], leg = n['hide/leg'] ?? 0, horse = c.vehicle('mare');
-  if (horse && t < SWINGS) { swing(c, i, horse, -1, t / SWINGS); return false; }
+  if (!horse?.health) { mark(c, 'hide/back'); return false; }
+  if (t < SWINGS) { swing(c, i, horse, -1, t / SWINGS); return false; }
   const up = since(c, 'hide/mounts');
   // She smells who is under there. At first as soon as he has let go of the reins, then again and again, and always when he turns round.
   if (t > 1.4 && !blowing(c) && (since(c, 'horse/blows') < 0 || since(c, 'horse/blows') > BLOWS + QUIET)) { n['horse/blows'] = c.tick; c.act(cue('horse/blows')); }
   if (up >= 0) {
     // To her side, up into the saddle, and she is his horse again where she stands.
-    if (horse && up < 4 && n['hide/foot'] === undefined) { if (walk(c, i, flank(horse, 1), 2.2, horse.position, anim.brace) < 0.42) n['hide/foot'] = c.tick; return false; }
-    const k = horse ? since(c, 'hide/foot') / (SWINGS * 0.85) : 1;
-    if (horse && k >= 0 && k < 1) { swing(c, i, horse, 1, 1 - k); return false; }
-    if (horse) { [v.x[i], v.y[i], v.z[i]] = horse.position; v.yaw[i] = horse.yaw; horse.held = -1; horse.position = [HORSE[0], -900, HORSE[2]]; }
+    if (up < 4 && n['hide/foot'] === undefined) { if (walk(c, i, flank(horse, 1), 2.2, horse.position, anim.brace) < 0.42) n['hide/foot'] = c.tick; return false; }
+    const k = since(c, 'hide/foot') / (SWINGS * 0.85);
+    if (k >= 0 && k < 1) { swing(c, i, horse, 1, 1 - k); return false; }
+    [v.x[i], v.y[i], v.z[i]] = horse.position;
+    v.yaw[i] = horse.yaw;
+    horse.held = -1;
+    horse.position = [HORSE[0], -900, HORSE[2]];
     v.flags[i] |= 8;
     mark(c, 'hide/up'); mark(c, 'hide/back');
     return false;
@@ -590,7 +635,7 @@ export function hide(c: C) {
   }
 }
 /** Where they wait: under the roof, until it is quiet, and then out where she can see them. */
-export const waiting = (c: C) => (c.id === 'hide' ? (c.counters['hide/down'] !== undefined && c.counters['hide/up'] === undefined ? aside(c) : bay(1, 2.4)) : base(c));
+export const waiting = (c: C) => (c.id === 'hide' ? (c.counters['hide/down'] !== undefined && c.counters['hide/back'] === undefined ? aside(c) : bay(1, 2.4)) : base(c));
 
 // ---- And where it ends, wherever that is
 /** Behind the wash, in the camp, or on the road where the car has been left. */

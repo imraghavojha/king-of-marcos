@@ -59,9 +59,10 @@ try {
   await shot('names');
 
   // While somebody speaks, whatever is marked behind his words stands above them: the way, and the three friends.
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const { snapshot, camera } = window.__ctx, hud = window.__hud;
     hud.events([{ type: 'line', id: 'Ofelia Trevino. An oven that speaks. And one more, so that it is a long one.' }], window.__ctx);
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const r = document.querySelector('.line').getBoundingClientRect();
     /** Twelve metres off, and on the screen just there. */
     const behind = (x, y, up) => { const v = camera.position.clone().set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2, 0.5).unproject(camera).sub(camera.position).setLength(12).add(camera.position); return [v.x, v.y - up, v.z]; };

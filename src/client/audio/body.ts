@@ -92,7 +92,7 @@ export class Players {
 const ENGINES: Partial<Record<VehicleState['kind'], [set: string, gears: number, top: number, db: number]>> = {
   pickup: ['v8', 4, 36, 1], suburban: ['v8', 4, 36, 0], sedan: ['i4', 4, 40, -2], dirtBike: ['bike', 5, 30, 1], bus: ['diesel', 5, 26, 2], glassBoat: ['marine', 1, 7, -9],
 };
-interface Car { revs: number; speed: number; vx: number; vz: number; crash: number; on: boolean; steady: number; gear: number; keys: string[] }
+interface Car { skid: number; revs: number; speed: number; vx: number; vz: number; crash: number; on: boolean; steady: number; gear: number; keys: string[] }
 
 export class Garage {
   private readonly scene: Scene;
@@ -119,7 +119,7 @@ export class Garage {
       if (v.held !== undefined) { this.cars.delete(v.id); continue; }
       if (d > 220) continue;
       let c = this.cars.get(v.id);
-      if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid'].map((k) => `car:${v.id}:${k}`) }));
+      if (!c) this.cars.set(v.id, (c = { skid: 0, revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid'].map((k) => `car:${v.id}:${k}`) }));
       const speed = Math.hypot(v.velocity[0], v.velocity[2]), jolt = Math.hypot(v.velocity[0] - c.vx, v.velocity[2] - c.vz);
       const running = v.health > 0 && (v.occupants.length > 0 || speed > 0.8);
       if (running && !c.on && v.occupants.length && ENGINES[v.kind] && v.kind !== 'glassBoat') mixer.play('engine.start', x, y, z);
@@ -148,7 +148,12 @@ export class Garage {
       const aside = v.slide ? Math.abs(v.slip ?? 0) : 0;
       // Straight on, the locked rear wheels alone: quieter, and gone before it stands.
       const locked = v.hand && speed > 2.5 ? Math.min(1, speed / 5 - 4) : -99;
-      if (v.kind !== 'glassBoat' && (Math.abs(v.steer) * speed > 7.5 || aside > 2 || locked > -99)) mixer.hold(c.keys[3], 'tire.skid', x, y, z, Math.max(locked, aside > 2 ? Math.min(4, aside * 0.8 - 2) : -99, Math.min(2, Math.abs(v.steer) * speed / 5 - 4)));
+      if (v.kind !== 'glassBoat' && (Math.abs(v.steer) * speed > 7.5 || aside > 2 || locked > -99)) {
+        // One bite per turn. Let rolling rubber carry a sustained slide.
+        c.skid += past;
+        const trim = Math.max(locked, aside > 2 ? Math.min(4, aside * .8 - 2) : -99, Math.min(2, Math.abs(v.steer) * speed / 5 - 4));
+        mixer.hold(c.keys[3], 'tire.skid', x, y, z, trim - Math.min(24, Math.max(0, c.skid - .4) * 42), 0, .92 + Math.min(.2, speed / 100));
+      } else c.skid = 0;
     }
   }
 }

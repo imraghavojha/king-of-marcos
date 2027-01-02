@@ -315,7 +315,9 @@ function odds(c: C) {
     else if (since(c, 'odds/over') > 0.7) rise(c, 'life/odds');
     return;
   }
-  if (heard(c, 'life/bet') && bet === undefined) {
+  const open = (n.round ?? 0) < 4;
+  if (!open && c.prop('life/bet')?.active) c.act({ setProp: 'life/bet', active: false });
+  if (open && heard(c, 'life/bet') && bet === undefined) {
     // On himself, on the next one, and on not going down in it.
     n['odds/bet'] = (n.round ?? 0) + 1;
     n['odds/laid'] = c.tick;
@@ -328,7 +330,7 @@ function odds(c: C) {
     n['odds/paid'] = c.tick;
     c.act({ signal: fell ? 'odds/lost' : 'odds/won' });
     if (!fell) { please(c, 'crash'); c.act({ reward: 'heal', at: at(PAYS) }); }
-    if (bet < 4) c.act({ setProp: 'life/bet', active: true });
+    if (open && bet < 4) c.act({ setProp: 'life/bet', active: true });
   }
   const near = seen(c, here, 7), laid = since(c, 'odds/laid'), paid = since(c, 'odds/paid'), ring: Vec3 = bowl(14, 28);
   // Somebody goes down in there, theirs or ours: one of the two has to pay, and the other one laughs. Not for every man.

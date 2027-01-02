@@ -40,3 +40,9 @@ test('only the places that are waiting for a carried dish catch the light', () =
   assert.equal(pair('waiting/his'), undefined);
   assert.equal(kitchen('now/bowl/his/3')('served3')!.position[1], room(0, 0, 0.816)[1]);
 });
+
+test('the next full tray after a spill has soup and steam again', () => {
+  const frame = kitchen('tray/window/0', 'tray/spilt/0', 'tray/up/window', 'tray/window/0');
+  assert.equal(frame('trayBowl0')?.model, 'soupBowl');
+  assert.ok(frame('traySteam0'));
+});

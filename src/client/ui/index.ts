@@ -7,12 +7,13 @@ import { inside } from '../../sim/region.ts';
 import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
-import type { PlayerState, Snapshot, Vec3 } from '../../shared/types.ts';
+import type { PlayerState, SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
 import { room } from './room.ts';
 import { prompts, THINGS } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { saysNothing } from '../../shared/goals.ts';
-import { ofArmy, onStageCut, onStageLine } from '../stage/lines.ts';
+import { captionAllowed, speaking } from '../core/voices.ts';
+import { ofArmy, onStageCut, onStageLine, type Speech } from '../stage/lines.ts';
 import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { NetTransport } from '../core/transport.ts';
@@ -38,7 +39,7 @@ export function create(): ClientModule {
   const pack = pockets(), bagKey = el('kbd', '', 'B'), bagHint = el('span', 'bagHint', bagKey, ' Bag');
   toss.append(bagHint);
   const life = el('i'), health = el('div', 'health', life), crew = el('div', 'crew');
-  const root = el('div', 'hud', hurt, hands.root, cross, ammo, health, mark, crew, goal, line, toss, pack.root);
+  const root = el('div', 'hud', hurt, hands.root, cross, ammo, health, mark, crew, goal, toss, pack.root);
   /** Red arcs around the centre: where the last blows came from. */
   const blows = Array.from({ length: 4 }, () => { const node = el('div', 'blow'); root.append(node); return { node, from: [0, 0], left: 0 }; });
   // Where was I going? Nothing on screen tells the player what to do unless they ask. Held it stays, and a tap is long enough to read it and to turn round.
@@ -52,7 +53,10 @@ export function create(): ClientModule {
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
   let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0;
+  let pendingLine: Extract<SimEvent, { type: 'line' }> | undefined;
   let goalUntil = 0, lineUntil = 0, spoken = '', shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, gainUntil = 0;
+  /** Who says it and where he stands, by the words: a caption comes when its recording is heard, and that may be much later than the event. */
+  const told = new Map<string, { speaker: string; from?: Speech }>();
 
   /** Screen position in pixels, or null behind the camera. */
   const project = (ctx: ClientContext, x: number, y: number, z: number): [number, number] | null => {
@@ -85,17 +89,35 @@ export function create(): ClientModule {
     r.row.className = `mate${down || caught || p.stance === 'dead' ? ' down' : ''}${p.stance === 'dead' ? ' gone' : ''}`;
   };
 
+  /** The name before what somebody of the army says: an order to his men is not one to the player. Nobody needs it who sees him talk, but nobody looks for a mouth when somebody shouts. */
+  const nameOf = (ctx: ClientContext, text: string) => {
+    const { speaker, from } = told.get(text) ?? { speaker: '' };
+    if (!ofArmy(speaker)) return '';
+    const me = ctx.local?.state.position;
+    if (me && from && !text.includes('!') && (from.source === 'soldier' || from.source === 'actor')) {
+      const [x, y, z] = from.position, at = project(ctx, x, y, z);
+      if (at && Math.hypot(x - me[0], z - me[2]) < SEEN && at[0] > 0 && at[0] < innerWidth && at[1] > 0 && at[1] < innerHeight) return '';
+    }
+    return `${title(speaker)}: `;
+  };
+  const say = (ctx: ClientContext, text: string) => {
+    whose.textContent = nameOf(ctx, text); said.data = text;
+    // The same once is enough. Whoever gets nowhere or asks is told the rest.
+    spoken = ofArmy(told.get(text)?.speaker ?? '') ? '' : text;
+    if (spoken && performance.now() < goalUntil && sameCue(goal.textContent ?? '', spoken)) goalUntil = 0;
+  };
+
   return {
     name: 'ui',
     init(ctx) {
-      if (ctx.level) ctx.ui.append(root);
+      if (ctx.level) ctx.ui.append(root, line);
       // Whoever dies in the middle of his sentence has said it.
       onStageCut((cut) => { if (cut && said.data === cut.id) lineUntil = 0; });
-      // He is there, near enough to be seen talking: then nobody needs to be told who it is. But nobody looks for a mouth when somebody shouts.
       onStageLine((speech) => {
-        if (!speech || speech.id !== said.data || speech.id.includes('!') || !whose.textContent || (speech.source !== 'soldier' && speech.source !== 'actor')) return;
-        const me = ctx.local?.state.position, [x, y, z] = speech.position, at = project(ctx, x, y, z);
-        if (me && at && Math.hypot(x - me[0], z - me[2]) < SEEN && at[0] > 0 && at[0] < innerWidth && at[1] > 0 && at[1] < innerHeight) whose.textContent = '';
+        const known = speech && told.get(speech.id);
+        if (!known) return;
+        known.from = speech;
+        if (speech.id === said.data) whose.textContent = nameOf(ctx, speech.id);
       });
     },
     events(events, ctx) {
@@ -104,15 +126,13 @@ export function create(): ClientModule {
         else if (e.type === 'mission' && e.phase === 'restore') {
           // Back at a checkpoint: what he has to do is said once more, and nothing of the blows that felled him is left.
           if (shownGoal) goalUntil = performance.now() + 4000;
-          damage = worn = 0; lineUntil = 0;
+          damage = worn = 0; lineUntil = 0; pendingLine = undefined;
           for (const blow of blows) blow.left = 0;
         }
         else if (e.type === 'line') {
-          const foe = ofArmy(e.speaker);
-          whose.textContent = foe ? `${title(e.speaker)}: ` : ''; said.data = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55;
-          // The same once is enough. Whoever gets nowhere or asks is told the rest.
-          spoken = foe ? '' : e.id;
-          if (spoken && performance.now() < goalUntil && sameCue(goal.textContent ?? '', spoken)) goalUntil = 0;
+          pendingLine = e;
+          told.delete(e.id); told.set(e.id, { speaker: e.speaker });
+          if (told.size > 24) told.delete(told.keys().next().value!);
         }
         // What he walked over: how much it was, and for which gun if it is not the one whose number stands there.
         else if (e.type === 'supply' && e.player === ctx.transport.playerId && e.reward === 'ammo') {
@@ -235,7 +255,20 @@ export function create(): ClientModule {
       mark.classList.toggle('aside', spot?.[2] !== undefined);
       if (spot?.[2] !== undefined) mark.style.setProperty('--out', `${spot[2]}deg`);
       mark.dataset.way = spot?.[2] !== undefined ? '' : flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
-      if (now > lineUntil) line.classList.remove('on');
+      // Audio runs before UI in the same frame. A deadline missed by
+      // the speech queue must never flash a caption during events().
+      if (pendingLine && captionAllowed(pendingLine)) {
+        say(ctx, pendingLine.id);
+        line.classList.add('on');
+        lineUntil = now + 1500 + pendingLine.id.length * 55;
+      }
+      pendingLine = undefined;
+      const audible = speaking();
+      if (audible) {
+        if (said.data !== audible) say(ctx, audible);
+        line.classList.toggle('on', !ctx.film?.active || ctx.ui.querySelector('.film .say.on')?.textContent !== audible);
+        lineUntil = now + 180;
+      } else if (now > lineUntil) line.classList.remove('on');
 
       // The simulation says what the key would do, from the same rules that then do it. The snapshot's copy of the player has it, the predicted one doesn't.
       const own = snapshot.players.find((p) => p.id === me.id);
