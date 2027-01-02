@@ -128,7 +128,9 @@ test('the list is read on the bench, by hand or by itself', () => {
     const g = start('names');
     for (const p of g.s.props) if (p.id === 'names') p.position = [p.position[0], 0.5, p.position[2]];
     run(g, 2, [areas.bench.center[0], 0, areas.bench.center[2]]);
-    assert.equal(g.runtime.alive(), 0);
+    // Those who came out of the fire stay sitting in the grass. Nobody else is left.
+    const army = g.s.army.view, seated = Array.from({ length: army.count }, (_, i) => i).filter((i) => g.s.army.hp[i] > 0 && g.s.counters['fire/seat/' + army.id[i]] !== undefined);
+    assert.equal(g.runtime.alive(), seated.length);
     run(g, hand ? 0.3 : 45, [areas.bench.center[0], 0, areas.bench.center[2]], hand ? Button.use : 0);
     assert.equal(g.s.objective, null);
   }
