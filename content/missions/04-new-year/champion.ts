@@ -697,6 +697,14 @@ function counted(ctx: MissionContext, i: number, p: PlayerState) {
   beaten(ctx, i, false);
   return true;
 }
+/** Whoever has done it: the one whose shot went where he was hit, or who struck just now from beside him. Fire, a dog, a car: the nearest. */
+function striker(ctx: MissionContext, i: number): PlayerState | undefined {
+  const g = host(ctx), v = g.s.army.view, far = (p: PlayerState) => flat(p.position, v.x[i], v.z[i]), all = [...standing(ctx)].sort((p, q) => far(p) - far(q));
+  const passes = (o: Vec3, d: Vec3) => { const x = v.x[i] - o[0], y = v.y[i] + 1 - o[1], z = v.z[i] - o[2], t = x * d[0] + y * d[1] + z * d[2]; return t > 0 ? Math.hypot(x - d[0] * t, z - d[2] * t) : 99; };
+  const shots = g.events.flatMap((e) => (e.type === 'shot' && e.weapon !== 'knife' && e.weapon !== 'poleaxe' && passes(e.origin, e.direction) < 1.2 ? [e] : [])).sort((e, f) => passes(e.origin, e.direction) - passes(f.origin, f.direction));
+  const struck = (p: PlayerState) => { const k = g.s.kit[g.playerIndex(p.id)]; return !!k && k.meleeTick >= 0 && g.s.time - k.meleeTick < 2 && far(p) < 3.6; };
+  return all.find((p) => p.id === shots[0]?.shooter) ?? all.find(struck) ?? all[0];
+}
 /**
  * Did anything reach him this tick, and does it count? Everything else is taken back, also a stab that would have been
  * his last: he has as many lives as CHAMPION.md says, whatever is left of his health.
@@ -717,7 +725,8 @@ function blow(ctx: MissionContext, i: number): (PlayerState & { harried?: boolea
     v.anim[i] = anim.stagger;
   }
   a.hp[i] = before;
-  const near = [...standing(ctx)].sort((p, q) => flat(p.position, v.x[i], v.z[i]) - flat(q.position, v.x[i], v.z[i]))[0];
+  // A friend in front of his shield has nothing to do with a shot that finds the other side.
+  const near = striker(ctx, i);
   if (!near) return null;
   const [x, , z] = local([v.x[i], 0, v.z[i]]),
     harried = a.groups.some((name, k) => name.startsWith('chain/') && a.group.some((q, j) => q === k && a.hp[j] > 0 && Math.hypot(v.x[j] - v.x[i], v.z[j] - v.z[i]) < 2.2)),

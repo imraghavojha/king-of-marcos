@@ -134,3 +134,33 @@ test('while they decide what becomes of him nobody else touches them', { skip },
   assert.ok(said.includes('champion/spared'));
   assert.equal(least, 100);
 });
+
+test('a shot or a stab at the bare side counts for whoever did it, also while a friend stands before the shield, and the plate still rings in front', { skip }, () => {
+  for (const [side, far, key] of [[-1, 7, Button.fire], [1, 7, Button.fire], [-1, 1.5, Button.melee], [1, 1.5, Button.melee]]) {
+    const g = new Game({ mission: '04-new-year', seed: 3, players: (['raghav', 'mohit'] as const).map((character, id) => ({ id, character, name: '' })) }, level!()), c = g.s.counters, a = g.s.army, v = a.view, here = bowl(12, 28), said: string[] = [];
+    let seq = 0;
+    const tick = (at: Vec3[], shoots = false) => {
+      const i = a.boss.findIndex((b) => b > 0); seq++;
+      g.s.players.forEach((p, n) => {
+        p.position = [...at[n]]; p.velocity = [0, 0, 0]; p.health = 100;
+        const away = i < 0 ? 1 : Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]);
+        g.input(n, { seq, moveX: 0, moveY: 0, yaw: i < 0 ? p.yaw : Math.atan2(p.position[0] - v.x[i], p.position[2] - v.z[i]), pitch: -Math.atan2(0.4, away), buttons: n && shoots && seq % 16 === 0 ? key : 0, weaponSlot: n ? Math.max(0, g.s.kit[1].guns.indexOf('pistol')) : 0 });
+      });
+      for (const e of g.tick().events) if (e.type === 'mission') said.push(e.phase);
+    };
+    for (let n = 0; n < 900 && !said.includes('round/1'); n++) tick([here, here]);
+    c['ch/now'] = c['ch/fought'] = 1;
+    for (let n = 0; n < 6; n++) tick([here, here]);
+    const i = a.boss.findIndex((b) => b > 0), him = bowl(12, 20), k1 = g.s.kit[1];
+    if (far > 2) { k1.guns.push('pistol'); k1.clips.push(9); k1.spare.push(30); }
+    g.runtime.act({ boss: 'champion', role: 'foot', at: him });
+    Object.assign(c, { 'ch/mode': 0, 'ch/at': g.s.time, 'champion/foot': g.s.time, 'ch/hits': 0, 'ch/let': 0, 'ch/choice': 1 });
+    for (let n = 0; n < 90 && !(c['ch/hits'] > 0); n++) {
+      for (let k = 0; k < v.count; k++) if (k !== i) a.delay[k] = 60;
+      [v.x[i], v.y[i], v.z[i]] = [him[0], here[1], him[2]]; v.yaw[i] = 0; c['ch/calm'] = g.s.time + 200;
+      // The friend before the shield, nearer than the other, who is to his left or to his right.
+      tick([[him[0], here[1], him[2] - 1.3], [him[0] + side * far, here[1], him[2]]], true);
+    }
+    if (side < 0) assert.ok(c['ch/hits'] > 0, `from ${far} m his bare side is not open: ${g.s.players[1].weapon}, ${said.slice(-4)}`); else assert.ok(c['ch/hits'] === 0 && said.includes('shield/sparks'), `from ${far} m the shield does not ring`);
+  }
+});
