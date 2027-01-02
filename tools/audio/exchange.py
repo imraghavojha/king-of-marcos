@@ -54,10 +54,16 @@ def decide():
     json.dump(dict(voices=L, unheard=unheard), open(PAGE + '/voices.json', 'w'), ensure_ascii=False, indent=1); cell = lambda t: str(t).replace('|', '/').replace('\n', ' ')
     with open(PAGE + '/voices.md', 'w') as o:
         o.write('# Voices: what goes in\n\nWritten by `tools/audio/exchange.py decide`. Files start at the sound folder. Every line not listed keeps the recording it has.\n')
+        # Everything somebody has to listen to or record, in one place.
+        waits = lambda why: [r for r in L if r['state'] == 'held' and r['why'] == why]; friends, guard = waits(FRIENDS), waits(GUARD); silent = re.findall(r'^\| `(line\.[^`]+)` \| MISSING \|[^|]*\| (.*) \|$', open(PAGE + '/missions.md').read(), re.M) if os.path.exists(PAGE + '/missions.md') else []
+        o.write(f'\n## For 7 January\n\n1. **Listen to the assembled game once**, missions 1, 5 and 9 first. Nobody has: every take and every piece of the score was heard alone.\n')
+        o.write(f'2. **The friends in a row ({len(friends)}).** Each new fight call beside the old ones of the same friend, and the friend on the phone. Held until then, as their director asks. In with all of one speaker, or none.\n\n' + ''.join(f"   - `{r['key']}` {cell(r['text'])} ({r['file']})\n" for r in friends))
+        o.write(f'3. **The night guard of 9 ({len(guard)}).** A man in these, a woman in the twelve others. One of the two has to be recorded again.\n\n' + ''.join(f"   - `{r['key']}` {cell(r['text'])} ({r['file']})\n" for r in guard))
+        o.write(f'4. **Takes the judge has not heard ({len(unheard)}).**\n\n' + ''.join(f"   - `{u['key']}` {cell(u['text'])} ({u['file']})\n" for u in unheard))
+        o.write(f'5. **Lines without any recording ({len(silent)}).** They show a caption and are silent.\n\n' + ''.join(f'   - `{k}` {t}\n' for k, t in silent))
         for s, head in (('in', 'In: the judge accepted it and its director chose it'), ('held', 'Held, although the judge accepted it'), ('stays', 'Stays: the recording of today passed')):
             R = [r for r in L if r['state'] == s]; o.write(f'\n## {head} ({len(R)})\n\n| Key | Words | File | Heard by | Why |\n|---|---|---|---|---|\n')
             for r in R: o.write(f"| `{r['key']}` | {cell(r['text'])} | {r['file']} | judge ({r['judge']}){', director (' + r['director'] + ')' if r['director'] else ''} | {cell(r['why'])} |\n")
-        o.write(f'\n## Not heard by the judge: for 7 January ({len(unheard)})\n\n| Key | Words | File |\n|---|---|---|\n'); [o.write(f"| `{u['key']}` | {cell(u['text'])} | {u['file']} |\n") for u in unheard]
     print({s: sum(r['state'] == s for r in L) for s in ('in', 'held', 'stays')}, len(unheard), 'unheard')
 
 def level(x, r):
