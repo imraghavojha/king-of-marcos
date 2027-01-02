@@ -1,5 +1,5 @@
 const { app, BrowserWindow, dialog, ipcMain, Menu, session, utilityProcess } = require('electron');
-const { readFileSync, writeFileSync } = require('node:fs');
+const { existsSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const mac = process.platform === 'darwin';
 const test = app.commandLine.hasSwitch('kom-test-window') && app.commandLine.hasSwitch('mute-audio');
@@ -48,6 +48,9 @@ function open(port) {
   const local = url => url.startsWith(origin + '/');
   const s = session.defaultSession;
   const allowed = new Set(['pointerLock', 'fullscreen', 'clipboard-sanitized-write', 'clipboard-read']);
+  // Only in a copy for testing, see record.mjs.
+  const recorder = existsSync(join(__dirname, 'record.cjs')) && require('./record.cjs');
+  if (recorder) { for (const name of ['media', 'display-capture']) allowed.add(name); s.registerPreloadScript({ type: 'frame', filePath: join(__dirname, 'record-page.cjs') }); }
   s.setPermissionRequestHandler((_, name, answer) => answer(allowed.has(name)));
   s.setPermissionCheckHandler((_, name) => allowed.has(name));
   s.on('will-download', e => e.preventDefault());
@@ -71,6 +74,7 @@ function open(port) {
   });
   const page = window.webContents;
   if (app.commandLine.hasSwitch('mute-audio')) page.setAudioMuted(true);
+  if (recorder) recorder.record(page, local, test);
   window.once('ready-to-show', () => {
     if (test) return window.showInactive();
     window.show();
