@@ -225,6 +225,34 @@ Developer tested. Films named here are under `reports/r6`.
 
 **Left as it is, and why:** in 9 the line for the sweeper needs the guard within 14 m, for it is the guard who says it; in 1 the buzzer stays open after two seconds for a crew as well.
 
+## 1 by hand from the title to the start of 2, 2 January
+
+Developer tested, one run: `034e64ecb`, assets built-6, alone, difficulty as preset, keys and mouse through the play tool, the game standing still between orders. Seconds are game time since the title. Pictures and all notes in `reports/r6/m01d` (not in the repository).
+
+**Nothing kept me from going on.** No death, no restart, 8:16 to the black picture after the title, one click into 2, which drives off. The truck was wrecked on the way (health 1); a van 25 m further on carries the mark, and the ending takes that van as well.
+
+Nothing below was repaired. Worst first:
+
+| Second | What | Kind |
+|---|---|---|
+| 316, 323 | Beside the truck, with the back to it, where one stands to cover the mechanic: the camera sits over the cab, its light bar fills the picture, and I was hit blind | Camera |
+| 347 | In full view, within half a second: mechanic and battery vanish, a woman in a red robe and the yellow road lamps appear | `truck` to `drive` |
+| 376 to 422 | Trees and posts stand close to the kerb and the truck skids wide. Five hits took health from 60 to 1, and it had not come back 50 s later; no first aid on the way | Driving, my driving too |
+| 143, 172, 228 | Sliding along a wall the view turns by itself, 60 to 110 degrees. At the way out of the house, W held then runs back inside. 3 to 4 s each time | Camera |
+| 131 to 144 | Ran past the open door to the courtyard, 10 s of searching, no mark | `run` |
+| 221, 253 | The mark leads back out of the shutter and over the pool fence: the next point of the way lies at his own feet, so it shows straight ahead wherever one looks (`src/sim/way.ts`) | Shared |
+| 438 to 443 | The mark points through big trees while the wide road and an overpass lie straight ahead; one single lamp on the lane to the right | `drive` |
+| 462 | Up on the highway the mark jumps behind him: a U-turn, 5 s | `drive` |
+| 178 to 188 | "Shutter under the white light!": neither can be seen from there, and there is no mark for 10 s | `run` |
+| 337 to 349 | No sign how long the mechanic still needs; nobody mentions that the battery can be connected | `truck` |
+| 481 | In the last film, within one shot, the light jumps from yellow to blue | Film |
+| 474 | He seems to smile at the army | Film |
+| 58 to 112 | Running into flower pots, chair, table and bench stops him dead, four times; a step aside frees him | Movement |
+| 199, 285, 299, 332 | A neighbour glides in one pose; a face pokes through the lounge wall; a window frame hangs on in the broken wall; firing while walking back the gun points beside the shot | Looks |
+| 2, first 10 s | Neither goal nor mark on the screen until one drives off (I also pressed Tab) | 2 |
+
+Strong, and to be left alone: the falling house front, the lot on fire, both fights at the clubhouse, the man who surrenders, the lancers out of the explosion, the embankment with the riders, the army and the title.
+
 ## Next
 
 5 and 13 are with other helpers since 1 January.
