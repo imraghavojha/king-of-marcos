@@ -43,7 +43,7 @@ In the real game, before and after on the same still picture:
 
 `film.test.ts`, `pads`, `rocking`, `bodies`, `pad-orders` and `use-words`: 64 pass.
 
-**Taken out of the line for the release, so not run on this state:** `dates-browser`, `closing-browser` and `small-browser` on the build before; `tests/net/friends-menu.mjs` (two servers, its expectations are adapted to the notice that stays).
+**Taken out of the line for the release, so not run on this state:** `dates-browser`, `closing-browser` and `small-browser` on the build before. `tests/net/friends-menu.mjs` (two servers, its expectations adapted to the notice that stays) passes on `ea24521e8`.
 
 ### Whoever is carried, when the carrier leaves
 
@@ -51,7 +51,7 @@ Until now the person only changed to waiting, 0.85 m up. Now `setDown` (`src/sim
 
 ### The way of a new player
 
-`node tests/net/new-player.mjs keys` and `… pad`: real pages, real picture at Low, two apps with a server and a save each, nothing but keys or nothing but pad presses. Twelve steps: settings, a new game, film skipped, a walk, pause with settings and controls, leave, quit, opened again and Continue, leave, a friend opens his game, joined from the title by the list, both walk, the host closes it after the question. @way@ [Pictures](../evidence/menus/new-player-keys.jpg).
+`node tests/net/new-player.mjs keys` and `… pad`: real pages, real picture at Low, two apps with a server and a save each, nothing but keys or nothing but pad presses. Twelve steps: settings, a new game, film skipped, a walk, pause with settings and controls, leave, quit, opened again and Continue, leave, a friend opens his game, joined from the title by the list, both walk, the host closes it after the question. On `ea24521e8`, 1 January 23:50: both pass, keys in 97 s, pad in 87 s; Continue puts him 0.00 m from where he left. [Pictures](../evidence/menus/new-player-keys.jpg).
 
 The title and the pause say "Alpha 1.1" in the lower right corner, from `src/shared/version.ts`.
 
