@@ -28,10 +28,10 @@ Pages without a graphics chip, each `KOM_QUICK=1 tools/heavy.sh node tests/clien
 |---|---|---|---|
 | `start-keys-browser`, `first-key` (real game, all 16 missions) | 1 | pass | 12 red; 01, 02, 03 and 08 tried, all red |
 | `bright-browser` (white, sky and sand, 720 and 1080) | 2, 11 | pass | |
-| `dates-browser` | 3, 5 | pass | @old-dates@ |
-| `cues-browser`, `bodies.test.ts` | 9, 7 | @cues@ | |
-| `closing-browser` | 6, 7, 8 | pass | @old-closing@ |
-| `small-browser` | 10, 12 | @small@ | @old-small@ |
+| `dates-browser` | 3, 5 | pass | not run |
+| `cues-browser`, `bodies.test.ts` | 9, 7 | pass | |
+| `closing-browser` | 6, 7, 8 | pass | not run |
+| `small-browser` | 10, 12 | pass | not run |
 | `join-browser`, `menu-browser` | the rest of the menus | pass | |
 
 In the real game, before and after on the same still picture:
@@ -41,7 +41,14 @@ In the real game, before and after on the same still picture:
 - `tests/net/pad-join.mjs`, two games by pad only: passes.
 - [Closing a game, a wrong code, the credits, the ready guest](../evidence/menus/closing-and-codes.jpg).
 
-@rest@
+`film.test.ts`, `pads`, `rocking`, `bodies`, `pad-orders` and `use-words`: 64 pass.
+
+**Taken out of the line for the release, so not run on this state:** `dates-browser`, `closing-browser` and `small-browser` on the build before; `tests/net/friends-menu.mjs` (two servers, its expectations are adapted to the notice that stays).
+
+### Whoever is carried, when the carrier leaves
+
+Until now the person only changed to waiting, 0.85 m up. Now `setDown` (`src/sim/roles.ts`) lays them on the floor where the carrier stood: when the carrier leaves, loses the line, or can no longer carry. `tests/missions/carried-leaves.test.ts`, in the real places of 1 and 9, four ways each: pass. `burden` and `drag`: 17 pass. Commit `ff8b28b7d`.
+
 ### Weak or not tried
 
 - The mark does not know about walls: somebody hidden behind one still lifts it. In two pictures of 09 it stood near the upper edge with nobody to be seen under it.
