@@ -49,6 +49,12 @@ In the real game, before and after on the same still picture:
 
 Until now the person only changed to waiting, 0.85 m up. Now `setDown` (`src/sim/roles.ts`) lays them on the floor where the carrier stood: when the carrier leaves, loses the line, or can no longer carry. `tests/missions/carried-leaves.test.ts`, in the real places of 1 and 9, four ways each: pass. `burden` and `drag`: 17 pass. Commit `ff8b28b7d`.
 
+### The way of a new player
+
+`node tests/net/new-player.mjs keys` and `… pad`: real pages, real picture at Low, two apps with a server and a save each, nothing but keys or nothing but pad presses. Twelve steps: settings, a new game, film skipped, a walk, pause with settings and controls, leave, quit, opened again and Continue, leave, a friend opens his game, joined from the title by the list, both walk, the host closes it after the question. @way@ [Pictures](../evidence/menus/new-player-keys.jpg).
+
+The title and the pause say "Alpha 1.1" in the lower right corner, from `src/shared/version.ts`.
+
 ### Weak or not tried
 
 - The mark does not know about walls: somebody hidden behind one still lifts it. In two pictures of 09 it stood near the upper edge with nobody to be seen under it.
