@@ -37,7 +37,7 @@ test('once out of the gate, the way never points backwards', () => {
 test('the loose horse shies from whoever is near, even when no way leads from them to it', () => {
   const horse = { position: [3575.4, -31.9, -346], health: 100, occupants: [] } as { position: number[]; health: number; occupants: number[]; route?: number[][] };
   const player = (x: number, health = 100) => ({ health, vehicle: null, stance: 'stand', position: [x, -31.9, -346] });
-  const c = { vehicle: () => horse, counters: {}, tick: 1000, g: { s: { counters: {} } }, players: [player(3574, 0), player(3581), player(3578)], nearest: () => undefined, act: () => {} };
+  const c = { vehicle: () => horse, counters: {}, tick: 1000, g: { s: { counters: {}, people: [] } }, players: [player(3574, 0), player(3581), player(3578)], nearest: () => undefined, act: () => {} };
   shy(c as unknown as Parameters<typeof shy>[0]);
   assert.ok(horse.route, 'it goes');
   delete horse.route;
