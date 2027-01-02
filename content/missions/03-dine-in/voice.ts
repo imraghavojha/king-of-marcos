@@ -68,11 +68,15 @@ export function mouth(c: C) {
   // What the friends shout by themselves, whatever mission it is. Nobody talks into that either, and they do not talk into a scene.
   for (let i = events.length - 1; i >= 0; i--) { const e = events[i]; if (e.type !== 'line') continue; if (alone || busy) events.splice(i, 1); else n['mouth/until'] = Math.max(n['mouth/until'] ?? 0, c.tick + Math.round((needs(e.id) + BREATH) * 30)); }
   const queue: [key: string, until: number][] = [];
+  // A lethal hit can land while his line is waiting behind somebody else's.
+  const dead = n['host/dead'] !== undefined || (n.beaten === undefined && c.boss('quartermaster')?.health === 0);
+  const silent = (key: string) => dead && key.startsWith('quartermaster|');
   const step = host(c).s.step, moved = n['mouth/act'] !== step;
-  for (let k = 0; k < SLOTS && n['mouth/' + k] !== undefined; k++) { const key = all[n['mouth/' + k]], until = n[`mouth/${k}/by`]; if (until > c.tick && (!moved || MUST.has(key))) queue.push([key, until]); delete n['mouth/' + k]; delete n[`mouth/${k}/by`]; }
+  for (let k = 0; k < SLOTS && n['mouth/' + k] !== undefined; k++) { const key = all[n['mouth/' + k]], until = n[`mouth/${k}/by`]; if (until > c.tick && !silent(key) && (!moved || MUST.has(key))) queue.push([key, until]); delete n['mouth/' + k]; delete n[`mouth/${k}/by`]; }
   n['mouth/act'] = step;
   const calm = hushed(c);
   for (const key of wants) {
+    if (silent(key)) continue;
     if (NOW.has(key)) { queue.length = 0; say(c, key); continue; }
     const must = MUST.has(key), aside = ASIDE.has(key), his = key.startsWith('quartermaster|');
     if (!must && (alone || (busy && !(his && c.id === 'supper')))) continue;

@@ -146,6 +146,22 @@ export function changeTrucks(c: C, pickup: Car) {
   }
   const p = c.person(NAME);
   if (!p || state(c) !== HER.road) return true;
+  const g = host(c), k = c.counters;
+  const distance = Math.hypot(p.position[0] - pickup.position[0], p.position[2] - pickup.position[2]);
+  if (distance < REACH) return getsIn(c, pickup);
+  // The direct step into a parked car and the push back out cancel each
+  // other. Leave the detour to errands, including its way round the corners.
+  if (k['hers/walked'] === undefined || distance < k['hers/walked'] - 0.5) {
+    k['hers/walked'] = distance;
+    k['hers/progress'] = c.tick;
+  }
+  if (since(c, 'hers/progress') >= 2 || k['hers/detour'] !== undefined) {
+    if (!g.s.errands[NAME] && (k['hers/detour'] === undefined || since(c, 'hers/detour') >= 1)) {
+      k['hers/detour'] = c.tick;
+      c.act({ person: NAME, to: door(c, pickup, p.position), pace: 'run' });
+    }
+    return false;
+  }
   clears(c, p.position);
   return getsIn(c, pickup);
 }

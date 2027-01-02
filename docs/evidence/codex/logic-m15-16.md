@@ -14,7 +14,7 @@ File names without directories are in `content/missions/15-open-gym` or `content
 
 ## Progression and choices
 
-**15 officers · Proven, the rope and banner disagree both ways.** At (-1326.6,32.25,212.59), cut the rope. The mission announces `banner/down` and sends the guard away.
+*repaired (3f0e1add7)* **15 officers · Proven, the rope and banner disagree both ways.** At (-1326.6,32.25,212.59), cut the rope. The mission announces `banner/down` and sends the guard away.
 `works.ts:167–181` only collapses tall panels within 0.9 m of the interaction mark. Building 31's mast 3499 is 1.202 m away and cloth 3500 is 1.343 m away.
 The isolated hook emitted `rope/cut` and `banner/down` at tick 105. No fall queued. Health stayed 2600 and 50, and `done` was true at 271.
 Reverse it. Shoot the mast from (-1325.68,33.8,214.82) with the lever action. `combat.ts:494–508` destroys 3499 and queues 3500 to fall, but the rope stays active and the completion timer never starts. The probe calls `shoot` directly.
@@ -38,24 +38,24 @@ Placing that runner there fired `wall/blown`, `stockade/falls` and `hill` togeth
 At (-246,-9.55,87.1) the chess opponent is gone and the board disabled. At (-151.2,-9.05,-27) the empty lesson accepts a seat. At (-323,-7.24,1.4) English is still active.
 At (-312.6,-3.59,-18.6) directly activating “Ask him” issues dynamite with zero engineers in `life/relief`. Keep the cast until their last act or close the offers. See `life.ts:40–58,117–154,158–189,196–220`.
 
-**15 duel, officers · Proven, a fallback save moves the team back to the street.** Resume with just the act name, as after an incompatible checkpoint.
+**repaired (3840a0864) for [Continue](start-at.md).** Continue goes back to stable. The direct duel beacon is also corrected (3f7bdf209). **15 duel, officers · Proven, a fallback save moves the team back to the street.** Resume with just the act name, as after an incompatible checkpoint.
 The first player in both starts at (-1084,18.77,6) across from the gym. In duel the target is null, the captain starts at (-1328,22,-56) and the timeout can end his fight without meeting him. The officers marker is over 300 m away at (-1325.99,23.67,212.07).
 `start-at.ts:17–21,103–122` asks the previous beacon while the current act is still stable. `index.ts:203,229`, `field.ts:124–151,165,176–181` return no point. Re-enter near the field as in the normal passage.
 
 ## Other reproducible problems
 
-**15 stampede · Proven hit, camera consequence read.** Leave one player at (-1098.161,21.09,68.125), trigger the alarm with the court route and let the shot play.
+*repaired (263a8b9a1)* **15 stampede · Proven hit, camera consequence read.** Leave one player at (-1098.161,21.09,68.125), trigger the alarm with the court route and let the shot play.
 The herd hits at tick +111 (3.70 s), taking health from 100 to 84 before the authored 4.5 s release. `works.ts:95–115,124–144`, `src/client/stage/film/scenes/open-gym.ts:33–38`.
 A film can be refused for danger or interrupted by the hit (`film/film.ts:177,224,279,391–405`). It should give control back in time to dodge the first hit.
 
-**15 ride · Proven, jobs outlive what they operate.** Start ride by act name and go back to the weight room. At (-1140,21,45.5) and at the free-throw line, the saddles, broom and belt all return work offers.
+**repaired (3840a0864) for [Continue](start-at.md).** Continue goes back to stable. The unretired jobs remain a script issue. **15 ride · Proven, jobs outlive what they operate.** Start ride by act name and go back to the weight room. At (-1140,21,45.5) and at the free-throw line, the saddles, broom and belt all return work offers.
 The trestle and saddles are drawn only in stable/ready (`src/client/stage/missions/15.ts:70–73`). `life.ts:142–149,205–209,559–561` stops the two other jobs after stampede. No one responds.
 `works.ts:74–82` also leaves the alarm active on this entry, unlike lines 115–117. Pulling it cannot repeat the herd. Retire unavailable jobs when the scene changes.
 
-**15 ride → field · Proven, late horn has no effect on headcount.** Take the horn at (-1119.2,25.9,37) after ride starts but before mounting. The line has 16 before, 16 after and forms with 16.
+*repaired (fdf0c99a4)* **15 ride → field · Proven, late horn has no effect on headcount.** Take the horn at (-1119.2,25.9,37) after ride starts but before mounting. The line has 16 before, 16 after and forms with 16.
 `works.ts:151–158` sets the count once. `passes.ts:170–175` can only add riders. Taking it before ride would give 11. Either honour the reduction until formation or end the offer when the line forms.
 
-**15 officers · Proven blocked posts, arrival inferred.** Alert the watch with four players, on either staircase. West post 5 (-1337.4,29.39,224.7) and east post 6 (-1273,29.39,267.3) are inside the bottom kegs.
+*repaired (f3c091179)* **15 officers · Proven blocked posts, arrival inferred.** Alert the watch with four players, on either staircase. West post 5 (-1337.4,29.39,224.7) and east post 6 (-1273,29.39,267.3) are inside the bottom kegs.
 `blanco.ts:34–35,386–387`, `set.json:7,10`. A 0.24 m radius standing check hit stage 30990 panels 8 and 5. The post centres are just 0.023 m from the keg centres. Give the guards free floor. Which guard reaches them depends on casualties and assigned jobs.
 
 **16 king · Proven, sitting without a scene.** Kill the king in the ward, or wait on the roof until the helpers have started without you (14 s idle plus one second of pulling). Press E by the bench (-8.8,23.22,-10.1).
@@ -74,16 +74,16 @@ Rejoining puts 0 at (-13.294,5.409,-17.294), outside all four acting marks. The 
 
 **16 quad · Proven, instruction for a wreck.** Destroy the trebuchet from afar and approach (-205.7,-10.28,14.8). With its HP set to zero, the probe gets “Turn it around” at 15 s. `index.ts:180–190` checks proximity alone. `night.ts:363–371` skips the dead engine. Point to the bar or the way round.
 
-**16 king/class · Proven start positions, persistence unknown.** Load either act by name. Soldier 713 at (-41.532,-0.85,-11.699) intersects parapet 158/1747, and 568 at (-101.44,-2.56,-9.185) starts 0.57 m above ground.
+**open** for soldier placement. [Continue](start-at.md) goes back to wall (3840a0864). **16 king/class · Proven start positions, persistence unknown.** Load either act by name. Soldier 713 at (-41.532,-0.85,-11.699) intersects parapet 158/1747, and 568 at (-101.44,-2.56,-9.185) starts 0.57 m above ground.
 `index.ts:83,224–226,255–263`, `night.ts:26–39`. Neither act runs the hill formation's placement pass on direct entry. Ensure the ranks start on clear ground. No visibility claim.
 
 ## Further edge cases
 
-* **15 ready, proven in the dialogue hooks.** Kill the grooms and wait at (-1096.81,21.09,85.86). With zero grooms and the dialogue channel free, both the plea and advice fire at sampled ticks 271 and 460. `index.ts:153–154`, `lines.ts:10–11` check proximity alone for the speaker. `src/client/stage/lines.ts:152–167` can assign these words to an unrelated soldier or the party. Require a surviving groom.
-* **15 ridge, read.** Go down on the roof just as the rope is cut. `home.ts:17–35` creates a horse but skips the downed player when the rest move to (-1379.4,22.77,87). Until bleed-out and respawn (`combat.ts:100–105`, `players.ts:281–282`, `acts.ts:220–234`), the only helpers are over 130 m away. Bring the injured player along.
-* **15 stable → stampede, read.** Stand at (-1096.81,21.09,85.86) in the court and have a distant friend fire. `players.ts:296` takes the maximum shot noise anywhere. `works.ts:84–98` asks for any living player inside and never checks the source. One distant shot in stampede or twelve loud ticks over eight seconds in ready suffice. Check where the bang came from.
-* **15 officers, proven in the door hook.** If a keeper holds the west roof door (-1338.81,32.25,223.08), stand within 4 m and fire 12 rounds away from it. `stairs.ts:211–237` adds 0.09 per shot based on muzzle location alone. Twelve simulated shot events pointing west from (-1340.5,33.8,224.4) raised damage to 1.08 and marked the door broken at tick 192. Count impacts.
-* **15 duel, read.** Unhorse him inside the multi-storey gym, park above the mare on the running track near (-1084.2,24.99,73.0) and stay over her for three seconds after the initial two. `field.ts:156–163` and `bosses/rider.ts:311–322` accept horizontal proximity through the floor as a hand on the bridle. Require reach on her floor. This depends on where he falls.
+* *repaired (3083c855e)* **15 ready, proven in the dialogue hooks.** Kill the grooms and wait at (-1096.81,21.09,85.86). With zero grooms and the dialogue channel free, both the plea and advice fire at sampled ticks 271 and 460. `index.ts:153–154`, `lines.ts:10–11` check proximity alone for the speaker. `src/client/stage/lines.ts:152–167` can assign these words to an unrelated soldier or the party. Require a surviving groom.
+* *repaired (e68b09a5f)* **15 ridge, read.** Go down on the roof just as the rope is cut. `home.ts:17–35` creates a horse but skips the downed player when the rest move to (-1379.4,22.77,87). Until bleed-out and respawn (`combat.ts:100–105`, `players.ts:281–282`, `acts.ts:220–234`), the only helpers are over 130 m away. Bring the injured player along.
+* *repaired (ebaf61592)* **15 stable → stampede, read.** Stand at (-1096.81,21.09,85.86) in the court and have a distant friend fire. `players.ts:296` takes the maximum shot noise anywhere. `works.ts:84–98` asks for any living player inside and never checks the source. One distant shot in stampede or twelve loud ticks over eight seconds in ready suffice. Check where the bang came from.
+* *repaired (66c5d8f61)* **15 officers, proven in the door hook.** If a keeper holds the west roof door (-1338.81,32.25,223.08), stand within 4 m and fire 12 rounds away from it. `stairs.ts:211–237` adds 0.09 per shot based on muzzle location alone. Twelve simulated shot events pointing west from (-1340.5,33.8,224.4) raised damage to 1.08 and marked the door broken at tick 192. Count impacts.
+* *repaired (33c15b6e5)* **15 duel, read.** Unhorse him inside the multi-storey gym, park above the mare on the running track near (-1084.2,24.99,73.0) and stay over her for three seconds after the initial two. `field.ts:156–163` and `bosses/rider.ts:311–322` accept horizontal proximity through the floor as a hand on the bridle. Require reach on her floor. This depends on where he falls.
 * **16 wall, read.** With both theatre and binder explicitly false in a loaded campaign, wait away from a raised house ladder at (-319.7,-2.4,20.5). `ladders.ts:355–364` still calls for a student. Both speakers in `lines.ts:73` are excluded by `friends.ts:18–19,58`. The basket, soup and rocket calls have the same problem if the stadium or kitchen friend is explicitly absent (`night.ts:282–283,331–334`). Use a present speaker. Only binder loss found in the current campaign writer. Other false flags need imported state.
 * **16 king, proven in the mission hook.** Have two players reach the rope before the king starts up the east ladder (10.5,0.02,-12.75). At his request, pull together. `king.ts:98–137,159–162,229–235,278–310` allows 26 units in 13 s. The 23.18 m climb and over 17 m on foot take over 18 s. Starting at the last step to the ladder and advancing the hook alone, he turned towards the exit at (2.64,23.22,-11.46), about 10 m short of his place. Allow him to finish crossing to the party.
 

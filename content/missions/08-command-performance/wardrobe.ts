@@ -3,6 +3,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { hidden } from '../../../src/sim/director.ts';
+import { grips, propInReach } from '../../../src/sim/offers.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
 import { lines } from './lines.ts';
@@ -31,9 +32,9 @@ const brawl = (c: C) => { const t = since(c, 'brawl'), most = c.counters['brawl/
 /** The acts in which there is somebody to act for. */
 const ACTING = ['queue', 'wardrobe', 'call', 'play', 'storm', 'wood', 'battle', 'swords'];
 
-/** Who has taken what. Told by its own prop, and the nearest hand has it. */
+/** Read the completion while the player's hand is still on the rack. */
 export function dresses(c: C) {
-  const m = c.counters, told = host(c).s.told, open = ACTING.includes(c.id);
+  const g = host(c), m = c.counters, open = ACTING.includes(c.id);
   // An act-only resume at inspection has already passed the costume rail.
   // Otherwise the waiting party starts armed, and the ushers attack during the roll call.
   if (c.id === 'call' && m['play/began'] === undefined && !loud(c) && mark(c, 'cast/coats')) c.act({ signal: 'part/coats' });
@@ -42,10 +43,12 @@ export function dresses(c: C) {
     const taken = which !== 'coats' && c.players.some((p) => part(c, p.id) === which);
     const hook = c.prop('coat/' + which), free = taken ? false : open && !c.near(areas[at].center as Vec3, 5) ? true : !open ? false : hook?.active;
     if (hook && hook.active !== free) c.act({ setProp: hook.id, active: !!free });
-    const when = told.find((t) => t.id === 'coat/' + which)?.at;
+    const id = 'coat/' + which;
+    const when = g.events.some((e) => e.type === 'mission' && e.phase === id) ? c.tick : g.s.told.find((t) => t.id === id)?.at;
     if (when === undefined || when <= (m['coat/' + which] ?? -1)) continue;
     m['coat/' + which] = when;
-    const who = c.near(areas[at].center as Vec3, 4) ?? c.players[0], first = !costume(c);
+    const i = g.s.props.findIndex((p) => p.id === id);
+    const who = c.players.find((p) => grips(g, p, 'prop', i) && propInReach(g, p, i, 0.3)) ?? c.near(areas[at].center as Vec3, 4) ?? c.players[0], first = !costume(c);
     c.act({ setProp: 'coat/' + which, active: false });
     m['wears/' + who.id] = PARTS.indexOf(which) + 1;
     c.act({ signal: 'wears/' + which });

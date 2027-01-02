@@ -6,6 +6,7 @@ import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { FELLED, lying } from './trunks.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
+import { inside } from '../../../src/sim/region.ts';
 import { lines, voices } from './lines.ts';
 import set from './set.json' with { type: 'json' };
 import { volley } from './volley.ts';
@@ -13,11 +14,11 @@ import { cars } from './cars.ts';
 import { life, lifeClosed, lifeProps, lifeSetup } from './life.ts';
 import { closed as nothingYet, load, props as loads } from './load.ts';
 import { closed as shut, ines, inesAtWalt, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, besideTree } from './ines.ts';
-import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
+import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted, needsBattery, bothCars } from './cart.ts';
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
 import { CLAIM, closed as noTug, CORNER, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
 import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props as trapProps, shafts, SIDE, trap } from './trap.ts';
-import { closed as noHarold, everybody, harold, haroldWaits, props as haroldProps, WALKIN } from './harold.ts';
+import { closed as noHarold, everybody, harold, haroldWaits, listening, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
 import { course, landing, LIP, onStair, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
@@ -241,6 +242,7 @@ const boot = (c: C) => c.counters['fare/paid'] !== undefined && c.counters['fare
 const inPlace = (c: C) => c.inside('dining') || c.used('bar');
 /** Two days of men with lists: they do not open for everybody. One question, and whoever has ever eaten here knows the answer. */
 const trusted = (c: C) => {
+  if (!listening(c)) return false;
   if (mark(c, 'door/asks')) c.act(cue('door/asks'));
   ([[0.5, lines.doorWho], [4, lines.doorProve], [8.5, lines.doorAnswer], [12.5, lines.doorOpen]] as const).forEach(([at, line], k) => { if (since(c, 'door/asks') >= at && mark(c, 'door/' + k)) c.act(line); });
   return since(c, 'door/asks') > 15.5;
@@ -452,10 +454,17 @@ export default {
           when: (c) => c.alive('wallMiddle') < FULL.wallMiddle - 2 || PIECES.some((p) => c.alive(p) < FULL[p] * 0.6),
           actions: [cue('wall/broken'), { group: 'wallMiddle', pose: 'flee' }, { group: 'wallRight', pose: 'flee' }, { group: 'bows', pose: 'join' }, { group: 'tent', pose: 'join' }],
         },
-        { id: 'left', when: (c) => c.used('nobody') || (wallHurt(c) && (c.counters.hurtAt = (c.counters.hurtAt ?? 0) + 1) > 60), actions: [{ group: 'wallLeft', pose: 'join' }] },
+        { id: 'left', when: (c) => {
+          if (wallHurt(c)) mark(c, 'line/hurt');
+          return c.used('nobody') || since(c, 'line/hurt') >= 2;
+        }, actions: [{ group: 'wallLeft', pose: 'join' }] },
         // Shot at from far away they do not wait to be shot.
-        { id: 'answer', when: (c) => (c.counters.hurtAt ?? 0) > 180 && !!c.near('wall', 160), actions: [send(['cavalry', 'cavalry', 'cavalry'], 'wallWest', 'chase', true)] },
-        { id: 'beam', when: (c) => riding(c) && c.inside('toll') && (truck(c)?.occupants.length && mark(c, 'truck/holed'), true), actions: [tollGate, cue('toll/broken')] },
+        { id: 'answer', when: (c) => since(c, 'line/hurt') >= 6 && !!c.near('wall', 160), actions: [send(['cavalry', 'cavalry', 'cavalry'], 'wallWest', 'chase', true)] },
+        { id: 'beam', when: (c) => {
+          const hits = game(c).s.vehicles.filter(v => v.occupants.length && inside(areas.toll, ...v.position));
+          if (hits.some(v => v === truck(c))) mark(c, 'truck/holed');
+          return hits.length > 0;
+        }, actions: [tollGate, cue('toll/broken')] },
         { id: 'through', when: (c) => riding(c) && standing(c).some((p) => onDeck(p.position) && along(p.position) < -6), actions: [lines.over] },
       ],
       nudge: (c) => [...(mark(c, 'said/line') ? [lines.idleLine] : []), send(['cavalry', 'cavalry'], 'behind', 'chase', true)],
@@ -494,6 +503,7 @@ export default {
       ],
       nudge: (c) => (freed(c) ? [] : [lines.idleStrip, cue('sign/horn')]),
       // Ten of them, and Harold. See harold.ts.
+      settle: noHarold,
       done: everybody,
     },
     {
@@ -518,13 +528,14 @@ export default {
         { id: 'posse', when: (c) => since(c, 'ines/alarm') > 5 && c.counters['ines/seen'] !== undefined && (crew(c, [send(['levy', 'spearman', 'levy', 'levy'], 'southEnd', 'posse', true)], [takers('southEnd', 'posse')], [send(['levy', 'manAtArms', 'levy'], 'southEnd', 'posse')]), true), actions: [] },
       ],
       nudge: (c) => (opened(c) ? [] : [lines.idleInes]),
+      settle: inesProps.map(({ id }): Action => ({ setProp: id, active: false })),
       done: (c) => since(c, 'ines/home') > 1.5,
     },
     {
       id: 'batteries',
       goal: 'Cart batteries to cars',
       region: everywhere,
-      beacon: (c) => down(c) ?? loot(c) ?? (there(c) ? (fitted(c, 'one') ? HOODS.two : HOODS.one) : cartRolls(c) ? CARS_AT : c.prop('cart/pull')!.position),
+      beacon: (c) => down(c) ?? loot(c) ?? (there(c) ? (needsBattery(c, 'one') ? HOODS.one : HOODS.two) : cartRolls(c) ? CARS_AT : c.prop('cart/pull')!.position),
       // The sign is dark now, and the cars stand there with their hoods up. Whoever came after Ines loses them in that, and nobody is here:
       // quiet until the wheels turn on the gravel.
       quiet: true,
@@ -555,7 +566,7 @@ export default {
         // From the road with shields, and then from behind the place.
         { id: 'wheels', when: (c) => since(c, 'cart/moves') > 2 && (crew(c, [], [wall(4, 2, 'frontage', true)], [send(['levy', 'spearman', 'levy'], 'frontage', 'rush')]), true), actions: [] },
         { id: 'behind', when: (c) => since(c, 'cart/there') > 3 && (crew(c, [], [send(['levy', 'manAtArms', 'levy', 'crossbowman'], 'washer', 'rush')]), true), actions: [] },
-        { id: 'all', gap: 1, when: ready, actions: [lines.batteriesIn] },
+        { id: 'all', gap: 1, when: (c) => ready(c) && !!(c.vehicle('one')?.health || c.vehicle('two')?.health), actions: [lines.batteriesIn] },
       ],
       // The idle timer can fire while Walt is already pulling. The cart's old
       // position by the fence stops being a useful direction once anyone finds it.
@@ -574,7 +585,7 @@ export default {
         ...always,
         alive('engines', scatter),
         { id: 'row', gap: 2, when: (c) => since(c, 'fare/come') > (c.counters['said/mine'] === undefined ? 4.5 : 8.2) && c.counters['fare/broken'] === undefined, actions: [lines.fareRow] },
-        { id: 'hide', gap: 1, when: (c) => since(c, 'fare/come') > (c.counters['said/mine'] === undefined ? 8.2 : 11.8) && c.counters['fare/broken'] === undefined && c.counters['fare/counted'] === undefined, actions: [lines.fareHide] },
+        { id: 'hide', gap: 1, when: (c) => since(c, 'fare/come') > (c.counters['said/mine'] === undefined ? 8.2 : 11.8) && c.counters['fare/broken'] === undefined && c.counters['fare/counted'] === undefined && bothCars(c), actions: [lines.fareHide] },
       ],
       nudge: (c) => (c.counters['fare/come'] === undefined || c.counters['fare/here'] !== undefined ? [] : [lines.idleFare]),
       done: counted,
@@ -681,7 +692,10 @@ export default {
           actions: [lines.idleRamp],
         },
         { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && c.counters['ride/two'] === undefined && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },
-        { id: 'keys', gap: 4, when: (c) => !c.big && freed(c) && c.vehicle('spare')?.occupants.length === 0 && !!c.near(c.vehicle('spare')!.position, 48) && !riding(c), actions: [lines.keys] },
+        { id: 'keys', gap: 4, when: (c) => {
+          const spare = c.vehicle('spare');
+          return !c.big && freed(c) && !!spare?.health && !spare.occupants.length && !!c.near(spare.position, 48) && !riding(c);
+        }, actions: [lines.keys] },
         // Up there with her car after all.
         { id: 'letOut', when: (c) => { const p = foremost(c), tag = p?.vehicle == null ? '' : game(c).s.vehicles[p.vehicle].tag; return !c.big && (tag === 'one' || tag === 'two') && onRamp(p!.position) && p!.position[0] < 2706 && (c.act(tag === 'two' ? lines.letOut : lines.letOutWalt), true); }, actions: [] },
         { id: 'works', when: (c) => c.elapsed > 9 && !c.big && !!c.near('corner', 70), actions: [builders('store')] },

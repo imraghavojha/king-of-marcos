@@ -1,29 +1,29 @@
 # State
 
-1 January 2027, 16:15. Written by the lead, never a diary. Orders in force: [1 January](owner/2027-01-01.md): Codex as reviewers, new score and voices, weak hardware. [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
+1 January 2027, 17:48. Written by the lead, never a diary. Orders in force: [1 January](owner/2027-01-01.md): Codex as reviewers, new score and voices, weak hardware. [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
-**Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. Only as many as the Mac can test; [what waits for paused teams](audit/waiting.md). Until 19:00 more, for the Codex round.
+**Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. Only as many as the Mac can test; [what waits for paused teams](audit/waiting.md).
 
-**Independently verified: almost nothing:** [matrix](VERIFICATION.md). Driving, camera, interactions: each refused.
+**Independently verified: almost nothing:** [matrix](VERIFICATION.md). Driving, camera, interactions, movement, fights, films: each refused.
 
 ## Who does what
 | Part | Branch `t3/…` | State |
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
-| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a third time](evidence/review-driving-3.md); repaired, trees too, merged; **pause**; fourth look runs |
-| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | merged up to the shoes; now getting up, climbing crouched; first look runs |
+| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a fourth time](evidence/codex/review-driving-4.md), much accepted; now bus exit, bank in the boat, cars that vanish |
+| Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | [refused](evidence/codex/review-movement-1.md); [fights refused](evidence/codex/review-fights-1.md); now stopping, carrying, then the weapon in his hands |
 | Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
-| Codex, until 19:00: [score and voices](audit/sound.md) 12; [reviewers](audit/codex-round.md) who watch and hear 10; a tool for films with sound | own branches | findings in `evidence/codex`; [repairs](audit/codex-repair.md) by others: 11 merged, 2 3 4 5 7 8 13 14 15 running |
+| Codex, 96 % used, next week from 7 January 19:35: the mix; the rest [finished](audit/codex-round.md). [Voices and score](audit/sound.md) into the game: a Claude helper | own branches | all 16 missions seen in part: `evidence/codex/seen-*`; [repairs](audit/codex-repair.md) of 2 3 4 5 7 8 11 13 14 15 and Continue merged |
 | Weak hardware (XPS laptop), two on Codex: picture; processor, and the army's own music | there | running |
 | Third look at the camera | `independent-review-of-camera-…` | works; [second](evidence/review-camera-2.md) refused it |
 | Blind players | outside the repository | [Cora](evidence/blind-2.md) finished three missions and refused them. Dan pauses |
-| Camera, aiming, selection | `fundamentals-camera-aiming-weapon-choice` | **pause**, merged; corner of 9 and concourse of 6 open; [audit](audit/camera-aiming.md) |
+| Films and scripted sequences; camera, aiming | `fundamentals-camera-aiming-weapon-choice` | now the [films](evidence/codex/review-scenes-1.md): 5 good, 11 to repair, 18 broken, 4 unseen; corner of 9, concourse of 6 open |
 | Interactions, menus, screen | `fundamentals-interactions-menus-screen` | [refused once](evidence/review-interactions-1.md); held uses merged; now single presses, doors |
-| Playing with friends | `fundamentals-playing-with-friends` | **pause**, merged; two pages played 3 to 11; [table](audit/together.md) |
+| Playing with friends | `fundamentals-playing-with-friends` | now joining by pad, menus, [screen](evidence/codex/review-way-1.md); [table](audit/together.md) |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | the breach of 16, road and ramp of 4 merged; now 12; [audit](audit/soldiers-and-bosses.md) |
-| Missions 3 7 11 15 | `missions-3-7-11-15-…` | **pause**, merged |
+| Missions 3 7 11 15 | `missions-3-7-11-15-…` | now the [way forward](evidence/codex/review-way-1.md) in all 16: 20 of 40 views mislead |
 | Missions 1 5 9 13 | `missions-1-5-9-13-…` | merged; now two red of 9, a rider who jumps in 1 |
 | Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md) merged; now what the blind player found in 6 |
 
@@ -41,16 +41,16 @@ Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit
 4. Contacts: Ines runs into a parked car (2).
 5. Shoes still slide (1, 4, 13, 14: a third as long as before), at the ledge in 13 by up to 18 cm. Knees that bend the wrong way as he gets up.
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow at full speed by up to 1.6 m.
-7. Driving: a charging rider reaches a standing horse too slowly to throw it.
+7. Sound: horns bury shots and orders; captions are missing.
 8. Replays that end differently in browser and Node (7, 8, 16): repaired, not proved.
 
 ## Never tested
 Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: three pages work until 19:00, then two. Two places at most each, twenty minutes at most; whole runs are the lead's. Something runs at the end of a turn: `t3_background_wait`.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work at a time. Two places at most each, twenty minutes at most; whole runs are the lead's. Something runs at the end of a turn: `t3_background_wait`.
 
 ## Next
 1. Merge ways and interactions; then one whole test run on one commit.
-2. Reviews: findings of the Codex round to the teams; a paused team wakes for each.
+2. Every refused part: repair, then another look by somebody else.
 3. Count all 16 missions again, bodies and picture.

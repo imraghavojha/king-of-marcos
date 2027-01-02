@@ -288,6 +288,9 @@ function joins(c: C) {
   for (const id of ALL) {
     const h = c.person(id);
     if (!h || n['rd/in/' + id] !== undefined) continue;
+    // Keep their route to the yard until they emerge. A friend on the other side
+    // of the cell wall can already be within the first group's joining distance.
+    if (n.away !== undefined && !outside(h.position) && h.mode !== 'follow') continue;
     if (first && outside(h.position) ? !up.some((p) => flat(p.position, h.position) < 90) : !up.some((p) => flat(p.position, h.position) < (first ? 34 : 8))) continue;
     n['rd/in/' + id] = 1;
     c.act({ person: id, mode: 'wait' });
@@ -813,16 +816,19 @@ function loses(c: C, id: string) {
 
 // ---- The road, and the lights.
 /** Everybody who is up there with them. */
-export const brought = (c: C) => members(c).filter((id) => flat(c.person(id)!.position, on(c, TOWN, -26)) < 12);
+function atTown(position: Vec3, top: Vec3, radius: number) {
+  return flat(position, top) < radius && Math.abs(position[1] - top[1]) < 4;
+}
+export const brought = (c: C, top = on(c, TOWN, -26)) => members(c).filter(id => atTown(c.person(id)!.position, top, 12));
 function arrives(c: C) {
-  const n = c.counters, top = on(c, TOWN, -26), here = living(c).filter((p) => flat(p.position, top) < 9 && Math.abs(p.position[1] - top[1]) < 4);
+  const n = c.counters, top = on(c, TOWN, -26), here = living(c).filter(p => atTown(p.position, top, 9));
   if (living(c).some((p) => above(p.position))) tell(c, 'road/up');
   if (here.length && mark(c, 'rd/first')) cue(c, 'road/town');
   if (n['rd/end'] !== undefined) return;
   // Somebody who has seen the town and turns round for the others meets them on the road, or they walk past him and wait up there. All of
   // them are up and he is not far off: that is the end too. Without this they stood there, and the marker sent him back to the bank.
   const us = members(c), met = here.length || n['rd/first'] === undefined ? undefined : living(c).find((p) => flat(p.position, top) < 45),
-    up = met ? us.filter((id) => { const q = c.person(id)!.position; return above(q) && (flat(q, met.position) < 25 || flat(q, top) < 12); }) : brought(c);
+    up = met ? us.filter((id) => { const q = c.person(id)!.position; return above(q) && (flat(q, met.position) < 25 || flat(q, top) < 12); }) : brought(c, top);
   if (!here.length && !met) return;
   // A runner need not wait, but do not cut away while friends are still walking up the bank.
   // Count progress along their path, even where it bends away from the destination.
@@ -860,7 +866,7 @@ export function road(c: C) {
     c.act({ weaponsLowered: true, allowRaise: true });
     // The old man's cart, if the evening has gone by without it.
     if (!c.vehicle('walter')) c.act({ vehicle: 'golfCart', at: on(c, [79.4, 30]), yaw: south, tag: 'walter' });
-    for (const id of ALL) if (c.person(id)) c.act({ person: id, mode: 'wait' });
+    // joins takes over each walk individually. The others keep following or running to the yard.
     cue(c, 'road/begin');
   }
   givesUp(c);

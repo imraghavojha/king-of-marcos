@@ -3,7 +3,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, hall, OLD_MAIN, PANES, targets, TURN } from './places.ts';
+import { areas, hall, OLD_MAIN, PANES, shotAt, targets, TURN } from './places.ts';
 
 // The machines: the bell, the boiler, the store and the gun. All memory is in the saved counters.
 type C = MissionContext;
@@ -65,15 +65,16 @@ export function bell(c: C) {
 export const FUSE = 7;
 export function boiler(c: C) {
   if (!c.used('chain')) return;
+  const fuse = c.counters['bn/short'] !== undefined ? 3 : FUSE;
   if (mark(c, 'boiler/opened')) {
     c.act({ signal: 'boiler/valve' });
     // The pressure builds where the boiler stands. The common blow list
     // exposes the last two seconds of the fuse to every nearby actor.
-    c.act({ blow: 'forge', out: areas.forge.center, in: FUSE + TICK_DT, radius: 7.5, force: 0.9, kind: 'wave', far: 35, speed: 60 });
+    c.act({ blow: 'forge', out: areas.forge.center, in: fuse + TICK_DT, radius: 7.5, force: 0.9, kind: 'wave', far: 35, speed: 60 });
     c.act({ person: 'classmate', to: 'courtDoor', pace: 'run' });
     scatter(c, areas.forge.center, 14, FUSE + 6);
   }
-  if (since(c, 'boiler/opened') > FUSE && mark(c, 'boiler/burst')) {
+  if (since(c, 'boiler/opened') > fuse && mark(c, 'boiler/burst')) {
     c.act({ signal: 'boiler/burst' });
     c.act({ blast: 'forge', radius: 7.5, damage: 130, kind: 'propane' });
   }
@@ -174,12 +175,17 @@ export function gun(c: C) {
   // Nobody names a target once it is lit.
   if (k >= 0 && n['gun/lit'] === undefined) mark(c, 'on/' + targets[k].id);
   // All the way round, and everybody has his hands full. Then somebody else does it.
-  if (turned(c) >= TURN) mark(c, 'gun/round');
-  if (since(c, 'gun/round') > 13 && !c.used('fuse')) mark(c, 'fuse/hers');
+  if (turned(c) >= TURN && mark(c, 'gun/round')) c.act({ person: 'classmate', to: 'fuse', pace: 'run' });
+  if (since(c, 'gun/round') > 13 && !c.used('fuse') && n['way/lights'] === undefined && n['gun/lit'] === undefined) {
+    const h = c.person('classmate'), [x,y,z] = areas.fuse.center;
+    if (h && !h.down && Math.hypot(h.position[0]-x, h.position[1]-y, h.position[2]-z) < 2.2) mark(c, 'fuse/hers');
+    else delete n['fuse/hers'];
+  }
   if (!c.used('fuse') && since(c, 'fuse/hers') < 1.6) return;
   if (mark(c, 'gun/lit')) {
     n['gun/runs'] = 0;
-    n['gun/at'] = Math.max(0, k);
+    // Read the same aim point as the stage, including at a tie between stops.
+    n['gun/at'] = targets.indexOf(shotAt(bearing(c.prop('aim')!.position)));
     c.act({ signal: 'gun/lit' });
     c.act({ setProp: 'hoist', active: false });
     c.act({ setProp: 'fuse', active: false });

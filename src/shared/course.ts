@@ -644,15 +644,25 @@ export class Course {
   taken: number[][] = [];
 
   private sampleTick: number | null = null;
-  private readonly sampled: (Placed | null)[] = [];
-  /** A synchronous, read-only batch of floor queries at the current tick.
+  private readonly sampled: Placed[] = [];
+  private readonly sampleIds: number[] = [];
+  /** A synchronous batch of queries while the course is read-only at the current tick.
    * Physics may ask about hundreds of points under each body. Share the
    * placed blocks, never a point's answer or a later tick's pose. */
   sampleTops(read: () => void): void {
     if (this.sampleTick !== null) { read(); return; }
-    for (let i = 0; i < this.count; i++) this.sampled[i] = this.here(i) ? this.placed(i, this.now) : null;
-    this.sampleTick = this.now;
-    try { read(); } finally { this.sampleTick = null; this.sampled.length = 0; }
+    // Keep the original order for ties, even when some pieces have not appeared yet.
+    try {
+      for (let i = 0; i < this.count; i++) if (this.here(i)) {
+        this.sampleIds.push(i);
+        this.sampled.push(this.placed(i, this.now));
+      }
+      this.sampleTick = this.now;
+      read();
+    } finally {
+      this.sampleTick = null;
+      this.sampled.length = this.sampleIds.length = 0;
+    }
   }
 
   /** Top of the pieces under a point, below `limit`. Sets `normal` and returns the piece in `found`. */
@@ -663,8 +673,9 @@ export class Course {
     const all = this.whole(tick);
     if (x < all.min[0] || x > all.max[0] || z < all.min[2] || z > all.max[2] || all.min[1] > limit) return best;
     const batch = tick === this.sampleTick ? this.sampled : null;
-    for (let i = 0; i < this.count; i++) {
-      const piece = batch ? batch[i] : this.here(i) ? this.placed(i, tick) : null;
+    for (let k = 0, n = batch ? batch.length : this.count; k < n; k++) {
+      const i = batch ? this.sampleIds[k] : k;
+      const piece = batch ? batch[k] : this.here(i) ? this.placed(i, tick) : null;
       if (!piece) continue;
       const { min, max, solids } = piece;
       if (x < min[0] || x > max[0] || z < min[2] || z > max[2] || min[1] > limit || max[1] <= best) continue;
@@ -709,9 +720,11 @@ export class Course {
     if (x + r < all.min[0] || x - r > all.max[0] || z + r < all.min[2] || z - r > all.max[2] || y + h < all.min[1] || y > all.max[1]) return deep;
     // From just above a step to the crown of the head.
     const low = Math.min(y + 0.39 + r, y + h - r), high = Math.max(low, y + h - r), n = high - low > r ? 3 : 1;
-    for (let i = 0; i < this.count; i++) {
-      if (!this.here(i)) continue;
-      const { min, max, solids } = this.placed(i, this.now);
+    const batch = this.now === this.sampleTick ? this.sampled : null;
+    for (let k = 0, count = batch ? batch.length : this.count; k < count; k++) {
+      const i = batch ? this.sampleIds[k] : k;
+      if (!batch && !this.here(i)) continue;
+      const { min, max, solids } = batch ? batch[k] : this.placed(i, this.now);
       if (x + r < min[0] || x - r > max[0] || z + r < min[2] || z - r > max[2] || y + h < min[1] || y > max[1]) continue;
       for (const s of solids)
         for (let j = 0; j < n && !(eye && thin(s.h)) && !(s.holds && (eye || h < 0.5)); j++) {
@@ -767,9 +780,11 @@ export class Course {
     this.distance = limit;
     const all = this.whole(this.now), endX = x + dx * limit, endY = y + dy * limit, endZ = z + dz * limit;
     if ((x < all.min[0] && endX < all.min[0]) || (x > all.max[0] && endX > all.max[0]) || (z < all.min[2] && endZ < all.min[2]) || (z > all.max[2] && endZ > all.max[2]) || (y < all.min[1] && endY < all.min[1]) || (y > all.max[1] && endY > all.max[1])) return hit;
-    for (let i = 0; i < this.count; i++) {
-      if (!this.here(i)) continue;
-      const { min, max, solids } = this.placed(i, this.now), X = x + dx * this.distance, Y = y + dy * this.distance, Z = z + dz * this.distance;
+    const batch = this.now === this.sampleTick ? this.sampled : null;
+    for (let k = 0, count = batch ? batch.length : this.count; k < count; k++) {
+      const i = batch ? this.sampleIds[k] : k;
+      if (!batch && !this.here(i)) continue;
+      const { min, max, solids } = batch ? batch[k] : this.placed(i, this.now), X = x + dx * this.distance, Y = y + dy * this.distance, Z = z + dz * this.distance;
       if (Math.max(x, X) < min[0] || Math.min(x, X) > max[0] || Math.max(y, Y) < min[1] || Math.min(y, Y) > max[1] || Math.max(z, Z) < min[2] || Math.min(z, Z) > max[2]) continue;
       for (const s of solids) {
         if (s.holds || (eye && thin(s.h))) continue;

@@ -61,6 +61,7 @@ function blasts(c: C) {
 /** It is in again. What was a hole is work once more, but less of it: the wood round it is splinters. */
 function again(c: C, k: number) {
   delete c.counters.mend;
+  c.counters['dam/again'] = (c.counters['dam/again'] ?? 0) + 1;
   c.counters['mended/' + k] = (c.counters['mended/' + k] ?? 0) + 1;
   c.counters['work/wedge' + k] = (host(c).mission.props?.find((p) => p.id === 'wedge' + k)?.work ?? 0) * 15;
   c.act({ setProp: 'wedge' + k, active: true });
@@ -75,7 +76,8 @@ function mend(c: C) {
   const hole = holes(c)[0] ?? -1, k = driven(c);
   // One that was only half out goes back in more quickly, and is as firm as it was.
   if (k >= 0 && !out(c, k) && c.work('wedge' + k) > 0) { c.counters['work/wedge' + k] = 0; c.act(cue('dam/mended' + k)); c.act(lines.back); return; }
-  if (k >= 0 && out(c, k) && (c.counters['dam/again'] ?? 0) < 2) { c.counters['dam/again'] = (c.counters['dam/again'] ?? 0) + 1; again(c, k); return; }
+  if (c.counters['dam/again'] >= 2) { delete c.counters.mend; return; }
+  if (k >= 0 && out(c, k)) { again(c, k); return; }
   if (hole < 0 || c.near('crown', 26) || c.near('foot', 26)) { delete c.counters.mend; return; }
   c.counters.mend ??= c.tick;
   if (since(c, 'mend') >= 40 && c.alive('crew')) again(c, hole);

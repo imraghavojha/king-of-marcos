@@ -265,15 +265,26 @@ function missing(f: Frame) {
   // Her own car: a reading light, and the alarm once she has opened it.
   const hers = f.s.vehicles[HERS];
   if (hers?.health > 0 && near(f, hers.position, 110)) {
-    const { at } = frame(hers), nose = at(0, 0, -1), yaw = Math.atan2(hers.position[0] - nose[0], hers.position[2] - nose[2]), k = f.s.vehicles.findIndex((_, i) => f.has('ines/in/' + i));
+    const { at } = frame(hers), nose = at(0, 0, -1), yaw = Math.atan2(hers.position[0] - nose[0], hers.position[2] - nose[2]);
     if (alarm) hazards(f, 'inesAlarm', at, yaw, 1.4 * f.t);
     if (!f.has('ines/afoot') && !f.has('ines/home') && !f.is('fare', 'gate', 'stall', 'out', 'motel', 'complete')) {
       const beside = hers.occupants.length > 0;
       f.actor('person:ines', 'neighbour', at(beside ? 0.36 : -0.36, 0.02, 0.2), 'sit', yaw);
       f.light('inesDome', at(0, 1.05, 0.2), 190, 4, 0xffd9a0);
-    } else if (k >= 0 && !f.has('ines/home')) {
-      const other = f.s.vehicles[k], seat = frame(other), front = seat.at(0, 0, -1);
-      if (!f.s.people?.some((p) => p.id === 'ines') && other.health > 0) f.actor('person:ines', 'neighbour', seat.at(0.36, 0.02, 0.2), 'sit', Math.atan2(other.position[0] - front[0], other.position[2] - front[2]));
+    }
+  }
+  // Every boarding cue survives a reload. Only the last one after she
+  // stepped out owns her seat, wherever she left the original sedan.
+  if (f.has('ines/afoot') && !f.has('ines/home') && !f.s.people?.some(p => p.id === 'ines')) {
+    let latest = f.cues.get('ines/afoot')!, ride = -1;
+    for (let i = 0; i < f.s.vehicles.length; i++) {
+      const at = f.cues.get('ines/in/' + i);
+      if (at !== undefined && at > latest) { latest = at; ride = i; }
+    }
+    const other = f.s.vehicles[ride];
+    if (other?.health > 0 && near(f, other.position, 110)) {
+      const seat = frame(other), front = seat.at(0, 0, -1);
+      f.actor('person:ines', 'neighbour', seat.at(0.36, 0.02, 0.2), 'sit', Math.atan2(other.position[0] - front[0], other.position[2] - front[2]));
     }
   }
   const cart = f.s.props?.find((p) => p.id === 'cart/pull')?.position;

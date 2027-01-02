@@ -32,3 +32,18 @@ test('between two boards that lie a hair apart the ground does not drop', () => 
   // And past the last of them it ends.
   assert.ok(world.groundHeight(s * (long * 2 + 0.03), c * (long * 2 + 0.03), 4) < 3);
 });
+
+test('window support follows the standing panel on either side of a cell boundary', () => {
+  const w = new World([building(
+    wall([-2, 2, -2], [1.2, 2, 0.1], { opening: [-1, -0.5, 1, 1.25] }),
+    wall([-2, 2, -2], [1.2, 2, 0.1], { opening: [-1, -0.4, 1, 1.3] }),
+  )]);
+  for (const side of [-1, 1]) {
+    w.hp[0] = 125;
+    const z = -2 + side * 0.38;
+    assert.equal(w.groundHeight(-2, z, 1.7), 1.5);
+    assert.equal(w.groundHeight(-2, z, 1.7, false, 0), 0);
+    w.hp[0] = 0;
+    assert.equal(w.groundHeight(-2, z, 1.7), 0);
+  }
+});

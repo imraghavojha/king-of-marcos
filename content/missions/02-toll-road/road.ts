@@ -129,8 +129,20 @@ function leads(c: C) {
       if (Math.abs(v.speed) < 0.5) { v.speed = 0; mark(c, 'led/' + id); }
       continue;
     }
-    // Something lies in the way for good: he is there all the same, as they are helped along on the other side.
-    if (c.tick - n['lead/at/' + id] > 75 * 30) { const [X, Z] = k ? way[last] : [2537.2, -413]; v.position = [X, g.world.groundHeight(X, Z, -30), Z]; v.yaw = k ? -Math.PI / 2 : Math.PI / 2; continue; }
+    // As beyond the gate, keep steering if anyone can see either end.
+    if (!theirs && c.tick - n['lead/at/' + id] > 75 * 30) {
+      const [X, Z] = k ? way[last] : [2537.2, -413];
+      const at: Vec3 = [X, g.world.groundHeight(X, Z, -30), Z];
+      if (clearRoad(c, v.position, at) && !taken(c, v, at) && hidden(g, ...v.position) && hidden(g, ...at)) {
+        v.position = at;
+        v.yaw = k ? -Math.PI / 2 : Math.PI / 2;
+        v.speed = 0;
+        delete v.route;
+        n[leg] = last;
+        mark(c, 'led/' + id);
+        continue;
+      }
+    }
     v.route = [[x, HOOK[1], z]];
     v.waypoint = 0;
     v.cruise = i < 5 && !c.near(v.position, 32) ? Math.min(pace, 3.5) : pace;
