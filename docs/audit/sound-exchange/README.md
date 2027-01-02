@@ -15,7 +15,7 @@
 
 Link `assets/built` to one of them. **`built-3/audio` is a link into an installed release:** a plain copy of it would have been written through. In the newer two the audio folder is a real one, the rest are the same links.
 
-123 takes are in: 116 replace a recording, 7 lines had none. 2,212 other voices and all effects are byte for byte as before (`exchange.py prove`), and so are 33 of the music cues (`exchange_score.py prove`), `soundpack.py` is green with 6,296 pieces.
+123 takes are in: 116 replace a recording, 7 lines had none. 2,212 other voices and all effects are byte for byte as before (`exchange.py prove`), and so are 33 of the music cues (`exchange_score.py prove`), `soundpack.py` is green.
 
 ```sh
 P=~/.cache/kingofmarcos-audio/venv/bin/python
@@ -70,7 +70,9 @@ He takes the phone at 3.08 s and has it at his ear at 4.35 s, so the first word 
 
 ## Tests
 
-Types, all of `tools/audio/listen` and the audio tests in `tests/client` are green on the build of 1 January with the mix.
+On the build of 1 January, 21:10: types, all of `tools/audio/listen` and the audio tests in `tests/client` are green. `exchange.py prove` and `soundpack.py` (6,289 pieces) are green on `built-5`, and `built-3` has the checksums it had before.
+
+Four tests of how missions run were red in a run that ended before 20:30 (141 of 145 passed): `quiet-hours.test.ts:266`, `still-water.test.ts:555`, `:1372`, `:1750`. This branch changes only the sound of the client, and the run was before the last merge of `build`. Not repeated since.
 
 ## Films with sound
 
@@ -80,4 +82,6 @@ Types, all of `tools/audio/listen` and the audio tests in `tests/client` are gre
 |---|---|---|
 | 1 | "Duck under it! Keep going!" 122.5, "Get under the shutter!" 147.0, both shown. A pilgrim's "Via!" 87.9 and a cry 158.0, which have no caption | none: this stretch plays approach, stair and combat, which are old |
 | 5 | "Mohit, stop walking when I stop." 30.6, "I did stop." 33.3, "My cousin worked here. …" 34.8, "Is there water under us?" 134.7, "Get off the wall. Get off the wall!" 141.7, all shown | water 14.6 to 86.4 and 132.9, airPocket 141.6 to 166.3 |
-| 9 | still to be filmed | |
+| 9 | "They’re not aiming at us. They hit the flag." 15.8, "Kellam roof? Nobody’s landing in this wind, honey. …" 77.4, both shown. 14 calls and cries of soldiers between 10.0 and 139.3, which have no caption | none: combat and dread, which are old |
+
+So no film shows the new theme, victory, defeat or the pieces of 3, 8, 10, 12, 14 and 15 in play.
