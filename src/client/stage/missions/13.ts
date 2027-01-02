@@ -306,7 +306,7 @@ export const busLoop: Score = (f) => {
   }
   // The roof as people left it, and what burns in the field between the garage and the houses. The rest is in stage/siege.
   for (const [i, c] of PARKED.entries()) f.put('deckCar' + i, 'sedan', edge(c.a, c.o, 24.915), { yaw: 2.352 + c.turn, far: 90 });
-  if (came >= 0 || f.has('tower/falls')) for (const [i, [a, o, y, size]] of ([[-5, 21, 13.8, 1.7], [33, 30, 13.2, 2.1], [8, 47, 13.6, 1.5]] as const).entries()) f.put('fieldFire' + i, 'blaze', edge(a, o, y + 0.5), { size, far: 170 });
+  if (came >= 0 || f.has('tower/falls')) for (const [i, [a, o, y, size]] of ([[-5, 21, 13.8, 1.7], [33, 30, 13.2, 2.1], [8, 47, 13.6, 1.5]] as const).entries()) f.put('fieldFire' + i, 'blaze', edge(a, o, y + 0.5), { size: size * (came < 0 ? 1 : clamp(0.04 + came / 12)), far: 170 });
   // The stairs burn behind them: from here on there is one way.
   if (f.has('tower/comes') && !gone) for (const [i, at] of ([[-609.3, 21.4, -7.6], [-607, 23, -3.4], [-622, 22.6, -33]] as Vec3[]).entries()) f.put('stairFire' + i, 'blaze', at, { size: 2.2 - i * 0.3 });
   if (bus && !gone) {
