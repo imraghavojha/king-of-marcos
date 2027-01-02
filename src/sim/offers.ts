@@ -15,6 +15,7 @@ import { board } from './vehicles.ts';
 import { boxGives } from './players.ts';
 import { dist, type Car, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
+import type { Prop } from './mission.ts';
 
 // What the use key does. offer() is the only place that decides it: the prompt on the screen is drawn from its answer (`use`, `on` and `done` of a player),
 // the press does its answer (interact() in players.ts), and whatever is held asks grips() whether it is this thing he has hold of. So the screen cannot
@@ -94,10 +95,11 @@ function nearestProp(g: Game, p: PlayerState) {
   });
   return best;
 }
+/** He has his already, and there is one for each. */ const served = (g: Game, p: PlayerState, def: Prop) => !!def.each && g.s.counters[def.each + p.id] !== undefined;
 /** The same reach for the prompt, the press and the work. */
 export function propInReach(g: Game, p: PlayerState, i: number, more = 0) {
   const def = g.mission.props![i], prop = g.s.props[i];
-  if (!prop?.active || def.via !== 'use') return false;
+  if (!prop?.active || def.via !== 'use' || served(g, p, def)) return false;
   const [x, y, z] = p.position, at = prop.position, r = (def.radius ?? 2) + more;
   // What is dragged or held open has its mark at its foot.
   if (dist(at, p.position) >= r * r || (p.swimming && throughHull(g.world, x, y + 1, z, at))) return false;
@@ -314,7 +316,7 @@ function around(g: Game, p: PlayerState, k: Inventory): Thing[] {
     if (d > far || Math.abs(at[1] - y) > 4 || (d > FEET && turned(Math.atan2(-dx, -dz) - p.yaw) > (d < NEAR ? WIDE : SIDE))) return;
     found.push([answers(p, at), on]);
   };
-  s.props.forEach((q, i) => { const def = g.mission.props![i]; if (q.active && def.via === 'use' && (def.radius ?? 2) >= 0.5) see(['prop', i], q.position, SEEN); });
+  s.props.forEach((q, i) => { const def = g.mission.props![i]; if (q.active && def.via === 'use' && (def.radius ?? 2) >= 0.5 && !served(g, p, def)) see(['prop', i], q.position, SEEN); });
   s.pickups.forEach((q, i) => { if (wants(g, p, k, i)) see(['pickup', i], q.position, SEEN); });
   s.people.forEach((h, i) => { if (wounded(h) || h.health === 0) see(['person', i], h.position, SEEN); });
   for (const v of s.vehicles) if (!refuses(g, v)) see(['car', v.id], hull(v, p.position), CAR_SEEN);

@@ -352,6 +352,10 @@ Done with it so far:
 | 06 | the two horns | taken from the post a horn hung in the air a hand's breadth beside him, and was gone as soon as it had sounded | it hangs by its strap across his pack for as long as the evening outside lasts; with the key held it comes round him into his open hand and to his lips, sounds on for a moment, and goes back (`blown` in `score.ts`, one way for whatever goes to a mouth) |
 | 07 | the beam from the pile | on his shoulder in one picture, and gone in one when he shot, climbed or got in | comes up from the pile once his hand has been there; what he lets go of falls beside him and lies along the ground (`falls: true` on a note, `src/client/stage/falls.ts`; only a picture, it stops nobody) |
 | 08, 05, 07 | costumes, the wet coat, the life jacket | on him with the press | on him when his hand has had it. The tree is 1.5 m tall and changes over at once |
+| 05 | the wet coat after a short press from a step away | he walked up, and nobody had it: the mission asked who holds the key in that tick, and by then he had let go | whose hand arrived has it: `user()` in `content/missions/06-home-court/host.ts`, used for everything in 3, 5, 6, 7, 13 and 16 that only one of them can have. When the walking map brings `runtime.usedBy()`, this becomes one line that calls it |
+| 07 | the pile of beams | its sign stood inside the pile and did not show from two sides | 0.55 m higher |
+| 07, 05 | a beam, a wet coat, for whoever has one already | "Pick up plank" stayed beside him while the beam lay on his shoulder (film of 1 January), and a press did nothing | `each` in the prop names the counter that says who has his. To him it is not offered, to his friends it is. Prompt, press and mark go by the same line (`propInReach()`) |
+| all | the walk to a thing, along a pile or a table | up to two seconds of sliding | 0.4 s and 0.6 s for every metre, and then it is done from where he stands |
 | 07, 09 | ladders, the mast | nothing to do | no ladder there is put up by anybody, they are climbed. At the mast he has had both hands on the shaft before: it holds him like an edge he climbs (`mastHold`) |
 | all | guns to take | the lid opened by itself from 7 m, and chest and gun were gone together | the chest stands open and stays, empty; the gun comes up in his hand. A gun somebody dropped lies on the ground, without a chest |
 
@@ -369,6 +373,7 @@ Seen on film from the side: [railing of 02](../evidence/review-interactions-1/af
 | `tests/stage/ladders-pushed.test.ts` | a ladder that moves before or without his hands, hands out of reach of it, or one that does not fall |
 | `tests/missions/home-court.test.ts`, "a saved game goes on" | doors and gates that open a second later on the soldiers' map after loading than they did before: one of them took another step, and the same minute ended differently |
 | `tests/sim/offers.test.ts`, last two | not walking up, walking on after letting go, walking against the stick or a wall for ever |
+| `tests/missions/who-used.test.ts` | a friend who stands beside it gets it, or nobody; it is offered to whoever has one |
 | `tests/missions/walks-up.test.ts` | a use lost by the walk, in all sixteen missions |
 
 In the sixteen missions, held uses begun from 1.5 m on four sides: 334 tried, 235 end with the hands on the thing (within 0.77 m), 36 do not get nearer because something stands in the way or the floor is uneven, the rest stop in between or are still on their way; none loses the use. 3, 9 and 15 were given 1.2 s for it, the others 0.8 s.
@@ -392,7 +397,7 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 - Seen in the picture on 1 January, after the repair ([after](../evidence/review-interactions-1/after)): `04-bars` rattle and run aside; `05-crossbow` clear of what is said and of the count; `05-doors`; `06-bar` lifted, the way is free (that it jumped to the floor is repaired, see the hands); `08-costume` (left the sign, right what is said after it. Both in the same moment did not happen there again; `05-crossbow` shows the same rule); `12-light` out, and the lamp stays; `14-bucket` half hidden by his arm, and a first aid bag appears beside the buckets out of nothing.
 - Not seen: the second and third door of 4 ("Force door", "Free prisoners") running aside; they go by the same lines as the bars.
 - The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
-- The horn of 6 after its repair, in the picture.
+- The beam of 7 on his shoulder while he aims: both hands are on the gun and none on the beam. He drops it with the first shot.
 - The marker as above: table, films, cost since the last change.
 - A film of a player who goes down alone and cannot get up. The one who can: `reports/screen/get-up-alone-14.mp4` (not in the repository), one who begins late: `time-left-16.mp4`, the horn of 6: `horn-06.mp4`.
 - In a car the mark still stands at the place, also behind walls.
