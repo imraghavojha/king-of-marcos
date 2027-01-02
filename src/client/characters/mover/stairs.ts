@@ -298,8 +298,17 @@ export class Stairs {
       // While he comes round, its place comes round with him a little longer.
       if (!(!moves && !turned && taken(this.leg)) && this.phase < (spins > 2.5 ? .7 : .55) || ((lost || turned) && this.phase < .85)) {
       const here = (f.at[0]-hx)*dx+(f.at[2]-hz)*dz;
-      const [X,Z] = place(this.leg,turned ? clamp(here,-.45,.45) : moves ? Math.min(ends,clamp(S+this.long,.05,.45+speed*left)) : 0);
+      let [X,Z] = place(this.leg,turned ? clamp(here,-.45,.45) : moves ? Math.min(ends,clamp(S+this.long,.05,.45+speed*left)) : 0);
       const x0 = f.to[0], z0 = f.to[2];
+      // He crouches while the last step of his walk is under way: that shoe must not be sent the 60 cm out either, or it
+      // carries him alone while the other one comes. It lands near him, and goes out when the other one stands.
+      if (this.low && !moves && !goal && !this.treads && Math.hypot(X-hx,Z-hz) > .4) {
+        const [x,z] = place(this.leg^1,0), stands = o.at;
+        if (Math.hypot(x-stands[0],z-stands[2]) > .16) {
+          const far = Math.hypot(x0-hx,z0-hz), k = far > .3 ? .3/far : 1;
+          X = hx+(x0-hx)*k; Z = hz+(z0-hz)*k;
+        }
+      }
       this.aim(world,f,X,Z,at,yaw,true);
       // All but down on a ledge that stops him, and now it has to come back to him: a step of its own, off the edge and then down.
       // In what was left of the old one it went through the ledge and was with him in one picture.
