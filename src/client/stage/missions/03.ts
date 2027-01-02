@@ -1,3 +1,4 @@
+import { LIES } from '../quills.ts';
 import { tippedTables } from '../../core/supper.ts';
 import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
@@ -76,8 +77,9 @@ function supper(f: Frame) {
   f.actor('quartermaster', 'quartermaster', room(-1.55, -2.7), tally ? 'write' : wrap >= 0 && wrap < 7 ? 'wrap' : down ? 'sit' : 'eat', yaw + Math.PI + (tally ? -0.2 : turn));
   f.light('supper', spot(0, 1.95, -0.6), 900, 5.5, WARM);
   f.light('candles', spot(0.4, 1.25, -0.7), 110 * flicker(f, 2), 2.4, 0xffa04f);
-  f.put('ledger', 'ledger', spot(0, 0.83, -0.75), { yaw });
-  f.put('quill', 'quill', spot(0.16, 0.89, -0.75), { yaw, roll: tally ? 0.2 * Math.sin(f.t * 7) : 1.3 });
+  // Before him, where he can write in it.
+  f.put('ledger', 'ledger', spot(-0.07, 0.83, -0.12), { yaw });
+  f.put('quill', 'quill', spot(tally ? 0.03 : 0.16, tally ? 0.86 : 0.83, -0.12), { yaw, roll: LIES, writes: tally });
   if (wrap >= 0) f.put('parcel', 'parcel', spot(-0.5, 0.84, -0.6), { yaw, size: 0.5 + 0.5 * clamp(wrap / 3) });
   // Four places are laid, whoever comes. They steam until somebody eats, and an empty one is an empty one.
   for (let i = 0; i < 4; i++) {
@@ -170,7 +172,7 @@ function life(f: Frame) {
   }
   f.put('letterBoard', 'crate', off(letter.desk, -0.5, 0.15), { ground: true, size: 0.55, yaw: 0.3 });
   f.put('letterPage', 'letterPage', off(letter.desk, -0.5, 0.15, 0.3), { yaw: 0.4 });
-  if (!fled('letter')) f.put('letterQuill', 'quill', off(letter.desk, -0.42, 0.2, 0.31), { yaw: 0.4 + 0.2 * Math.sin(f.t * 6), roll: 0.3 });
+  if (!fled('letter')) f.put('letterQuill', 'quill', off(letter.desk, -0.42, 0.2, 0.31), { yaw: 0.4, roll: LIES, writes: hold === 'write' });
   else if (kind) f.put('letterBread', 'loaf', off(letter.desk, -0.2, 0.7, 0), { ground: true });
 
   // 6 The net: over one of them, or in the air, or in the heap. It gives after somebody has been at its cords.

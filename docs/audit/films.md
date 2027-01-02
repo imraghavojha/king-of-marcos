@@ -20,7 +20,7 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 | 01 wake, 06 court, 13 rain, 15 holland | | unchanged; wake seen |
 | 02 tray | cup, cloth and tray beside the hands | he carries them; seen |
 | 02 hazard | black gap between hood and windscreen | **open**: a hole in the model of the pickup |
-| 03 soup | steam beside the pot, ropes that end in the sky | both belong to something; seen. The lantern poles of the soldiers are 12 mm thick and cannot be seen at this distance: theirs |
+| 03 soup | steam beside the pot, ropes that end in the sky, the old man's soup before him without hands | all belong to something; seen except the soup. The lantern poles of the soldiers are 12 mm thick and cannot be seen at this distance: theirs |
 | 03 caught | six things moved alone | seen |
 | 04 below | sat in the floor | meter silent; pictures before the last change |
 | 05 still | a piece of the boat seemed to hang | the glow of the lamp lies behind the boat; seen. Afterwards he looks straight at the boat, and a bush stands in the way: way forward |
@@ -28,26 +28,44 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 | 07 brown, turtle | no seat, boot in the knee | sits on the timber; seen |
 | 08 playbill, page | soles in the stage; page moved alone; **the bus stood still after 3 s** | seen. The bus hit a young tree on its route (`show.ts`, `HOME`); test `tests/stage/film/bus-08.test.ts` |
 | 09 roof, down | the cup stood on a slope and vanished | it stands where one can put it, and slides down the sheet; seen |
+| 09 brothers | the corner of the cloak ended beside the man who pulls it | it ends in his fist wherever he stands; seen |
 | 10 epiphany, names | bulbs and scrolls without hands, the reader out of the picture, lens through brick | seen |
 | 11 key, porch | key moved alone, lens through the post | seen. The porch lamp has no bracket: **open** |
 | 12 pen | pen without a hand, calls before the deed | seen |
-| 12 roll | lens in the tree | seen. Lamp and page turn cold for 3 s: **open**, being looked for |
+| 12 roll | lens in the tree | seen. Lamp and page turn cold for 3 s: **open**, being looked for (not the exposure, not a lamp of the stage) |
 | 13 counted | black inside the film, runners who cowered in the next take | they leave the picture first; seen |
 | 14 printer | lens past a trunk at 1 cm | cuts; seen |
 | 14 pins | pins without hands | she stands at the table and pushes them; seen, hand 11 cm from the cloth |
 | 15 broom | hands beside the broom | close on it; seen |
 | 16 lesson | sat in the air | on the chairs; seen |
+| 16 beside | **he stood on the bench with his rifle up instead of sitting**: the bench had become solid and the film no longer knew him | sits, hands on his thighs; test in `bench-16.test.ts`; seen. One take moved 35 cm so that the king's hands do not cover his face: not seen |
+| 16 absent | white flash at the start, a horse's head before the lens | the eye takes the light of a new take at once (`render/post.ts`, `render/index.ts`, all films); the lens stands on the other side; seen |
 | 16 swords, siege | books that did not turn with their readers, an iron beside her hand | seen |
 
-**In play:** 2 `motel`: a towel lay at the door before she knelt, she walked with empty hands, and jumped 7 m back to her trolley each minute. She carries the pile, puts each one down and walks back (`missions/02.ts`, `towelsAt`). Not seen in pictures.
+| 05 lamp, 14 recoil | never seen | right; seen |
 
-NUMBERS
+**In play** (not seen in pictures yet, unless it says so)
+- 2 `motel`: a towel lay at the door before she knelt, she walked with empty hands, and jumped 7 m back to her trolley each minute. She carries the pile, puts each one down and walks back (`towelsAt`).
+- 3, 6, 9, 12, 16: quills wrote by themselves. One repair for all, `src/client/stage/quills.ts`: a pen goes along the line only in the hand of somebody who can reach it. In 3 the book lay 1.35 m before the man who writes in it; it lies before him now. Test `tests/stage/quills.test.ts`.
+- 7: both his hands go round the red pin and it comes out with them.
+- 10: every bulb hangs on a flex from the ceiling, nine dead ones on a wire.
+- 15 `ride`: the line about the pool came while a wall was in the picture; it comes at the pool.
+
+**Changed outside `src/client/stage`,** small and only for the picture: `content/missions/08-command-performance/show.ts` (route of the bus), `02-toll-road/life.ts` (times of the towels), `15-open-gym/ride.ts` (when one line comes), `src/client/render/post.ts` and `index.ts` (the eye after a cut).
+
+**Count of the meter** (`reports/films/before` and `p1`, then the entries repaired afterwards; `node tools/films/table.mjs <now> <before>`): films with a finding / findings.
+| | seat | sole | in the air | moves alone | hangs | grip | hand in a thing | lens in a body | flight through a wall | line twice |
+|---|---|---|---|---|---|---|---|---|---|---|
+| before, 38 films | 1/4 | 5/12 | 4/8 | 11/24 | 6/6 | 3/5 | 1/1 | 5/7 | 7/7 | 1/1 |
+| now, 37 films (`string` ends the mission by itself and is measured apart) | 0 | 0 | 3/3 | 7/11 | 4/5 | 0 | 2/2 | 2/2 | 0 | 0 |
+
+What is left of it, each looked at in pictures: 05 lamp glow and windscreen posts, 11 porch lamp, 16 `patient`: right, the meter lacks what they rest on (list with reasons: `LOOKED` in `tools/films/list.ts`). 16 legs of the horse and the arrows, 14 pins (hand 11 cm off), 09 cup, 09 cloak (the fists are a soldier's, which the meter does not know), 12 pen and 11 porch (the page and the pickup are what the lens is there for), 16 siege (the pickup of the play stands behind): right. 03 soup: repaired since. **Left: 07 `brown`, the angler sits 17 cm over what the meter knows, and 10 `names`/`epiphany`, a hand in a garland.**
 
 ## Open, in this order
-1. 05 lamp, 09 brothers, 10 string, 14 recoil, 15 stampede, 16 beside and absent: until now the recorder began them wrongly (empty bench, no end of the mission). Meter and recorder now begin them as the game does. Then pictures.
-2. 12 roll (cold light), 11 porch (bracket, grip), 16 absent (`patient` 60 cm in the air), 14 pins.
-3. The 32 sequences in play. The meter went through 01, 02, 03, 04, 07, 08, 10, 11 and partly 09, 12, 13. To look at first: 03 supper (a quill writes without a hand, a bowl slides along with him), 10 star (nine bulbs in an arc without a cord, `dead0–8`), 04 Below (`way/lantern`), 11 chase (`cold`). Missing: 14 site and forge, 16 breach and king.
-4. 7 water (bridge and red pin), 15 ride (a wall instead of the pool).
+1. 12 `roll` (cold light), 10 `string` (the recorder does not get it started, the meter does), 15 `stampede` (lens behind a pillar at the end).
+2. Pictures of everything above that says "not seen", then the reviewer's strips.
+3. The 32 sequences in play. The meter went through 01, 02, 03, 04, 07, 08, 10, 11, 14, 16 `king` and partly 09, 12, 13. To look at: 03 supper (a bowl slides along the table with him), 04 Below (`way/lantern`). Missing: 16 breach.
+4. 7 water (the bridge), 07 `brown` (angler).
 5. The camera in play: faults 5 and 14 and the corner of 9 ([third look](../evidence/review-camera-3.md)), the trunk before the boat in the reeds of 5, the inside of the bus when one gets in from its left.
 
 ## Faults of others

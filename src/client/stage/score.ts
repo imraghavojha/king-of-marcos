@@ -93,6 +93,8 @@ export interface Note {
   /** Radians the hand that holds something turns round its forearm, as with a key. */
   leftTurn?: number;
   rightTurn?: number;
+  /** A pen somebody is to write with now: quills.ts puts it into his hand. */
+  writes?: boolean;
   cd?: number;
   color?: number;
   radius?: number;

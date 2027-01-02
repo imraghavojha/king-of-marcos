@@ -26,6 +26,7 @@ export const LOOKED: { film: string; kind: string; what: RegExp; why: string }[]
   { film: 'still', kind: 'hangs', what: /^bowLamp|^BoxGeometry 166 cm/, why: 'the lamp under the roof of the boat, out of focus, and the posts of its windscreen: the boat is a vehicle and not among the things of the meter' },
   { film: 'court', kind: 'hangs', what: /^BoxGeometry 212 cm/, why: 'the face of the score board: the board behind it belongs to the city, which is not loaded here' },
   ...['beside', 'absent'].map((film) => ({ film, kind: 'air', what: /^patient/, why: 'he lies on the litter between its two bearers, in every picture; the meter does not find the cloth under him' })),
+  { film: 'porch', kind: 'hangs', what: /^porchLamp/, why: 'on the wall beside the door, which belongs to the city' },
   { film: 'playbill', kind: 'hangs', what: /^bill/, why: 'on the post of the bridge, which belongs to the city' },
 ];
 export const FILMS: Record<string, Entry[]> = {

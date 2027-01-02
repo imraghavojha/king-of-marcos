@@ -1,3 +1,4 @@
+import { LIES } from '../quills.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { BENCH, BOARD, BREAD, CORNER, COUNTER, DESK, EMBERS, FOUND, FREE, GAME, goesOn, HINT, LINE, LOOKOUT, MOVES, PHONES, PUPILS, ROUND, SIDES, SLATE, STOOL, SWORDS, TABLE, turn, type Id } from '../../../../content/missions/16-first-day/life.ts';
 import { clamp, face, mix, type Frame } from '../score.ts';
@@ -189,7 +190,7 @@ function receipts(f: Frame) {
   const opens = age(f, 'receipts', 'opens'), ends = has(f, 'receipts', 'ends'), [r] = now(f, 'receipts'), t = r % 12, shock = lately(f, 'receipts', 'spoiled', 14), used = has(f, 'receipts', 'used');
   f.put('life/receipts/table', 'table', COUNTER, {});
   f.put('life/receipts/book', 'ledger', f.at(COUNTER, 0, 0.8, 0.12), { yaw: Math.PI, pitch: -0.15, size: 0.8 });
-  f.put('life/receipts/quill', 'quill', f.at(COUNTER, 0.12 + 0.03 * Math.sin(f.t * 7), 0.82, 0.1), { size: 0.8 });
+  f.put('life/receipts/quill', 'quill', f.at(COUNTER, 0.12, 0.81, 0.1), { size: 0.8, roll: LIES, writes: opens >= 0 && !ends });
   f.lamp('life/receipts/lamp', f.at(COUNTER, -0.5, 0.8, 0), true, 130);
   // Everybody who came before, and one more every twelve seconds. In an uproar each takes his own out again.
   const all = Math.min(16, 5 + Math.floor(Math.max(0, opens) / 12) + (used ? 1 : 0)), s = shock ? Math.max(0, all - 3) : all;

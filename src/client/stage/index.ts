@@ -49,6 +49,7 @@ import { tied } from '../../../content/missions/02-toll-road/camp.ts';
 import { performer, roles, wardrobe } from './people.ts';
 import { Torch } from './torch.ts';
 import { Timeline, type Note } from './score.ts';
+import { quills } from './quills.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
@@ -464,6 +465,7 @@ export function create(): ClientModule & { film(id: string): void } {
       if (film.active) shock.reset();
       else part('shock', () => shock.apply(f, ctx.level!.world));
       around.struck = shock.eyes;
+      part('quills', () => quills(f));
       film.staged(f);
       const cut = film.takeCut() || brought, sees = seen(ctx);
       part('arrivals', () => arrivals.apply(f, sees, [f.eye!], ctx.level!.world, cut));
