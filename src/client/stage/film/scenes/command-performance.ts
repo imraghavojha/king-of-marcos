@@ -5,8 +5,6 @@ import type { Place } from '../actor.ts';
 import type { Scene, SetPiece } from '../film.ts';
 import { aboard, bus } from '../compose.ts';
 import { carriage } from '../../missions/08.ts';
-import { vehicles } from '../../../vehicles/api.ts';
-import type { Car } from '../../../vehicles/car.ts';
 
 const world: Place = { origin: [0, 0, 0], yaw: 0 };
 const HOUSE: Vec3 = [147, -30.5, 258];
@@ -26,14 +24,8 @@ export const playbill: Scene = {
   grade: { stops: -0.15, contrast: 1.26, vignette: 0.44 },
 };
 
-/** The buses whose lamps are held off. */
-const dark = new Set<Car>();
 /** Somebody has left a bag on that seat. It stands on her knees now, and she reads over it: under her chin, and clear of the seat in front. */
 const onTheBag = (): SetPiece => ({
-  // The bars of the emergency windows are of the same glass as the tail lights and glow with them, across the whole picture. So the bus drives without its own lamps
-  // here; what shines on the road is the stage's. `engine` is what its lamps ask, and it is worked out anew for every picture, so it is held.
-  update() { for (const car of vehicles.cars.values()) if (car.kind === 'bus' && !dark.has(car)) { dark.add(car); Object.defineProperty(car, 'engine', { get: () => false, set() {}, configurable: true, enumerable: true }); } },
-  end() { for (const car of dark) Object.defineProperty(car, 'engine', { value: false, writable: true, configurable: true, enumerable: true }); dark.clear(); },
   staged(f) {
     const on = carriage(f), note = (key: string) => f.notes.find((n) => n.key === key), leaf = note('page'), reader = note('person:cast1'); if (!on || !leaf) return;
     leaf.position = on.at(0.985, 1.6, -1.99); leaf.pitch = -0.7;
