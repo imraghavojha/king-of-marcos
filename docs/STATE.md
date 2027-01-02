@@ -12,7 +12,7 @@
 | Part | Branch `t3/…` | State |
 |---|---|---|
 | Coordinating, merging, reviewing, whole test runs | the integrated one, lead | |
-| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a fourth time](evidence/codex/review-driving-4.md), much accepted; now bus exit, bank in the boat, cars that vanish |
+| Physics, driving, falling pieces, getting in and out | `physics-and-driving-…` | [refused a fourth time](evidence/codex/review-driving-4.md), much accepted; part one of the repairs merged; part two: falling off, doors in reverse |
 | Movement, animation, clothes, weapons on bodies | `fundamentals-movement-and-animation` | [refused](evidence/codex/review-movement-1.md); [fights refused](evidence/codex/review-fights-1.md); now stopping, carrying, then the weapon in his hands |
 | Bodies for what the stage draws | `whatever-the-stage-draws-…` | merged, 9 and 8 too; now 4, 13, then one exchange of the city |
 | Codex: week used up until 7 January 19:35; [finished](audit/codex-round.md) | merged | all 16 seen in part: `evidence/codex/seen-*`; [repairs](audit/codex-repair.md) of 2 3 4 5 7 8 11 13 14 15, Continue and the [mix](audit/sound-mix.md) |
