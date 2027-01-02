@@ -41,28 +41,57 @@ Fewer calls held everywhere. GPU time did not consistently fall. The worst live 
 Local evidence in `reports/weak-picture/` includes `before/`, `after/`, the pass samples,
 GL counts, paired readbacks, pictures, and the harness (`run.mjs`, `pair.mjs`, `results.py`).
 
-## Dark rooms and lost detail
+## Black rooms in recordings
 
-The lead's Low films show silhouettes in 01 home and 09 knocking and a yellow wall in 01 run.
-On the XPS, jumping to 01 run and both 09 cameras and letting the eye settle gave readable
-pictures. That does not reproduce a moving entrance. In `src/client/lean/module.ts` the
-first 30 frames and snaps discard the meter. Then `renderer.ts` samples every fourth frame
-eight times, then every sixteenth. The horizon and rooms are estimated by rays in `eye.ts`.
-`trace.mjs` logs the displayed picture and the full pre-film buffer against that meter
-each second of a tape. `light.mjs` and `view.json` give fixed views for both renderers.
-The Mac Medium shots are in `mac/`. 01 home and 05 shore there are opening films, unusable
-as references for play. The XPS initially had truncated Medium building textures.
+The lab records with `?film`. Low also read it as a numeric override. The empty string
+became zero and disabled tone mapping, leaving a linear picture with clipped highlights.
+The Low URL setting is now `?leanFilm=0|1|2`. Direct benchmark assignments to
+`knobs.film` still work. Ordinary play keeps its existing shader and curve. I discarded a
+stronger curve that raised 16's fifth percentile from 13 to 28 against Medium's 5.
 
-In `lean/shaders.ts` the volume already returns light weighted by its share. The caller
-multiplies that light by the share a second time and by sky access. A closed room thus
-loses its baked light. Walls also miss the near-camera fill. Compare `render/probes.ts`
-and `render/lighting.ts`. These differences alone do not establish the cause in motion.
+At 1280×800 the moving 01 tape reached tick 2851 without divergence. In 82 one-second
+gameplay samples, the median meter error was −0.03 stops (P5 −0.69, P95 +0.38)
+against the same weighting on all pixels in the 60 cells. At 25 s it read 0.477 nits
+vs 0.488 weighted, 0.599 arithmetic. At 95 s it read 133 vs 169 weighted, 237 arithmetic.
+The dawn exposure was still adapted to 8.5 nits there, yet brickwork remained visible.
+See `trace/1-95.csv`, `measure.mjs` and `trace.mjs`. Readbacks perturb timing.
 
-Low deliberately loads the cheaper player head and face. Skinned hair already took
-0.18–0.38 ms on the GPU (45-frame means in the eight split runs). Low discards thin
-strands below 0.3 alpha. The face shader skips Medium's stubble tint. Reusing the existing
-mask would take a few multiplies, no new texture or draw. Its incremental cost is unmeasured.
+The XPS also reproduced the black 01 corridor with the manual film clock and the old
+URL parser at 960×540 (`clock/1-25.png`). No fixed film was rerun before handover.
+The regression tests compare every Low setting in recording and play and test all
+three explicit overrides. Both tests failed on the extracted original parser. TypeScript
+and 38 focused tests passed with the fix. The weather fixture needed a missing posts stub.
+
+Mac play without the recording flag on 948060b. Displayed Rec.709 luma, mean / P5 / P95
+on 0–255. See `pairs.html` and `pairs.py`. Same poses to 0.01 m except 16 (0.19 m and
+3.6 degrees apart). Ticks differ by up to three. The Mac Medium 01 home and 05 shore
+stills show cutscenes, so those comparisons remain open.
+
+| Place | Low | Medium |
+|---|---|---|
+| 01 lamp | 83.1 / 29 / 153 | 85.6 / 24 / 162 |
+| 09 stairs | 113.1 / 12 / 204 | 115.9 / 27 / 207 |
+| 09 office | 87.2 / 16 / 165 | 75.6 / 10 / 222 |
+| 16 night | 49.3 / 13 / 160 | 46.5 / 5 / 176 |
+
+## Open picture issues
+
+- 09 stairs. The lead saw a black face flickering through the wall in 32-pixel blocks.
+  Check for coplanar faces. The pattern is visible in the Low still.
+- 01 lamp. The bag and box in the passage are absent on Low.
+- 09 office. The windows lack the outside view on Low.
+- 16 night. The fire and smoke at the towers are absent on Low.
+
+Is the room weight applied twice in `lean/shaders.ts`, and how much does the missing
+camera fill on walls matter? Compare `render/probes.ts` and `render/lighting.ts`.
+The comparisons above do not justify a blanket lift. No lighting changes retained.
+
+Low deliberately uses cheaper player meshes. Skinned hair took 0.18–0.38 ms on the GPU
+(45-frame means across the eight fights). Low discards strands below 0.3 alpha. It skips
+Medium's stubble tint. The mask needs only a few multiplies and no extra draw or texture.
+The incremental cost and appearance remain untested. I left it unchanged.
 
 The mocked GL test `lean-all` passed all acts of 04 and 16. In 12 names at ticks 90
-and 400 it found 14 of 23 expected people looking forward. The missing rows were stage
-actors (unit 26). Every submitted crowd group had its geometry and draw command.
+and 400 both 948060b and the batched build found 14 of 23 expected rows facing forward
+and missed two in view 3. The first missing row was a stage actor (unit 26). All
+submitted groups had geometry and a draw command. See `army/{base12,12}.log`.
