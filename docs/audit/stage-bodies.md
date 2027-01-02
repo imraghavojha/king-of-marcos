@@ -138,6 +138,7 @@ At (-236, 682) stand three hoops for bicycles, and they have a body ([review](..
 ## The exchange of the city (1 January, 23:10)
 `reports/city-exchange-2` in the worktree of this thread: 22 files, 14 under `city/buildings`, 8 under `lean/town`. It replaces `reports/city-exchange`. Everything else under `city` is the same in `built-2` to `built-5`.
 - **The low graphics have their own copy of these houses** (`lean/town`), which the first set forgot. The four tiles are baked again. Checked by baking the shipped stadium tile from `built-5`: byte for byte the same geometry.
+- **A mistake in my steps:** in `built-5` the folders `city` and `lean` are links into a shared read-only folder. My step "copy over" wrote through them at 23:41; the lead had the originals back at 23:43, all 22 checked. So first replace such a link by a folder of its own, then copy.
 - **A trap:** building one house makes its whole tile again, and a replaced house comes back if the model that replaces it has no `model.glb` in the folder. House 622 (`south-admissions`) had come back in tile -4_2. In the final set the index differs from `built-5` only in the four fingerprints and 1 cm in the bounds of the theatre.
 
 ## Next
