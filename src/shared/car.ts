@@ -248,13 +248,14 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   let cx = x0 - s0 * ahead, cz = z0 - c0 * ahead;
   const vx0 = -s0 * u + c0 * w, vz0 = -c0 * u - s0 * w, nx = cx + vx0 * STEP, nz = cz + vz0 * STEP, { course } = W, sp0 = sine(c.pitch), sr0 = Math.abs(c.roll) < 1 ? sine(c.roll) : 0, middle = y0 + 0.64;
   // On a slope the wheels stand closer together, seen from above.
-  const near = Math.max(0.5, cosine(c.pitch)), beside = Math.max(0.5, Math.abs(c.roll) < 1 ? cosine(c.roll) : 1);
+  const onEnd = Math.abs(c.pitch) > STANDS, near = Math.max(0.5, cosine(c.pitch)), beside = Math.max(0.5, Math.abs(c.roll) < 1 ? cosine(c.roll) : 1);
   let grounded = false, cliff = 0, soft = 0;
   const wet = c.wet;
   for (let i = 0; i < 4; i++) {
     A[i] = (i < 2 ? s.base : -s.base) - ahead; Bs[i] = (i % 2 ? s.track : -s.track) - right;
     const fa = A[i] * near, fb = Bs[i] * beside, gx = nx - s1 * fa + c1 * fb, gz = nz - c1 * fa - s1 * fb;
-    const reach = middle + A[i] * sp0 + Bs[i] * sr0;
+    // On end half of it is under the road for a moment, and the wheels down there found no ground over them: it was told that the road stands as steep as it does, and stood on its nose for good, turning like a top.
+    const sunk = middle + A[i] * sp0 + Bs[i] * sr0, reach = onEnd ? Math.max(sunk, middle) : sunk;
     let top = W.groundHeight(gx, gz, reach, true), on: readonly [number, number, number] = ROAD;
     if (course) { const t = course.top(gx, gz, reach); if (t > top) { top = t; on = GROUND[course.surface] ?? ROAD; } }
     // One wheel is asked for what it stands on in each step for itself: roads end where one wheel is still on them.
@@ -458,6 +459,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   finish(v, c, x0, y0, z0, ex, ez, u, w, up);
 }
 
+/** Radians of its nose up or down from which it stands on end. No road is half as steep. */
+const STANDS = 0.7;
 /** How hard somebody brakes in a car that has broken, of all it has. */
 const BROKEN = 0.6;
 /** Metres a second up to which all four wheels pull on soft ground. At twice that only its own do. */
