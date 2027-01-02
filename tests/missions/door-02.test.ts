@@ -61,8 +61,9 @@ for (const [x, z] of [[2384, -362], [2374, -357], [2369, -361]]) test(`and they 
   if (process.env.SEE) console.log(JSON.stringify({ x, z, told: told / 30, near, knocked: n['harold/knocked'], now: c.tick, seen }));
   assert.ok(told >= 0 && near < 1.6, `told ${told}, near ${near}`);
 });
-test('the goal at Harold’s door is not swallowed by what they say meanwhile', () => {
+// "Cart batteries to cars" went away the same way, with "They took the batteries."
+for (const [where, find] of [['at Harold’s door', /HAROLD = '([^']+)'/], ['of the battery cart', /id: 'batteries',[^]*?goal: '([^']+)'/]] as const) test(`the goal ${where} is not swallowed by what they say meanwhile`, () => {
   // As sameCue() in src/client/ui/index.ts: a word of six letters or more in both.
-  const long = (text: string): string[] => text.toLowerCase().match(/[a-zà-ÿ]{6,}/g) ?? [], goal = /HAROLD = '([^']+)'/.exec(readFileSync(new URL('../../content/missions/02-toll-road/index.ts', import.meta.url), 'utf8'))![1];
+  const long = (text: string): string[] => text.toLowerCase().match(/[a-zà-ÿ]{6,}/g) ?? [], goal = find.exec(readFileSync(new URL('../../content/missions/02-toll-road/index.ts', import.meta.url), 'utf8'))![1];
   for (const line of Object.values(lines)) if ('line' in line && typeof line.line === 'string') assert.ok(!long(goal).some((w) => long(JSON.stringify(line)).includes(w)), `“${goal}” and ${JSON.stringify(line)}`);
 });
