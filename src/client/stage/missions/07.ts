@@ -321,7 +321,7 @@ function pins(f: Frame) {
   if (men.has(gang + 1) && !f.has('life/gang/over') && f.active('wedge2')) f.put('gangBeam', 'propBeam', [wedges[POST][0] + 1.25, crownY + 0.75, damZ + 0.5], { yaw: 1.35, pitch: 0.42 + 0.02 * Math.sin(f.t * 3), far: 90 });
   f.put('timberPile', 'timberPile', PILE, { ground: true, yaw: 0.7, far: 110 });
   f.lamp('pileLamp', f.at(PILE, -1, 0.05, -0.6), true, workingAt(f, PILE) ? 470 : 120);
-  for (const p of f.s.players) if (f.has('plank/up/' + p.id) && !(f.age('plank/down/' + p.id) >= 0 && f.age('plank/down/' + p.id) <= f.age('plank/up/' + p.id))) f.put('timber' + p.id, 'propBeam', p.position, { carrier: p.id });
+  for (const p of f.s.players) if (f.has('plank/up/' + p.id) && !(f.age('plank/down/' + p.id) >= 0 && f.age('plank/down/' + p.id) <= f.age('plank/up/' + p.id))) f.put('timber' + p.id, 'propBeam', p.position, { carrier: p.id, falls: true });
   // From the brace to the bus. What was a brace a moment ago goes behind it over the lawn.
   const bus = f.s.vehicles.find((v) => v.kind === 'bus');
   if (!bus) return;

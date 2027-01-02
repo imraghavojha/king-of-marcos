@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, atReceipts, barrier, brush, clock, closed, deck, DOORWAY, fires, GATE, HOOK, ladders, motelDoors, NORTH, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, tough, calm, clearRoad, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, pullers, riding, seated, settled, pullBack, shies, remains, spears, strays, through, truck } from './road.ts';
+import { alone, noRiders, ride, below, calledUp, heldBack, rounds, aboard, along, board, calledOff, scatter, gateLost, tough, calm, clearRoad, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, pullers, riding, seated, settled, pullBack, shies, remains, spears, strays, through, truck, wrecks } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { FELLED, lying } from './trunks.ts';
@@ -269,6 +269,7 @@ const bridge = (c: C) => {
 const always: Beat[] = [
   alive('bridge', bridge),
   alive('seated', seated),
+  alive('wrecks', wrecks),
   alive('gate', gate),
   alive('trodden', trodden),
   alive('spears', spears),
@@ -556,7 +557,7 @@ export default {
         { id: 'thieves', when: (c) => since(c, 'cart/moves') > 0.5 && claimants(c, 1, 'spearman', 'porter', 'spearman'), actions: [] },
         // Many hands have it at the cars in ten seconds, and one pair in twenty. Whoever arrives begins eighty metres away at least, so they set out as soon as the act begins, and
         // are there before, and look at it. Alone they were sent when it moved, and came half a minute after it stood at the cars.
-        { id: 'pair', when: (c) => c.elapsed > 1.5 && (c.act(send(['looter', 'spearman'], CORNER, THIEVES)), true), actions: [] },
+        { id: 'pair', when: (c) => c.elapsed > 1.5 && (c.act({ ...send(['looter', 'spearman'], CORNER, THIEVES), quick: 20 } as Action), true), actions: [] },
         // They have let go, and two more have seen that somebody stands there alone with it.
         { id: 'more', when: (c) => since(c, 'tug/over') > 2 && !there(c) && claimants(c, 0, 'spearman', 'porter'), actions: [] },
         { id: 'grabbers', when: (c) => (there(c) || (c.counters['cart/left'] ?? 99) < 6) && (c.act(send(['looter', 'levy'], behind(c), GRABBERS)), claimants(c, 1, 'spearman', 'porter')), actions: [] },

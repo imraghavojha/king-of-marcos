@@ -38,3 +38,29 @@ test('whoever comes at a rail aslant gets over it and does not stop on top of it
     assert.ok(longest < 12, `${turn}: ${longest} ticks above the floor`);
   }
 });
+
+/** A man runs for his life along a rail, at a slant to it. The deck is six metres up, the rail 2.6 m from its middle. Ticks he stands in the rail or beyond it, and whether he climbed. */
+function flees(edge: number) {
+  const deep = 6;
+  let stands = 0, climbs = 0;
+  for (const turn of [0.15, 0.25, 0.35, 0.5, 0.7, 1]) for (const seed of [1, 2]) {
+    const start: [number, number, number] = [-3 * Math.cos(turn), deep, -1.6 + 3 * Math.sin(turn)],
+      g = new Game(config(seed), { capacity: 8, buildings: [building(wall([0, deep / 2, 0], [14, deep / 2, edge])), building(wall([0, deep + 0.9, -2.6], [14, 0.07, 0.06]))], mission: arena({ start, setup: [{ spawn: { unit: 'levy', at: [0, deep, 0], count: 1 } }] }) }),
+      a = g.s.army, v = a.view;
+    g.s.players[0].position = [...start];
+    g.tick();
+    [v.x[0], v.y[0], v.z[0]] = [0, deep, -1.6];
+    for (let t = 0; t < 240; t++) {
+      g.s.players[0].health = 100; a.panic[0] = 300;
+      g.tick();
+      if (a.climb[0]) climbs++; else if (a.hp[0] > 0 && v.y[0] > deep - 0.5 && -v.z[0] > 2.45) stands++;
+    }
+  }
+  return { stands, climbs };
+}
+test('behind the rail is a strip narrower than a man, and then nothing: whoever flees does not stand there', () => {
+  for (const edge of [2.8, 2.95, 3.1]) assert.deepEqual(flees(edge), { stands: 0, climbs: 0 }, `the floor ends at ${edge}`);
+});
+test('behind the rail is room enough: whoever flees still gets over it', () => {
+  assert.ok(flees(5).climbs > 0);
+});

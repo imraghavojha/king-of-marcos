@@ -17,15 +17,18 @@ test('the first shields run and stumble over the crest before the rest of the pr
   g.s.acts.big!.step = big.steps.findIndex(s => s.id === 'silence');
   g.s.counters['breach/blown'] = 270;
   g.world.course!.state.starts[g.world.course!.piece('heap')] = 250;
-  let runs = 0, slips = 0, through = 0;
-  for (let t = 0; t < 161; t++) {
+  // They come from the far side of the heap, where nobody sees them appear: thirteen seconds at a run.
+  let runs = 0, slips = 0, through = 0, behind = 0;
+  for (let t = 0; t < 450 && !through; t++) {
     g.world.course!.now = ++g.s.time;
     breach(g.runtime, undefined);
+    behind = 0;
     for (let i = 0; i < v.count; i++) if (a.groups[a.group[i]] === 'press' && a.hp[i] > 0) {
       if (v.anim[i] === anim.run) runs++;
       if (v.anim[i] === anim.stagger && Math.abs(v.x[i] - CREST.west) < 1.4) slips++;
       if (v.x[i] < CREST.west - 0.6) through++;
+      if (v.x[i] > CREST.west + 1.4) behind++;
     }
   }
-  assert.ok(runs && slips && through, JSON.stringify({ runs, slips, through }));
+  assert.ok(runs && slips && through && behind > 18, JSON.stringify({ runs, slips, through, behind }));
 });

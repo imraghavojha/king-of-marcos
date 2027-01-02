@@ -101,7 +101,7 @@ export function give(g: Game, reward: 'heal' | 'ammo', by: string, spare: Vec3) 
   if (!at) return;
   let p: PlayerState | undefined, best = Infinity;
   for (const q of g.s.players) {
-    const d = q.health > 0 ? dist(q.position, at) : Infinity;
+    const d = q.health > 0 ? (q.id === g.runtime.usedBy(by) ? -1 : dist(q.position, at)) : Infinity;
     if (d < best) [p, best] = [q, d];
   }
   if (!p) return;
@@ -195,7 +195,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
 }
 function touch(g: Game, p: PlayerState, prop: number) {
   const at: Vec3 = [...g.s.props[prop].position];
-  if (g.runtime.activate(prop)) g.events.push({ type: 'touch', player: p.id, prop, at });
+  if (g.runtime.activate(prop, true, p.id)) g.events.push({ type: 'touch', player: p.id, prop, at });
 }
 function picks(g: Game, p: PlayerState, k: Inventory, i: number) {
   const r = g.s.pickups[i].reward;

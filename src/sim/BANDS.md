@@ -14,7 +14,7 @@ Section 2 of [GAMEPLAY.md](../../docs/GAMEPLAY.md). The base is [bands.ts](bands
 | `broken(c, state)` | Is the idea lost? This is the weak point of GAMEPLAY.md: the drum is silent, the horse is down, the rope is cut |
 | `after` | `waver` (default, as if an officer had fallen), `run`, or `hold` |
 
-`c` is the band as it is now: `c.men`, `c.in('shield')`, `c.is(i, 'shield')`, `c.player`, `c.far(i)`, `c.centre()`, `c.phase`, `c.age` in ticks, `c.goal`, `c.about()`, `c.g`. `c.spoils(i, n)` says whether this man gets it wrong on occasion `n`, more often on easy: let him leave early, take the wrong side, drop it.
+`c` is the band as it is now: `c.men`, `c.in('shield')`, `c.is(i, 'shield')`, `c.player`, `c.far(i)`, `c.centre()`, `c.phase`, `c.age` in ticks, `c.goal`, `c.about()`, `c.g`. A place is only arithmetic: [rank.ts](rank.ts) finds the way there, round whatever stands between. `c.cannot(i)` says that there is none: go on without him, or wait. `c.spoils(i, n)` says whether this man gets it wrong on occasion `n`, more often on easy: let him leave early, take the wrong side, drop it.
 
 **Who may attack.** A plan can only forbid. Everything for the player's protection stays with the base and holds for bands too: men striking at once, 45 damage in any second, length of warnings, one marksman at a time. `c.send(i)` lets a man go in and fight on his own, up to the limit for one player, and says false when there are enough. `c.call(i)` brings him back. For a volley give the marksmen a phase of their own of about two seconds.
 

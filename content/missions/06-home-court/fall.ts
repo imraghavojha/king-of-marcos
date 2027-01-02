@@ -4,7 +4,7 @@ import { hurt, wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { topple } from '../../../src/sim/kick.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
-import { CABLES, F, T } from './board.ts';
+import { CABLES, F, HOLDS, T } from './board.ts';
 import { building, court, inHall, LINE, mess, row, WALK } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { on } from './small.ts';
@@ -32,9 +32,9 @@ export const big: Big = {
     { id: 'brake', matters: { on: 'board', at: [0, 1, 0.2], half: [2.5, 2, 2.5], pull: 1, wider: 5 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'span', do: 'start' }, lines.brake], stand: bridge, lost: Infinity, men: 'busy' },
     // It sticks. What holds it is right in front of them, and spits sparks.
     { id: 'sticks', after: CABLES[0].from - 0.4, matters: cable(0), actions: [], stand: bridge, lost: Infinity, men: 'busy' },
-    { id: 'snaps', when: (c) => c.piece('board') >= T.snaps, atMost: T.snaps, matters: { on: 'board', at: [0, 1, 0], half: [2.5, 2.4, 2.5], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }], stand: bridge, lost: Infinity, men: 'look' },
+    { id: 'snaps', when: (c) => c.piece('board') >= T.snaps, atMost: T.snaps + HOLDS, matters: { on: 'board', at: [0, 1, 0], half: [2.5, 2.4, 2.5], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }], stand: bridge, lost: Infinity, men: 'look' },
     { id: 'hangs', after: CABLES[1].from - T.snaps - 0.3, matters: cable(1), actions: [], stand: bridge, lost: Infinity, men: 'look' },
-    { id: 'tears', when: (c) => c.piece('board') >= T.tears, atMost: T.tears - T.snaps, matters: { on: 'board', at: [0, -1.5, 0], half: [2.6, 3.6, 2.6], pull: 1, wider: 6 }, actions: [{ signal: 'board/tears' }, lines.runs], stand: bridge, lost: Infinity, men: 'look' },
+    { id: 'tears', when: (c) => c.piece('board') >= T.tears, atMost: T.tears - T.snaps + HOLDS, matters: { on: 'board', at: [0, -1.5, 0], half: [2.6, 3.6, 2.6], pull: 1, wider: 6 }, actions: [{ signal: 'board/tears' }, lines.runs], stand: bridge, lost: Infinity, men: 'look' },
     { id: 'drops', after: T.drops - T.tears, matters: { on: 'board', at: [0, -1, 0], half: [3, 3, 3], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], stand: bridge, lost: Infinity, men: 'busy' },
     { id: 'runs', after: T.runs - T.drops - 0.4, matters: { on: 'board', at: [-2, 0, 0], half: [5, 3, 3.2], pull: 1, wider: 8 }, actions: [{ signal: 'board/runs' }], stand: bridge, lost: Infinity, men: 'busy' },
     { id: 'hits', after: T.hits - T.runs + 0.4, matters: { at: CRASH, half: [5, 3, 4.6], pull: 0.8, wider: 6 }, actions: [], stand: bridge, lost: Infinity, men: 'busy' },
@@ -71,6 +71,18 @@ function shock(c: C, x: number, z: number) {
     if (topple(g, i, to[0], to[2], 2.2) && stood) pose(g, i, 'flee');
   }
 }
+/** A soldier who ran up the lower rows instead of into the tunnel comes down as they shut, like one of us: he stood on the ledge that is left, 3 m up, for the rest of the evening.
+ *  And whoever was pushed onto the wall of the tunnel falls in behind the board: up there he had a panel on one side and the drop on the other, and stayed as well. */
+function sweeps(c: C) {
+  const g = host(c), falls: [number, Vec3][] = [];
+  eachSoldier(c, (i, x, y, z) => {
+    const [X, Y, Z] = inHall([x, y, z]);
+    if (Y < 0.8 || X > -12.5) return;
+    if (X > -25 && Z > -1.5 && Z < 1.7) falls.push([i, way(0, 0.1 - Z)]);
+    else if (X > -19 && Y < row(18.2) + 0.6 && Z > -6.5 && Z < 7.6) falls.push([i, way(1, 0)]);
+  });
+  for (const [i, to] of falls) { const ran = g.s.army.view.pose[i], l = Math.hypot(to[0], to[2]) || 1; if (topple(g, i, to[0] / l, to[2] / l, 2.4) && ran) pose(g, i, 'flee'); }
+}
 /** The part of a world vector that hall metres give. */
 const way = (x: number, z: number, y = 0): Vec3 => { const a = court(x, 0, z), b = court(0, 0, 0); return [a[0] - b[0], y, a[2] - b[2]]; };
 /** It stops dead. Whoever is on the court near it staggers, the nearer the more, and right beside it nobody stays on his feet. Told 0.4 s ahead. */
@@ -83,6 +95,13 @@ function beside(c: C, p: P) {
 function forward(c: C, to: number) {
   const { course } = host(c).world, { starts } = course!.state, by = Math.round((to - c.piece('board')) * 30);
   if (by > 0) for (const i of ['board', 'span'].map((id) => course!.piece(id))) starts[i] = Math.max(1, starts[i] - by);
+}
+/** It hangs there and waits for a shot, at the last moment before the cable tears. */
+function waits(c: C, id: string, goes: number) {
+  const k = c.counters, key = 'holds/' + id, { course } = host(c).world, { starts } = course!.state;
+  if (c.piece('board') < goes - 0.2 || c.used(id) || (k[key] ?? 0) >= HOLDS * 30 || !upright(c).some((p) => inHall(p.position)[1] > WALK - 0.8)) return;
+  k[key] = (k[key] ?? 0) + 1;
+  for (const i of ['board', 'span'].map((id) => course!.piece(id))) starts[i]++;
 }
 /** The floor of the bridge goes away under their feet, towards the board. They step after it. */
 const SHAKES: [at: number, metres: number][] = [[T.snaps, -1.5], [T.tears, -2.1], [T.swings, 1.4]];
@@ -98,7 +117,11 @@ export function fall(c: C) {
     const open = t > from && t < goes - 0.1;
     if (c.used(id) && open && mark(c, id)) forward(c, goes - 0.1);
     on(c, id, open && !c.used(id));
+    if (open) waits(c, id, goes);
   });
+  // The mark is on the cable, and "Drop the scoreboard" does not say with what: the blind player stood below it and pressed the key.
+  const { objective } = host(c).s;
+  if (objective?.id === 'board' && c.big !== 'over') objective.goal = CABLES.some(({ id }) => c.prop(id)?.active) ? 'Shoot the cable' : 'Drop the scoreboard';
   for (const [at, metres] of SHAKES) if (t >= at && t < at + 1 && mark(c, 'shakes/' + at)) for (const p of all) {
     const [X, Y, Z] = inHall(p.position);
     if (!p.stunt && !p.floored && Math.abs(X) < 8 && Math.abs(Y - WALK) < 0.4 && Math.abs(Z - LINE) < 1) c.act({ throw: way(0, metres), player: p.id, stands: true, now: true });
@@ -139,6 +162,7 @@ export function fall(c: C) {
       hurt(host(c), p, 22, [p.position[0], p.position[1] + 1, p.position[2]]);
     }
   }
+  if (s > F.goes && s < F.shut + 0.3 && c.tick % 3 === 0) sweeps(c);
   // They come out again as fast as they went in.
   const out = since(c, 'rows/out');
   if (out >= 0.4 && out < 0.4 + F.opens + 0.1 && c.tick % 2 === 0) {

@@ -1,4 +1,5 @@
 import type { Game } from './index.ts';
+import { inHand } from './hand.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import type { Goal, Sentence } from './choice.ts';
 import { tellGoal } from './crew.ts';
@@ -158,6 +159,7 @@ export function jobTick(g: Game) {
       gone = at ?? job.done;
     // A horse is longer than a man.
     const blocked = men.some((i, rank) => {
+      if (inHand(g, i)) return;
       if (!along(job.way, Math.max(0, gone - rank * (v.flags[i] & 8 ? 3.2 : 1.25)))) return;
       const dx = spot[0] - v.x[i],
         dz = spot[2] - v.z[i],

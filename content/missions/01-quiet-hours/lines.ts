@@ -66,7 +66,6 @@ export const lines = {
   getIn: say('player', 'Get in! Everybody in!'),
   /** To whoever the truck has left behind. */
   spare: must('mechanic', 'Hey! Take the sedan! The keys are in it!'),
-  dead: say('player', 'No. No no no. Come on.'),
   // Said by a person who has been standing around for 45 seconds
   idleHome: say('player', 'Down the hall. Take the stairs.'),
   idleRun: say('player', 'Everybody’s running into three.'),

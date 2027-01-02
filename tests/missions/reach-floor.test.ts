@@ -9,7 +9,8 @@ import { levelFor } from '../../tools/lab/level.ts';
 // Stand on the actual paving, platform or sill and use the button.
 // Activating a prop directly would miss a floor intercepting the reach.
 for (const [mission, act, id, x, z, ticks] of [
-  ['02-toll-road', 'strip', 'bar', 2390.28, -358.82, 42],
+  // As far from the bar and as far to its side as before it was moved into its doorway.
+  ['02-toll-road', 'strip', 'bar', 2388.94, -358.8, 42],
   ['05-still-water', 'hall', 'key', 849.59, -549.45, 6],
   ['10-epiphany', 'court', 'nails', -159.9, 724.23, 155],
 ] as const) test(mission + ' can reach ' + id + ' from the built floor', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {

@@ -4,12 +4,12 @@ import { CLOCK, T } from './board.ts';
 import { toWorld } from '../../../src/shared/course.ts';
 import { scatter as sees, scattered as calmed } from '../../../src/sim/scatter.ts';
 import { hidden, pictured } from '../../../src/sim/director.ts';
-import { areas, benches, court, HALL, inHall, table } from './places.ts';
+import { areas, benches, court, HALL, inHall, seat, table } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
 import { lines } from './lines.ts';
 import { growls, mute } from './life.ts';
-import { barred, holds } from './ready.ts';
+import { barred, forced, holds } from './ready.ts';
 
 // Three hundred men in a yard. They march away, come home for dinner, find the door shut, and then come in by all the others.
 type C = MissionContext;
@@ -162,6 +162,8 @@ const RUN = T.tears + 1;
 const LATE = 'pushers';
 /** Those on the far side of the board once it lies there. */
 const BACK = 'floodback';
+/** Those who ran up the seats, north and south of it. Straight to the court there is a drop of four metres before them: they go along their row to the aisle and down its steps. */
+const UP = ['floodupN', 'floodupS'];
 /** The board hangs over the court until here, in seconds of the piece. After that nobody has a reason to run any more. */
 const CALM = T.hits + 7.5;
 /**
@@ -217,8 +219,10 @@ export function flood(c: C) {
   if (t > CALM && mark(c, 'flood/calm')) {
     calmed(c, 'board');
     // Whoever has the board between himself and the court goes out by the tunnel. The others would lead him through four tons.
-    const a = g.s.army, k = a.groups.includes(BACK) ? a.groups.indexOf(BACK) : a.groups.push(BACK) - 1;
-    eachSoldier(c, (i, x, y, z) => { const at = inHall([x, y, z]); if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && at[0] < -13 && at[1] < 1) a.group[i] = k; });
+    const a = g.s.army, of = (name: string) => (a.groups.includes(name) ? a.groups.indexOf(name) : a.groups.push(name) - 1), k = of(BACK), up = UP.map(of);
+    eachSoldier(c, (i, x, y, z) => { const at = inHall([x, y, z]); if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && at[0] < -13) a.group[i] = at[1] < 1 ? k : up[at[2] < 0 ? 0 : 1]; });
+    c.act({ herd: UP[0], way: [seat(-18.6, -4.5), seat(-18.6, -8), court(-10.4, 0, -8.3), ...OUT.north.slice(1)], pace: 3, width: 0.4 });
+    c.act({ herd: UP[1], way: [seat(-20, 8.5), court(-10.4, 0, 8.6), ...OUT.south.slice(2)], pace: 3, width: 0.4 });
     c.act({ herd: BACK, way: [TUNNEL, court(-25.8, 0, 0.2), court(-27.2, 0, -6), court(-27.2, 0, -12)], pace: 4.6, width: 1.2 });
     [...FLOOD.map((_, k) => 'flood' + k), LATE].forEach((group, k) => { c.act({ herd: group, way: null }); c.act({ herd: group, way: [court(0, 0, 0), ...[OUT.north, OUT.south, OUT.east][k % 3]], pace: 4.6, width: 2.4 }); }); if (c.id === 'board') scatter(c);
   }
@@ -261,6 +265,7 @@ export function night(c: C) {
       if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
       if (holds(c, w.from)) return;
       c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
+      forced(c, w.from);
       mark(c, 'night/in' + i);
     }
     if (since(c, 'night/in' + i) < CROSS || !mark(c, 'night/up' + i)) return;
@@ -311,9 +316,15 @@ export function empty(c: C) { const a = host(c).s.army; eachSoldier(c, (i) => { 
 /** Light in their eyes, for as long as the old breaker holds it. */
 export function breaker(c: C) {
   const t = since(c, 'breaker/at');
+  // Only with somebody there to blind: with the hall still empty both blind players wasted it, and did not know on whom.
+  if (t < 0 && !c.used('breaker') && c.tick % 10 === 0) {
+    let any = false;
+    eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; any ||= a.hp[i] > 0 && inside(a.groups[a.group[i]], [x, y, z]); });
+    if ((c.prop('breaker')?.active ?? false) !== any) c.act({ setProp: 'breaker', active: any });
+  }
   if (c.used('breaker') && t < 0) { c.counters['breaker/at'] = c.tick; c.act(cue('breaker/on')); halt(c, 2.6); }
   else if (t > 5 && t < 5.1) c.act(cue('breaker/off'));
-  else if (t > (open(c, 'NE') ? 14 : 26)) { delete c.counters['breaker/at']; c.counters['breaker/n'] = (c.counters['breaker/n'] ?? 0) + 1; host(c).s.used = host(c).s.used.filter((id: string) => id !== 'breaker'); c.act({ setProp: 'breaker', active: true }); }
+  else if (t > (open(c, 'NE') ? 14 : 26)) { delete c.counters['breaker/at']; c.counters['breaker/n'] = (c.counters['breaker/n'] ?? 0) + 1; host(c).s.used = host(c).s.used.filter((id: string) => id !== 'breaker'); }
 }
 /** The rows are pushed out again, into whoever stands there. */
 export function rowsOut(c: C) {
