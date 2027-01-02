@@ -63,7 +63,8 @@ while :; do
   jobs=$(cat /tmp/king-of-marcos-cpu.jobs 2>/dev/null)
   case ${jobs:-1} in 2) open="1 2";; 3) open="1 2 3";; *) open="1";; esac
   case $(cat "$guard/level" 2>/dev/null) in 2) open="1";; 3|4) open="";; esac
-  [ "$(cat "$guard/disk" 2>/dev/null)" = full ] && open=""
+  # Below 15 GB nothing new starts. It was 30 until the owner lifted that on 31 December; `free` is what the guard measured last, whatever limit it keeps itself.
+  [ "$(cat "$guard/free" 2>/dev/null)" -lt 15 ] 2>/dev/null && open=""
   # Memory short (2 = macOS warns, 4 = critical): what runs goes on, nothing new starts. On 24 December this Mac went down because of it.
   [ "$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1)" -ge 2 ] && open=""
   # A weak charger and an empty battery: the system puts four of the ten cores to sleep. Then one job less.

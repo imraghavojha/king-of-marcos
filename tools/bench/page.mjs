@@ -51,7 +51,8 @@ function pressure() {
 /** How much may run at once. tools/guard lowers it when the battery or the free space runs low; timings then wait, because their numbers would be wrong. */
 function allowance() {
   const read = (name) => { try { return readFileSync(join(homedir(), '.cache/kingofmarcos/guard', name), 'utf8').trim(); } catch { return ''; } };
-  return read('disk') === 'full' ? 0 : Math.min(PICTURES_AT_ONCE, [3, 2, 1, 1, 0][Number(read('level')) || 0] ?? 0);
+  // Below 15 GB nothing new starts, as in tools/heavy.sh.
+  return Number(read('free') || 99) < 15 ? 0 : Math.min(PICTURES_AT_ONCE, [3, 2, 1, 1, 0][Number(read('level')) || 0] ?? 0);
 }
 
 /** Names in a folder whose owner is still alive, oldest first. Clears out the dead. */
