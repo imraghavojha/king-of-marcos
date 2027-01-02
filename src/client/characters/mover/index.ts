@@ -201,7 +201,7 @@ export class Mover {
       if (changed && use) for (let i=0;i<q.length;i+=4) qmul(q,i,tilt,0,q,i);
     }
     this.active = use;
-    this.masked = use && !fall && (gesture || s.helping || !!p.carrying || !!p.holding || !!p.arming ||
+    this.masked = use && !fall && (gesture || s.helping || !!p.carrying || !!p.holding && p.holding !== 'tray' || !!p.arming ||
       p.dragging !== undefined || p.hooked !== undefined || !!p.netTicks);
     if (this.masked) {
       // A turn reads the previous toe positions before sampling a new

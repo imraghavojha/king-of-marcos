@@ -22,7 +22,7 @@ export class Tray {
     // It leans a little against what his speed does.
     const v = -(s.state.velocity[0] * n + s.state.velocity[2] * c), jerk = dt > 0 ? clamp((v - this.was) / dt, -12, 12) : 0; this.was = v; this.tip = ease(this.tip, jerk * 0.008, 8, dt);
     const X = p[B.chest * 3] * 0.5, Z = p[B.chest * 3 + 2] - AHEAD, at = (out: Vec3, side: number) => { const u = X + side; out[0] = x + u * c + Z * n; out[1] = y + this.high - UNDER; out[2] = z - u * n + Z * c; };
-    at(this.left, -WIDE); at(this.right, WIDE); this.round[0] = -n; this.round[1] = 0; this.round[2] = -c; s.uses = this.using;
+    at(this.left, -WIDE); at(this.right, WIDE); /* Palms up, fingers ahead, thumbs out. Along his look the two hands would want opposite ends of it and one of them turns over. */ this.round[0] = c; this.round[1] = 0; this.round[2] = -n; s.uses = this.using;
     let b = borne.get(s.state.id); if (!b) borne.set(s.state.id, (b = { position: [0, 0, 0], yaw: 0, pitch: 0, roll: 0 })); at(b.position, 0); b.position[1] += UNDER; b.yaw = yaw; b.pitch = this.tip;
   }
 }

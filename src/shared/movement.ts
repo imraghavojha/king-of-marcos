@@ -594,7 +594,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const hauling = p.dragging !== undefined || (!!(input.buttons & B.use) && input.moveY < -0.3 && (p.use === 'help' || p.use === 'drag')),
     hooked = p.hooked !== undefined,
     hauled = p.draggedBy !== undefined || hooked;
-  const b = trapped || hauling || floored || hooked ? input.buttons & ~(B.dive | B.jump | B.sprint) : input.buttons,
+  const b = trapped || hauling || floored || hooked ? input.buttons & ~(B.dive | B.jump | B.sprint) : /* Nobody hops or rolls with a full bowl on both hands. */ p.holding === 'tray' ? input.buttons & ~(B.dive | B.jump) : input.buttons,
     pressed = b & ~m.buttons,
     /** He is down because something hangs low, not because the key was held. */
     ducked = p.stance === 'crouch' && !(m.buttons & B.crouch);

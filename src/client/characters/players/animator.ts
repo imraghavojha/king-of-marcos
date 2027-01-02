@@ -1329,6 +1329,7 @@ export class Animator {
   reaches(dt: number, s: Shown, world: World | null, pose: Pose) {
     const { rig } = this, p = s.state, S = s.shoulder === 1 ? 'L' as const : 'R' as const, c = Math.cos(this.yaw), n = Math.sin(this.yaw), i = B[`hand${S}`], f = i - 1, ua = i - 2, r = WISHED, o = i * 3;
     this.drop.impact = 0; this.drop.step(dt, s, world, this.yaw, !this.deck.on && !this.towed && !s.recovering);
+    /* Here and not earlier: only now it is known where he is turned to in this picture, and both hands go with the tray. */ this.tray.step(dt, s, pose, this.yaw); if (p.holding === 'tray') { this.own?.hands(dt, s); return; }
     if (p.floored || p.reloading || p.holding || p.carrying || p.arming) return;
     r.x = pose.p[o]; r.y = pose.p[o + 1]; r.z = pose.p[o + 2]; r.loose = r.fist = 0; q1.set(pose.q.subarray(i * 4, i * 4 + 4));
     const px = pose.p[f * 3] - (pose.p[ua * 3] + r.x) / 2, py = pose.p[f * 3 + 1] - (pose.p[ua * 3 + 1] + r.y) / 2, pz = pose.p[f * 3 + 2] - (pose.p[ua * 3 + 2] + r.z) / 2;
