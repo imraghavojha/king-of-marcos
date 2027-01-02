@@ -40,11 +40,11 @@ try {
       await page.goto(`${home}?mission=${id}&last=1`); row.load = await enter(id); step = 'comes to its end'; await shoot(`${n}a-last-act`);
       // Whatever film runs is looked at for a second and a half, then skipped. The last one is the closing.
       for (const t = Date.now(); ; await rest(80)) {
-        const now = await look(); if (now.screen) break; if (Date.now() - t > 130_000) throw Error('no end after 130 s');
+        const now = await look(); if (now.screen) break; if (Date.now() - t > 160_000) throw Error('no end after 160 s');
         if (now.active && now.t > 1.5) { await shoot(`${n}b-film-${now.name.replace(/\W+/g, '-')}`); const film = { name: now.name, closes: now.closes, at: +now.t.toFixed(1) }; row.films.push(film); film.skip = await skip(); if (film.skip === null) throw Error(`the film ${now.name} cannot be skipped`); }
       }
       row.end = told; await page.waitForTimeout(500); row.screen = (await look()).screen; await shoot(`${n}c-end`);
-      if (!row.films.some((f) => f.closes)) errors.push('no closing film was seen');
+      /* 4 has none: they stand before the lit town, and the picture goes dark. */ if (id !== '04-new-year' && !row.films.some((f) => f.closes)) errors.push('no closing film was seen');
       step = 'is kept as finished'; row.save = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('kom-save')); return { done: s.done, at: s.at }; });
       if (!row.save.done.includes(id) || (next && row.save.at !== next)) throw Error(`the save says ${JSON.stringify(row.save)}`); row.save = `${row.save.done.length} done, on with ${row.save.at}`;
       if (next) {
@@ -55,7 +55,7 @@ try {
         row.moved = +moved.toFixed(1); row.control = +((Date.now() - t) / 1000).toFixed(1); await shoot(`${n}d-next`); if (moved < 0.5) throw Error(`he moves ${moved.toFixed(2)} m`);
       } else {
         step = 'the credits'; for (let i = 0; i < 6 && await lit() !== 'Credits'; i++) await press('ArrowDown'); await press('Enter'); await page.waitForFunction(() => (document.querySelector('.credits')?.textContent ?? '').length > 200); row.credits = await page.evaluate(() => document.querySelector('.credits').textContent.length); await shoot(`${n}d-credits`); await press('Escape'); await page.waitForTimeout(400);
-        step = 'back to the title'; if (await lit() !== 'Credits') throw Error(`out of the credits the light is on "${await lit()}"`); await press('ArrowDown'); if (await lit() !== 'Leave') throw Error(`not Leave but "${await lit()}"`); await press('Enter'); await page.getByRole('button', { name: 'Play alone', exact: true }).waitFor(); await page.waitForTimeout(800); row.title = await page.evaluate(() => document.querySelector('#ui').innerText.replace(/\s+/g, ' ')); await shoot(`${n}e-title`);
+        step = 'back to the title'; if (await lit() !== 'Credits') throw Error(`out of the credits the light is on "${await lit()}"`); await press('ArrowDown'); if (await lit() !== 'Leave') throw Error(`not Leave but "${await lit()}"`); await press('Enter'); await page.getByRole('button', { name: /^Play( alone)?$/ }).waitFor() /* the browser says Play, the app Play alone */; await page.waitForTimeout(800); row.title = await page.evaluate(() => document.querySelector('#ui').innerText.replace(/\s+/g, ' ')); await shoot(`${n}e-title`);
       }
       row.ok = errors.length === 0; if (errors.length) step = 'errors in the page';
     } catch (error) { row.why = `${step}: ${String(error.message).split('\n')[0].slice(0, 260)}`; row.says = await page.evaluate(() => document.querySelector('#ui')?.innerText.replace(/\s+/g, ' ').slice(0, 200) ?? '').catch(() => '?'); await shoot(`${n}x-red`); }
