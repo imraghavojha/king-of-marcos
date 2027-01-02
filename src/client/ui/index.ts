@@ -8,6 +8,7 @@ import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
+import { bodies, off } from './bodies.ts';
 import { room } from './room.ts';
 import { prompts, THINGS } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
@@ -52,7 +53,7 @@ export function create(): ClientModule {
   // Each local player may lose sight of them independently of the crew.
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
-  let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0;
+  let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0, aside: [number, number] = [0, 0], asideAt = 0;
   let pendingLine: Extract<SimEvent, { type: 'line' }> | undefined;
   let goalUntil = 0, lineUntil = 0, spoken = '', shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, gainUntil = 0;
   /** Who says it and where he stands, by the words: a caption comes when its recording is heard, and that may be much later than the event. */
@@ -250,6 +251,13 @@ export function create(): ClientModule {
       // The mark stays three seconds longer than the words: by then he has turned round to it.
       // Whoever asks is shown it from three metres away as well: he has not got there. Where he stands already there is nothing to show, and on the ground nothing matters but getting up.
       const spot = target && !unknown && away >= 1.5 && me.stance !== 'downed' && alive && (step?.way || away > 5 || asks) && (asks || (guided ? lost : now < goalUntil + 3000)) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
+      // Nor does it stand on his own head or on somebody's chest, where its metres cannot be read. They walk, and it moves aside for them, it does not jump.
+      if (spot && spot[2] === undefined) {
+        const u = grown.by, free = off(spot[0], spot[1], 28 * u, 12 * u, 42 * u, bodies(ctx.camera, snapshot, me, flat, innerWidth, innerHeight, 24 * u), 60 * u, innerWidth);
+        const t = asideAt && now - asideAt < 200 ? 1 - Math.exp((asideAt - now) / 90) : 1;
+        aside = [aside[0] + (free[0] - spot[0] - aside[0]) * t, aside[1] + (free[1] - spot[1] - aside[1]) * t]; asideAt = now;
+        spot[0] += aside[0]; spot[1] += aside[1];
+      }
       place(mark, clear(spot, 28, 42));
       // At the edge of the picture it is an arrow that points out of it, and not the mark that stands on the place itself.
       mark.classList.toggle('aside', spot?.[2] !== undefined);

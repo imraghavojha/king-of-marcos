@@ -67,6 +67,22 @@ try {
   await both('line'); await page.waitForTimeout(500); await page.keyboard.press('Tab'); await page.waitForTimeout(200); assert.ok(await shown() && await has('.goal', 'on'), 'whoever asks gets both');
   await page.evaluate(() => { window.__ctx.snapshot.objective = { id: 'c', goal: 'Load the truck', target: [0, 0, -60] }; }); await page.waitForTimeout(4200);
 
+  // The mark stands on nobody: not on his own head, not on the chest of somebody before him, and it does not jump when that one walks away.
+  const onBody = await page.evaluate(async () => {
+    const { bodies } = await import('/src/client/ui/bodies.ts'), c = window.__ctx, s = c.snapshot, me = c.local.state, out = {}, wait = (n) => new Promise((done) => { const f = () => (n-- ? requestAnimationFrame(f) : done()); f(); });
+    const look = async (name, target, people) => {
+      s.people = people; s.objective = { id: `body-${name}`, goal: 'Go there', target }; await wait(50);
+      const b = document.querySelector('.mark').getBoundingClientRect(), m = document.querySelector('.mark b').getBoundingClientRect(), all = bodies(c.camera, s, me, 200, innerWidth, innerHeight);
+      out[name] = { all: all.length, shown: document.querySelector('.mark').style.display !== 'none', on: all.some((p) => m.right > p.left && m.left < p.right && m.bottom > p.top && b.top - 8 < p.bottom), x: b.left, y: b.top };
+    };
+    const [x, y, z] = me.position, at = c.camera.position, far = (px, py, pz, k) => [at.x + (px - at.x) * k, at.y + (py - at.y) * k - 1.6, at.z + (pz - at.z) * k];
+    await look('own', far(x, y + 1.5, z, 8), []);
+    const man = [x + 1.5, y, z - 7]; await look('chest', far(man[0], man[1] + 1.3, man[2], 5), [{ id: 'm', position: man, down: false }]);
+    await look('free', far(man[0], man[1] + 1.3, man[2], 5), []); return out;
+  });
+  for (const [name, o] of Object.entries(onBody)) assert.ok(o.shown && o.all >= (name === 'chest' ? 2 : 1) && !o.on, `${name}: ${JSON.stringify(o)}`);
+  assert.ok(onBody.chest.y < onBody.free.y - 10, JSON.stringify(onBody));
+
   assert.deepEqual(errors, []);
   console.log('ok');
 } finally { await close(); }
