@@ -6,7 +6,7 @@ Camera reviewer 1, 2 January 2027, 00:15 to 02:20. Candidate `034e64ecb`, from 0
 
 1. 07 `bed`, in the dense crowd: gone for up to 1.2 s, also while he is struck. Far better than before.
 2. 11 `chase`, lying behind the hedge: 2.7 s (fault 13, old).
-3. 09 `ward`, the potted plant in the doorway: 1.9 s (fault 16, old).
+3. 09 `ward`, the potted plant in the doorway: 1.9 s (fault 16, old). Repaired afterwards in `62e2eef7d3`, seen: [below](#after-the-report-two-repairs-for-the-second-cut-0225-to-0302).
 4. 03 `house`, round a parked car: the lens goes through it, 0.5 s without him (fault 23, new).
 5. 08, last film: a wall of boards goes through the bus and the lens, 0.4 s (fault 24, new).
 6. 01 `run`, in the crowd at the pool: 0.2 s, by the letter of my measure only, because two blows land in it.
@@ -43,3 +43,16 @@ My measure for refusing is the one of [review 3](review-camera-3.md): he cannot 
 **23. 03 `house`: he walks round the parked Suburban, and the lens goes through the inside of it. Refused, at the edge of the measure.** Seen: `c03/0003`, `set --god --find car` (2688.15, -32.04, -373.23, yaw -124), `wait 0.5; e; wait 2.5; w+shift 5; w+d 1.5; w+a 2; w 1; s 1.5; wait 2 turn 150 0; s+a 2; w+d 2`. Running away past its back: 415 half behind it, 419 to 431 nothing of him, the lens is in the car and shows roof, seat and rear window, 435 his head. Then standing behind it and turning: 487 to 527 the lens goes once through the whole car, past the people who sit in it, half dissolved; he is to be seen in most of it, 507 to 513 not. Nobody strikes him in either. Measured: the lens stays 3.1 to 3.2 m from him all the time, it does not come nearer because of the car. Inferred: the car turns to glass a little later than the lens is in it, and its inside does not go with it. It needs no special place, only a parked car. [Picture](camera-4/03-in-the-car.jpg)
 
 **24. 08, the last film (`page`): a wall of boards goes through the driving bus and through the lens, 0.4 s.** Seen: `c08/0003`, `--mission 08-command-performance --act page`, `wait 20; w 1; wait 2 turn 90 0`. Three seconds after the beginning: 111 clear, 114 boards over the left half of the picture, 117 nothing but boards, 120 the right two thirds, 123 at the right edge behind the seat, 126 gone. The old man disappears behind them in the middle of his shot. Measured: at 117 the bus is at 123.93, -35.81, 322.13, the lens inside it at 124.35, -34.3, 322.51. Not found: which thing it is; the places of the mission name nothing there. Afterwards the film is clean to the menu (looked at every 12th tick). Only the picture, without sound. [Picture](camera-4/08-wood-through-the-bus.jpg)
+
+## After the report: two repairs for the second cut, 02:25 to 03:02
+
+Each seen on its own commit, not merged with the other. God mode was off in 15 and on in 09.
+
+**15 `field`, the charge, `9cb8294df`: yes.** Tier low, `--mission 15-open-gym --act field --tier low`. [Picture](camera-4/15-charge.jpg): first row standing still, second walking, third from inside the pen.
+- Standing still on foot where the act begins, `e; wait 23` (`e15a2/0003`): three come straight at him, ridden down at 453 (20 damage), up again at 537, struck by a knight on foot at 661.
+- Walking, `e; wait 1; d 6; w 5; a 6; w 5` (`e15c/0003`): ridden down at 409 (20 damage), up again at 492.
+- Inside the board pen at -1282, 21.6, 4.1, `wait 24` (`e15b/0003`): they ride past outside from about 400, nobody comes through the boards, nobody hits him. Only one side of the pen is in the picture.
+- Measured, simulation, seed 1, one player standing still: horn at tick 142 (4.7 s), they set off at 196. In the middle of the grass on foot ridden down at 516; beside the pen at -1281, -4 they pass at 1.6 m and do not hit him in 800 ticks; left in the saddle first struck at 580, down at 690 to 703.
+- No horse inside another and none in the timber in these films. One oddity: the middle rider stops dead at the player; between 453 and 456 his horse suddenly wears an orange cloth and he sits in the air beside it before he falls. Whether that is new is not known: no film of `8344ab02f` was made. The horn was not listened to.
+
+**09 `ward`, the potted plant, `62e2eef7d3`: yes, fault 16 is gone in this doorway.** Same place, men and keys as `c09/0003` (`e09/0003`): he is to be seen from beginning to end, no leaf before the lens, men between turn to glass. It still looks like a plant, from both sides, seen one floor higher at -3.7 because men stand before it in the ward (`e09q/0003`, `0004`). The plants of the other floors and offices: not filmed. [Picture](camera-4/09-plant-short.jpg)

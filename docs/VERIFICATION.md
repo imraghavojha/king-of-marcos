@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 277832946. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for b89be79bf. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -14,7 +14,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 06 Home Court | **F** | · | · | · | **V** | r | r | **F** | · | r |
 | 07 High Water | **F** | · | **F** | · | **F** | · | · | **F** | · | r |
 | 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | **F** | r |
-| 09 Top Down | **F** | r | · | **F** | **F** | r | r | **F** | r | **F** |
+| 09 Top Down | **F** | r | · | **F** | r | r | r | **F** | r | **F** |
 | 10 Epiphany | **F** | · | · | · | r | · | · | **F** | · | r |
 | 11 Last Mile | **F** | · | **F** | · | **F** | · | · | r | · | r |
 | 12 Quiet Floor | **F** | **F** | · | · | r | r | r | **F** | r | r |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | **F** | · | **V** | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 2 verified, 61 failed, 0 developer tested, 42 to be repeated, 0 not applicable, 55 not tested.
+Of 160: 2 verified, 60 failed, 0 developer tested, 43 to be repeated, 0 not applicable, 55 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -100,7 +100,6 @@ Of 160: 2 verified, 61 failed, 0 developer tested, 42 to be repeated, 0 not appl
 - 13 `out`, driving: A bare young tree stops the bus from 58 to 3 km/h; the camera goes through rooms. bu/0004, bu/0006. Finding 3. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
 - 15 `field`, driving: On film the horse is good: brakes at walls, turns where it stands, comes through trees, clean dismount. But at 47 km/h into a rider it stops dead and nobody falls (measured). ho, m15b. Finding 8. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
 - 11 `chase`, camera: Thrown off the dirt bike he lies 0.7 s behind a hedge without a body (fault 13). r11b/0003, tick 249-269. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
-- 09 `ward`, camera: Doorway at 146.77,-7.39,70.4, the floor where lean begins, he stands still: a potted plant without a body hides him 2.0 s completely. m09b/0005, tick 603-662 (fault 16). Put there by the lab. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
 - 01 `card before the film`, progression: Start is lit and dead for Enter, Space and E, from a fresh save, app and browser page; numpad Enter, mouse and pad start it (fault 1). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
 - 03 `card before the film`, progression: The same: eight Enters in 5.5 s, nothing (fault 1). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
 - 03 `another date chosen`, progression: Start mission on another date replaces the checkpoint of this one without a question (fault 3). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
@@ -111,7 +110,6 @@ Of 160: 2 verified, 61 failed, 0 developer tested, 42 to be repeated, 0 not appl
 - 07 `bed`, camera: Among 64 men not to be found for up to 9 s behind layers of glassy men, struck six times in it (fault 17). s07/0004-0005, tick 543-830. (41575a553, camera reviewer 1; [evidence](evidence/review-camera-3.md))
 - 07 `bed`, camera: Among 64 men found at once most of the time, before over 9 s gone. Still gone 0.6, 1.2 and 1.0 s, struck in two of them. c07/0003-0004. (034e64ecb, camera reviewer 1; [evidence](evidence/review-camera-4.md))
 - 03 `house`, camera: On foot round the parked Suburban the lens goes through its inside, 0.5 s without him, no blow (fault 23). The drive is not filmed. c03/0003 tick 415-435, 487-527. (034e64ecb, camera reviewer 1; [evidence](evidence/review-camera-4.md))
-- 09 `ward`, camera: The potted plant in the doorway still hides him standing still, 1.9 s to the end of the film (fault 16). c09/0003 tick 276-332. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
 - 08 `page`, cutscenes: A wall of boards goes through the driving bus and the lens, 0.4 s, whole picture at tick 117 (fault 24). Hedge gone. c08/0003. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
 - 01 `run`, camera: In the flat good. In the crowd at the pool he is hidden for 0.2 s and two of 12 blows land in it (487, 489); small. c01/0003-0004. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
 - 11 `chase`, camera: Shot down behind the hedge only a shoe of him for 2.7 s (fault 13). Standing there and thrown off the bike: good. c11/0003, c11h/0003, c11d/0004. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
