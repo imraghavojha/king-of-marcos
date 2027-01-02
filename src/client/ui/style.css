@@ -86,7 +86,7 @@
 .row .pick:focus { background: rgb(238 233 221 / .14); box-shadow: 0 0 0 8px rgb(238 233 221 / .14); border-radius: 2px; }
 .pick[aria-disabled=true] { color: var(--dim); cursor: default; }
 .pick[disabled] { opacity: .35; pointer-events: none; }
-.days { align-self: start; min-width: 23em; max-width: 100%; box-sizing: border-box; overflow: auto; max-height: 58vh; max-height: round(down, 58vh, 39px); display: grid; margin: 0 0 20px -16px; padding-left: 16px; }
+.days { align-self: start; min-width: 23em; max-width: 100%; box-sizing: border-box; overflow: auto; flex: none; max-height: 40vh; /* whole lines of 39 px, and room for what stands below */ max-height: max(156px, round(down, min(58vh, 100vh - 500px), 39px)); display: grid; margin: 0 0 20px -16px; padding-left: 16px; }
 .days .pick { display: grid; grid-template-columns: 8.2em 1fr; font-size: 20px; padding: 6px 0; }
 /* Chosen is the one on a ground of its own. The stroke before a line only says where the hand is. */
 .days .pick:focus:not(.on) { color: var(--dim); } .days .pick.on { text-decoration: none; background-color: rgb(238 233 221 / .18); box-shadow: -8px 0 0 rgb(238 233 221 / .18); }

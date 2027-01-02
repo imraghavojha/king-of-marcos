@@ -120,6 +120,12 @@ try {
   const done = (await import('../../content/missions/index.ts')).CAMPAIGN;
   const last = await open({ version: 2, done, campaign: { freed: { kitchen: true } }, at: done.at(-1), character: 'raghav', name: '', difficulty: 'regular' });
   await last.getByRole('button', { name: 'Play alone' }).click();
+  // Sixteen dates: whichever way the list is scrolled, no line is cut in half, and what stands below it is on the screen.
+  for (const [width, height] of [[1280, 800], [1920, 1080], [960, 540]]) for (const end of [0, 1e4]) {
+    await last.setViewportSize({ width, height });
+    const cut = await last.evaluate((end) => { const d = document.querySelector('.days'); d.scrollTop = end; const b = d.getBoundingClientRect(); return { cut: [...d.children].map((n) => n.getBoundingClientRect()).filter((r) => r.bottom > b.top + 1 && r.top < b.bottom - 1 && (r.top < b.top - 1 || r.bottom > b.bottom + 1)).length, top: b.top, back: [...document.querySelectorAll('.screen button')].at(-1).getBoundingClientRect().bottom - innerHeight }; }, end);
+    assert.ok(!cut.cut && cut.top >= 0 && (height < 800 || cut.back <= 0), `${width} ${end}: ${JSON.stringify(cut)}`);
+  }
   await last.getByRole('button', { name: 'New campaign' }).click();
   await last.getByText('You begin again on December 29.').waitFor();
   assert.equal(await last.evaluate(() => document.activeElement?.textContent), 'Back', 'what throws nothing away comes first');
