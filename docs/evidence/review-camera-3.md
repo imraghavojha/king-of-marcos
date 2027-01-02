@@ -155,4 +155,28 @@ With god mode one stays longer than a player would live; 120 to 144 comes after 
 
 **20. 13 `queue`: at the bus shelter a poster board without a body hides him while he stands still, 0.7 s and 1.5 s. Refused.** Seen and measured. `s13/0003`, 21 m from where the act begins, `set --at -610.83,13.06,-59.38,45`, NARROW. He backs up beside the board TEXAS SLATE at the end of the shelter and stands. Tick 120 to 138: the lens is 1.0 to 1.6 m from him on the other side of the board, one sees its edge and the white back, not him. As the view turns round him, 195 to 227: the board from the front, and of him only a black piece of his gear that sticks through the paper; 231 to 235 his hands with the gun beside it; 239 nothing; 243 his head again. Nobody strikes him there. Measured: at all ten ticks I asked, the simulation knows nothing between the lens and his head, chest or hip (3.12 of 3.12 m at 204), so the lens has no reason to come nearer; and his gear goes through the board. The same kind as 13 and 16. [Picture](camera-3/13-board.jpg)
 
-**21. 15 `field`: thrown off his horse he stands beside another horse, and the lens goes into it. 1.8 s only saddle, and he is struck in it. Refused.** Seen. `s15/0004`: the act as it begins, he sits on a horse of the row; after the turn the cavalry throws him down at 461. He gets up at -1258.03, 21.77, -10.65 and aims. 519 a horse without a rider covers him, 525 his back beside it, from 528 to 582 the whole picture is saddle and back of the horse from inside; he is struck at 566; 588 he is there again. Measured: at 522 the lens is 3.12 m from his head, at 534 1.88 m, and there it stays. Inferred: it comes nearer because of the horse and stops in the middle of it, and a horse without a rider neither turns to glass nor pushes the lens out. The same once more, shorter: `s15/0005`, 813 to 822, the head of a horse fills the picture for 0.4 s. God mode was on, but one blow before it does not kill. [Picture](camera-3/15-horse.jpg)
+**21. 15 `field`: thrown off his horse he stands beside another horse, and the lens goes into it. 1.8 s only saddle, and he is struck in it. Refused.** Seen. `s15/0004`: the act as it begins, he sits on a horse of the row; after the turn the cavalry throws him down at 461. He gets up at -1258.03, 21.77, -10.65 and aims. 519 a horse without a rider covers him, 525 his back beside it, from 528 to 582 the whole picture is saddle and back of the horse from inside; he is struck at 566; 588 he is there again. Measured: at 522 the lens is 3.12 m from his head, at 534 1.88 m, and there it stays. Inferred: it comes nearer because of the horse and stops in the middle of it, and a horse without a rider neither turns to glass nor pushes the lens out. The same once more, shorter: `s15/0005`, 813 to 822, the head of a horse fills the picture for 0.4 s. At 897 and 900, as he is struck again, the horse of the rider who strikes him covers him. God mode was on, but one blow before it does not kill. [Picture](camera-3/15-horse.jpg)
+
+## 11. Drawn, and the camera does not see it: additions to section 3
+
+| Place | Thing | Today |
+|---|---|---|
+| 13, bus shelter, -609, -57 | poster board TEXAS SLATE | **none**, it hides him (fault 20) |
+| 07 `tide`, along the bank | reeds | **none**, he can only be guessed at (fault 18) |
+| 10, house with the stairs | slope under the stairs | not known from under it (fault 19); from other sides not asked |
+| 15, the row of horses | a horse without a rider | not asked, my tool does not know where horses stand during play. On film the lens stands in it (fault 21) |
+
+## 12. Was I ever unsure which way to go
+
+Hardly to be answered from these films: the lab put me where the crowd or the narrow place was, and I gave my orders beforehand. What I noticed in passing: in 15, as the act `duel` begins ("Unhorse their captain", `s15/0007`, from tick 1084), I see no mark and no sign of the captain in the picture, and I rode 100 m away from the row without being told. In 13 and 14 an arrow with metres shows the way.
+
+## 13. What part 2 does not say
+
+Each mission was one act, two in 03 and 07 and 08, for about a minute: not the mission. God mode was on. No stage act of 08, no horse in 10, no shot checked against the cross, no gamepad, no second player.
+
+## 14. Next, for the makers
+
+1. Many men round him (17). It is the fight this game is about, and it needs no special place: a limit on how many layers of glass may lie over each other, or him drawn through them.
+2. The lens in a horse without a rider (21).
+3. A body for the poster board of 13 (20), with plant and hedge from part 1. Then the reeds (18).
+4. The stairs of 10 (19).
