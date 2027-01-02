@@ -52,8 +52,8 @@ export function slungPose(ctx: ClientContext, carrier: PlayerState, object: T.Ob
   whole.copy(body.matrixWorld).multiply(skin.fromArray(matrices, 16 * PACK)).multiply(STRAPPED).decompose(object.position, object.quaternion, scale);
 }
 
-/** By its strap across the back of the pack, its mouth to his left. From there it comes round his side into his hand, and goes back the same way. */
-const ACROSS = new T.Matrix4().makeTranslation(0, 1.5, 0.37), hand = new T.Vector3(), side = new T.Vector3(), turned = new T.Quaternion(), angles = new T.Euler(0, 0, 0, 'YXZ');
+/** Its strap over the top of the pack, and the horn against its back (up to 37 cm behind his spine, and the horn is 12 thick), its mouth to his left. From there it comes round his side into his hand, and goes back the same way. */
+const ACROSS = new T.Matrix4().makeTranslation(0, 1.4, 0.31).multiply(new T.Matrix4().makeRotationX(-0.4)), hand = new T.Vector3(), side = new T.Vector3(), turned = new T.Quaternion(), angles = new T.Euler(0, 0, 0, 'YXZ');
 export function hornPose(ctx: ClientContext, carrier: PlayerState, object: T.Object3D, { k, hand: to }: Raised) {
   const body = ctx.scene.getObjectByName('player:' + carrier.id);
   const mesh = body?.children.find((o) => (o as T.SkinnedMesh).isSkinnedMesh) as T.SkinnedMesh | undefined;
