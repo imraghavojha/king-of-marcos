@@ -13,6 +13,13 @@ export function pick(text: string, run: () => void, on?: boolean) {
   return button;
 }
 
+/** How many times larger than in a window of 720 lines everything is drawn that stands on the picture (style.css, `zoom`): who sits further away from a larger screen reads it as well. Places are pixels of the window, so they are divided by it. */
+export const grown = { by: 1 };
+if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.documentElement?.style) {
+  const grow = () => { grown.by = Math.max(1, Math.min(innerHeight / 720, innerWidth / 960)); document.documentElement.style.setProperty('--u', grown.by.toFixed(3)); };
+  grow(); window.addEventListener('resize', grow);
+}
+
 /** The menu that is open now, if there is one. While it is, keys and pad belong to it alone. */
 export const opened = () => [...document.querySelectorAll<HTMLElement>('#ui .screen:not([hidden]):not(.off)')].at(-1);
 /** Not hidden, and not in a part of the page that is not drawn. */

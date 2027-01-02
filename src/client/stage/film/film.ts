@@ -104,11 +104,11 @@ const STYLE = `
 .film { position: absolute; inset: 0; pointer-events: none; }
 .film .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
 .film .veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, #fffdf6 0%, #f3ede0 45%, #cfc9bd 100%); mix-blend-mode: screen; opacity: 0; }
-.film .say { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; font-size: 21px; text-shadow: 0 1px 3px rgb(0 0 0 / .75); opacity: 0; transition: opacity .2s; }
+.film .say { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86%); text-align: center; text-wrap: balance; zoom: var(--u, 1); font-size: 21px; text-shadow: var(--edge); opacity: 0; transition: opacity .2s; }
 .film .say.on { opacity: 1; }
-.film .skip { position: absolute; right: 36px; bottom: 30px; font-size: 16px; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px rgb(0 0 0 / .85); }
+.film .skip { position: absolute; right: 36px; bottom: 30px; zoom: var(--u, 1); font-size: 16px; opacity: 0; transition: opacity .25s; text-shadow: var(--edge); }
 .film .skip.on { opacity: .9; }
-.film .name { position: absolute; left: 44px; bottom: 40px; font-size: 19px; font-weight: 600; letter-spacing: .02em; opacity: 0; transition: opacity 1s; text-shadow: 0 1px 4px rgb(0 0 0 / .7); }
+.film .name { position: absolute; left: 44px; bottom: 40px; zoom: var(--u, 1); font-size: 19px; font-weight: 600; letter-spacing: .02em; opacity: 0; transition: opacity 1s; text-shadow: var(--edge); }
 .film .name.on { opacity: .92; }
 #ui:has(.goal.on) .film .name { opacity: 0; transition: none; }
 .film .title { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: clamp(34px, 6.4vw, 104px); font-weight: 300; letter-spacing: .34em; text-indent: .34em; color: #f4ede0; text-shadow: 0 0 34px rgb(20 8 2 / .55); opacity: 0; }

@@ -116,7 +116,8 @@ test('a scene waits behind the loading card and for the simulation', () => {
 });
 test('sounds and lines arrive once, in the world', () => {
   const { ctx, film, run } = stage(), heard: { id: string; position: number[] }[] = [], off = onStageSound((s) => s && heard.push(s as never)); film.play(scene, ctx); run(4); off();
-  assert.deepEqual(heard.map((h) => h.id), ['knock', 'voice/phone/1']); assert.deepEqual(heard[0].position, [10, 2, 5]);
+  // `film/end`, once and last: with it the film hands the mix back to the game (since f91e1feab).
+  assert.deepEqual(heard.map((h) => h.id), ['knock', 'voice/phone/1', 'film/end']); assert.deepEqual(heard[0].position, [10, 2, 5]);
 });
 test('tracks pass through their keys and never overshoot a hold', () => {
   const keys: [number, [number, number, number]][] = [[0, [0, 0, 0]], [1, [1, 0, 0]], [2, [1, 0, 0]], [3, [3, 0, 0]]];

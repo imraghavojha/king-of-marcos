@@ -17,7 +17,7 @@ import { ofArmy, onStageCut, onStageLine, type Speech } from '../stage/lines.ts'
 import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { NetTransport } from '../core/transport.ts';
-import { el, opened } from './dom.ts';
+import { el, grown, opened } from './dom.ts';
 
 const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv: 'Dhruv', mohit: 'Mohit' };
 
@@ -69,13 +69,13 @@ export function create(): ClientModule {
     const behind = at.z > -0.1, side = at.x;
     at.applyMatrix4(ctx.camera.projectionMatrix);
     const px = behind ? (side < 0 ? 0 : innerWidth) : (at.x * 0.5 + 0.5) * innerWidth, py = behind ? innerHeight * 0.6 : (0.5 - at.y * 0.5) * innerHeight;
-    const u = Math.max(36, Math.min(innerWidth - 36, px)), v = Math.max(36, Math.min(innerHeight - 36, py));
+    const rim = 36 * grown.by, u = Math.max(rim, Math.min(innerWidth - rim, px)), v = Math.max(rim, Math.min(innerHeight - rim, py));
     return px === u && py === v ? [u, v] : [u, v, behind ? (side < 0 ? 180 : 0) : (Math.atan2(py - v, px - u) * 180) / Math.PI];
   };
   /** One rule for everything that is drawn at a place in the world (room.ts): it stands above whatever is written on the screen, never on it. */
   const taken = room([...[line, goal, health, toss].map((n) => [n, () => n.classList.contains('on')] as const), [ammo, () => shownAmmo !== '' && ammo.style.opacity !== '0'], [crew, () => crew.textContent !== '']]);
-  const clear = <P extends [number, number, number?]>(p: P | null, half: number, below: number) => { if (p) [p[0], p[1]] = taken.clear(p[0], p[1], half, half, 12, below); return p; };
-  const place = (node: HTMLElement, p: [number, number, number?] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0]}px`; node.style.top = `${p[1]}px`; } };
+  const clear = <P extends [number, number, number?]>(p: P | null, half: number, below: number) => { if (p) [p[0], p[1]] = taken.clear(p[0], p[1], half * grown.by, half * grown.by, 12 * grown.by, below * grown.by); return p; };
+  const place = (node: HTMLElement, p: [number, number, number?] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0] / grown.by}px`; node.style.top = `${p[1] / grown.by}px`; } };
 
   /** Everybody else at a glance, in a corner that never moves: how he is, and one word when he cannot fight. */
   const crewRow = (p: PlayerState, s: Snapshot) => {
@@ -310,7 +310,7 @@ export function create(): ClientModule {
         tag.classList.toggle('down', lost); tag.classList.toggle('taken', taken);
         const spot = p.stance === 'dead' ? null : (lost ? edge : project)(ctx, p.position[0], p.position[1] + (p.stance === 'downed' ? 0.9 : 2.05), p.position[2]);
         // Two behind each other: one name above the other, or neither can be read.
-        if (spot) { clear(spot, 40, 14); for (const [x, y] of taller) if (Math.abs(x - spot[0]) < 70 && Math.abs(y - spot[1]) < 20) spot[1] = y - 20; taller.push(spot); }
+        if (spot) { clear(spot, 40, 14); for (const [x, y] of taller) if (Math.abs(x - spot[0]) < 70 * grown.by && Math.abs(y - spot[1]) < 20 * grown.by) spot[1] = y - 20 * grown.by; taller.push(spot); }
         place(tag, spot);
       }
       const { roster } = ctx.transport as Partial<NetTransport>;
