@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 38fb0a41c. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 277832946. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -11,7 +11,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 03 Dine In | **F** | · | · | · | **F** | · | · | **F** | · | **F** |
 | 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
 | 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | **F** | r | · |
-| 06 Home Court | **F** | · | · | · | r | r | r | **F** | · | r |
+| 06 Home Court | **F** | · | · | · | **V** | r | r | **F** | · | r |
 | 07 High Water | **F** | · | **F** | · | **F** | · | · | **F** | · | r |
 | 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | **F** | r |
 | 09 Top Down | **F** | r | · | **F** | **F** | r | r | **F** | r | **F** |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | **F** | · | **V** | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 1 verified, 61 failed, 0 developer tested, 43 to be repeated, 0 not applicable, 55 not tested.
+Of 160: 2 verified, 61 failed, 0 developer tested, 42 to be repeated, 0 not applicable, 55 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -114,3 +114,4 @@ Of 160: 1 verified, 61 failed, 0 developer tested, 43 to be repeated, 0 not appl
 - 09 `ward`, camera: The potted plant in the doorway still hides him standing still, 1.9 s to the end of the film (fault 16). c09/0003 tick 276-332. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
 - 08 `page`, cutscenes: A wall of boards goes through the driving bus and the lens, 0.4 s, whole picture at tick 117 (fault 24). Hedge gone. c08/0003. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
 - 01 `run`, camera: In the flat good. In the crowd at the pool he is hidden for 0.2 s and two of 12 blows land in it (487, 489); small. c01/0003-0004. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
+- 11 `chase`, camera: Shot down behind the hedge only a shoe of him for 2.7 s (fault 13). Standing there and thrown off the bike: good. c11/0003, c11h/0003, c11d/0004. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))

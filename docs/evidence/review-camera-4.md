@@ -1,8 +1,19 @@
 # Camera: the candidate of Alpha 1.1
 
-Camera reviewer 1, 2 January 2027, 00:15 to 01:25. Candidate `034e64ecb`, from 01:32 on the release `4e764e1a0` (no file of the camera changed between them), assets `built-6`, sessions `c…`, tier high. Attack.
+Camera reviewer 1, 2 January 2027, 00:15 to 02:20. Candidate `034e64ecb`, from 01:32 on the release `4e764e1a0` (no file of the camera changed between them), assets `built-6`, sessions `c…`, tier high. Attack.
 
-**Verdict at 01:30: nothing I saw makes the game unplayable. Four places are refused, and a fifth, the crowd at the pool of 01, by the letter of my measure only: 07 `bed` in the crowd, far better than before, 03, where the lens goes through a parked car, 09, where a potted plant hides him as before, and the last film of 08, where a wall of boards goes through the lens. 13 at the bus shelter and 15 on foot, both refused in review 3, are accepted, and so is the first film of 04. Not seen yet: the drive in 03, the hedge of 11, a fight in 06, the bus of 13 from inside.** One thing that is not the camera: fault 22, a siege scaffold with men that appeared around him; seen gone in the release.
+**Verdict, final, for the release `4e764e1a0`: nothing I saw makes the game unplayable, and the camera is still refused in six places.**
+
+1. 07 `bed`, in the dense crowd: gone for up to 1.2 s, also while he is struck. Far better than before.
+2. 11 `chase`, lying behind the hedge: 2.7 s (fault 13, old).
+3. 09 `ward`, the potted plant in the doorway: 1.9 s (fault 16, old).
+4. 03 `house`, round a parked car: the lens goes through it, 0.5 s without him (fault 23, new).
+5. 08, last film: a wall of boards goes through the bus and the lens, 0.4 s (fault 24, new).
+6. 01 `run`, in the crowd at the pool: 0.2 s, by the letter of my measure only, because two blows land in it.
+
+Accepted: 13 at the bus shelter and 15 on foot, both refused in review 3; 15 in the saddle, 06, 01 in the flat, the first film of 04, 11 standing behind the hedge. Not the camera: fault 22, the scaffold with men that appeared around him in 13, is gone in the release.
+
+**Not seen:** a drive in 03 (the car "won't start" in `house`), the bus of 13 from inside, a real fight in 06 (one blow in the whole film), skipping the films, sound, more than one player, and the missions 02, 05, 10, 12, 14 and 16. 03, 07, 15 and the bus shelter of 13 were filmed on `034e64ecb`; no file of the camera changed after it.
 
 My measure for refusing is the one of [review 3](review-camera-3.md): he cannot be seen while somebody strikes him, or while he stands still, or for half a second and more. Picture n of a film is the first tick of the order plus 3n; 30 ticks are a second. Seen: on film. Measured: log, or asked of the simulation. Inferred: my conclusion. God mode was on in all films. CROWD and FIGHT are the orders of review 3. Its part 2 was filmed with an older asset pack than `built-3`; here everything is from `built-6`.
 
@@ -20,6 +31,10 @@ My measure for refusing is the one of [review 3](review-camera-3.md): he cannot 
 | 04 first film, `below` | **accepted**, two small things | `c04/0003`. Nothing between him and the lens, no jump to the game: the last shot already stands behind him, control from 340, and the lit gate is in front of him. Small: the film begins in another light and turns dark at 24, 0.3 s after the picture I first have; and at 336 the light on him goes out, from there on he is a black figure before a bright gate, and walking right from it he is hard to tell from the wall (685 to 704). Keys right after the end, and skipping, not tried. [Picture](camera-4/04-below.jpg) |
 | 01 `run`, walking in the flat | accepted | Turning, sprinting through the door, aiming at the wall: always there (`c01/0003`). He has no weapon in this act, "aiming" only brings the lens nearer |
 | 01 `run`, in the crowd at the pool | **refused by the letter, small** | `c01/0004`, unarmed among them, 12 blows. 486 to 490 nothing of him (0.2 s), and two blows, at 487 and 489, land just then, while the view turns. 708 to 717 once more, legs or a shadow of him at most (0.3 s), no blow. Else he is found at once, also behind men of glass. Far from the 1.2 s of 07. [Picture](camera-4/01-pool.jpg) |
+| 06 `yard`, walking in the hall, and in the crowd outside | **accepted** | `c06/0003`, `0004`: turning, sprinting to the wall and shooting at it, standing and running through the company, two turns: always there, a hat before the lens turns to glass (651). But they struck him only once (764), so this was hardly a fight. [Picture](camera-4/06-crowd.jpg) |
+| 11 `chase`, thrown off the dirt bike | accepted for these keys | `c11/0003`: he now lands 2.5 m further, on the open pavement, and is gone for about 0.2 s (234 to 237), no blow. That does not test the hedge |
+| 11 `chase`, standing behind the hedge | accepted | `c11h/0003`, at -147.32, -26.41, 694.7: always there, two turns, 4 blows |
+| 11 `chase`, lying behind the hedge | **refused, as before** | Fault 13. `c11d/0004`, the same spot, laid down by the lab (`set --down`): from about 114 until the picture goes dark at 195 only a shoe of him (2.7 s), while he could still get up. The leaves before the lens turn to glass now, and he still does not show. The simulation knows nothing between lens and him. [Picture](camera-4/11-lying.jpg) |
 
 **22. 13 `queue`: 24 s into the act a siege tower with men and torches stands around him from one picture to the next.** Not the camera, but what one sees. Seen: `c13/0004`, from -594.31, 13.46, -43.97 with the keys `wait 0.5; e; wait 3; w+shift 5; w+d 1.5; w+a 2; s 1.5` to -597.16, 13.38, -67.44. Tick 732 an empty yard, 735 he stands between its posts; it is there to the end at 865. Measured: in the simulation alone (`queue`, seed 1, nobody moves) the piece `roller` starts at tick 733 at -742, 10.8, -51, 145 m away, and has gone 2 m by 760. Inferred: the picture draws it at the end of its way. Whether it also happens to somebody who reaches `queue` by playing: [picture](camera-4/13-tower.jpg), **yes.** Seen: `c13r/0004`, page begun in `rain`, put into the yard at -594.31, 13.46, -43.97 (not walked), the act changes at tick 78; 810 an empty yard, 813 the tower, 24.5 s after the act began, as before. It stands there unmoved to the end at 1112. Not seen: whether he can leave between the posts, and how it looks from further away.
 
