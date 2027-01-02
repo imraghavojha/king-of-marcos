@@ -159,3 +159,12 @@ test('nobody gets into a wreck, and nobody is asked to drive it', built, async (
   assert.ok(!said.some((l) => l.includes('Somebody drive')));
   assert.equal(t.act(), 'out', 'they walk');
 });
+
+test('a game that begins with the way out begins where the truce breaks, in the hospital', built, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts');
+  const s = new Session({ mission: '09-top-down', seed: 1, act: 'out', players: (['raghav', 'aadin', 'dhruv', 'mohit'] as const).map((character, id) => ({ id, character, name: '' })) }, (await levelFor('09-top-down'))()), g = s.game.s;
+  s.step(g.players.map(() => ({ seq: 1, buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 })));
+  const from = spot(3, COT[0] + 3, COT[1] + 1), to = g.objective!.target!;
+  for (const p of g.players) assert.ok(Math.abs(p.position[1] - from[1]) < 0.3 && Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) < 6, 'stands at ' + p.position);
+  assert.ok(Math.abs(to[1] - from[1]) < 1, 'the way leads over this floor first: ' + to);
+});

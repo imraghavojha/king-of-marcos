@@ -206,6 +206,7 @@ Developer tested. Films named here are under `reports/r6`.
 | 1, logic audit: the second half of two talks at home was never heard; only the first player parted the marchers, also dead; buzzer and box went on working without a picture; `runner3` began 0.38 m in the ground | See the audit | index.ts, drive.ts; three tests in logic-01, red before |
 | 9, logic audit (`docs/evidence/codex/logic-m09-10.md`): things done in an order nobody had thought of | See there | The lift goes only with somebody standing in it, and waits again when they step off; a rope pulled away from outside cannot be cut and the next keeps its time; the saws stopped early no longer end the hospital; one surgeon for any crew, and if he dies he asks for nothing; whoever lies on the floor does not find the guard; a cloth belongs to its window and its player; a friend on the steps does not end the rescue; nobody boards a wreck or is asked to drive one; hints come although knock and horn repeat. Nine tests in logic-09; the first eight red on the old scripts |
 | 9 `ward`: the mark for the hospital stood two metres before the lamp, out of reach of it | It stayed with the surgeon | Once he has asked, it is at the lamp (`wardGoal` in below.ts). Test in logic-09 |
+| 9: a game begun directly with `out` stood on the roof | Since `3f7bdf209` the place comes from the goal of the act before, and `drive` has none while nobody has driven | `resumeAt` beside the last man's cot in the hospital, where the truce breaks. Test in logic-09. All 13 direct starts of 9 listed: the others stand where the act before ends |
 
 **For movement** (`src/shared/over.ts`, `edge`, with `ways.blocked` in movement.ts:916): a climb asks for 1.75 m of room above the edge also from somebody who crouches. Under the stairs of 9 the wall between the flights is 0.44 m high and has 1.36 m above it: with crouch and jump he stands up in the air, hits his head on the flight above, falls back, and the two with the chest see him. Tried in a throwaway copy: `low ? 1.29 : 1.75` there, and `top-down-crate:47` is green. Nothing else was run with it. In the game as it is, one gets over 0.4 m further down the flight, unseen, but with one tick to spare. `reports/r6/crate.ts`, `crate4.ts`.
 
@@ -220,4 +221,4 @@ Developer tested. Films named here are under `reports/r6`.
 5 and 13 are with other helpers since 1 January.
 
 1. 1 `quiet-hours:131`, the two who run out of the dust: see above, waits for a run on the merged state.
-2. 9: play the lamp and the lift with keys once more on the merged state.
+2. 9: play the lift with keys once more on the merged state. The lamp is played (1 January, 21:10): the mark is on it and it can be lit from where he stands.
