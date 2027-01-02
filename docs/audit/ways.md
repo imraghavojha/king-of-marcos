@@ -201,6 +201,9 @@ Found by an auditor ([logic-m05-06](../evidence/codex/logic-m05-06.md), each poi
 - **Who pressed:** `c.usedBy(id)`. Gifts (`give`), the rope, the hatch and the inhaler go by it, no longer by who stands nearest.
 - The plan was told over the opening film, and afterwards nobody said a word (seen in the picture). It is told when he can walk.
 - A dog freed behind the chained gate waits before it until it is forced.
+- Two of the eighty ran up the lower rows instead of into the tunnel and stood on the ledge that is left, 3 m up, for the rest of the evening (`home-court.test.ts:514`). They come down as the rows shut, as one of us does, and leave by the tunnel. Film: `reports/gates-06/rows-shut.mp4`.
+- "Blind them" is never offered to an empty hall, not even for a third of a second as the dark begins.
+- Mission 2, `toll-road.test.ts:482`: no fault of the game and not the exchanged trees (both oaks stood there before). The test's driver backed blindly into the second oak. He steers now and has to come back 15 m instead of 5; measured 24.
 
 ## Next
 1. 2, left of the nine severe cases: two men of `trestle` (act `stall`, 9:07, at 2600.6/-424.3 and 2623.7/-423.4) stand at the height of the deck (-18.6) in the edge of `span` and `leaf`, 4.6 m from the middle line, while their places end at 2.8 m. Begun at `stall`, with somebody walking up to them, none of them goes there in 40 s: it needs the whole game of the bot. `stranded/hides` appears in `strip` 56 m away; the suburban jumps 0.75 m in `gate`. Ines at her car and the woman with the towels are repaired (`seats-02.test.ts`, `toll-road.test.ts`), not counted again in a whole game.

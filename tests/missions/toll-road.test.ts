@@ -483,17 +483,19 @@ test('nothing that one cannot see stops a truck on the road out of town, and it 
   const g = start(1), v = g.runtime.vehicle('truck')!;
   g.runtime.act({ director: false });
   if (g.s.players[0].vehicle === null) { g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0]; }
-  const go = (seconds: number, moveY: number, yaw = v.yaw) => { for (let i = 0; i < seconds * 30; i++) { v.health = 500; g.s.players[0].health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY, yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); } };
+  const go = (seconds: number, moveY: number, moveX = () => 0) => { for (let i = 0; i < seconds * 30; i++) { v.health = 500; g.s.players[0].health = 100; g.input(0, { seq: g.s.time + 1, moveX: moveX(), moveY, yaw: v.yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); } };
   hold(g, 0.1);
   v.position = [2866, g.world.groundHeight(2866, -690, -28), -690]; v.yaw = -Math.PI / 2; v.speed = 10;
   // Three seconds: after that stands a tree, which one can see.
   go(3, 1);
   assert.ok(v.position[0] > 2900, `it stops at ${v.position[0].toFixed(0)}`);
-  // It brakes first, and then it goes back.
+  // It brakes first, and then it goes back. He steers the way he came: the oak in front (2932.6, -690.2) turns the truck on its corner, and whoever then
+  // backs up without touching the wheel, as this test did, runs into the next oak (2926.4, -682.8). One sees both. Measured: 24 m in the six seconds.
+  const home = () => { const off = Math.atan2(Math.sin(v.yaw + Math.PI / 2), Math.cos(v.yaw + Math.PI / 2)); return Math.abs(off) < 0.1 ? 0 : -Math.sign(off); };
   for (let n = 0; n < 90 && v.speed > 0.5; n++) go(1 / 30, -1);
   const at = v.position[0];
-  go(6, -1);
-  assert.ok(v.position[0] < at - 5, `and comes back to ${v.position[0].toFixed(0)}`);
+  go(6, -1, home);
+  assert.ok(v.position[0] < at - 15, `and comes back to ${v.position[0].toFixed(0)}`);
 });
 test('after it is over, whoever hangs on the broken edge and does not get up is helped up', () => {
   const g = start(1, 'out'), c = g.runtime, p = g.s.players[0];
