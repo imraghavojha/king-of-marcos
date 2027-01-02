@@ -46,7 +46,11 @@ export interface Scene {
   watch?(c: C, s: Stage): void;
   /** Shots, or the end of supper. True: they do not run away from it. */
   keeps?(c: C, s: Stage): boolean;
+  /** What somebody can do here, and as long as what it gives him something. After that it is not offered any more. */
+  hands?: Record<string, (c: C, s: Stage) => boolean>;
 }
+/** They are still there, and nobody has frightened them. */
+const calmly = (c: C, s: Stage) => c.counters[s.key + '/off'] === undefined && s.slots.every((i) => i !== undefined);
 const PACE = 1.25, WALKS = poses.indexOf('patrol');
 const POSED: readonly Doing[] = ['sit', 'eat', 'guard', 'work', 'talk'];
 export const group = (id: string, k: number) => `life/${id}/${k}`;
@@ -146,6 +150,7 @@ const speakerScene: Scene = {
 /** No people: somebody has kept the bags for whoever ordered them, and somebody else has paid for every one he took. */
 const tillScene: Scene = {
   id: 'till', men: [], first: {}, parts: { first: { seconds: 26, keys: [{ t: 0, who: {}, cue: 'ticket' }] } },
+  hands: { pennies: (c) => !over(c) },
   watch(c) { if (once(c, 'took/pennies', c.used('pennies') && !over(c))) c.counters.unease = Math.max(0, c.counters.unease ?? 0) + 1; },
 };
 
@@ -164,6 +169,7 @@ const bowlScene: Scene = {
     kicked: { seconds: 9, then: 'first', keys: [{ t: 0, who: { 0: [porter(5), 'shout', bowls[5], 2.4] } }, { t: 3, who: { 0: [porter(5), 'work', bowls[5]] } }] },
     turned: { seconds: 14, then: 'first', keys: [{ t: 0, who: { 0: [porter(6), 'guard', bowls[5]] } }, { t: 3, who: { 0: [porter(6), 'pray', bowls[5]] } }] },
   },
+  hands: { turnBowl: (c) => !over(c) && c.id === 'among' },
   watch(c, s) {
     if (over(c) || c.id !== 'among') return;
     if (once(c, 'bowls/kicked', near(c, bowls[5], 4.5) && bowls.some((b) => near(c, b, 0.4)))) { c.counters.unease = Math.max(0, c.counters.unease ?? 0) + 0.7; s.say('kick'); s.go('kicked'); }
@@ -189,6 +195,7 @@ const glowScene: Scene = {
     both: { seconds: 30, keys: [{ t: 0, who: { 0: [under, 'spot', FACE], 1: [beside, 'sit', FACE] } }, { t: 14, who: { 0: [under, 'talk', beside] } }, { t: 20, who: { 0: [under, 'sit', FACE] } }] },
     hide: { seconds: 30, keys: [{ t: 0, who: { 0: [off(friend, -0.8, -0.3), 'cower', pole, 3.2], 1: [friend, 'cower', pole] } }] },
   },
+  hands: { liftFriend: (c, s) => s.part === 'first' && calmly(c, s) },
   watch(c, s) { if (once(c, 'glow/lifted', c.used('liftFriend') && s.part === 'first')) s.go('lift'); },
   // One of them cannot run, and the other does not.
   keeps(c, s) { if (s.part !== 'hide') s.go('hide'); return true; },
@@ -211,6 +218,7 @@ const letterScene: Scene = {
     three: { seconds: 24, keys: [{ t: 0, who: { 0: [desk, 'write', says], 1: [says, 'chat', desk], 2: [off(holds, 0.4, -0.4), 'sit', desk] }, cue: 'write' }, { t: 12, who: { 1: [says, 'sit', desk], 2: [off(holds, 0.4, -0.4), 'talk', desk] } }] },
     wrongWay: { seconds: 30, keys: [{ t: 0, who: { 0: [desk, 'guard', off(desk, -9, 2)], 1: [says, 'point', off(desk, -9, -4)], 2: [holds, 'point', off(desk, -9, -4)] }, cue: 'point' }] },
   },
+  hands: { holdShield: (c, s) => s.part === 'first' && calmly(c, s) },
   watch(c, s) { if (once(c, 'letter/held', c.used('holdShield') && s.part === 'first')) s.go('three'); },
   // Nobody shoots at somebody who has held his shield for him.
   keeps(c, s) { if (c.counters['letter/held'] === undefined) return false; if (c.id === 'lane' && s.part !== 'wrongWay') s.go('wrongWay'); return true; },
@@ -341,6 +349,7 @@ const toothScene: Scene = {
     first: { seconds: 78, keys: [...pull(0), ...pull(1), ...pull(2)] },
     hide: { seconds: 30, keys: [{ t: 0, who: { 3: [off(she, 1.6, 1.4), 'cower', undefined, 3.4] } }] },
   },
+  hands: { holdLight: (c) => !over(c) },
   watch(c, s) {
     if (once(c, 'said/tooth', s.part === 'first' && s.t % 26 > 5 && s.t % 26 < 6 && near(c, chair, 10))) c.act(lines.tooth);
     if (once(c, 'tooth/lit', c.used('holdLight') && !over(c))) { s.say('thanks'); c.act({ give: 'heal', by: 'holdLight', at: off(she, -0.4, 1.3) }); }
@@ -372,6 +381,7 @@ const stewScene: Scene = {
     if (once(c, 'said/stew', c.id === 'house' && near(c, stew.pot, 5) && s.slots[0] !== undefined)) c.act(lines.stew);
     const lent = c.id === 'kitchen' && c.counters['pot/at'] !== undefined;
     if (!lent && c.counters['pot/at'] !== undefined && c.counters['stew/shared'] === undefined && c.counters['stew/spilt'] === undefined && mark(c, 'taste/back')) c.act({ setProp: 'taste', active: true });
+    if (s.slots[0] === undefined && c.prop('taste')?.active) c.act({ setProp: 'taste', active: false });
     if (lent !== (s.part === 'away')) s.go(lent ? 'away' : 'first');
     if (once(c, 'stew/shared', c.used('taste') && s.slots[0] !== undefined)) { s.go('share'); c.act({ give: 'heal', by: 'taste', at: off(stew.man, 0, 0) }); }
     if ((c.used('spill') || c.counters['dust/lit'] !== undefined) && mark(c, 'stew/spilt')) {
@@ -405,6 +415,7 @@ const tinScene: Scene = {
       { t: 9, who: { 0: [tins.shelf, 'operate', tins.pile] } },
     ] },
   },
+  hands: { turnTin: (c, s) => !over(c) && calmly(c, s) },
   watch(c, s) {
     if (once(c, 'said/dog', s.part === 'first' && s.t > 6.5 && s.t < 9 && near(c, tins.shelf, 6) && !over(c))) c.act(lines.dog);
     if (once(c, 'tins/turned', c.used('turnTin') && !over(c))) { s.say('shown'); s.go('sorted'); c.counters.unease = Math.max(0, (c.counters.unease ?? 0) - 0.5); }
@@ -428,6 +439,7 @@ const AHEAD = 0.95;
 const doorScene: Scene = {
   id: 'doors', men: ['porter', 'levy'], first: { 0: off(doors[0], 1.4, 1.2), 1: doors[0] },
   parts: { first: { seconds: 80, keys: [...knock(0), ...knock(1), ...knock(2)] } },
+  hands: { cart: (_, s) => s.slots[0] !== undefined },
   watch(c, s) {
     const i = s.at(0), cart = host(c).s.props.find((p) => p.id === 'cart');
     // Before him, on the side of the shops, and not round him.
@@ -453,6 +465,7 @@ const shirtScene: Scene = {
     ] },
     thanks: { seconds: 14, then: 'first', keys: [{ t: 0, who: { 0: [laundry.line, 'pray'] } }, { t: 4, who: { 0: [laundry.line, 'operate', laundry.warm] } }] },
   },
+  hands: { otherEnd: calmly },
   watch(c, s) {
     if (once(c, 'said/warm', near(c, laundry.line, 13) && s.t > 3 && s.t < 30 && s.slots[0] !== undefined)) c.act(lines.warm);
     // Somebody has held the other end for him. He has seen nobody, if anybody should ask.
@@ -485,6 +498,7 @@ export function life(c: C) {
     const hurt = s.slots.some((i) => i !== undefined && a.hp[i] < a.max[i]), gone = c.counters[s.key + '/off'] !== undefined;
     if (!gone && (hurt || (loud && !scene.keeps?.(c, s)))) frighten(s);
     scene.watch?.(c, s);
+    for (const id in scene.hands) { const q = c.prop(id), on = scene.hands[id](c, s); if (q && !c.used(id) && q.active !== on) c.act({ setProp: id, active: on }); }
     // Shot, or a long way off by now.
     if (s.size && !s.slots.some((i) => i !== undefined) && !scene.person) continue;
     if (c.counters[s.key + '/off'] === undefined) { run(s); continue; }

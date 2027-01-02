@@ -25,13 +25,15 @@ export interface LightOptions {
   shadow?: boolean;
   /** Metres of flame, for something that burns. From 1.2 on the renderer works out its light and reach, and `candela` only says whether it is lit. See fires.ts. */
   fire?: number;
+  /** Metres. Half the width of what it burns in, a can or a basket. The flame comes out of that and is no wider. */
+  mouth?: number;
   /** Metres. How wide the thing is that glows. Nearer than this its light hardly grows any more. Without it a flash half a metre from a shoulder burns the cloth white. */
   wide?: number;
 }
 
 export class LocalLight {
   readonly position = new THREE.Vector3(); readonly color = new THREE.Color(1, 1, 1); readonly direction = new THREE.Vector3(0, -1, 0);
-  candela = 0; radius = 1; fire = 0; wide = 0; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null; shadow: boolean | undefined;
+  candela = 0; radius = 1; fire = 0; mouth = 0; wide = 0; angle = Math.PI; softness = 0.3; flicker = 0; spot = false; room: THREE.Box3 | null = null; shadow: boolean | undefined;
   /** Radiant power per unit of flame area. Does not change flame geometry or shadow radius. */
   firePower = 1;
   /** Set while it owns a shadow map. */
@@ -50,6 +52,7 @@ export class LocalLight {
     if (options.room !== undefined) this.room = options.room;
     if (options.shadow !== undefined) this.shadow = options.shadow;
     if (options.fire !== undefined) this.fire = options.fire;
+    if (options.mouth !== undefined) this.mouth = options.mouth;
     if (options.wide !== undefined) this.wide = options.wide;
     if (options.seconds !== undefined) { this.life = options.seconds; this.age = 0; }
     return this;
