@@ -70,6 +70,8 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 What is left of it, each looked at in pictures: 05 lamp glow and windscreen posts, 11 porch lamp, 16 `patient`: right, the meter lacks what they rest on (list with reasons: `LOOKED` in `tools/films/list.ts`). 16 legs of the horse and the arrows, 14 pins (hand 11 cm off), 09 cup, 09 cloak (the fists are a soldier's, which the meter does not know), 12 pen and 11 porch (the page and the pickup are what the lens is there for), 16 siege (the pickup of the play stands behind): right. 03 soup: repaired since. **Left: 07 `brown`, the angler sits 17 cm over what the meter knows, and 10 `names`/`epiphany`, a hand in a garland.**
 
 ## Open, in this order
+**Nothing here starts by itself.** The owner has ordered that all work stops once Alpha 1.1 is out, until they say otherwise. "After the release" below means: after that word.
+
 1. Pictures of everything above that says "not seen", then the reviewer's strips.
 2. The 32 sequences in play. The meter went through 01, 02, 03, 04, 07, 08, 10, 11, 14, 16 `king` and partly 09, 12, 13. To look at: 03 supper (a bowl slides along the table with him), 04 Below (`way/lantern`). Missing: 16 breach.
 3. 7 water (the bridge), 07 `brown` (angler).
