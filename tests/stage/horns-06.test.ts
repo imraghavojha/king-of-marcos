@@ -96,3 +96,15 @@ test('through the south gate the light moves on with every wave', { skip: !exist
   assert.ok(!second.some(n => n.key === 'poolCrossing'));
   assert.ok(!g.world.covered(crossing.position[0], -34.55, crossing.position[2], ...second.find(n => n.key === 'poolDoor')!.position));
 });
+
+test('each horn hangs on whoever took it, also after it has been blown, and on no one before', { skip: !existsSync('assets/built/' + INDEX_PATH) }, async () => {
+  const mission = '06-home-court', players = (['raghav', 'aadin'] as const).map((character, id) => ({ id, character, name: '' }));
+  const g = new Game({ mission, seed: 1, players }, (await levelFor(mission))()), stage = new Stage(homeCourt);
+  g.s.players[0].position = [HORN[0], -36.1, HORN[2]]; g.s.players[1].position = [POST2[0], -36.1, POST2[2]];
+  const read = (ticks = 1) => { let f; for (let i = 0; i < ticks; i++) f = stage.read(g, g.tick().snapshot, []); return [0, 1].map(n => f!.notes.find(o => o.key === 'carried' + n)?.carrier); };
+  assert.deepEqual(read(), [undefined, undefined]);
+  assert.ok(g.runtime.interact(g.s.players[1].position, 'use')); assert.deepEqual(read(6), [undefined, 1]);
+  g.s.players[0].position = [HORN[0], -36.1, HORN[2]]; assert.ok(g.runtime.interact(g.s.players[0].position, 'use')); assert.deepEqual(read(6), [0, 1]);
+  const blow = g.runtime.prop('blow')!; g.s.players[0].position = [568.6, -36.1, 111]; read(6); assert.ok(blow.active);
+  g.runtime.activate(g.mission.props!.findIndex(q => q.id === 'blow')); read(6); assert.ok(!blow.active); assert.deepEqual(read(), [0, 1], 'it is gone as soon as it has sounded');
+});
