@@ -28,13 +28,14 @@ On the merged state (`45acda36b`):
 - Pages without a graphics chip, each `KOM_QUICK=1 tools/heavy.sh node tests/client/<name>.mjs`: `join-browser`, `menu-browser` and `cues-browser` pass. On the build before (`fe56f3c82`) `join-browser` stops at the missing label, 13 checks of `menu-browser` and 18 of `cues-browser` are red (`ALL=1` lists them).
 - `tests/client/pads.test.ts`, `rocking.test.ts`, `tests/missions/use-words.test.ts`: 21 pass.
 - A real join by simulated pad only, two games with a server each: `node tests/net/pad-join.mjs`. Code written with 22 presses, and the guest walked 0.7 m on the host's screen.
-- `screen-browser.mjs` (over a minute, ordinary line): still waiting for its turn.
+- `screen-browser.mjs` passes (over a minute, so in the ordinary line). One expectation in it is new, by order of the lead: asked while on his knees, no mark.
+- Later than that state: 8 px between the label and the field, in `2c06da97d`. `join-browser` passes with it.
 
 Pictures, before above, after below: menus at 1280×800 [a](../evidence/menus/menus-1280-a.jpg), [b](../evidence/menus/menus-1280-b.jpg), [all at 1920×1080](../evidence/menus/menus-1920.jpg); [the signs in a page without the world](../evidence/menus/signs-page.jpg); [the signs in the game](../evidence/menus/signs-game.jpg) (03 home, 03 lane, 04 tower, 07 boat, 01 truck); [the join by pad](../evidence/menus/join-by-pad.jpg).
 
 ## For the reviewer
 
-I ran every line below once, except keys3 and the four under "In play" with these words. Each session is a silent hidden browser. An answer names its picture. Close with `node tools/play/play.mjs stop <name>`. Say what you expected before you look at the table above.
+I ran every line below once, except the four under "In play" with these words. Each session is a silent hidden browser. An answer names its picture. Close with `node tools/play/play.mjs stop <name>`. Say what you expected before you look at the table above.
 
 **Pad only**
 ```sh
