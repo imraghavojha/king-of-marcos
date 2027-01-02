@@ -6,7 +6,7 @@ import { knock } from '../../../src/sim/pressure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, formed, GATE, LINE_YAW, line } from './places.ts';
+import { areas, formed, GATE, LINE_YAW, line, ridersFor } from './places.ts';
 import { COUNT, EMPTY, horse, WAYS, type Way } from './herd.ts';
 import { shout, tell } from './words.ts';
 import { solid } from '../06-home-court/solid.ts';
@@ -155,7 +155,6 @@ export function herd(c: C) {
 export const out = (c: C) => since(c, 'herd/go') > EMPTY;
 
 // ---- The line on the field
-export const RIDERS = [10, 12, 14, 16];
 export const over = (c: C) => loose(c) && way(c) === 'front';
 /** Riders in one row at the far end, before anybody comes out of the gym. */
 export function drawUp(c: C) {
@@ -164,7 +163,7 @@ export function drawUp(c: C) {
   if (c.prop('horn')?.active) c.act({ setProp: 'horn', active: false });
   if (!mark(c, 'line/up')) return;
   // Nobody has blown the horn from the climbing wall: a third of them are still at supper.
-  const n = Math.round(RIDERS[Math.min(3, Math.max(0, c.players.length - 1))] * (c.used('horn') ? 0.67 : 1));
+  const n = ridersFor(c.players.length, c.used('horn'));
   for (let k = 0; k < n; k++) c.act({ spawn: { unit: 'cavalry', at: over(c) ? line(k + (13 - n) / 2) : formed(k, n), count: 1, fixed: true, group: 'line', contingent: 'orsola', pose: 'guard', yaw: LINE_YAW } });
 }
 /** They have ridden, and somebody stands where they stood, or has got off the grass on the far side. */

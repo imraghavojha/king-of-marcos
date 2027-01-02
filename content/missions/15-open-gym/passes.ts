@@ -8,7 +8,7 @@ import { anim, unit } from '../../../src/sim/state.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { engage } from '../10-epiphany/cast.ts';
-import { areas, FORMS } from './places.ts';
+import { areas, FORMS, ridersFor } from './places.ts';
 import { round, neighbours, occupied } from './reins.ts';
 import { over, standing } from './works.ts';
 import { shout } from './words.ts';
@@ -20,8 +20,6 @@ import { shout } from './words.ts';
 type C = MissionContext;
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const LINE = 'line', THROWN = 'line/thrown';
-/** Riders for one to four players. A third fewer if nobody can blow the horn on the climbing wall any more. */
-const RIDERS = [9, 11, 13, 15];
 /** Where they ride off to. */
 const AWAY: Vec3 = areas.meadow.center as Vec3;
 /** What it costs to be ridden down, once in each pass, also when it comes from two sides. And how far to the side of a horse one still is. Between two of them there is room for somebody who stands still in time. */
@@ -167,7 +165,7 @@ export function passes(c: C) {
     if (c.elapsed < (over(c) ? REST : SOON) || !mark(c, 'pass/forms')) return;
     c.act({ signal: 'pass/forms' });
     aims(c, 'pass/a', FORMS);
-    const count = Math.round(RIDERS[Math.min(3, Math.max(0, c.players.length - 1))] * (c.used('horn') ? 0.67 : 1)), [dx, dz] = [n['pass/ax'], n['pass/az']];
+    const count = ridersFor(c.players.length, c.used('horn')), [dx, dz] = [n['pass/ax'], n['pass/az']];
     // Those who stand out there already ride back to it. The rest come out of the dust behind.
     for (let k = riders(c).length; k < count; k++) { const at = place(k, count, [FORMS[0] - dx * 22, FORMS[1], FORMS[2] - dz * 22], dx, dz); c.act({ spawn: { unit: 'cavalry', at, count: 1, fixed: true, group: LINE, contingent: 'orsola', pose: 'guard', yaw: Math.atan2(-dx, -dz) } }); }
     riders(c).forEach((i, k) => { n['pass/n' + v.id[i]] = k; });

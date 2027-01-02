@@ -24,6 +24,8 @@ test('they stand in their stalls and go round every wall, post and tree', async 
   const g = new Game({ seed: 1, mission: '15-open-gym', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor('15-open-gym'))()), w = g.world;
   // Their own bodies are gone when they go.
   for (const piece of ['herd', 'five']) g.runtime.act({ piece, do: 'remove' });
+  // They leave by the front only once somebody has lifted its bar (`gates` in works.ts), and it has had a body since 31 December.
+  g.runtime.act({ setProp: 'gateFront', active: false });
   for (let i = 0; i < 15; i++) g.tick();
   let asked = 0, leaves = 0;
   // The doors they break open are open.
