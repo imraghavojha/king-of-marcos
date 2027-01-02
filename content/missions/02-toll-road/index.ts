@@ -22,7 +22,7 @@ import { closed as noHarold, everybody, harold, hears, listening, props as harol
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
 import { course, landing, LIP, onStair, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
-import { afterwards, big, moment, fell, shy, sits, wayOut, word } from './moment.ts';
+import { afterwards, big, moment, fell, isUp, shy, sits, wayOut, word } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
 type C = MissionContext;
@@ -649,7 +649,7 @@ export default {
       // What lies beyond the frontage road, and the ramp over it. The rest belongs to the acts before.
       region: ['east', 'ramp', 'span'],
       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
-      beacon: (c) => sits(c) ? null : wayOut(c) ?? doorOpen(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
+      beacon: (c) => sits(c) || isUp(c) ? null : wayOut(c) ?? doorOpen(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
       // Nobody new on the road between the gate and the ramp. Those who stand there are enough, and with four it was a fight without an end.
       arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, { reward: 'ammo', at: landing }, { reward: 'heal', at: [landing[0], landing[1], landing[2] - 0.8] }, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
