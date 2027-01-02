@@ -1,7 +1,7 @@
 // Puts a new set of files on a draft without the draft ever being incomplete: first they go up as next-<name>, then the old ones step aside, the new ones take their names, and only then the old ones are deleted.
 // The target is sent together with the tag: sent alone it takes the tag's name off the draft (2 January).
 // node tools/app/swap.mjs <folder with the new files> <full commit> [--tag t] [--swap]
-// Without --swap: sends the new files beside the old ones as "next-<name>" and compares them. With --swap: compares once more, then deletes the old, renames the new, moves the target.
+// Without --swap: sends the new files beside the old ones as "next-<name>" and compares them. With --swap: compares once more, lets the old ones step aside, renames the new, moves the target, and deletes the old ones last.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, linkSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
