@@ -49,7 +49,7 @@ export const LAST: Vec3 = [-565.3, 13.8, -31.7];
 /** Along the bus, round the shelter and on beside them, to the end of the line. */
 export const COUNTS: Vec3[] = [[-588.2, 13.5, -43.4], [-578.9, 13.8, -41], [-573, 13.8, -37.9], [-564.75, 13.8, -33]];
 const BACK = [...COUNTS.slice(0, -1).reverse(), DOOR], BESIDE = COUNTS[3];
-const TURN: Vec3 = [-571, 13.8, -24.5], RAN: Vec3[] = [[-560, 13.8, -36], [-553, 13.6, -44]];
+const TURN: Vec3 = [-571, 13.8, -24.5], RAN: Vec3[] = [[-560, 13.8, -36], [-552, 13.7, -40]];
 const at = (c: C) => c.prop('tally')!.position[0];
 function count(c: C) {
   const { counters } = c, came = ids.some((id) => queued(c, id)), t = since(c, 'count/came');
