@@ -69,3 +69,18 @@ test('a caption follows a scheduled recording across the handoff until its actua
   clock.currentTime=.9;
   assert.equal(speaking(),'');
 });
+
+test('an expired warning never flashes its fallback caption, even if the words recur later', async () => {
+  const { captionAllowed } = await import('../../../src/client/core/voices.ts');
+  const {scene, heard} = stage();
+  scene.bank.seconds = () => 4;
+  scene.cues.line(line('Keep down!'));
+  scene.cues.update();
+  scene.mixer.now = 1.2;
+  const late = line('Run!');
+  scene.cues.line(late);
+  scene.cues.update();
+  assert.equal(heard.length, 1);
+  assert.equal(captionAllowed(late), false);
+  assert.equal(captionAllowed(line('Run!')), true);
+});

@@ -1,4 +1,4 @@
-import type { Vec3 } from '../../shared/types.ts';
+import type { SimEvent, Vec3 } from '../../shared/types.ts';
 
 // Who hears a voice can move a mouth to it. The mixer says it for every spoken sound it starts, the army listens. Knows neither of them.
 
@@ -41,3 +41,10 @@ export function speaking() {
   }
   return last;
 }
+
+// The UI also works with audio disabled or a missing recording. Only an
+// explicit expiry suppresses that fallback. Events are shared by reference.
+type Line = Extract<SimEvent, { type: 'line' }>;
+const expired = new WeakSet<Line>();
+export function expireCaption(line: Line) { expired.add(line); }
+export function captionAllowed(line: Line) { return !expired.has(line); }

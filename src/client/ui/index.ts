@@ -7,12 +7,12 @@ import { inside } from '../../sim/region.ts';
 import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
-import type { PlayerState, Snapshot, Vec3 } from '../../shared/types.ts';
+import type { PlayerState, SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
 import { room } from './room.ts';
 import { prompts, THINGS } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { saysNothing } from '../../shared/goals.ts';
-import { speaking } from '../core/voices.ts';
+import { captionAllowed, speaking } from '../core/voices.ts';
 import { onStageCut } from '../stage/lines.ts';
 import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
@@ -46,6 +46,7 @@ export function create(): ClientModule {
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
   let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0;
+  let pendingLine: Extract<SimEvent, { type: 'line' }> | undefined;
   let goalUntil = 0, lineUntil = 0, shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, gainUntil = 0;
 
   /** Screen position in pixels, or null behind the camera. */
@@ -92,10 +93,10 @@ export function create(): ClientModule {
         else if (e.type === 'mission' && e.phase === 'restore') {
           // Back at a checkpoint: what he has to do is said once more, and nothing of the blows that felled him is left.
           if (shownGoal) goalUntil = performance.now() + 4000;
-          damage = worn = 0; lineUntil = 0;
+          damage = worn = 0; lineUntil = 0; pendingLine = undefined;
           for (const blow of blows) blow.left = 0;
         }
-        else if (e.type === 'line') { line.textContent = e.id; line.classList.add('on'); lineUntil = performance.now() + 1500 + e.id.length * 55; }
+        else if (e.type === 'line') pendingLine = e;
         // What he walked over: how much it was, and for which gun if it is not the one whose number stands there.
         else if (e.type === 'supply' && e.player === ctx.transport.playerId && e.reward === 'ammo') {
           const now = performance.now(), own = ctx.local?.state.weapon, gun = own && e.weapon && e.weapon !== own ? ` ${THINGS[e.weapon] ?? e.weapon}` : '';
@@ -217,6 +218,14 @@ export function create(): ClientModule {
       mark.classList.toggle('aside', spot?.[2] !== undefined);
       if (spot?.[2] !== undefined) mark.style.setProperty('--out', `${spot[2]}deg`);
       mark.dataset.way = spot?.[2] !== undefined ? '' : flat < 14 && above > 2.6 ? 'up' : flat < 14 && above < -2.6 ? 'down' : '';
+      // Audio runs before UI in the same frame. A deadline missed by
+      // the speech queue must never flash a caption during events().
+      if (pendingLine && captionAllowed(pendingLine)) {
+        line.textContent = pendingLine.id;
+        line.classList.add('on');
+        lineUntil = now + 1500 + pendingLine.id.length * 55;
+      }
+      pendingLine = undefined;
       const audible = speaking();
       if (audible) {
         if (line.textContent !== audible) line.textContent = audible;

@@ -2,6 +2,7 @@ import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Speech } from '../stage/lines.ts';
 import type { Scene } from './engine.ts';
 import { chaseCar } from '../core/chase-car.ts';
+import { expireCaption } from '../core/voices.ts';
 import { shouted } from '../core/turns.ts';
 import { FAR, FLAT, NOW, OPEN, URGENT } from './mixer.ts';
 import { spot, toldAs } from './signals.ts';
@@ -294,7 +295,7 @@ export class Cues {
         this.busy = this.speakUntil = mixer.now;
       }
       const wait = Math.max(AHEAD, urgent ? 0 : this.scene.friends.until - mixer.now, this.busy - mixer.now, tail), length = bank.seconds(key);
-      if (urgent && wait > 1.1 && this.speakFrom < mixer.now) continue;
+      if (urgent && wait > 1.1 && this.speakFrom < mixer.now) { expireCaption(e); continue; }
       this.lastKey = key;
       this.lastUrgent = urgent;
       // Beside men who must not hear it a friend speaks to you and not to the street: near he is clear because it is quiet, ten metres off he is hardly there. The others do not shout either.
