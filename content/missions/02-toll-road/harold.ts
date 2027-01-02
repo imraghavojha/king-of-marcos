@@ -52,6 +52,7 @@ export function spared(c: C) {
     guard.shot = Math.max(guard.shot, until);
     guard.strike = Math.max(guard.strike, until);
     guard.grab = Math.max(guard.grab, until);
+    guard.shove = Math.max(guard.shove, until);
   }
 }
 
