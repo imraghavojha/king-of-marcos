@@ -1,3 +1,4 @@
+import { swings } from '../../../src/shared/doors.ts';
 import type { Area } from '../../../src/sim/mission.ts';
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
@@ -144,10 +145,16 @@ export const DOOR: Vec3 = west(0.72, -24.2);
 export const BOARDS: Vec3 = [-166.1, -24.1, 723.35];
 /** Where one stands to open it. */
 export const SILL: Vec3 = [-171.35, -25.34, 717.1];
+/** The door hangs at its north end and swings in, along the north wall: ten people come out here, and outside stand those who let them out. */
+export const waitingLeaf = swings('waitingLeaf', { at: DOOR, half: [0.6, 1.13, 0.04], yaw: WEST }, -1, -1, { angle: 1.56, seconds: 1.7 });
 export const structures: CompiledBuilding[] = [{
+  // What holds the door shut, as long as the prop of this name is active (sim/structures.ts). Shot to pieces it is open too.
+  id: 130012, name: 'waitingShut', hero: false, enterable: false, min: [-171, -25.4, 716.5], max: [-168, -23, 719.5],
+  panels: [wood('door', 'woodDoor', DOOR, [0.6, 1.13, 0.05], WEST, 260)],
+}, {
+  // Drawn by src/client/stage/pens.ts.
   id: 130010, name: 'Waiting room', hero: false, enterable: false, min: [-171, -25.4, 716.5], max: [-164.5, -21.2, 724.5],
   panels: [
-    wood('door', 'woodDoor', DOOR, [0.6, 1.13, 0.05], WEST, 260),
     // Boards over the way to the east door.
     wood('door', 'woodDoor', BOARDS, [0.88, 1.24, 0.05], 0.1417, 260),
     // What the army built out of church pews.

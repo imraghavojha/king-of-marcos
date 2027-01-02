@@ -68,7 +68,8 @@ for (const a of [0.86, 2.3, 2.75, 3.9, 4.25, 5.2]) put('brazier', ...onRing(a, -
 for (const s of [-1, 1]) for (let k = 0; k < 3; k++) put(k === 1 ? 'hurdle' : 'crowdFence', 38.6 - k * 2.75, 45.6 - k * 1.25 + s * 3.4, 0.42);
 
 // Behind it, crowding the sidelines.
-for (const [x, z, t] of [[37, 57, 1.5], [36.6, 26, 1.7], [36.8, 8, 1.4], [30, -13, 2.4], [-22, -8, 0.7], [-28, 4, 1.2], [-26, 62, 4.1], [-13, 73, 3.6], [27, 77, 2.8], [-32, 74, 4]] as const) put('tent', x, z, t);
+// The first one leaves the foot of the aisle behind it open, and the way in to the seats beside.
+for (const [x, z, t] of [[34.6, 57, 1.5], [36.6, 26, 1.7], [36.8, 8, 1.4], [30, -13, 2.4], [-22, -8, 0.7], [-28, 4, 1.2], [-26, 62, 4.1], [-13, 73, 3.6], [27, 77, 2.8], [-32, 74, 4]] as const) put('tent', x, z, t);
 for (const [x, z, t] of [[35, 67, 1.6], [-20, 14, 4.7], [-22, 52, 4.4], [37, -4, 1.5], [-8, -14, 0.1]] as const) put('lean', x, z, t);
 for (const [x, z] of [[33.6, 62], [34.6, 32], [36.4, 15], [27, -7], [-14, -6], [-23, 8], [-21, 33], [-21, 57], [-12, 66], [18, 71], [-29, 18], [34, 74], [4, -12]] as const) put('campfire', x, z);
 for (const [x, z] of [[35.4, 38], [35, 22], [22, -8], [-6, -4], [-20, 21], [-20, 40], [-8, 63], [17, 65], [28, 60], [-36, 12], [-36, 50], [-36, 62], [0, -20], [26, 72]] as const) put('banner', x, z, roll() * 0.6 - 0.3);

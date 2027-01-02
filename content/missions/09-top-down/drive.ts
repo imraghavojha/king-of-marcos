@@ -92,6 +92,8 @@ function aboard(c: C) {
       mark(c, 'van/boarding');
       if (since(c, 'van/boarding') > 5) { mark(c, 'van/missed'); continue; }
     }
+    // Nobody gets into a wreck.
+    if (since(c, key) < 0 && !(v.health > 0)) continue;
     if (since(c, key) < 0) {
       const far = Math.hypot(p.position[0] - to[0], p.position[2] - to[2]), drives = pace(v) > 1.5;
       // Whoever is still on his way runs. Nobody waits for him for ever, and nobody sees him get there out of nothing.
@@ -463,7 +465,7 @@ export function driveTalk(c: C) {
   if (v && last?.mode === 'carry' && flat(last.position, [v.position[0], v.position[2]]) < 26) mark(c, 'van/sees');
   if (t < 0 && since(c, 'van/sees') > 0 && !tense(c) && calm(c, 0) && mark(c, 'said/theirs')) c.act(lines.theirs);
   if (since(c, 'said/theirs') > 3.7 && t < 1.5 && mark(c, 'said/back')) c.act(him ? lines.back : lines.backAlone);
-  if (t > 3 && since(c, 'drive/off') < 0 && calm(c) && mark(c, 'said/carts')) c.act(lines.carts);
+  if (t > 3 && v && v.health > 0 && since(c, 'drive/off') < 0 && calm(c) && mark(c, 'said/carts')) c.act(lines.carts);
   if (since(c, 'drive/halt') > 0.3 && since(c, 'drive/stood') < 0 && mark(c, 'said/stop')) c.act(lines.stop);
   if (since(c, 'drive/looks') > 0.8 && !passed(c) && calm(c, 0) && mark(c, 'said/looks')) c.act(lines.smile);
   if (since(c, 'drive/pass') > 3.5 && !broken(c) && mark(c, 'said/hats')) c.act(lines.hats);

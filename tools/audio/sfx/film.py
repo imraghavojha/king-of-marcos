@@ -37,9 +37,9 @@ def call():
     """Down a real narrow phone line: Opus at 8 kHz and 7 kbit/s, then a speaker the size of a fingernail against someone's ear."""
     road = G(184609, 90); other = G(251960, 90); from lib.phone import narrow as line
     for i in (1, 2, 3):
-        v = load(f'{CACHE}/voice/call/{i}.wav', mono=True).astype(float); v = level_to(comp(hp(v, 160), -20, 3), -12, .3); s = int(i * 3.7 * SR); bg = level_to(road[s:s + len(v)] + .6 * other[s:s + len(v)], -27, .4); y = line(v + bg, i)
+        v = load(f'{CACHE}/voice/call/{i}.wav', mono=True).astype(float); v = level_to(comp(hp(v, 160), -20, 3), -12, .3); s = int(i * 3.7 * SR); bg = level_to(road[s:s + len(v)] + .6 * other[s:s + len(v)], -27, .4); y = line(v + bg)
         save_(f'film.call.{i}', [y if i == 1 else np.concatenate([y[:-48], y[-48:] * np.linspace(1, 0, 48)])], -22, bank='film', win=.3)
-    bg = line(level_to(road[:int(9 * SR)] + .6 * other[:int(9 * SR)], -27, .4), 'road'); save_('film.line', [fade(bg, .25, .02)], -39, bank='film', win=.4)
+    bg = line(level_to(road[:int(9 * SR)] + .6 * other[:int(9 * SR)], -27, .4)); save_('film.line', [fade(bg, .25, .02)], -39, bank='film', win=.4)
 if __name__ == '__main__':
     A = dict(phone=phone, bed=bed, dogs=dogs, call=call)
     for n in sys.argv[1:] or A: A[n]()

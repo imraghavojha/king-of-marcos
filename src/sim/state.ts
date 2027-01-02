@@ -203,6 +203,8 @@ export interface Inventory {
   grip?: import('../shared/types.ts').Thing | 'spent';
   /** On his way to it: how near he has come, and for how many ticks he has not come nearer. */
   nears?: [far: number, stuck: number];
+  /** One press at something farther off than his arm: the thing, which waits until he has walked up to it, and the same two numbers. */
+  goes?: { on: number; /** It is a gun on the ground: which, and where it lay last. Their numbers change whenever one is taken. */ gun?: { reward: string; at: Vec3 }; far: number; stuck: number; short?: boolean };
   /** Until when a press counts that found nothing: he was half a step too soon. */
   early?: number;
   no?: { why: NonNullable<import('../shared/types.ts').PlayerState['no']>; until: number };

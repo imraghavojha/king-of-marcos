@@ -26,9 +26,14 @@ function play({ act = 'fire', crew = 1, seed = 1, bell = false, blind = true, un
   const names = ['raghav', 'aadin', 'mohit', 'dhruv'] as const, players = names.slice(0, crew).map((character, id) => ({ id, character, name: '' }));
   const session = new Session({ mission: M.id, seed, players, act }, level!()), g = session.game, who = players.map((_, i) => person(g, seed + 31 * i, i));
   const p: Play = { g, s: { tick: 0, players: g.s.players, soldiers: g.s.army.view, vehicles: g.s.vehicles, objective: g.s.objective, props: g.s.props, people: g.s.people, pickups: g.s.pickups }, events: [], heard: [], steps: [], t: 0, low: 100 };
+  /** Everybody goes by the marker on his own screen. */
+  const own = (i: number): Snapshot => {
+    const s = led(g, p.s), act = M.acts!.find((a) => a.id === s.objective?.id), to = act?.mark?.(g.runtime, g.s.players[i]);
+    return to ? { ...s, objective: { ...s.objective!, target: to as Vec3 } } : s;
+  };
   if (bell) g.runtime.act({ signal: 'alkek/dark' });
   for (; p.t < seconds * 30 && !until(p); p.t++) {
-    ({ snapshot: p.s, events: p.events } = session.step(who.map((w) => w.play(led(g, p.s))), ...who.map((w) => w.look)));
+    ({ snapshot: p.s, events: p.events } = session.step(who.map((w, i) => w.play(own(i))), ...who.map((w) => w.look)));
     for (const e of p.events) {
       if (e.type === 'brought') who[g.s.players.findIndex((q) => q.id === e.player)]?.brought(e.yaw);
       if (e.type === 'mission' && e.phase) { p.heard.push(e.phase); if (e.phase.startsWith('big/')) p.steps.push([e.phase.slice(4), p.t / 30]); }
@@ -98,6 +103,17 @@ test('the fire with four of them: sheet jumpers land and the stairs stay open fo
     if (jumps.has(o.id)) assert.ok(o.position[1] < FOUR + 1, 'did not land: ' + o.position);
     else assert.notEqual(o.stunt?.kind, 'swept');
   }
+});
+for (const seed of [5, 1]) test(`the fire with four of them, seed ${seed}: everybody takes the banner, also whoever was pushed aside, and nobody goes down the well`, built, () => {
+  const cloth = new Set<number>(), fell = new Set<string>(), p = play({ crew: 4, seed, each: (q) => {
+    for (const o of q.g.s.players) {
+      if (o.stunt?.kind === 'swept' && fireCourse.lines![o.stunt.on].id === 'cloth') cloth.add(o.id);
+      if (o.health <= 0 || o.stance === 'downed') fell.add(`${o.id} at ${o.position.map((n) => n.toFixed(1))} in ${q.g.runtime.big}`);
+    }
+  } });
+  assert.deepEqual([...fell], [], 'at the bottom of the well');
+  assert.equal(cloth.size, 4, 'took the banner: ' + [...cloth]);
+  assert.deepEqual(p.steps.map((s) => s[0]), ORDER);
 });
 test('after the fire the way is open: down, the four students and the boy with them, the copyists safe', built, () => {
   let safe = 0;

@@ -77,6 +77,8 @@ window.addEventListener('keydown', (e) => {
   const way = tab || (e.key === 'ArrowDown' || (!typing && e.code === 'KeyS') ? 1 : e.key === 'ArrowUp' || (!typing && e.code === 'KeyW') ? -1 : 0);
   const side = typing || (now instanceof HTMLInputElement && now.type === 'range' && e.key.startsWith('Arrow')) ? 0 : e.key === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.key === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
   if (e.key === 'Escape') (open.querySelector<HTMLElement>('[data-back]') ?? items.findLast((i) => i.textContent === 'Back' || i.textContent === 'Resume'))?.click();
+  // The hand that walks with W and S takes with the key it takes things with in the game.
+  else if (e.code === 'KeyE' && !typing && !e.repeat && now?.matches?.('.pick') && open.contains(now)) now.click();
   else if (letters && !tab && way && letters[letter + way * ACROSS]) letters[letter + way * ACROSS].focus();
   else if (letters && side) { const line = letter - (letter % ACROSS); letters[line + ((letter - line + side + ACROSS) % ACROSS)]?.focus(); }
   else if (way) {

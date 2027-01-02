@@ -3,12 +3,13 @@ import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import type { Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { aboard, edge, ladderFoot, LADDERS, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
+import { aboard, edge, LADDERS, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { render, type LocalLight } from '../../render/api.ts';
 import type { SimEvent } from '../../../shared/types.ts';
 import type { Frame } from '../score.ts';
 import { combatFor } from '../../combat/index.ts';
 import { TILE } from '../../combat/particles.ts';
+import { leaning, OUT } from './leaning.ts';
 import { Air, Beam } from '../bowl/air.ts';
 import { Fires } from '../bowl/fires.ts';
 import { Build } from './build.ts';
@@ -20,8 +21,6 @@ import { Inferno } from './inferno.ts';
 import { LANDS, point, SiegeTower, skin, type Motion } from './tower.ts';
 
 const put = (m: T.Matrix4, { r, p }: Pose) => m.set(r[0], r[3], r[6], p[0], r[1], r[4], r[7], p[1], r[2], r[5], r[8], p[2], 0, 0, 0, 1);
-/** Turn of something that faces out over the parapet. */
-const OUT = 2.352;
 /** Where the scaffolds stand against the wall, in metres along it. Right of the bridge, where the roof has a gap and one sees all of them. */
 const STAGES = [{ a: 21.6, late: 0 }, { a: 28.4, late: 2.2 }];
 /** The second tower: along the wall, and how far from it at first and in the end. */
@@ -142,13 +141,10 @@ export class Siege {
   }
   /** Two ladders on the wall, and the winch that lifts the iron eye out of reach. */
   private gear(f: Frame, stands: boolean, dt: number) {
-    const m = this.tmp, k = this.turn, up = f.age('ladders/up'), early = f.has('tower/bridge') && !f.has('ladders/up') ? f.age('tower/bridge') - 3.4 : -1, over = f.has('big/falls') ? f.age('big/falls') : -1;
+    const m = this.tmp, k = this.turn;
     this.ladders.forEach((o, i) => {
-      const pushed = f.has(LADDERS[i].id + '/topple') ? f.age(LADDERS[i].id + '/topple') : over, foot = ladderFoot(i);
-      o.visible = (up >= 0 || early > 0) && !(pushed > 40) && (LADDERS[i].id === 'ladderNear' || f.has('ladders/both')); if (!o.visible) return;
-      // It swings up in front of the wall, knocks against it, stands, and one day goes over backwards.
-      const rise = up >= 0 ? 1 : Math.min(1, early / 1.1), s = rise * rise * (3 - 2 * rise), knock = up >= 0 && up < 0.6 ? Math.sin(up * 26) * 0.02 * (1 - up / 0.6) : 0, fall = pushed > 0 ? Math.min(1.72, 0.04 * (Math.exp(pushed * 2.6) - 1)) : 0;
-      const lean = -0.194 + (1 - s) * 1.6 + knock + fall; m.makeRotationY(OUT).multiply(k.makeRotationX(lean)).multiply(k.makeScale(1, 1.05, 1)).setPosition(...foot); o.matrix.copy(m); o.matrixWorldNeedsUpdate = true;
+      const at = leaning(f, i); o.visible = !!at; if (!at) return;
+      m.makeRotationY(at.yaw!).multiply(k.makeRotationX(at.pitch!)).multiply(k.makeScale(1, 1.05, 1)).setPosition(...at.position); o.matrix.copy(m); o.matrixWorldNeedsUpdate = true;
     });
     const drumAt: Vec3 = [-1.62, 12.8, 0.35]; this.drum!.visible = this.hung!.visible = this.ring!.visible = stands; if (!stands) return;
     const winds = f.has('winch/turns') && !(f.has('winch/free') && f.age('winch/free') < f.age('winch/turns')); this.wound += winds ? dt * 3.4 : f.recent('winch/free', 1.1) ? -dt * 19 : 0;

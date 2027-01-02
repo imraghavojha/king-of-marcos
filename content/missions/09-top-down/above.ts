@@ -5,7 +5,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { building, DOOR, floorOf, inTower, spot } from './places.ts';
+import { building, DOOR, floorOf, nineLeaves, inTower, spot } from './places.ts';
 import { near, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
@@ -72,8 +72,11 @@ export function door(c: C) {
     const p = c.nearest('bar');
     if (p) c.act({ signal: 'bar/on/' + p.id });
   }
+  // The half of the house they stand in tips, and they with it.
+  if (split(c) && mark(c, 'door/off')) for (const { id } of nineLeaves) c.act({ piece: id, do: 'remove' });
   if (!opened(c) || !mark(c, 'door/open')) return;
-  c.act({ collapse: DOOR });
+  c.act({ setProp: 'nineShut', active: false });
+  if (!split(c)) for (const { id } of nineLeaves) c.act({ piece: id, do: 'start' });
   c.act({ signal: 'door/open' });
   // Loud enough for a floor above.
   if (!c.used('door')) wake(c);
@@ -85,7 +88,7 @@ export const doorGoal = (c: C) => {
   return living(c).some((p) => floorOf(p) === 10) ? 'bar' : spot(10, 2, -0.6);
 };
 /** Whoever has got in, or stands in the hole. */
-export const reaches = (c: C) => (opened(c) ? living(c).find((p) => floorOf(p) === 9 && near([-5.4, -12.3], inTower(p.position[0], p.position[2])) < 3.4) : undefined);
+export const reaches = (c: C) => (opened(c) ? standing(c).find((p) => floorOf(p) === 9 && near([-5.4, -12.3], inTower(p.position[0], p.position[2])) < 3.4) : undefined);
 
 // ---- Ten. They sawed all night. The first time one passes they sleep, the second time they have no ceiling, and stand there looking up.
 export function wake(c: C) {

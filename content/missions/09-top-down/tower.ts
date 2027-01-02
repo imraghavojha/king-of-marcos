@@ -3,7 +3,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { airOf, areas, building, clearance, CORNERS, DOOR, FURNITURE, HEAP, HOARDING, inTower, ladders, levels, lift, LOW, piles, RAILINGS, spot, storey, STOREYS, UPPER, floorOf } from './places.ts';
+import { airOf, areas, building, clearance, CORNERS, FURNITURE, HEAP, HOARDING, inTower, ladders, levels, lift, LOW, nineLeaves, piles, RAILINGS, spot, storey, STOREYS, UPPER, floorOf } from './places.ts';
 import { settled, split } from './lean.ts';
 import { stages } from './stages.ts';
 
@@ -107,7 +107,7 @@ function gone(c: C, n: number, whole = false) {
   clear(c, n);
   if (whole) c.act({ signal: 'kellam/fall/' + n });
   else fall(c, n);
-  if (n === 3) c.act({ collapse: DOOR });
+  if (n === 3) { c.act({ setProp: 'nineShut', active: false }); for (const { id } of nineLeaves) c.act({ piece: id, do: 'remove' }); }
   if (n === 4) {
     c.act({ course: 'net8', open: false });
     c.act({ collapse: HOARDING });

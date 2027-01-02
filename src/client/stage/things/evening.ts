@@ -126,11 +126,10 @@ export const evening = {
   }),
   ballCage: thing('stand', [1.488, 1.052, 0.87], cage(false)),
   ballCageOpen: thing('stand', [2.371, 1.053, 0.87], cage(true)),
-  /** The switch for all the light in the hall: a lever as long as a forearm. Stands by itself; front to -z. */
+  /** The switch for all the light in the hall: stands by itself, front to -z. Its lever is `switchLever`, the axle at (0.01, 1.38, -0.147). */
   lightSwitch: thing('stand', [0.363, 1.7, 0.381], post(1.7, 0.36, 0.52, (m) => {
     m.box(look('lacquer', (x, y) => (Math.sin((x + y) * 90) > 0 ? 0xb8921e : 0x1c1c1a), { under: 0x7a7468, wear: 0.2 }), [0, 0.19, -0.001], [0.26, 0.05, 0.003], [0, 0, 0], 0.001);
     m.box(black, [0, 0.0, -0.008], [0.07, 0.26, 0.018], [0, 0, 0], 0.005); m.rod(steel, [0.075, -0.06, -0.02], [-0.045, -0.06, -0.02], 0.026, 0.026, 9); for (const s of sides) m.box(steel, [s * 0.045 + 0.01, -0.06, -0.018], [0.012, 0.06, 0.034], [0, 0, 0], 0.003);
-    m.rod({ ...steel, wear: 0.3 }, [0.07, -0.06, -0.022], [0.07, 0.09, -0.085], 0.02, 0.018, 8); m.rod({ ...red, wear: 0.4 }, [0.07, 0.085, -0.083], [0.07, 0.19, -0.127], 0.034, 0.03, 10);
     m.ball(look('glass', 0x6cff8a, { glow: 30 }), [-0.1, 0.09, -0.006], [0.026, 0.026, 0.02], [0, 0, 0], 9, 6); m.box(look('paper', 0xb8ae8c, { edge: 0 }), [-0.1, -0.16, -0.0015], [0.09, 0.06, 0.001], [0, 0, 0.04], 0);
   })),
   /** What makes the seats go in and out: a green button, a red one as big as a fist, a key switch. Front to -z. */

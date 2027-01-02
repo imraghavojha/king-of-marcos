@@ -26,6 +26,7 @@ import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
 import { city } from '../world/buildings/api.ts';
 import { pens, planks } from './pens.ts';
+import { Takes } from './takes.ts';
 import * as small from './small.ts';
 import { dayShaft, foamFront, foamRing, poolWake, roofMap, sprite, wetWalls } from './sprites.ts';
 import { bore, crest, gush, gushes, sparse } from './flood.ts';
@@ -125,6 +126,8 @@ function make(n: Note, signature: string): Item {
 
 /** `film` starts a scene by name, for tests and recordings. */
 export function create(): ClientModule & { film(id: string): void } {
+  const takes = new Takes(), extent = new T.Box3(), span = new T.Vector3();
+  const drawnOf = (o?: T.Object3D) => { if (!o) return; extent.setFromObject(o); return { long: Math.max(...extent.getSize(span).toArray()), middle: extent.getCenter(span).toArray() as [number, number, number] }; };
   const group = new T.Group(),
     items = new Map<string, Item>(),
     timeline = new Timeline(),
@@ -193,7 +196,7 @@ export function create(): ClientModule & { film(id: string): void } {
     stand.reset();
     boxes.reset();
     siege.reset();
-    timeline.reset();
+    timeline.reset(); takes.reset();
     torch.reset();
     shock.reset();
     arrivals.reset();
@@ -415,14 +418,14 @@ export function create(): ClientModule & { film(id: string): void } {
     events(events, ctx) {
       part('scene events', () => film.events(events, ctx));
       part('company events', () => company.events(events));
-      part('shock events', () => shock.events(events));
+      part('shock events', () => shock.events(events)); takes.events(events);
       part('heaving events', () => heaving.events(events, ctx));
       part('siege events', () => siege.events(events, ctx));
-      if (ctx.level?.mission.id === '15-open-gym') part('timber on the field', () => planks(events, ctx.level!.mission.structures ?? [], (specs, seed, push) => city.rubble(specs, seed, [...push])));
+      if (ctx.level?.mission.structures) part('walls of the mission', () => planks(events, ctx.level!.mission.structures ?? [], (specs, seed, push) => city.rubble(specs, seed, [...push])));
       for (const e of events) {
         if (e.type === 'brought' && e.player === ctx.local?.state.id) brought = true;
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
-          if (e.phase === 'restore') { resetLoose(ctx); timeline.reset(); torch.reset(); arrivals.reset(); }
+          if (e.phase === 'restore') { resetLoose(ctx); timeline.reset(); takes.reset(); torch.reset(); arrivals.reset(); }
           if (e.phase.startsWith('film/') && !ctx.transport.watches) asked = e.phase.slice(5);
           if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
@@ -455,7 +458,8 @@ export function create(): ClientModule & { film(id: string): void } {
       f.low = ctx.tier === 'low';
       f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
       part('stage of the mission', () => score?.(f));
-      if (f.m.id === '15-open-gym') part('timber on the field', () => pens(f, ctx.level!.world, f.m.structures));
+      if (f.m.structures) part('walls of the mission', () => pens(f, ctx.level!.world, f.m.structures));
+      part('taken', () => takes.apply(f, dt, (n) => drawnOf(items.get(n.key)?.object), film.active));
       // In a film everybody does what the scene says.
       if (film.active) shock.reset();
       else part('shock', () => shock.apply(f, ctx.level!.world));
