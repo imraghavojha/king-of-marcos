@@ -23,14 +23,14 @@ test('without anybody who can reach it a pen lies still', () => {
 });
 
 test('whoever sits before it has it in his hand, and the hand goes with it', () => {
-  let last: Vec3 | undefined, went = 0;
-  for (let t = 0; t < 6; t += 0.05) {
+  let last: Vec3 | undefined, left = Infinity, right = -Infinity;
+  for (let t = 0; t < 14; t += 0.05) {
     const { pen, man } = at(t, [0.1, 0, 0.6]), hand = man!.rightHand!;
     assert.ok(Math.hypot(...hand.map((v, k) => v - pen.position[k])) < 0.09, 'the fingers are at the shaft');
-    if (last) went = Math.max(went, Math.abs(hand[0] - last[0]));
-    last = hand;
+    if (last) assert.ok(Math.abs(hand[0] - last[0]) < 0.02, `goes back to the next line, and does not jump there (${t.toFixed(2)})`);
+    last = hand; left = Math.min(left, hand[0]); right = Math.max(right, hand[0]);
   }
-  assert.ok(went > 0.005);
+  assert.ok(right - left > 0.08, 'a whole line');
 });
 
 test('a pen nobody is to use stays where it is, whoever sits there', () => {

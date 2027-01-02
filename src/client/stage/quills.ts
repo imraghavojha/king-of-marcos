@@ -21,7 +21,7 @@ export function quills(f: Frame): void {
     }
     if (!who) { pen.roll = LIES; continue; }
     // Along the line, letter by letter, and back to the next one.
-    const line = (f.t * 0.16) % 1;
+    const u = (f.t * 0.16) % 1, line = u < 0.88 ? u / 0.88 : 0.5 + 0.5 * Math.cos(((u - 0.88) / 0.12) * Math.PI);
     pen.position = shift(pen.position, 0.09 * (line - 0.5), 0.004 * Math.abs(Math.sin(f.t * 11)), 0.004 * Math.sin(f.t * 17), pen.yaw);
     pen.roll = 0.12 + 0.05 * Math.sin(f.t * 13);
     who.rightHand = shift(pen.position, ...GRIP, pen.yaw);
