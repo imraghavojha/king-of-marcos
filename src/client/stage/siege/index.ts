@@ -26,6 +26,9 @@ const STAGES = [{ a: 21.6, late: 0 }, { a: 28.4, late: 2.2 }];
 /** The second tower: along the wall, and how far from it at first and in the end. */
 const SECOND = { a: 38, from: 33, to: 25.5 };
 
+/** Is the lens over the top deck of the garage, far enough behind the parapet that the street is hidden from it? */
+const roofed = ({ x, y, z }: T.Vector3) => { const X = x + 600, Z = z + 36.1, a = -0.704 * X - 0.71 * Z, o = 0.71 * X - 0.704 * Z; return y > 24.5 && o < -6 && o > -42 && a > -27 && a < 71; };
+
 /** The siege of the garage in Bus Loop: the tower of the course as it really looks, those around it, and what is on the roof. */
 export class Siege {
   private tower?: SiegeTower; private readonly others: { tower: SiegeTower; motion: Motion }[] = []; private host?: Host; private air?: Air; private fires?: Fires; private beam?: Beam; private volley?: Volley; private smoke = 0;
@@ -76,8 +79,8 @@ export class Siege {
     for (let i = 0; i < 26; i++) { const kind = (['bloodPool', 'blood', 'mud', 'scorch', 'blood', 'mud'] as const)[i % 6]; render.decals.add({ kind, position: edge(-18 + r(i) * 64, -1.5 - r(i + 40) * 11, 24.93), normal: up, size: (kind === 'mud' ? 2.4 : 1.1) * (0.7 + r(i + 80)), amount: 0.55 + 0.4 * r(i + 9), seed: i, turn: r(i + 20) * 6 }); }
     for (const [a, o] of [[-8.5, -4.6], [30.4, -5.4], [25, -32.6]]) render.decals.add({ kind: 'scorch', position: edge(a, o, 24.93), normal: up, size: 5.2, amount: 0.95, seed: a, turn: a });
   }
-  private paused = 0; private fell = -1;
-  reset() { this.paused = 0; this.fell = -1; this.high = 13.1; this.inferno?.reset(); this.rolledIn = this.far = 0; this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
+  private paused = 0; private fell = -1; private waits = false;
+  reset() { this.waits = false; this.paused = 0; this.fell = -1; this.high = 13.1; this.inferno?.reset(); this.rolledIn = this.far = 0; this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
   update(f: Frame, ctx: ClientContext, dt: number) {
     const course = ctx.level?.world.course; if (!this.tower || !course || !ctx.snapshot) return;
     // Where it is follows the clock that moves this player's feet. Whether it is still there follows the picture, like the events do.
@@ -96,12 +99,15 @@ export class Siege {
     const near = Math.hypot(eye.x + 604, eye.z + 54) < 190; for (const o of this.others) o.tower.update(near ? o.motion : null, eye);
     // The host gathers when the tower is on its way, and is gone a minute after it has fallen.
     const rolls = !arrived && age > 0, docked = f.has('tower/bridge') && f.age('tower/bridge') > 1.9 && fall < 0, on = here && (rolls || arrived) && motion.fall < 60 && near;
+    // Those who wait at the foot of the wall, and the scaffolds, stand where a player still walks while the tower is on its way. They come once he is up on the roof, where
+    // the parapet is between him and the street: as the tower began to roll they stood around whoever was down there, from one picture to the next.
+    this.waits = on && (this.waits || roofed(eye) || f.has('tower/street') || fall >= 0);
     this.surge += ((docked ? 1 : f.has('tower/comes') ? 0.45 : 0) - this.surge) * Math.min(1, dt * 0.7);
     this.approach(f, floor, fall);
-    const scene: Scene | null = on ? { motion, rolling: rolls && age < ROLL - 7.5, docked, surge: this.surge, loud: f.recent('tower/street', 9), fire: this.inferno!.level, stage: (k, at, out) => this.stage(k, at, out, floor), second: this.second, t: f.t, eye, players: [] } : null;
+    const scene: Scene | null = on ? { motion, rolling: rolls && age < ROLL - 7.5, docked, surge: this.surge, loud: f.recent('tower/street', 9), fire: this.inferno!.level, waits: this.waits, stage: (k, at, out) => this.stage(k, at, out, floor), second: this.second, t: f.t, eye, players: [] } : null;
     this.host?.update(scene, dt, ctx);
     this.ropes!.visible = !!scene?.rolling; if (scene?.rolling) { this.ropes!.matrix.copy(this.now); this.ropes!.matrixWorldNeedsUpdate = true; }
-    for (const [k, o] of this.stages.entries()) { o.visible = on && f.has('tower/creak'); if (!o.visible) continue; o.userData.burn = fall > LANDS ? 0.5 : 0; this.stage(k, motion.fall, o.matrix, floor); o.matrixWorldNeedsUpdate = true; }
+    for (const [k, o] of this.stages.entries()) { o.visible = this.waits && f.has('tower/creak'); if (!o.visible) continue; o.userData.burn = fall > LANDS ? 0.5 : 0; this.stage(k, motion.fall, o.matrix, floor); o.matrixWorldNeedsUpdate = true; }
     const lee = f.s.people?.find((p) => p.id === 'lee')?.position;
     if (here) { this.inferno!.update(f, ctx, dt, this.tower, this.now, motion.fall, lee ?? edge(9.5, -4, 24.9)); this.plough(f, ctx, dt, motion.fall); }
     this.gear(f, here && !down && arrived, dt);
