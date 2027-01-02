@@ -27,6 +27,8 @@ export const SLATE: Vec3 = [-147.6, -8.95, -29], TEACHER: Vec3 = [-148.5, -9, -2
 export const FREE: Vec3[] = [[-151.2, -9.05, -27], [-152.7, -9.05, -27]];
 /** Between the lines, south of Evans, and the other one's post. */
 export const GAME: Vec3 = [-246, -9.55, 87.1], POST: Vec3 = [-226.6, -10.75, 92], STOOL: Vec3 = [-244.9, -9.62, 87.4];
+/** The corner of the board where he makes his move. What he sits on is solid, nobody stands in it. */
+export const AT_BOARD: Vec3 = [-245.6, -9.6, 88.05];
 /** Old Main: the end of the hall, a look-out over the roof, the upper corridor. */
 export const COUNTER: Vec3 = [-20.4, 0.02, -7.5], CLERK: Vec3 = [-20.2, 0.02, -6.7], SWORDS: Vec3 = [-18.7, 0.02, -7.6];
 export const LOOKOUT: Vec3 = [-22.9, 18.1, 2.4], BREAD: Vec3 = [-22.6, 18.1, 3.1], HATCH: Vec3 = [-23.5, 18.1, 1.1];
@@ -191,7 +193,7 @@ function lesson(c: C) {
 
 // ---- 6 The game. Night after night, one move each. Since yesterday nobody has come from the other side.
 /** What he does for as long as nobody moves for the missing one. */
-const WAITS: Step[] = [[0, 'stand', POST, GAME], [18, 'stand', STOOL, GAME], [44, 'stand', POST, GAME]];
+const WAITS: Step[] = [[0, 'stand', POST, GAME], [18, 'stand', AT_BOARD, GAME], [44, 'stand', POST, GAME]];
 export const MOVES = 3;
 function chess(c: C) {
   const id = 'chess', who = group(id), k = c.counters;
@@ -202,7 +204,7 @@ function chess(c: C) {
     else if (pressed(c, who) && !open && moves < MOVES) { k['life/chess/n'] = moves + 1; k['life/chess/open'] = 1; cue(c, id, 'used'); cue(c, id, 'move/' + moves); }
     else if (open && i !== undefined) {
       // He has seen it from over there.
-      if (!arrived(c, i, STOOL) && !towards(c, i, STOOL, 3.4)) delete k['life/chess/there'];
+      if (!arrived(c, i, AT_BOARD) && !towards(c, i, AT_BOARD, 3.4)) delete k['life/chess/there'];
       else {
         k['life/chess/there'] ??= c.tick;
         const t = since(c, 'life/chess/there');
@@ -214,7 +216,7 @@ function chess(c: C) {
   } else if (!over) {
     // He lays his king down, and has no reason left to be here.
     if (broken(c, id, GAME, 15)) rise(c, who);
-    else if (ago(c, id, 'mate') < 4) play(c, who, 0, [[0, 'salute', STOOL, GAME]], 0);
+    else if (ago(c, id, 'mate') < 4) play(c, who, 0, [[0, 'salute', AT_BOARD, GAME]], 0);
     else leave(c, who, [[-230, -10.7, 95.6], [-214, -11.4, 97]], 1.6);
   }
   on(c, who, !over && !open && !had(c, id, 'mate') && moves < MOVES && i !== undefined);
