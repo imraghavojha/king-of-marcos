@@ -68,6 +68,9 @@ const HOLD = {
     led: { reach: { L: [-0.08, 0.98, -0.38] }, lean: 0.3 },
     /** Holds on to the arm of somebody 0.4 m ahead with both hands. */
     clutch: { reach: { L: [-0.05, 1.16, -0.33], R: [0.05, 1.04, -0.31] }, lean: 0.14 },
+    /** Somebody on the back: bent under them, and a hand under each of their thighs. The one up there lies against the shoulders. 0.24 m behind and 0.1 m up. */
+    bears: { reach: { L: [-0.28, 0.94, -0.06], R: [0.28, 0.94, -0.06] }, lean: 0.3 },
+    borne: { lean: 0.2 },
   } as const,
   /** A child at the right hand. */
   CHILD = { right: 0.36, back: 0.1, adult: { reach: { R: [0.2, 0.78, 0.02] }, lean: 0.05 }, wish: { clip: 'walk', arms: null, look: null, mood: [0, 0, 0, 0.6, 0.2, 0], talk: false, fade: 0.35, still: false, reach: { L: [-0.16, 0.78, -0.08] } } as Wish },
@@ -155,9 +158,11 @@ class Actor extends T.Object3D {
     if (!seen || !body || !mind || !this.asked) return;
     const { x, y, z } = this.position,
       far = (this.far = troupe!.distance(this.matrixWorld)),
-      tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
+      // He rides in something that is tilted, and is drawn as it lies: a bus on a bank.
+      leans = riding.has(this.key),
+      tipped = !leans && Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
-      attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start';
+      attached = this.carried || tipped || leans || this.pose.startsWith('sit') || this.pose === 'start' || this.pose === 'borne';
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
       dz = z - this.at[2];
@@ -203,12 +208,12 @@ class Actor extends T.Object3D {
       fast = attached ? 1e9 : this.speed > 0.4 ? 7 : 3.2;
     this.yaw = wrap(this.yaw + clamp(want * (1 - Math.exp(-9 * dt)), -fast * dt, fast * dt));
     shown.set(this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]);
-    if (tipped || this.carried) matrix.copy(this.matrixWorld);
+    if (tipped || leans || this.carried) matrix.copy(this.matrixWorld);
     else matrix.compose(shown, turn.setFromEuler(upright.set(0, this.yaw, 0, 'YXZ')), one);
     seen.world.copy(matrix);
     // Nothing of him is drawn below his floor, so that no shoe sinks into it. Whoever reaches over an edge has an arm down there: it was pressed flat onto
     // the slab and seemed to run through the concrete.
-    seen.floor = tipped || this.carried || this.pose === 'start' || helping(this.key) ? null : shown.y;
+    seen.floor = tipped || leans || this.carried || this.pose === 'start' || helping(this.key) ? null : shown.y;
     this.hold(seen, dt);
     // Far away a pose every second or fourth frame is enough.
     this.rest += dt;
@@ -226,7 +231,8 @@ class Actor extends T.Object3D {
   }
   private think(dt: number) {
     const body = this.body!,
-      still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
+      leans = riding.has(this.key),
+      still = (!leans && Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35) || this.fall > 0,
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
     body.react(still || this.carried || this.pose === 'lie' || this.pose === 'afloat' || this.pose === 'swim' ? undefined : field,
       here, this.yaw, Math.min(dt, 0.1));
@@ -234,7 +240,7 @@ class Actor extends T.Object3D {
     const wish = this.mind!.think(blocked ? 'huddle' : this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried, this.to);
     const under = seated(this.pose) ? seats.of(this.key) : null;
     wish.seat = under?.high ?? null;
-    wish.under = ground && !still && !this.carried && !LOOSE.has(this.pose) && this.far < 16 ? this.over(here) : null;
+    wish.under = ground && !still && !leans && !this.carried && !LOOSE.has(this.pose) && this.far < 16 ? this.over(here) : null;
     if (under && wish.clip === 'chair' && under.way !== 'chair') wish.clip = under.way;
     if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
@@ -448,6 +454,8 @@ interface Grip { L?: Vec3; R?: Vec3; turn: [number, number] }
 let ground: NonNullable<ClientContext['level']>['world'] | null = null;
 /** Who holds what, this picture, in the world. */
 const gripping = new Map<string, Grip>();
+/** Who rides in something that tilts: they are drawn as it lies. */
+const riding = new Set<string>();
 const nowhere = new T.Matrix4(), shownAt = new T.Vector3();
 /** The upper arms, left and right: see TWISTS in folk/body.ts. */
 const SHOULDERS = [7, 14];
@@ -482,8 +490,9 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   pairs(f.notes);
   room.place(f, ctx, step, players);
   sitDown(f, ctx);
-  gripping.clear();
+  gripping.clear(); riding.clear();
   for (const n of f.notes) {
+    if (n.tips) riding.add(n.key);
     if (n.model === 'actor' && (n.leftHand || n.rightHand)) gripping.set(n.key, { L: n.leftHand, R: n.rightHand, turn: [n.leftTurn ?? 0, n.rightTurn ?? 0] });
     if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
     else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position, yaw: n.yaw });

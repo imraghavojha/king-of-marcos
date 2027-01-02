@@ -18,7 +18,7 @@ import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartPr
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
 import { CLAIM, closed as noTug, CORNER, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
 import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props as trapProps, shafts, SIDE, trap } from './trap.ts';
-import { closed as noHarold, everybody, harold, haroldWaits, listening, props as haroldProps, WALKIN } from './harold.ts';
+import { closed as noHarold, everybody, harold, hears, listening, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
 import { course, landing, LIP, onStair, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
@@ -239,7 +239,11 @@ const homeward = (c: C): Vec3 | string => {
 };
 /** They have a receipt, and there is a boot on it. */
 const boot = (c: C) => c.counters['fare/paid'] !== undefined && c.counters['fare/peeps/2'] !== undefined;
-const inPlace = (c: C) => c.inside('dining') || c.used('bar');
+/** At the door is there: whoever stood before it, or had come in through a wall, had nothing happen to him until he lifted the bar or stood among them. */
+const inPlace = (c: C) => c.inside('dining') || c.used('bar') || (c.id === 'strip' && (!!c.near('bar', 3) || !!c.near('dining', 9)));
+/** What the goal says from the road to the moment Harold comes out. */
+const PLACE = 'Reach the burger place', HEAR = 'Hear them out', HAROLD = 'Get Harold out';
+const visit = (c: C) => (c.counters['harold/tells/0'] !== undefined ? HAROLD : freed(c) || c.counters['door/asks'] !== undefined ? HEAR : PLACE);
 /** Two days of men with lists: they do not open for everybody. One question, and whoever has ever eaten here knows the answer. */
 const trusted = (c: C) => {
   if (!listening(c)) return false;
@@ -472,10 +476,11 @@ export default {
     },
     {
       id: 'strip',
-      goal: 'Reach the burger sign',
+      goal: PLACE,
       region: everywhere,
-      // From far away the sign, close up the door under it.
-      beacon: (c) => down(c) ?? shafts(c) ?? (haroldWaits(c) ? WALKIN : c.near('bar', 45) ? 'bar' : 'sign'),
+      // The door, and then his door: one place for each thing the goal says. It named the top of the sign, went from the door to the walk-in and back, and said the same all the time.
+      // While they talk and he hears them there is nothing to reach. A mark on them led him forty metres round the house as long as the bar was on.
+      beacon: (c) => down(c) ?? shafts(c) ?? (visit(c) === HAROLD ? WALKIN : visit(c) === HEAR && hears(c) ? null : 'bar'),
       // Nobody new comes: those who are here have an idea of their own.
       arrive: [{ director: 'no waves' }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
@@ -488,6 +493,7 @@ export default {
       pressure: { limit: 10, rest: [22, 36], mix: strip },
       beats: [
         ...always,
+        alive('visit', (c) => { const { objective } = game(c).s; if (objective?.id === 'strip') objective.goal = visit(c); }),
         { id: 'again', once: false, when: (c) => c.elapsed % 17 > 15, actions: [cue('sign/horn')] },
         // The host stays on its road, out of sight.
         { id: 'host', when: (c) => c.elapsed > 12 && (dismiss(c, 150, 'host'), true), actions: [] },
@@ -508,6 +514,8 @@ export default {
     },
     {
       id: 'ines',
+      // At the bar, where he counts them. The goal of the act before is the sign, a good way from there.
+      resumeAt: areas.bar.center,
       goal: 'Climb bank to Ines',
       region: everywhere,
       // Who is missing, and where she is: he says it, and only then is there somewhere to go.
@@ -613,6 +621,8 @@ export default {
     },
     {
       id: 'stall',
+      // Beside the opening, where whoever has pulled the gate down waits for the cars.
+      resumeAt: BESIDE,
       goal: 'Push Walt’s car',
       region: everywhere,
       beacon: (c) => down(c) ?? stallBeacon(c),

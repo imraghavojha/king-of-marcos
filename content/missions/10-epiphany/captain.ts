@@ -160,21 +160,8 @@ function belt(c: C, i: number) {
   if (counters['captain/knee'] !== counters['captain/last']) { counters['captain/last'] = counters['captain/knee']; if (c.id === 'court' || counters['mo/go'] !== undefined) counters['captain/knees'] = (counters['captain/knees'] ?? 0) + 1; if (c.id === 'court' && c.players.every((p) => p.health > 0)) c.act({ checkpoint: true }); }
   if (!prop) return;
   prop.position = [v.x[i], v.y[i] + 0.9, v.z[i]];
-  // The first hand on it is too early. He has the iron on his back and still closes his fist over that key, and gets up.
-  const hand = c.players.find((p) => p.health > 0 && flat(p.position, [v.x[i], 0, v.z[i]]) < 3.2);
-  if (hand && prop.active && c.work('belt') > 0.45 && mark(c, 'captain/grip')) {
-    prop.active = false;
-    counters['captain/knee'] = counters['captain/last'] = c.tick - Math.ceil(kneels() * 30);
-    delete counters['captain/long'];
-    counters['captain/swings'] = 0;
-    counters['captain/rest'] = rests();
-    if (mode(c) === WAITS) enter(c, FIGHTS);
-    const dx = hand.position[0] - v.x[i], dz = hand.position[2] - v.z[i], d = Math.max(0.3, Math.hypot(dx, dz));
-    strike(hand, hand.velocity[0] + (dx / d) * 8, hand.velocity[2] + (dz / d) * 8);
-    c.act({ signal: 'captain/grips' });
-    c.act(lines.grip);
-    return;
-  }
+  // His fist closes over the key when he feels the first hand on it, and he says so. He has the iron on his back: whoever holds on has it, for whoever did right is not sent back to the beginning.
+  if (prop.active && c.work('belt') > 0.25 && mark(c, 'captain/grip')) { c.act({ signal: 'captain/grips' }); c.act(lines.grip); }
   const can = c.id === 'court' && down(c) && !c.used('belt') && counters.opened === undefined;
   if (prop.active !== can) prop.active = can;
 }

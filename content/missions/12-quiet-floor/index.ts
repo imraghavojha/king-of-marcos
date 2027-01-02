@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BAR, OUTSIDE, RED, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
+import { areas, BAR, OUTSIDE, RED, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST, WICKS, leaves } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { barProps } from './hold.ts';
@@ -36,13 +36,9 @@ const calmDown = (c: C) => {
   // They let the people with the books live, and somebody up there noticed.
   c.act(cue(copyistsLeft(c) >= 4 ? 'stacks/safe' : 'stacks/lost'));
   const g = host(c), a = g.s.army, v = a.view;
-  // Hand each occupied seat to the stage in the tick the army releases
-  // it. Everyone else leaves by the usual route, out of sight.
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) {
-    const seat = c.counters['fire/seat/' + v.id[i]];
-    if (seat !== undefined) c.act(cue('fire/saved/' + (a.groups[a.group[i]] === 'blind' ? 'blind' : seat)));
-    c.retire(v.id[i], seat !== undefined);
-  }
+  // Whoever sits in the grass stays there: camp() in fire.ts keeps them on the ground they sit on. Given to the stage instead,
+  // each of them lay there dead and stood in the air above it. Everyone else leaves by the usual route, out of sight.
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && c.counters['fire/seat/' + v.id[i]] === undefined) c.retire(v.id[i]);
   g.s.missiles.length = 0;
 };
 /** The two with the chest end up outside, near the bench. When the door is open they are done and go, as soon as nobody sees them. Otherwise they would vanish beside whoever comes out. */
@@ -187,6 +183,8 @@ export default {
       ],
       beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes, goHome)],
       nudge: (c) => c.counters['door/open'] !== undefined ? [] : [c.counters.pushed !== undefined ? lines.sign : lines.idleDoor],
+      // Whoever begins at the names finds the exit open behind the readers, and nothing to push.
+      settle: [...['exitShut', 'exit', 'breakIn'].map((id): Action => ({ setProp: id, active: false })), ...leaves.map(({ id }): Action => ({ piece: id, do: 'done' }))],
       done: (c) => c.id === 'door' && out(c),
     },
     {

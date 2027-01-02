@@ -217,10 +217,7 @@ function theMachines(f: Frame, yaw: number) {
   }
   // His light. It settles, turns red, and lets go of a weight.
   const lit = f.s.props?.find((p) => p.id === 'spot' && p.active)?.position, called = f.s.props?.find((p) => p.id === 'weight')?.position;
-  // Where the battle begins it is the brightest thing in the house: behind him is a lit door with EXIT over it.
-  const stands = f.is('battle') ? f.s.objective?.target ?? undefined : undefined;
-  if (stands) f.light('hunt', f.at(stands, 0, 3.2), 9000, 6, WHITE);
-  else if (lit) f.light('hunt', f.at(lit, 0, 2.1), 420, 3.6, WHITE);
+  if (lit) f.light('hunt', f.at(lit, 0, 2.1), 420, 3.6, WHITE);
   // What he has written: it stands still, it turns red, and something heavy comes out of the dark. Nothing hangs there before.
   const his = f.s.props?.find((p) => p.id === 'spot')?.position, still = f.age('herald/light/still'), first = f.age('herald/writes/light');
   if (his && lit && still >= 0 && still < 1.8 && still < first) {

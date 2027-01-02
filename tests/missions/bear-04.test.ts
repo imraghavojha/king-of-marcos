@@ -24,8 +24,8 @@ test('the carrier lowers his arms after handing the sleeper into the cart, even 
     frame.actor('person:' + PEOPLE[1], 'prisoner', b, 'walk', 0);
     road(frame);
     const pose = (i: number) => frame.notes.find((n) => n.key === 'person:' + PEOPLE[i])!.pose;
-    assert.equal(pose(0), carrying ? 'sit' : 'lie');
-    assert.equal(pose(1) === 'carry', carrying);
+    assert.equal(pose(0), carrying ? 'borne' : 'lie');
+    assert.equal(pose(1) === 'bears', carrying);
   }
 });
 

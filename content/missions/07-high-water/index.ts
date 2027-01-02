@@ -7,7 +7,7 @@ import { bed, column, head, turned } from './bed.ts';
 import { broken, calm, closed, dam, loose, out, over } from './dam.ts';
 import { braces, gathers, marches } from './mend.ts';
 import { PLANKS } from './hands.ts';
-import { begun, drives, hauls, next, pins } from './pins.ts';
+import { begun, drives, hauls, next, own, pins } from './pins.ts';
 import { BOTTLES, BUS, nests, PILE, POST, SAW, TOW } from './posts.ts';
 import { BEATS, beaten, calls, drum, SKIN } from './drum.ts';
 import { course } from './course.ts';
@@ -201,6 +201,7 @@ export default {
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],
       beacon: (c) => back(c) ?? next(c),
+      mark: own,
       // Nobody is sent while nobody knows. What guards a pin is what stands at it.
       population: nests.map(({ id, at, count }) => ({ id, kind: 'guard' as const, at, count, units: ['crossbowman', 'manAtArms', 'crossbowman', 'pavise', 'crossbowman'] as const, contingent: 'redBoar' as const, yaw: Math.atan2(at[0] - wedges[2][0], at[2] - wedges[2][2]) })),
       arrive: [{ director: false }, ...BOTTLES.map((at) => ({ reward: 'bottle' as const, at }))],

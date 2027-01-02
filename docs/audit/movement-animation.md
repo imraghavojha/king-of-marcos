@@ -558,3 +558,31 @@ The order "0.30 s to full speed, 0.25 s to stand" had made fourteen tests of `ch
 * Out of a dive the first shoe lands closer, so that he rises over it.
 * Rewritten, with the reason beside them: four in `motion/gait.test.ts` (the old times themselves), `loaded-walk.test.ts` (asks 0.1 s after he stands), `home-court.test.ts` "zero" (he is quick enough to be seen by the man before), `logic-03.test.ts` (the tray
   is a thing in his hands now), and a rounding in `stance.test.ts`. No limit was widened in the drawn body. Somebody else should look at these.
+
+## 1 January 2027, late: the blow that misses and hurts, and the gun in his own arm
+
+Developer tested, picture only: nothing here changes where anybody stands or what hits.
+
+**Ruler for blows:** `tools/characters/contact/blows.ts`: of every blow that takes health, how near the drawn weapon comes to his drawn body, three ticks before the wound to eight after. In 06 (keys) and 16 (quad) most of them stayed 11 to 138 cm away.
+1. **He got out of its way in the picture.** `motion/gives.ts` took a step of 46 cm away from every blow before it fell, 85 cm after three. The game kept him where he was and hurt him there. Now he ducks, slips, covers or fends where he stands
+   (12 to 16 cm of weight), and goes back when he has been hit, since the game pushes him. His hips are at his place in the game to within 20 cm. Cuts and thrusts in 06, same place, both repairs together: median gap 20 cm before, 13 now; within 10 cm 5 of 22 before, 8 of 18 now. Better, not good.
+   `gives.test.ts` asked for the old step: rewritten, the reason beside it.
+2. **The swing stopped in the air.** At the moment of the wound the soldier's arm went back to its guard. Only the specialists' arms went on. Now everybody's do (`army/march.ts`), with a test. Who holds a pole in both hands has a guard for the whole body: his blow stays for a sixth of a second and comes down first (a pitchfork: 61 to 9 cm).
+
+Film: `/tmp/mvanim/show/16-blow/after/blow.mp4` (06, he stands there and is struck for nine seconds; taken before the poles came down too).
+
+Open: pushes (3 health) come from up to 2 m with hands that reach 0.5 to 0.9 m, and an axe that is used from 1.9 m reaches 1.35 m. Either he steps closer in the picture (then his feet must step) or the game lets him hit from less far. That changes the fight, so not tonight.
+
+**Ruler for the gun in his hands:** `tools/characters/carried.ts`: in the real game, all of the drawn gun against the triangles of his drawn body, part by part, walking, running, aiming, shooting, reloading, crouching.
+* Carbine: clean but for single pictures. The worst: taking aim right after a run its stock is 8 cm in his chest for a moment.
+* Pump shotgun: the corner of its stock was 5 cm in his upper arm in 70 of 95 pictures in which he only stood there, and in his chest in 54. The arms thought every stock goes 4.5 cm down; those of the hunting guns (pump, double barrel, hunting rifle, lever action)
+  go 9 to 10. Each has its own number now, and he holds these guns higher, so that the butt meets his shoulder (`mover/arms.ts`, test in `butt.test.ts`).
+  Now: chest clean, in the upper arm 2.6 cm where it was 5, in about half of the pictures. That is the depth of a sleeve; not clean.
+* Pistol: crouched its slide is up to 4.7 cm in his chin in 8 of 44 pictures. Open.
+
+**Two reds of `critic.test.ts` that the lead found:** the steps on stairs (0.35 s, limit 0.34) were mine: since `ebd9500be` a shoe is over its spot a little before it lands, meant for the step out of a roll, and it held for all steps. Now only there. **Taken back on 2 January (`20ec2b34c`):** without it his shoe dragged 16 to 27 cm every time he set off on the flat (`mover.test.ts`, two tests). Kept to real treads, or to steps that go up, or with values between, one of the two stayed red: how long the steps on the stairs take depends on how he set off before them. So "step by step" is red again by one picture (0.35 s, limit 0.34): open. The third red of `mover.test.ts`, sidestepping on to a flight that goes down, was 2 mm in one picture since the quicker start and brake: the shoe on its way could sink at 2.6 m/s only, now always 2 m/s quicker than he goes down himself.
+The chest in the bend (0.52 of the legs at 33.1 s, two thirds wanted) is still red, and nothing on him is to be repaired: picture by picture his chest leans as before (at most 0.178 rad in that bend, before 0.162; in the one before it 0.227 and 0.242).
+What changed is the foot he is on. The ruler takes the lean of the legs from the lower foot, and that is 0.1 rad on the one and 0.45 on the other. He starts sooner, comes to the bend 0.1 s sooner with the other foot down, and the middle of one second of it jumps.
+Proposal, not done: take the lean of the legs over whole strides, both feet. The limit can stay.
+
+**Knees that bend the wrong way as he gets up:** measured before, 39 of 2,880 falls, 40 after the repair of that day. Rare, cause known (the ankle passes 5 cm under the joint of the hip). Nothing done tonight.

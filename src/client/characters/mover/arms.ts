@@ -16,7 +16,7 @@ const yawQ = new Float32Array(4), gripQ = new Float32Array(4), q = new Float32Ar
 const v = new Float32Array(3), origin = new Float32Array(3), muzzle = new Float32Array(3);
 
 /** Metres from the grip to the butt plate, the same for all with a stock (tests/characters/butt.test.ts asks the models), and how far before the joint of the shoulder it stands. */
-export const STOCK = .31, POCKET = .085, /** The top of a stock over the grip, and the underside of a jaw under the joint of the head. */ COMB = .075, JAW = .075, /** So much more where the gun hangs: its lower corner comes first. */ CORNER = .045;
+export const STOCK = .31, POCKET = .085, /** The top of a stock over the grip, and the underside of a jaw under the joint of the head. */ COMB = .075, JAW = .075, /** So much more where the gun hangs: its lower corner comes first. Metres its butt reaches down under the grip (tests/characters/butt.test.ts asks the models): the bent stocks of the hunting guns go twice as low as the straight ones, and stood 5 cm in his upper arm. */ CORNER = .045; export const BENT: Partial<Record<WeaponId, number>> = { pumpShotgun: .1, doubleBarrel: .093, huntingRifle: .09, leverAction: .09, autoShotgun: .071 };
 /** The other hand holds a long gun so many metres nearer to the grip than at the far end of the fore-end, and no nearer to it than this: further out no arm reaches it while the butt is at the shoulder.
  *  One place for each gun: a hand that came and went along the barrel with every step looked worse than either. */
 const NEARER = .16, NEAREST = .2, /** A belt-fed gun is carried with that hand under its box, so far back and so far down. */ BOX = { back: .27, down: .065 };
@@ -48,6 +48,7 @@ export class Arms {
   /** Metres the gun is held higher over a table. */
   private props = 0; private tips = 0;
   private low = 0;
+  /** CORNER of what he holds. */ private corner = CORNER;
   /** How far a hand that holds nothing is closed, 0 to 1. */ private fist = 0;
   /** He lets go of the gun and takes it up again, 0 to 1. Neither it nor his arms get there in one picture. */
   private hold = NaN;
@@ -73,7 +74,7 @@ export class Arms {
     const x = joints[main]-joints[off], z = joints[main+2]-joints[off+2], wide = Math.hypot(x,z) || 1, sx = x/wide, sz = z/wide, turn = main === 42 ? 1 : -1;
     // Backwards, square to the line between his shoulders.
     const bx = -sz*turn, bz = sx*turn, dx = at[0]+v[0]-joints[main], dy = at[1]+v[1]-joints[main+1], dz = at[2]+v[2]-joints[main+2];
-    const deep = dx*bx+dz*bz+POCKET+CORNER*Math.min(1,Math.abs(v[1])/STOCK*1.7), back = (v[0]*bx+v[2]*bz)/STOCK, out = dx*sx+dz*sz;
+    const deep = dx*bx+dz*bz+POCKET+this.corner*Math.min(1,Math.abs(v[1])/STOCK*1.7), back = (v[0]*bx+v[2]*bz)/STOCK, out = dx*sx+dz*sz;
     if (deep > 0 && back > .05) {
       const by = deep/Math.max(.45,back)*(1-smooth(.05,.12,out))*(1-smooth(.12,.2,dy))*smooth(.05,.35,back);
       for (let i = 0; i < 3; i++) at[i] -= v[i]/STOCK*by;
@@ -103,7 +104,7 @@ export class Arms {
     const { state: p } = s, { local, p: joints } = pose, side = s.shoulder;
     const held = rig.grips[p.weapon], hold = HOLDS[p.weapon];
     // The last half second of getting up is for taking the gun again.
-    const fore = foreHand(p.weapon);
+    const fore = foreHand(p.weapon); this.corner = BENT[p.weapon] ?? CORNER;
     const armed = (p.floored ?? 0) < 13 && !p.unarmed && !!held && !s.lowered;
     const before = this.hold;
     this.hold = Number.isNaN(before) ? +armed : clamp(before+(armed ? dt/.34 : -dt/.3));
@@ -218,9 +219,10 @@ export class Arms {
       if (stocked && aim < 1) {
         // Its butt against his shoulder, the rest hangs before him.
         rotate(v,0,gun,0,0,0,-STOCK);
-        const c = Math.cos(look), n = Math.sin(look), k = 1-aim, far = POCKET+CORNER*Math.min(1,Math.abs(v[1])/STOCK*1.7);
+        const c = Math.cos(look), n = Math.sin(look), k = 1-aim, far = POCKET+this.corner*Math.min(1,Math.abs(v[1])/STOCK*1.7);
         at[0] = mix(at[0],joints[main]+v[0]-side*.03*c-far*n,k);
-        at[1] = mix(at[1],joints[main+1]+v[1]-.02,k);
+        // The middle of a bent butt is lower under the grip: he holds that gun higher, or the corner stands in his upper arm.
+        at[1] = mix(at[1],joints[main+1]+v[1]-.02+(this.corner-CORNER),k);
         at[2] = mix(at[2],joints[main+2]+v[2]+side*.03*n-far*c,k);
       }
       // He has just got up, or something comes down: the gun hangs, its muzzle aside, and comes back when his hands are free of it.

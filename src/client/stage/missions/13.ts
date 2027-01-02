@@ -1,3 +1,4 @@
+import { aboard as rides } from '../aboard.ts';
 import { downpour } from './13-rain.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { aloft, areas, FIRST, groups, ids, KERB, queueSlot, RAILS, RAMP, VAN_STOP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
@@ -156,7 +157,9 @@ function guide(f: Frame) {
 export const busLoop: Score = (f) => {
   const bus = f.s.vehicles.filter((v) => v.kind === 'bus' && v.health > 0).at(-1), [x, y, z, w] = bus?.rotation ?? [0, 0, 0, 1], yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
   const gone = f.is('out', 'counted', 'complete'), blink = Math.sin(f.t * 6.6) > 0;
-  const bay = (dx: number, dy: number, dz: number) => f.at(bus?.position ?? (gone ? VAN_STOP : areas.bus.center), dx, dy, dz, yaw);
+  // On its way out it goes over banks: whoever and whatever is in it tips with it. At the kerb it stands nearly level, and who is outside stands upright.
+  const tips = bus && gone ? rides(bus) : null, turned = (turn = 0) => tips?.turned(turn) ?? { yaw: yaw + turn };
+  const bay = (dx: number, dy: number, dz: number) => tips?.at(dx, dy, dz) ?? f.at(bus?.position ?? (gone ? VAN_STOP : areas.bus.center), dx, dy, dz, yaw);
 
   // ---- What shows the way: a lit thing behind every dark one
   // The west doors are beyond the desk. Once the last walker is
@@ -254,25 +257,25 @@ export const busLoop: Score = (f) => {
     if (!gone) counts(f) || f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
     // Everybody has got out, but for one: asleep in the back, his bag on the seat in front of him.
     else if (f.is('complete') && byVan < 18) {
-      f.actor('asleep', 'student', bay(-0.93, 0.63, 1.2), 'sit', yaw - 0.2);
+      f.actor('asleep', 'student', bay(-0.93, 0.63, 1.2), 'sit', yaw - 0.2, turned(-0.2));
       f.put('bag', 'bag', bay(-0.9, 1.06, 0.38), { yaw: yaw + 0.4, roll: 0.1 });
       f.light('busBack', bay(-0.3, 2.3, 0.6), 420, 4, 0xffe2b8);
     } else {
       // He has given up his seat, and stands between them with one hand on the rail.
-      if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw + Math.PI + 0.3 * Math.sin(f.t * 0.7));
+      if (f.is('out')) f.actor('driver', 'mechanic', bay(0.05, 0.63, -3.7), f.recent('door/on', 3) ? 'hide' : f.recent('bus/wreck', 2) ? 'hide' : 'wait', yaw, turned(Math.PI + 0.3 * Math.sin(f.t * 0.7)));
       for (const id of ids) {
         if (f.has('van/' + id) || (f.is('out') && f.s.people?.some(p => p.id === id))) continue;
         for (let j = 0; j < groups[id].people; j++) {
           const i = FIRST[id] + j;
           // Leave the number-card passenger her seat in the eighth row.
           const seat = i < 15 ? i : i + 1;
-          f.actor('rider' + i, ROLES[i % ROLES.length], bay(seat % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (seat >> 1)), 'sit', yaw);
+          f.actor('rider' + i, ROLES[i % ROLES.length], bay(seat % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (seat >> 1)), 'sit', yaw, turned());
         }
       }
     }
   }
 
-  life(f, bay, yaw);
+  life(f, bay, turned());
 
   // ---- The tower: a fire basket under its roof, and the cable once it hangs
   const came = f.age('tower/creak'), stands = !f.has('tower/falls') && !gone;
@@ -303,7 +306,7 @@ export const busLoop: Score = (f) => {
   }
   // The roof as people left it, and what burns in the field between the garage and the houses. The rest is in stage/siege.
   for (const [i, c] of PARKED.entries()) f.put('deckCar' + i, 'sedan', edge(c.a, c.o, 24.915), { yaw: 2.352 + c.turn, far: 90 });
-  if (came >= 0 || f.has('tower/falls')) for (const [i, [a, o, y, size]] of ([[-5, 21, 13.8, 1.7], [33, 30, 13.2, 2.1], [8, 47, 13.6, 1.5]] as const).entries()) f.put('fieldFire' + i, 'blaze', edge(a, o, y + 0.5), { size, far: 170 });
+  if (came >= 0 || f.has('tower/falls')) for (const [i, [a, o, y, size]] of ([[-5, 21, 13.8, 1.7], [33, 30, 13.2, 2.1], [8, 47, 13.6, 1.5]] as const).entries()) f.put('fieldFire' + i, 'blaze', edge(a, o, y + 0.5), { size: size * (came < 0 ? 1 : clamp(0.04 + came / 12)), far: 170 });
   // The stairs burn behind them: from here on there is one way.
   if (f.has('tower/comes') && !gone) for (const [i, at] of ([[-609.3, 21.4, -7.6], [-607, 23, -3.4], [-622, 22.6, -33]] as Vec3[]).entries()) f.put('stairFire' + i, 'blaze', at, { size: 2.2 - i * 0.3 });
   if (bus && !gone) {

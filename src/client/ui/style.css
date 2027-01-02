@@ -136,6 +136,7 @@
 .controls b { font-weight: 700; } .controls span { color: var(--dim); } .controls span:nth-child(3n+1) { color: var(--paper); }
 .card .controls { grid-template-columns: max-content max-content; margin: 18px 0 0; font-size: 17px; } .card .controls span:nth-child(n) { color: var(--dim); } .card .controls span:nth-child(odd) { color: var(--paper); }
 .menu p { margin: 8px 0; color: var(--dim); }
+.version { position: absolute; right: 26px; bottom: 20px; font-size: 15px; color: var(--dim); text-shadow: 0 0 4px #000, 0 1px 2px #000; pointer-events: none; }
 .menu .bad { color: #ffb49e; }
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .backdrop + .shade { background: linear-gradient(90deg, rgb(9 10 12 / .8), rgb(9 10 12 / .55) 34%, transparent 62%); }
