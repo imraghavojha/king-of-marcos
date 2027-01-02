@@ -408,6 +408,9 @@ export class Cover {
     return inside.select(height, -1e4);
   };
 
+  /** The most of `open` that a point right under the edge of a roof can have: half of the looks go outward. */
+  get brink(): number { const n = Math.min(4, this.taps[0]); return Math.ceil(n / 2) / n; }
+
   /** 1 under open sky, 0 under anything. `noise` 0..1 hides the grid of the map, the antialiasing smooths it out. */
   readonly open = Fn(([position, noise]: Node[]) => {
     const sum = float(0).toVar(), turn = noise.mul(1.5708).toConst(), a = turn.cos().toConst(), b = turn.sin().toConst(), reach = noise.mul(7.13).fract().mul(0.24).add(0.07).toConst();
