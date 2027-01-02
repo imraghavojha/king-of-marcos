@@ -50,6 +50,18 @@ test('shot down he looks round as far as his hand turns', () => {
   const me = man({ stance: 'downed', health: 30 }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100); view.down = { hips: [0, 0.4, 0], head: [0, 0.7, -0.3], falls: false };
   for (let i = 0; i < 150; i++) { if (i > 60) view.turn(0.035, 0); view.update(1 / 60, me, me.position, town([]), lens); if (i > 60) assert.ok(Math.abs(Math.atan2(Math.sin(lens.rotation.y - view.yaw), Math.cos(lens.rotation.y - view.yaw))) < 1e-6, `picture ${i}`); }
 });
+test('shot down he sees whom he shoots at: his own body is never under the cross, whichever way he lies, and nothing but his hand turns the picture', () => {
+  // 03, the fallen booths, docs/evidence/codex/review-fights-1.md: the lens for whoever lies there looks at his hips, and that is where the cross was.
+  for (const walls of [[], [[0.45, 0.7, -9, 9]], [[-9, 9, 0.8, 1.1]]] as Box[][]) for (let lie = 0; lie < 6.2; lie += Math.PI / 4) for (const pitch of [-0.35, -0.1, 0.15]) {
+    const me = man({ stance: 'downed', health: 30 }), view = new ChaseCamera(), lens = new PerspectiveCamera(56, 16 / 9, 0.08, 100), x = Math.sin(lie) * 0.45, z = Math.cos(lie) * 0.45, at = `lies ${(lie * 57.3).toFixed(0)}, looks ${pitch}, ${walls.length ? walls[0][0] > 0 ? 'wall beside him' : 'wall behind him' : 'free'}`;
+    view.down = { hips: [-x / 2, 0.25, -z / 2], head: [x, 0.45, z], falls: true }; view.pitch = pitch; let jump = 0; const was = new Vector3();
+    for (let i = 0; i < 150; i++) { me.aiming = i > 60; was.copy(lens.position); view.update(1 / 60, me, me.position, town(walls), lens); if (i > 60) jump = Math.max(jump, was.distanceTo(lens.position)); }
+    assert.ok(Math.abs(lens.rotation.y - view.yaw) < 0.01 && Math.abs(lens.rotation.x - view.pitch) < 0.01, `${at}: looks ${lens.rotation.y.toFixed(2)} ${lens.rotation.x.toFixed(2)}, his hand ${view.yaw.toFixed(2)} ${view.pitch.toFixed(2)}`); assert.ok(jump < 0.35, `${at}: ${jump.toFixed(2)} m in one picture`);
+    lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); let seen = false;
+    for (let k = -0.8; k <= 1.15; k += 0.05) { const q = new Vector3(me.position[0] - x / 2 + x * 1.5 * k, me.position[1] + 0.25 + 0.2 * Math.max(0, k), me.position[2] - z / 2 + z * 1.5 * k).project(lens); if (q.z > 1) continue; if (Math.abs(q.x) < 1 && Math.abs(q.y) < 1) seen = true; assert.ok(Math.hypot(q.x * 16 / 9, q.y) > 0.22, `${at}: his body at ${q.x.toFixed(2)} ${q.y.toFixed(2)}, lens ${lens.position.toArray().map((v) => v.toFixed(2))}, looks ${lens.rotation.y.toFixed(2)}`); }
+    assert.ok(seen, `${at}: he is not in the picture`);
+  }
+});
 test('thrown and sliding with the floor he keeps the view: nothing but the hand turns it, and it is the same lens before, in it and after', () => {
   // 09 `lean`, docs/evidence/review-camera-2.md, fault 9: 66 degrees towards where he flew, because that fast he was taken for running, then the old lens, and 48 degrees in one tick as he stood again.
   const roof = { ...town([[-6, -5.8, -9, 9]]), ray(this: { distance: number }, x: number, y: number, z: number, dx: number, dy: number, dz: number, far: number) { (town([[-6, -5.8, -9, 9]]) as unknown as { ray(this: unknown, ...n: number[]): void }).ray.call(this, x, y, z, dx, dy, dz, far); if (dy > 0.05) this.distance = Math.min(this.distance, (3 - y) / dy); } } as unknown as World;

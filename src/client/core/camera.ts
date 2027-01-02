@@ -21,6 +21,7 @@ import { kickCurve, SIGNATURES } from '../combat/signatures.ts';
 import { settings } from './settings.ts';
 import { awnings } from './awnings.ts';
 import { atLeaf, crowd, folk } from './leaves.ts';
+import { overHim, SHOOTS } from './lying.ts';
 import { FallLens, GIVES, type Around, type Culprit, type Down, follow, type Hit, TURNS } from './fallen.ts';
 import { inCar, inMan, inside, sunk } from './solid.ts';
 import { cover, covered, surface } from './surface.ts';
@@ -959,11 +960,11 @@ export class ChaseCamera {
     this.tips(dt); const hand = [yaw - this.round, pitch + this.raise]; this.shows(dt, hand[0], hand[1], shown, player); if (this.stoop && !player.aiming) { this.bows -= Math.atan(this.stoop / 1.6); this.tip = this.lifted + this.bows; }
     // It cuts to another place: then this picture is taken from there already, and not once more from inside him.
     if (!again) { const why = this.sidles(dt, world, player, shown, pivot, sign, usual, base[1] - pivot[1], strict, driving, jumped); if (why) { this.update(0, player, shown, world, camera, vehicle, true); this.cut = why; return; } }
-    const lies = this.lies(dt, player, shown, world, hand); if (lies) camera.position.fromArray(this.position);
+    this.overHim(dt, player, shown, world, hand); const lies = this.lies(dt, player, shown, world, hand); this.sets(shown); if (lies || this.low_.on) camera.position.fromArray(this.position);
     if (this.lifts(dt, player, shown, world, hand[0] + this.glance, hand[1] - this.bows, driving)) camera.position.fromArray(this.position);
     const base_ = { at: [...this.position] as Vec3, yaw: hand[0] + this.glance, pitch: hand[1] - this.bows }, blow = this.blows(dt, player, shown, world, hand, base_); if (blow) camera.position.fromArray(this.position);
     this.about = world;
-    const falling = !driving && !player.under && !player.swimming && !!(this.down?.falls || player.floored || down);
+    const falling = !driving && !player.under && !player.swimming && !this.low_.on && !!(this.down?.falls || player.floored || down);
     const stunt = player.stunt, ledge = world?.course;
     // Start the catch on the slide. Waiting for contact leaves too little
     // time to get around the tipping deck at the normal turn rate.
@@ -1006,7 +1007,7 @@ export class ChaseCamera {
     if (riding) this.steady.release();
     // Both a shoulder swap and a reversing vehicle can sweep the lens
     // through a neighbouring cab. Exclude only the vehicle we ride.
-    const walking = !driving && !falling && !stunt && !riding && !player.swimming && !player.under;
+    const walking = !driving && !falling && !this.low_.on && !stunt && !riding && !player.swimming && !player.under;
     const cabs = (walking || driving) && this.others && !cabin
       ? seated ? this.others.vehicles.filter(v => v.id !== player.vehicle) : this.others.vehicles
       : null;
@@ -1033,7 +1034,7 @@ export class ChaseCamera {
     // view look above his shoulder. Direct input still owns the sight.
     const highShot = this.star && walking && !blow && !player.aiming && this.idle > 0.45;
     const lookUp = highShot ? Math.max(hand[1] - this.bows, this.pitch) : hand[1] - this.bows;
-    let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + turn,input[1] + tip,this.clearFall,jumped,ahead && !riding,grip,sidling || !!this.focus,crowded && !riding,!!this.guide && !calm.matches,highShot);
+    let [heading, elevation] = this.steady.frame(dt,shown,this.down,falling && !riding,this.position,hand[0]+this.glance,lookUp,input[0] + turn,input[1] + tip,this.clearFall,jumped,ahead && !riding,grip,sidling || this.low_.on || !!this.focus,crowded && !riding,!!this.guide && !calm.matches,highShot);
     [heading, elevation] = this.keepsHim(dt, heading, elevation, shown, player, walking && !lies && !blow && !highShot && !this.apart && z < 0.3 && !jumped);
     // A rider with a wall behind the lens: it stands beside his head, half a metre away, and he leans out of the picture. It turns a little towards him.
     { let to = 0; if (driving && ride?.kind === 'horse' && !player.aiming && this.back < 2.2) { const off = wrap(Math.atan2(this.position[0] - shown[0], this.position[2] - shown[2]) - heading); if (Math.abs(off) < 1.6) to = Math.sign(off) * Math.max(0, Math.abs(off) - BESIDE) * clamp((2.2 - this.back) / 0.9); } this.turned_ = jumped ? to : ease(this.turned_, to, 6, dt); heading += this.turned_; }
@@ -1412,7 +1413,8 @@ export class ChaseCamera {
     };
     // An edge alone must not drive the camera into his back.
     const min = walking ? room : player.vehicle === null || player.aiming ? 0.78 : 2;
-    if (safe > min && crowded(safe)) {
+    // Nor one who aims lying there: nearer, his own body would lie under the cross, and that hides more than the edge of a wall.
+    if (!this.low_.on && safe > min && crowded(safe)) {
       let lo = min, hi = safe;
       for (let i = 0; i < 5; i++) {
         const mid = (lo + hi) / 2;
@@ -1588,6 +1590,17 @@ export class ChaseCamera {
   }
   /** Hips and head of the picture before, see context.ts. */
   down: Down | null = null; private fallen = new FallLens(); private turned: [hand: number, yaw: number, high: number, pitch: number] | null = null;
+  /** Shot down he aims or shoots, see lying.ts: how much of the place is that one's, where it hangs, and where the lens was when he began, as seen from him. */
+  private low_ = { on: false, much: 0, at: [0, 0, 0] as Vec3, from: [0, 0, 0] as Vec3 };
+  private overHim(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[]): void {
+    const l = this.low_, on = player.stance === 'downed' && player.vehicle === null && !player.swimming && player.draggedBy === undefined && !!this.down && (player.aiming || this.sinceShot < SHOOTS);
+    if (on && !l.on) { const was = this.steady.last ?? this.position; for (let i = 0; i < 3; i++) l.from[i] = was[i] - shown[i]; l.much = 0; this.steady.release(); }
+    l.on = on; l.much = clamp(l.much + (on ? dt / 0.3 : -dt / 0.8)); if (!l.much || !this.down) return;
+    l.at = overHim(shown, this.down, hand[0], hand[1], this.shoulder, (from, d, far) => solidRay(world, from, d, far, true)); if (on) return;
+    const k = l.much * l.much * (3 - 2 * l.much); for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], l.at[i], k);
+  }
+  /** As long as he aims nobody else has a say in it: from where the lens was it goes there, in 0.3 s. */
+  private sets(shown: Vec3): void { const l = this.low_, k = l.much * l.much * (3 - 2 * l.much); if (l.on) for (let i = 0; i < 3; i++) this.position[i] = mix(shown[i] + l.from[i], l.at[i], k); }
   /** He is thrown, lies or gets up: then the other lens takes the picture over, and gives it back when he runs or aims. Returns how much of it. */
   private lies(dt: number, player: PlayerState, shown: Vec3, world: World | null, hand: number[]): number {
     this.comes(dt, player, shown); this.about = world;
@@ -1597,9 +1610,9 @@ export class ChaseCamera {
     // or the car is still passing over him. In either case keep the view from the side for now.
     const blocked = body?.falls && left <= GIVES && (Math.hypot(this.position[0] - shown[0], this.position[1] - shown[1] - 1, this.position[2] - shown[2]) < 2 ||
       this.others?.vehicles.some(v => v.kind !== 'glassBoat' && withinVehicle(v, shown[0], shown[2], 0.25)));
-    const on = (out || left > GIVES || !!blocked || this.steps) && (!player.aiming || (!!body?.falls && this.sinceShot > 0.4)) && free;
-    f.update(dt, body, on, shown, [hand[0], hand[1]], this.position, this.around, (!lost && this.shoved) || player.aiming || (!left && Math.hypot(player.velocity[0], player.velocity[2]) > 2), this.hits(dt, lost, shown));
-    const k = f.much, frame = body?.falls && free && !player.aiming && left <= GIVES;
+    const on = (out || left > GIVES || !!blocked || this.steps) && (!player.aiming || (!!body?.falls && this.sinceShot > 0.4)) && free && !this.low_.on;
+    f.update(dt, body, on, shown, [hand[0], hand[1]], this.position, this.around, (!lost && this.shoved) || player.aiming || this.low_.on || (!left && Math.hypot(player.velocity[0], player.velocity[2]) > 2), this.hits(dt, lost, shown));
+    const k = f.much, frame = body?.falls && free && !player.aiming && !this.low_.on && left <= GIVES;
     if (!k && !frame) { this.turned = null; return 0; }
     for (let i = 0; i < 3; i++) this.position[i] = mix(this.position[i], f.place[i], k); {
       // Rather out of the middle for a moment than a whirl. Only the player's own hand turns the picture faster. Up and down comes first, that is where he falls to; what is left of the turn goes to the sides.
@@ -1663,7 +1676,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     this.pushed = [0, 0];
     this.finds = new Strikes();
     this.blowLens = new BlowLens();
-    this.fallen = new FallLens();
+    this.fallen = new FallLens(); this.low_ = { on: false, much: 0, at: [0, 0, 0], from: [0, 0, 0] };
   }
   private drawTick?: number;
   /** The big blow: where it is and when, see strikes.ts. The game says it before each picture, and so does whoever measures the lens. */
