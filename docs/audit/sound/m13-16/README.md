@@ -46,16 +46,17 @@ Each row has the exact line, intended listener, action, lead-in, next beat and a
 The lead lifted the first stop and requested short batches. The original 32-cue queue entry never rendered. Its directions carry forward into smaller groups. The working folder holds each input JSON beside an output folder of the same name and a log. The sound team’s `casting/refs-v2.json` and synthetic `casting/newroles` auditions supply the local reference index `cast-local.json`.
 
 * `roof.json` produced 36 dry takes for 12 cues. All heard twice blind, then the proposed sequence twice. The listener accepted the king’s greeting, request for hands and last promise. The teacher sounds too young. The master’s bass overwhelms his commands, the cook slips into narration and the mechanic lost to the existing take. The surgeon’s early death plea turns into a public cry and his later mourning line ran long or gained extra words. No replacement submitted for those.
-* The listener heard disconnected phrases in the missing surgeon offer and the wounded king’s reply. I compared four edits twice blind against the original auditions. `linked/17-1.wav` removes 0.51 s of silence and lowers the second offer by 4 dB. `linked/12-0.wav` removes two gaps totalling 1.03 s. Both are with the listener. The manifest records the exact source takes, cut intervals and tapers.
+* The listener heard disconnected phrases in the missing surgeon offer and the wounded king’s reply. I compared four edits twice blind against the original auditions. `linked/17-1.wav` removes 0.51 s of silence and lowers the second offer by 4 dB. `linked/12-0.wav` removes two gaps totalling 1.03 s. The independent listener accepted both edits. Use the edits instead of the refused originals. All four king lines and the previously missing surgeon offer now have independent audio picks. The manifest records the exact source takes, cut intervals and tapers.
 * Casting details for the roof. Two original surgeon designs sounded too high. The alternate is the lighter unused male design from the mechanic auditions. The mechanic uses the darker voice. Check them together.
-* `calls.json` is queued. `alarms.json` is prepared. These cover opening lines, warnings, the count and the roof instructions. Their new performances have not been heard yet. The former jailer still needs a voice.
+* `calls.json` was rendering when the 96% stop arrived. It completed 39 takes for 13 opening cues. I heard each twice in shuffled comparisons. Eight went into the manifest for review, two per mission. The machine shop, crane question, two stable remarks and rising lights count still sound read, too loud or out of character.
+* **Stop at 96%.** No jobs remain. The working manifest covers 222 generated takes and four edits for 74 cues. All 226 files passed the metadata and coverage check. At handoff, 14 picks had independent audio approval, eight awaited review, and 165 active cues had no new recording. No in-game testing or packing. The next group is `alarms.json`, 14 retakes including the count and roof orders. The former jailer still needs a voice. Refresh the judge decisions with `log.py` before using the list and hold any pending or refused files.
 
 Run only one batch at a time. From a checkout containing the casting renderer, set the batch to the next outstanding group. Check its log and render manifest before resuming.
 
 ```sh
 C="$HOME/.t3/king-of-marcos-assets/sound/casting"
 D="$C/../directors/m13-16"
-batch=calls
+batch=alarms
 HF_HUB_OFFLINE=1 tools/audio/lane.sh "$C/v/bin/python" -B tools/audio/voice/perform.py "$D/$batch.json" "$D/$batch" --model vox --refs "$D/cast-local.json" --concise --minutes 5 --takes 3 --salt "m13-16-$batch" --no-check
 ```
 
