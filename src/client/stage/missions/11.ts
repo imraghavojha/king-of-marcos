@@ -180,13 +180,13 @@ export const lastMile: Score = (f) => {
     const at = wagon(s, -1.05 + 1.05);
     // Two oxen have it: 11-wagons.ts.
     if (k === GATE && pulled(f)) return;
-    if (!f.has(`wagon/${k}/gone`)) f.put('wain' + k, k % 2 ? 'housewain' : 'haywain', at, { yaw: out11, ground: true, far: 260 });
+    if (!f.has(`wagon/${k}/gone`)) f.put('wain' + k, k % 2 ? 'wainHouse' : 'wainSacks', at, { yaw: out11, ground: true, far: 260 });
     else shards(f, k, at, OUT);
   });
   HALVES.forEach(([x, y, z, yaw], n) => {
     const k = n + WAGONS.length;
     if (!close([x, y, z], 170)) return;
-    if (!f.has(`wagon/${k}/gone`)) f.put('wain' + k, n % 2 ? 'housewain' : 'haywain', [x, y, z], { yaw, ground: true, far: 170 });
+    if (!f.has(`wagon/${k}/gone`)) f.put('wain' + k, n % 2 ? 'wainHouse' : 'wainSacks', [x, y, z], { yaw, ground: true, far: 170 });
     else shards(f, k, [x, y, z], [Math.sin(yaw), Math.cos(yaw)]);
   });
 
