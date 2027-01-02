@@ -580,7 +580,7 @@ test('life of the save: the stage has seven fires, one who limps, one on a back 
   assert.equal(f.notes.filter((q) => q.model === 'blaze' && /^road\/\d/.test(q.key)).length, FIRES.filter((q) => !q.lantern).length);
   assert.ok(f.notes.some((q) => q.model === 'grave'));
   assert.equal(pose(limps(t.c)!).pose, 'limp');
-  assert.ok(pose(sleeps(t.c)!).pose === 'sit' && pose(sleeps(t.c)!).position[1] > pose(bears(t.c)!).position[1] + 0.4 && pose(bears(t.c)!).pose === 'carry');
+  assert.ok(pose(sleeps(t.c)!).pose === 'borne' && pose(sleeps(t.c)!).position[1] > pose(bears(t.c)!).position[1] + 0.05 && pose(bears(t.c)!).pose === 'bears');
   const keys = f.notes.map((q) => q.key);
   assert.equal(new Set(keys).size, keys.length);
   next.push((g) => { const v = g.s.vehicles.find((q) => q.tag === 'walter')!; v.position = [...t.at(limps(t.c)!)]; v.position[0] += 2; });

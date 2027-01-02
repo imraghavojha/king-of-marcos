@@ -59,10 +59,10 @@ function guides(f: Frame) {
   f.put('road/kerbBasket', 'fireBasket', bowl(209, -98.6, 4.88), { yaw: 0.4, far: 120 });
   f.put('road/kerbFire', 'blaze', bowl(209, -98.6, 6.08), { size: 0.9 });
   f.light('road/kerbLight', bowl(209, -98.6, 6.4), 700 * (0.9 + 0.1 * Math.sin(f.t * 8.7) * Math.sin(f.t * 3.3)), 14, WARM, 170);
-  f.actor('road/kerb', 'held3', bowl(208, -97, 5.4), 'point', towards([208, -97], [180, -101.5]), { far: 160, ground: true });
+  f.actor('road/kerb', 'janitor', bowl(208, -97, 5.4), 'point', towards([208, -97], [180, -101.5]), { far: 160, ground: true });
   torch('half', 180, -105.2, 6.7, 600);
   torch('town', 146.6, -98.4, 7.9, 500);
-  f.actor('road/first', 'held6', bowl(147.4, -99.2, 7.9), 'kerb', west, { far: 120, ground: true });
+  f.actor('road/first', 'elder', bowl(147.4, -99.2, 7.9), 'kerb', west, { far: 120, ground: true });
 }
 /** Seven places where men have stopped. */
 function camp(f: Frame) {
@@ -137,9 +137,9 @@ function walkers(f: Frame) {
       const car = beside(f, who.position, (v) => v.occupants.length > 0);
       const him = f.notes.find((n) => n.key === 'person:' + PEOPLE[bears]);
       if (k === asleep && carried && him) {
-        // On his back: his knees at the other one's hips, and his head on a shoulder.
-        note.position = f.at(him.position, 0, 0.52, 0.3, him.yaw);
-        [note.pose, note.yaw, note.pitch, note.ground] = ['sit', him.yaw, -0.22, false];
+        // On his back: a knee at each of his hips, the arms round his neck, and the head on a shoulder.
+        note.position = f.at(him.position, 0, 0.1, 0.24, him.yaw);
+        [note.pose, note.yaw, note.ground] = ['borne', him.yaw, false];
         return;
       }
       const yaw = car ? 2 * Math.atan2(car.rotation[1], car.rotation[3]) : note.yaw;
@@ -156,7 +156,7 @@ function walkers(f: Frame) {
       return;
     }
     // He does not put him down when the others stop: he would not get him up again.
-    if (k === bears && carried) { note.pose = 'carry'; return; }
+    if (k === bears && carried) { note.pose = 'bears'; return; }
     if (who.mode === 'hide') { note.pose = 'cower'; return; }
     if (walks) { note.pose = k === lame ? 'limp' : k % 3 === 0 ? 'cold' : 'walk'; return; }
     // Up there they turn to the lights. One sits down first, and then some of the others do.

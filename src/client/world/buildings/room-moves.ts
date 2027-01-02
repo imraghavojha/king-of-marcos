@@ -1,4 +1,4 @@
-import { moves, type Move } from '../../../shared/room-moves.ts';
+import { moves, movesOf, type Move } from '../../../shared/room-moves.ts';
 import type { MeshData } from './mesh.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 
@@ -53,9 +53,7 @@ function moveRange(
 }
 
 export function moveInterior(id: number, build: string | undefined, mesh: MeshData, origin: Vec3) {
-  const plan = moves[id];
-  if (!plan || plan.seed !== build) return;
-  for (const row of plan.changes) {
+  for (const row of movesOf(id, build)) {
     const at = row[0] * 2;
     moveRange(mesh.position, mesh.index, mesh.ranges[at], mesh.ranges[at + 1], origin, row, new Set());
   }

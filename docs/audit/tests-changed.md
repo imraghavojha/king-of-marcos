@@ -133,3 +133,14 @@ Run and red as they should be when the code is broken: a person 7 cm narrower (`
 1. Friends who bump into each other, and the shot from the side: tests that turn red when the code is taken out.
 2. `loaded-walk` on the drawn body.
 3. The old limits back. `lens`, `crash` and `apart` pass with them at once; `epiphany-door` and `water-lake` only need a number near the measured one. The others need a repair in the game first, or a written reason.
+
+## Missions 7, 11 and 15, 1 January 2027
+
+Changed, with the reason in the text of each test:
+
+- `tests/missions/water.test.ts`: two. "One that is half out": he stands before the wedge, since his old place is inside a fire basket that has a body now. "Whoever pulls the pin": the last pin no longer comes out by itself (`9a45bc0a3`), so he pulls it first.
+- `tests/missions/water-drift.test.ts`: two. `cut()` looks at the rope before it presses. In "run the boat into them" the soldiers who have fled into the river in front of the boat are taken out first, so the test no longer shows that the boat gets through them.
+- `tests/missions/water-lake.test.ts`: the roof case asks the opposite of before. Somebody who is ashore reads nothing on the wall of the shed.
+- `tests/missions/herd-15.test.ts`: the bar of the front gate is lifted first. It has had a body since 31 December. No limit changed.
+
+New: "beside the shed the key keeps its meaning" (7), "the three on the kerb sit" (11), `starts-03.test.ts` (3), `src/client/stage/way-light.test.ts`.

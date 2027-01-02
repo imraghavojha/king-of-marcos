@@ -40,7 +40,7 @@ const KIND = new Map<Pose, Kind>([
   ...kinds('walks', 'walk', 'run', 'pace', 'glance'),
   ...kinds('shields', 'child'),
   // Both hands are somebody else's, or the body does not obey.
-  ...kinds('eyes', 'hug', 'hugged', 'comfort', 'support', 'tend', 'clutch', 'lie', 'shake', 'despair', 'vest', 'start', 'push', 'bread', 'case', 'limp', 'carry'),
+  ...kinds('eyes', 'hug', 'hugged', 'comfort', 'support', 'tend', 'clutch', 'lie', 'shake', 'despair', 'vest', 'start', 'push', 'bread', 'case', 'limp', 'carry', 'bears'),
 ]);
 /** They want something from somebody: that comes back soon. */
 const SIGNS = new Set<Pose>(['wave', 'help', 'beckon', 'point', 'urge', 'talk', 'call', 'bang', 'pull']);

@@ -204,6 +204,8 @@ export function lastMile(state: Campaign = {}): Mission {
       },
       {
         id: 'porch',
+        // The goal before is wherever she is, and for whoever begins here that was the street of the first act, 1.6 kilometres away.
+        resumeAt: areas.porch.center,
         region: ['porch'],
         enter: 'done',
         beacon: 'porch',

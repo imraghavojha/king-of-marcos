@@ -102,6 +102,8 @@ export const looks: Record<Exclude<Kind, 'box'>, Draw[]> = {
     for (let i = 0; i < 6; i++) p.rod(0x231711, [0.55 * Math.cos(i * 1.05), 0.05, 0.55 * Math.sin(i * 1.05)], [-0.08 * Math.cos(i), 0.34, 0.08 * Math.sin(i)], 0.1);
     for (let i = 0; i < 5; i++) p.egg(0xff5a14, [0.2 * w(i, 7), 0.07, 0.2 * w(i, 5)], [0.18, 0.05, 0.15], undefined, 60);
     for (const s of sides) p.rod(dark, [s * 0.95, 0, 0], [s * 0.9, 1.15, 0], 0.05); p.rod(iron, [-1, 1.13, 0], [1, 1.13, 0], 0.035); p.egg(iron, [0.1, 0.8, 0], [0.42, 0.36, 0.42]);
+    // Its handle, and the hook that holds it on the bar.
+    for (const s of sides) p.rod(iron, [0.1 + s * 0.2, 0.84, 0], [0.1, 1.05, 0], 0.016); p.rod(iron, [0.1, 1.03, 0], [0.1, 1.14, 0], 0.022);
     for (const [x, z, t] of [[-1.5, 0.6, 0.4], [1.3, 1.1, 2]]) p.rod(plank, [x - 0.6 * Math.cos(t), 0.16, z - 0.6 * Math.sin(t)], [x + 0.6 * Math.cos(t), 0.16, z + 0.6 * Math.sin(t)], 0.32);
   }],
   banner: [0, 1].map((v) => (p: Part) => {

@@ -166,8 +166,8 @@ test('two who hug stand close and face each other, wherever the mission put them
 test('in every pose the feet or the seat are on the ground, in every size', packed, () => {
   const bad: string[] = [];
   for (const pose of POSES) {
-    // On a chair or in the water nobody's feet are on the ground.
-    if (['sit', 'sitShake', 'sitHold', 'write', 'wrap', 'eat', 'hug', 'hugged', 'swim', 'afloat'].includes(pose)) continue;
+    // On a chair, in the water or on somebody's back nobody's feet are on the ground.
+    if (['sit', 'sitShake', 'sitHold', 'write', 'wrap', 'eat', 'hug', 'hugged', 'swim', 'afloat', 'borne'].includes(pose)) continue;
     const { out, end } = play([['p-' + pose, 'someone', pose, [0, 0, 0]], ['q-' + pose, 'someone', pose, [2, 0, 0]]], 1.6);
     for (const s of out) { const { low, high } = reach(s); if (low < -0.36 || low > 0.09 || high > 2.35) bad.push(`${pose} (${s.folk.who.id}): ${low.toFixed(2)} to ${high.toFixed(2)}`); }
     end();
@@ -305,6 +305,18 @@ test('whoever carries something has both hands under it, on the way and standing
   for (const walk of [0, 1.2]) {
     const { out, end } = play([['b0', 'prisoner', 'carry', [0, 0, 0]], ['b1', 'janitor', 'carry', [2, 0, 0]]], 4, { walk });
     for (const s of out) for (const i of [9, 16]) assert.ok(s.body.p[i * 3 + 2] < -0.18, `at ${walk} m/s a hand is ${(-s.body.p[i * 3 + 2]).toFixed(2)} m in front`);
+    end();
+  }
+});
+
+test('whoever is carried on a back lies against it: a knee at each hip, the hands before the neck, and no seat in the air behind', packed, () => {
+  for (const walk of [0, 1.2]) {
+    const { out, end } = play([['b', 'hoodie', 'bears', [0, 0, 0]], ['s', 'coach', 'borne', [0, 0.1, 0.24]]], 4, { walk }), [b, s] = out;
+    const at = (who: typeof b, i: number, up = 0, back = 0) => [who.body.p[i * 3] * who.body.tall, who.body.p[i * 3 + 1] * who.body.tall + up, who.body.p[i * 3 + 2] * who.body.tall + back], hips = at(b, 0), front = at(b, 3);
+    const chest = at(s, 3, 0.1, 0.24), knees = [21, 25].map((i) => at(s, i, 0.1, 0.24)), hands = [9, 16].map((i) => at(s, i, 0.1, 0.24)), under = [9, 16].map((i) => at(b, i));
+    assert.ok(chest[2] - at(b, 3)[2] < 0.3, `at ${walk} m/s the chest is ${(chest[2] - at(b, 3)[2]).toFixed(2)} m behind the back`);
+    knees.forEach((k, i) => { assert.ok(Math.abs(k[0] - hips[0]) > 0.25 && Math.abs(k[0] - hips[0]) < 0.5 && k[2] < hips[2], 'a knee is not beside the hips'); assert.ok(under[i][1] < k[1] + 0.03 && under[i][1] > k[1] - 0.25, 'no hand under the thigh'); });
+    for (const h of hands) assert.ok(h[2] < front[2] - 0.15 && h[1] > front[1] + 0.1, `an arm is not round the neck: ${h.map((v) => v.toFixed(2))}, chest ${front.map((v) => v.toFixed(2))}`);
     end();
   }
 });
