@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { pull } from '../../content/missions/07-high-water/dam.ts';
-import { next } from '../../content/missions/07-high-water/pins.ts';
+import { next, own } from '../../content/missions/07-high-water/pins.ts';
 import { wedges } from '../../content/missions/07-high-water/places.ts';
 import { TOW } from '../../content/missions/07-high-water/posts.ts';
 import { Session } from '../../src/lab/session.ts';
@@ -60,4 +60,21 @@ test('whoever has fallen into the river behind the dam is led to an end of it wh
     }
     assert.ok(p.position[1] >= -41.9, `from ${x},${z} he is still at ${p.position.map((q) => q.toFixed(1))}`);
   }
+});
+// Everybody at the arrow he sees. On 2 January it was for the first of them only, and it left him while he still hung on the timber: he fell back in every second and a half.
+for (const places of [[[470, 35], [463, 43], [457, 36], [464, 38]], [[456, 31], [470, 35], [455.5, 34.5], [463, 43]]]) test(`four in the river behind the dam get out of it and stay out, each by his own arrow (the first from ${places[0]})`, () => {
+  const s = new Session({ mission, act: 'dam', seed: 1, players: CHARACTERS.slice(0, 4).map((character, id) => ({ character, id, name: '' })) }, level()), g = s.game, P = g.s.players;
+  s.step(P.map(() => ({ ...still })));
+  P.forEach((p, k) => { const [x, z] = places[k]; p.position = [x, g.world.groundHeight(x, z, -41.6), z]; assert.ok(p.position[1] < -42.5, 'he does not stand in the river'); });
+  const dry = P.map(() => 0);
+  for (let t = 0; t < 30 * 30 && dry.some((n) => n < 30); t++) {
+    s.step(P.map((p, k) => {
+      const to = own(g.runtime, p) ?? next(g.runtime)!;
+      p.health = 100;
+      dry[k] = p.position[1] >= -41.9 ? dry[k] + 1 : dry[k] >= 30 ? dry[k] : 0;
+      // Whoever has been out for a second stays where he is: the others are still below.
+      return { ...still, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), moveY: dry[k] >= 30 ? 0 : 1, buttons: dry[k] < 1 && t % 20 === 10 ? Button.jump : 0 };
+    }));
+  }
+  P.forEach((p, k) => assert.ok(dry[k] >= 30, `from ${places[k]} player ${k} is still at ${p.position.map((q) => q.toFixed(1))}`));
 });
