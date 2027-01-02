@@ -33,3 +33,15 @@ test('no plant stands where the bus of 8 drives in its film', { skip: !existsSyn
     if (way.slice(1).some(([bx, bz], k) => { const [ax, az] = way[k], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - t * dx, z - az - t * dz) < 2; })) found.push(`${x.toFixed(1)}, ${z.toFixed(1)}`); } return found; };
   assert.ok(through().length > 3, 'the town has them there'); fell(rows, (mission as { felled?: readonly (readonly [number, number])[] }).felled); assert.deepEqual(through(), []);
 });
+
+// The seats of the bus are drawn by `pair` in tools/models/vehicles/others.py. People sat between two rows, and the back of the seat before them came out of their chests up to the chin.
+test('whoever rides home in 8 sits on a seat of the bus and not in its back', async () => {
+  const { readFileSync } = await import('node:fs'), { SEATS } = await import('../../../content/missions/08-command-performance/places.ts');
+  const model = readFileSync(new URL('../../../tools/models/vehicles/others.py', import.meta.url), 'utf8'), rows = model.match(/for z in np\.arange\((-?[\d.]+), ([\d.]+), ([\d.]+)\):\s+if abs\(z - aF\)/), side = model.match(/pair\(-([\d.]+), z\)/), half = model.match(/for d in \(-([\d.]+), [\d.]+\):/);
+  assert.ok(rows && side && half, 'the model still has its rows where this looks for them');
+  const [first, , apart] = rows.slice(1).map(Number), middle = Number(side[1]), d = Number(half[1]);
+  for (const [x, , z] of SEATS) {
+    const row = (z - first) / apart; assert.ok(Math.abs(row - Math.round(row)) * apart < 0.05, `a row at ${z}`);
+    assert.ok(Math.min(Math.abs(Math.abs(x) - middle - d), Math.abs(Math.abs(x) - middle + d)) < 0.05, `a seat at ${x}`);
+  }
+});

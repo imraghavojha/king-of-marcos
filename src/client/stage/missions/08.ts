@@ -478,12 +478,13 @@ function theBus(f: Frame) {
   if (f.is('page', 'complete')) {
     // If the reader missed the bus, the prompter turns the page in silence in the empty seat.
     const reading = f.has(boardingCue(1, bus.spare));
-    f.actor('prompterRides', 'elder', reading ? bus.at(-0.93, 0.63, -3.08) : bus.at(...SEATS[1]), 'sit', bus.yaw);
+    f.actor('prompterRides', 'elder', bus.at(...(reading ? [-0.985, 0.66, -0.86] as Vec3 : SEATS[1])), 'sit', bus.yaw);
     // She has the script on her knees, open at the last leaf. The one that turned over it was a scroll with two rollers, and it stood upright through the board.
-    const page = reading ? bus.at(0.93, 1.27, -2.72) : bus.at(0.93, 1.64, -2.62);
-    const pitch = reading ? -0.62 : -0.3;
+    // Clear of the back of the seat in front: the bus sways on its springs, and what somebody holds does not.
+    const page = bus.at(0.985, reading ? 1.27 : 1.69, -1.98);
+    const pitch = reading ? -0.62 : -0.5;
     f.put(reading ? 'page' : 'prompterScript', 'lastPage', page, { yaw: bus.yaw + Math.PI, pitch, size: 0.72 });
-    f.light('pageLight', bus.at(0.5, 2.0, -2.8), 60, 1.8, GOLD);
+    f.light('pageLight', bus.at(0.5, 2.0, -2.29), 60, 1.8, GOLD);
     const reader = f.notes.find((n) => n.key === (reading ? 'person:cast1' : 'prompterRides'));
     if (reader) { reader.leftHand = f.at(page, -0.14, -0.03, 0.06, bus.yaw); reader.rightHand = f.at(page, 0.14, -0.03, 0.06, bus.yaw); }
   }

@@ -6,7 +6,9 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 const mark = (center: Vec3, radius = 2.5, height = 2): Area => ({ center, radius, height });
 export const building = 106;
 /** The bus aisle and four passenger marks, shared by the sim and the boarding shot. */
-export const SEATS: Vec3[] = [[-0.93, 0.63, -2.19], [0.93, 0.63, -2.19], [-0.93, 0.63, -1.44], [-0.47, 0.63, -1.44]];
+// Where the seats of the bus are (`pair` in tools/models/vehicles/others.py): rows at z -2.5, -1.68, -0.86, two on each side at x 0.535 and 0.985. Between the rows
+// people sat in the back of the seat before them, and it came out of their chests. The second has the row with a back in front of her, to rest her page on.
+export const SEATS: Vec3[] = [[-0.985, 0.66, -2.5], [0.985, 0.66, -1.68], [-0.985, 0.66, -1.68], [-0.535, 0.66, -1.68]];
 export const DRIVER_SEAT: Vec3 = [-0.78, 0.6, -4.55];
 /** A late spectator can still see the first bus's cues after the spare arrives. */
 export const boardingCue = (i: number, spare: boolean) => 'bus/in/' + i + (spare ? '/second' : '');
