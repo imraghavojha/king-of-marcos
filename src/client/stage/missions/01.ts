@@ -114,7 +114,8 @@ export const quietHours: Score = (f) => {
   soot(f);
   f.put('gate/board', 'turnBoard', turnBoard.at, { yaw: turnBoard.yaw, far: 150 });
   // The paint alone stays dull against the dawn. One arrow after the other flares, towards the turn.
-  for (const [i, x] of [0.93, 0.08, -0.77].entries()) {
+  // It stands still as long as somebody has to stay at the hood.
+  if (!(f.is('truck') && f.active('cables'))) for (const [i, x] of [0.93, 0.08, -0.77].entries()) {
     const flare = Math.max(0, 1 - ((f.t * 1.5 - i * 0.22 + 9) % 1) / 0.55);
     if (flare < 0.04) continue;
     for (const [k, [dx, dy]] of ([[-0.29, 0], [-0.01, 0.235], [-0.01, -0.235], [0.27, 0.47], [0.27, -0.47]] as const).entries())
@@ -301,7 +302,8 @@ export const quietHours: Score = (f) => {
         if (connected >= 0 && connected < 0.3) f.light('clip/flash', clip, 1300 * (1 - connected / 0.3), 6, 0xdaf6ff);
         if (f.active('cables')) f.put('clip/red', 'ledRed', clip, { size: 0.8 + 0.4 * Math.cos(6 * f.t) });
       }
-      if (act !== 1) f.light('worklight', on(0.2, 1.75, -2.6), 95, 4, 0xfff0d0);
+      // While the leads go on this is the place to be, and in the morning mist 95 candela were not to be seen.
+      if (act !== 1) f.light('worklight', on(0.2, 1.75, -2.6), act === 3 ? 2600 : 95, act === 3 ? 8 : 4, 0xfff0d0);
     }
     // The amber beacon of a maintenance truck. It sweeps the walls and the fog,
     // so there is something to walk towards long before the truck itself.
@@ -379,7 +381,8 @@ export const quietHours: Score = (f) => {
     }
   }
 
-  if (act === 3 || act === 4) {
+  // Not before it runs: whoever had to stay and cover the mechanic went down the road after them.
+  if (act === 4 || (act === 3 && !f.active('cables'))) {
     for (const [i, { at, yaw, bend, s }] of studs.entries()) {
       if (!f.s.players.some(p => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 125)) continue;
       // Three separately grounded studs form a shallow V. A single

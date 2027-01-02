@@ -5,7 +5,7 @@ import { Game } from '../../src/sim/index.ts';
 import { lure } from '../../src/sim/lure.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
-import { BENCH, BUTTON, BURNS, CABIN, CASES, CREST, DOOR, FAR, FOOT, FREE, FUSE, HAND, HOURS, KERB, KETTLE, LAMPS, LAST, MAT, NEAR, POSTS, SIGN, STOP, WHEEL } from '../../content/missions/13-bus-loop/life.ts';
+import { BENCH, BUTTON, BURNS, CABIN, CASES, CREST, DOOR, FAR, FOOT, FREE, FUSE, HAND, HOURS, KERB, KETTLE, LAMPS, LAST, MAT, NEAR, POSTS, seated, SIGN, STOP, WHEEL } from '../../content/missions/13-bus-loop/life.ts';
 import { ids } from '../../content/missions/13-bus-loop/places.ts';
 
 // The ten small situations of mission 13, on the real loop. Each: nobody there, watched, used, spoiled.
@@ -76,8 +76,9 @@ function watch(g: G, seconds: number, place: () => Vec3 | undefined, what: strin
     const p = place();
     if (p && last) { const d = flat(p, last); assert.ok(d < 0.4, `${what} jumps ${d} m`); went += d; }
     // The chairs have bodies since 31 December. Who sits on one is in it, with his feet on the floor under it, and getting up he steps over its seat, a third of a second. Whoever stands or walks in one still fails.
-    const inHis = () => sits() && g.world.holds(g.world.stopped, p![0], p![1] + 0.1, p![2]);
-    if (p) { steps++; if (g.world.blocked(p[0], p[1] + 0.12, p[2], 0.15, 1.4) && !inHis()) inside++; off = Math.abs(p[1] - g.world.groundHeight(p[0], p[2], p[1] + 0.7, false, 0.4, sits() ? SET_ID : -1)) < 0.35 ? 0 : off + 1; assert.ok(off < (Math.abs(p[1] - g.world.groundHeight(p[0], p[2], p[1] + 0.7, false, 0.4, SET_ID)) < 0.35 ? 12 : 1), `${what} floats at ${p}`); }
+    // The bench in the shelter is one too since 1 January, and belongs to the town (51 is the parking garage with its four shelters).
+    const inHis = () => sits() && (g.world.boxes[g.world.stopped]?.b === 51 || g.world.holds(g.world.stopped, p![0], p![1] + 0.1, p![2]));
+    if (p) { steps++; if (g.world.blocked(p[0], p[1] + 0.12, p[2], 0.15, 1.4) && !inHis()) inside++; off = Math.abs(p[1] - g.world.groundHeight(p[0], p[2], p[1] + (sits() ? 0.4 : 0.7), false, 0.4, sits() ? SET_ID : -1)) < 0.35 ? 0 : off + 1; assert.ok(off < (Math.abs(p[1] - g.world.groundHeight(p[0], p[2], p[1] + 0.7, false, 0.4, SET_ID)) < 0.35 ? 12 : 1), `${what} floats at ${p}`); }
     last = p && [...p];
   } });
   assert.ok(inside <= steps * 0.01, `${what} is inside something for ${inside} of ${steps} steps`);
@@ -137,7 +138,7 @@ test('1 count: spoiled, he runs and does not come back', () => {
 });
 
 test('2 number: she gets up, looks at the front of that bus and sits down again', () => {
-  const g = start(), { phases, went } = watch(g, 90, () => [...prop(g, 'waiter').position], 'she');
+  const g = start(), { phases, went } = watch(g, 90, () => [...prop(g, 'waiter').position], 'she', AWAY, () => seated(prop(g, 'waiter').position));
   assert.ok(went > 8 && !phases.some((p) => p.startsWith('number/')), `${went} ${phases.join()}`);
   run(g, 20, { at: [BENCH[0] + 2, BENCH[1], BENCH[2] + 1.5] });
   assert.ok(!told(g).some((p) => p.startsWith('number/')), 'watching changes nothing');
@@ -149,7 +150,7 @@ test('2 number: she gets up, looks at the front of that bus and sits down again'
 test('2 number: with her number in the window it is her bus', () => {
   const g = start();
   assert.ok(use(g, 'card', [-567.8, 0, -42.6]).includes('number/up'));
-  const { phases } = watch(g, 40, () => [...prop(g, 'waiter').position], 'she');
+  const { phases } = watch(g, 40, () => [...prop(g, 'waiter').position], 'she', AWAY, () => seated(prop(g, 'waiter').position));
   assert.ok(phases.includes('number/aboard'));
   assert.ok(flat(prop(g, 'waiter').position, DOOR) < 2);
   assert.equal(gifts(g, BENCH), 1);
@@ -158,7 +159,7 @@ test('2 number: shots beside her, twice she hides, the third time she goes home'
   const g = start(), beside: Vec3 = [BENCH[0] + 3, BENCH[1], BENCH[2] + 3];
   for (let i = 0; i < 3; i++) { shoot(g, beside, 0.5); assert.equal(told(g).includes('number/gone'), i === 2); run(g, 12, { at: AWAY }); }
   assert.ok(!prop(g, 'card').active);
-  watch(g, 20, () => [...prop(g, 'waiter').position], 'she');
+  watch(g, 20, () => [...prop(g, 'waiter').position], 'she', AWAY, () => seated(prop(g, 'waiter').position));
   assert.ok(flat(prop(g, 'waiter').position, BENCH) > 12);
 });
 

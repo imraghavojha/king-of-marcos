@@ -234,7 +234,7 @@ export class Flames {
       // gone it burns in the open rooms, and its foot has no edge.
       const high = y - world.groundHeight(x, z, y + 0.5) > 1.6;
       if (!high || !k.windows.length) {
-        const wide = fire * WIDE[key % 3];
+        const wide = light.mouth ? Math.min(light.mouth, fire * WIDE[0]) : fire * WIDE[key % 3];
         // Its foot is inside whatever burns.
         put({ x, y: y - 0.15 * fire, z, out: [0, 1], half: wide, height: fire * (0.15 + TALL[(key >> 2) % 2] * Math.min(1, 0.6 + 0.25 * fire)), deep: Math.min(wide * 0.8, fire * 0.7), hole: high ? -1 : 0, heat: 1, seed, lean: LEAN[(key >> 3) % 3], fire, key });
       }

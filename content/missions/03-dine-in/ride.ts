@@ -642,12 +642,18 @@ export const waiting = (c: C) => (c.id === 'hide' ? (c.counters['hide/down'] !==
 export function base(c: C): Vec3 {
   const { counters: n } = c;
   if (n['base/x'] === undefined) {
-    const p = alive(c)[0]?.position ?? areas.homeward.center, at: Vec3 = inWash(c) >= 0 ? bay(19) : flat(p, areas.homeward.center) < 60 ? areas.homeward.center : p;
+    const p = alive(c)[0]?.position ?? areas.homeward.center, at: Vec3 = atWash(c) ? bay(19) : flat(p, areas.homeward.center) < 60 ? areas.homeward.center : p;
     [n['base/x'], n['base/y'], n['base/z']] = at;
   }
   return [n['base/x'], n['base/y'], n['base/z']];
 }
-export const atWash = (c: C) => inWash(c) >= 0;
+/** Whoever begins in one of the last two acts has not ridden at all. He stands in the wash, and from there it goes on as for everybody. */
+const begun = (c: C) => {
+  const { counters: n } = c;
+  if (n['wash/begun'] === undefined && (c.id === 'hide' || c.id === 'home') && n['ride/at'] === undefined && n['ride/on'] === undefined && n['ride/lost'] === undefined && alive(c).some((p) => flat(p.position, bay(0)) < 9)) n['wash/begun'] = c.tick;
+  return n['wash/begun'] !== undefined;
+};
+export const atWash = (c: C) => inWash(c) >= 0 || begun(c);
 /** They are where she said, and nobody has followed her: then there is something to hope for. */
 export const hopeful = (c: C) => atWash(c) && c.counters['her/followed'] === undefined;
 /** Seconds of the last act before the ring. A good while where somebody has promised to come and can see where. */

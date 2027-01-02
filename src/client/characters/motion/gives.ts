@@ -1,13 +1,13 @@
-// Under a blow he gives ground: he ducks, slips aside, covers his head or turns a shoulder to it, and takes a real step away while he does. Four men in one, all of them recorded
-// (struck.ts); never the same answer twice running. Only the picture of him goes there: where he stands for the game, what he can hit and what hits him stay as they are. When it is
-// over he steps back to that place. Until walk-14 every blow moved him the same 13 cm on two feet that stood still. No clock, no chance, no three.js.
+// Under a blow he ducks, slips aside, covers his head or turns a shoulder to it. Four men in one, all of them recorded (struck.ts); never the same answer twice running. He does it where he stands: where he
+// is for the game, there the blow finds him. Until 1 January 2027 the picture of him took a step of half a metre away before the blow fell, and 85 cm after three: one saw him get out of its way, and it hurt him all
+// the same (16 quad, 12.7 s). The step back is the game's own now, when he has been hit, and his shoes follow that. No clock, no chance, no three.js.
 import { clamp, mix, qblend, smooth } from '../players/maths.ts';
 import { STRUCK } from './struck.ts';
 
 export type Answer = 'duck' | 'slip' | 'cover' | 'fend';
 const ANSWERS: readonly Answer[] = ['duck', 'slip', 'cover', 'fend'], WIDE = STRUCK.wide;
-/** Metres he goes for one blow and for one too many; how far he may be from his place then. */
-export const GOES = [0.46, 0.78] as const, ROOM = [0.52, 0.85] as const;
+/** Metres he shifts his weight for one blow and for one too many; how far he may be from his place then. Less than half a shoulder, or he is not where he is hit. */
+export const GOES = [0.1, 0.14] as const, ROOM = [0.12, 0.16] as const;
 /** So many blows within so many seconds, and he takes a whole step back. */
 export const MANY = [3, 2] as const;
 /** Seconds: he is lowest, he begins to come up, he stands again. From here on another blow gets an answer of its own. */

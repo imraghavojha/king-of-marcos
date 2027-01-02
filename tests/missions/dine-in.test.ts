@@ -684,6 +684,18 @@ test('life: a tin turned round, a cart that keeps its books, and the other end o
   assert.ok(w.s.counters['life/shirts/off'] !== undefined || ctx(w).id === 'hide', 'when the riders come he is gone');
 });
 
+test('life: what nobody is there for any more is not offered', () => {
+  const g = start(), open = (id: string) => g.s.props.find((p) => p.id === id)!.active, hands = ['pennies', 'turnBowl', 'liftFriend', 'holdShield', 'turnTin', 'cart'];
+  stay(g, 1);
+  assert.deepEqual(hands.filter((id) => !open(id)), [], 'before the shot all of it');
+  g.s.players[0].position = at(g, areas.fire.center);
+  stay(g, 1, [areas.fire.center], Button.aim | Button.fire);
+  stay(g, 1, [areas.fire.center], 0, () => { g.s.players[0].health = 100; });
+  // Most have run. The button of the speaker and the cords of the net give something without them.
+  assert.deepEqual(['liftFriend', 'holdShield', 'turnTin'].filter(open), []);
+  assert.ok(open('speak') && open('cutCords'));
+});
+
 test('life: a shot. Most run, one does not leave his friend, and nobody from the town is hurt by it', () => {
   const g = start();
   stay(g, 3);
