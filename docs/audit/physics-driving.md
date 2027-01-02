@@ -114,6 +114,26 @@ Films, looked at by me: `reports/driving-4/ditch/0008.mp4` (2 `line`: at 60 km/h
 
 **Why the bank is code of our own:** Rapier solves the contact, as for every wall. What is ours is only which earth counts. Its height field is one sheet, and the lake bed under the hull belongs to it: a boat that touches it anywhere would be held or lifted by it. So in each step the squares of half a metre round the hull in which the earth is higher than the deck are given to Rapier as convex hulls, cut along that line, and taken away again. Away from a bank that costs a few dozen questions for a height.
 
+## Refused by the fifth review, repaired since, not yet reviewed again
+
+On the evening of 1 January, for Alpha 1.1. "Counted" is a bench that plays the reviewer's own log through the lens or the cars; films are named where I have looked at one.
+
+| What the reviewer saw | Cause | Now | Commit |
+| --- | --- | --- | --- |
+| 13: on his way round the bus to its door the lens went through its seats for up to 1.4 s (finding 4) | A bus was no wall for the lens, only a boat was | It is one, like the boat. At its nose the lens comes over his shoulder. Counted: 43 pictures inside, now 2. There it is as close as at any wall, about a second | `bd5ce44f7`, `6003b1383` |
+| 5: he lets go of the wheel of the boat and blue canvas hides him for up to 2.7 s (2) | Whoever is aboard had no roof over his lens | The canvas is solid for it. Counted: no picture of canvas | `bd5ce44f7` |
+| 13: out of the bus at 50 km/h he lies below the picture for 1.7 s (5) | The lens kept the height it had behind the bus | It comes down to him, past the bus and in one movement. Counted: 123 pictures without him, now none; longest move 0.26 m | `bd5ce44f7`, `48b6475e7` |
+| 4 `The bowl`: the lens of the golf cart leaps 4.3 m at a mast (12) | Whatever stood between shortened the arm at once | Masts, posts and trunks up to 90 cm with air on both sides go by between lens and car. Houses do not. The fire basket and the soldiers still hide him | `bd5ce44f7` |
+| 2 `line`: the pickup stands on its nose for good and turns like a top (14) | Its lower wheels were under the road, found no ground over them and reported that the road is as steep as the car | It comes down on its wheels or its side. Same for the other four cars | `d3191a61c` |
+| 11: the Suburban between two parked cars loses 622 health in one tick and turns 38 degrees (3) | The engine has no answer when a car is wedged, and gave any | No blow is harder than the two came together, and none turns it faster than its ends moved. The reviewer's recording: 622 to 610. In the yard with walls behind both cars: 340 in a tick, now at most 50 | `70562e50e` |
+
+**From the list of severe contacts:** 4, the golf cart that climbs the wall beside the ramp and lands on top, rolling: a car that rolls over on a steep bank gained height by itself, because its edges met the slope anew with every turn. An empty golf cart rolled five metres uphill, a bus eight. On its side or on end it gains nothing now (`96035b50b`). 9, the van that backs off a tree at 0.8 m/s: gone since `3a68b17c3`, it makes 6 to 10 m in three seconds up a bank of 30 %.
+
+**Not repaired, and what I know:**
+- 2, the soldier in the bed of the pickup (10): the rules have nobody alive inside the car, 24 drives through eight men. It is the drawn fall of one who was killed: he goes down while the bed passes over his place. The drawing of falls, `src/client/characters/physical/body.ts`.
+- 15 `duel`, the horse of the boss in a wooden post: `turn` in `src/sim/bosses/basis.ts` turns him on the spot and asks no wall, and a horse is 1.3 m long before its saddle. Not touched so late, a boss who cannot turn is worse.
+- 11 `chase`, 17 m in one tick: no physics. `content/missions/11-last-mile/crew.ts` sets the truck down five points further on when it has hung for eight seconds with him aboard.
+
 ## Since 11:45, not reviewed by anybody else
 
 | What one saw | Cause | Now | Check that was red before | Film |
