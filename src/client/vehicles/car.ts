@@ -147,7 +147,7 @@ export class Car {
   /** Doors swing for whoever gets in or out, then shut behind them. */
   private board(now: readonly number[], dt: number): void {
     const { riders, spec } = this;
-    if (riders && (riders.length !== now.length || riders.some((id, i) => id !== now[i]))) spec.seats.forEach((seat, i) => { if (seat.door && riders[i] !== now[i]) for (const name of seat.door === 'doorF' ? ['doorFA', 'doorFB'] : seat.door === 'doorR' ? ['doorRA', 'doorRB'] : [seat.door]) { const p = this.part(name); if (p >= 0 && !(this.spared > 0 && this.spare === p)) this.held[p] = 1.15; } });
+    if (riders && (riders.length !== now.length || riders.some((id, i) => id !== now[i]))) spec.seats.forEach((seat, i) => { if (seat.door && riders[i] !== now[i]) for (const name of seat.door === 'doorF' ? ['doorFA', 'doorFB'] : seat.door === 'doorR' ? ['doorRA', 'doorRB'] : [seat.door]) { const p = this.part(name); if (p >= 0 && !(this.spared > 0 && this.spare === p)) this.held[p] = /* He got out while it rolls backwards: it falls shut by itself, hung in front as it is, before it is where he stands. */ this.speed < -0.5 && now[i] === undefined ? 0.45 : 1.15; } });
     if (this.spared > 0) this.spared -= dt;
     this.riders = now.slice(); for (let i = 0; i < this.held.length; i++) if (this.held[i] > 0) this.held[i] -= dt;
   }

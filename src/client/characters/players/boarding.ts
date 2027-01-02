@@ -10,7 +10,7 @@ import { press } from './hands.ts';
 
 const local = new Matrix4(), shift = new Matrix4(), spin = new Quaternion(), q = new Float32Array(4);
 const hip = new Vector3(), point = new Vector3(), axis = new Vector3(), target = new Vector3();
-const bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1, 1), old = new Quaternion();
+const lag = new Vector3(), bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1, 1), old = new Quaternion();
 
 /** His gun goes where he is drawn, by `shift`. The wrist it is set into last (combat/grip.ts) as well: that one stayed where he would stand in the end, and the rifle hung there in the air, a metre outside the bus. */
 function carry(mount: Object3D) {
@@ -239,6 +239,8 @@ export class Boarding {
 
   /** Seconds since he pushed the door open at speed (sim/vehicles.ts, getsOut), and whether he is in the jump that follows. */
   private opening = -1; private jumps = false;
+  /** Thrown out of a saddle, or jumped from it at speed. His hips where they were last seen, and then how far he is drawn from where the game has him: that runs out as he flies. */
+  private flung = false; private parting = false; private readonly parts = new Vector3();
   /** His hips at the last moment in the seat, in the car's own frame. */
   private readonly perch = new Vector3();
 
@@ -263,7 +265,7 @@ export class Boarding {
     const oldSlot = this.slot, running = this.elapsed >= 0;
     if (id !== null) this.slot = ctx.snapshot?.vehicles.find(v=>v.id===id)?.occupants.indexOf(p.id) ?? -1;
     if (running) this.locate(ctx,this.car,this.frame);
-    if (this.haste(ctx,s,group,last)) return;
+    if (this.haste(ctx,s,group,pose,last)) return;
     if (ctx.film?.active || p.floored || p.stance === 'dead' || p.stance === 'downed' || p.stunt || p.swimming) {
       this.elapsed = -1; return;
     }
@@ -306,17 +308,25 @@ export class Boarding {
   }
 
   /** Out of a car at speed. The door starts with the key, and he is drawn from the seat through it into his fall, never upright beside a door that is shut. True while he is in that jump. */
-  private haste(ctx: ClientContext, s: Shown, group: Group, last: number | null | undefined): boolean {
+  private haste(ctx: ClientContext, s: Shown, group: Group, pose: Pose, last: number | null | undefined): boolean {
     const p = s.state, id = p.vehicle, falls = !!p.floored && p.stance !== 'dead' && !p.stunt && !p.swimming && !ctx.film?.active;
     if (p.leaves && id !== null) {
       const car = vehicles.car(id), seat = car?.spec.seats[this.slot];
       if (this.opening < 0 && car && seat?.door && car.has(seat.door)) { this.opening = 0; this.car = id; this.door = car.part(seat.door); this.route.side = Math.sign(seat.hip[0]) || -1; car.opens(seat.door); }
       return false;
     }
+    const from = last === undefined || last === null || id !== null || !falls ? undefined : ctx.snapshot?.vehicles.find(v=>v.id===last)?.kind;
+    // Out of a saddle there is no door: from the pose in which he sat into his fall, wherever the game has him by now.
+    if (from === 'horse' || from === 'dirtBike') {
+      group.updateMatrix(); this.rotation.copy(group.quaternion); this.turned = 0;
+      this.start.local.set((this.elapsed >= 0 ? this.draw : pose).local); this.parts.fromArray((this.elapsed >= 0 ? this.draw : pose).p).applyMatrix4(group.matrix);
+      this.jumps = this.flung = this.parting = true; this.opening = -1; this.entering = this.climbs = false; this.car = last!; this.elapsed = 0; this.duration = JUMPS;
+      return true;
+    }
     const was = this.opening >= 0; this.opening = -1;
     if (was && last === this.car && id === null && falls && vehicles.car(this.car)) {
       group.updateMatrix(); this.rotation.copy(group.quaternion); this.turned = 0;
-      this.start.local.set(this.draw.local); this.jumps = true; this.entering = false; this.climbs = false; this.elapsed = 0; this.duration = JUMPS;
+      this.start.local.set(this.draw.local); this.jumps = true; this.flung = false; this.entering = false; this.climbs = false; this.elapsed = 0; this.duration = JUMPS;
       return true;
     }
     if (this.jumps && !(this.elapsed >= 0 && falls && id === null)) { this.jumps = false; this.elapsed = -1; }
@@ -357,6 +367,22 @@ export class Boarding {
     this.destination.fromArray(pose.p).applyMatrix4(group.matrix).applyMatrix4(local.copy(car.body).invert());
     hip.set(mix(this.perch.x,this.destination.x,smooth(0,0.75,u)),mix(this.perch.y,this.destination.y,smooth(0.15,1,u)),mix(this.perch.z,this.destination.z,smooth(0.25,1,u))).applyMatrix4(car.body);
     for (let i=0;i<BONES*4;i+=4) qblend(draw.local,i,this.start.local,i,pose.local,i,smooth(0,0.9,u));
+    rig.solve(draw);
+    this.face(group,smooth(0,1,u));
+    group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
+    group.updateMatrix(); shift.copy(group.matrix).multiply(local.copy(this.saved).invert());
+    carry(mount);
+    return draw;
+  }
+
+  /** Over its neck or its bars, or off to the side. */
+  private showFlight(dt: number, s: Shown, rig: Rig, pose: Pose, group: Group, mount: Object3D): Pose {
+    const { draw, parts } = this, u = this.elapsed/this.duration;
+    group.updateMatrix(); this.saved.copy(group.matrix);
+    this.destination.fromArray(pose.p).applyMatrix4(group.matrix);
+    if (this.parting) { this.parting = false; parts.addScaledVector(point.fromArray(s.state.velocity),dt).sub(this.destination); }
+    hip.copy(this.destination).addScaledVector(parts,1-smooth(0,1,u));
+    for (let i=0;i<BONES*4;i+=4) qblend(draw.local,i,this.start.local,i,pose.local,i,smooth(0,1,u));
     rig.solve(draw);
     this.face(group,smooth(0,1,u));
     group.position.copy(hip).sub(point.fromArray(draw.p).applyQuaternion(group.quaternion));
@@ -512,6 +538,7 @@ export class Boarding {
     const car = vehicles.car(this.car);
     if (this.jumps) {
       this.elapsed += dt;
+      if (this.elapsed < this.duration && this.flung) return this.showFlight(dt,s,rig,pose,group,mount);
       if (this.elapsed < this.duration && car && !car.wrecked) return this.showJump(rig,pose,group,mount);
       this.elapsed = -1; this.jumps = false; return pose;
     }
@@ -557,6 +584,8 @@ export class Boarding {
     if (!s.simple && this.door >= 0 && k < 0.89 && car.has(car.model.parts[this.door].name)) {
       this.pushes(rig,draw,car,route.side < 0 ? 'L' : 'R',route.side,smooth(0.89,0.54,k)*smooth(0,0.1,u)*smooth(1,0.85,u));
     }
+    // The way out was laid beside the car. It rolls on, or stands higher than he does, and he is left behind: his shoes are where he is, like his hips, not where the car has gone. His legs were drawn out after it and snapped back in one picture.
+    if (!this.entering) lag.copy(this.destination).sub(point.copy(route.outside).applyMatrix4(car.body)).multiplyScalar(smooth(0.33,1,u));
     for (const S of sides) {
       const foot = B[`foot${S}`], side = S==='L' ? -1 : 1, outer = side === route.side;
       const inSeat = smooth(outer ? 0.47 : 0,outer ? 1 : 0.64,k);
@@ -567,7 +596,7 @@ export class Boarding {
       const path = clamp(d + (next-f+0.22)*1.22,0,route.approach);
       route.at(path/route.length,point); if (!steps) point.x += 0.125*side;
       point.y = (steps ? 0.08 + route.tread(point.x) : (route.boat ? route.outside.y : route.door.y) - 0.84) + Math.sin(Math.PI*next)*0.135 + 0.16*Math.sin(Math.PI*inSeat);
-      point.applyMatrix4(car.body);
+      point.applyMatrix4(car.body); if (!this.entering) point.addScaledVector(lag,1-inSeat);
       if (steps) point.add(axis.set(0.11*side,0,0).applyQuaternion(group.quaternion));
       point.applyMatrix4(local);
       const take = (1-inSeat)*smooth(0,0.12,u)*smooth(1,0.86,u);
@@ -576,7 +605,8 @@ export class Boarding {
       // of its path. Keep it above the sill in the same frame as the leg.
       const floor = point.y;
       point.lerp(target.fromArray(draw.p,foot*3),1-take);
-      if (!route.boat) point.y = Math.max(point.y,floor);
+      // Only as long as he is at the sill. Outside, the car may stand higher than he does: there his shoes stayed up at its height until the last picture, and then he stood.
+      if (!route.boat) point.y = Math.max(point.y,mix(point.y,floor,this.entering ? 1 : smooth(0,0.2,inSeat)));
       rig.reach(draw,foot-2,foot-1,foot,'leg',S,point.x,point.y,point.z,side*mix(.22,.25,inSeat),inSeat,mix(-1,-.4,inSeat));
       qeuler(q,0,0,0,0); qblend(q,0,draw.q,foot*4,q,0,take);
       rig.place(draw,foot,q,0);
