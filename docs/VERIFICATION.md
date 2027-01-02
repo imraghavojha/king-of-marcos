@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for bdc27b2f4. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 2d1f3c0ab. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -18,12 +18,12 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 10 Epiphany | **F** | · | · | · | **V** | · | · | **F** | · | r |
 | 11 Last Mile | **F** | · | **F** | · | **F** | · | · | r | · | r |
 | 12 Quiet Floor | **F** | **F** | · | · | r | r | r | **F** | r | r |
-| 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
+| 13 Bus Loop | **F** | · | **F** | **F** | **F** | · | · | **F** | r | · |
 | 14 Office Hours | **F** | · | · | · | · | · | · | **F** | · | · |
 | 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 3 verified, 58 failed, 0 developer tested, 41 to be repeated, 0 not applicable, 58 not tested.
+Of 160: 3 verified, 59 failed, 0 developer tested, 40 to be repeated, 0 not applicable, 58 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -102,3 +102,4 @@ Of 160: 3 verified, 58 failed, 0 developer tested, 41 to be repeated, 0 not appl
 - 11 `chase`, camera: Thrown off the dirt bike he lies 0.7 s behind a hedge without a body (fault 13). r11b/0003, tick 249-269. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
 - 09 `ward`, camera: Doorway at 146.77,-7.39,70.4, the floor where lean begins, he stands still: a potted plant without a body hides him 2.0 s completely. m09b/0005, tick 603-662 (fault 16). Put there by the lab. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
 - 07 `bed`, camera: Among 64 men not to be found for up to 9 s behind layers of glassy men, struck six times in it (fault 17). s07/0004-0005, tick 543-830. (41575a553, camera reviewer 1; [evidence](evidence/review-camera-3.md))
+- 13 `queue`, camera: At the bus shelter a poster board without a body hides him standing still, 0.7 s and 1.5 s (fault 20). In the hall good. s13/0003 tick 120-138, 195-239; s13/0004. (41575a553, camera reviewer 1; [evidence](evidence/review-camera-3.md))

@@ -1,6 +1,6 @@
 # Camera: review 3 (today's stage, and him struck, falling and lying at walls)
 
-Camera reviewer 1. Attack and Compare. **Verdict: 06 and the slide of the leaning house in 09 are accepted now. Refused are two places, both for a plant without a body: 11 `chase`, he lies out of sight behind the hedge for 0.7 s (fault 13), and 09, the doorway beside the start of `lean`, where a potted plant hides him for 2.0 s as he stands (fault 16, new). Nothing else I filmed again is refused.** Left over are his own face, too large and in too wide a picture, when his back is to a wall (fault 5), and two new faults that do not decide (14, 15).
+Camera reviewer 1. Attack and Compare. **Verdict: 06 and the slide of the leaning house in 09 are accepted now. Refused are two places, both for a plant without a body: 11 `chase`, he lies out of sight behind the hedge for 0.7 s (fault 13), and 09, the doorway beside the start of `lean`, where a potted plant hides him for 2.0 s as he stands (fault 16, new). Nothing else I filmed again is refused.** Part 2, the missions I had never filmed, [has its own verdict](#part-2-the-eight-missions-i-had-never-filmed-and-driving-fast) and refuses two more places: among the many men of 07 and at the bus shelter of 13. Left over are his own face, too large and in too wide a picture, when his back is to a wall (fault 5), and two new faults that do not decide (14, 15).
 
 My measure for refusing: he cannot be seen while somebody strikes him, or while he stands still, or for half a second and more. Shorter moments are listed, they do not decide.
 
@@ -123,6 +123,8 @@ Not seen: blows in 01 and in the gap of 16, and with his back to the shelves of 
 
 # Part 2: the eight missions I had never filmed, and driving fast
 
+**Verdict so far (21:05): 07 `bed` and the bus shelter in 13 `queue` are refused. 02, 08, 10 and, on foot, 03 are accepted. 14, 15, the drive in 03 and the fight and the bus in 13 are still being filmed.**
+
 Build: `41575a553` (`t3/port-physics-improve-gameplay` of 1 January, 18:40, merged into my branch), sessions `s…`. The first picture of an order is its first tick, one picture every 3 ticks, as above. A crowd means: the lab puts him 2.6 m before the thickest crowd within 120 m, nothing can kill him, then
 
 - CROWD: `wait 0.8; w 0.8; wait 0.5; s 1.5; wait 0.3; wait 3 turn 360 0; rmb 1.5; w+shift 1.5; wait 1`
@@ -139,6 +141,7 @@ Build: `41575a553` (`t3/port-physics-improve-gameplay` of 1 January, 18:40, merg
 | 07 `bed`, `tide` | **refused**, `bed` | Fault 17. `tide`: fault 18 |
 | 08 `queue`, `wardrobe` | accepted | The narrow way beside the ticket office, 1.6 m (`s08/0003`), and the full hall with 45 men in the seats (`0004`, `0005`): always there. With his back to the wall of the hall his face again, 414 to 440, 105 degrees wide (fault 5). I did not film the stage acts |
 | 10 `houses` | accepted | 59 men on the square, lit: he is to be seen in the turn, in the fight and struck four times (`s10/0004`, `0005`). The fog of fault 17 in small: before the crowd, standing, 321 to 348 only his legs; in the turn 492 to 498 nothing. On the roof with its edge good (`0003`). Under the stairs: fault 19. He did not mount the horse in the house at the stairs |
+| 13 `queue` | **refused**, the bus shelter | Fault 20. In the hall, where the crowd is thickest (only 5 people near him), he is there all the time (`s13/0004`). Fight and bus to come |
 
 ## 10. New faults of part 2
 
@@ -147,3 +150,5 @@ With god mode one stays longer than a player would live; 120 to 144 comes after 
 
 **18. 07 `tide`: reeds without a body.** Seen. `s07d/0003`, from the start of the act `wait 1; e; wait 2; w+shift 3`: he runs along reeds taller than he is; tick 210 to 234, where he comes to a stop, he is a dark shape between the blades that one can only guess at; before and after one sees his back. Measured: the simulation knows nothing between (3.2 of 3.2 m). No refusal, he is not quite gone. [Picture](camera-3/07-reeds.jpg)
 **19. 10, the house with the prisoners on the stairs: walking in under the slope of the stairs the lens jumps up into them, twice in a quarter of a second.** Seen and measured. `s10/0007`, `set --at -186.5,-24.54,646.53,76.61`, `w+shift`. Tick 1039: 1.2 m in one tick, the picture shows the inside of the staircase with a strip of his cap at the lower edge; 1042 he is there again; 1045 to 1047 once more; 1051 quiet. The width goes from 56 to 73 to 100 degrees in it. Measured: between lens and head the simulation knows nothing at 1040 (0.27 of 0.27 m), although the lens stands above the slope and he below. After that he is well to be seen for ten seconds. Too short to refuse. [Picture](camera-3/10-stairs.jpg)
+
+**20. 13 `queue`: at the bus shelter a poster board without a body hides him while he stands still, 0.7 s and 1.5 s. Refused.** Seen and measured. `s13/0003`, 21 m from where the act begins, `set --at -610.83,13.06,-59.38,45`, NARROW. He backs up beside the board TEXAS SLATE at the end of the shelter and stands. Tick 120 to 138: the lens is 1.0 to 1.6 m from him on the other side of the board, one sees its edge and the white back, not him. As the view turns round him, 195 to 227: the board from the front, and of him only a black piece of his gear that sticks through the paper; 231 to 235 his hands with the gun beside it; 239 nothing; 243 his head again. Nobody strikes him there. Measured: at all ten ticks I asked, the simulation knows nothing between the lens and his head, chest or hip (3.12 of 3.12 m at 204), so the lens has no reason to come nearer; and his gear goes through the board. The same kind as 13 and 16. [Picture](camera-3/13-board.jpg)
