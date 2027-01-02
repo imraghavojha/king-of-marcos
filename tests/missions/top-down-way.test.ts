@@ -301,7 +301,10 @@ for (const [crew, helps] of [[1, true], [4, false]] as const)
   test(`the lift with ${crew}: it stops, it hangs, it goes on${helps ? ' as soon as somebody pushes' : ' by itself after a while'}, and nobody is hurt`, built, async () => {
     const t = await ride(crew), { g, has } = t;
     let worst = 100;
-    const safe = (seconds: number, what: () => boolean) => { for (let k = 0; k < seconds * 30 && !what(); k++) { aside(t); t.step(undefined, false); worst = Math.min(worst, ...g.s.players.map((p) => p.health)); } return what(); };
+    // Whoever had followed them onto the roof rode down among them, standing about.
+    const rides = () => { const a = g.s.army, v = a.view, top = g.world.course!.pose(g.world.course!.piece('car')).p[1], out: string[] = []; for (let i = 0; i < v.count; i++) { const [x, y] = inTower(v.x[i], v.z[i]); if (a.hp[i] > 0 && Math.abs(v.y[i] - top) < 0.4 && Math.abs(x - SHAFT.x) < SHAFT.half && y < SHAFT.front && y > SHAFT.middle) out.push(a.groups[a.group[i]]); } return out; };
+    assert.deepEqual(rides(), [], 'on the roof with them when it goes');
+    const safe = (seconds: number, what: () => boolean) => { for (let k = 0; k < seconds * 30 && !what(); k++) { aside(t); t.step(undefined, false); if (!has('lift/down')) assert.deepEqual(rides(), [], 'on the roof with them'); worst = Math.min(worst, ...g.s.players.map((p) => p.health)); } return what(); };
     assert.ok(safe(40, () => has('lift/jam')));
     for (const id of ['lift/stops', 'lift/chest', 'lift/looks', 'lift/knock']) assert.ok(has(id), id);
     const from = g.s.time;

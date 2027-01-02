@@ -29,3 +29,30 @@ test('the loose horse can bolt and wheel by building four without putting its he
   }
   assert.ok(back);
 });
+
+// It rode down a neighbour on the way to the passage, who then lay between the rifle and the men. And each time it turned it pushed the police car
+// nearer to the wall, until three others stood stuck behind it.
+test('the loose horse rides down no neighbour, and leaves the police car where it stands', async () => {
+  const s = new Session({ mission: '01-quiet-hours', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }], act: 'run' }, (await levelFor('01-quiet-hours'))()), { game } = s, g = game.s;
+  s.do({ do: 'god', on: true });
+  s.step([{ buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, seq: 0 } as never]);
+  const horse = g.vehicles.find((v) => v.tag === 'loose')!, police = g.vehicles.find((v) => v.tag === 'left/police')!, at = [...police.position], who = g.people.find((h) => h.id === 'runner2')!;
+  const from = game.mission.acts![g.step].big!.steps.findIndex((step) => step.id === 'lot');
+  let turns = 0, east = false, least = 99;
+  for (let t = 1; t < 620; t++) {
+    g.acts.big!.step = from;
+    // He stands where the horse wants to go, for the first two times it comes by. Then the way is free, and it may run.
+    who.mode = 'wait';
+    delete g.errands[who.id];
+    who.position = t < 300 ? [3579, game.world.groundHeight(3579, -353.6, -31), -353.6] : [3560, game.world.groundHeight(3560, -345, -31), -345];
+    g.players[0].position = [3588, game.world.groundHeight(3588, -338, -31), -338];
+    s.step([{ buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, seq: t } as never]);
+    least = Math.min(least, Math.hypot(horse.position[0] - who.position[0], horse.position[2] - who.position[2]));
+    assert.ok(!who.down, `tick ${t}: it rode them down`);
+    const moved = Math.hypot(police.position[0] - at[0], police.position[2] - at[2]);
+    assert.ok(moved < 0.1, `tick ${t}: it pushed the car ${moved.toFixed(2)} m`);
+    if (horse.position[0] > 3581.5 !== east) { east = !east; turns++; }
+  }
+  assert.ok(turns >= 2, 'it ran to the far place and back: ' + turns);
+  assert.ok(least < 4, 'it never came near them: ' + least.toFixed(1));
+});

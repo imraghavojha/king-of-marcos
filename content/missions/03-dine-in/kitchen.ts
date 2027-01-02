@@ -5,7 +5,7 @@ import { stepTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { unfit } from '../../../src/shared/stride.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { host, mark, since, user } from '../06-home-court/host.ts';
 import { areas, depthOf, eaters, HEAD, indoors, mourner, off, outside, room, stew, trays } from './places.ts';
 import { alive, flat, gestures, said, ruined, sits } from './table.ts';
 import { lines } from './lines.ts';
@@ -52,8 +52,8 @@ function pressed(c: C, prop: string) {
   return true;
 }
 /** Whose hand that was, or who could do it: somebody near it with the right thing in his hands, before all others whoever presses. */
-function whose(c: C, at: Vec3, fits: (i: number) => boolean) {
-  const g = host(c);
+function whose(c: C, at: Vec3, fits: (i: number) => boolean, prop = '') {
+  const g = host(c), by = prop ? c.players.indexOf(user(c, prop)!) : -1; if (by >= 0 && fits(by)) return by;
   let best = -1, near = 4.2;
   c.players.forEach((p, i) => { const d = flat(p.position, at) + (g.s.kit[i].frame.buttons & B.use ? 0 : 1.5); if (p.health > 0 && fits(i) && d < near && Math.abs(p.position[1] - at[1]) < 2) { near = d; best = i; } });
   return best;
@@ -162,7 +162,7 @@ export function kitchen(c: C) {
   c.players.forEach((p, i) => { n['holds/' + p.id] = g.s.kit[i].frame.buttons & B.use ? (n['holds/' + p.id] ?? 0) + 1 : 0; });
   for (const [k, id] of BOWLS.entries()) {
     if (bowl(c, id) === ON_COUNTER) {
-      const free = (j: number) => !holds(c, j), i = pressed(c, 'take/' + id) ? whose(c, trays[k], free) : reaches(c, 'take/' + id, free);
+      const free = (j: number) => !holds(c, j), i = pressed(c, 'take/' + id) ? whose(c, trays[k], free, 'take/' + id) : reaches(c, 'take/' + id, free);
       if (i >= 0) {
         n['tray/' + id] = CARRIED;
         n[`tray/${id}/by`] = i;
@@ -177,7 +177,7 @@ export function kitchen(c: C) {
       }
     }
     if (bowl(c, id) === CARRIED) {
-      const has = (j: number) => n[`tray/${id}/by`] === j, i = pressed(c, 'give/' + id) ? whose(c, goes[id].at, has) : reaches(c, 'give/' + id, has);
+      const has = (j: number) => n[`tray/${id}/by`] === j, i = pressed(c, 'give/' + id) ? whose(c, goes[id].at, has, 'give/' + id) : reaches(c, 'give/' + id, has);
       if (i >= 0) { n['tray/' + id] = SERVED; mark(c, id + '/at'); c.act(cue('tray/down/' + id)); moved(); }
     }
     // Nobody is offered what he cannot do: both hands full, or none of it in them.

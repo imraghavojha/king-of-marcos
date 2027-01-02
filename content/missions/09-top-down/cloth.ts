@@ -80,6 +80,8 @@ export function cloth(c: C) {
       c.act({ setProp: id, active: true });
     }
   }
+  // Somebody has left for good with one on his shoulder. Whoever comes in his place has not taken any.
+  for (let id = 0; id < 5; id++) if (n['cloth/' + id] !== undefined && !c.players.some((p) => p.id === id)) { delete n['cloth/' + id]; c.act({ signal: 'cloth/off/' + id }); }
   let at = -1, who: PlayerState | undefined;
   for (const p of c.players) {
     if (!carrying(c, p)) continue;
@@ -99,6 +101,8 @@ export function cloth(c: C) {
     hang(c, at);
   } else {
     const ready = at >= 0 && !busy;
+    // What he has tied at one window is not tied at the next.
+    if (ready && n['hang/at'] !== at) { n['hang/at'] = at; delete n['work/hang']; }
     if (ready) c.act({ moveProp: 'hang', at: WINDOWS[at].at });
     if (prop && prop.active !== ready) c.act({ setProp: 'hang', active: ready });
     n['hang/armed'] = ready ? 1 : 0;

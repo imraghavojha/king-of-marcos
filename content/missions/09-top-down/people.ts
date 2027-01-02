@@ -144,7 +144,10 @@ function round(c: C, p: NonNullable<ReturnType<MissionContext['person']>>, waits
   const at = STOPS[(n['guard/to'] ?? 0) - 1], signs = since(c, 'guard/signs');
   if (at && !did(at)) {
     const there = areas[at].center, gone = since(c, 'guard/way');
-    if (gone > 1 && (Math.hypot(p.position[0] - there[0], p.position[2] - there[2]) < THERE || gone > 25)) {
+    const here = Math.hypot(p.position[0] - there[0], p.position[2] - there[2]) < THERE && Math.abs(p.position[1] - there[1]) < 1.5;
+    // Something has held him up. He sets out again, and what he has not done stays open for whoever is nearer.
+    if (!here && gone > 25) forget(c, 'guard/way'), mark(c, 'guard/way'), c.act({ person: 'guard', to: at, pace: 'walk' });
+    if (gone > 1 && here) {
       mark(c, 'guard/did/' + at);
       mark(c, 'guard/' + at);
       c.act({ signal: 'guard/' + at });
@@ -196,6 +199,11 @@ export function guard(c: C) {
 }
 
 const SURGEON = unit.surgeon;
+export const surgeon = (c: C) => {
+  const a = host(c).s.army, code = a.groups.indexOf('wounded');
+  if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.view.unit[i] === unit.surgeon && a.hp[i] > 0) return i;
+  return -1;
+};
 /** However loud it gets now: whoever cannot stand cannot stand. */
 function stayDown(c: C) {
   const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
@@ -204,11 +212,15 @@ function stayDown(c: C) {
 // ---- The hospital. Nobody fights in it unless a player does.
 export function hospital(c: C) {
   const inside = living(c).filter((p) => floorOf(p) === 3 && c.inside('ward'));
+  const n = c.counters;
   if (since(c, 'ward/shot') >= 0) return stayDown(c);
+  if (surgeon(c) >= 0) n['ward/doctor'] ??= c.tick;
   if (!inside.length) return;
   if (mark(c, 'ward/seen')) c.act({ signal: 'ward/seen' });
   // Somebody who fell past here an hour ago has not been asked. His patience is counted from this, and it would be used up when they come.
-  if (c.id === 'ward' && c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
+  if (c.id === 'ward' && surgeon(c) >= 0 && c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
+  // He is dead before he could ask: nobody is left who would, and it is as if they had shot their way in.
+  if (c.id === 'ward' && n['ward/doctor'] !== undefined && surgeon(c) < 0 && c.elapsed >= 3 && since(c, 'ward/asked') < 0 && mark(c, 'ward/shot')) return void c.act({ signal: 'ward/shot' });
   if (since(c, 'ward/pact') >= 0) return;
   const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
   // Once they have an agreement, a shot at somebody else who has come up the stairs does not end it. One of the wounded does.
