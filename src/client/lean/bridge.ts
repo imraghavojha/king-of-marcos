@@ -1,6 +1,6 @@
 import { fetchFile } from '../core/fetch-file.ts';
 import * as THREE from 'three/webgpu';
-import { note, Program, planes, sees, type GL, type Mat } from './gl.ts';
+import { note, Program, sees, type GL, type Mat } from './gl.ts';
 import { Hidden, type Sight } from './hidden.ts';
 import { BY_NAME, BY_THING, KIND, THING_SHADERS } from './things.ts';
 
@@ -64,9 +64,11 @@ export class Bridge {
     return p;
   }
 
+  private readonly frustum = new THREE.Frustum();
   /** Goes through the scene once a frame and lists what this camera may see. */
   gather(scene: THREE.Scene, vp: Mat, eye: ArrayLike<number>, seen: Float32Array): void {
-    this.stamp++; this.spent = 0; this.solid.length = this.clear.length = this.casters.length = 0; this.draws = this.triangles = this.objects = 0; planes(seen, vp);
+    this.stamp++; this.spent = 0; this.solid.length = this.clear.length = this.casters.length = 0; this.draws = this.triangles = this.objects = 0;
+    this.frustum.setFromProjectionMatrix(this.m.fromArray(vp));
     const visit = (o: THREE.Object3D): void => {
       if (!o.visible) return;
       const mesh = o as THREE.Mesh;
@@ -82,20 +84,27 @@ export class Bridge {
     if (!(o as THREE.InstancedMesh).isInstancedMesh) {
       if (!g.boundingSphere) g.computeBoundingSphere(); const s = this.sphere; s.copy((o as THREE.SkinnedMesh).isSkinnedMesh ? PERSON : g.boundingSphere!).applyMatrix4(o.matrixWorld); const { x, y, z } = s.center, r = s.radius;
       if (Number.isFinite(r) && !(g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) { bx = x; by = y; bz = z; br = r; }
-      if (Number.isFinite(r) && o.frustumCulled) { far = Math.hypot(x - eye[0], y - eye[1], z - eye[2]); if (far - r > 420 || r < far * 0.0014) return; out = !sees(seen, x - r, y - r, z - r, x + r, y + r, z + r); if (!out && !(g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) out = this.behind(o, g, 1, x, y, z, r, eye); if (out && (!o.castShadow || far - r > 26)) return; }
+      if (Number.isFinite(r) && o.frustumCulled) { far = Math.hypot(x - eye[0], y - eye[1], z - eye[2]); if (far - r > 420 || r < far * 0.0014) return;
+        // For rigid objects use the sphere itself. The surrounding cube still crosses a side plane long after the shape has left.
+        // Animated bodies and shaders that move their vertices keep the wider margin.
+        const rigid = br >= 0 && !(o as THREE.SkinnedMesh).isSkinnedMesh && !o.morphTargetInfluences && !Array.isArray(o.material) && o.isMesh && !ownWay(o);
+        out = rigid ? !this.frustum.intersectsSphere(s) : !sees(seen, x - r, y - r, z - r, x + r, y + r, z + r);
+        if (!out && !(g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) out = this.behind(o, g, 1, x, y, z, r, eye); if (out && (!o.castShadow || far - r > 26)) return; }
     } else {
       // Many copies of one thing. Those that stand still are measured once: where they all lie, and how large the largest is.
       const s = ownWay(o) ? null : this.spreadOf(o as THREE.InstancedMesh, g, count); if (s) {
         this.sphere.copy(s.all).applyMatrix4(o.matrixWorld); const { x, y, z } = this.sphere.center, r = this.sphere.radius; bx = x; by = y; bz = z; br = r; far = Math.hypot(x - eye[0], y - eye[1], z - eye[2]); const m = o.material as THREE.MeshStandardMaterial, limit = m.emissive && m.emissiveIntensity > 100 ? 0.0006 : 0.0014;
-        if (far - r > 420 || s.one < (far - r) * limit) return;
+        const scale = o.matrixWorld.getMaxScaleOnAxis();
+        if (far - r > 420 || s.one * scale < (far - r) * limit) return;
         if (s.order) {
           runs = []; close = []; for (const q of s.patches) {
-            const c = this.sphere.center.set(q.x, q.y, q.z).applyMatrix4(o.matrixWorld), d = Math.hypot(c.x - eye[0], c.y - eye[1], c.z - eye[2]) - q.r;
-            if (d < 420 && s.one >= d * limit && sees(seen, c.x - q.r, c.y - q.r, c.z - q.r, c.x + q.r, c.y + q.r, c.z + q.r) && !this.hidden.ask(q.sight ??= Hidden.sight(), sides(g) * q.count, c.x, c.y, c.z, q.r, eye)) { if (runs.length && runs.at(-2)! + runs.at(-1)! === q.from) runs[runs.length - 1] += q.count; else runs.push(q.from, q.count); }
+            const c = this.sphere.center.set(q.x, q.y, q.z).applyMatrix4(o.matrixWorld), radius = this.sphere.radius = q.r * scale;
+            const d = Math.hypot(c.x - eye[0], c.y - eye[1], c.z - eye[2]) - radius;
+            if (d < 420 && s.one * scale >= d * limit && this.frustum.intersectsSphere(this.sphere) && !this.hidden.ask(q.sight ??= Hidden.sight(), sides(g) * q.count, c.x, c.y, c.z, radius, eye)) { if (runs.length && runs.at(-2)! + runs.at(-1)! === q.from) runs[runs.length - 1] += q.count; else runs.push(q.from, q.count); }
             if (o.castShadow && d < 26) { if (close.length && close.at(-2)! + close.at(-1)! === q.from) close[close.length - 1] += q.count; else close.push(q.from, q.count); }
           }
           out = !runs.length; if (out && !close.length) return; if (close.length) far = Math.min(far, 25);
-        } else if (o.frustumCulled) { out = !sees(seen, x - r, y - r, z - r, x + r, y + r, z + r) || this.behind(o, g, count, x, y, z, r, eye); if (out && (!o.castShadow || far - r > 26)) return; }
+        } else if (o.frustumCulled) { out = !this.frustum.intersectsSphere(this.sphere) || this.behind(o, g, count, x, y, z, r, eye); if (out && (!o.castShadow || far - r > 26)) return; }
       }
     }
     this.objects++;
@@ -224,7 +233,7 @@ export class Bridge {
     const { gl } = this; let last: Program | null = null, side = -1, blend = '';
     let named = -1; for (const { object: o, material: mat, group, key: full, x, y, z, r, runs, near } of list) {
       const key = clip ? shadowKey(full) : full, p = this.program(key, !!clip); if (!p.ready(this.stamp)) continue; const m = mat as THREE.MeshStandardMaterial, look = mat.userData.lean as LeanLook | undefined; if (!this.bring(o, key, look, key & 4 ? look?.map ?? m.map : null)) continue;
-      if (p !== last) { p.use(); last = p; if (clip) p.mat('uLight', clip); else light!.apply(p); p.int('uMap', 1).int('uBones', 2).int('uMorphs', 3).int('uMap2', 4).int('uWalls', 5).int('uRows', 6).int('uRig', 7).int('uLooks', 8).int('uLayers', 10); }
+      if (p !== last) { last = p; if (clip) p.use().mat('uLight', clip); else light!.apply(p); p.int('uMap', 1).int('uBones', 2).int('uMorphs', 3).int('uMap2', 4).int('uWalls', 5).int('uRows', 6).int('uRig', 7).int('uLooks', 8).int('uLayers', 10); }
       if (this.onKind && !clip && full >> 12 !== named) { named = full >> 12; this.onKind(`${KIND_NAMES[named]}${full & 1 ? ' skinned' : ''}`); }
       if (!clip) light!.near(p, x, y, z, r, named < 0 ? !(full >> 12 >= KIND.car && full >> 12 <= KIND.carShade) : !(named >= KIND.car && named <= KIND.carShade));
       const wanted = mat.side === THREE.DoubleSide || o.matrixWorld.determinant() < 0 || clip || look?.kind === 'beam' ? 0 : mat.side === THREE.BackSide ? 2 : 1; if (wanted !== side) { side = wanted; if (side) { gl.enable(gl.CULL_FACE); gl.cullFace(side === 2 ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE); }
@@ -238,7 +247,7 @@ export class Bridge {
       if (look?.map2) this.on(4, look.map2); if (look?.rows) { this.on(6, look.rows); if (look.rig) this.on(7, look.rig); if (look.looks) this.on(8, look.looks); p.int('uLive', look.live ? 1 : 0); }
       if (look?.layers && !clip) { const id = this.stack(look.layers); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, id); p.float('uCut', look.cut ?? 0).vec('uPower', look.power?.[0].value ?? 1, look.power?.[1].value ?? 1); }
       if (!clip) p.float('uSide', mat.side === THREE.DoubleSide ? 1 : 0);
-      const g = o.geometry, s = this.shape(g); if (key & 1) { const b = this.skeleton(o as THREE.SkinnedMesh); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b.gl); const k = (o as THREE.SkinnedMesh); this.m.copy(k.bindMatrixInverse).multiply(this.m.identity()); this.f32.set(k.bindMatrix.elements); p.mat('uBind', this.f32); this.f32.set(k.bindMatrixInverse.elements); p.mat('uUnbind', this.f32); }
+      const g = o.geometry, s = this.shape(g); if (key & 1) { const b = this.skeleton(o as THREE.SkinnedMesh); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b.gl); const k = (o as THREE.SkinnedMesh); this.f32.set(k.bindMatrix.elements); p.mat('uBind', this.f32); this.f32.set(k.bindMatrixInverse.elements); p.mat('uUnbind', this.f32); }
       if (key & 256) { const f = this.morph(g), w = o.morphTargetInfluences!; if (f) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, f.gl); p.int('uMorphRows', f.width).int('uMorphCount', f.count).vec('uMorphA', w[0] ?? 0, w[1] ?? 0, w[2] ?? 0, w[3] ?? 0).vec('uMorphB', w[4] ?? 0, w[5] ?? 0); } else p.int('uMorphCount', 0); }
       this.f32.set(o.matrixWorld.elements); p.mat('uModel', this.f32); gl.bindVertexArray(s.vao); let instances = 0;
       if (key & 2) { const im = o as THREE.InstancedMesh; instances = im.count; this.instances(im, s); } else if ((g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) instances = (g as THREE.InstancedBufferGeometry).instanceCount;

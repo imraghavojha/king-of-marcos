@@ -1,0 +1,122 @@
+# Camera: review 3 (today's stage, and him struck, falling and lying at walls)
+
+Camera reviewer 1. Attack and Compare. **Verdict: 06 and the slide of the leaning house in 09 are accepted now. Refused are two places, both for a plant without a body: 11 `chase`, he lies out of sight behind the hedge for 0.7 s (fault 13), and 09, the doorway beside the start of `lean`, where a potted plant hides him for 2.0 s as he stands (fault 16, new). Nothing else I filmed again is refused.** Left over are his own face, too large and in too wide a picture, when his back is to a wall (fault 5), and two new faults that do not decide (14, 15).
+
+My measure for refusing: he cannot be seen while somebody strikes him, or while he stands still, or for half a second and more. Shorter moments are listed, they do not decide.
+
+Build: `eca319e38`, sessions `r…`. Compared with my films of `3cdfe20c4` (`p…`, `q…`), same orders, same places. How to repeat, THE TURN, and where films and logs lie: [review 1](review-camera-1.md) and [review 2](review-camera-2.md). Picture n of a film is the first tick of the order plus 3n. Seen: on film. Measured: log, or asked of the simulation. Inferred: my conclusion. Sections 1 to 5 were written before I opened the maker's page; fault 16 and the line on turning in the gap of 16 came afterwards, from the films for section 6.
+
+## 1. My faults 1 to 13
+
+| Fault | Now | What I saw |
+|---|---|---|
+| 1. 06 lobby, brick pillar | **gone** | Whole from tick 672 to the end at 737. One picture (561) with only his cap, as the lens swings past him. `r06y/0005` |
+| 1. 06 aiming at the lockers | **gone** | No boards between, struck four times, he is there. `r06/0011` |
+| 2. 06 weights, yaw 135 and 45 | **gone** | Struck at 475 and 499. At 474 a plate and two men cover half of him, his head is free. `r06/0004`, `0005`, `r06y/0004` |
+| 3. 06 `wall` 3 | **gone** | Ten blows, drawn whole all the time. `r06/0010` |
+| 4. 06 lockers, standing | **exchanged for fault 5** | No boards, and never without him. 739 to 743 only his cap; before and after, his face. `r06/0006` |
+| 5. Face at the edge, width jerks | **half** | The jerks are gone. The face is as large as before and the picture wider. See below |
+| 6. 05 houseboats | **gone** | Both turns. `r05/0003`, `0004` |
+| 7. 01 pickup, riders | **smaller** | They turn to glass and one sees him through them. One picture is left (285) in which a horse's neck covers him. `r01c/0003` |
+| 8. 12 shelves | **gone** | Always drawn. Then his face, a quarter of the picture, 488 to 512: fault 5. `r12/0005` |
+| 9. 09 `lean`, the view turns by itself | **gone** | 4 degrees in the whole slide, it was up to 121. New and small: at 730 to 737 the lens goes through the top of the desk that slides with him; he stays visible. `r09k/0004`, `0005`. [Picture](camera-3/09-slide.jpg) |
+| 10. 04 seat backs | **gone** | 444 to 486 to the hip in every picture, struck at 444. `r04s/0004` |
+| 11. 04 the drop | **smaller** | Head or cap in every picture, 528 to 537 only the cap at the lower edge. `r04s/0004` |
+| 12. 06 shot down at the lockers | **smaller** | Almost nothing of him at 138, one boot at 141 to 144, then he is there. `r06d/0004` |
+| 13. 11 hedge | **as before, refused** | See below |
+
+[Picture: lobby, weights, `wall` 3, aiming](camera-3/06-refused-now.jpg)
+
+**13. 11, thrown off the dirt bike he lies behind the hedge: 0.7 s without him.** Seen. `r11b/0003`, `chase --beside dirtBike`, `w 0.15; e; wait 2; w 6`, tick 249 to 269. At 270 the top of his pack comes up. He was struck at 223, nobody strikes him while he lies. In review 2 I wrote 0.5 s and called it small. By my own measure that was already on the line, and I was too mild. Measured: the simulation knows nothing between the lens and his head (4.6 of 4.6 m). [Picture](camera-3/11-hedge.jpg)
+
+**5. His back to a wall, his face fills the edge.** Seen and measured.
+
+- 06 lockers, `r06/0006`, 720 to 735 and 744 to 770: a quarter to a third of the picture is his face, cut off, the lens 0.42 to 0.5 m from him, **112 degrees wide** (was 100). He looks past the lens, and one looks at him instead of where he looks. [Picture, the fourth is the concourse](camera-3/06-lockers-face.jpg)
+- 06 concourse, `r06/0007`, 915 to 957: the same for 1.4 s. Wider than 95 degrees for 3.2 s of 6 (was 1.0 s).
+- 01 bedroom, `r01/0005`, 670 to 715: he is never gone any more (was 0.1 s), but for 1.5 s only the upper half of his head stands at the lower edge. Wider than 95 degrees for 3.3 s (was 2.5 s). [Picture](camera-3/01-bedroom.jpg)
+- It is no passing moment. If he simply stays at the lockers it stays like this: 18 s long, 83 to 112 degrees wide (`r306n`).
+- Better: the width now changes by 9 degrees a tick at most and in one movement; it was up to 28, back and forth. In the gap of 16 aiming comes nearer again, 32 to 48 degrees instead of 100, as long as he looks along the gap (`r16b/0007`); one moment with only his cap is left, 1415 to 1421. Turning while he aims it does not hold: see section 6, first point. The hall door of 01 and the door of 09 `lean`: a large head for 0.2 and 1.2 s.
+
+The cost in a fight: at the lockers, struck from the right, he hides behind his own head the man who strikes him (`r308/0006`, 790 to 900).
+
+## 2. Three new faults
+
+**14. 06 `wall` 8: a board covers a third to more than half of the picture for 2.5 s, in a fight and while he aims.** Seen. `r06/0009`, order in review 1, finding 8, tick 1495 to the end at 1571; he aims from 1512 to 1541 and is struck four times from 1509 to 1539. The lens stands 1.8 to 2.5 m behind him in the slot between the last locker and the pillar. He is to be seen all the time, so I do not refuse, but ACCEPTANCE 5 says a fifth. At the end the crosshair lies on the board. Measured: the line from lens to head is free, so whoever asks only for that line does not notice. In `p06/0009` the fight went another way, so this is not "worse", it is a place I had not seen. [Picture](camera-3/06-boards.jpg)
+
+**15. 01 bedroom, shot down in the doorway: the bedside table hides him for 1.1 s and again for 0.6 s.** Seen. `r301/0011`: `--act home`, `set --god --at 3517.84,-25.36,-294.47,0`, `s 0.8; wait 0.4`, `set --down`, `wait 2; wait 3 turn 360 0; wait 1.5`. Tick 357 to 390 a hand, then a strip of his leg; 423 to the end nothing. Measured: for the first stretch the simulation knows nothing between lens and head (2.1 of 2.1 m); from 429 on it does (0.68 of 1.08 m), and he stays hidden. By the measure this is a refusal of the place. I do not refuse the mission for it: no enemy was near him in this act, I knocked him out with the lab. But low furniture stands in other rooms too. [Picture](camera-3/01-lying-table.jpg)
+
+**16. 09, the doorway beside the start of `lean`: a potted plant hides him, 2.0 s completely, 2.5 s but for a strip of his cap. Refused.** Seen. `m09b/0005`: `--mission 09-top-down --act ward`, twice `set --god --lift 0.55 --at 145.3,-7.4,70.4,0 --men sergeant@0.3,1.6/levy@-0.9,1.5/levy@1,2.2`, `s 0.5; wait 3` and `s 0.5; wait 7`, then the same `set` with yaw 90, `s 0.5; wait 3; wait 3 turn 360 0; wait 2`. He stands at 146.77, -7.39, 70.4, nobody touches a key. Tick 435 to 510 a strip of his cap between the leaves; 603 to the end at 662 nothing of him. The leaves take more than half of the picture, men stand round him. Measured: the simulation knows nothing between lens and him (1.78 of 1.78 m), and by the log his head is in the picture all the time. [Picture](camera-3/09-plant.jpg)
+With `lean` running, same place, `m09c/0003`, the lens stands 0.7 m further aside: he is almost gone for 0.3 s (99 to 105), then the back of his head stays free above the leaves. The lab put him there in both; `lean` begins 1.4 m away on this floor, `ward` 18 m lower, and I do not know whether one comes up here while `ward` still runs.
+
+## 3. Drawn without a body: two of the six have none, one has it in part
+
+Asked on today's stage from the lens positions of the old films (`reports/camera-1/tool/between.ts`).
+
+| Place | Thing | Today |
+|---|---|---|
+| 06, 630.9, 82.6 | pillar of the lobby | has one |
+| 06, 614–617, 142 | boards of the lockers | have one |
+| 05, 854, -526 | hull of the houseboat | has one |
+| 06, 609, 119 | weight plates | in part: known from one of the two old lens positions (477), not from the other (471) |
+| 04, 1239–1243, -218 | backs of the seats | **none**. On film they no longer cover him |
+| 11, -147, 694.7 | hedge | **none**, and it covers him (fault 13) |
+
+New on the list: the potted plant of 09 (none, fault 16); in the bedroom of 01 the bedside table (not known from everywhere, fault 15) and the red rucksack at the door (section 5). **What hid him longest today, hedge, plant and bedside table, are no walls:** a list of everything drawn that is higher than his hip and has no body would find them faster than films do.
+
+## 4. Struck and shot down, back to a wall and facing it: does one see him
+
+"Back" and "facing": `set --at` the place, `s 0.8` or `w 0.8`. To be struck in 06 the order of `r06/0003` comes first, then the men know of him. Blows are counted in the log.
+
+| Place | Struck, back | Struck, facing | Shot down, back | Shot down, facing |
+|---|---|---|---|---|
+| 06 lockers, 614.2, 141.7 | seen, 4 blows; fault 5 (`r308/0006`) | whole, 7 (`r308/0008`) | seen (`r306/0005`); with the picture of 138 in `r06d` | whole (`r306/0008`) |
+| 06 plain wall, 617.7, 143 | seen, 7 (`r308/0010`) | whole, 5 (`r308/0012`) | seen (`r306/0011`) | whole (`r306/0014`) |
+| 12 shelves, -404, 14 | nobody came (`r312/0005`) | whole, 5 (`r312/0007`) | not filmed | not filmed |
+| 01 bedroom | no enemies there | no enemies there | seen, 0.2 s as glass (`r301/0005`); doorway: **hidden**, fault 15 | seen (`r301/0008`, `0014`) |
+| 16 gap, -325, 38.6 | nobody struck him | nobody struck him | seen, low (`r316/0005`, `0011`) | seen, low (`r316/0008`, `0014`) |
+
+**Struck he is to be seen at every wall, in every picture.** [Picture](camera-3/06-struck.jpg) Once I let him fall by himself, without the lab: back to the lockers, six blows, down at 797, `r308n/0006`, `0007`. He is there to the end, but lying one sees only pack and cap in the lower left corner, while the man who felled him stands in the middle. [Picture](camera-3/06-falls.jpg) In the gap of 16 it is the same: cap and pack at the lower edge.
+
+After about 3.7 s on the ground the mission starts again, so the turn while he lies is cut short in all these films.
+
+## 5. For movement: where his body is
+
+- **No hand, head, pack or leg of his in a wall, a locker or a shelf**, neither struck nor falling nor lying, in the 23 films of section 4. Seen, by eye on the films; I did not run the clip meter.
+- **01 bedroom: he falls into the red rucksack at the door and lies in it.** Seen, `r301/0008`, tick 351 to 399: it goes through his hip, then sits in his back as if he wore it. It is a thing of the room without a body. [Picture](camera-3/01-rucksack.jpg)
+
+## 6. The maker's list, "For the camera reviewer, third look"
+
+| Point | What I saw |
+|---|---|
+| Changes of shoulder while aiming, most at place 19 (16, -325.046, 38.655) | **Agrees, and it is worth a repair.** `m16/0003`: aiming, one turn right and one left in 8 s: four changes (151, 202, 269, 315). He passes low under the cross, never over it. But each time the picture opens and closes again, up to 9 degrees a tick, between 46 and 96 degrees wide, although he aims; at 198 to 202 and 267 to 270 only his cap is left at the lower edge. Nobody can hold a mark there. Belongs to fault 5. [Picture](camera-3/16-aiming.jpg) |
+| Leaps while aiming, 01 (3533.7, -366.3), crouched | One step of 0.22 m at 221. To the eye a nudge, he stays in the picture. `m01/0003` |
+| Leaps while aiming, 02, both places | **Not seen.** The lab did not put him there, in two tries: first he sat in the truck, then he stood beside it |
+| `inside` red for 12 and arba | 12: nothing leaps to the eye in three films, at 120 degrees a second. At 240, where the largest leaps are measured, I have not filmed; arba neither. See below |
+| 9, 27 cm in one picture | I did not film that walk |
+| Hall door of 01 | Agrees: a large head at the left, 200 to 206. `r01s/0003` |
+| Door of 09 `lean` | He is in every picture. But his face is a quarter of the picture for 1.2 s, not "just before". `r09l/0003` |
+| `backed` fight 3, 0.27 s | **Not seen: five tries, and nobody reached him** (`m06/0003`, `0004`, `m06b/0004` to `0006`; `m06/0002` is a scene). The same walk without blows: whole. Struck at the same lockers, standing: his drawn head at most 0.28 m from his feet, never out of the picture (`r308/0006`, `0008`) |
+| `wall`, 0.13 s | Agrees with `wall` 3, drawn whole under ten blows (`r06/0010`). `wall` 8 is fault 14, which a count of his head cannot find |
+| Corner of 9, struck, 0.73 s (further up on that page) | **Not seen struck:** with the men beside him nobody struck him in the corner (`m09/0004`, `m09b/0004`). Without blows he is there. If 0.73 s holds, it is a refusal by my measure: the maker's own number, not mine |
+| Concourse of 6, 0.33 s | I measure 0.1 s (`r06/0007`, 912 to 914). Face large for 1.4 s, fault 5 |
+| Weights of 6 | Two films, never gone (fault 2). The ten seeds with 0.77 s I did not repeat |
+
+**Where the maker says more or less than is seen.** "Gone" on that page means his head outside the picture or behind something the simulation knows. Fault 13, 14, 15 and 16 are all invisible to it. And it does not say that the face at a wall is now in a picture of 112 degrees instead of 100.
+
+**What the maker leaves to me.**
+
+- *The two red tests of the big moments* ("ran past it, but not far"; "whoever looks away, runs back or shoots elsewhere"): **rewrite them, do not touch the camera.** They ask for a view that swings round by itself where no scene asks for it, and I refused that in review 1. For the first: he who ran past must be able to see it when he turns round. For the second: take "runs back" out of those who must miss it; he sees it with his own eyes. Somebody other than the maker should write them. I read the tests, I did not run them.
+- *`inside`, 12 and arba:* leave the limit, leave it red. What I saw in 12 is no reason to refuse, and no reason to raise a number either, before somebody has filmed 32.2 and 33.9 s at 240 degrees a second.
+- *The view that goes back softly to a scene after 0.6 s:* not judged. In my films of 9 the hand did not move during the slide.
+
+## 7. What holds, and what I have not seen
+
+Holds, on film: nothing turns the view but the hand, on foot and in the slide; no jumps back and forth in width when he walks; struck at a wall he is to be seen; aiming at the lockers; houseboats; seats of 4; shelves of 12.
+
+Not seen: blows in 01 and in the gap of 16, and with his back to the shelves of 12; falling in 12; a whole turn round him while he lies (the mission starts again after 3.7 s); the two places of 02; the corner of 9 with blows; arba; the eight missions and fast driving of part 2. No shot was checked against the cross in this build, so there is no result line for aiming. The clip meter and the test suites were not run.
+
+## 8. Next, for the makers
+
+1. A body, or glass when it stands between, for the plant of 9 and the hedge of 11 (faults 16, 13). Then the list of section 3.
+2. His face at a wall: 112 degrees and a third of the picture, also while he aims and turns in the gap of 16 (fault 5).
+3. The boards beside `wall` 8 and the bedside table (14, 15). For movement: the rucksack (section 5).

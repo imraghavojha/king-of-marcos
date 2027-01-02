@@ -59,6 +59,24 @@ test('mission shouts wait their turn and the mechanic gets two seconds after his
   frame(times[3] + 3.35, 'reload'); assert.equal(scene.cues.duck, 15); assert.equal(heard.length, 4);
   frame(times[3] + 3.5); assert.equal(scene.cues.duck, 0);
 });
+test('an order cuts a routine call and ordinary talk, and never a warning, another order or the mechanic', () => {
+  const at = (first, then = 'Run!') => {
+    const g = crew(), { scene, frame, heard, cuts } = g;
+    scene.bank.seconds = () => 2;
+    if (first.say) frame(1, first.say); else { frame(1); scene.cues.line({ type: 'line', speaker: 'mechanic', id: first.line }); scene.cues.update(); }
+    frame(1.4);
+    scene.cues.line({ type: 'line', speaker: 'dhruv', id: then, must: first.must }); scene.cues.update();
+    return { at: heard.at(1)?.at, cuts };
+  };
+  assert.ok(at({ say: 'reload' }).at < 1.7);
+  const warned = at({ say: 'behind' }); assert.ok(warned.at > 1.6); assert.deepEqual(warned.cuts, []);
+  assert.ok(at({ line: 'The room is full of books.' }).at < 1.7);
+  // Behind another order a shout would be too late, unless somebody cannot go on without it.
+  assert.equal(at({ line: 'Get down!' }).at, undefined);
+  assert.ok(at({ line: 'Get down!', must: true }).at > 3.2);
+  assert.equal(at({ line: 'That was my kitchen.' }).at, undefined);
+  assert.ok(at({ line: 'That was my kitchen.', must: true }).at > 5.2);
+});
 test('a horse is never a car crash on a sudden stop', () => {
   const { scene, ctx, heard } = stage();
   const v = { kind: 'horse', id: 1, position: [0,0,0], velocity: [0,0,-12], occupants: [0], health: 100 };
@@ -89,11 +107,12 @@ test('snow stays outside a covered ground floor and a close fall carries the sur
 test('the board gives way after a dip and the first attack is clear', () => {
   const { scene, frame } = crew();
   scene.mission = '06-home-court';
-  frame(2); scene.picture.update(); scene.picture.signal('board/cable', [0,5,-6]);
-  frame(7.6); assert.equal(scene.cues.duck, 15);
-  frame(8.6); assert.equal(scene.cues.duck, 0);
+  frame(2); scene.picture.update(); // It drops 2.4 s after the second cable (T in content/missions/06-home-court/board.ts).
+  scene.picture.signal('board/cable', [0,5,-6]); scene.picture.signal('board/tears', [0,5,-6]);
+  frame(3.4); assert.equal(scene.cues.duck, 15);
+  frame(4.3); assert.equal(scene.cues.duck, 0);
   scene.picture.signal('board/runs', [0,5,-6]);
-  frame(10.6); assert.equal(scene.cues.duck, 15);
+  frame(5.6); assert.equal(scene.cues.duck, 15);
   scene.cues.reset(); assert.equal(scene.cues.duck, 0);
 });
 test('the diner goes quiet on the knock and the breach honours its silence', () => {

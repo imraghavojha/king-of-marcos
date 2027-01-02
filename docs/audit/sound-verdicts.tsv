@@ -1,0 +1,682 @@
+team	key	file under sound	better	pass	reason	scope
+army	about-face	army/about-face.wav	n/a	yes	Two quick light taps before the lower answering roll sound like a signal from a second player.	Recording
+army	bowl	army/bowl.wav	n/a	yes	The little rush of uneven strokes between the two heavy calls sounds like a drummer cueing a stop. Distinct from the two high taps at the start of the other short roll.	Recording
+army	coal-dance	army/coal-dance.wav	n/a	no	The isolated high notes sound keyed in and the bright turn steps on the unaccompanied pipe call. Keep the taps but let the player breathe.	Recording
+army	crossing	army/crossing.wav	n/a	yes	The weight of the slow first stroke and the dry little replies suggest hands and moving feet. Keep this over the more resonant marching variant.	Recording
+army	east-watch	army/east-watch.wav	n/a	yes	The strain on the high second call and the lower, shorter reply sound like two breaths across a distance.	Recording
+army	embers	army/embers.wav	n/a	yes	The small catch and swell before the return of the solo pipe make someone audible in the distance.	Recording
+army	first-stone	army/first-stone.wav	n/a	no	The rough initial dip distinguishes this from the other low call, then the identical mechanical held note gives the sampler away. Let the pitch settle with the breath.	Recording
+army	four-candles	army/four-candles.wav	n/a	no	The identical round vowels bloom like an organ patch. Let a single human breath come through before anyone joins.	Recording
+army	haul	army/haul.wav	n/a	no	The same short vowel falling with the drum sounds comic. Let the group fall out of unison and hear a person take breath.	Recording
+army	river-step	army/river-step.wav	n/a	no	The ringing tail behind the marching skin is convincing but the recurring little high knock makes this too easy to confuse with the open march once action covers the tail.	Recording
+army	summons	army/summons.wav	n/a	yes	The bell strokes gather pace and bleed naturally into one another. Immediately distinct.	Recording
+army	west-watch	army/west-watch.wav	n/a	no	The final sustained low note has the flat held edge of a keyboard. The short high opening distinguishes it only if heard from the start.	Recording
+casting	01	casting/qwen/7e9cda24e310f725b550.wav	n/a	no	Carry the whisper beyond Well. The gap announces the punchline.	Performance reference only. Do not pack.
+casting	02	casting/vox/6faf146258687956bf9a.wav	n/a	no	Let the fear strain the second shout. Both calls sound like identical clipped samples.	Performance reference only. Do not pack.
+casting	03	casting/qwen/f32e7e92ccd59f86ca14.wav	n/a	no	Let the run catch up with the explanation. The bright clear finish is too easy.	Performance reference only. Do not pack.
+casting	04	casting/vox/14ee1425d06224ebfa99.wav	n/a	no	Drop the shrill theatrical yelp. Move from a real flinch to a much smaller plea.	Performance reference only. Do not pack.
+casting	05	casting/qwen/2d6273602b11bca32948.wav	n/a	yes	The second yeah sounds like the act of convincing himself.	Performance reference only. Do not pack.
+casting	06	casting/vox/2bbc6e835372670ec297.wav	n/a	yes	The long tired breath before explaining the hour sounds involuntary.	Performance reference only. Do not pack.
+casting	07	casting/vox/cc2905ee0f199d30ad68.wav	n/a	no	Stop the growl after Hold. Give the rest enough air to reach the last cart.	Performance reference only. Do not pack.
+casting	08	casting/qwen/fb61598ee8a10a1c60f5.wav	n/a	yes	The close, quick hiss sounds genuinely afraid of being overheard.	Performance reference only. Do not pack.
+casting	09	casting/qwen/42b63b2013dc6089cf2d.wav	n/a	no	Give the warning enough air for the last consonant. This sounds like a chopped vowel.	Performance reference only. Do not pack.
+casting	10	casting/qwen/87706b1f9b9b41b3ded3.wav	n/a	no	Hide the laugh. The exaggerated rise on both questions sounds like a sitcom.	Performance reference only. Do not pack.
+casting	11	casting/moss/e07a539c41d2cc37d5fe.wav	n/a	yes	The heavy pause before the remembered night lets the last thought arrive privately.	Performance reference only. Do not pack.
+casting	12a	casting/qwen/75f70016036e45700685.wav	n/a	yes	Frustration escapes on the exhale and the words spill out like a second attempt.	Performance reference only. Do not pack.
+casting	12b	casting/qwen/f0d4c280132f4a704fe5.wav	n/a	no	Make the m and v of Move audible. The first sound comes out as a grunt.	Performance reference only. Do not pack.
+casting	aadin.calm	casting/anchors/qwen/495d7040aff1d282c657.wav	n/a	no	Lose the bright comic bounce. Give directions to one friend.	Performance reference only. Do not pack.
+casting	clerk.calm	casting/newroles/72f48882ae9d9dd0ce02.wav	n/a	no	The tiny hesitation on thought sounds like genuine uncertainty. B goes through an exaggerated rise and fall.	Performance reference only. Do not pack.
+casting	clerk.calm	casting/newroles/c565858e90a036ebdab2.wav	n/a	yes	The tiny hesitation on thought sounds like genuine uncertainty. B goes through an exaggerated rise and fall.	Performance reference only. Do not pack.
+casting	cook.calm	casting/newroles/8d059e7ecdbe71a8cc27.wav	n/a	no	B sounds like he is trying to make the kindness seem small. A announces the fact.	Performance reference only. Do not pack.
+casting	cook.calm	casting/newroles/cd8408d6214a42a5f3be.wav	n/a	yes	B sounds like he is trying to make the kindness seem small. A announces the fact.	Performance reference only. Do not pack.
+casting	dhruv.calm	casting/anchors/qwen/e4d80bbfbf0d1a3bd6e1.wav	n/a	yes	The casual rush to explain himself sounds directed at someone walking past.	Performance reference only. Do not pack.
+casting	driver.calm	casting/anchors/qwen/7943db4c838c734296bd.wav	n/a	no	Hold the same room tone through both clauses. The gap sounds spliced.	Performance reference only. Do not pack.
+casting	driver.hurt	casting/support/b011caf388377311cf32.wav	n/a	no	Connect the opening cry to the breath. Four separate clips seem to be playing.	Performance reference only. Do not pack.
+casting	driver.shouting	casting/support/604d5a3fc9a3a40bccff.wav	n/a	no	Drop the cheerful bounce. Make the distance strain the final direction.	Performance reference only. Do not pack.
+casting	driver.urgent	casting/support/da1d6a4c6b1fa30d2698.wav	n/a	no	Let the effort of reaching interrupt that very even quick cadence.	Performance reference only. Do not pack.
+casting	driver.whispering	casting/support/686727c70dc4362fdaed.wav	n/a	no	Drop into a whisper. The high clear question would carry under the door.	Performance reference only. Do not pack.
+casting	guard.calm	casting/newroles/313b5eacb9811e3fa1c7.wav	n/a	no	The deep sigh takes over A and B breaks into a different distance after front. Try a plain offer to one person.	Performance reference only. Do not pack.
+casting	guard.calm	casting/newroles/f3d57fe64aa36b644230.wav	n/a	no	The deep sigh takes over A and B breaks into a different distance after front. Try a plain offer to one person.	Performance reference only. Do not pack.
+casting	harold.calm	casting/newroles/7c26eef08111f806fc2a.wav	n/a	no	The dead space in A and wet catch in B expose the edit. Take it on one clear breath.	Performance reference only. Do not pack.
+casting	harold.calm	casting/newroles/fcad13e387fbcfe338f1.wav	n/a	no	The dead space in A and wet catch in B expose the edit. Take it on one clear breath.	Performance reference only. Do not pack.
+casting	herald.calm	casting/anchors/qwen/eafd9113a06eb2f1ee31.wav	n/a	no	Let the second sentence finish the first impulse. It becomes a different level and distance.	Performance reference only. Do not pack.
+casting	herald.hurt	casting/support/e8d1897863a71994bc77.wav	n/a	yes	The intake after Easy sounds like a step that hurt.	Performance reference only. Do not pack.
+casting	herald.shouting	casting/support/1e7024e961316daee9bc.wav	n/a	no	Keep reaching the person through the gap before Run. The silence sounds edited.	Performance reference only. Do not pack.
+casting	herald.urgent	casting/support/9e255a3b32cd1ea890ed.wav	n/a	yes	The tight breath opens into a genuinely urgent last request.	Performance reference only. Do not pack.
+casting	herald.whispering	casting/support/f0ff8ca167c665e2c69c.wav	n/a	no	Drop below speech. The question sounds called down the hall.	Performance reference only. Do not pack.
+casting	ines.calm	casting/newroles/75f1768e9c4cfc343433.wav	n/a	no	Drop the added filler at the top and keep the warmth. B rushes into a shrill question.	Performance reference only. Do not pack.
+casting	ines.calm	casting/newroles/f4747bb4b9b6e8e3c1a4.wav	n/a	no	Drop the added filler at the top and keep the warmth. B rushes into a shrill question.	Performance reference only. Do not pack.
+casting	kellamGuard.calm	casting/newroles/1be6360b2bdb8483e7f6.wav	n/a	no	The low voice softens before the second thought and keeps its age. A sighs on cue.	Performance reference only. Do not pack.
+casting	kellamGuard.calm	casting/newroles/a2ee6be4b6eea5bc6840.wav	n/a	yes	The low voice softens before the second thought and keeps its age. A sighs on cue.	Performance reference only. Do not pack.
+casting	king.calm	casting/newroles/ceba9de634187f88315c.wav	n/a	no	The silence in both sounds like two unrelated recordings. Let the listener hear the hesitation.	Performance reference only. Do not pack.
+casting	king.calm	casting/newroles/e52e8522fcce6c10b88a.wav	n/a	no	The silence in both sounds like two unrelated recordings. Let the listener hear the hesitation.	Performance reference only. Do not pack.
+casting	levy.calm	casting/anchors/qwen/db031b5529f9038daa8e.wav	n/a	yes	The tremor makes the hesitation before the offer credible.	Performance reference only. Do not pack.
+casting	levy.hurt	casting/support/9928100218928eb64d7a.wav	n/a	no	Keep the injury alive in the gaps. The opening sigh sounds like relief.	Performance reference only. Do not pack.
+casting	levy.shouting	casting/support/30995b2cd35f9b08a610.wav	n/a	no	Push the voice out on Run. It sounds like a whisper in a booth.	Performance reference only. Do not pack.
+casting	levy.urgent	casting/support/4df7a8a0ed1b8465427f.wav	n/a	no	Pull the phrases together. The gap before the offered hand kills the rescue.	Performance reference only. Do not pack.
+casting	levy.whispering	casting/support/330840b927737285bc19.wav	n/a	yes	The air keeps moving under the last words as if he is scared to make a sound.	Performance reference only. Do not pack.
+casting	marshal.calm	casting/support/a6256db99a8b05ae1e6d.wav	n/a	no	Take the combat growl out of a quiet offer.	Performance reference only. Do not pack.
+casting	marshal.hurt	casting/support/0bb0f2b905ffd8b1294f.wav	n/a	no	Shorten the bellow and let the pain steal the air. The long breaks sound staged.	Performance reference only. Do not pack.
+casting	marshal.urgent	casting/support/b8900048631391953276.wav	n/a	no	Release the throat after the first bark. The order now sounds like a threat.	Performance reference only. Do not pack.
+casting	marshal.whispering	casting/support/b8cb09c8c88a71d0c116.wav	n/a	no	Whisper to the person hiding beside you. This would be heard down the street.	Performance reference only. Do not pack.
+casting	mason.calm	casting/newroles/10412a4712b91ec178ef.wav	n/a	no	The sigh in A sounds inserted. B suddenly shouts front. Keep both thoughts at speaking distance.	Performance reference only. Do not pack.
+casting	mason.calm	casting/newroles/da8884ae569d1c0f4faf.wav	n/a	no	The sigh in A sounds inserted. B suddenly shouts front. Keep both thoughts at speaking distance.	Performance reference only. Do not pack.
+casting	master.calm	casting/newroles/0f8ab36b8543c92ad700.wav	n/a	no	A has a cartoon glide and B turns the second half into a murmur. Let the offer reach a listener.	Performance reference only. Do not pack.
+casting	master.calm	casting/newroles/c6e2acf8a6b167efd8fc.wav	n/a	no	A has a cartoon glide and B turns the second half into a murmur. Let the offer reach a listener.	Performance reference only. Do not pack.
+casting	mate.calm	casting/anchors/qwen/557cbc166dc870b74bea.wav	n/a	no	Take the public address edge off both phrases. It sounds like a drill.	Performance reference only. Do not pack.
+casting	mate.hurt	casting/support/263b12386bb63eb74799.wav	n/a	yes	The involuntary grunt gives way to a breathless request to slow down.	Performance reference only. Do not pack.
+casting	mate.shouting	casting/support/bfd6c1b1840f3c8c6b91.wav	n/a	yes	The sharp run cuts across a real scramble to give a direction.	Performance reference only. Do not pack.
+casting	mate.urgent	casting/support/aca610051bc051b72fd0.wav	n/a	yes	The voice breaks out of a tight first call as if fighting to pull someone through.	Performance reference only. Do not pack.
+casting	mate.whispering	casting/support/8cf3e5fa2b54184c010a.wav	n/a	no	Lose the projected hiss and the shouted question. Hide from the person outside.	Performance reference only. Do not pack.
+casting	mechanic.calm	casting/newroles/40840143aff182c4edd0.wav	n/a	no	The quick explanation feels aimed at someone who might leave. B sounds like a different room in the middle.	Performance reference only. Do not pack.
+casting	mechanic.calm	casting/newroles/f603b4538617f6b2a59b.wav	n/a	yes	The quick explanation feels aimed at someone who might leave. B sounds like a different room in the middle.	Performance reference only. Do not pack.
+casting	mohit.calm	casting/anchors/qwen/e5aff675881b1cc2d31f.wav	n/a	no	Stop punching the end of both sentences. It sounds confrontational.	Performance reference only. Do not pack.
+casting	neighbour.calm	casting/anchors/qwen/e4263f3b19c81b492f65.wav	n/a	yes	The quiet catch of air before the explanation sounds like a genuine worry.	Performance reference only. Do not pack.
+casting	neighbour.hurt	casting/support/6e4d200c725d5bb8db7a.wav	n/a	no	Let some strain get into the breath. The languid pauses sound relaxed.	Performance reference only. Do not pack.
+casting	neighbour.shouting	casting/support/d387b3304dd91195056f.wav	n/a	no	Project the warning far enough for the runner. It has a level conversational tone.	Performance reference only. Do not pack.
+casting	neighbour.urgent	casting/support/b4601767d76762fb41d9.wav	n/a	yes	The small breath before the last request makes it feel close and risky.	Performance reference only. Do not pack.
+casting	neighbour.whispering	casting/support/bbba765bd0af6701d40f.wav	n/a	yes	The little breath just before the question makes the warning intimate.	Performance reference only. Do not pack.
+casting	okafor.calm	casting/anchors/qwen/9de95056462567078bd9.wav	n/a	yes	The tired release after front makes the offer sound costly.	Performance reference only. Do not pack.
+casting	okafor.hurt	casting/support/0be18c6d181f3ba59885.wav	n/a	no	Hold the effort between wait and easy. The opening sigh vanishes into dead space.	Performance reference only. Do not pack.
+casting	okafor.shouting	casting/support/034679ac0a307d748c3b.wav	n/a	no	Shout beyond the room. Even Run stays close to the microphone.	Performance reference only. Do not pack.
+casting	okafor.urgent	casting/support/95a7a33bb96c28b3e205.wav	n/a	no	Let the effort interrupt the explanation. It sounds like an instruction read aloud.	Performance reference only. Do not pack.
+casting	okafor.whispering	casting/support/fa0683357b4fd249f4ba.wav	n/a	yes	The tight whisper opens just enough for the listener to catch the question.	Performance reference only. Do not pack.
+casting	owner.calm	casting/newroles/6b2fdf76b49b59c85c95.wav	n/a	no	Both start with an unasked-for groan. B is closer to ordinary weariness but keep the effort inside the first sentence.	Performance reference only. Do not pack.
+casting	owner.calm	casting/newroles/a9bc5f2d26e1da8ecb7c.wav	n/a	no	Both start with an unasked-for groan. B is closer to ordinary weariness but keep the effort inside the first sentence.	Performance reference only. Do not pack.
+casting	phone.calm	casting/anchors/qwen/8017eb3fd22fa4cdc2de.wav	n/a	no	Bring the register down out of the cheerful cartoon sound.	Performance reference only. Do not pack.
+casting	phone.hurt	casting/support/7207c29a7fc9f25452f1.wav	n/a	no	Lose the bright bounce on Easy and let the injury take some air.	Performance reference only. Do not pack.
+casting	phone.shouting	casting/support/bcbfe18754d1341dd894.wav	n/a	no	The pitch jumps into a cartoon on Run. Keep the fear without the chirp.	Performance reference only. Do not pack.
+casting	phone.urgent	casting/support/a14444c619b81a1ffa95.wav	n/a	yes	The desperate breath after through makes the reach for a hand believable.	Performance reference only. Do not pack.
+casting	phone.whispering	casting/support/caeef3ec9edbf968e5e5.wav	n/a	no	Keep the voice under a breath rather than projecting across the room.	Performance reference only. Do not pack.
+casting	pubCaller.calm	casting/newroles/4289d0b15974576b6b68.wav	n/a	no	The tired second breath stops the offer short without announcing it. A opens with an oversized sigh.	Performance reference only. Do not pack.
+casting	pubCaller.calm	casting/newroles/77da8a45441cc58b8efe.wav	n/a	yes	The tired second breath stops the offer short without announcing it. A opens with an oversized sigh.	Performance reference only. Do not pack.
+casting	quartermaster.calm	casting/anchors/qwen/7031566efdeafd249644.wav	n/a	no	The low deliberate rasp sounds like a narrator. Speak past the truck to the person taking it.	Performance reference only. Do not pack.
+casting	quartermaster.hurt	casting/support/18e77357b2b732b29f37.wav	n/a	no	Try to take a step before speaking. It sounds like an explanation of an injury.	Performance reference only. Do not pack.
+casting	quartermaster.shouting	casting/support/e0de38cd1a9ca6fab695.wav	n/a	no	Project past the listener. The low, controlled finish sounds like narration.	Performance reference only. Do not pack.
+casting	quartermaster.urgent	casting/support/5a0fc9e47b95908efdb1.wav	n/a	no	Pull the friend toward you. The low even rumble sounds menacing.	Performance reference only. Do not pack.
+casting	quartermaster.whispering	casting/support/4d89e61e9e5aadd8e6cf.wav	n/a	no	Keep the whisper through the question. It comes back up to speaking level.	Performance reference only. Do not pack.
+casting	raghav.calm	casting/anchors/qwen/6dc8497c344936e53f3c.wav	n/a	yes	The change of breath into a more private offer feels kind.	Performance reference only. Do not pack.
+casting	reader.calm	casting/anchors/qwen/507a2b152451cfc3ebd8.wav	n/a	no	Let a human pause interrupt the polished announcement cadence.	Performance reference only. Do not pack.
+casting	reader.hurt	casting/support/43dd5ef12c99d73c0d64.wav	n/a	no	Let the injury make the last few words hard to say. The explanation sounds composed.	Performance reference only. Do not pack.
+casting	reader.shouting	casting/support/06d595bf676311b36e8e.wav	n/a	no	Close the long dramatic gaps and let someone across the street hear you.	Performance reference only. Do not pack.
+casting	reader.urgent	casting/support/7c9cc248985530414f22.wav	n/a	yes	The roughening voice builds from encouragement to a real physical reach.	Performance reference only. Do not pack.
+casting	reader.whispering	casting/support/844d04e928a762e9d8d0.wav	n/a	no	Whisper the question close to someone’s ear. The measured projection would give both away.	Performance reference only. Do not pack.
+casting	rosa.calm	casting/newroles/02620244fd5edaa3554c.wav	n/a	no	A is childlike and B has the bright rise of a commercial. Lower the question in the second half.	Performance reference only. Do not pack.
+casting	rosa.calm	casting/newroles/f3c4bcb743530e15dcab.wav	n/a	no	A is childlike and B has the bright rise of a commercial. Lower the question in the second half.	Performance reference only. Do not pack.
+casting	sergeant.calm	casting/newroles/1951f13ca0678a09c991.wav	n/a	no	Ease up on front in both versions. It sounds like he is telling somebody off.	Performance reference only. Do not pack.
+casting	sergeant.calm	casting/newroles/f97b09097b9ca2227592.wav	n/a	no	Ease up on front in both versions. It sounds like he is telling somebody off.	Performance reference only. Do not pack.
+casting	student.calm	casting/anchors/qwen/4858d3415b3b0ea3b0d7.wav	n/a	no	Drop the high chirp and breathy reset. The second sentence sounds childlike.	Performance reference only. Do not pack.
+casting	student.hurt	casting/support/20b735b7afb8dba13ccb.wav	n/a	no	Avoid three equally timed gasps. Let a failed step interrupt the line.	Performance reference only. Do not pack.
+casting	student.shouting	casting/support/c2c281a116267f29275a.wav	n/a	no	Lose the thin high chirp that makes the last instruction sound dubbed.	Performance reference only. Do not pack.
+casting	student.urgent	casting/support/036200ec18eb62acecf8.wav	n/a	no	Bring the high squeal down to someone struggling at arm’s length.	Performance reference only. Do not pack.
+casting	student.whispering	casting/support/57c9299b1529af9ba327.wav	n/a	no	Carry the fear into the last word. The upward spring sounds cheerful.	Performance reference only. Do not pack.
+casting	surgeon.calm	casting/newroles/2e263f4c15a4d5b3407b.wav	n/a	no	Both sound like upbeat announcements, especially on front. Lean in and speak more privately.	Performance reference only. Do not pack.
+casting	surgeon.calm	casting/newroles/54cd96a6ad418827d260.wav	n/a	no	Both sound like upbeat announcements, especially on front. Lean in and speak more privately.	Performance reference only. Do not pack.
+casting	teacher.calm	casting/newroles/0e338a48f6e1a067b61a.wav	n/a	no	A has more breath but both rise like customer service greetings. Drop the pitch and let us hear an unforced offer.	Performance reference only. Do not pack.
+casting	teacher.calm	casting/newroles/2ffd29eabc93fa14e800.wav	n/a	no	A has more breath but both rise like customer service greetings. Drop the pitch and let us hear an unforced offer.	Performance reference only. Do not pack.
+casting	teo.calm	casting/newroles/a203bc02c18dee5a42ac.wav	n/a	no	The voice in A changes on the last phrase and B squeaks. Stay in a single register.	Performance reference only. Do not pack.
+casting	teo.calm	casting/newroles/be3d143129b1ba3e502d.wav	n/a	no	The voice in A changes on the last phrase and B squeaks. Stay in a single register.	Performance reference only. Do not pack.
+casting	walt.calm	casting/anchors/qwen/1e4c113bb1f89e09c6ae.wav	n/a	no	Clear the start of the second thought. The low mutter makes the word I disappear.	Performance reference only. Do not pack.
+casting	walt.hurt	casting/support/9d6af58754a65c7e2b3b.wav	n/a	no	Let the effort continue through Easy. The pause sounds like waiting for a prompt.	Performance reference only. Do not pack.
+casting	walt.shouting	casting/support/4ca8796377a84869e7d8.wav	n/a	no	Shout across the distance. The easy low drawl loses all danger.	Performance reference only. Do not pack.
+casting	walt.urgent	casting/support/c70ad487c53667920779.wav	n/a	no	Break the steady bass delivery. It sounds like a movie preview.	Performance reference only. Do not pack.
+casting	walt.whispering	casting/support/0b6facd2bb89794bf912.wav	n/a	no	Bring the question right to the listener’s ear. The voice sounds amplified.	Performance reference only. Do not pack.
+engine	line.aadin.no-no-no-no-come-on	casting/engine/3532b888704e853a14b5.wav	no	no	The cuts crowd a high yelp into the next word. Give the panic a natural start.	Recording
+engine	line.aadin.no-no-no-no-come-on	casting/engine/e8a416bbc908a439ce72.wav	no	no	The timing fits but the shrill pitch sounds like a cartoon. Speak through clenched teeth.	Recording
+engine	line.dhruv.no-no-no-no-come-on	casting/engine/166a5d63452088a24674.wav	yes	no	Lose the gravel on the first no and aim the plea at the dying engine.	Recording
+engine	line.dhruv.no-no-no-no-come-on	casting/engine/f54d831cfc5eabcdca6b.wav	yes	yes	The first quiet disbelief gathers into one urgent plea without a false pause.	Pair with his other new lines. Old greeting and Nope sound younger and brighter. Recheck after casting.
+engine	line.dhruv.no-no-no-no-come-on	casting/engine/fc83162aa36805e9f4a5.wav	yes	no	The words fit but the last two rush by without frustration.	Recording
+engine	line.mohit.no-no-no-no-come-on	casting/engine/1d4290f279df988fe5e8.wav	no	no	The timing works but the last two words sound ordered at gunpoint. Plead instead.	Recording
+engine	line.mohit.no-no-no-no-come-on	casting/engine/a9f6899d17bdd9608128.wav	no	no	The timing fits but the first shout sounds aimed at a crowd. Say it to the engine.	Recording
+engine	line.raghav.no-no-no-no-come-on	casting/engine/7d995825d5b5d8a89d27.wav	no	no	Put some resistance in the last words. It sounds like counting.	Recording
+engine	line.raghav.no-no-no-no-come-on	casting/engine/a724dea5302a997e93c4.wav	yes	yes	The strained first refusal breaks into a quick, credible appeal without losing words.	Lower and rougher than his kitchen voice. Check in the overpass picture before adopting.
+engine	line.raghav.no-no-no-no-come-on	casting/engine/b4ab5d1068e86bc5d43b.wav	no	no	Let the middle nos tumble out less regularly. This sounds like a clipped drill.	Recording
+fight	calm:boar.heard.10	directors/fight/field/80fdc88f5da93e61e41a.wav	yes	yes	The small catch on das makes the listener stop with him.	Recording
+fight	calm:boar.heard.20	directors/fight/rescue/boar.heard.20.wav	yes	yes	The decisive short answer ends cleanly before the unrelated knocks in B.	Recording
+fight	calm:boar.wait.00	directors/fight/rescue/boar.wait.00.wav	yes	no	A removes the scrape but the bass still sounds electronically lowered. Hold someone back in a close natural whisper.	Recording
+fight	calm:boar.wait.10	directors/fight/field/7e90c9e90540a9c26cd9.wav	yes	yes	The clenched first syllables give way to a real urgent warning before the reload is over.	Recording
+fight	calm:boar.wait.30	directors/fight/rescue/boar.wait.30.wav	yes	no	B removes the knock but the shield order sounds recited through a filter. Drive the men together with the second word.	Recording
+fight	calm:guild.calm.10	directors/fight/field/0b81046bbd0c40c89bde.wav	yes	yes	The little pause between the two uses of pietra gives him time to doubt what he sees.	Recording
+fight	calm:guild.calm.20	directors/fight/field/ec30ad224364c04f8035.wav	no	no	B opens with a soft ch sound in place of the hard k in chi. Keep the clear Italian onset in A.	Recording
+fight	calm:guild.calm.40	directors/fight/field/9fc698569da884ea2e35.wav	yes	yes	B sounds like someone about to lose a finger. The metallic second attempt is gone.	Recording
+fight	calm:guild.calm.40	directors/fight/rescue/guild.calm.40.wav	yes	no	A removes the repeated fragment but the warning still sounds pitched down and hollow. Say it quickly to someone whose fingers are in danger.	Recording
+fight	calm:guild.wait.00	directors/fight/field/9aebf8ba90f62b79a62c.wav	yes	no	The words have the right restraint but the silence in the middle feels like an edit. Let us hear one continuous breath.	Recording
+fight	calm:guild.wait.30	directors/fight/field/7b674f0c8806f05b6d47.wav	no	no	The low drawl stretches the correction into a question. Get the two groups moving together before they separate.	Recording
+fight	calm:household.calm.10	directors/fight/rescue/household.calm.10.wav	yes	yes	A close clipped rebuke with no second moan as in B.	Recording
+fight	calm:household.heard.20	directors/fight/rescue/household.heard.20.wav	yes	no	B loses the tail noise but vite is still patient and detached. Interrupt yourself to hurry the listener.	Recording
+fight	calm:orsola.calm.10	directors/fight/field/92a97d82850538b340a9.wav	yes	yes	The clear small shift in pitch makes the observation about the horse sound spontaneous.	Recording
+fight	calm:orsola.heard.10	directors/fight/rescue/orsola.heard.10.wav	yes	yes	The question has a clean alert lift. B breaks into an unrelated loud blast.	Recording
+fight	calm:orsola.wait.10	directors/fight/rescue/orsola.wait.10.wav	yes	yes	The small drop into celui-là sounds like a private aside without the rumble in A.	Recording
+fight	calm:pilgrims.calm.10	directors/fight/rescue/pilgrims.calm.10.wav	yes	yes	A weary complaint on one breath. B adds a growl and a wash of noise after the line.	Recording
+fight	calm:pilgrims.calm.30	directors/fight/rescue/pilgrims.calm.30.wav	yes	no	A removes the hiss but the name still sounds detached. Say the whole thought to a fellow pilgrim with tired disbelief.	Recording
+fight	calm:pilgrims.wait.00	directors/fight/field/3c9548e44ab091589d0b.wav	yes	yes	The second request gets quieter as the listener begins to wait.	Recording
+fight	calm:pilgrims.wait.20	directors/fight/field/537a8a1f19352f93c09f.wav	yes	yes	The second thought almost disappears into the same private breath. Keep this close to the listener.	Recording
+fight	line.dhruv.dogs-up-ahead-they-put-them-all-in-front	directors/fight/crew/9d4623c298a1db808904.wav	yes	no	Lose the sudden animal growl on dogs. Whisper the warning from the same throat as the explanation.	Recording
+fight	line.dhruv.he-shouts-but-they-all-look-at-that-other-one	directors/fight/crew/d22b3680cba41b6cc0ca.wav	yes	yes	The shift from observation to a sudden yell tells me he has spotted the real threat.	Recording
+fight	line.dhruv.they-re-watching-the-roofs-nobody-s-watching-the-street	directors/fight/crew/cba4365353e09398cb43.wav	yes	yes	The caught breath separates fear of the watchers from the sudden realisation that the street is clear.	Recording
+fight	line.mohit.hey-they-re-walking-off-with-our-stuff	directors/fight/crew/acfbb97553d9c52fcf49.wav	yes	yes	The anger rushes out after Hey as if he is already chasing them.	Recording
+fight	line.mohit.smoke-they-can-t-see-us-either-move	directors/fight/crew/512c7d5b7324fec64d91.wav	yes	no	Move gets squeezed into a high squeak. Save some breath for the order.	Recording
+fight	line.mohit.they-re-all-bunched-up-behind-that-thing-throw-something	directors/fight/crew/e3a961625c70c676d62a.wav	yes	yes	The short pause sounds like he has just thought of a way to use the crowding.	Recording
+fight	line.mohit.they-re-at-the-car-with-torches	directors/fight/crew/67118ebb9befb85067ff.wav	yes	yes	The effort builds straight through torches like someone calling from a distance.	Recording
+fight	line.mohit.they-re-blocking-the-door	directors/fight/crew/95cb5187d03188e76f40.wav	yes	yes	The effort builds toward the blocked exit and the shout carries.	Recording
+fight	line.mohit.they-re-shutting-us-in-hit-that-door	directors/fight/crew/a595edffbdc41a0fd3a6.wav	yes	yes	The second shout reaches the listener like an instruction to act immediately.	Recording
+fight	line.mohit.where-are-you-don-t-go-off-alone	directors/fight/crew/59141d3080c784673135.wav	yes	yes	The gap leaves room for a reply and makes the warning sound concerned.	Recording
+fight	line.phone.how-many-bullets-that-s-not-a-number-i-like	directors/fight/round1/132d705c090b066b0737.wav	yes	no	Leave space for an actual number. The bright second clause sounds like a prepared quip.	Recording
+fight	line.phone.i-can-hear-birds-is-it-over-is-it-a-little-over	directors/fight/round1/7677f315321c36dd1476.wav	yes	no	The breath before birds works but the bouncing high questions make it sound like a cartoon. Bring the second one down to a whisper.	Recording
+fight	line.phone.is-that-are-they-lighting-a-car	directors/fight/round1/d7f6d120f991590ec63a.wav	yes	no	Keep the breathless start and lose the girlish chirp on car. She sounds delighted by the fire.	Recording
+fight	line.phone.okay-not-that-way-then	directors/fight/round1/d2a3767bde8845e4e1e1.wav	yes	yes	The sudden effort to breathe after Okay makes the reversal feel earned.	Recording
+fight	line.phone.somebody-s-stealing-your-ammo-man	directors/fight/round1/5355cdce2fe3a0b5261b.wav	yes	yes	The tight anger on ammo escapes naturally on the last word. B reads it out over static.	Recording
+fight	line.phone.that-s-your-door-they-re-on-your-door	directors/fight/round1/94b55e4e04a10d99eb0b.wav	yes	no	Drop the high squeal on the second door. Let fear change the words as she works out where they are.	Recording
+fight	line.phone.you-re-breathing-weird-get-behind-something	directors/fight/round1/9d55b361a9eb40c6c73d.wav	yes	yes	The little catch between concern and giving cover advice makes the fear reciprocal.	Recording
+fight	line.raghav.he-shouts-but-they-all-look-at-that-other-one	directors/fight/crew/4f0fa928855c6fbc49fb.wav	yes	no	Take out the theatrical catch after shouts. Keep the discovery moving toward the other man.	Recording
+fight	line.raghav.spears-across-the-road-get-out-go-around-the-side	directors/fight/crew/f97cca41fc0f974434bd.wav	yes	yes	The dry warning opens into urgent directions with no room for argument.	Recording
+fight	line.raghav.they-re-all-bunched-up-behind-that-thing-throw-something	directors/fight/crew/56707bfe6da3e391f101.wav	yes	no	The last two words sound like a stock bark after the long wait. Let the idea interrupt the first phrase.	Recording
+fight	line.raghav.they-re-at-the-car-with-torches	directors/fight/crew/83304932ef13b5c6b43f.wav	yes	no	A sudden switch to full voice in the middle of car sounds edited. Take one breath before the warning.	Recording
+fight	line.raghav.they-re-blocking-the-door	directors/fight/crew/5dcde77c8839f515d0e3.wav	yes	no	Keep the stronger projection but lose the adult gravel. The ending sounds like a drill instructor.	Recording
+fight	line.raghav.they-re-shutting-us-in-hit-that-door	directors/fight/crew/7ece84869dabd3cd1e1c.wav	yes	yes	The tighter second command gets straight to the person who can act.	Recording
+fight	player:aadin.arrows.0	directors/fight/close/d82489536f44966f73ac.wav	yes	yes	The warning comes through the breath before the order. Keep the young urgency.	Recording
+fight	player:aadin.collapse.0	directors/fight/close/380bf6ccfd4b561f6ae3.wav	yes	yes	The second move chases the first with enough force to carry.	Recording
+fight	player:aadin.empty.0	directors/fight/close/613d72cd517bf4bc0b31.wav	yes	no	The pitch leaps into a squeal before out. Let the empty weapon take you by surprise in your usual voice.	Recording
+fight	player:aadin.reload.0	directors/fight/close/d3635e1ae3fa01d047a0.wav	yes	no	A is a theatrical growl and B too clean and bouncy. Fit the shout around actual exertion.	Recording
+fight	player:aadin.revive.0	directors/fight/close/b78d7825ee1b819c0274.wav	yes	yes	The rough little intake before the reassurance sells the physical lift.	Recording
+fight	player:dhruv.revive.0	directors/fight/round1/23b6182276f03c245a5c.wav	yes	yes	The strained private breath carries the effort of helping a friend upright. B has too much dead time.	Recording
+fight	player:mohit.behind.1	directors/fight/round1/9c0d67ab8aa09861ade9.wav	yes	no	The two calls still have the same musical shape. Make the second a correction to someone turning the wrong way.	Recording
+fight	player:mohit.collapse.0	directors/fight/round1/ca3a2920fdc975aef7a5.wav	yes	yes	The rise and fast double order work as one warning. A stops in the middle.	Recording
+fight	player:mohit.down.0	directors/fight/round1/4b31fbebb4c6ee539a5d.wav	yes	no	The growl on down is so broad it turns comic. Let the hit break the first shout.	Recording
+fight	player:mohit.down.1	directors/fight/round1/91134d567ad9ec7b2975.wav	yes	no	The extra breath makes the injury plausible but the register changes to an older, rougher man. Keep the same young speaker.	Recording
+fight	player:mohit.empty.0	directors/fight/round1/64e3e4a7b018741e5735.wav	yes	yes	The startled shout reaches someone across the fight. B sounds conversational.	Recording
+fight	player:mohit.grenade.0	directors/fight/round1/d8958a8383728dbfb13e.wav	yes	yes	A quick sharp burst of air gets the warning away in time. A draws it out.	Recording
+fight	player:mohit.grenade.1	directors/fight/round1/3523209d873bd9fac41a.wav	yes	yes	The hard attack and open vowel at the end carry a warning beyond the immediate listener. B has no strain.	Recording
+fight	player:mohit.horse.0	directors/fight/round1/099a450454795b7d2cbf.wav	yes	yes	The second call drives through a real catch of breath. A never changes volume.	Recording
+fight	player:mohit.reload.1	directors/fight/round1/322ac2b02b588d36d455.wav	yes	yes	The urgent change of pitch on cover me sounds like a real exposed moment. A starts with a laugh.	Recording
+fight	player:mohit.reload.3	directors/fight/round1/7b5ab8c89709b2e58316.wav	yes	yes	The short rough call projects beyond the immediate room. B sounds like a prompt.	Recording
+fight	player:mohit.roof.0	directors/fight/round1/1284e53d324af002f92d.wav	yes	yes	The rasp makes the location audible at a distance. B sounds like careful dictation.	Recording
+fight	player:raghav.reload.0	directors/fight/round1/553e305308870a549bcc.wav	yes	no	Neither voice sounds in the middle of reloading. Break the smooth announcement with exertion.	Recording
+fight	v:any.pain.218894g0	directors/fight/efforts/v_any.pain.218894g0.wav	n/a	yes	One short expulsion of air sounds like contact taking the breath away.	Recording
+fight	v:any.pain.218894g2	directors/fight/efforts/v_any.pain.218894g2.wav	n/a	no	Lose the round theatrical vowel. Let the hit stop the air before it becomes a syllable.	Recording
+fight	v:any.pain.218894g3	directors/fight/efforts/v_any.pain.218894g3.wav	n/a	yes	The rough intake breaking into a strained cry feels involuntary.	Recording
+fight	v:boar.charge.40	directors/fight/rescue/boar.charge.40.wav	yes	no	B loses the extra moan but the metallic growl does not carry an attack. Send the call to men already charging.	Recording
+fight	v:boar.spot.10	directors/fight/field/8898acd03f9c506edc68.wav	yes	yes	The clipped warning and sudden direction sound like spotting real danger. B adds unrelated English.	Recording
+fight	v:boar.spot.20	directors/fight/field/ab588e5b09f51b95431a.wav	yes	no	The two identical spaced calls of links sound sampled. Let the second interrupt the first.	Recording
+fight	v:falconer.call.0	directors/fight/field/623c3b4b68f2e079c3a3.wav	yes	yes	A strong breath between releasing the bird and calling it onward makes both commands physical.	Recording
+fight	v:guild.charge.20	directors/fight/field/6c8b934224d0b0e9cb24.wav	yes	yes	The second command tumbles straight out of a gasp of effort, unlike the detached reading.	Recording
+fight	v:guild.charge.40	directors/fight/field/3f74469cc844e38f9153.wav	yes	yes	The two separate shouts reach across a crowd and end cleanly. A disintegrates after the words.	Recording
+fight	v:guild.flee.00	directors/fight/field/ba33b37e54430ad80229.wav	yes	no	Shorten the exaggerated gulps and get the people moving before the roof falls. The last cry is painfully shrill.	Recording
+fight	v:guild.flee.10	directors/fight/field/13c9d39fe11ccc69b177.wav	yes	no	The clipped shout followed by silence sounds like a separate trigger. Run the second call into the first with an audible gasp.	Recording
+fight	v:guild.flee.20	directors/fight/field/7bb4f903b5e220cb8e77.wav	yes	no	The final shout sounds pasted into silence. Keep the breath audible as the order changes.	Recording
+fight	v:guild.pain.01	directors/fight/field/1a11c4d4ec48e64e6c4d.wav	yes	yes	The sharp intake of air splits the cry from the panicked repetition and makes the injury credible.	Recording
+fight	v:guild.pain.20	directors/fight/field/7568c9b5b17a15fc3d43.wav	yes	no	The first roar swallows the cry for help. Let a breath catch before Maestro instead of after a full bellow.	Recording
+fight	v:guild.spot.10	directors/fight/rescue/guild.spot.10.wav	yes	yes	The two urgent location calls stand clear without the bang and growl after A.	Recording
+fight	v:guild.spot.40	directors/fight/field/d8d08d54d90ba05ca1db.wav	yes	yes	The short, sharp intake gets the direction out while someone can still turn.	Recording
+fight	v:guild.work.10	directors/fight/rescue/guild.work.10.wav	yes	no	A is cleaner but all three pulls sound easy. Use a new burst of effort for each heave.	Recording
+fight	v:guild.work.30	directors/fight/field/bb6347c1d6f3386a129b.wav	yes	yes	The effort in the final syllables gives the rope real weight. The stray chimes after A are gone.	Recording
+fight	v:household.flee.20	directors/fight/field/8fbaffe9d669f0c37010.wav	yes	no	Keep the effort and lose the monstrous rasp. A guard should still sound human above a crowd.	Recording
+fight	v:household.flee.30	directors/fight/field/aca680dd23bfb13c4893.wav	yes	yes	The force on vite makes this an order to someone who has not reacted.	Recording
+fight	v:household.order.00	directors/fight/field/cf3218b0886c7bd63365.wav	yes	yes	A loud first summons gives way to a genuinely urgent, strained command.	Recording
+fight	v:household.order.10	directors/fight/field/040890d66ecb32204934.wav	yes	no	Keep the strain but take the gravel out of the first two words. The opening roar sounds monstrous.	Recording
+fight	v:household.taunt.10	directors/fight/field/0217d0bf0c6b883684bc.wav	yes	yes	A has a cleaner initial consonant and a strained end that sounds like a genuine demand.	Recording
+fight	v:orsola.spot.10	directors/fight/field/9803de4cb022a2d22c48.wav	yes	yes	The lift at the end of the first phrase leaves room to look up before the order follows.	Recording
+fight	v:pilgrims.flee.10	directors/fight/field/2115cdda56274a19dea7.wav	yes	yes	The breath caught in the rapid refusals turns into an urgent shouted direction.	Recording
+fight	v:pilgrims.spot.40	directors/fight/field/4a7662c3a145872e8f78.wav	yes	yes	The rise into the second cry gives the crowd something definite to turn toward.	Recording
+fights	approach	fights/approach.demo.wav	yes	yes	The distant wind answer and the sudden stop of the drum make an approach feel uncertain.	Pilot composition only. Unfinished, do not install.
+fights	archivist	fights/archivist.demo.wav	yes	no	The piercing sustained reed at about seven seconds overwhelms a haunting little piano and drum opening. Pull it into the same space.	Pilot composition only. Unfinished, do not install.
+fights	captains	fights/captains.demo.wav	yes	no	The clipped low brass sounds like a comic stumble over the serious drum. Lengthen one answer and remove the next.	Pilot composition only. Unfinished, do not install.
+fights	champion	fights/champion.demo.wav	yes	no	The bright guitar sounds tracked from a different room than the low horn. Give the attack less edge and keep the horn moving underneath.	Pilot composition only. Unfinished, do not install.
+fights	chase	fights/chase.demo.wav	no	no	Those little low brass grunts make the pursuit comic and put the brakes on the guitar. Keep the old momentum.	Pilot composition only. Unfinished, do not install.
+fights	combat	fights/combat.demo.wav	yes	no	The high sustained answer sounds like a keyboard brass patch. Let a real bow catch and lift over the drum.	Pilot composition only. Unfinished, do not install.
+fights	herald	fights/herald.demo.wav	yes	yes	The curling woodwind and ringing string belong to the same small space, with enough room for speech.	Pilot composition only. Unfinished, do not install.
+fights	king	fights/king.demo.wav	yes	no	The huge low swell is effective but the bright high answer holds at an unchanging level like an alarm. Let it trail away.	Pilot composition only. Unfinished, do not install.
+fights	stadium	fights/stadium.demo.wav	yes	no	The repeated hiss and clap make a conspicuous loop under the swaying horns. Break the second pattern.	Pilot composition only. Unfinished, do not install.
+found-radio	bee	found/originals/bee.mp3	n/a	no	The slow pad drifts into background score and loses the identity of the station.	Campus After Dark /  / windows [start, duration] [[0, 9], [61.742, 9], [111.63, 9]]
+found-radio	blues	found/originals/blues.mp3	n/a	yes	The spaces between electric bends are as engaging as the runs. Leave it on after dark.	Ranch Road /  / windows [start, duration] [[0, 9], [80.147, 9], [149.973, 9]]
+found-radio	clean	found/originals/clean.mp3	n/a	no	The opening mechanical rattle and sudden brass scramble sound like a second game starting.	Late Bus /  / windows [start, duration] [[0, 9], [67.588, 9], [123.808, 9]]
+found-radio	confusion	found/originals/confusion.mp3	n/a	yes	The curling electric line holds its shape when the drums come in. Easy to join halfway.	Late Bus /  / windows [start, duration] [[0, 9], [56.143, 9], [99.964, 9]]
+found-radio	disco	found/originals/disco.mp3	n/a	yes	The springy little guitar break changes gears above the shaker without losing the drive.	Campus After Dark /  / windows [start, duration] [[0, 9], [81.964, 9], [153.758, 9]]
+found-radio	ditty	found/originals/ditty.mp3	n/a	no	The exposed electrical crackle and squeaky voice would sound like a fault in the car.	Campus After Dark /  / windows [start, duration] [[0, 9], [53.52, 9], [94.5, 9]]
+found-radio	drive	found/originals/drive.mp3	n/a	no	The chopped high wobble gets so insistent I want to switch stations before the first turn.	Campus After Dark /  / windows [start, duration] [[0, 9], [46.921, 9], [80.752, 9]]
+found-radio	duo	found/originals/duo.mp3	n/a	no	The beautiful low bends are stranded in a thin and audibly damaged recording. The stray knock breaks the spell.	Late Bus /  / windows [start, duration] [[0, 9], [193.363, 9], [385.84, 9]]
+found-radio	guitar	found/originals/guitar.mp3	n/a	yes	The lazy guitar almost misses the bass pulse then catches it. I would leave that on at a red light.	The Turnaround /  / windows [start, duration] [[0, 9], [78.756, 9], [147.076, 9]]
+found-radio	jazz1	found/originals/jazz1.mp3	n/a	no	The identical offbeat chord keeps returning over a hollow drum machine. Too close to the previous groove without its give.	The Turnaround /  / windows [start, duration] [[0, 9], [59.023, 9], [105.964, 9]]
+found-radio	keys	found/originals/keys.mp3	n/a	yes	The reed player leans into a note then dances round the bass. An unmistakable station voice.	The Turnaround /  / windows [start, duration] [[0, 9], [45.216, 9], [77.201, 9]]
+found-radio	light	found/originals/light.mp3	n/a	no	The repeated stop to dead air sounds like the signal dropped out.	Late Bus /  / windows [start, duration] [[0, 9], [65.174, 9], [118.78, 9]]
+found-radio	mist	found/originals/mist.mp3	n/a	yes	The bright picked counterline returns with a different feel after the drums drop away.	The Turnaround /  / windows [start, duration] [[0, 9], [52.48, 9], [92.333, 9]]
+found-radio	peace	found/originals/peace.mp3	n/a	yes	The worn close voice and soft answering harmonies make a slow drive feel inhabited.	Ranch Road /  / windows [start, duration] [[0, 9], [67.584, 9], [123.8, 9]]
+found-radio	power	found/originals/power.mp3	n/a	no	The repeated chorus turns into a fizzy unchanging wall behind the vocal.	Ranch Road /  / windows [start, duration] [[0, 9], [46.03, 9], [78.895, 9]]
+found-radio	sky	found/originals/sky.mp3	n/a	no	That soft two-chord electric piano sounds like hold music once the breakbeat settles.	The Turnaround /  / windows [start, duration] [[0, 9], [66.384, 9], [121.3, 9]]
+found-radio	steel	found/originals/steel.mp3	n/a	yes	The sliding pickup and loose finger rhythm feel like a local player sitting beside the driver.	Ranch Road /  / windows [start, duration] [[0, 9], [65.587, 9], [119.64, 9]]
+found-radio	texas	found/originals/texas.mp3	n/a	no	The guitar grabs me, but the chant makes the king parallel sound like an authorial joke every time the refrain returns.	Ranch Road /  / windows [start, duration] [[0, 9], [161.933, 9], [320.36, 9]]
+found-radio	town	found/originals/town.mp3	n/a	yes	The elastic bass slide and swirling high answer make the track strange enough for a student DJ.	Campus After Dark /  / windows [start, duration] [[0, 9], [65.979, 9], [120.456, 9]]
+found-radio	veena	found/originals/veena.mp3	n/a	yes	The bending string trades phrases with hand drums that get more urgent with each answer. A whole drive in one performance.	Late Bus /  / windows [start, duration] [[0, 9], [131.015, 9], [255.947, 9]]
+found-radio	work	found/originals/work.mp3	n/a	yes	The rough, tired voice has enough personality to carry that loping bass groove past a second chorus.	Ranch Road /  / windows [start, duration] [[0, 9], [58.569, 9], [105.018, 9]]
+found-room	bells	found/originals/bells.ogg	n/a	yes	The bells overlap at different rates and give the building a convincing scale from outside.	church /  / windows [start, duration] [[0, 14]]
+found-room	border	found/originals/border.mp3	n/a	yes	The audible finger shifts make a quiet guitarist among the tables believable.	dining hall /  / windows [start, duration] [[0, 14]]
+found-room	cello	found/originals/cello.ogg	n/a	yes	The bite on each low change of bow would make me look for a practice room.	music building /  / windows [start, duration] [[63, 14]]
+found-room	gifts	found/originals/gifts.ogg	n/a	yes	The uneven high fife edges above the locked roll sound unmistakably like a band passing a rehearsal door.	marching band /  / windows [start, duration] [[48, 14]]
+found-room	gold	found/originals/gold.ogg	n/a	yes	The quiet fast exchange between hands immediately locates a practised player down the hall.	music building /  / windows [start, duration] [[24, 14]]
+found-room	hymn	found/originals/hymn.ogg	n/a	no	The long reverberation already puts the singer in a church. Give the building a closer, drier practice sound.	music building /  / windows [start, duration] [[0, 14]]
+found-room	keys	found/originals/keys.mp3	n/a	no	The horn jumps too far forward for a small lift. It turns the ride into a joke.	lift /  / windows [start, duration] [[26, 14]]
+found-room	puer	found/originals/puer.ogg	n/a	yes	The solo breath and the long return put a person inside the nave.	church /  / windows [start, duration] [[0, 14]]
+found-room	sky	found/originals/sky.mp3	n/a	yes	The endlessly cycling bright keyboard would be immediately legible through a phone.	phone on hold /  / windows [start, duration] [[20, 14]]
+found-room	stray	found/originals/stray.mp3	n/a	yes	The harmonica and guitar leave real gaps for each other. Easy to believe two players in a corner of the pub.	pub /  / windows [start, duration] [[22, 14]]
+found-room	wagon	found/originals/wagon.mp3	n/a	yes	The fiddle break would carry over chatter from a jukebox without needing dialogue to stop.	pub /  / windows [start, duration] [[43, 14]]
+found-spot	bells	found/originals/bells.ogg	yes	yes	The bells trail the listener back into the street and tell you where you came from.	church street / keepPlace / windows [start, duration] [[193, 16]]
+found-spot	blessed	found/originals/blessed.mp3	yes	yes	The first bowed lift feels like someone finding their feet. Take only the first breath before the repeat.	friend rises / defeat / windows [start, duration] [[0, 16]]
+found-spot	boom	found/originals/boom.wav	yes	yes	The lone heavy palm puts weight on the first footstep without promising a long march.	boots / approach / windows [start, duration] [[0, 3.615]]
+found-spot	cello	found/originals/cello.ogg	no	no	The cello has more human detail but its rapid runs fill every space where someone behind cover needs to hear footsteps.	cover / dread / windows [start, duration] [[63, 16]]
+found-spot	chanter	found/originals/chanter.wav	no	no	The nasal turn sounds like a dance already in full swing. Use the pulse to suggest a camp waiting for orders.	camp / approach / windows [start, duration] [[3, 16]]
+found-spot	deep	found/originals/deep.flac	yes	yes	The low string almost sounds like the last word still resonating. Use one answer only.	after line / theme / windows [start, duration] [[0, 4.999]]
+found-spot	dreams	found/originals/dreams.mp3	yes	yes	The little guitar notes tumbling into each other sound like conversation among friends. Stronger here than the ominous answering bow.	friends / theme / windows [start, duration] [[99, 16]]
+found-spot	felt	found/originals/felt.wav	yes	yes	The lone soft hammer and long tail make a more convincing practice sound through a door.	hall practice / library / windows [start, duration] [[0, 13.069]]
+found-spot	fields	found/originals/fields.mp3	yes	yes	The real string scrape and high open answer give the view a horizon. Stop before the roll starts again.	road opens / victory / windows [start, duration] [[88, 16]]
+found-spot	gifts	found/originals/gifts.ogg	yes	yes	The real rolls come forward and fall back with purpose. Cut just before the first wind note returns.	rank approach / approach / windows [start, duration] [[73, 16]]
+found-spot	gold	found/originals/gold.ogg	no	no	The running recital figure would send the search into a comic scramble. The waiting piano leaves us listening.	search / library / windows [start, duration] [[23, 16]]
+found-spot	high	found/originals/high.flac	no	no	The wavering high drone keeps sounding like an alarm after the gate is open. Keep the low pluck.	gate opens / dread / windows [start, duration] [[0, 8.577]]
+found-spot	hurdy	found/originals/hurdy.ogg	no	no	The high mechanical scrape calls attention to the instrument long before the room behind the wall. Keep the quiet pluck.	behind wall / dread / windows [start, duration] [[2, 16]]
+found-spot	lonesome	found/originals/lonesome.mp3	no	no	The guitar immediately establishes a companionable rhythm. The piano gaps leave more absence in the kitchen.	kitchen / keepPlace / windows [start, duration] [[0, 16]]
+found-spot	low	found/originals/low.flac	no	no	The low drone sounds like a buzzer with a hard end. Keep the sparse plucked figure.	gate shut / dread / windows [start, duration] [[0, 2.415]]
+found-spot	mute	found/originals/mute.wav	yes	yes	The sharp, stopped skin makes a clear punctuation mark and leaves the next word clean.	before line / approach / windows [start, duration] [[0, 1.853]]
+found-spot	nail	found/originals/nail.flac	no	no	The high nail strike is too clean and isolated. The existing pickup has fingers and string movement.	pickup / theme / windows [start, duration] [[0, 3.058]]
+found-spot	nylon	found/originals/nylon.flac	no	no	The single string sounds isolated in a booth. The existing paired plucks suggest somebody practising nearby.	bedroom / candle / windows [start, duration] [[0, 2.525]]
+found-spot	pipe	found/originals/pipe.flac	no	no	That piercing held note becomes an alarm rather than a distant challenge. Keep the approach drums.	challenge / approach / windows [start, duration] [[0, 5.233]]
+found-spot	puer	found/originals/puer.ogg	yes	yes	The inhalation and echo put a singer on the other side of the church door in a way the piano cannot.	church door / library / windows [start, duration] [[0, 16]]
+found-spot	shawm	found/originals/shawm.wav	no	no	The shawm has a whistle that would pass for a warning effect. Keep it out of a barricade exchange.	barricade / approach / windows [start, duration] [[0, 16]]
+found-spot	upright	found/originals/upright.wav	yes	yes	The single low note dies into the unanswered question. The orchestral swell answers it too soon.	unanswered / question / windows [start, duration] [[0, 11.163]]
+found-spot	wagon	found/originals/wagon.mp3	no	no	The fiddle is too jaunty for escaping the pool. The clipped guitar phrase already gets the horses into sunlight.	exit / sunRun / windows [start, duration] [[43, 16]]
+found-spot	wood	found/originals/wood.wav	no	no	This distant single tap is too anonymous to replace the rhythmic answer already present.	drum answer / approach / windows [start, duration] [[0, 2.138]]
+m01-04	film.call.1	directors/m01-04/phone-edits/breathe1.wav	yes	yes	The hesitant first breath now sounds like waking someone, and the warning follows quickly. Only with a longer slot. Measured 2.27 seconds against 2.00.	Only as a set. Breathe 1, breathe 2 and slot 3 won through the phone filter. Retiming required at 3.466, 5.851 and 7.956 seconds. No approval for current picture timing.
+m01-04	film.call.1	directors/m01-04/phone-edits/slot1.wav	yes	no	The first breath is a real improvement. The pitch jumps into a cartoon on You up and the traffic warning races to catch up. Let the question stay close to the waking listener.	Recording
+m01-04	film.call.2	directors/m01-04/phone-edits/breathe2.wav	yes	yes	The new breath on hundreds makes the scale of the crowd startling. Only with a longer slot. Measured 2.00 seconds against 1.45.	Only as a set. Breathe 1, breathe 2 and slot 3 won through the phone filter. Retiming required at 3.466, 5.851 and 7.956 seconds. No approval for current picture timing.
+m01-04	film.call.2	directors/m01-04/phone-edits/slot2.wav	yes	no	The rush at the start feels real but hundreds of tumbles out too fast to hear the scale. Save some breath for the shock of counting them.	Recording
+m01-04	film.call.3	directors/m01-04/phone-edits/slot3.wav	yes	yes	The voice rises in genuine disbelief at horses. B sounds like a road report. Preserve the scripted interruption and check it through the phone filter.	Only as a set. Breathe 1, breathe 2 and slot 3 won through the phone filter. Retiming required at 3.466, 5.851 and 7.956 seconds. No approval for current picture timing.
+m01-04	line.aadin.check-the-other-cell	directors/m01-04/orders/ce2ca3794251e06a4cab.wav	yes	yes	The direction strains upward as if reaching someone already running past.	Recording
+m01-04	line.aadin.five	now/voice/line.aadin.five.ogg	n/a	no	Count toward something. The lone neutral number could belong anywhere.	Current recording
+m01-04	line.aadin.give-her-another-minute	now/voice/line.aadin.give-her-another-minute.ogg	n/a	yes	The quiet downward pressure asks someone nearby for patience.	Current recording
+m01-04	line.aadin.good-keep-walking-toward-the-bank	now/voice/line.aadin.good-keep-walking-toward-the-bank.ogg	n/a	yes	The hushed approval makes the next instruction feel like protection.	Current recording
+m01-04	line.aadin.hear-that-behind-the-cooler-door	now/voice/line.aadin.hear-that-behind-the-cooler-door.ogg	n/a	no	Wait for the sound before locating it. The cheery lift makes this sound like a demonstration.	Current recording
+m01-04	line.aadin.her-van-s-out-by-the-road	now/voice/line.aadin.her-van-s-out-by-the-road.ogg	n/a	no	Lose the theatrical gravel in the whisper. Keep the location audible without announcing it.	Current recording
+m01-04	line.aadin.hey-hey-buddy-whose-are-you	now/voice/line.aadin.hey-hey-buddy-whose-are-you.ogg	n/a	yes	He waits to see whether the animal will come closer before trying again.	Acceptable backup. Prefer the passing replacement of the same key.
+m01-04	line.aadin.i-liked-that-truck	now/voice/line.aadin.i-liked-that-truck.ogg	n/a	no	Let the loss land on the last word and keep liked clear. This sounds like I like that truck.	Current recording
+m01-04	line.aadin.is-everybody-still-in-the-truck	directors/m01-04/orders/c5403b9b0ea5a9e0f04f.wav	yes	yes	The high strained catch on still lets the fear of losing somebody through.	Recording
+m01-04	line.aadin.that-s-a-steel-door	now/voice/line.aadin.that-s-a-steel-door.ogg	n/a	no	Let the weight of the door dawn on you. The rounded final vowel sounds like narration.	Current recording
+m01-04	line.aadin.they-re-behind-us-too	directors/m01-04/early/6feaf4ecd9254037e032.wav	yes	no	The lift on too sounds almost pleased. Let the pitch collapse when the second danger registers.	Recording
+m01-04	line.aadin.they-re-following-it-stay-low	now/voice/line.aadin.they-re-following-it-stay-low.ogg	n/a	no	Bring the warning closer to the observation. The breathy pause sounds staged.	Current recording
+m01-04	line.aadin.they-stopped-why-d-they-all-stop	now/voice/line.aadin.they-stopped-why-d-they-all-stop.ogg	n/a	yes	The silence between spotting the stop and asking why lets fear register.	Current recording
+m01-04	line.aadin.those-aren-t-headlights	now/voice/line.aadin.those-aren-t-headlights.ogg	n/a	no	Look closer before you correct the other person. The line has no surprise.	Current recording
+m01-04	line.ana.hey-hey-please-i-can-t-feel-my-foot	now/voice/line.ana.hey-hey-please-i-can-t-feel-my-foot.ogg	n/a	yes	The struggle for breath before the admission makes the injury frightening.	Current recording
+m01-04	line.clerk.and-the-lady-who-would-not-open-her-window	now/voice/line.clerk.and-the-lady-who-would-not-open-her-window.ogg	n/a	no	Point out a real person. The careful rising cadence sounds like storybook narration.	Current recording
+m01-04	line.clerk.i-cannot-count-you-if-you-move	now/voice/line.clerk.i-cannot-count-you-if-you-move.ogg	n/a	yes	The sharp impatience makes the instruction sound lived in.	Current recording
+m01-04	line.clerk.not-paid-write-it-down-not-paid	now/voice/line.clerk.not-paid-write-it-down-not-paid.ogg	n/a	yes	The breath before the writing order makes his rising frustration credible.	Current recording
+m01-04	line.clerk.one	now/voice/line.clerk.one.ogg	n/a	no	Count for a person in front of you. The isolated vowel has an announcer finish.	Current recording
+m01-04	line.clerk.one-wagon-no-horses-write-it-down	now/voice/line.clerk.one-wagon-no-horses-write-it-down.ogg	n/a	no	Break eye contact to snap the last instruction at the clerk. The words currently run together.	Current recording
+m01-04	line.clerk.what-cards	now/voice/line.clerk.what-cards.ogg	n/a	no	Ask to see the cards. A metallic tail hangs off the last word.	Current recording
+m01-04	line.clerk.write-one-boot-no-charge	now/voice/line.clerk.write-one-boot-no-charge.ogg	n/a	no	Leave a moment to write the boot down. The whole thing runs together as one inventory item.	Current recording
+m01-04	line.clerk.write-sixty-burgers-paid-in-full	now/voice/line.clerk.write-sixty-burgers-paid-in-full.ogg	n/a	no	Wait until the other person writes the number. The polished run sounds like a radio read.	Current recording
+m01-04	line.clerk.you-paid-for-heads-a-wagon-has-no-head	now/voice/line.clerk.you-paid-for-heads-a-wagon-has-no-head.ogg	n/a	no	Let the correction be obvious to you. The exact parallel falls set up a gag.	Current recording
+m01-04	line.dhruv.bolts-by-the-stakes	now/voice/line.dhruv.bolts-by-the-stakes.ogg	n/a	yes	The compressed burst gives the listener the location in one breath.	Current recording
+m01-04	line.dhruv.check-the-plug-at-the-trunk	now/voice/line.dhruv.check-the-plug-at-the-trunk.ogg	n/a	no	Push the words toward the person at the trunk. They float on one neutral note.	Current recording
+m01-04	line.dhruv.eleven-ninety-nine-fries-are-extra	now/voice/line.dhruv.eleven-ninety-nine-fries-are-extra.ogg	n/a	no	Throw the fries in as an afterthought. The two matching pauses feel like a menu read.	Current recording
+m01-04	line.dhruv.get-in-everybody-in	now/voice/line.dhruv.get-in-everybody-in.ogg	n/a	no	Keep the force while clearing the rough electronic catch on the second in.	Current recording
+m01-04	line.dhruv.i-m-not-stopping	directors/m01-04/first/4b41c43ce25ca4010f4b.wav	yes	yes	A has a small shaky edge of defiance. B closes down into a flat statement.	Recording
+m01-04	line.dhruv.i-m-not-stopping	now/voice/line.dhruv.i-m-not-stopping.ogg	n/a	yes	The small shake in the last syllable makes the refusal feel risky.	Acceptable backup. Prefer the passing replacement of the same key.
+m01-04	line.dhruv.lift-the-bolt-then-turn-it	now/voice/line.dhruv.lift-the-bolt-then-turn-it.ogg	n/a	yes	He leaves just enough time to lift the bolt before giving the turn.	Current recording
+m01-04	line.dhruv.purple-sign-that-s-tapo-bell	now/voice/line.dhruv.purple-sign-that-s-tapo-bell.ogg	n/a	no	Recognise the sign while saying it. The two carefully spaced fragments sound like title cards.	Current recording
+m01-04	line.dhruv.sign-s-coming-down-move	now/voice/line.dhruv.sign-s-coming-down-move.ogg	n/a	yes	Move bursts out just as the warning reaches the listener.	Current recording
+m01-04	line.dhruv.that-s-a-steel-door	directors/m01-04/first/5252c88a3efc992a2735.wav	yes	no	A gets close but smooths away the shock. B enunciates the material like a lecture. Let the weight of the door sink in as you touch it.	Recording
+m01-04	line.dhruv.the-clubhouse-behind-the-pool	now/voice/line.dhruv.the-clubhouse-behind-the-pool.ogg	n/a	yes	A short rush of recognition locates the place before he loses his breath.	Current recording
+m01-04	line.dhruv.there-s-a-guy-in-the-parking-lot-by-himself	directors/m01-04/first/dff6037e5c9cf94f6f28.wav	yes	yes	A lowers the voice as if the lone man might hear. B sounds like a second voice appears at parking lot.	Recording
+m01-04	line.dhruv.they-re-behind-us-too	directors/m01-04/early/75909b310a03c8d19199.wav	yes	yes	The held breath through behind sounds like someone trying to keep a friend from turning too fast.	Recording
+m01-04	line.dhruv.they-stopped-why-d-they-all-stop	directors/m01-04/first/4acbf7025f1d6a1efa61.wav	yes	yes	The sharply contained first warning and sudden louder question sound like a change of mind. B makes both phrases sound routine.	Recording
+m01-04	line.dhruv.three-dollars-a-bus-pass-some-gum	now/voice/line.dhruv.three-dollars-a-bus-pass-some-gum.ogg	n/a	no	Find each object as you speak. The steady pauses sound like reading an inventory.	Current recording
+m01-04	line.dhruv.under-the-burger-sign-try-the-door	now/voice/line.dhruv.under-the-burger-sign-try-the-door.ogg	n/a	no	Give the order to a friend trying to get inside. Both halves have the same measured fall.	Current recording
+m01-04	line.dhruv.under-the-interstate-keep-that-sign-lit	now/voice/line.dhruv.under-the-interstate-keep-that-sign-lit.ogg	n/a	yes	The clipped repeat of the hard consonants makes the order carry.	Current recording
+m01-04	line.dryer.there-is-nobody-inside-it-i-looked	now/voice/line.dryer.there-is-nobody-inside-it-i-looked.ogg	n/a	yes	The little breath before admitting he looked makes the whisper uneasy.	Current recording
+m01-04	line.guard.that-s-it-that-s-the-lot	now/voice/line.guard.that-s-it-that-s-the-lot.ogg	n/a	no	Give the second thought its own breath. A hollow double appears halfway through lot.	Current recording
+m01-04	line.herald.bring-out-the-people-from-the-road	directors/m01-04/support/499fcc29a512733141e3.wav	yes	yes	The command strains the voice right to the end and carries beyond the immediate listener. A disappears into a metallic double.	Recording
+m01-04	line.herald.my-lords-is-this-on	directors/m01-04/orders/f3dd5ac7c90b1742683b.wav	yes	yes	The voice changes from public address to private doubt when the microphone fails to answer.	Recording
+m01-04	line.herald.that-was-walter-thank-you-walter	directors/m01-04/support/e01b204a27b6ebd40ad6.wav	yes	no	A sounds filtered but B turns the thanks into a public announcement. Let the gratitude soften the second Walter.	Recording
+m01-04	line.herald.these-four-broke-a-truce-at-supper-the-king-will-watch-them-	directors/m01-04/orders/8d2871a59b325e916140.wav	yes	yes	The audible catch after the charge makes the threat feel like a real audience is waiting.	Recording
+m01-04	line.ines.that-is-my-boot	now/voice/line.ines.that-is-my-boot.ogg	n/a	yes	The precise indignation sounds aimed at someone holding the boot.	Current recording
+m01-04	line.levy.god-give-you-a-dry-bed	directors/m01-04/support/8ae35d0c81271e112d73.wav	yes	yes	The close hushed blessing feels personal. B barks it like an order.	Recording
+m01-04	line.marshal.doesn-t-matter-they-ll-be-cold-by-morning	now/voice/line.marshal.doesn-t-matter-they-ll-be-cold-by-morning.ogg	n/a	no	Shrug off the objection before giving the reason. Both sentences end with the same tidy fall.	Current recording
+m01-04	line.marshal.i-ll-take-that-for-a-yes	now/voice/line.marshal.i-ll-take-that-for-a-yes.ogg	n/a	no	Take the silence for an answer and move on. The broad deliberate finish plays for a laugh.	Current recording
+m01-04	line.marshal.just-like-that	now/voice/line.marshal.just-like-that.ogg	n/a	no	Give the listener a clue whether to keep going. The voice currently hangs in a hollow ring.	Current recording
+m01-04	line.mate.duck-under-it-keep-going	directors/m01-04/early/594f93ca5d8e4979e619.wav	yes	yes	The first warning costs him air. The second reaches a person still moving.	Recording
+m01-04	line.mate.get-under-the-shutter	directors/m01-04/early/21b35860148c826ccb3c.wav	yes	yes	The shove of breath through under carries the listener toward the gap before it closes.	Recording
+m01-04	line.mate.run-past-the-pool	now/voice/line.mate.run-past-the-pool.ogg	n/a	yes	The last word strains to reach someone already running.	Current recording
+m01-04	line.mate.the-truck-s-running-go	directors/m01-04/support/0fcd97f2fef69dadfda0.wav	n/a	yes	The breath between the news and the order makes Go an urgent push to somebody already moving.	Recording
+m01-04	line.mate.was-that-us-that-wasn-t-us	directors/m01-04/early/bfe3efd0c7259f3f7315.wav	yes	yes	The question changes into disbelief without waiting for the gap in B. He sounds like he is convincing himself.	Recording
+m01-04	line.mechanic.clubhouse-behind-the-pool-i-need-jumper-cables	now/voice/line.mechanic.clubhouse-behind-the-pool-i-need-jumper-cables.ogg	n/a	yes	The gulp of air after shouting the address makes the request feel desperate.	Current recording
+m01-04	line.mohit.bolts-by-the-stakes	directors/m01-04/orders/66c0aee375c5987a85a6.wav	no	no	The concise direction carries without the separate growled syllables of A.	Recording
+m01-04	line.mohit.get-in-everybody-in	directors/m01-04/first/2c4b3e34ee3caaa334d8.wav	yes	yes	A strains to reach everyone. B is close and much too calm for the distance.	Recording
+m01-04	line.mohit.is-everybody-still-in-the-truck	directors/m01-04/orders/b99907d1d87975449fee.wav	yes	yes	The raised breathless question projects to the back of a moving truck.	Recording
+m01-04	line.mohit.no-you-won-t	now/voice/line.mohit.no-you-won-t.ogg	n/a	no	Make the refusal cost the other person something. It sounds like a reading exercise.	Current recording
+m01-04	line.mohit.okay-so-we-walk	now/voice/line.mohit.okay-so-we-walk.ogg	n/a	no	Let the plan cost a breath. Okay runs straight into walk with no reaction.	Current recording
+m01-04	line.mohit.taco-on-the-roof-get-in	now/voice/line.mohit.taco-on-the-roof-get-in.ogg	n/a	no	Push the second order out to the people still outside. The line has a bright commercial edge.	Current recording
+m01-04	line.mohit.the-clubhouse-behind-the-pool	directors/m01-04/first/9cd6068ecc11c74c08b7.wav	yes	yes	A drives the direction home in one breath. B restarts flat after a long pause.	Recording
+m01-04	line.mohit.west-under-the-interstate-past-the-shops	now/voice/line.mohit.west-under-the-interstate-past-the-shops.ogg	n/a	no	Direct someone who is already moving. The measured rhythm sounds like a navigation prompt.	Current recording
+m01-04	line.neighbour.i-don-t-know-some-festival-it-s-eating-our-hedge	directors/m01-04/support/5cddacc7d754de2bedfd.wav	yes	yes	The breath after the first guess in A is convincing. B sounds thin and pitches each beat into a question.	Recording
+m01-04	line.neighbour.no-a-horse-like-with-an-outfit	directors/m01-04/support/64bd54b7995a0a60e5d3.wav	yes	yes	A searches for outfit. B races through the word like and sounds recorded over a call.	Recording
+m01-04	line.raghav.bolts-by-the-stakes	directors/m01-04/orders/f46905079f9a19f83ef0.wav	no	no	A has a deep added growl and B has no urgency. Give the location to somebody already in range of the bolts.	Recording
+m01-04	line.raghav.bolts-by-the-stakes	now/voice/line.raghav.bolts-by-the-stakes.ogg	n/a	no	Reach the listener instead of grinding through each consonant. The growl sounds manufactured.	Current recording
+m01-04	line.raghav.down-the-hall-take-the-stairs	directors/m01-04/first/2cda6e2437321e518eab.wav	no	no	A has a low adult rasp and B barks two separate commands. Keep hurrying toward the stairs on one breath.	Recording
+m01-04	line.raghav.get-in-everybody-in	now/voice/line.raghav.get-in-everybody-in.ogg	n/a	yes	The voice strains on the second shout as if hauling everyone in.	Current recording
+m01-04	line.raghav.i-m-not-stopping	directors/m01-04/first/c3fa6d5cb9be745c66a1.wav	yes	yes	A has a youthful flash of anger. B drops into an older booming voice. Keep the effort up in the breath.	Recording
+m01-04	line.raghav.is-everybody-still-in-the-truck	directors/m01-04/orders/b23fda52dc81c43b5507.wav	yes	no	The gravel adds strain but sounds like a much older man. Check on your friends with the dry voice from the rope call.	Recording
+m01-04	line.raghav.nope	now/voice/line.raghav.nope.ogg	n/a	yes	A tiny decisive refusal without a comic flourish.	Current recording
+m01-04	line.raghav.sign-s-coming-down-move	now/voice/line.raghav.sign-s-coming-down-move.ogg	n/a	yes	The hard turn straight into Move sounds life-saving.	Current recording
+m01-04	line.raghav.taco-on-the-roof-get-in	now/voice/line.raghav.taco-on-the-roof-get-in.ogg	n/a	yes	The first shout carries far and the second tightens into an unmistakable order.	Current recording
+m01-04	line.raghav.that-s-a-steel-door	directors/m01-04/first/370ac987e6c065933216.wav	yes	no	A has real resistance but the low growl sounds middle-aged. B is a flat report. Keep a young speaking register and let the breath go on door.	Recording
+m01-04	line.raghav.the-clubhouse-behind-the-pool	directors/m01-04/first/06f2918ae15cd94a9e4c.wav	no	no	A urgently locates the building. B leaves the listener stranded in the pause after clubhouse.	Recording
+m01-04	line.raghav.the-interstate-get-up-on-the-interstate	directors/m01-04/first/a5b4737783219a3a3b75.wav	yes	no	A is clear but sounds like an adult announcer. B has a metallic double. Let the second call tumble out while looking back.	Recording
+m01-04	line.raghav.there-s-a-guy-in-the-parking-lot-by-himself	directors/m01-04/first/482b490be2f4f5f95016.wav	yes	yes	B takes a real breath while checking for another man. A goes hollow halfway through.	Recording
+m01-04	line.raghav.they-re-behind-us-too	directors/m01-04/early/7a7d9f297bad6380cb3e.wav	yes	yes	The hard push on behind lets the discovery hit before the last word. B sounds hollow.	Recording
+m01-04	line.raghav.they-re-closing-the-road-again	now/voice/line.raghav.they-re-closing-the-road-again.ogg	n/a	yes	The irritation breaks through on again while the warning stays clear.	Current recording
+m01-04	line.raghav.they-stopped-why-d-they-all-stop	directors/m01-04/first/daf6519691d08499e546.wav	no	no	The silence after stopped makes the urgent question feel earned. B has an older rasp and sounds irritated instead of spooked.	Recording
+m01-04	line.raghav.three	now/voice/line.raghav.three.ogg	n/a	no	Count while looking for the next thing. This sounds like a number recorded in isolation.	Current recording
+m01-04	line.rosa.who-is-that-we-paid-we-already-paid	now/voice/line.rosa.who-is-that-we-paid-we-already-paid.ogg	n/a	yes	The second protest spills out as if the first was ignored.	Current recording
+m01-04	line.sergeant.open-loose-close-up	now/voice/line.sergeant.open-loose-close-up.ogg	n/a	yes	The gasps between calls carry the effort of commanding a moving line.	Current recording
+m05-08	line.aadin.down-get-down-he-s-looking	directors/m05-08/round2b/a15ac5e94513be6393e1.wav	yes	yes	The tight second warning stays low and urgent, with enough air left to explain the danger.	Recording
+m05-08	line.aadin.give-me-that-four-years-of-marching-band	directors/m05-08/round2a/bb9a00c40f93f8de4450.wav	yes	yes	The grab for the instrument and proud little explanation share a real breath.	Recording
+m05-08	line.aadin.mohit-stop-walking-when-i-stop	directors/m05-08/round2a/830c38615a90a2617e31.wav	yes	yes	The irritation stays inside the whisper as if the next footstep could give them away.	Recording
+m05-08	line.aadin.my-mom-came-to-mine-that-was-the-audience	directors/m05-08/round2a/5f639749bb9334d4535c.wav	yes	no	Stop performing the second sentence for a laugh. Let the audience remark slip out quietly.	Recording
+m05-08	line.aadin.oh-now-they-care	now/voice/line.aadin.oh-now-they-care.ogg	n/a	yes	The compressed comeback gets the irritation across without playing for a laugh.	Current recording
+m05-08	line.aadin.where-s-the-river	directors/m05-08/round2a/ac2cffbcbe6e2259ac1a.wav	yes	yes	The startled rise makes the absence of the river a real question.	Recording
+m05-08	line.dhruv.back-up-hit-it-with-a-run	now/voice/line.dhruv.back-up-hit-it-with-a-run.ogg	n/a	yes	He leaves enough space for someone to step back and then presses them forward.	Current recording
+m05-08	line.dhruv.climb-onto-that-door	now/voice/line.dhruv.climb-onto-that-door.ogg	n/a	yes	The breathless push into door carries the listener through the action.	Current recording
+m05-08	line.dhruv.don-t-don-t-shoot-look-how-many	directors/m05-08/edits/706-1.wav	yes	yes	The near whisper opens just enough on the last thought to let the listener see the danger.	Recording
+m05-08	line.dhruv.get-off-the-wall-get-off-the-wall	directors/m05-08/round1a/addb63560bc2996b24f3.wav	yes	yes	The rasp of the first call opens into a second harder order. B changes the last word and sounds hollow.	Recording
+m05-08	line.dhruv.not-in-that-you-re-not-take-it-off	now/voice/line.dhruv.not-in-that-you-re-not-take-it-off.ogg	n/a	yes	The drop to a quiet command after the rebuke sounds personal.	Current recording
+m05-08	line.dhruv.prop-s-jammed-check-the-stern	now/voice/line.dhruv.prop-s-jammed-check-the-stern.ogg	n/a	no	Raise the second instruction over the motor. Both halves have the same clipped announcer finish.	Current recording
+m05-08	line.dhruv.we-need-the-other-horn	now/voice/line.dhruv.we-need-the-other-horn.ogg	n/a	yes	The exasperation sounds directed at someone with the wrong horn in hand.	Current recording
+m05-08	line.dhruv.you-hear-that-out-on-the-lake	directors/m05-08/round2a/16bcd800609a47d10db5.wav	no	no	A catches the surprise better but announces the location. Let the friend listen in the gap and whisper the answer.	Recording
+m05-08	line.driver.that-s-one	directors/m05-08/round1a/ad271e4047b52ea40b8e.wav	yes	yes	The short close count sounds like real work. A has a distinct metallic halo.	Recording
+m05-08	line.driver.three-who-s-missing	directors/m05-08/round1a/caffb294c1e446bc9db2.wav	yes	yes	The hard stop after three lets the missing person register. A rushes through a hollow count.	Recording
+m05-08	line.driver.two-mind-the-step	directors/m05-08/round1a/f02fed8444106c001472.wav	yes	yes	The quick change from counting to care sounds spontaneous. B makes it an announcement.	Recording
+m05-08	line.herald.and-now-friends-how-the-four-of-them-died	directors/m05-08/round1a/7f05579f8e7ba13c9974.wav	yes	yes	The public shout on friends and the threat after it fit a stage. B loses the audience in a hollow mumble.	Recording
+m05-08	line.herald.and-the-town-was-ours	directors/m05-08/round1a/5430d21b25c8299cf28b.wav	yes	yes	The audience can hear the breath failing before the claim. B is hollow and loses the pause.	Recording
+m05-08	line.herald.friends-they-have-come-in-person	directors/m05-08/round1a/b5b3f0f92612d3bf4670.wav	yes	yes	The burst of surprise reaches the audience. B sounds transmitted through a tin can.	Recording
+m05-08	line.herald.the-first-scene-they-flee-across-the-sea	directors/m05-08/round1a/b17e69f925c0c19f04a4.wav	yes	no	B replaces the metallic double but shouts the scene description like a sports result. Draw the audience in on the second phrase.	Recording
+m05-08	line.herald.the-second-they-are-lost-in-a-wood	directors/m05-08/round1a/3685f7ddc85ef6d133f8.wav	yes	yes	The breath between the scene number and the story sounds like a real performer filling a hall. B sounds transmitted.	Recording
+m05-08	line.mate.that-s-our-boat-bring-it-here	now/voice/line.mate.that-s-our-boat-bring-it-here.ogg	n/a	no	Call to someone far away on one breath. The two clipped high notes sound like a cartoon.	Current recording
+m05-08	line.mohit.he-s-behind-that-castle-his-men-first	directors/m05-08/edits/878.wav	n/a	yes	The second shout changes target with real force and fits the effort in the wall call.	Recording
+m05-08	line.mohit.he-s-behind-that-castle-his-men-first	directors/m05-08/round1a/df56d554bbd27d54fd62.wav	n/a	no	Get his men first out as a sudden correction. The two identical growls suggest a stock combat bark.	Recording
+m05-08	line.mohit.i-did-stop	directors/m05-08/round2a/bb7fcc1d9a5e333088cf.wav	yes	yes	The breath squeezed through did sounds like a genuinely indignant whisper.	Recording
+m05-08	line.mohit.is-there-water-under-us	directors/m05-08/round1b/58c8574f183965b1fbd0.wav	yes	yes	The rise on water sounds like the floor has just changed under him.	Recording
+m05-08	line.mohit.that-drum-s-coming-from-the-river	directors/m05-08/round2a/678ab1449efe205e51db.wav	yes	yes	The sharp change from the drum to its location sounds like a sudden warning.	Recording
+m05-08	line.neighbour.and-i-m-not-putting-out-the-sign	now/voice/line.neighbour.and-i-m-not-putting-out-the-sign.ogg	n/a	yes	The sharp refusal gives way to an exasperated breath at the end.	Current recording
+m05-08	line.neighbour.give-me-the-front-door-i-ll-lock-it	now/voice/line.neighbour.give-me-the-front-door-i-ll-lock-it.ogg	n/a	yes	The quick claim on the task and firm finish convey useful confidence.	Current recording
+m05-08	line.neighbour.he-went-out-with-them-the-one-with-the-shoes-he-s-got-the-ke	now/voice/line.neighbour.he-went-out-with-them-the-one-with-the-shoes-he-s-got-the-ke.ogg	n/a	yes	The two catches for breath make the final discovery about the keys convincing.	Current recording
+m05-08	line.neighbour.it-just-stops-where-s-the-last-page	directors/m05-08/edits/882.wav	yes	yes	The catch as she checks for the missing page makes the question real. B changes rooms mid-line.	Recording
+m05-08	line.neighbour.it-s-her-coat-she-ll-say-she-isn-t-cold-she-s-cold	directors/m05-08/edits/640.wav	no	no	A sounds like an entirely different older man. Keep the neighbour’s existing bright register and let the last correction slip out.	Recording
+m05-08	line.neighbour.it-s-her-coat-she-ll-say-she-isn-t-cold-she-s-cold	directors/m05-08/round1a/3a0b6b63296b91bd202f.wav	yes	no	B removes the metallic double but turns the coat into a solemn proclamation. Let the correction come straight out and match the existing speaker.	Recording
+m05-08	line.neighbour.keep-them-looking-we-need-the-bus	directors/m05-08/round1a/9848e4c8b7a92d3bb560.wav	yes	yes	A makes the diversion sound cheerful. The short conspiratorial breath in B lets us in on the plan.	Recording
+m05-08	line.neighbour.meet-at-the-star-outside-the-front-doors	now/voice/line.neighbour.meet-at-the-star-outside-the-front-doors.ogg	n/a	no	Picture your friend searching for the star. Each word currently gets the same weight.	Current recording
+m05-08	line.neighbour.okay-okay-i-can-run-now-sort-of	directors/m05-08/round1a/d7fbd2e74459156dd8ae.wav	yes	yes	The gulp before I can run and the breathless correction land naturally. B has a hollow remote sound.	Recording
+m05-08	line.neighbour.roof-horns-hatch-above-the-west-steps	now/voice/line.neighbour.roof-horns-hatch-above-the-west-steps.ogg	n/a	no	Send the direction across the space. Roof horns sounds like a label read aloud.	Current recording
+m05-08	line.neighbour.scorer-s-table-push-the-buzzer	now/voice/line.neighbour.scorer-s-table-push-the-buzzer.ogg	n/a	yes	The audible grab for air makes the second shout necessary.	Current recording
+m05-08	line.neighbour.we-open-at-ten	now/voice/line.neighbour.we-open-at-ten.ogg	n/a	yes	The little breath on ten sells weary familiarity.	Current recording
+m05-08	line.neighbour.when-that-horn-goes-they-all-march-off-every-day-i-ve-watche	directors/m05-08/edits/601.wav	no	no	B makes each day matter but the final count comes out too bright. A sounds like a tired narrator and changes the speaker entirely.	Recording
+m05-08	line.prompter.go-with-it-left-to-right-like-you-re-seasick	directors/m05-08/round1a/db23b9738aa5f202593f.wav	yes	no	The voice in B booms as if narrating. Whisper it quickly enough to correct the next step.	Recording
+m05-08	line.prompter.i-tore-it-out-tuesday-he-never-noticed	directors/m05-08/edits/883.wav	yes	no	The dry aside works but A sounds like another character entirely. Keep the same person as the whispered stage directions.	Recording
+m05-08	line.prompter.in-the-light-stay-right-there	directors/m05-08/round1a/ab9d419535dae5bc58d3.wav	no	no	B is too much monster growl. Let the second instruction carry across the stage in a human register.	Recording
+m05-08	line.prompter.knees-in-the-light	directors/m05-08/round1a/e7c773d05858e168da05.wav	no	no	Lose the monster whisper of B and keep the two instructions close. Someone is already in the light.	Recording
+m05-08	line.prompter.now-you-creep-slower-stay-in-the-light	directors/m05-08/round1a/d70d90c1b28575924e17.wav	yes	no	Let Slower be a sudden correction to someone creeping too fast. All three phrases currently trail off in the same whisper.	Recording
+m05-08	line.prompter.psst-the-light-hold-on-to-the-mast	directors/m05-08/edits/810.wav	yes	no	The direction comes much faster but now the whisper turns into full speech on Hold. Stay hidden through mast.	Recording
+m05-08	line.prompter.psst-the-light-hold-on-to-the-mast	directors/m05-08/round1a/3737c55cdeb077baea27.wav	yes	no	The hiss works but the gaps in B leave time to fall. Throw the instruction after the light in one breath.	Recording
+m05-08	line.prompter.this-time-don-t-duck-fall-down-stay-down	directors/m05-08/edits/821.wav	yes	no	The two downs still have the same clipped growl. Make the second a quieter order when he tries to rise.	Recording
+m05-08	line.prompter.this-time-don-t-duck-fall-down-stay-down	directors/m05-08/round1a/c0a51efc7b825f2df888.wav	yes	no	Lose the matching growl on both downs. B is much clearer but still dictates three separate phrases.	Recording
+m05-08	line.prompter.up-they-think-you-re-dead	directors/m05-08/round1a/c6b7e33f24e3d6e64f04.wav	no	no	The first urgent breath in A warns without giving away the trick. B sounds like a deep trailer whisper.	Recording
+m05-08	line.prompter.you-hide-don-t-move-don-t-even-breathe	directors/m05-08/round1a/af7c1bac7a83565e3d9d.wav	yes	no	Keep the last small whisper but remove the long, ominous opening growl. It threatens the person who needs help.	Recording
+m05-08	line.raghav.down-the-riverbed-run	directors/m05-08/round1a/18ac4f2860a00961fdae.wav	no	no	A sounds like the effort of escaping. B overplays the gravel on riverbed and loses the runner.	Recording
+m05-08	line.raghav.easy-let-it-down-easy-that-s-not-me-doing-that	directors/m05-08/round1a/b50fd0a2ffd88b285df3.wav	yes	yes	B goes from control to startled denial on the same breath. A changes rooms and loses the reaction.	Recording
+m05-08	line.raghav.it-s-going-hold-on-to-something	now/voice/line.raghav.it-s-going-hold-on-to-something.ogg	n/a	yes	The frayed shout makes the second instruction urgent.	Current recording
+m05-08	line.raghav.my-cousin-worked-here-key-s-in-the-ballroom	directors/m05-08/round2a/d55cd1c8bbace8273e96.wav	yes	yes	The half whisper makes the memory about the keys feel private and immediately useful.	Recording
+m05-08	line.raghav.okay-so-we-blow-the-horn	directors/m05-08/round1a/5a99d892fd29c1034104.wav	no	no	B finds the decision in the middle of the breath. A sounds like an adult explaining the plan.	Recording
+m05-08	line.raghav.okay-so-we-blow-the-horn	directors/m05-08/round2a/ea2ca19b564afcc4606b.wav	yes	yes	The breathless pause sounds like someone deciding under pressure. The shout in B gives the plan away.	Recording
+m05-08	line.raghav.that-piece-of-bridge-jump-on	directors/m05-08/round1a/4549f9fd17978bec1d41.wav	yes	yes	The urgency catches up to the location and the short command cuts through. B whispers across a gap.	Recording
+m05-08	line.raghav.there-s-a-horse-out-there	now/voice/line.raghav.there-s-a-horse-out-there.ogg	n/a	yes	The startled leap at horse feels involuntary.	Current recording
+m05-08	line.raghav.there-s-two-of-them-one-here-one-round-the-back-we-take-both	directors/m05-08/round2a/78b273c06ee3dd32f077.wav	yes	yes	The short whispered counts turn into a decision before the others move.	Recording
+m05-08	line.sergeant.hold-your-posts-who-gave-that-order	now/voice/line.sergeant.hold-your-posts-who-gave-that-order.ogg	n/a	yes	The gasp turns the public order into a pointed angry question.	Current recording
+m05-08	line.stagehand.stairs-on-the-left-get-in-line	now/voice/line.stagehand.stairs-on-the-left-get-in-line.ogg	n/a	yes	The short intake between instructions makes the rush convincing.	Current recording
+m05-08	line.student.are-you-real-say-something-real	directors/m05-08/round1a/279247b3f4a9c794d8e1.wav	yes	no	Lose the squeal in A but keep the gap where an answer might come. B has no life at all.	Recording
+m05-08	line.student.hold-on-to-each-other	directors/m05-08/round1a/8017136bc8bc4946c7a8.wav	yes	yes	The strain at the top of the breath makes the direction feel vital. B sounds remote.	Recording
+m05-08	line.student.it-only-grows-here-mind-the-leaves	now/voice/line.student.it-only-grows-here-mind-the-leaves.ogg	n/a	no	Warn someone about to crush a leaf. The two matched falls sound like a guided tour.	Current recording
+m05-08	line.student.my-foot-s-in-the-grate-he-brings-me-air-he-just-won-t-let-me	directors/m05-08/round1a/862eca19bb54eed0b45e.wav	yes	yes	The short attempts to take air in A make the predicament real. B lists the facts without fear.	Recording
+m05-08	line.student.plants-first-then-me	now/voice/line.student.plants-first-then-me.ogg	n/a	no	Add me as a hasty afterthought. The deliberate gap advertises the joke.	Current recording
+m09-12	line.aadin.can-we-answer-that-thing-before-we-go	now/voice/line.aadin.can-we-answer-that-thing-before-we-go.ogg	n/a	no	Aim the question at a friend already leaving. The level delivery gives no reason to stay.	Current recording
+m09-12	line.aadin.here-give-it-here-i-ll-read-them-out	directors/m09-12/round2ashort/15b4bec00543273446dc.wav	yes	no	The three carefully separated calls sound like individual prompts. Let the handoff interrupt the second here.	Recording
+m09-12	line.aadin.i-can-see-the-rope-on-that-one-up-the-hill-i-could-hit-that	now/voice/line.aadin.i-can-see-the-rope-on-that-one-up-the-hill-i-could-hit-that.ogg	n/a	no	Reach the decision while sighting the rope. The line sounds settled from the first word.	Current recording
+m09-12	line.aadin.what-do-you-usually-put	now/voice/line.aadin.what-do-you-usually-put.ogg	n/a	yes	A quiet, hesitant question that genuinely needs the answer.	Current recording
+m09-12	line.caller.oh-finally-i-ve-been-on-hold-since-wednesday-is-this-financi	now/voice/line.caller.oh-finally-i-ve-been-on-hold-since-wednesday-is-this-financi.ogg	n/a	no	Let the frustration catch up with you before asking which office answered. The complaint currently has a steady rehearsed tune.	Current recording
+m09-12	line.ceiling.please-take-your-books-to-the-desk-on-the-first-floor	now/voice/line.ceiling.please-take-your-books-to-the-desk-on-the-first-floor.ogg	n/a	yes	The clear formality reads as a recording in a vacant hall.	Current recording
+m09-12	line.ceiling.thank-you-for-coming-get-home-safe-and-good-night	now/voice/line.ceiling.thank-you-for-coming-get-home-safe-and-good-night.ogg	n/a	yes	A convincing public sign-off with a slight personal softening.	Current recording
+m09-12	line.ceiling.the-library-closes-in-fifteen-minutes	now/voice/line.ceiling.the-library-closes-in-fifteen-minutes.ogg	n/a	yes	The restrained voice belongs to the library announcement.	Current recording
+m09-12	line.ceiling.the-library-closes-in-five-minutes	now/voice/line.ceiling.the-library-closes-in-five-minutes.ogg	n/a	yes	The empty echo after the recorded time call feels right for the space.	Current recording
+m09-12	line.ceiling.the-library-closes-in-ten-minutes	now/voice/line.ceiling.the-library-closes-in-ten-minutes.ogg	n/a	yes	The echo and detached delivery make a credible recorded warning.	Current recording
+m09-12	line.ceiling.the-library-is-closed	now/voice/line.ceiling.the-library-is-closed.ogg	n/a	yes	The dry recorded cadence and empty room belong together.	Current recording
+m09-12	line.dhruv.run-across-the-mast	now/voice/line.dhruv.run-across-the-mast.ogg	n/a	yes	The sharp peak on the destination propels the listener.	Current recording
+m09-12	line.dhruv.shoot-the-red-lock	directors/m09-12/round1a/f587156911f6034fe34c.wav	n/a	no	Lift the warning above the fight without the theatrical growl on red.	Recording
+m09-12	line.dhruv.shoot-the-red-lock	directors/m09-12/round2ashort/2679a60f61348f8b3e93.wav	n/a	yes	The air catches before Shoot and the sharp end of lock cuts through without the old growl.	Recording
+m09-12	line.driver.he-s-got-his-hand-up-stop-stop-stop-stop	directors/m09-12/round2ashort/5284c75b40b1f81e1279.wav	yes	yes	The panic takes over the last three stops in a single breath.	Recording
+m09-12	line.driver.i-m-on-the-hill-road-with-the-lights-on-my-brother-s-in-ther	directors/m09-12/round1a/8d9b11238620696fc58c.wav	yes	no	B is clearer but the hard stops sound like four commands. Let the fear of losing your brother interrupt the directions.	Recording
+m09-12	line.driver.i-m-on-the-hill-road-with-the-lights-on-my-brother-s-in-ther	directors/m09-12/round2ashort/02c7a1a3e46b68e792dc.wav	yes	no	The first direction holds together better but on nights still sounds tacked on in a different tone. Put it on the same breath as somewhere.	Recording
+m09-12	line.driver.kellam-roof-nobody-s-landing-in-this-wind-honey-you-come-dow	directors/m09-12/round1a/0cfd7c3f8cea4a0b9690.wav	yes	no	A has a welcome change of tone on honey but overplays the high bark at both ends. Talk the listener down with a steady voice.	Recording
+m09-12	line.driver.kellam-roof-nobody-s-landing-in-this-wind-honey-you-come-dow	directors/m09-12/round2ashort/23996a174165c83f149c.wav	yes	yes	The steady refusal softens at honey before she insists on a safer place. The earlier bellow is gone.	Recording
+m09-12	line.driver.kellam-roof-oh-thank-god-is-my-brother-with-you-he-s-on-nigh	directors/m09-12/round1a/6f8f40c5a2ae3440d3f8.wav	yes	yes	The rush from real relief into the question about her brother works. Keep that breath and the scripted interruption.	Recording
+m09-12	line.driver.lam-roof-you-re-breaking-up-i-can-t	directors/m09-12/round1edit/e73295c69c4dab9cc4d4.wav	yes	yes	B pushes harder as the connection breaks and the interruption makes sense. A never fights to be heard.	Recording
+m09-12	line.driver.now-what-does-this-one-want	directors/m09-12/round1a/afcca7ad1338949681c3.wav	yes	yes	The little impatient turn after Now makes the new arrival a genuine inconvenience. B sounds far away.	Recording
+m09-12	line.driver.that-s-one-of-theirs-you-re-bringing-me-one-of-theirs	directors/m09-12/round1a/e1c585bed77e8159798b.wav	yes	yes	The second theirs turns the discovery into a personal accusation. A sounds like a processed announcement.	Recording
+m09-12	line.guard.i-see-one	now/voice/line.guard.i-see-one.ogg	n/a	no	Make us hear the instant of spotting it. This sounds like an automated confirmation.	Current recording
+m09-12	line.guard.what-place	now/voice/line.guard.what-place.ogg	n/a	no	Wait for a real answer. The clipped sound of place ends like an order.	Current recording
+m09-12	line.held.can-i-go-back-for-my-coat	now/voice/line.held.can-i-go-back-for-my-coat.ogg	n/a	yes	The small tentative lift makes a mundane request feel vulnerable.	Current recording
+m09-12	line.held.i-mean-yeah-it-s-a-car	now/voice/line.held.i-mean-yeah-it-s-a-car.ogg	n/a	yes	The slight hesitation gives the dry reply its own timing.	Current recording
+m09-12	line.held.she-s-in-your-kitchen	now/voice/line.held.she-s-in-your-kitchen.ogg	n/a	yes	The quick private reply sounds like information intended for one person.	Current recording
+m09-12	line.held.yeah-right-here	now/voice/line.held.yeah-right-here.ogg	n/a	yes	The quiet quick answer makes locating her feel important.	Current recording
+m09-12	line.mohit.cooler-in-the-truck-holland-street-by-dark	directors/m09-12/round2ashort/3ecf1ebaef8b5b3b5489.wav	yes	yes	The short breath between getting the cooler loaded and giving the deadline makes it sound urgent.	Recording
+m09-12	line.mohit.dead-look-under-the-hood	directors/m09-12/round2ashort/9d31e11fc53d6f59d166.wav	yes	yes	The sudden frustration on Dead changes to a practical instruction when the next idea hits.	Recording
+m09-12	line.mohit.guys-the-floor-just-moved	directors/m09-12/round2ashort/e1cd44435b9ecb4ddf9e.wav	yes	yes	The sudden breath after Guys sounds like someone trying to keep their footing.	Recording
+m09-12	line.mohit.i-m-hanging-up	now/voice/line.mohit.i-m-hanging-up.ogg	n/a	no	Put an actual end to the call. This lands like a neutral status update.	Current recording
+m09-12	line.neighbour.hello-door-s-fine-it-s-the-wall-that-s-moved	directors/m09-12/round2bshort/195d1fd30258bbe6dea9.wav	yes	yes	The pause after Hello and the correction on wall make a convincing discovery.	Recording
+m09-12	line.neighbour.i-m-on-nights-nobody-told-me-it-was-over	directors/m09-12/round2bshort/51909dee03ea782c2d9a.wav	yes	yes	The audible tiredness carries the worker through the second thought. A breaks into an electronic echo.	Recording
+m09-12	line.neighbour.my-pry-bar-s-on-ten-try-that	directors/m09-12/round2bshort/8de3603ec8f420d0a55a.wav	yes	yes	The terse practical direction after the breath sounds like a worker who knows the building.	Recording
+m09-12	line.neighbour.not-a-word-till-three	directors/m09-12/round2bshort/4bf890ee3997c43595eb.wav	yes	yes	The low warning sounds meant for one person nearby. Keep this worker distinct from the female neighbour.	Recording
+m09-12	line.neighbour.one-minute-i-haven-t-done-my-last-round-the-window-and-the-b	directors/m09-12/round2bshort/0b57c65cc34606fb42e1.wav	yes	yes	The three breaths make finishing the round seem a real effort. Keep the same worker throughout the building.	Recording
+m09-12	line.neighbour.six-days-i-kept-that-floor-tidy	directors/m09-12/round2bshort/553001025bff3c315652.wav	yes	no	Drop the opening stock groan. Let the exhaustion come out inside the words.	Recording
+m09-12	line.neighbour.there-s-the-lift-they-ve-had-it-on-a-rope-since-new-year-s	directors/m09-12/round2bshort/b3548e3cd3b0624a1e25.wav	yes	no	He leans into the explanation like a tour guide. Let the rope be an afterthought as they hurry toward the lift.	Recording
+m09-12	line.neighbour.took-the-back-stairs-i-did-knock-you-know	directors/m09-12/round2bshort/8fa01fd9bb1030be0002.wav	yes	yes	The little catch after stairs leaves space for an objection before he insists he knocked. Use only for this worker.	Recording
+m09-12	line.okafor.and-who-does-the-lights	directors/m09-12/round1a/bc05bdddad4d994baedb.wav	yes	yes	A lets the listener fill in the answer with a dry downward turn. B sounds like a speakerphone.	Recording
+m09-12	line.okafor.dale-pruitt	directors/m09-12/round1a/1893c8989a94319b8ce9.wav	yes	yes	A asks for a person and waits for an answer. B blurs the surname.	Recording
+m09-12	line.okafor.give-me-that-list	directors/m09-12/round1a/7d456caeb6484b0b7b17.wav	yes	yes	The tight impatient demand needs no raised voice. A drones.	Recording
+m09-12	line.okafor.marisol-vega	directors/m09-12/round1a/e8f52034e5de5df3990c.wav	yes	yes	The questioning rise sounds like she is looking up from a list. A obscures the name.	Recording
+m09-12	line.okafor.somebody-has-to-go-up-the-ladder	directors/m09-12/round1a/1d76191374eb393c2972.wav	yes	yes	The restraint in A makes the unspoken request clear. B has a hollow room echo.	Recording
+m09-12	line.okafor.the-city-every-winter-i-have-the-invoice	directors/m09-12/round1a/52bc3d43e337640f63b4.wav	yes	no	The breaths are convincing but the three isolated sentences stall the argument. Bring the invoice out like evidence.	Recording
+m09-12	line.okafor.the-city-every-winter-i-have-the-invoice	directors/m09-12/round1edit/4706280cbdd689334f12.wav	yes	yes	The sigh slips into a matter-of-fact rebuttal and the invoice follows with real impatience. B sounds metallic.	Recording
+m09-12	line.okafor.then-no	directors/m09-12/round1a/136a4989eee45268760c.wav	yes	yes	The thought between the two words sounds like a real refusal. A reads both words together.	Recording
+m09-12	line.okafor.they-re-four-watts	directors/m09-12/round1a/2b7be948901c0b6ab5e7.wav	yes	no	The number is clear but the drawn-out f makes the correction a joke. Get through it under your breath.	Recording
+m09-12	line.okafor.they-re-four-watts	directors/m09-12/round2ashort/4b29209ebfec4ab44e62.wav	yes	yes	The dry correction comes out quickly and the number is clear without playing it for a laugh.	Recording
+m09-12	line.okafor.walt-hanley	directors/m09-12/round1a/b2c273bc84169683e44f.wav	yes	yes	The clipped definite call sounds directed toward the next person in line. A sounds like a loudspeaker.	Recording
+m09-12	line.raghav.cover-me-it-ll-open-on-its-own	directors/m09-12/round1a/e18e8b8bd462e021e5b0.wav	n/a	yes	The request bursts out before the reassurance and the breath joins them.	Recording
+m09-12	line.raghav.don-t-move-don-t-even	directors/m09-12/round1a/95fa53ca6e15bdb69794.wav	yes	yes	The quick breath before he stops himself makes the danger feel near. A loses its ending in an electronic echo.	Recording
+m09-12	line.raghav.got-one-find-me-a-window-with-something-nasty-under-it	directors/m09-12/round1a/c7d1940fa23aa541d6d7.wav	yes	yes	The breath between grabbing one and asking for a window sounds like a physical scramble. B turns metallic after the first clause.	Recording
+m09-12	line.raghav.he-got-out-last-night-out-of-the-window-we-found-his-bag	directors/m09-12/round1a/4ecb4fbc36263f94f5a1.wav	yes	yes	The little intake before the bad news about the bag makes the report matter. B is muffled halfway through.	Recording
+m09-12	line.raghav.somebody-s-knocking-from-the-back	directors/m09-12/round1a/687d1852236af7179a6a.wav	yes	no	A sounds severe and B too casual. Stop to listen to the knock before passing it on.	Recording
+m09-12	line.raghav.somebody-s-knocking-from-the-back	directors/m09-12/round2ashort/2bfbe515f5ae4fd4f499.wav	yes	no	Both sound like a statement of fact in a studio. React to the knock before telling the other person where to listen.	Recording
+m09-12	line.raghav.that-s-it-that-s-all-of-them	directors/m09-12/round1a/7c1a2f97074d72d44ff1.wav	yes	yes	The breath before all of them sounds like someone checking the count. A recedes into a box.	Recording
+m09-12	line.raghav.they-re-not-aiming-at-us-they-hit-the-flag	directors/m09-12/round1a/57408e643d8d361a7d8a.wav	yes	yes	A changes rooms. The sudden bite on flag in B sounds like the first instant of understanding.	Recording
+m09-12	line.reader.grace-okafor-one-lamp-lit-after-dark	directors/m09-12/round1a/b1f48d156fbe4d92484d.wav	yes	no	The words are clear but the pause after the name and bass growl play the threat too broadly. Just read the charge to her.	Recording
+m09-12	line.reader.grace-okafor-one-lamp-lit-after-dark	directors/m09-12/round2ashort/bdee078ef2221dc59666.wav	yes	no	A cleans up the name but still punches out every word of the charge. Try a tired official reading one more name.	Recording
+m09-12	line.student.are-you-real-we-ve-been-reading-them-the-tax-code	directors/m09-12/round2ashort/58de9c2b0a567db55a0d.wav	yes	no	The question is much clearer but the long silent wait and bright finish on tax code play for the joke. Lower the voice after the first question.	Recording
+m13-16	line.aadin.okay-so-they-know	now/voice/line.aadin.okay-so-they-know.ogg	n/a	no	Let the discovery interrupt Okay. This sounds like one level read.	Current recording
+m13-16	line.aadin.they-re-not-looking-at-us	now/voice/line.aadin.they-re-not-looking-at-us.ogg	n/a	no	Let relief creep into the last word while you keep watching them. The reading stays neutral.	Current recording
+m13-16	line.aadin.you-want-to-go-in-by-crane	now/voice/line.aadin.you-want-to-go-in-by-crane.ogg	n/a	no	Let the absurdity of the crane register before you agree to the plan. It currently sounds routine.	Current recording
+m13-16	line.cook.eat-something-it-s-going-to-be-a-long-hour	directors/m13-16/roof/00a3bfc063196a38311b.wav	yes	no	Stay with the person receiving the food. The second sentence drops into rich trailer narration.	Recording
+m13-16	line.dhruv.back-down-to-the-bus	directors/m13-16/round1a/e084d420b94efd024684.wav	no	no	A gets the direction out in a real rush. B sounds like an older man giving directions at leisure.	Recording
+m13-16	line.dhruv.did-somebody-touch-something-who-touched-something	directors/m13-16/round1a/2e6f2a63f603e3dd394e.wav	yes	no	B clears the echo but asks both questions in a measured classroom voice. Let irritation turn to alarm on the second.	Recording
+m13-16	line.dhruv.everybody-still-on	now/voice/line.dhruv.everybody-still-on.ogg	n/a	no	Count heads as you ask. The upward bounce sounds too cheerful to be checking for someone lost.	Current recording
+m13-16	line.dhruv.is-that-a-horse	directors/m13-16/round1a/00eaa4440f85945abd92.wav	yes	yes	A sounds as though the horse just came into view. B speaks through a heavy metallic filter.	Recording
+m13-16	line.dhruv.no-go-ahead	directors/m13-16/round1a/19165a6800b5e19be8f2.wav	yes	yes	The little exhale before the permission makes the hesitation feel personal. A rushes both into one word.	Recording
+m13-16	line.dhruv.pull-the-fire-alarm-or-shoot-the-scoreboard	now/voice/line.dhruv.pull-the-fire-alarm-or-shoot-the-scoreboard.ogg	n/a	no	Get the alternative out like a sudden idea. The two options currently sound like a menu.	Current recording
+m13-16	line.dhruv.that-cannon-s-aimed-at-old-main	now/voice/line.dhruv.that-cannon-s-aimed-at-old-main.ogg	n/a	no	Make the danger to Old Main register before the sentence goes quiet.	Current recording
+m13-16	line.dhruv.there-s-a-gap	directors/m13-16/round1a/550aff717e6c737f3306.wav	yes	yes	A has a breath of discovery at the end. B booms into the room.	Recording
+m13-16	line.driver.eighteen	directors/m13-16/round1a/4cf7f9653fecc541236e.wav	yes	no	The bounce suggests an excited child after a much lower count. Keep the weary register of seventeen.	Recording
+m13-16	line.driver.fifteen-sixteen-seventeen	directors/m13-16/round1a/e6a4b6894aa6ee3c8b36.wav	yes	no	The words are clear but this is an evenly spaced count for a sound check. Look for a real person before each number.	Recording
+m13-16	line.driver.there-s-the-eye-get-my-cable-on-it-and-i-ll-do-the-rest	directors/m13-16/round1a/2497d14c33509c31a0c1.wav	yes	yes	The breath after finding the eye gives the direction force over the action. A is masked by a metallic echo.	Recording
+m13-16	line.king.i-said-i-would-be-last	directors/m13-16/roof/a8924efff0ca52ebee01.wav	yes	yes	The tired, private insistence sounds like a promise that is costing him something.	Recording
+m13-16	line.king.my-wounded-cannot-climb-i-have-one-rope-and-no-hands-left	directors/m13-16/roof/7cf4ed437ea6b00f4d17.wav	yes	yes	The helpless breath after climb and the quieter admission about hands make the request personal.	Recording
+m13-16	line.king.yes-afterwards-they-go-first	directors/m13-16/linked/12-0.wav	yes	yes	The shorter space after Afterwards preserves both the breath and his resolve. It now matches the other three royal lines.	Recording
+m13-16	line.king.yes-afterwards-they-go-first	directors/m13-16/roof/612b4ca0bc67327d0b7d.wav	yes	no	Each fragment sounds like a new take. Keep the breath but let Afterwards carry through to the decision.	Recording
+m13-16	line.king.you-took-your-time-so-did-we	directors/m13-16/roof/23221a0dc80f6ca9d523.wav	yes	yes	The slight softness of the comeback sounds like an exhausted acknowledgement rather than a joke.	Recording
+m13-16	line.master.come-here-slowly-hands-on-my-table	directors/m13-16/roof/de88fc5bdab7e3e054c5.wav	yes	no	The command is intelligible but the huge bass and separated words turn him into a cartoon villain. Keep it private and dangerous.	Recording
+m13-16	line.mechanic.basket-by-the-gate-light-it-when-you-re-ready	directors/m13-16/roof/47483f50c59af68b99e4.wav	no	no	The quick breath before the permission makes the handoff more immediate.	Recording
+m13-16	line.mechanic.new-year-s-rockets-by-the-steps-light-em	now/voice/line.mechanic.new-year-s-rockets-by-the-steps-light-em.ogg	n/a	no	Lose the sales pitch. Run the location into the order as if the listener has seconds to act.	Current recording
+m13-16	line.mohit.arm-s-down-get-clear	now/voice/line.mohit.arm-s-down-get-clear.ogg	n/a	yes	The shift to Get clear sounds like he just saw a friend underneath.	Current recording
+m13-16	line.mohit.back-get-back-from-the-wall	directors/m13-16/round1a/7496701769773384b1df.wav	yes	yes	The breath between the warning and the order makes the second call feel necessary. B loses the first Back.	Recording
+m13-16	line.mohit.cable-snapped-hold-on	directors/m13-16/round1a/747c156456f3e40c1e34.wav	yes	yes	A pushes the warning out to the people in danger. B shrinks to a murmur for Hold on.	Recording
+m13-16	line.mohit.cable-snapped-hold-on	now/voice/line.mohit.cable-snapped-hold-on.ogg	n/a	yes	The tight rasp opens into a warning that carries.	Acceptable backup. Prefer the passing replacement of the same key.
+m13-16	line.mohit.that-s-the-pool-that-s-the-pool	directors/m13-16/round1a/5e86adcfe78bfb20078d.wav	yes	no	B catches the urgency but both repetitions scream at the same pitch. Start with recognition and let the second one escape.	Recording
+m13-16	line.mohit.they-re-heading-for-blanco-follow-them	now/voice/line.mohit.they-re-heading-for-blanco-follow-them.ogg	n/a	no	Keep chasing through Follow them. The long gap and low reset lose the pursuit.	Current recording
+m13-16	line.neighbour.somebody-held-one-of-these-for-me	directors/m13-16/round1a/b7b3de12abee561b3896.wav	no	no	A sounds like she is remembering a kindness. B rushes past the thought.	Recording
+m13-16	line.neighbour.where-do-you-want-me	now/voice/line.neighbour.where-do-you-want-me.ogg	n/a	yes	A quick expectant offer that leaves the listener room to answer.	Current recording
+m13-16	line.raghav.banner-on-the-roof-take-it-down	now/voice/line.raghav.banner-on-the-roof-take-it-down.ogg	n/a	no	Get the order out before the spotter finishes calling the location. This sounds like a drill.	Current recording
+m13-16	line.raghav.give-me-the-rope	directors/m13-16/round1a/30a28cad777e975edc31.wav	yes	yes	A keeps the request close and urgent. B sounds like somebody in an echo chamber.	Recording
+m13-16	line.raghav.gun-on-the-right-put-it-on-the-table	directors/m13-16/round1a/b79183f166e7efdbb99e.wav	yes	yes	The quick intake in B makes the correction a private warning. A would be heard across the room.	Recording
+m13-16	line.raghav.hold-tight-i-ve-never-done-this	directors/m13-16/round1a/2e1c991e7706731b54db.wav	yes	yes	The breath before admitting inexperience gives away the fear. B sounds like a routine instruction.	Recording
+m13-16	line.raghav.hold-tight-i-ve-never-done-this	now/voice/line.raghav.hold-tight-i-ve-never-done-this.ogg	n/a	no	Let the admission slip out after the order. Both halves have the same polished projection.	Acceptable backup. Prefer the passing replacement of the same key.
+m13-16	line.raghav.the-one-with-the-light-stop-him	directors/m13-16/round1a/7409863c4ff3b6337a81.wav	yes	yes	The sudden hard shout after the identification reaches a moving listener. B is hollow and distant.	Recording
+m13-16	line.student.and-it-s-for-wolves-they-told-me-it-s-for-wolves	directors/m13-16/round1a/955ec2cf03c6e06b3ec5.wav	yes	yes	The small tremor leading into the repeated claim makes the excuse personal. A simply repeats the words.	Recording
+m13-16	line.student.did-anybody-notice-i-was-gone-at-school-i-mean	directors/m13-16/round1a/05e10325e6c6a9d2daa8.wav	yes	yes	The silence after gone suggests she is waiting for someone to care before narrowing the question. A never offers a chance to answer.	Recording
+m13-16	line.student.how-many-of-these-did-i-make	directors/m13-16/round1a/a80004cc550e956863ab.wav	no	no	A asks the question with quiet disbelief. B turns the first two words into a bright squeak.	Recording
+m13-16	line.student.is-it-a-real-bus	now/voice/line.student.is-it-a-real-bus.ogg	n/a	no	Ask someone who can actually answer you. The flat close sounds like a statement.	Current recording
+m13-16	line.student.okay-thanks-for-not-lying	directors/m13-16/round1a/6b97bfc564039f76da1c.wav	yes	yes	The silence before thanks sounds like a genuine effort to accept bad news. B never reacts.	Recording
+m13-16	line.student.one-shot-through-the-window	now/voice/line.student.one-shot-through-the-window.ogg	n/a	no	Pick out the window for someone beside you. The current cadence sounds like a dictation exercise.	Current recording
+m13-16	line.student.right	now/voice/line.student.right.ogg	n/a	no	Make a decision with the word. The long vowel currently sounds like an isolated pronunciation sample.	Current recording
+m13-16	line.student.that-was-for-the-car	now/voice/line.student.that-was-for-the-car.ogg	n/a	no	Speak through the anger to the person responsible. The current line sounds like a receipt.	Current recording
+m13-16	line.student.then-i-d-rather-stay-where-i-m-useful-sorry	directors/m13-16/round1a/5b256b68347904583d51.wav	yes	no	The rise sounds defensive enough but the long pause turns Sorry into a rehearsed joke. Let it escape.	Recording
+m13-16	line.student.there-were-twelve	directors/m13-16/round1a/328badd8b39bf2d5f7b6.wav	yes	yes	The tremor in twelve makes the absence tangible. B counts without reacting.	Recording
+m13-16	line.student.who-no-you-can-t-nod-a-name	directors/m13-16/round1a/df99eff43d77dadbeef8.wav	yes	no	B has fear in the breath but nod sounds like not. Keep the vowel open and finish the consonant.	Recording
+m13-16	line.student.you-coming-in-she-s-about-to-start	now/voice/line.student.you-coming-in-she-s-about-to-start.ogg	n/a	no	Give the other person a moment to move before the second thought. This runs together on one pitch.	Current recording
+m13-16	line.surgeon.take-the-rope-here-or-sit-with-him	directors/m13-16/linked/17-1.wav	n/a	yes	The shorter gap lets the second choice land as an immediate alternative. It now sounds offered to a listener.	Recording
+m13-16	line.surgeon.take-the-rope-here-or-sit-with-him	directors/m13-16/roof/50b4f774981db4c0387f.wav	n/a	no	Make the second offer while the person hesitates. The perfectly empty gap and sharp restart sound like two menu options.	Recording
+m13-16	line.surgeon.then-he-goes-with-them-somebody-take-the-rope-please	directors/m13-16/roof/21b7d0eb5a3a01e6ddb4.wav	yes	no	The voice jumps from an intimate reply to a bright public cry. Let Please fall back to the man holding the rope.	Recording
+moments	airPocket	moments/music/airPocket/0.all.wav	yes	yes	The isolated high piano and long wait after the impact let the low bow rise like a breath.	Recording
+moments	backwash	moments/music/backwash/0.all.wav	yes	no	The last plucks are lovely, but the low bow stutters like a growling animal before the impact. Sustain the pressure through the break.	Recording
+moments	breach	moments/music/breach/0.all.wav	yes	no	The opening bowed grunt sounds comic before the crush. Keep the grounded drum but let the low string enter without the rasp.	Recording
+moments	cables	moments/music/cables/0.all.wav	yes	yes	The suspended piano leaves a clear opening for the low catch and the skittering picked answer.	Recording
+moments	eightBelow	moments/music/eightBelow/0.all.wav	yes	no	The hollow drum taps bounce like a comic fall after the first deep impact. Let the floor drop into a gap.	Recording
+moments	flight	moments/music/flight/0.all.wav	yes	yes	The long gap under the high pluck turns the drum and bass landing into a release after the garage pulse.	Recording
+moments	kerb	moments/music/kerb/0.all.wav	yes	no	The low string honks make the garage run lurch like a comic chase. Keep the wiry plucks and let them run straight into the suspended flight note.	Recording
+moments	nearEnd	moments/music/nearEnd/0.all.wav	yes	no	The ram has weight but the repeated low bow jabs turn the wait into a jaunty march. Let the first hit hang before the plucks return.	Recording
+moments	outGlass	moments/music/outGlass/0.all.wav	yes	yes	The shift from hollow knocks to the isolated high piano leaves space for the following guitar to open out.	Recording
+moments	stageFall	moments/music/stageFall/0.all.wav	yes	yes	A single dark strike interrupts the plucked tune, leaving the scattered drum taps to suggest the fall.	Fire film only. Refuse mock placement.
+moments	sunRun	moments/music/sunRun/0.all.wav	yes	yes	The short bright guitar run finishes the interrupted phrase from the previous cue without the comic slides.	Recording
+moments	trestle	moments/music/trestle/0.all.wav	yes	no	The bowed leap after the drum figure sounds like separate keys struck in sequence. Connect it with one stroke before the truck swings.	Recording
+moments	turns	moments/music/turns/0.all.wav	yes	no	9.54 The attack belongs to the tower landing, but the cut at 9.71 chops off the chord as debris flies. Leave the low string a short natural release. The picked lift contrasts well with breach.	Recording
+opening	line.aadin.hey-hey-buddy-whose-are-you	casting/opening/954d26898d5233571ca7.wav	no	no	Do not shout the second call at the animal.	Recording
+opening	line.aadin.hey-hey-buddy-whose-are-you	casting/opening/b9a02ff950ff0e786fba.wav	no	no	Bring the high yelp down and let the animal notice you.	Recording
+opening	line.aadin.hey-hey-buddy-whose-are-you	casting/opening/efae08ed638739144070.wav	no	no	Lose the sing-song greeting and wait for a reaction.	Recording
+opening	line.aadin.let-s-check-downstairs-through-the-kitchen	casting/opening/02973e686888fd3bb7ce.wav	no	no	Whisper the route instead of projecting it across the house.	Recording
+opening	line.aadin.let-s-check-downstairs-through-the-kitchen	casting/opening/12b0e21e85da721cbad0.wav	no	no	Lose the shriek on Let’s and stay close to your friend.	Recording
+opening	line.aadin.let-s-check-downstairs-through-the-kitchen	casting/opening/b7907f8741d32f51ecb6.wav	no	no	The high bouncing voice announces the route. Keep it secret.	Recording
+opening	line.aadin.no-no-no-no-come-on	casting/opening/0095b94be14ac34da5a5.wav	no	no	Drop the theatrical sob and shorten the waits.	Recording
+opening	line.aadin.no-no-no-no-come-on	casting/opening/3532b888704e853a14b5.wav	no	no	Lose the high wail and pull the plea closer to the failed attempts.	Recording
+opening	line.aadin.no-no-no-no-come-on	casting/opening/e8a416bbc908a439ce72.wav	no	no	The squeal sounds childlike. Keep the frustration in a teenage speaking register.	Recording
+opening	line.aadin.nope	casting/opening/2bf35de64fda5bd1d15a.wav	no	no	Lose the cheerful bounce and make it final.	Recording
+opening	line.aadin.nope	casting/opening/c31c2602bd0674b8ccfe.wav	no	no	Let us hear the whole word in a lower register.	Recording
+opening	line.aadin.nope	casting/opening/ef4c0f33b738a486b9b0.wav	no	no	Stop the upward squeak. Let it be a quick, dry refusal.	Recording
+opening	line.dhruv.hey-hey-buddy-whose-are-you	casting/opening/827a631e33968bb02ab3.wav	no	no	Use the second hey to draw it in instead of reciting the same pitch.	Recording
+opening	line.dhruv.hey-hey-buddy-whose-are-you	casting/opening/90064673bbdbb04ee81c.wav	no	no	Ease off the bass and take a smaller breath before asking.	Recording
+opening	line.dhruv.hey-hey-buddy-whose-are-you	casting/opening/b96a4b73c0345fb19444.wav	no	no	Take the edge off the bark before the animal gets close.	Recording
+opening	line.dhruv.let-s-check-downstairs-through-the-kitchen	casting/opening/7ee7351fdb0ddea18dc8.wav	yes	yes	The private urgency carries through both clauses without a reset.	Pair with his other new lines. Old greeting and Nope sound younger and brighter. Recheck after casting.
+opening	line.dhruv.let-s-check-downstairs-through-the-kitchen	casting/opening/b65a489128a23ed1af57.wav	no	no	Do not pause so long before giving the route.	Recording
+opening	line.dhruv.let-s-check-downstairs-through-the-kitchen	casting/opening/e9d04e3bd6b6701d0ed3.wav	no	no	Keep the first clause at the same private distance as the second.	Recording
+opening	line.dhruv.no-no-no-no-come-on	casting/opening/166a5d63452088a24674.wav	yes	no	The gaps split the reaction apart. Fit 1.5 seconds on one breath.	Recording
+opening	line.dhruv.no-no-no-no-come-on	casting/opening/f54d831cfc5eabcdca6b.wav	yes	no	Too much empty time before the plea. Keep trying the ignition.	Recording
+opening	line.dhruv.no-no-no-no-come-on	casting/opening/fc83162aa36805e9f4a5.wav	yes	no	Join the separate bursts and fit the plea into 1.5 seconds.	Recording
+opening	line.dhruv.nope	casting/opening/85ceae16112f91ede6ff.wav	no	no	Lose the low artificial ring and keep the last consonant.	Recording
+opening	line.dhruv.nope	casting/opening/e86713ee2d80cef9897d.wav	no	no	Let the end of the word out before stopping.	Recording
+opening	line.dhruv.nope	casting/opening/f73edc77c59211d6478d.wav	no	no	Give the refusal a listener. It sounds like a sample.	Recording
+opening	line.mohit.hey-hey-buddy-whose-are-you	casting/opening/0941b846efa958f44402.wav	no	no	Do not shout at the animal from this close.	Recording
+opening	line.mohit.hey-hey-buddy-whose-are-you	casting/opening/1c58b73e3933a07a815d.wav	no	no	Take less air between calls and stop selling the question.	Recording
+opening	line.mohit.hey-hey-buddy-whose-are-you	casting/opening/d9acb75f15bf0b45952a.wav	no	no	Ease off the bark on Hey and give the animal time to approach.	Recording
+opening	line.mohit.let-s-check-downstairs-through-the-kitchen	casting/opening/0aee33af8dbb3d5dce96.wav	no	no	Keep the direction private and do not shout the first word.	Recording
+opening	line.mohit.let-s-check-downstairs-through-the-kitchen	casting/opening/d04b7c2b36cbafd36fba.wav	no	no	Stop shouting the path one word at a time.	Recording
+opening	line.mohit.let-s-check-downstairs-through-the-kitchen	casting/opening/f40ac2ba0bb4556dba0c.wav	no	no	Lower the voice before revealing the route.	Recording
+opening	line.mohit.no-no-no-no-come-on	casting/opening/1d4290f279df988fe5e8.wav	no	no	Take the threat out of the bark and keep the plea close to the failed attempt.	Recording
+opening	line.mohit.no-no-no-no-come-on	casting/opening/4f7e5a8e5683ee619f0a.wav	no	no	Make the first no audible before the breath.	Recording
+opening	line.mohit.no-no-no-no-come-on	casting/opening/a9f6899d17bdd9608128.wav	no	no	Too much space between sharp commands. Use one anxious breath.	Recording
+opening	line.mohit.nope	casting/opening/1f8681225ad12b4ecdf5.wav	yes	no	Punchier in isolation, but the sudden low bark sounds like a different man between the kitchen and animal calls. Keep his lighter, quick speaking register.	Recording
+opening	line.mohit.nope	casting/opening/7cac661aaa1e4ba56d08.wav	no	no	Drop the growl so the word lands naturally.	Recording
+opening	line.mohit.nope	casting/opening/c3fa36e5952f0ac9f740.wav	yes	no	Give it a little resistance. This is a blank reading.	Recording
+opening	line.raghav.hey-hey-buddy-whose-are-you	casting/opening/4021be78476a432b2195.wav	no	no	Lose the low growl and prolonged breath before the question.	Recording
+opening	line.raghav.hey-hey-buddy-whose-are-you	casting/opening/78fd168a2848867e2e4d.wav	no	no	Lose the sharp warning in the opening call and coax the animal over.	Recording
+opening	line.raghav.hey-hey-buddy-whose-are-you	casting/opening/853d624f78bbe44a258d.wav	no	no	Do not pant through the greeting. Say it out loud on one breath.	Recording
+opening	line.raghav.let-s-check-downstairs-through-the-kitchen	casting/opening/9e948fc4b3683127f50f.wav	no	no	Keep the voice down and get to kitchen without resetting.	Recording
+opening	line.raghav.let-s-check-downstairs-through-the-kitchen	casting/opening/ac41bee9c96419b0dd66.wav	no	no	Keep moving but ease the panting so the listener catches the route.	Recording
+opening	line.raghav.let-s-check-downstairs-through-the-kitchen	casting/opening/e11fb26662e897949a23.wav	no	no	Close the gap between instructions and stop announcing the route.	Recording
+opening	line.raghav.no-no-no-no-come-on	casting/opening/7d995825d5b5d8a89d27.wav	no	no	Do not let silence empty the line of urgency.	Recording
+opening	line.raghav.no-no-no-no-come-on	casting/opening/a724dea5302a997e93c4.wav	no	no	Shorten the first pause to the length of a failed turn of the key.	Recording
+opening	line.raghav.no-no-no-no-come-on	casting/opening/b4ab5d1068e86bc5d43b.wav	no	no	Stay with the panic through the final two words instead of starting again.	Recording
+opening	line.raghav.nope	casting/opening/6e2140c455332d42c1f4.wav	no	no	Say the initial n clearly. This sounds like mope.	Recording
+opening	line.raghav.nope	casting/opening/708ffe841161d53c6fbe.wav	no	no	Let the final consonant through.	Recording
+opening	line.raghav.nope	casting/opening/aaa288afbd2bac01ba21.wav	no	no	Cut out the slow rounded vowel.	Recording
+quiet	candle	quiet/music/candle/0.all.wav	yes	yes	A bare close pluck with a real release leaves the listener waiting. It needs no sweetening.	Recording
+quiet	dread	quiet/music/dread/0.all.wav	yes	no	More human than the old wash but the repeated bright pluck is reassuring where it should worry us. Preserve the silence and leave the rising figure unfinished. Taper the low bow in 3.	Recording
+quiet	keepPlace	quiet/music/keepPlace/0.all.wav	yes	yes	The soft high piano rings into the space the lower note leaves open. The old bow cuts off abruptly.	Recording
+quiet	library	quiet/music/library/0.all.wav	no	no	Keep the uneasy wait in A. The new piano becomes a gentle study, and in section 2 the abrupt bowed interjection sounds like a buzzer. Take the attack right back.	Recording
+quiet	spoon	quiet/music/spoon/0.all.wav	yes	yes	The tap against the low pluck lets the little answering slide fade naturally. The old bow cuts short.	Recording
+quiet	water	quiet/music/water/0.all.wav	yes	yes	The piano ripple disappears for long enough that each resurfacing feels earned. The little muted knocks keep the space alive.	Recording
+recast	aadin.hurt	casting/recast/084776b74c0b4abb7f2d.wav	n/a	no	Let the opening sigh tighten into actual pain.	casting reference only
+recast	aadin.hurt	casting/recast/8f455305e7b0c6326fd9.wav	n/a	no	The first breath sounds like relief. Start with a sharper flinch.	casting reference only
+recast	aadin.hurt	casting/recast/d57c9a97e165350150c9.wav	n/a	yes	The little grunt catches on wait and the next breath breaks before he explains why.	casting reference only
+recast	aadin.shouting	casting/recast/071b2cb3572c2dc00a34.wav	n/a	no	The big gap kills the move from warning to instruction.	casting reference only
+recast	aadin.shouting	casting/recast/1109040b5f34364fa0af.wav	n/a	no	Run loses the distance and sounds like a close command.	casting reference only
+recast	aadin.shouting	casting/recast/4bf558cb32ba98f0cd63.wav	n/a	no	The last direction sounds like a different level in the room.	casting reference only
+recast	aadin.urgent	casting/recast/20ca601cd6d9cf845d27.wav	n/a	no	Take out the tidy space before asking for a hand.	casting reference only
+recast	aadin.urgent	casting/recast/4448ae7d70899605ef8c.wav	n/a	yes	The catch between calls sounds like pulling a friend through.	casting reference only
+recast	aadin.urgent	casting/recast/fea5dc56781958a9420f.wav	n/a	no	The upward bounce makes the rescue playful.	casting reference only
+recast	aadin.whispering	casting/recast/16d50373dac0ce19696a.wav	n/a	no	Lower the question to the same private breath as the first two words.	casting reference only
+recast	aadin.whispering	casting/recast/434f830a61ba2bcd5187.wav	n/a	yes	The warning stays close to the ear and never needs to rise above the whisper.	casting reference only
+recast	aadin.whispering	casting/recast/b19e09849f357ca1bedf.wav	n/a	no	The long breath gives away the hiding place.	casting reference only
+recast	dhruv.hurt	casting/recast/17d0266a9d814b583cc2.wav	n/a	yes	A short failed effort steals the breath before Easy and the explanation follows urgently.	casting reference only
+recast	dhruv.hurt	casting/recast/ca88f162f8166fb43fe6.wav	n/a	no	Easy sounds like a cue to start performing. Let pain interrupt you sooner.	casting reference only
+recast	dhruv.hurt	casting/recast/d2e22a7369689f01d13a.wav	n/a	no	The loud groan sounds theatrical and the rest of the line is too easy.	casting reference only
+recast	dhruv.shouting	casting/recast/11dc970a87acbd651691.wav	n/a	no	A growl on one word cannot carry the rest of the order.	casting reference only
+recast	dhruv.shouting	casting/recast/2be536ae164441527b5d.wav	n/a	no	Closest, but the runner would lose the final direction. Keep projecting past Run.	casting reference only
+recast	dhruv.shouting	casting/recast/79ee58b4e925b47d22dd.wav	n/a	no	Drop the arch upward jump and let the danger drive the call.	casting reference only
+recast	dhruv.urgent	casting/recast/3674f000519a7e67b9c0.wav	n/a	no	The breath sounds staged in separate pieces. Carry the pull through the second clause.	casting reference only
+recast	dhruv.urgent	casting/recast/52ee3e1e67ddf416173c.wav	n/a	no	The exhale sounds like a laugh and the rescue goes slack.	casting reference only
+recast	dhruv.urgent	casting/recast/fd22ed82c70d999b1a3e.wav	n/a	yes	The sudden inhale before asking for a hand sounds like someone leaning out over a drop.	casting reference only
+recast	dhruv.whispering	casting/recast/28306162c88da13b3b78.wav	n/a	no	Too much theatrical bass to be hiding.	casting reference only
+recast	dhruv.whispering	casting/recast/297afde9652573ef3f09.wav	n/a	no	Closest, but the hard push on feet breaks the whisper.	casting reference only
+recast	dhruv.whispering	casting/recast/96017c519023621c7aba.wav	n/a	no	The clean speech at the end will give them away.	casting reference only
+recast	line.aadin.hey-hey-buddy-whose-are-you	casting/recast/1f5ebb4b18262e3446b5.wav	yes	no	B makes both greetings a command. Soften the second when he notices you.	game line
+recast	line.aadin.hey-hey-buddy-whose-are-you	casting/recast/66be91f09dc959e22b81.wav	no	no	C shouts straight at the animal. Get closer.	game line
+recast	line.aadin.hey-hey-buddy-whose-are-you	casting/recast/7c7204c48befa4a5bb11.wav	yes	yes	D changes from calling to coaxing with a little breath while the animal looks up.	game line
+recast	line.aadin.let-s-check-downstairs-through-the-kitchen	casting/recast/8ce6ce0fcad40922a92d.wav	yes	no	D hits both groups equally hard. Soften the added direction.	game line
+recast	line.aadin.let-s-check-downstairs-through-the-kitchen	casting/recast/de65b609d07e9e306ba0.wav	yes	no	F starts at an exaggerated high pitch and leaves too long a gap.	game line
+recast	line.aadin.let-s-check-downstairs-through-the-kitchen	casting/recast/fee7214c8c7501cdd257.wav	yes	yes	B gets the first thought out on a breath then quietly adds the route for the friend beside him.	game line
+recast	line.aadin.no-no-no-no-come-on	casting/recast/1cda1b99a41ca0cdf637.wav	yes	no	D gets close but drags the plea out of the slot. Keep one breath.	game line
+recast	line.aadin.no-no-no-no-come-on	casting/recast/5279e5de31573829c7cb.wav	yes	yes	H lets the first refusal fall away into a frustrated mutter. The whole plea fits and sounds the right age.	game line
+recast	line.aadin.no-no-no-no-come-on	casting/recast/9fd7acc2fed93227b936.wav	yes	no	G is a burly command to a stranger. Stay in the lighter register of the greeting and rush the last two words in under the failed turn.	game line
+recast	line.aadin.nope	casting/recast/2f694f9e0d0b0cb1f55d.wav	no	no	E squeals the vowel.	game line
+recast	line.aadin.nope	casting/recast/5b9d1bbe886066f4b8a2.wav	yes	yes	A cuts off the suggestion in one dry breath without sounding pleased with the joke.	game line
+recast	line.aadin.nope	casting/recast/91469d8001678bb6d34f.wav	yes	no	C leaves a long windup to an older, brassy bark. Match the young man at the stairs.	game line
+recast	line.mohit.no-no-no-no-come-on	casting/recast/18d9bb8db4fb2c3be055.wav	yes	yes	I gathers into one urgent private plea. The last two words crack slightly without being lost.	game line
+recast	line.mohit.no-no-no-no-come-on	casting/recast/aa7e4ac75487032ecede.wav	yes	no	B has real urgency but hits the same bright note four times and barks the finish. Let it catch in the throat.	game line
+recast	line.mohit.no-no-no-no-come-on	casting/recast/c6de8f6040174706fb2e.wav	no	no	D mangles the first two refusals.	game line
+recast	mohit.shouting	casting/recast/2463042cd89c996a1b8f.wav	n/a	no	The first two calls get clipped into a drill.	casting reference only
+recast	mohit.shouting	casting/recast/5c2fd06025d7d52aab8b.wav	n/a	no	Keep the urgency on the final words. The direction gets much smaller.	casting reference only
+recast	mohit.shouting	casting/recast/e108b374011a8f287d9f.wav	n/a	no	The high final shift sounds like a different man.	casting reference only
+recast	mohit.whispering	casting/recast/67c0d0cc69b6fd806dcc.wav	n/a	yes	The small breath between warning and question keeps both phrases genuinely private.	casting reference only
+recast	mohit.whispering	casting/recast/c7de9e130a739eec4fce.wav	n/a	no	Stop projecting after the first whisper.	casting reference only
+recast	mohit.whispering	casting/recast/d12c7c7907d8e312b8fa.wav	n/a	no	The growl puts the listener at a distance. Go quieter.	casting reference only
+recast	raghav.hurt	casting/recast/64a8f31569bd8f71020b.wav	n/a	no	The breath is right but the accent changes markedly on can’t.	casting reference only
+recast	raghav.hurt	casting/recast/ba9abba6c1e6f780d82b.wav	n/a	yes	The effort of trying to stand returns in the breath before the explanation.	casting reference only
+recast	raghav.hurt	casting/recast/e468b64b53f4ab505941.wav	n/a	no	The sigh sounds composed. Let breath escape when you try the foot.	casting reference only
+recast	raghav.shouting	casting/recast/06537bb8b2ec6af3c5c5.wav	n/a	no	Run suddenly jumps up an octave and loses the urgency.	casting reference only
+recast	raghav.shouting	casting/recast/5c198bf41893b734e6c6.wav	n/a	no	Closest but the last instruction drops to conversational level. Keep reaching someone in the distance.	casting reference only
+recast	raghav.shouting	casting/recast/adbe9235c2bfc9cd39d4.wav	n/a	no	These sound like three commands in a drill. Lose the regular beat.	casting reference only
+theme	defeat	theme/music/defeat/0.all.wav	yes	yes	The piano lets a note die before the low bow takes over. That long wait makes the loss specific and the quiet last pluck sticks after the music stops.	Keep the whole cue. This is a polish note only.
+theme	finale	theme/music/finale/0.all.wav	yes	no	B gives the last plucked answer real space but the bowed bass in sections 3 and 4 repeatedly blares like a horn. Let the bow lift and let the player climb to the peak once. Keep the opening piano and the last four bare notes.	Refuse the complete sequence as delivered because the middle three sections form its climax. Keep 0, 1, 5 and 6. Replace the named passages rather than rewriting the tune.
+theme	theme	theme/music/theme/0.all.wav	yes	no	The plucked opening is memorable enough to hum and the piano answer breathes. In section 2 the bowed notes start and stop like a brass patch. Let one bow carry across the little answering notes and leave the low pulse exposed.	Keep the title recording and sections 0, 1 and 3. Refuse section 2 alone. The title recording is byte-identical to 0.all.wav.
+theme	victory	theme/music/victory/0.all.wav	yes	no	The plucked turn in 0 and the spacious return in 3 work beautifully. In 2 the high held answer has the unwavering edge of a car horn. Let it thin out with the bow and avoid doubling the loudest pluck.	Keep 0, 1 and 3. Refuse the exposed second half of section 2. The cue can survive without this variation.

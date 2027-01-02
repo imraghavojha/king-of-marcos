@@ -11,11 +11,25 @@ The camera goes below the street, the bank cuts through the boat and the car you
 | Kerbs, walls, jumps, landing | Refused. The planter launches the sedan. The lake bank goes through the helm. |
 | Sticking and reverse | Accepted for the café, yellow house, stadium parking row, bus trees and lake bank. No claim for every ditch or tight space. |
 | Crashes, other cars and people | Refused. Two cars disappear. Crash damage reaches the driver. No repeated drain observed. Interpenetration of the two bodies unproved. |
-| Rollover and passengers | Open. The old planter path now lands upright. |
+| Rollover and passengers | Rollover open. Accepted for two-player entry and passenger bailout on the follow-up build below. |
 | Chase camera | Refused. The bus exit fails even at rest. |
 | Engine and tyres | Accepted for the pickup bend and Suburban approach. Refused for impact clarity in the mix. |
 
-## Reproduce on this build
+## Follow-up on build `3fdd7e089` — still refused
+
+Checkout `fdd1c700e` has the fetched build plus this review, simulation `15e16fc4-592cb6ca`. Seed 1. The four earlier cases below use the same recorded keys and starting commands in a fresh Session. Positions in `reports/dr4/compare.log` and `<order>.new.json`. This is a new measurement alongside the original pictures. It cannot clear a rendering fault.
+- **5, lake — shore penetration remains.** [Key tape](driving-4/lake/recording.json) · [New measurements](driving-4/lake/measured.json). At tick 710, matching the [2.30 s picture](driving-4/shore.jpg) in lake/0004, the standing player's feet are at (827.615, −38.270, −518.129). The world reports ground at −37.116 there, 1.15 m above his feet. Still 0.56 m above him at tick 745. The centre-only shore check is unchanged.
+- **13, out — bus exit still open.** Same stationary bus, same exit to (−594.265, 13.401, −49.915) by tick 440 as in [coach/0010](driving-4/coach.jpg). I found no change to the boarding animation or camera that would explain a different result. No new view under the pavement confirmed.
+
+- **11, chase — disappearing cars still open.** Same path through [road/0016](driving-4/cars.jpg). All ten player samples at ticks 576–623 match to within a centimetre, including (−235.64, −26.24, 730.80) at tick 607. The parked car renderer in `src/client/vehicles/parked.ts` is unchanged. The path alone cannot tell us whether the cars were drawn.
+- **11, chase — launch at CYCLO remains.** [Key tape](driving-4/planter/recording.json) · [New measurements](driving-4/planter/measured.json). In [road/0007](driving-4/planter.jpg) the same keys again deliver 18.55° pitch at tick 227 then −45.59° at tick 242, driver health 100. This is the same physical motion, independently of the camera.
+
+The lake and planter tapes keep their original fingerprints. On the new build, use the inputs and lab commands in a fresh Session, as in `reports/dr4/tool/compare.mjs`. Measurements list tick, player XYZ, vehicle ID, health, vehicle kind, vehicle XYZ, yaw, forward m/s, pitch in degrees and ground Y under the player for the boat. The pitch change is 64.14° in 0.5 s.
+
+**Two players, 11 chase — accepted for the filmed passenger action.** [Two-player tape on the new build](driving-4/passenger/recording.json). Film `reports/dr4/latestpair/passenger.mp4`, 12 s, passenger view, Low. One local Session with two manually timed input tracks, played through the lab with `as=1` and recorded with the game mix. No bot, network or second client. The first 0.3 s include setup. Lab placed the players either side of the Suburban at (−159.64, −25.76, 687.63) and (−160.36, −25.76, 692.37).
+- Driver E, wait 2, W+A 0.8, W 2.2, W+D 1.5, W 2.7, S 2. Passenger waits 0.3, E, waits 6.8, E, waits. Both doors open, both sit. Passenger door opens around 7.75 s before he falls at (−119.04, −27.71, 703.14), tick 238, 58 km/h, health 100 to 73. At 8.15–9.1 s he rolls away as the driver continues into the parked vehicles and reverses. No snap back into the seat. Heard the tyre squeal and impact. The first camera turn on sitting follows the recorded look, so this tape cannot judge automatic camera motion.
+
+## Reproduce on the first build
 
 Local films live in `reports/dr4/<name>/<four digits>.mp4`. Seconds from each film's start. Each folder has the keys in run.log, positions in log.jsonl and the input tape at each order in `<number>.json`.
 I used the game's key listeners and clock in a local copy of tools/play, batched the orders, saved lab tapes and logged the vehicles. No pilot. Films at 30 fps, 768 × 432. Positions below are player coordinates in metres unless marked car. Speeds are from the snapshots alongside the films. Feel is judged from motion at game speed, without a physical controller or an input latency measurement.
@@ -88,10 +102,14 @@ These are comparisons, **excluded from passes on this commit**. I looked at the 
 [Review 2](../review-driving-2.md) shows the father upright at the bumper (`father/0003` 5–6.2), repeated damage flashes in `pays/0003` and `cart2/0005`. [Review 3](../review-driving-3.md) shows the fire in `g2/0005`, rooms in `bu/0006`, the wedge in `sub/0004` and going overboard in `bo/0002` and `gl/0003`, both people falling in `fb/0002` 5.23 and the unsupported sedan resting on its side with only “Get out” in `sd/0003`. Its passenger bails in `pb/003-1` and stands on deck in `pd/003-1`.
 In the builder’s films the sedan shows A/D and rolls back (`11-rock-it-over` 3–8), the jump follows an open door (`11-jump-out-after` 8.2–8.7), the ditch is crossed from rest (`ditch/0016` 0–5) and two horses fall (`15-horses-fall-after/0004` 0.7–2). The pickup shoves the queue (`02-queue` 1–4) and tips the arrow sign (`01-sign` 7–7.5). Different takes and builds matter here.
 
+I also watched and heard the mission reviewer's `reports/seen-m10-12/11garage.mp4` on simulation `1aebd74c-592cb6ca`. In 11 garage, wait through the departure from the roof, riding in the pickup bed. At (−672, 25.4, −71.2) the truck is airborne at 43.6 s. It holds nearly the same tilt until touching down by (−702, 11.1, −76.8) around 45.25 with dust, debris and an audible crash. The passenger stays aboard. This scripted jump does not establish how a free drive off a ramp lands.
+
+Another reviewer’s `reports/seen1316/m15ride.mp4`, same earlier simulation, 15 ride. Wait 1, E 0.6 beside the horse in the gym (−1111.3, 21.1, 45.1). He mounts by 2.14 s. Wait 28, W 6. Already mounted in the field (−1251.2, 22, −1.2), he gets “Won’t start” at 29.83–30.50 s. Like “Wrecked”, the message sounds like a motor fault. The text still exists in prompts.ts on the follow-up build. I did not see the updated mission trigger it.
+
 ### Coverage limits and handoff
 
 Stopped at the lead’s quota cutoff. No completed missions, separate clients or fresh reference footage. I judge the weight and timing against remembered GTA V. Not cleared by these films — every model from all sides in every mission, a clean full-speed run for each, a player recovery after overturning, the exact old house impact, the bike in a crowd or boxed between walls, the bike pushing a friend, the direct arrow sign impact, double E, the pickup ditch and roadblock, the lake in 7, a true ramp jump, cavalry head-on, damage when pinned and all other sound. At the café the planter stopped the Suburban before I could repeat the original pickup impact. Flat test-plane measurements from earlier reviews did not get a blanket pass.
 
-Two players — I saved `reports/dr4/pair11`, two sets of hand-written key durations in a local Session, opposite doors and a passenger bailout. The passenger film did not run. The input log alone cannot verify what a passenger sees. The one-page rule in [the round brief](../../audit/codex-round.md) excludes the two concurrent browser pages of together.mjs.
+The [one-page rule](../../audit/codex-round.md) excludes simultaneous browser clients. The follow-up above covers a passenger on a shared simulation only.
 
 For recheck, start with the stationary bus exit, then the second lake impact and the two disappearing parked cars. Driving and physics own the contacts, camera owns the lost view, animation owns the rider and rifle transitions. Review only. No game changes. No sessions left open.

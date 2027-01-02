@@ -22,6 +22,17 @@ import { turnLate } from './late.ts';
 import type { StandIn } from './stand-in.ts';
 import { LeanRenderer, type Knobs, type Lamp, type LeanFrame } from './renderer.ts';
 
+/** The lab owns ?film, even when its value is empty. Only ?leanFilm controls tone mapping. */
+export function leanKnobs(params: URLSearchParams): Partial<Knobs> {
+  const knobs: Partial<Knobs> = {};
+  for (const key of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first', 'near', 'split', 'ahead'] as const) {
+    if (params.has(key)) knobs[key] = Number(params.get(key)) as never;
+  }
+  const film = params.get('leanFilm');
+  if (film === '0' || film === '1' || film === '2') knobs.film = Number(film) as Knobs['film'];
+  return knobs;
+}
+
 /** Colours of the ground by the numbers in the height map, for where there is no picture of it. */
 const GROUND = [0xab995e, 0x65723f, 0x75603e, 0xb79c75, 0x67533d, 0x959051, 0xa76443, 0xbcae92, 0x52514e, 0xb7afa2, 0xb7896d, 0x796e68, 0x736454, 0x666563, 0x467972, 0xb8a691].map((c) => new THREE.Color(c).toArray());
 /** Milliseconds a picture may take the chip: below the first it grows, above the second it shrinks, to this share of each side at least. */
@@ -52,7 +63,7 @@ class Lean implements ClientModule {
   private stand!: StandIn; private fixed = 0; private idle = 0; private window = [1280, 720];
 
   async init(ctx: ClientContext): Promise<void> {
-    const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first', 'near', 'split', 'film', 'ahead'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
+    const files = leanFiles(ctx.assets), knobs = leanKnobs(ctx.params);
     const lean = this.lean = renderer = new LeanRenderer(ctx.renderer.domElement, knobs), { gl } = lean, height = ctx.level?.world.ground, start = ctx.level?.mission.start ?? [0, 0, 0], none = GROUND[0], around = Array.from({ length: 24 }, (_, i) => height?.heightAt(start[0] + Math.cos(i * 2.4) * (12 + i * 2), start[2] + Math.sin(i * 2.4) * (12 + i * 2), 'terrain') ?? 0).sort((a, b) => a - b); lean.bridge = new Bridge(gl); { const stand = ctx.renderer as unknown as StandIn; stand.ready = (t) => lean.bridge.prepare(t); for (const t of stand.waiting.splice(0)) stand.ready(t); }
     const [index, hours, buildings, props] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, around[6] ?? start[1]), LeanBuildings.open(gl, ctx), ctx.assets.buffer(PROPS_PATH), lean.load(files, ctx.level?.mission.felled)]);
     this.posts = new Posts(new Float32Array(props));

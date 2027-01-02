@@ -2,6 +2,7 @@ import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Speech } from '../stage/lines.ts';
 import type { Scene } from './engine.ts';
 import { chaseCar } from '../core/chase-car.ts';
+import { expireCaption } from '../core/voices.ts';
 import { shouted } from '../core/turns.ts';
 import { FAR, FLAT, NOW, OPEN, URGENT } from './mixer.ts';
 import { spot, toldAs } from './signals.ts';
@@ -89,6 +90,7 @@ export { slug } from './words.ts';
 
 /** The world steps back this long before the first word, so that it is heard as well. */
 const AHEAD = 0.22;
+const KITCHEN = 'line.mechanic.that-was-my-kitchen';
 /** Decibels for a voice nobody is seen to have. */
 const QUIET = -8;
 
@@ -99,6 +101,8 @@ export class Cues {
   private speech: Speech[] = [];
   private lines: Extract<SimEvent, { type: 'line' }>[] = [];
   private busy = 0;
+  private lastKey = '';
+  private lastUrgent = false;
   private towerAt = -1;
   private speakFrom = 0; private speakUntil = 0;
   private readonly route = new Directions();
@@ -108,7 +112,7 @@ export class Cues {
   constructor(scene: Scene) { this.scene = scene; }
   /** What goes on until it is ended: saws, brushes, a wheel (`bed` in signals.ts). */
   private beds = new Map<string, { hit: Hit; at: Vec3; until: number; where?: () => Vec3 }>();
-  reset() { this.route.reset(); this.towerAt = -1; this.beds.clear(); this.speech = []; this.lines = []; this.kitchenUntil = this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
+  reset() { this.lastKey = ''; this.lastUrgent = false; this.route.reset(); this.towerAt = -1; this.beds.clear(); this.speech = []; this.lines = []; this.kitchenUntil = this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
   get duck() { const t = this.scene.mixer.now; return t < this.kitchenUntil || (t >= this.hushFrom && t < this.hushUntil) ? 15 : t < this.calledUntil ? 6 : t < this.scene.calls.until ? 5 : 0; }
   /** One of the special ones is being announced. */
@@ -281,20 +285,30 @@ export class Cues {
       // Both address us even if the guards have not yet noticed the players.
       // The rooftop lookout also has to carry over the warning horn and the first impact,
       // even though the soldiers below have not spotted the party yet.
-      const guide = key === 'line.raghav.they-re-not-aiming-at-us-they-hit-the-flag' ||
+      const guide = e.must || key === 'line.raghav.they-re-not-aiming-at-us-they-hit-the-flag' ||
         key === 'line.student.up-here-up-come-on' || key === 'line.dhruv.lights-they-found-the-breakers';
       const theirs = guide || speaker || own || !at?.position || !this.scene.host.secret || mixer.distance(x, y, z) < 7 ? 0 : FAR;
       // Let the attack of a blast pass, but don't hold a shouted direction through
       // the entire rumble. A later shout still waits for whoever is already speaking.
       const urgent = shouted(e.id), tail = Math.min(urgent ? 0.35 : 2.6, this.scene.fight.roarUntil - mixer.now);
+      // It may cut ordinary talk, never another order or a friend's warning, and never the mechanic's last word.
+      if (urgent && !this.lastUrgent && this.lastKey && this.lastKey !== KITCHEN && this.busy > mixer.now) {
+        mixer.cut(this.lastKey, .055);
+        this.busy = this.speakUntil = mixer.now;
+      }
+      // Behind another order it would come after the danger. A line somebody cannot go on without is late rather than lost, as in core/turns.ts.
+      if (urgent && !e.must && this.busy - mixer.now > 1.1 && this.speakFrom < mixer.now) { expireCaption(e); continue; }
+      if (urgent) this.scene.friends.yield();
       const wait = Math.max(AHEAD, this.scene.friends.until - mixer.now, this.busy - mixer.now, tail), length = bank.seconds(key);
+      this.lastKey = key;
+      this.lastUrgent = urgent;
       // Beside men who must not hear it a friend speaks to you and not to the street: near he is clear because it is quiet, ten metres off he is hardly there. The others do not shout either.
       const low = guide || e.speaker === 'phone' || !this.scene.host.secret || urgent ? 0 : speaker ? -13 - (own ? 0 : Math.min(9, 14 * Math.log10(Math.max(1, mixer.distance(x, y, z) / 2)))) : -8;
       mixer.play(key, x, y, z, Math.min(low, at?.quiet ? QUIET : 0), own ? FLAT : theirs ? NOW | FAR : URGENT | NOW, 1, wait);
       this.busy = Math.max(this.busy, mixer.now + wait + length + 0.15);
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;
       // Leave the mechanic two seconds after the last syllable. A restore clears the pause.
-      if (key === 'line.mechanic.that-was-my-kitchen') {
+      if (key === KITCHEN) {
         this.kitchenUntil = mixer.now + wait + length + 2;
         this.busy = Math.max(this.busy, this.kitchenUntil);
       }
