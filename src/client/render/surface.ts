@@ -100,9 +100,7 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
         grime.assign(vec3(dirt, soot, blood));
       }
       if (!sheltered) If(environment.wetness.add(environment.snow).greaterThan(0.004), () => {
-        const sky = (cover ? cover.open(p, pixelNoise()) : float(1)).toConst();
-        // Somebody under the edge of a roof has half of these looks outside. On walls that is right. A floor was wet and shining half a metre into the room.
-        const open = (cover ? mix(sky, smoothstep(cover.brink, 1, sky), smoothstep(0.7, 0.93, up)) : sky).toConst();
+        const open = (cover ? cover.open(p, pixelNoise()) : float(1)).toConst();
         const flat = smoothstep(0.93, 0.995, up).toConst();
         // Walls get wet from the top and in streaks, ground gets wet evenly.
         const exposed = float(1).toVar();
