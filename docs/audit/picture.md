@@ -11,7 +11,6 @@ Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/
 | 2, the drums | flames round the foot of the drum | the same | `missions/02.ts`, `combat/seat.ts` | not yet |
 | 2, also 1: the pickup | a hole between hood and windscreen | pane and black rim ran on flat over the hood for 45 cm | `vehicles/library.ts` (`HOOD_ENDS`) | yes, `p1/film45.jpg`, `film54.jpg`, `film63.jpg` |
 | every room in wet weather | a pale strip on the floor along the outer walls | the map of roofs is looked up 31 cm around a point, half of it outside | `render/surface.ts` (wetness), `render/shadows.ts` and `lighting.ts` (light of the sky) | not yet. With the wetness alone repaired the strip was still there: `a-05/07.jpg` |
-| 3 and every night | whole ranks at 40 m shone blue-white before dark ground | the cool edge that shows a man at night was made for one man and had the same strength up to 50 m | `characters/army/material.ts`: fades from 18 m on, three fifths of the strength, less blue | not yet. Before: `p1/c0.jpg` |
 | 3 `supper` | rows of the same little fan in the hole in the roof | drawn in front of the real rain, which falls there anyway | `missions/03.ts` | not yet |
 | 7 and all torches and fire baskets | a thin tuft of dark red over the rim | the bright part of the flame ended inside the basket | `stage/sprites.ts` (`torchFire`) | yes, in 6: `a-06/f.png`. Before, in 7: `a-07/f.png` |
 | 4, camp fire | the pot hung in the air | no hook, no handle | `stage/bowl/kit.ts` | yes, `a-04/pot.png` |
@@ -35,6 +34,7 @@ Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9,
 - 6 `yard`: dark smudges along the top of the walls in the baked light of the hall (`a-06/03.jpg`). Needs a new bake.
 - 2, pickup: a small lighter wedge in the black strip under the windscreen, seen only in the close film.
 - 9, black face beside the stair and the window frames of the van: not seen in 30 pictures, not looked for on purpose yet.
+- 3 and every night: whole ranks at 40 m shine blue-white before dark ground (`p1/c0.jpg`). Cause: the cool edge that shows a man at night (`characters/army/material.ts`). A weaker edge (69dc34a4f) was taken out again (5323389ec): a single man far from the fires was only flecks at 20 m and black before black at 45 m (`q1/dark20.jpg`, `dark45.jpg`), and the ranks were still blue (`q1/crowd.jpg`). It needs an edge that knows how many stand there, or light on the ground behind them.
 
 ## Ruled out
 
