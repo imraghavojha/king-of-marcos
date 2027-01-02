@@ -17,7 +17,7 @@ const dir = mkdtempSync(join(os.tmpdir(), 'kom-new-player-')), interfaces = os.n
 let vite, browser, end;
 const A = 0, B = 1, LEFT = 14, DOWN = 13, MENU = 9;
 /** One press as a hand gives it. */
-const tap = (page, key, button) => (pad ? page.evaluate((b) => window.__hold(b, 60), button) : page.keyboard.press(key, { delay: 60 }));
+const tap = (page, key, button) => (pad ? page.evaluate((b) => window.__hold(b, 60), button).catch((e) => { if (!/context was destroyed/.test(e.message)) throw e; /* This press has led to another page. */ }) : page.keyboard.press(key, { delay: 60 }));
 const down = (page) => tap(page, 'ArrowDown', DOWN), take = (page) => tap(page, 'Enter', A), back = (page) => tap(page, 'Escape', B);
 const lit = (page) => page.evaluate(() => document.activeElement?.textContent ?? ''), button = (page, name) => page.getByRole('button', { name, exact: true });
 const shoot = (page, name) => page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 80 }).catch(() => {});
@@ -48,7 +48,7 @@ try {
   browser = await chrome(['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']);
   const app = async (i) => {
     if (!servers[i]) { servers[i] = await startServer({ desktop: true, saveDir: join(dir, String(i)), host: '127.0.0.1', port: 0, site: '/nonexistent', log() {} }); servers[i].site.handle = (req, res) => vite.middlewares(req, res); }
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.setDefaultTimeout(30_000); page.on('pageerror', (e) => errors.push(`${i}: ${String(e).slice(0, 300)}`)); await headless(page);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.setDefaultTimeout(30_000); page.on('pageerror', (e) => /WebSocket closed without opened/.test(String(e)) /* the development server of a second run beside this one */ || errors.push(`${i}: ${String(e).slice(0, 300)}`)); await headless(page);
     await page.addInitScript((pad) => {
       if (location.protocol !== 'http:') return;
       window.desktop = { quit() { window.__quit = true; } }; if (!localStorage.getItem('kom-settings')) localStorage.setItem('kom-settings', JSON.stringify({ tier: 'low' }));
