@@ -1,7 +1,7 @@
 import { fit } from '../../../src/shared/stride.ts';
 import type { Piece } from '../../../src/shared/course.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { host, mark, since } from './host.ts';
+import { host, mark, since, user } from './host.ts';
 import { cue, flat, move, nearest, on, pressed, rest, squad, up, type C } from './small.ts';
 import { unseen } from './army.ts';
 import { DOOR, eight, GATE, waved } from './lead.ts';
@@ -51,7 +51,7 @@ export function scent(c: C) {
   const k = c.counters, { s } = host(c), a = s.army, v = a.view, q = squad(c, PACK);
   if (since(c, 'scent/calls') > AGAIN && !c.used('bar') && mark(c, 'scent/again')) comes(c, 1);
   // ---- The bread and the door, whether there still is a dog or not.
-  if (pressed(c, 'bread') && mark(c, 'bread/have')) { cue(c, 'bread/have'); k['bread/by'] = nearest(c, BREAD)?.id ?? 0; }
+  if (pressed(c, 'bread') && mark(c, 'bread/have')) { cue(c, 'bread/have'); k['bread/by'] = (user(c, 'bread') ?? nearest(c, BREAD))?.id ?? 0; }
   on(c, 'bread', k['bread/have'] === undefined);
   const folk = eight.flatMap((id) => { const h = c.person(id); return h ? [h.position] : []; });
   const clear = ![...folk, ...up(c).map((p) => p.position)].some((p) => p[0] > 592 && p[0] < 602 && p[2] > Z - 2.8 && p[2] < Z + 0.5);

@@ -2,7 +2,7 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { host, mark, since } from './host.ts';
+import { host, mark, since, user } from './host.ts';
 import { unseen } from './army.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from './small.ts';
 import { areas, benches, building, court, held, inHall, mess, PART, seat } from './places.ts';
@@ -186,7 +186,7 @@ export const FLIES = 1.1, ROLLS = 3.4;
 export function ball(c: C) {
   const k = c.counters, t = since(c, 'ball/thrown');
   if (pressed(c, 'ball')) {
-    const who = nearest(c, LINE);
+    const who = user(c, 'ball') ?? nearest(c, LINE);
     if (who) {
       const off = Math.atan2(who.position[0] - HOOP[0], who.position[2] - HOOP[2]) - who.yaw, wide = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
       // Whoever looks at the ring hits it. Whoever looks at the ball does not.
@@ -253,7 +253,7 @@ export function growls(c: C, from: 'lobby' | 'northGate' | 'weights') {
 export const HORN: Vec3 = [636.4, -35.2, 109.8], FIRE: Vec3 = [635.6, -36.1, 110.8];
 export function horn(c: C) {
   const k = c.counters, man = calm(c, 'hornman');
-  if (pressed(c, 'horn') && mark(c, 'horn/have')) cue(c, 'horn/have');
+  const his = user(c, 'horn'); if (pressed(c, 'horn') && mark(c, 'horn/have')) { cue(c, 'horn/have'); if (his) k['horn/by0'] = his.id; }
   // It hangs on the post for as long as nobody has taken it, whatever the man beside it does, and whether he lives: what is seen there can be taken.
   on(c, 'horn', k['horn/have'] === undefined && (!!man || c.id === 'yard'));
   if (!man) return;

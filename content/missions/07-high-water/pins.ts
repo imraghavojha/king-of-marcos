@@ -1,7 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { host, mark, since, user } from '../06-home-court/host.ts';
 import { broken, loose, out, pull } from './dam.ts';
 import { change, facing, first, over, scenes, wayOf } from './life.ts';
 import { areas, crownY, damZ, PIN, wedges } from './places.ts';
@@ -60,7 +60,7 @@ export function alarm(c: C, by: string) {
 function timber(c: C) {
   const g = host(c), m = c.counters, gang = first('gang'), v = g.s.army.view;
   if (g.events.some((e) => e.type === 'mission' && e.phase === 'plank')) {
-    const p = up(c).filter((q) => q.vehicle === null && !hauls(c, q.id)).sort((a, b) => flat(a.position, PILE) - flat(b.position, PILE))[0];
+    const by = user(c, 'plank'), p = (by ? [by] : up(c)).filter((q) => q.vehicle === null && !hauls(c, q.id)).sort((a, b) => flat(a.position, PILE) - flat(b.position, PILE))[0];
     if (p && flat(p.position, PILE) < 3) { m['plank/' + p.id] = c.tick; c.act(cue('plank/up/' + p.id)); if (mark(c, 'plank/first') && fooled(c)) c.act(lines.plank); }
   }
   for (const p of g.s.players) {
