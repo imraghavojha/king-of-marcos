@@ -80,7 +80,7 @@ const spots: Record<string, Record<string, Spot>> = {
     'big/fall': play('stageFall', 0, -60, -60, -4),
     'big/cut': cut,
     'big/rise': play('understudy', -3, 0, 0, -60),
-    'big/theirs': cut, 'big/mast': play('stageFall', 0, -5, -60, 0), 'big/grid': cut,
+    'big/theirs': cut, 'big/mast': play('mastFall', 0, -5, -60, 0), 'big/grid': cut,
   },
   '09': {
     'nine/quiet': cut, 'big/splits': cut,
@@ -138,14 +138,20 @@ const spots: Record<string, Record<string, Spot>> = {
   },
 };
 
-export function spotFor(mission: string, signal: string): Spot | null | undefined {
+/** The burning mast has a piece of its own since 2027. A pack from before plays the one it shared with the other fall of 8. */
+const before: Record<string, Spot> = { mastFall: play('stageFall', 0, -5, -60, 0) };
+type Score = Record<string, readonly unknown[]> | undefined;
+
+export function spotFor(mission: string, signal: string, music?: Score): Spot | null | undefined {
   const scene = spots[mission.slice(0, 2)];
   if (!scene) return;
   if (signal === 'big/over' || (mission.startsWith('14') && signal === 'big/loud')) return null;
-  return Object.hasOwn(scene, signal) ? scene[signal] : undefined;
+  if (!Object.hasOwn(scene, signal)) return undefined;
+  const spot = scene[signal];
+  return music && !music[spot.cue]?.length ? before[spot.cue] ?? spot : spot;
 }
 
-export function scoreInstalled(mission: string, music: Record<string, readonly unknown[]> | undefined): boolean {
+export function scoreInstalled(mission: string, music: Score): boolean {
   const scene = spots[mission.slice(0, 2)];
-  return !!scene && !!music && Object.values(scene).every(({ cue }) => !cue || !!music[cue]?.length);
+  return !!scene && !!music && Object.values(scene).every(({ cue }) => !cue || !!(music[cue] ?? music[before[cue]?.cue])?.length);
 }
