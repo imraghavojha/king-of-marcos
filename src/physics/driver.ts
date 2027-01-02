@@ -155,7 +155,7 @@ export class Driver {
     body.setAngvel({ x: 0, y: at.turn, z: 0 }, true);
     this.gather(own, at, near);
     { const { p, q } = placed(at.x, at.z, at.yaw); this.brushes(at, p, q, shape); }
-    const steps = Math.max(1, Math.ceil(far / FINE)), was = engine.timestep, { vx, vz } = at;
+    const steps = Math.max(1, Math.ceil(far / FINE)), was = engine.timestep, { vx, vz, turn: turn0 } = at;
     engine.timestep = TICK / steps;
     let walls = 0, cars = 0;
     this.touched.clear(); this.pushed = Math.abs(at.turn) * Math.max(front, back);
@@ -177,7 +177,12 @@ export class Driver {
     at.x = t.x; at.z = t.z; at.turn = body.angvel().y;
     const keeps = this.bound(v, vx, vz, vx, vz); at.vx = v.x; at.vz = v.z; at.turn *= keeps;
     at.yaw += Math.atan2(Math.sin(turned - at.yaw), Math.cos(turned - at.yaw));
-    met.wall = walls / mass; met.car = cars / mass;
+    // Wedged between two cars the engine finds no answer either: at 9 km/h one was turned by 38 degrees in a tick and had its whole life struck out of it. No blow turns it faster than its ends
+    // could have come at what it met, and none is harder than the two came together.
+    let other = 0; for (const o of this.others) if (this.touched.has(o.body.handle)) other = Math.max(other, Math.hypot(o.vx, o.vz));
+    const closing = Math.hypot(vx, vz) + other, whirl = (Math.max(closing, this.pushed) * 1.5 + 1) / Math.max(front, back), may = (Math.abs(turn0) + whirl) * TICK, round = Math.atan2(Math.sin(at.yaw - yaw0), Math.cos(at.yaw - yaw0));
+    if (Math.abs(round) > may) { at.yaw = yaw0 + Math.sign(round) * may; at.turn = Math.max(-whirl, Math.min(whirl, at.turn)); }
+    met.wall = walls / mass; met.car = Math.min(cars / mass, (Math.max(closing, this.pushed) + SLOW / 2) * (1 + BOUNCE));
     this.settle(own.id, vx, vz);
     engine.removeRigidBody(body);
     // The engine lets things sink into each other for a moment. A car stands in no wall: if its tail has swung into one, it is set beside it, and where there is no room for that it has not turned.
