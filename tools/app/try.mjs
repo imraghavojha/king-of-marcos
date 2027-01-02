@@ -20,7 +20,8 @@ const until = async (check, seconds = 10) => {
   }
   throw Error('Timed out: ' + check.toString().slice(0, 180));
 };
-const end = await takeTurn('picture', 20000);
+// Twenty seconds were too short on an evening when everybody films: the release would have gone out without a start.
+const end = await takeTurn('picture', 25 * 60000);
 let child, watcher, browser;
 const stop = () => { if (child && child.exitCode === null) child.kill('SIGTERM'); };
 process.once('exit', stop);

@@ -87,6 +87,10 @@ for p in sys.argv[2:sys.argv.index('--electron-zips') if electron else None]:
         need(text == wanted, 'another list of packs than the game that was built')
         m = json.loads(text)
         need(m['local'] == 'all', 'not all graphics levels')
+        # Packs can be whole and still not be the game: a folder that was not followed is only missing here.
+        have = {f.strip('/').split('/')[0] for f in m['files']}
+        lacking = {'audio', 'characters', 'city', 'lean', 'things', 'vegetation', 'vehicles', 'weapons'} - have
+        need(not lacking and len(m['files']) > 5000, f"only {len(m['files'])} files in the packs, without {sorted(lacking)}")
         for s in m['shards']:
             raw = z.read(base + 'game/packs/' + s['id'] + '.pack')
             need(len(raw) == s['size'] and hashlib.sha256(raw).hexdigest()[:32] == s['id'], 'pack ' + s['id'])
