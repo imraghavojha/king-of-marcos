@@ -198,7 +198,7 @@ export async function gather(id, only = () => true, change = (f) => f) {
       const bodies = drawn
         ? [...shut, ...city.bodies].filter((b) => b.bounds.clone().expandByScalar(0.1).intersectsBox(drawn.bounds))
         : shut.filter((b) => b.bounds.distanceToPoint(v.set(x, y + 1, z)) < 0.4);
-      if (drawn && bodies.length && !difference(drawn, bodies)) {
+      if (drawn && bodies.length && !SHAPES[r.note.model]?.own?.test(r.note.key) && !difference(drawn, bodies)) {
         out.push({ ...row, why: 'has a body' });
         continue;
       }
