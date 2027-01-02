@@ -542,7 +542,7 @@ export default {
     },
     {
       id: 'batteries',
-      goal: 'Cart batteries to cars',
+      goal: 'Cart to the cars',
       region: everywhere,
       beacon: (c) => down(c) ?? loot(c) ?? (there(c) ? (needsBattery(c, 'one') ? HOODS.one : HOODS.two) : cartRolls(c) ? CARS_AT : c.prop('cart/pull')!.position),
       // The sign is dark now, and the cars stand there with their hoods up. Whoever came after Ines loses them in that, and nobody is here:
