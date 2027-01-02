@@ -76,6 +76,8 @@
 .pick[hidden] { display: none; }
 .pick small { margin-left: 16px; font-size: 17px; font-weight: 500; color: var(--dim); }
 .invite > .pick:not([hidden]) { display: block; }
+/* What he reads out to his friends. */
+.invite > div:first-child { font-size: 30px; font-weight: 700; letter-spacing: .04em; }
 .pick:focus, .pick.on { color: var(--paper); }
 .pick.on { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 /* One light for mouse, keys and pad: the mouse takes the focus with it (menu.ts). */

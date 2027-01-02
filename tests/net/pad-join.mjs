@@ -64,12 +64,14 @@ try {
     await new Promise((r) => setTimeout(r, 400));
   }
   const seen = (page) => page.evaluate(() => { const { net, ctx } = window.__game; return { me: net.playerId, code: net.code, at: Object.fromEntries(ctx.snapshot.players.map((p) => [p.id, p.position])) }; });
-  await host.waitForTimeout(3000); const was = await seen(host), him = (await seen(guest)).me; assert.notEqual(him, was.me); await shoot('3-in');
+  await shoot('3-film'); note('both are in, the opening film runs');
+  for (const page of pages) await page.waitForFunction(() => { const { film } = window.__game.ctx; return !film?.active && !film?.holds; }, null, { timeout: 150_000, polling: 200 });
+  await host.waitForTimeout(1500); const was = await seen(host), him = (await seen(guest)).me; assert.notEqual(him, was.me); await shoot('4-in');
   // He walks with the stick, and the other one sees it.
   await guest.evaluate(() => { window.__pad.axes[1] = -1; }); await guest.waitForTimeout(1600); await guest.evaluate(() => { window.__pad.axes[1] = 0; }); await guest.waitForTimeout(600);
-  let far = 0; { const now = await seen(host); far = Math.hypot(now.at[him][0] - was.at[him][0], now.at[him][2] - was.at[him][2]); } await shoot('4-walked'); note(`the guest walked ${far.toFixed(1)} m on the host's screen`); assert.ok(far > 0.5);
+  let far = 0; { const now = await seen(host); far = Math.hypot(now.at[him][0] - was.at[him][0], now.at[him][2] - was.at[him][2]); } await shoot('5-walked'); note(`the guest walked ${far.toFixed(1)} m on the host's screen`); assert.ok(far > 0.5);
   // The pause by the pad has the code too, and Tab's place on the pad asks for nothing there.
-  await press(host, MENU); await host.getByRole('button', { name: 'Resume' }).waitFor(); await shoot('5-pause');
+  await press(host, MENU); await host.getByRole('button', { name: 'Resume' }).waitFor(); await shoot('6-pause');
   assert.deepEqual(errors, []); note('ok');
 } catch (error) { await shoot('failed').catch(() => {}); note(`FAILED ${String(error.stack ?? error).slice(0, 900)}\n${errors.join('\n')}`); process.exitCode = 1; }
 finally { await browser?.close().catch(() => {}); await end?.(); for (const s of servers) await s.close().catch(() => {}); await vite?.close(); os.networkInterfaces = interfaces; syncBuiltinESMExports(); rmSync(dir, { recursive: true, force: true }); }
