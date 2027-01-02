@@ -2,6 +2,13 @@
 
 Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order: what the lens does in the films and sequences of all 16 missions, and what people and things in the picture do. First review: [review-scenes-1](../evidence/codex/review-scenes-1.md) (5 good, 11 to repair, 18 broken, 4 unseen of 38). **State: developer tested, part 1. Nobody else has looked again.**
 
+## State per film, for the release notes (my own eyes and the meter, nobody else's)
+
+- **Right as far as I can see (34):** 01 wake, title · 02 tray · 03 soup, caught · 04 below (meter only) · 05 still, lamp · 06 court, lights · 07 turtle, brown · 08 playbill · 09 roof, down, brothers · 10 epiphany, names · 11 key, porch · 12 pen · 13 rain, counted · 14 printer, recoil, pins · 15 broom, holland, stampede · 16 siege, swords, lesson, beside, absent. The five the reviewer already called good (06 court, 13 rain, 15 holland, 16 siege, swords) are among them.
+- **Better, last change not seen in pictures:** 10 string (was never shown when the film before it ran long), 12 roll (light).
+- **Better, with something left:** 08 page (the bus drives now; scroll and writing board are very close in his hands), 02 hazard (a black gap between hood and windscreen in the model of the pickup).
+- **Broken: none I know of.** In play, by contrast, most sequences have been measured and not looked at.
+
 ## What was broken, and where it is repaired
 
 **Shared, each one settles several films**
@@ -32,7 +39,9 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 | 10 epiphany, names | bulbs and scrolls without hands, the reader out of the picture, lens through brick | seen |
 | 11 key, porch | key moved alone, lens through the post | seen. The porch lamp has no bracket: **open** |
 | 12 pen | pen without a hand, calls before the deed | seen |
-| 12 roll | lens in the tree | seen. Lamp and page turn cold for 3 s: **open**, being looked for (not the exposure, not a lamp of the stage) |
+| 12 roll | lens in the tree; lamp and page turned cold for 3 s | seen; the cold light was the lamp at his own gun, it is off when the mission is over (not seen yet) |
+| 10 string | **never shown** if the film of the names still ran when the mission was over | follows it (`film/index.ts`, `close`); test in `film.test.ts` |
+| 15 stampede | a see-through horse before the lens, a pillar before him afterwards | lens stands clear, he looks past a pillar that is near (`film/heading.ts`, all films); seen |
 | 13 counted | black inside the film, runners who cowered in the next take | they leave the picture first; seen |
 | 14 printer | lens past a trunk at 1 cm | cuts; seen |
 | 14 pins | pins without hands | she stands at the table and pushes them; seen, hand 11 cm from the cloth |
@@ -62,7 +71,7 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 What is left of it, each looked at in pictures: 05 lamp glow and windscreen posts, 11 porch lamp, 16 `patient`: right, the meter lacks what they rest on (list with reasons: `LOOKED` in `tools/films/list.ts`). 16 legs of the horse and the arrows, 14 pins (hand 11 cm off), 09 cup, 09 cloak (the fists are a soldier's, which the meter does not know), 12 pen and 11 porch (the page and the pickup are what the lens is there for), 16 siege (the pickup of the play stands behind): right. 03 soup: repaired since. **Left: 07 `brown`, the angler sits 17 cm over what the meter knows, and 10 `names`/`epiphany`, a hand in a garland.**
 
 ## Open, in this order
-1. 12 `roll` (cold light), 10 `string` (the recorder does not get it started, the meter does), 15 `stampede` (lens behind a pillar at the end).
+1. Pictures of 10 `string` and 12 `roll`.
 2. Pictures of everything above that says "not seen", then the reviewer's strips.
 3. The 32 sequences in play. The meter went through 01, 02, 03, 04, 07, 08, 10, 11, 14, 16 `king` and partly 09, 12, 13. To look at: 03 supper (a bowl slides along the table with him), 04 Below (`way/lantern`). Missing: 16 breach.
 4. 7 water (the bridge), 07 `brown` (angler).
@@ -72,6 +81,7 @@ What is left of it, each looked at in pictures: 05 lamp glow and windscreen post
 - Hole between hood and windscreen of the pickup; windscreen of the glass boat: whoever owns the models.
 - White spikes at the edge of the collar on raised arms (14 printer, seen from behind): clothes.
 - Test "sounds and lines arrive once, in the world": red since the merge of the sound (`film/end`).
+- Test "13-bus-loop: hand and wrist stay together…" (`tests/stage/hand.test.ts`, "the boots slide into the standing pose"): red in an older `build` (`dc4965d6e`) too: movement.
 - Test "a co-op retry at the foot of the heap…": red before this part.
 
 ## Tried and ruled out
