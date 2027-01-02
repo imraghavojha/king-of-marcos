@@ -1,0 +1,38 @@
+# The picture, Medium and High
+
+Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/look/` of the worktree `t3-315b19b1` (not in the repository). Developer tested, no more. All pictures are on High unless it says otherwise.
+
+## Repaired
+
+| Where | What one saw | Why | What changed | Seen in the running game |
+|---|---|---|---|---|
+| 11 `chase`, Low | `"combat" failed`, the falcon stood still | only the first shape has bones, Low draws the second | `combat/falcon.ts`, test for Low in `falcon.test.ts` | no, the test only |
+| 3, the cooking fires | flames beside the can, two kinds of cans with light and no flames | the fire of the simulation is as wide as a wall of wood | `combat/seat.ts` (`inCans`), `effects.ts`, `render/flames.ts`, `lights.ts`, `missions/03.ts`, `seats.test.ts` | yes, `p1/fire0.jpg`; the small stove cans not yet |
+| 2, the drums | flames round the foot of the drum | the same | `missions/02.ts`, `combat/seat.ts` | not yet |
+| 2, also 1: the pickup | a hole between hood and windscreen | pane and black rim ran on flat over the hood for 45 cm | `vehicles/library.ts` (`HOOD_ENDS`) | yes, `p1/film45.jpg`, `film54.jpg`, `film63.jpg` |
+| every room in wet weather | a pale strip on the floor along the outer walls | the map of roofs is looked up 31 cm around a point, half of it outside | `render/surface.ts` (wetness), `render/shadows.ts` and `lighting.ts` (light of the sky) | not yet. With the wetness alone repaired the strip was still there: `a-05/07.jpg` |
+| 3 and every night | whole ranks at 40 m shone blue-white before dark ground | the cool edge that shows a man at night was made for one man and had the same strength up to 50 m | `characters/army/material.ts`: fades from 18 m on, three fifths of the strength, less blue | not yet. Before: `p1/c0.jpg` |
+| 3 `supper` | rows of the same little fan in the hole in the roof | drawn in front of the real rain, which falls there anyway | `missions/03.ts` | not yet |
+| 4, camp fire | the pot hung in the air | no hook, no handle | `stage/bowl/kit.ts` | not yet |
+
+## Looked at and found good
+
+Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 5, 9, 16.
+
+## Looked at, no fault found
+
+- 9, empty windows: on High they show the grey sky, on the office floors also fire and land.
+- 16, fire and smoke at the towers: there on High. Medium and Low not looked at.
+- 2 and 3, rain that starts only when the player takes over: that is the sound, not the picture. f91e1feab changed it; I have not listened.
+
+## Still broken
+
+- 9 floor 3 (`saws`, `out`): coarse white grain on floors and tables that look up, `a-09/21.jpg`, `27.jpg`. Cause not known.
+- 1, film: a speckled ring around the lamp at the bed.
+- 2, pickup: a small lighter wedge in the black strip under the windscreen, seen only in the close film.
+- 9, black face beside the stair and the window frames of the van: not seen in 30 pictures, not looked for on purpose yet.
+
+## Ruled out
+
+- Ranks at night: not the moon (below the horizon in 1, 3 and 16), not the wet cloth, not the far outlines (none are drawn there).
+- 9, black face: nothing black lies in one plane with another face in the model of the tower.
