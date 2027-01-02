@@ -41,7 +41,8 @@ export const page: Scene = {
   unseen: true, control: Infinity, home: [Infinity, Infinity], black: 13, facing: [1.6, 0],
   shots: [
     { at: 0,
-      eye: [[0, [-0.42, 1.72, -2.24]], [5, [-0.3, 1.66, -2.19]], [8, [0.1, 2.18, -1.95]], [14, [0.18, 2.15, -1.93]]],
+      // In the middle of the aisle: the grab rail of the seat across it ends at x -0.34, and the lens stood in it.
+      eye: [[0, [-0.2, 1.72, -2.24]], [5, [-0.2, 1.68, -2.19]], [8, [0.1, 2.18, -1.95]], [14, [0.18, 2.15, -1.93]]],
       look: [[0, [6, 1.9, -1.2]], [3.2, [6, 1.85, -0.9]], [5.4, [1, 1.73, -1.79]], [7.6, [0.985, 1.69, -1.97]], [14, [0.985, 1.69, -1.97]]],
       lens: [[0, 36], [5, 30], [8, 27], [14, 24]], hand: 1.5 },
   ],
