@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
-import { BAGS, SEATS } from '../../../../content/missions/12-quiet-floor/fire.ts';
+import { BAGS } from '../../../../content/missions/12-quiet-floor/fire.ts';
 import { at, CLOTH, DESK, DRYING, fireCourse, FIVE, FOUR, HOLE, SEVEN, SHEET, SIX, STACK, TURN } from '../../../../content/missions/12-quiet-floor/well.ts';
 import { clamp, mix, type Frame, type Model } from '../score.ts';
 
@@ -234,8 +234,4 @@ function after(f: Frame) {
   for (let i = 0; i < 12; i++) f.put('fire/book' + i, i % 3 ? 'cover' : 'ledger', ground([BAGS[0] + 0.42 * (i % 4) - 0.6, BAGS[1] + 0.07 * Math.floor(i / 4), BAGS[2] + 0.3 * Math.floor(i / 4) - 0.3]), { yaw: i * 0.7, size: 0.7, ground: true, far: 60 });
   f.put('fire/campLamp', 'lamp', ground([BAGS[0] + 0.9, BAGS[1], BAGS[2] + 0.9]), { ground: true });
   f.light('fire/campLight', f.at(BAGS, 0.9, 0.7, 0.9), 70 * wild(f.t, 8), 8, 0xffa54a, 160);
-  if (!f.is('names', 'complete')) return;
-  // The soldiers of the mission are gone by now. These are the same people, in the same grass.
-  SEATS.forEach((p, k) => { if (f.has('fire/saved/' + k)) f.actor('fire/seat' + k, 'scribe', ground(p), 'write', Math.atan2(p[0] - BAGS[0], p[2] - BAGS[2]), { ground: true }); });
-  if (f.has('fire/saved/blind')) f.actor('fire/blind', 'archivist', ground(SEATS[0]), 'wait', Math.atan2(SEATS[0][0] + 400, SEATS[0][2] - 30), { ground: true });
 }
