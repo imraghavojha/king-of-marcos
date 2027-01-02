@@ -431,6 +431,9 @@ the place of `07`. A patch that is in is deleted here.
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
+| `wainSacks` | A wagon across the street with two rows of grain sacks | 6.514 × 1.975 × 2.16 | 3824 | standing |  | ground, 4.6 m along x, its shafts towards +x |
+| `wainHouse` | The same with a household: chest, basket, bedding in a red cloth, poles, a brass pot | 6.514 × 2.36 × 2.16 | 2844 | standing |  | the same |
+| `wainBroken` | What is left of one: boards, two wheels, sacks | 3.818 × 0.404 × 2.891 | 1984 | standing |  | ground |
 | `runningBoard` | Steel step on two arms, folds up against the bed | 0.47 × 0.37 × 1.11 | 1836 | standing | follows the pickup | origin on the tread, +x outwards |
 | `parkingMeter` | A parking meter with a wreath round its pipe | 0.29 × 1.452 × 0.283 | 1266 | standing | shakes: `roll` | ground; front towards -z |
 | `meterHandle` | Its handle | 0.066 × 0.025 × 0.049 | 136 | the hand | `roll` | its axle: 1.17 up, 0.07 in front of the meter's middle |

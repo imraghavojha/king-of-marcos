@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { blend, clamp, look, mix, near, sides, thing, w, type Draw, type P2 } from './make.ts';
+import { blend, clamp, look, mix, near, sides, thing, w, type Draw, type Make, type P2 } from './make.ts';
 import { strap } from './newyear.ts';
 
 // Mission 11, the last mile, most of it seen from a car at 15 to 25 m/s: one shape, one colour that says what it is, and enough on
@@ -20,7 +20,58 @@ const bulb = (lit: boolean): Draw => (m) => {
   m.ball(g, [0, -0.094, 0], [0.062, 0.08, 0.062], [0, 0, 0], 10, 8, (_x, y) => 1 - 0.2 * clamp(y));
 };
 
+// ---- The wagons across the street. He stands right before them: boards with grain, and sacks that are sewn shut and have been leaned on.
+const TIMBER = [0x80603f, 0x6c5036, 0x8d6d49, 0x745839, 0x614931].map((c) => look('wood', (x, y, z) => blend(c, 0x3d3226, 0.28 + 0.3 * noise(x * 0.7, y, z * 0.7)), { under: 0xa08a68, wear: 0.24 }));
+const SACKING = [0xa68c62, 0x937a52, 0xb09a72, 0x9c8664].map((c) => look('cloth', (x, y, z) => blend(c, 0x54442d, 0.16 + 0.22 * noise(x * 0.5, y * 0.6, z * 0.4) + 0.4 * clamp(0.5 - y * 3.5) * 0.6), { under: 0xc3ae88, edge: 0, wear: 0.12 }));
+/** A full sack, its middle at the origin, lying along z, sewn shut at both ends. `n` makes it another one. */
+function sack(m: Make, n: number, at: Vec3, turn: Vec3, wide = 0.7, high = 0.44, long = 1.5): void {
+  m.at(at, turn, () => m.sheet(SACKING[n % SACKING.length], 10, 9, (u, t) => {
+    const a = u * Math.PI * 2, c = Math.cos(a), k = Math.sin(a), e = [-1, -0.93, -0.86, -0.58, -0.2, 0.2, 0.58, 0.86, 0.93, 1][Math.round(t * 9)], end = Math.abs(e) ** 3, open = 1 - e ** 6;
+    // Grain sinks: broad below, a hollow somewhere on top, and folds that die away where it is sewn shut.
+    const fold = 1 + open * (0.08 * end * Math.sin(a * 5 + n * 2.3) + 0.04 * Math.sin(a * 3 + e * 4 + n)), thick = (1 - Math.abs(e) ** 5) ** 0.6, sunk = k > 0 ? 1 - 0.16 * Math.exp(-(((e - 0.35 * w(n, 3)) / 0.35) ** 2)) : 0.9;
+    return [(wide / 2) * (0.88 + 0.12 * (1 - e * e)) * Math.sign(c) * Math.abs(c) ** 0.75 * fold, (high / 2) * thick * Math.sign(k) * Math.abs(k) ** 0.8 * sunk * fold + 0.03 * end * w(n, 5), (e * long) / 2 + 0.01 * open * Math.sin(a * 2 + n)];
+  }, 'u'));
+}
+/** A wheel in the plane of x and y, its axle at the origin. */
+function wheel(m: Make, at: Vec3, turn: Vec3 = [0, 0, 0]): void {
+  m.at(at, turn, () => {
+    m.sheet(look('wood', (x, y) => (Math.hypot(x, y) > 0.54 ? 0x4b4640 : blend(0x6c5036, 0x3d3226, 0.3 + 0.3 * noise(x, y, 0))), { under: 0x9a8a70, wear: 0.2 }), 16, 4, (u, t) => { const a = u * Math.PI * 2, [r, z] = [[0.56, -0.035], [0.56, 0.035], [0.47, 0.035], [0.47, -0.035], [0.56, -0.035]][Math.round(t * 4)]; return [r * Math.cos(a), r * Math.sin(a), z]; }, 'u');
+    for (let k = 0; k < 8; k++) { const a = k * 0.7854 + 0.2; m.box(TIMBER[k % 3], [0.28 * Math.cos(a), 0.28 * Math.sin(a), 0], [0.42, 0.05, 0.04], [0, 0, a], 0); }
+    m.turn(iron, [0, 0, 0], [[0.09, -0.07], [0.1, 0.06], [0.07, 0.1], [0, 0.1]], 6, [HALF, 0, 0]);
+  });
+}
+/** 4.6 m, seen from the side, as large as the body it stands for. The load is its own. */
+function wain(m: Make, load: () => void): void {
+  for (const s of sides) for (let i = 0; i < 4; i++) m.box(TIMBER[(i * 2 + (s > 0 ? 1 : 0)) % 5], [0.03 * w(i, 2), 0.72 + i * 0.2, s * (0.8 + 0.012 * w(i))], [4.5 + 0.1 * w(i + s, 3), 0.185, 0.055], [0, 0, 0.004 * w(i, 4)], 0.012);
+  for (const s of sides) for (let i = 0; i < 3; i++) m.box(TIMBER[(i + 2) % 5], [s * 2.24, 0.76 + i * 0.22, 0], [0.05, 0.205, 1.58], [0, 0, 0], 0);
+  m.box(TIMBER[1], [0, 0.64, 0], [4.6, 0.1, 1.6], [0, 0, 0], 0); m.box(SACKING[1], [0, 1.16, 0], [4.42, 0.1, 1.56], [0, 0, 0], 0);
+  for (const x of [-2.1, -0.7, 0.7, 2.1]) for (const s of sides) m.box(TIMBER[4], [x, 1.05, s * 0.855], [0.09, 1, 0.07], [0, 0, 0.012 * w(x)], 0);
+  for (const x of [-1.45, 1.45]) { m.box(iron, [x, 0.56, 0], [0.13, 0.13, 1.9], [0, 0, 0], 0); for (const s of sides) wheel(m, [x, 0.56, s * 0.98], [0, s < 0 ? Math.PI : 0, 0]); }
+  for (const s of sides) m.rod(TIMBER[2], [2.2, 0.62, s * 0.35], [4.2, 0.12, s * 0.42], 0.09, 0.075, 5);
+  load();
+}
+
 export const lastMile = {
+  /** One of the wagons across the street with what they live on: two rows of sacks. */
+  wainSacks: thing('stand', [6.514, 1.975, 2.16], (m) => wain(m, () => {
+    for (let i = 0; i < 7; i++) sack(m, i, [-1.89 + i * 0.63, 1.41 + 0.025 * w(i, 2), 0.04 * w(i)], [0.03 * w(i, 3), 0.07 * w(i, 4), 0.06 * w(i, 5)]);
+    for (let i = 0; i < 5; i++) sack(m, i + 16, [-1.42 + i * 0.66 + 0.05 * w(i, 6), 1.76 + 0.03 * w(i, 7), 0.07 * w(i, 8)], [0.05 * w(i, 9), 0.16 * w(i, 3), 0.09 * w(i, 2)], 0.72, 0.42, 1.38);
+  })),
+  /** The same wagon with what was a household: a chest, a basket, bedding in a red cloth, poles, a pot. */
+  wainHouse: thing('stand', [6.514, 2.36, 2.16], (m) => wain(m, () => {
+    m.at([-1.3, 1.58, 0], [0, 0.1, 0], () => { for (let i = 0; i < 4; i++) m.box(TIMBER[i], [0, -0.3 + i * 0.2, 0], [1.1, 0.196, 1.16], [0, 0, 0], 0.014); for (const x of [-0.36, 0.36]) m.box(iron, [x, 0, 0], [0.07, 0.82, 1.19], [0, 0, 0], 0); m.box(brass, [0, 0.08, -0.585], [0.13, 0.16, 0.03], [0, 0, 0], 0.005); });
+    m.at([0.1, 1.2, 0.1], [0, -0.14, 0], () => m.sheet(look('cloth', (x, y, z) => (Math.sin(y * 45) * Math.sin((x + z) * 26) > 0 ? 0x9a7846 : 0x735630), { under: 0xbd9d66, wear: 0.2 }), 20, 6, (u, t) => { const a = -u * Math.PI * 2, c = Math.cos(a), k = Math.sin(a), [r, y] = [[0.88, 0], [0.94, 0.2], [1, 0.4], [1.05, 0.56], [0.97, 0.6], [0.9, 0.5], [0, 0.46]][Math.round(t * 6)]; return [0.6 * r * Math.sign(c) * Math.abs(c) ** 0.5, y, 0.5 * r * Math.sign(k) * Math.abs(k) ** 0.5]; }, 'u'));
+    m.ball(look('cloth', (x, y, z) => blend(0x8a2f2c, 0x3d1a1a, 0.25 + 0.3 * noise(x, y, z)), { under: 0xa8625a, edge: 0, wear: 0.15 }), [1.35, 1.47, 0], [1.26, 0.66, 1.3], [0, 0.3, 0], 20, 9, (x, y, z) => 1 + 0.07 * Math.sin(Math.atan2(z, x) * 7 + y * 2) * (1 - Math.abs(y)) + 0.05 * Math.sin(x * 4 + z * 5));
+    m.tube(rope, [[1.35, 1.2, 0.66], [1.37, 1.64, 0.5], [1.35, 1.815, 0], [1.33, 1.64, -0.5], [1.35, 1.2, -0.66]], 0.03, 4, 12);
+    for (let i = 0; i < 4; i++) m.rod(TIMBER[i], [0.6 + i * 0.12, 1.18, 0.55], [0.9 + i * 0.3, 2.35, 0.4 - i * 0.2], 0.05, 0.04, 5);
+    m.turn(brass, [-0.05, 1.64, 0.05], [[0.12, 0], [0.24, 0.05], [0.27, 0.2], [0.25, 0.27], [0.23, 0.26], [0.22, 0.08], [0, 0.05]], 12);
+  })),
+  /** What is left of one that has been over a kerb sideways. */
+  wainBroken: thing('stand', [3.818, 0.404, 2.891], (m) => {
+    for (let i = 0; i < 9; i++) m.box(TIMBER[i % 5], [1.5 * w(i), 0.04 + 0.03 * i, w(i, 3)], [1.5 + 0.7 * Math.abs(w(i, 4)), 0.05, 0.17], [0.1 * w(i, 2), 1.6 * w(i, 6), 0.07 * w(i, 5)], 0.01);
+    wheel(m, [-1.3, 0.1, 0.5], [HALF, 0, 0]); wheel(m, [0.9, 0.1, -0.8], [HALF, 0, 0.5]);
+    for (let i = 0; i < 6; i++) sack(m, i, [1.3 * w(i, 7), 0.17, w(i, 8)], [0, i * 1.1, 0.05 * w(i)], 0.66, 0.36, 1.05);
+  }),
   // A side step as work trucks have it. Origin where a man stands on it, +x away from the truck, whose side is at -0.37: the plate begins there,
   // without a gap. Tread plate with its ends turned up, a round edge, and two arms that go up to the rail of the bed: one sees what carries it.
   runningBoard: thing('stand', [0.47, 0.37, 1.11], (m) => {
