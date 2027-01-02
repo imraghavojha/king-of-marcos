@@ -78,8 +78,8 @@ function dam(f: Frame) {
   }
   // The one in the middle, as thick as a leg, low down where the mud is. It has been there all evening.
   if (!f.has('pin/out')) {
-    const worked = f.active('pin') && f.s.objective?.id === 'water' ? (f.s.objective.progress ?? 0) : 0;
-    f.put('pin', 'dropPin', [PIN[0], PIN[1] + 0.1, PIN[2] - 0.15 + 0.22 * worked], { yaw: 0, roll: worked * 0.3 * Math.sin(f.t * 9), far: 130 });
+    // Both hands round it, one on each side, just behind the iron at its end. It comes out with them, and goes the rest of the way when the wall lets go of it.
+    f.handled('pin', 'dropPin', { use: 'pin', done: false, hold: [[-0.15, 0.03, 0.47], [0.15, 0.03, 0.47]], round: [0, 0, 1], under: false, part: 1, pose: (k) => ({ position: [PIN[0], PIN[1] + 0.1, PIN[2] - 0.15 + 0.22 * k], yaw: 0, roll: k * 0.12 * Math.sin(f.t * 9) }) }, { far: 130 });
     if (f.active('pin')) f.light('pinLight', [PIN[0], PIN[1] + 0.9, PIN[2] + 0.9], 900, 7, 0xffc887, 120);
   } else if (f.has('dam/burst')) {
     // What was behind it, and more of it every second.
@@ -321,7 +321,7 @@ function pins(f: Frame) {
   if (men.has(gang + 1) && !f.has('life/gang/over') && f.active('wedge2')) f.put('gangBeam', 'propBeam', [wedges[POST][0] + 1.25, crownY + 0.75, damZ + 0.5], { yaw: 1.35, pitch: 0.42 + 0.02 * Math.sin(f.t * 3), far: 90 });
   f.put('timberPile', 'timberPile', PILE, { ground: true, yaw: 0.7, far: 110 });
   f.lamp('pileLamp', f.at(PILE, -1, 0.05, -0.6), true, workingAt(f, PILE) ? 470 : 120);
-  for (const p of f.s.players) if (f.has('plank/up/' + p.id) && !(f.age('plank/down/' + p.id) >= 0 && f.age('plank/down/' + p.id) <= f.age('plank/up/' + p.id))) f.put('timber' + p.id, 'propBeam', p.position, { carrier: p.id });
+  for (const p of f.s.players) if (f.has('plank/up/' + p.id) && !(f.age('plank/down/' + p.id) >= 0 && f.age('plank/down/' + p.id) <= f.age('plank/up/' + p.id))) f.put('timber' + p.id, 'propBeam', p.position, { carrier: p.id, falls: true });
   // From the brace to the bus. What was a brace a moment ago goes behind it over the lawn.
   const bus = f.s.vehicles.find((v) => v.kind === 'bus');
   if (!bus) return;
@@ -749,7 +749,7 @@ export const highWater: Score = (f) => {
   if (f.is('lake', 'horse', 'drift', 'after', 'complete')) {
     // He holds on at the wall through the flood and settles back onto
     // the ledge as it drains. His boot stays on the ledge until then.
-    const at = BOOTMAN, yaw = face(at, across(BANK, -41, -2));
+    const at = BOOTMAN, yaw = BOOTMAN_YAW;
     const after = f.is('after', 'complete'), tips = after && f.elapsed > 9;
     const rise = after ? 0 : Math.max(0, surface(f) - at[1] - 1.15);
     f.actor('bootman', 'mechanic', f.at(at, 0, rise), rise > 0 ? 'afloat' : 'sit', yaw);
@@ -759,5 +759,5 @@ export const highWater: Score = (f) => {
   }
 };
 export const TURTLE: Vec3 = [474.1, -43.9, 115];
-/** On the wall of the west bank, across the pool from where the river put everybody down. */
-export const BOOTMAN: Vec3 = across(-10.5, -41.6, -2.2);
+/** On the timber of the west bank, his feet on the paving before it, across the pool from where the river put everybody down. He looks at the water. */
+export const BOOTMAN: Vec3 = across(-9.5, -41.56, -1.5), BOOTMAN_YAW = face(BOOTMAN, across(-8.6, -41, -6));

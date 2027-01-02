@@ -10,8 +10,10 @@ import { aboard, ending, opening, take } from '../compose.ts';
 // The roof in the tower's own metres: x to the hill, up from the roof, z away from the engines.
 const roof = { origin: spot(12, 0, 0), yaw: TO.engines };
 const on = (x: number, y: number, up: number): Vec3 => [x, up, -y];
-/** Where somebody has put down a coffee: on the edge beam, from y 15.52 to 15.88 and 0.92 above the roof. */
-const CUP = { x: -6.3, y: 15.67, up: 0.921 }, EDGE = 15.88;
+/** Where somebody has put down a coffee: on the red beam round the roof, from y 14.49 to 14.79 and 2.15 above it. The beam further out lies under the sheet. */
+const CUP = { x: -6.3, y: 14.6, up: 2.151 }, EDGE = 14.79;
+/** The red sheet outside of it, from the beam down to the edge of the building. */
+const SHEET = { from: 14.66, up: 2.15, to: 15.88, falls: 1.28 / 1.22 };
 /** Something hits the building, far down. Each time harder. The third one is too much for the cup. */
 const HITS = [0.9, 2.3, 3.5], KNOCK = [0.35, 0.7, 1.15], OVER = 4.05;
 
@@ -19,9 +21,9 @@ const HITS = [0.9, 2.3, 3.5], KNOCK = [0.35, 0.7, 1.15], OVER = 4.05;
 export const above = opening('Top Down', [
   // The first thing one sees is how far down it is, and who stands there. The cup is on the very edge of it.
   take(2.05, { from: on(-5.86, 15, 2.12), to: on(-5.88, 15.05, 2.08), look: on(-5.6, 60, -29), lens: 54, hand: 0.6 }),
-  take(1.75, { from: on(-6.05, 15.17, 1.206), to: on(-6.08, 15.23, 1.176), look: on(CUP.x, CUP.y, 0.986), lookTo: on(CUP.x, CUP.y + 0.05, 0.976), lens: 'portrait', sharp: on(CUP.x, CUP.y, CUP.up + 0.065), sharpTo: on(CUP.x, CUP.y + 0.05, CUP.up + 0.055), range: 0.12, hand: 0.5 }),
+  take(1.75, { from: on(-6.05, 14.1, 2.436), to: on(-6.08, 14.16, 2.406), look: on(CUP.x, CUP.y, CUP.up + 0.065), lookTo: on(CUP.x, CUP.y + 0.05, CUP.up + 0.055), lens: 'portrait', sharp: on(CUP.x, CUP.y, CUP.up + 0.065), sharpTo: on(CUP.x, CUP.y + 0.05, CUP.up + 0.055), range: 0.12, hand: 0.5 }),
   // And after it, all the way. Three engines, and one arm is already on its way up.
-  take(2.5, { from: on(-5.95, 15.4, 1.95), to: on(-6.05, 15.75, 1.75), look: on(-5.8, 42, -31), lookTo: on(-2, 66, -36), lens: 46, lensTo: 34, hand: 1.5 }),
+  take(2.5, { from: on(-5.95, 13.95, 3.2), to: on(-6.05, 14.4, 3), look: on(-5.8, 42, -31), lookTo: on(-2, 66, -36), lens: 46, lensTo: 34, hand: 1.5 }),
   // Whoever is up here, and in front of them the plant room with a radio in it.
   take(3.4, { from: on(-9.6, 11.8, 2.7), to: on(-7.5, 10.9, 2.15), look: on(4.9, 5.1, 1.5), lens: 46, lensTo: 48, hand: 0.9 }),
 ], {
@@ -34,6 +36,20 @@ export const above = opening('Top Down', [
 });
 
 const paint = (color: number, roughness: number) => surface(new T.MeshStandardNodeMaterial({ color, roughness }), { porosity: 0.6, dirt: 0.1, puddles: 0 });
+/** The middle of the cup, `s` seconds after it has begun to go: over the beam, off it, down the sheet and into the air. Metres, seconds. */
+function falls(s: number, from: number) {
+  const middle = CUP.up + 0.055, pace = 0.55, off = Math.max(0, EDGE - from) / pace, g = 9.8, sheet = (y: number) => SHEET.up - (y - SHEET.from) * SHEET.falls + 0.07, run = Math.hypot(1, SHEET.falls);
+  if (s <= off) return { y: from + pace * Math.max(0, s), up: middle, roll: 0 };
+  let y = EDGE, up = middle, vy = pace, vup = 0, roll = 0, on = false;
+  for (let t = off; t < s; t += 1 / 240) {
+    vup -= g / 240; y += vy / 240; up += vup / 240; roll += (on ? 11 : 6) / 240;
+    if (y > SHEET.to || up > sheet(y)) continue;
+    // On the sheet: what goes into it is gone, the rest runs on down, and rolling takes a third of it.
+    const along = (vy - vup * SHEET.falls) / run, held = along - (on ? (g * SHEET.falls) / run / 3 / 240 : 0);
+    vy = held / run; vup = (-held * SHEET.falls) / run; up = sheet(y); on = true;
+  }
+  return { y, up, roll };
+}
 /** A paper cup, the coffee in it, and rings that start at the rim and run to the middle. */
 function coffee(root: T.Group): SetPiece {
   const cup = new T.Group(), profile = [[0, 0.003], [0.027, 0.003], [0.027, 0], [0.029, 0], [0.0395, 0.108], [0.042, 0.11], [0.0415, 0.113], [0.0385, 0.111], [0.028, 0.006]].map(([x, y]) => new T.Vector2(x, y));
@@ -61,10 +77,11 @@ function coffee(root: T.Group): SetPiece {
           const r = rings[ring++], size = 0.036 * (1 - u) + 0.002; r.visible = true; r.scale.set(size, size, 0.02 + 0.05 * KNOCK[i] * (1 - u));
         }
       });
-      const slid = Math.max(0, t - OVER), out = 0.032 * walk + 0.55 * slid, fall = Math.max(0, slid - (EDGE - CUP.y - 0.032 * walk) / 0.55);
-      cup.position.set(CUP.x + 0.0012 * shake, CUP.up + Math.abs(shake) * 0.0016 - 4.9 * Math.max(0, fall - 0.05) ** 2, -(CUP.y + out + 0.35 * fall ** 2));
-      cup.rotation.set(-Math.min(1.4, fall * 6) - 5 * Math.max(0, fall - 0.24), 0.18 * walk, shake * 0.012);
-      cup.visible = t < 6;
+      const at = falls(t - OVER, CUP.y + 0.032 * walk), lean = -at.roll;
+      // It turns about its middle, and its own zero is at its foot.
+      cup.position.set(CUP.x + 0.0012 * shake, at.up + Math.abs(shake) * 0.0016 - 0.055 * Math.cos(lean), -at.y - 0.055 * Math.sin(lean));
+      cup.rotation.set(lean, 0.18 * walk, shake * 0.012);
+      cup.visible = t < 6.3;
     },
   };
 }

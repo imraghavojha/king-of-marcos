@@ -51,8 +51,8 @@ function beside(g: Game, u: number, w: number) {
   g.s.players.forEach((p, n) => { p.vehicle = null; p.deck = b.id; p.stance = 'stand'; p.velocity = [0, 0, 0]; p.position = [b.position[0] + 0.4 * (n % 2), b.position[1] + 0.45, b.position[2] + 0.5 * n - 0.6]; });
 }
 const roped = (g: Game) => run(g, HOOKS[1] + 3);
-/** Rope `k` cut from the boat. */
-function cut(g: Game, k: number) { let n = 0; run(g, 1 / 30, { each: () => beside(g, 3, k ? 4.6 : -4.6) }); return run(g, 8, { look: 'drift/rope' + k, buttons: Button.use, each: () => { if (n++ % 20 === 0) beside(g, 3, k ? 4.6 : -4.6); }, until: (e) => said(e, 'drift/cut/' + k) }); }
+/** Rope `k` cut from the boat. He looks at it first, and then he presses: since 1 January the key means what he had in view, and with the wheel there he would walk to it (src/shared/boards.ts). */
+function cut(g: Game, k: number) { let n = 0; run(g, 0.1, { look: 'drift/rope' + k, each: () => beside(g, 3, k ? 4.6 : -4.6) }); return run(g, 8, { look: 'drift/rope' + k, buttons: Button.use, each: () => { if (n++ % 20 === 0) beside(g, 3, k ? 4.6 : -4.6); }, until: (e) => said(e, 'drift/cut/' + k) }); }
 
 test('they come down behind it, throw two hooks, and pull it on: faster, and nobody up there takes a hand', () => {
   const g = start(), z = bus(g).position[2];
@@ -195,6 +195,9 @@ test('run the boat into them: one of them loses his rope, and she does not go th
   roped(g);
   const [x, , z] = middle(g);
   p.deck = undefined; p.vehicle = b.id; p.stance = 'driving'; b.occupants = [0];
+  // Nobody else in her lane. Whoever flees into the river stands there by chance, and she lost her way over three of them before she came to the pontoon.
+  const a = g.s.army, crew = new Set(theirs(g));
+  for (let i = 0; i < a.view.count; i++) if (!crew.has(i) && a.view.pose[i] === 7 && Math.hypot(a.view.x[i] - x - 4.5, a.view.z[i] - z) < 14) a.hp[i] = 0;
   b.position = [x + 9, b.position[1], z + 2.4]; b.yaw = Math.PI / 2; b.rotation = [0, Math.sin(b.yaw / 2), 0, Math.cos(b.yaw / 2)]; b.speed = 9; b.velocity = [-9, 0, 0];
   let least = 99;
   const events = run(g, 4, { each: () => { const m = middle(g); least = Math.min(least, Math.hypot(b.position[0] - m[0], b.position[2] - m[2])); } });

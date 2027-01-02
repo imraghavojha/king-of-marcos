@@ -46,3 +46,11 @@ test('on the bench path the picture tracks the stretcher and the empty saddle al
     }
   }
 });
+
+// The bench became solid, the body was set down on top of it, and the film no longer knew him: he stood over it with his rifle up for half a minute.
+test('whoever was put on the bench sits, also where its solid body has lifted him to', () => {
+  const [x, y, z] = ROOF_SEAT.origin;
+  assert.ok(beside.cast!([-8.961, 23.677, -9.218]), 'on top of it and 16 cm to the side, where the simulation leaves him (measured on 1 January)');
+  assert.equal(beside.cast!([x + 1.2, y, z]), undefined, 'not who stands beside it');
+  assert.equal(beside.cast!([x, y - 2.5, z]), undefined, 'not who is below the roof');
+});

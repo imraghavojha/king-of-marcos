@@ -36,6 +36,8 @@ export interface Prop {
   phase?: string;
   bossIn?: string;
   repeat?: boolean;
+  /** One for each of them: the counter that says who has his, with the number of the player after it ('plank/'). To him it is not offered again. */
+  each?: string;
   /** Seconds of holding use, by anybody. Letting go keeps the progress. Acts only. */
   work?: number;
   /** Two to four words beside the key: what it does here. Shown like every prompt, for three seconds. */
@@ -81,7 +83,8 @@ export interface Spawn {
 export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
   /** Moving ground, see shared/course.ts. start: it begins to move, 0.4 s later or after `in` seconds. */
-  | { piece: string; do: 'start' | 'then' | 'remove'; in?: number }
+  /** `done`: it happened long ago and lies where it ends up, without noise, dust or a blow. For whoever begins at a later act. */
+  | { piece: string; do: 'start' | 'then' | 'remove' | 'done'; in?: number }
   /** A piece with a hinge, wide open or shut. */
   | { piece: string; do: 'open' | 'shut' }
   /** Pulls the view of everybody gently towards something. null ends it. */
@@ -153,7 +156,8 @@ export type Action =
    * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
    */
   | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
-  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string; atDoor?: boolean }
+  /** `quick`: they start no farther from there than so many metres, if there is a place out of sight. Else they may come from ninety metres away. */
+  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string; atDoor?: boolean; quick?: number }
   /** The men of a group fight by a plan from now on. See BANDS.md. */
   | { band: string; plan: string; goal?: string; about?: import('./bands.ts').About; clumsy?: number }
   /** The director sends this one now. It comes unseen, and he counts it like his own. */
@@ -213,6 +217,8 @@ export interface MissionContext {
   /** Progress of a prop with `work`, 0 to 1. */
   work(prop: string): number;
   used(id: string): boolean;
+  /** The player whose hands were on it when it was last used. Undefined if it was not a player. */
+  usedBy(id: string): number | undefined;
   /** The big moment of this act: its step, '' before it begins, 'over' at the end. */
   readonly big: string;
   /** Seconds since a piece of the course began to move, 0 before. */
@@ -463,6 +469,8 @@ export interface Mission {
   /** Groups that a scene holds in a pose, and that are let go at the first warning of something large that comes down near them: from then on they run, fall and hold on by themselves (dread.ts), and do not kneel down again. */
   letsGo?: readonly string[];
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
+  /** Walls of a real building that are stouter in this story than houses are built: one bullet does not bring down what holds eight people. */
+  stout?: readonly { building: number; panels: readonly number[]; health: number }[];
   /** Cars that somebody has left standing, on a road, a bridge or a ramp. They are parked cars like those of the town, and the picture draws them by itself. See shared/parked.ts. */
   cars?: readonly import('../shared/parked.ts').OwnCar[];
   /** What the score draws and what is solid of it: `set.json`, written by tools/sets/build.mjs. Nobody edits it. See shared/stage-set.ts. */

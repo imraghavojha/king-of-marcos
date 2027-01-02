@@ -36,6 +36,8 @@ function glowing() {
 }
 /** How bright the glow has to be to come through a picture five stops down. */
 const GLOW = 34;
+/** Metres from the lamp to the mist behind the boat: its roof is over by then. */
+const BEHIND = 9;
 
 /** The lamp at the bow, and later a fist from below against the glass: three knocks, and the picture is gone before anyone can count its fingers. */
 function hand(root: T.Group): SetPiece {
@@ -68,6 +70,8 @@ function hand(root: T.Group): SetPiece {
   set.position.set(...GLASS);
   set.rotation.y = bearing + 0.5;
   root.add(set);
+  // The windscreen of this boat stands on nothing, and against the lamp one sees that: two posts carry it from the rail to the roof.
+  const posts = [-1.02, 1.02].map((x) => { const m = new T.Mesh(new T.BoxGeometry(0.045, 1.66, 0.045), new T.MeshStandardMaterial({ color: 0x241a12, roughness: 0.8 })); m.position.set(...aboard(x, 1.69, -3.92)); m.rotation.y = bearing; root.add(m); return m; });
   // Keep the highest knuckle under the pane through a full bob of the hull.
   const touch = new T.Box3().setFromObject(set, true).max.y - GLASS[1] + 0.009;
   return {
@@ -77,8 +81,11 @@ function hand(root: T.Group): SetPiece {
       else if (t < DARK + 3.2) f.light('glassLight', aboard(-0.38, -0.55, 0.15), 12, 1.8, 0x94cfcc);
       quiet(f);
     },
-    update(t) {
-      halo.visible = flame.visible = streak.visible = t < DARK;
+    update(t, _dt, _actor, ctx) {
+      // The mist that glows lies behind the whole boat. As a disc at the lamp it cut through the windscreen and the roof: what stood before it was black, what stood behind it was gone, and the rest hung in the air.
+      const eye = ctx.camera.position, k = 1 + BEHIND / Math.hypot(BOW[0] - eye.x, BOW[1] - eye.y, BOW[2] - eye.z);
+      halo.position.set(eye.x + (BOW[0] - 0.2 - eye.x) * k, eye.y + (BOW[1] + 0.18 - eye.y) * k, eye.z + (BOW[2] + 0.15 - eye.z) * k); halo.scale.setScalar(k);
+      halo.visible = flame.visible = streak.visible = t < DARK; for (const m of posts) m.visible = t < DARK;
       const burns = GLOW * (1 + 0.05 * Math.sin(t * 11) + 0.04 * Math.sin(t * 17.3));
       air.color.setRGB(1, 0.33, 0.09).multiplyScalar(burns * 0.6); core.color.setRGB(1, 0.62, 0.3).multiplyScalar(burns * 5); water.color.setRGB(1, 0.34, 0.09).multiplyScalar(burns * 0.25);
       const knock = KNOCKS.reduce((n, at) => Math.max(n, 1 - Math.min(1, Math.abs(t - at) / 0.13)), 0), here = clamp((t - 4.5) / 0.55);

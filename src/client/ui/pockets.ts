@@ -39,7 +39,7 @@ export function pockets() {
   // Leave the bottom subtitle band clear even in a small window.
   root.style.bottom = 'max(23%, 95px)';
   const chosen = el('div'), block = el('div', '', '×'), projected = new Vector3();
-  chosen.style.cssText = 'position:absolute;bottom:96px;right:36px;font-weight:650;font-size:16px;text-shadow:0 1px 4px black';
+  chosen.style.cssText = 'position:absolute;bottom:96px;right:36px;font-weight:650;font-size:16px';
   block.style.cssText = 'position:absolute;transform:translate(-50%,-50%);color:#ff8063;font:bold 24px/1 sans-serif;text-shadow:0 1px 3px black';
   block.hidden = chosen.hidden = true;
   let last = '', weapon = '', until = 0;

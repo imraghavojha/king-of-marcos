@@ -66,6 +66,14 @@ test('one sees them come before they pull, and they really pull it back', () => 
   play(g, 5, () => ({}), undefined, TUG);
   assert.ok(flat(cart(g).position, CARS) > left + 2, `${left} ${flat(cart(g).position, CARS)}`);
 });
+test('whatever the dice say, they are at the cart before it is home', () => {
+  // They started up to ninety metres away: with seeds 1 and 6 the cart stood by the cars when they came, and nobody ever pulled.
+  for (const seed of [1, 6]) {
+    const g = starts(1, seed);
+    pulled(g, () => pulls(g, 0));
+    assert.ok(on(g, 'tug/pull') && g.s.time < 30 * 18, `seed ${seed}: ${on(g, 'tug/pull') ? `after ${(g.s.time / 30).toFixed(0)} s` : 'never'}`);
+  }
+});
 test('alone one holds it, two win it', () => {
   const gains = (n: number) => {
     let g = starts(n);

@@ -11,8 +11,9 @@ import type { SimEvent } from '../../shared/types.ts';
 /** Metres from the place he uses, level and upright, and the longest that one hand takes away. */ const [BESIDE, ABOVE, LONG] = [0.6, 0.8, 1.3];
 /** Metres from his palm to the thing when he should have it: further away his hand never got there. */ const MISSES = 0.45;
 /** And to the others of a heap: what is further from his palm than this does not hang in the air beside it, it is gone when he has the nearest. */ const HEAP = 0.15;
+/** Seconds in which it comes from there on to his back or shoulder. */ const UP = 0.35;
 /** In a note of the same thing that is further away than this it has been put somewhere else. */ const ELSEWHERE = 0.5;
-/** The words for it. */ const TAKEN = /^(Hold: )?(take|pick up|carry|get|give|load|untie|put on|wear|eat|drink)\b/i;
+/** The words for it. */ const TAKEN = /^(Hold: )?(take|pick up|carry|get|give|load|untie|put on|wear|change costume|eat|drink)\b/i;
 /** Nobody takes these. */ const LIGHT = new Set(['actor', 'light', 'lamp', 'tollLantern', 'flame', 'glare', 'blaze', 'dust', 'sparks', 'gush', 'surge', 'smoke', 'torchFire']);
 
 /** What he gets where nothing that lay there vanishes, out of a box or from somebody: seen from the moment his hand is there. */
@@ -23,14 +24,14 @@ const GETS: Record<string, Model> = { heal: 'aid', ammo: 'ammo' };
 interface Going { note: Note; drawn: Drawn; by: number; at: Vec3; t: number; there: number; has?: Vec3; /** It was nowhere to be seen before. */ fresh?: boolean }
 export class Takes {
   private before = new Map<string, Note>(); private going = new Map<string, Going>();
-  /** What a use has given whom in this step, and what hangs on somebody only when his hand has been there: seconds until then. */ private gets = new Map<number, string>(); private hangs = new Map<string, number>();
-  reset() { this.before.clear(); this.going.clear(); this.gets.clear(); this.hangs.clear(); }
+  /** What a use has given whom in this step, and what hangs on somebody only when his hand has been there: seconds until then. */ private gets = new Map<number, string>(); private hangs = new Map<string, { left: number; by: number; at: Vec3 }>(); private rises = new Map<string, { from: Vec3; t: number }>();
+  reset() { this.before.clear(); this.going.clear(); this.gets.clear(); this.hangs.clear(); this.rises.clear(); }
   events(events: readonly SimEvent[]) { for (const e of events) if (e.type === 'supply' && GETS[e.reward]) this.gets.set(e.player, e.reward); }
   /** After the stage has said everything and before it is drawn. */
   apply(f: Frame, dt: number, drawn: (n: Note) => Drawn | undefined, still = false) {
-    for (const [key, left] of this.hangs) if (left > dt) this.hangs.set(key, left - dt); else this.hangs.delete(key);
+    for (const [key, h] of this.hangs) if ((h.left -= dt) <= 0) { const palm = uses.palms.get(h.by); this.hangs.delete(key); this.rises.set(key, { from: [...(palm ?? h.at)], t: 0 }); }
     const now = new Map(f.notes.map((n) => [n.key, n]));
-    if (still) { this.going.clear(); this.hangs.clear(); }
+    if (still) { this.going.clear(); this.hangs.clear(); this.rises.clear(); }
     else for (const [by, { use, at, t, there }] of uses.taking()) {
       const says = f.m.props?.find((p) => p.id === use)?.says ?? ''; if (t > SOON || !TAKEN.test(says)) continue;
       for (const [key, n] of this.before) {
@@ -43,7 +44,7 @@ export class Takes {
       const mine = [...this.going.values()].some((g) => g.by === by), got = this.gets.get(by), gives = NAMED.find(([word]) => word.test(says))?.[1] ?? (got && GETS[got]);
       if (!mine && gives) this.going.set('gets/' + by, { note: { key: 'gets/' + by, model: gives, position: at, yaw: 0 } as Note, drawn: { long: 0.3, middle: at }, by, at, t, there, fresh: true });
       // What he has on his back from now on comes there when his hand has been at the place, or has put it away.
-      for (const n of f.notes) if (n.carrier === by && !this.before.has(n.key) && !this.hangs.has(n.key)) this.hangs.set(n.key, Math.max(dt, there - t + (mine || gives ? KEEPS : 0)));
+      for (const n of f.notes) if (n.carrier === by && !this.before.has(n.key) && !this.hangs.has(n.key)) this.hangs.set(n.key, { left: Math.max(dt, there - t + (mine || gives ? KEEPS : 0)), by, at });
     }
     this.gets.clear();
     for (const [key, g] of this.going) {
@@ -59,7 +60,10 @@ export class Takes {
       if (g.fresh && !g.has) continue;
       f.notes.push(g.has ? { ...g.note, ground: undefined, position: g.has.map((v, i) => v + palm![i]) as Vec3 } : g.note);
     }
+    // What he puts on is not on him as long as he has it in his hand.
+    uses.holding.clear(); for (const g of this.going.values()) uses.holding.add(g.by);
     for (let i = f.notes.length - 1; i >= 0; i--) if (this.hangs.has(f.notes[i].key)) f.notes.splice(i, 1);
+    for (const [key, r] of this.rises) { const n = f.notes.find((o) => o.key === key); if (!n || n.model === 'actor' || (r.t += dt) >= UP) this.rises.delete(key); else n.rises = { from: r.from, k: r.t / UP }; }
     this.before.clear(); for (const n of f.notes) if (!this.going.has(n.key)) this.before.set(n.key, n);
   }
 }

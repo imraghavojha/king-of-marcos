@@ -324,7 +324,8 @@ export const busLoop: Score = (f) => {
     const door: Vec3 = [-414.5, -6.9, 236];
     for (let k = 0; k < 6; k++) {
       const t = f.elapsed - 3.4 - k * 1.1;
-      if (t <= 0 || f.elapsed >= 9.6) continue;
+      // The film is in the lobby by 9.6. Gone any earlier, they were still in the picture, and whoever vanishes there is kept and crouches.
+      if (t <= 0 || f.elapsed >= 12) continue;
       const from = !bus || k < byVan ? f.at(stop, 0.6, 0, 1.7) : bay(-2.1, 0, -4.6);
       const at = mix(from, door, clamp(t * 1.65 / Math.max(1, flat(from, door))));
       f.actor('down' + k, ROLES[(k + 3) % ROLES.length], at, 'walk', face(from, door), { ground: true });

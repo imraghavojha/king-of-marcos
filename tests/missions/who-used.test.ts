@@ -7,11 +7,11 @@ import { startAt } from '../../src/sim/start-at.ts';
 import { offer } from '../../src/sim/offers.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 
-const THINGS: { mission: string; act: string; prop: string; who(k: Record<string, number>): number | undefined }[] = [
-  { mission: '05-still-water', act: 'coats', prop: 'cowl', who: (k) => [0, 1].find((i) => k['cowl/' + i] !== undefined) },
+const THINGS: { mission: string; act: string; prop: string; /** One for each of them. */ each?: true; who(k: Record<string, number>): number | undefined }[] = [
+  { mission: '05-still-water', act: 'coats', prop: 'cowl', each: true, who: (k) => [0, 1].find((i) => k['cowl/' + i] !== undefined) },
   { mission: '06-home-court', act: 'yard', prop: 'horn', who: (k) => k['horn/by0'] },
   { mission: '06-home-court', act: 'yard', prop: 'horn2', who: (k) => k['horn/by1'] },
-  { mission: '07-high-water', act: 'dam', prop: 'plank', who: (k) => [0, 1].find((i) => k['plank/' + i] !== undefined) },
+  { mission: '07-high-water', act: 'dam', prop: 'plank', each: true, who: (k) => [0, 1].find((i) => k['plank/' + i] !== undefined) },
 ];
 for (const d of THINGS) test(`${d.mission.slice(0, 2)} ${d.prop}`, { timeout: 120_000 }, async () => {
   let tried = 0; const level = await levelFor(d.mission);
@@ -30,6 +30,8 @@ for (const d of THINGS) test(`${d.mission.slice(0, 2)} ${d.prop}`, { timeout: 12
     }
     if (!sign) continue;
     assert.equal(got, 1, `from ${a * 45} degrees: ${got === undefined ? 'nobody has it' : 'his friend has it'}, he is ${Math.hypot(he.position[0] - at[0], he.position[2] - at[2]).toFixed(2)} m from it`); assert.ok(when > 5); tried++;
+    // He has his, and the sign asks him to take it no more. His friend, who has none, still sees it.
+    if (d.each) { const shown = (p: typeof he) => { p.yaw = Math.atan2(p.position[0] - at[0], p.position[2] - at[2]); const on = offer(g, p, g.s.kit[p.id])?.on; return on?.[0] === 'prop' && g.s.props[on[1]] === prop; }; prop.active = true; assert.ok(!shown(he), 'it is offered to whoever has one'); assert.ok(shown(friend), 'his friend has none, and is not asked'); }
   }
   assert.ok(tried > 0, 'no room there to stand');
 });

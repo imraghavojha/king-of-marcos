@@ -151,7 +151,9 @@ test('the same hands, the same box, also after a restored checkpoint', () => {
   const run = (again: boolean) => {
     const { g, v } = comes(2, 9);
     caught(g);
-    if (again) { const save = g.save(); play(g, 6, () => ({ moveY: -1 })); g.restore(save); }
+    // Both save: with a save the engine lets go of everything and begins anew, and that alone moves somebody by a millimetre. Here it is asked what the restoring changes, and that is nothing.
+    const save = g.save();
+    if (again) { play(g, 6, () => ({ moveY: -1 })); g.restore(save); }
     play(g, 12, () => ({ moveY: 1 }));
     const w = g.runtime.vehicle('truck') ?? v;
     return JSON.stringify([w.position, w.health, g.runtime.prop('trap/front')!.position, g.runtime.prop('trap/back')!.position, g.s.players.map((p) => p.health)]);

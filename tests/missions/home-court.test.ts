@@ -14,7 +14,7 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, start, table, WALK, WIDE, type Side } from '../../content/missions/06-home-court/places.ts';
 import { HOLDS, LEANS, unseen } from '../../content/missions/06-home-court/army.ts';
-import { boardAt, CABLES, CLOCK, course, T } from '../../content/missions/06-home-court/board.ts';
+import { boardAt, CABLES, CLOCK, course, HOLDS as WAITS, T } from '../../content/missions/06-home-court/board.ts';
 import { BARS, BOX, FRONT, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
 import { FLOOR } from '../../content/missions/06-home-court/keys.ts';
 import { lines } from '../../content/missions/06-home-court/lines.ts';
@@ -22,6 +22,7 @@ import { Group } from 'three/webgpu';
 import { CORNER, OVERLOOK, POST2 } from '../../content/missions/06-home-court/horn.ts';
 import { DOOR, eight, GATE, PASSAGE } from '../../content/missions/06-home-court/lead.ts';
 import { LOCKER, NOOK, ONE } from '../../content/missions/06-home-court/missing.ts';
+import { HOLES, SHUTS, type Gate } from '../../content/missions/06-home-court/gates.ts';
 import { BALLS, holds, things } from '../../content/missions/06-home-court/ready.ts';
 import { above } from '../../content/missions/06-home-court/roof.ts';
 import { EDGE, FOOT, HORNS, roofAt } from '../../content/missions/06-home-court/ladder.ts';
@@ -32,6 +33,7 @@ import { homeCourt } from '../../src/client/stage/missions/06.ts';
 import { Frame } from '../../src/client/stage/score.ts';
 import { halted } from '../../content/missions/06-home-court/people.ts';
 import { handed } from './handed.ts';
+import { hurt } from '../../src/sim/combat.ts';
 
 // Mission 6 in the real hall. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('06-home-court');
@@ -197,6 +199,31 @@ test('the horn: taken off its post, and blown where the yard hears it. They go, 
   assert.ok(flat(place(g, 'shift0'), OVERLOOK) < far - 6);
   assert.ok(flat(shown(g).objective!.target!, GATE) > 20);
 });
+test('the horn in his hand is a new order and a place to go on from: whoever falls after that still has it', () => {
+  const g = begin(), goal = () => shown(g).objective!.goal;
+  run(g, 1, { at: [600, -36.1, 110] });
+  assert.equal(goal(), 'Blow their horn');
+  use(g, 'horn');
+  run(g, 1, { at: [HORN[0] - 1, -36.1, HORN[2]] });
+  assert.equal(goal(), 'Blow the horn there');
+  assert.ok(flat(shown(g).objective!.target!, OVERLOOK) < 20);
+  // He goes down and nobody helps him.
+  let up = -1;
+  hurt(g, g.s.players[0], 1000, [HORN[0], -35, HORN[2]]);
+  assert.equal(g.s.players[0].health, 0);
+  for (let i = 0; i < 300 && up < 0; i++) { g.tick(); if (g.s.players[0].health > 0) up = i; }
+  assert.ok(up > 0, 'nothing begins again');
+  run(g, 0.5);
+  assert.equal(act(g), 'yard');
+  assert.ok(flat(g.s.players[0].position, HORN) < 12, `he begins again ${flat(g.s.players[0].position, HORN).toFixed(0)} m from the post`);
+  assert.ok(prop(g, 'blow').active && !prop(g, 'horn').active, 'the horn is gone from him');
+  assert.equal(goal(), 'Blow the horn there');
+  // Two of them need the other one first, and are told so.
+  const two = begin(2);
+  use(two, 'horn');
+  run(two, 1, { at: [600, -36.1, 110] });
+  assert.equal(shown(two).objective!.goal, 'Take the second horn');
+});
 test('he with the shoes is sent out with them: his keys are in the lane now, on his belt while he kneels, or back at the bars after a while', () => {
   const inside = begin();
   blows(inside);
@@ -323,6 +350,39 @@ function openPens(g: Game, order: Side[]) {
   for (const s of order) { clear(g); use(g, 'cell/' + s); events.push(...run(g, 5, { at: areas.guardSouth.center })); }
   return events;
 }
+test('a pen is shut all the way round until somebody opens it, and then its gate slides aside and nothing breaks', () => {
+  const g = from('pens'), w = g.world, c = ctx(g);
+  clear(g);
+  /** How far somebody gets who starts beside them in the pen: out on the court, or nowhere. */
+  const out = (s: Side) => {
+    const [x0, y, z0] = areas[`cell${s}`].center, seen = new Set(['0,0']), list = [[0, 0]], free = (x: number, z: number) => !w.blocked(x, y, z, 0.28, 1.6);
+    for (const [i, j] of list) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const a = i + u, b = j + v, x = x0 + a * 0.2, z = z0 + b * 0.2;
+      if (Math.hypot(a, b) > 24 && free(x, z)) return true;
+      if (!seen.has(a + ',' + b) && free(x, z)) { seen.add(a + ',' + b); list.push([a, b]); }
+    }
+    return false;
+  };
+  for (const s of sides) assert.ok(!out(s), `${s} has a hole in it`);
+  for (const s of sides) {
+    use(g, 'cell/' + s);
+    const events = run(g, 2, { at: areas.guardSouth.center, each: clear });
+    assert.ok(!events.some((e) => e.type === 'panelBreak' || e.type === 'collapse'), `${s} bursts`);
+    assert.ok(out(s), `${s} is open and nobody gets out`);
+  }
+  run(g, 6, { at: areas.guardSouth.center, each: clear });
+  for (const s of sides) for (const id of held[s]) { const at = c.person(id)!.position; assert.ok(flat(at, areas[`cell${s}`].center) > 4, `${id} is still in there, at ${at.map((v) => v.toFixed(1))}`); }
+});
+test('a few bullets of a pistol leave holes in a pen and in their table, and do not fell them', () => {
+  for (const [at, look] of [[court(-2.2, 0, 1.5), [593.94, -34.8, 76.85]], [court(0, 0, -3), [598.71, -35.5, 81.28]]] as [Vec3, Vec3][]) {
+    const g = from('pens');
+    clear(g);
+    const events = run(g, 3, { at, look, buttons: Button.fire | Button.aim, each: clear });
+    assert.ok(events.filter((e) => e.type === 'shot').length >= 3, 'he does not shoot');
+    assert.ok(events.some((e) => e.type === 'impact' && e.surface === 'wood'), 'he misses');
+    assert.ok(!events.some((e) => e.type === 'panelBreak'), 'it comes down');
+  }
+});
 test('whom to take first is a decision: who is out already changes what comes', () => {
   const dogs = from('pens'), first = openPens(dogs, ['NE']);
   assert.ok(said(first, 'dogs/loose') && alive(dogs, 'dogs') >= 3);
@@ -425,7 +485,7 @@ test('each blow goes through the floor of the bridge: it leans, they step after 
   assert.ok(moved > 1, `he feels nothing: ${moved.toFixed(1)} m/s`);
   assert.ok(Math.acos(Math.min(1, course.pose(span).r[4])) < 0.06, 'it stays askew');
 });
-test('two shots bring it down, whoever does not shoot sees it go by itself, and the clock never jumps in the picture', () => {
+test('two shots bring it down, for whoever does not shoot each cable waits fifteen seconds longer and then goes by itself, and the clock never jumps in the picture', () => {
   const times: number[] = [];
   for (const shot of [true, false]) {
     // Nobody is up there sooner: a clock cannot go back behind the first tick of the game.
@@ -441,7 +501,7 @@ test('two shots bring it down, whoever does not shoot sees it go by itself, and 
     assert.ok(jump < 0.36, `${jump.toFixed(2)} m in one tick`);
     times.push((g.s.time - at) / 30);
   }
-  assert.ok(times[0] < 18 && times[1] > times[0] + 8 && times[1] < 31, `${times.map((t) => t.toFixed(1))} s`);
+  assert.ok(times[0] < 18 && times[1] > T.hits + 2 * WAITS - 1 && times[1] < T.hits + 2 * WAITS + 2, `${times.map((t) => t.toFixed(1))} s`);
 });
 test('everything that lies on a piece or belongs to it is something the stage can draw', () => {
   const missing: string[] = [];
@@ -545,6 +605,21 @@ test('somebody alone who stays on the court finds rounds at the foot of the way 
     for (const p of foot()) { const [x, y, z] = p.position; assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.3) - y) < 0.1, 'it hangs in the air or lies in the step'); }
   }
 });
+test('whoever comes up with an empty gun finds rounds on the walkway, and is told to shoot the cable while there is one to shoot', () => {
+  const g = from('board'), p = g.s.players[0], k = g.s.kit[0], goal = () => shown(g).objective!.goal;
+  run(g, 1, { at: UP });
+  const lies = g.s.pickups.filter((q) => q.reward === 'ammo' && inHall(q.position)[1] > WALK - 0.5);
+  assert.equal(lies.length, 2);
+  for (const { position: [x, y, z] } of lies) assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.3) - y) < 0.1, 'it hangs in the air');
+  k.clips.fill(0); k.spare.fill(0); p.ammo = p.reserve = 0;
+  run(g, 1, { at: lies[0].position as Vec3 });
+  assert.ok(p.reserve + p.ammo > 0, 'he still has nothing to shoot with');
+  assert.equal(goal(), 'Drop the scoreboard');
+  const told: string[] = [], look = () => { const open = CABLES.some(({ id }) => prop(g, id).active); if (act(g) === 'board' && told.at(-1) !== `${open} ${goal()}`) told.push(`${open} ${goal()}`); };
+  drop(g, 'brake');
+  run(g, 60, { at: BRIDGE, each: look, until: (e) => said(e, 'big/hits') });
+  assert.ok(told.includes('true Shoot the cable') && told.at(-1) === 'false Drop the scoreboard', told.join(', '));
+});
 for (const players of [1, 2]) test(`whoever falls off it is on the court and stays there: nobody puts him back, and it goes in and ends all the same (${players})`, () => {
   // Demanded until 26 December: that he is fetched. The law of the movements (reports/handoff/STUNTS.md) forbids it, and a friend saw a black picture for it in the middle of the moment.
   const g = from('board', players), p = g.s.players[0];
@@ -583,7 +658,8 @@ test('the brake holds for whoever is still on his way up, and nobody is ever put
   const late = from('board', 2), lockers = areas.lockers.center, events = run(late, 40, { at: [BRIDGE, lockers], look: BOARD, until: (e) => said(e, 'big/brake') });
   assert.ok(said(events, 'big/brake'), 'it waits for ever');
   assert.ok(events.length && late.s.players.length === 2 && !events.some((e) => e.type === 'brought'), 'somebody is put somewhere');
-  events.push(...run(late, 45, { until: (e) => said(e, 'big/over') }));
+  // The one who made it up there shoots at nothing, so each cable holds its fifteen seconds first.
+  events.push(...run(late, 45 + 2 * WAITS, { until: (e) => said(e, 'big/over') }));
   assert.ok(said(events, 'big/over') && !events.some((e) => e.type === 'brought'), 'it does not end without him, or it fetches him');
   const quick = from('board', 2);
   let waits = 0;
@@ -685,13 +761,17 @@ test('whoever leans on it is seen: she turns back when they come near, and what 
   assert.ok(flat(ctx(g).person('student')!.position, table) > 6 && g.s.counters.leans >= done && act(g) === 'dark');
 });
 test('the breaker holds for five seconds and blinds everybody, again and again', () => {
-  const g = from('dark');
-  run(g, 1, { at: UP });
+  const g = from('dark'), offered = () => g.s.props.find((p) => p.id === 'breaker')!.active, empty: boolean[] = [];
+  // Nobody is there yet, so there is nobody to blind, and the switch never flashes up.
+  run(g, 5, { at: UP, each: () => { empty.push(offered()); } });
+  assert.ok(!empty.includes(true), 'offered to an empty hall');
+  run(g, 15, { at: UP, until: offered });
+  assert.ok(offered(), 'they are in the hall, and it is not offered');
   use(g, 'breaker');
   const events = run(g, 7, { at: UP });
   assert.ok(said(events, 'breaker/on') && said(events, 'breaker/off'));
   run(g, 24, { at: UP, each: tidy(2) });
-  assert.ok(g.s.props.find((p) => p.id === 'breaker')!.active, 'only once');
+  assert.ok(offered(), 'only once');
 });
 test('a crew of four: other doors and other men, and never more health', () => {
   const count = (players: number) => {
@@ -846,7 +926,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   seenAll('bar0.5', 'hoist1/0', 'whip1/0', 'roofLights0', 'ram', 'seat0', 'climbs0', 'rowTorn0', 'heap0', 'skin0', 'torn0', 'snap1', 'faces1', 'roofDust0', 'floorboard0', 'splinter0', 'fold0');
   play(6, { at: UP });
   assert.equal(act(g), 'dark');
-  seenAll('digit-120', 'digit120', 'colon11', 'clock-1', 'breakerBox', 'motorBox', 'buzzerKnob');
+  seenAll('over-1', 'over1', 'over-100', 'over121', 'digit-120', 'digit120', 'colon11', 'clock-1', 'breakerBox', 'motorBox', 'buzzerKnob');
   use(g, 'breaker'); play(2, { at: UP });
   use(g, 'motor'); play(4, { at: UP });
   seenAll('lamps0', 'push0');
@@ -1182,8 +1262,13 @@ test('the box in the lobby: two to throw at once, and eight small lights in the 
   time.read(g.mission, shown(g), events);
   startAt(g, 'dark');
   const f = time.read(g.mission, shown(g), [...events, ...run(g, 1, { at: UP })]);
+  // The people first, as in the game: each phone is in the hand of somebody who is drawn.
+  const { common } = await import('../../src/client/stage/common.ts');
+  common(f, null, 1);
   homeCourt(f);
-  assert.equal(f.notes.filter((n) => n.key.startsWith('heldPhone')).length, 8);
+  const held = f.notes.filter((n) => n.key.startsWith('heldPhone'));
+  assert.equal(held.length, 8);
+  for (const h of held) assert.ok(f.notes.some((n) => n.key.startsWith('person:') && Math.hypot(n.position[0] - h.position[0], n.position[2] - h.position[2]) < 0.6), h.key);
 });
 test('when the horn sounds in the west nobody is left at his small business, and the dog stays where he is tied', () => {
   const g = begin();
@@ -1493,6 +1578,25 @@ test('what one prepares: each of the four things does its work once, and whoever
   assert.ok(down >= 3, `${down} of 4 on the floor`);
   assert.ok(!prop(g, 'balls').active, 'sixty more');
 });
+test('a gate one has shut is shut: two leaves in the opening, whoever stands between them is pushed aside, and in the dark the second who come force them', () => {
+  const g = from('ready', 2), through = (id: Gate) => { const { x, half, z } = HOLES[id]; return Array.from({ length: 9 }, (_, i) => { const a = court(x + (i / 4 - 1) * (half - 0.35), 0, z); return g.world.blocked(a[0], a[1] + 0.05, a[2], 0.28, 1.6); }); };
+  clear(g);
+  const ids = Object.keys(HOLES) as Gate[], middle = (id: Gate) => court(HOLES[id].x, 0, HOLES[id].z);
+  for (const id of ids) {
+    assert.ok(through(id).every((b) => !b), `${id}: something stands in the open gate`);
+    // One of them stands right where the leaves meet, and nobody holds him there.
+    g.s.players[1].position = [...middle(id)]; g.s.players[0].health = g.s.players[1].health = 100;
+    use(g, id);
+    const events = run(g, SHUTS + 1, { at: [UP, undefined], each: () => { if (g.s.time % 30 === 0) clear(g); } }), him = inHall(g.s.players[1].position);
+    assert.ok(through(id).every(Boolean), `${id}: ${through(id).map((b) => (b ? '#' : '.')).join('')}`);
+    assert.ok(Math.abs(him[2] - HOLES[id].z) > 0.25 && !events.some((e) => e.type === 'playerDowned'), `${id}: he is in the leaves, ${him.map((v) => v.toFixed(2))}`);
+  }
+  startAt(g, 'dark');
+  const gone = new Map<string, boolean>(), events = run(g, 32, { at: UP, each: (h) => { for (const id of ids) if (h.s.counters[id + '/holds'] !== undefined && h.s.counters[id + '/gives'] === undefined) gone.set(id, through(id).every(Boolean)); } });
+  for (const id of ids) assert.ok(gone.get(id) && when(events, id + '/gives') > when(events, id + '/holds'), `${id} does not hold the first`);
+  run(g, 20, { at: UP });
+  assert.ok(ids.every((id) => said(events, id + '/gives') ? through(id).every((b) => !b) : true), 'forced, and still shut');
+});
 test('everything done, and then one sits there and listens to the ram; and whoever does nothing at all is not kept for ever', () => {
   const g = from('ready');
   clear(g);
@@ -1556,7 +1660,7 @@ test('zero: whoever walks is one of them, whoever runs is looked at once, and wh
   const loudly = from('zero'), hit = () => { const { army } = loudly.s, v = army.view, i = first(loudly, 'torch1'); return { at: [v.x[i], v.y[i] + 1.2, v.z[i]] as Vec3, i }; };
   const first6 = run(loudly, 5.5, { at: court(7, 0, 1), look: court(7, 9, -20), buttons: Button.fire });
   assert.ok(!said(first6, 'wait/some') && !said(first6, 'wait/over') && !prop(loudly, 'button').active);
-  assert.deepEqual(first6.flatMap((e) => (e.type === 'line' ? [e.id] : [])), [lines.nothing.line, lines.still.line]);
+  assert.deepEqual(first6.flatMap((e) => (e.type === 'line' ? [e.id] : [])), [lines.still.line, lines.nothing.line]);
   run(loudly, 2, { at: court(7, 0, 1) });
   assert.ok(prop(loudly, 'button').active);
   // Then only whoever is hit gets up, with those who came in with him.

@@ -1,8 +1,11 @@
 import { coatRail } from './jackets.ts';
+import { bars, figures } from './figures.ts';
 import { redCloth } from './red-cloth.ts';
 import { Part, brass, oak, wood, tar, steel, red, paper, blue, yellow } from './kit.ts';
 
 const sides = [-1, 1];
+/** A whole lit figure, 0.36 m wide and 0.62 m high, read from +z. */
+const figure = (n: number) => (p: Part) => bars.forEach(([x, down, upright], k) => { if (figures[n] & (1 << k)) p.rod(0xff5630, [x * 0.3 - (upright ? 0 : 0.12), -down * 0.28 - (upright ? 0.11 : 0), 0], [x * 0.3 + (upright ? 0 : 0.12), -down * 0.28 + (upright ? 0.11 : 0), 0], 0.055, 420); });
 export const business = {
   /** Four badly painted faces under a red title, one corner torn off. */
   playbill(p: Part) {
@@ -108,6 +111,7 @@ export const business = {
   segment(p: Part) {
     p.rod(0xff5630, [-0.3, 0, 0], [0.3, 0, 0], 0.13, 420);
   },
+  figure0: figure(0), figure1: figure(1), figure2: figure(2), figure3: figure(3), figure4: figure(4), figure5: figure(5), figure6: figure(6), figure7: figure(7), figure8: figure(8), figure9: figure(9),
   segmentShort(p: Part) {
     p.rod(0xff5630, [-0.42, 0, 0], [0.42, 0, 0], 0.13, 420);
   },

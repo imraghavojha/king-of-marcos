@@ -8,6 +8,7 @@ import { climbAim } from '../core/aim.ts';
 import * as THREE from 'three/webgpu';
 import { ANIMS } from '../../shared/constants.ts';
 import type { PlayerState, SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
+import { bodies, off } from './bodies.ts';
 import { room } from './room.ts';
 import { prompts, THINGS } from './prompts.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
@@ -17,7 +18,7 @@ import { ofArmy, onStageCut, onStageLine, type Speech } from '../stage/lines.ts'
 import { lineLost, LOST } from '../core/absent.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { NetTransport } from '../core/transport.ts';
-import { el, opened } from './dom.ts';
+import { el, grown, opened } from './dom.ts';
 
 const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv: 'Dhruv', mohit: 'Mohit' };
 
@@ -25,6 +26,8 @@ const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv:
 const title = (speaker: string) => { const s = speaker.replace(/^.+Captain$/, 'captain').replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`); return s[0].toUpperCase() + s.slice(1); };
 /** Whether a friend is saying already what the goal says: a long word is in both. */
 export const sameCue = (goal: string, said: string) => { const words = (t: string): string[] => t.toLowerCase().match(/[a-zà-ÿ]{6,}/g) ?? [], heard = words(said); return words(goal).some((w) => heard.includes(w)); };
+/** Milliseconds for which a friend who has left is still in the list. */
+const LEFT = 5000;
 /** Metres within which one sees who is speaking. */
 const SEEN = 12;
 
@@ -52,7 +55,7 @@ export function create(): ClientModule {
   // Each local player may lose sight of them independently of the crew.
   let progressTick = -1, best = Infinity, x = 0, z = 0, lastTask = '';
   /** How near he has been to the goal, since when he is no nearer, and how often that has been said to him. */
-  let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0;
+  let nearest = Infinity, stood = 0, reminded = 0, shownAway = -1, placedAt: Vec3 | null = null, placedSince = 0, aside: [number, number] = [0, 0], asideAt = 0;
   let pendingLine: Extract<SimEvent, { type: 'line' }> | undefined;
   let goalUntil = 0, lineUntil = 0, spoken = '', shownGoal = '', shownAmmo = '', gap = 0, damage = 0, worn = 0, beat = 0, armedUntil = 0, checked = 0, held: unknown, tossUntil = 0, wellAt = 0, nameUntil = 0, gainUntil = 0;
   /** Who says it and where he stands, by the words: a caption comes when its recording is heard, and that may be much later than the event. */
@@ -69,13 +72,13 @@ export function create(): ClientModule {
     const behind = at.z > -0.1, side = at.x;
     at.applyMatrix4(ctx.camera.projectionMatrix);
     const px = behind ? (side < 0 ? 0 : innerWidth) : (at.x * 0.5 + 0.5) * innerWidth, py = behind ? innerHeight * 0.6 : (0.5 - at.y * 0.5) * innerHeight;
-    const u = Math.max(36, Math.min(innerWidth - 36, px)), v = Math.max(36, Math.min(innerHeight - 36, py));
+    const rim = 36 * grown.by, u = Math.max(rim, Math.min(innerWidth - rim, px)), v = Math.max(rim, Math.min(innerHeight - rim, py));
     return px === u && py === v ? [u, v] : [u, v, behind ? (side < 0 ? 180 : 0) : (Math.atan2(py - v, px - u) * 180) / Math.PI];
   };
   /** One rule for everything that is drawn at a place in the world (room.ts): it stands above whatever is written on the screen, never on it. */
   const taken = room([...[line, goal, health, toss].map((n) => [n, () => n.classList.contains('on')] as const), [ammo, () => shownAmmo !== '' && ammo.style.opacity !== '0'], [crew, () => crew.textContent !== '']]);
-  const clear = <P extends [number, number, number?]>(p: P | null, half: number, below: number) => { if (p) [p[0], p[1]] = taken.clear(p[0], p[1], half, half, 12, below); return p; };
-  const place = (node: HTMLElement, p: [number, number, number?] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0]}px`; node.style.top = `${p[1]}px`; } };
+  const clear = <P extends [number, number, number?]>(p: P | null, half: number, below: number) => { if (p) [p[0], p[1]] = taken.clear(p[0], p[1], half * grown.by, half * grown.by, 12 * grown.by, below * grown.by); return p; };
+  const place = (node: HTMLElement, p: [number, number, number?] | null) => { node.style.display = p ? '' : 'none'; if (p) { node.style.left = `${p[0] / grown.by}px`; node.style.top = `${p[1] / grown.by}px`; } };
 
   /** Everybody else at a glance, in a corner that never moves: how he is, and one word when he cannot fight. */
   const crewRow = (p: PlayerState, s: Snapshot) => {
@@ -250,6 +253,13 @@ export function create(): ClientModule {
       // The mark stays three seconds longer than the words: by then he has turned round to it.
       // Whoever asks is shown it from three metres away as well: he has not got there. Where he stands already there is nothing to show, and on the ground nothing matters but getting up.
       const spot = target && !unknown && away >= 1.5 && me.stance !== 'downed' && alive && (step?.way || away > 5 || asks) && (asks || (guided ? lost : now < goalUntil + 3000)) ? edge(ctx, target[0], target[1] + 1.6, target[2]) : null;
+      // Nor does it stand on his own head or on somebody's chest, where its metres cannot be read. They walk, and it moves aside for them, it does not jump.
+      if (spot && spot[2] === undefined) {
+        const u = grown.by, free = off(spot[0], spot[1], 28 * u, 12 * u, 42 * u, bodies(ctx.camera, snapshot, me, flat, innerWidth, innerHeight, 24 * u), 60 * u, innerWidth);
+        const t = asideAt && now - asideAt < 200 ? 1 - Math.exp((asideAt - now) / 90) : 1;
+        aside = [aside[0] + (free[0] - spot[0] - aside[0]) * t, aside[1] + (free[1] - spot[1] - aside[1]) * t]; asideAt = now;
+        spot[0] += aside[0]; spot[1] += aside[1];
+      }
       place(mark, clear(spot, 28, 42));
       // At the edge of the picture it is an arrow that points out of it, and not the mark that stands on the place itself.
       mark.classList.toggle('aside', spot?.[2] !== undefined);
@@ -310,13 +320,17 @@ export function create(): ClientModule {
         tag.classList.toggle('down', lost); tag.classList.toggle('taken', taken);
         const spot = p.stance === 'dead' ? null : (lost ? edge : project)(ctx, p.position[0], p.position[1] + (p.stance === 'downed' ? 0.9 : 2.05), p.position[2]);
         // Two behind each other: one name above the other, or neither can be read.
-        if (spot) { clear(spot, 40, 14); for (const [x, y] of taller) if (Math.abs(x - spot[0]) < 70 && Math.abs(y - spot[1]) < 20) spot[1] = y - 20; taller.push(spot); }
+        if (spot) { clear(spot, 40, 14); for (const [x, y] of taller) if (Math.abs(x - spot[0]) < 70 * grown.by && Math.abs(y - spot[1]) < 20 * grown.by) spot[1] = y - 20 * grown.by; taller.push(spot); }
         place(tag, spot);
       }
       const { roster } = ctx.transport as Partial<NetTransport>;
       for (const [pid, tag] of friends) if (!snapshot.players.some((p) => p.id === pid)) {
         rows.get(pid)?.row.classList.add('gone');
-        if (!lineLost(pid, snapshot, roster)) { rows.get(pid)?.row.remove(); rows.delete(pid); tag.remove(); friends.delete(pid); lastAt.delete(pid); continue; }
+        if (!lineLost(pid, snapshot, roster)) {
+          // He has left. That is said for a moment where he stood in the list, or somebody looks for him.
+          const r = rows.get(pid); if (r) { r.does.data = 'Left'; r.row.classList.remove('down'); rows.delete(pid); setTimeout(() => r.row.remove(), LEFT); }
+          tag.remove(); friends.delete(pid); lastAt.delete(pid); continue;
+        }
         // His body is gone. Where he was his name says why.
         if (!tag.classList.contains('gone')) { tag.textContent += ` · ${LOST}`; tag.classList.remove('down', 'taken'); tag.classList.add('gone'); }
         place(tag, project(ctx, ...lastAt.get(pid)!));

@@ -1,3 +1,5 @@
+import { parseInvite } from '../core/transport.ts';
+
 /** What a player reads when a game with friends does not open or breaks off. In the app there is no page to reload and no server, only a friend's computer. */
 type Words = { said: string; hints?: string[]; again?: boolean };
 const NO_ANSWER: Words = {
@@ -16,6 +18,16 @@ const APP: Record<string, Words> = {
   busy: { said: 'A game is already open on this computer.', hints: ['Close it first.'] },
   unreachable: NO_ANSWER,
 };
+const TYPED = 'kom-typed';
+/** What he wrote to get in, for the page where he wrote it. */
+export function retype(code: string, server: string | null) {
+  const at = server ? new URL(server) : null, short = at ? `${at.host} ${code}` : code, whole = at && parseInvite(short)?.url !== at.href ? `${at.protocol === 'wss:' ? 'https' : 'http'}://${at.host}/?join=${code}` : short;
+  try { sessionStorage.setItem(TYPED, whole); } catch { /* Private window: he writes it again. */ }
+}
+/** Once: whoever comes to the title by another way does not want to join. */
+export function typed(): string | null {
+  try { const was = sessionStorage.getItem(TYPED); sessionStorage.removeItem(TYPED); return was; } catch { return null; }
+}
 /** `playing`: he was in the game already, and it broke off. */
 export function refusal(reason: string, playing = false): Words | undefined {
   if (playing && reason === 'unreachable') return { said: 'The connection to the game is gone.', hints: ['Choose Play with friends, then Rejoin or Join, to come back.'] };

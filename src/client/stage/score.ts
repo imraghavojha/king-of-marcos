@@ -4,7 +4,7 @@ import { fallen } from './tipped.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../shared/types.ts';
 import type { Mission, Action } from '../../sim/mission.ts';
 import type { Pose } from './people.ts';
-import { uses, type Handled } from '../core/uses.ts';
+import { uses, type Blown, type Handled, type Raised } from '../core/uses.ts';
 import type { models } from './props.ts';
 import type { crossing } from './crossing.ts';
 import type { business } from './business.ts';
@@ -83,15 +83,26 @@ export interface Note {
   /** Heavy prop this belongs to, visible to the player pulling it. */
   pulled?: string;
   carrier?: number;
+  /** It is on its way to there out of his hand, 0 to 1: takes.ts. */
+  rises?: { from: Vec3; k: number };
+  /** When he has it no more he has let go of it: it falls and lies there, falls.ts. */
+  falls?: true;
   /** Vehicle whose side this actor is climbing over while getting out. */
   dismount?: number;
   /** Long and thin: the carrier has it under the side straps of the pack, upright, instead of on the shoulder. */
   slung?: boolean;
+  /** It hangs across his pack, and goes to his mouth while he blows it. */
+  raised?: Raised;
   /** Not on the shoulder of `carrier`: he lies over it in the water, with both arms. */
   hugged?: true;
   fall?: number;
   leftHand?: Vec3;
   rightHand?: Vec3;
+  /** Radians the hand that holds something turns round its forearm, as with a key. */
+  leftTurn?: number;
+  rightTurn?: number;
+  /** A pen somebody is to write with now: quills.ts puts it into his hand. */
+  writes?: boolean;
   cd?: number;
   color?: number;
   radius?: number;
@@ -323,6 +334,10 @@ export class Frame {
   taken(key: string, model: Model, how: Handled, opts: Options = {}) {
     const at = uses.tell(key, how);
     if (!how.done || !uses.over(key)) this.put(key, model, [0, 0, 0], { ...opts, ...at });
+  }
+  /** A horn: across his pack, and at his mouth while he holds the key at `use`, the prop that goes with him. */
+  blown(key: string, model: Model, use: string, how: Blown) {
+    const p = this.s.players.find((q) => q.id === how.by); if (p) this.put(key, model, p.position, { carrier: p.id, raised: uses.raised(use, how) });
   }
   actor(key: string, role: string, mark: Mark, pose: Pose = 'wait', yaw = 0, opts: Options = {}) {
     // A car has knocked him down (sim/cars.ts): whatever his scene has him do, he falls, lies, and gets up.
