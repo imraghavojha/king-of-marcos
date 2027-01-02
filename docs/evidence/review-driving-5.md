@@ -25,7 +25,7 @@ Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a
 
 **4. Into the bus from its left side or its nose, the lens goes through the inside of the bus.** Seen, 13 `out`. Wait 9, left side (−594.66, 13.45, −43.66), `e; wait 3; w 8`, `coach/0009`, 1.3 to 2.4 s, tick 919 to 951: a window post, the back of a passenger's head, a black wall without him for three pictures, then he walks past outside while one looks over the steering wheel and through the windscreen. From the nose (−596.93, 13.39, −50.43), `coach/0005`, 0.7 to 1.2 s: the same between poles and seats. Again at another place, `f13/0005`, 2.6 to 4.0 s; and there on getting out as she rolls back at 18 km/h, 16.1 to 16.8 s, tick 1244 to 1265: roof, sun visor, wiper, him behind the glass. [Picture](review-driving-5/bus-lens.jpg)
 
-**5. Out of the bus at speed he lies below the picture.** Seen and measured, 13 `out`, right door, `e; wait 3; w 6; e; wait 3`, `f13/0014`: at 50 km/h he falls out and rolls, good; but the lens stays 8 m above him and looks ahead. From 10.6 s, tick 601, to the end of the film 1.7 s later he is out of the picture while four soldiers stand round him. [Picture](review-driving-5/bus-out.jpg)
+**5. Out of the bus at speed he lies below the picture.** Seen and measured, 13 `out`, right door, `e; wait 3; w 6; e; wait 3`, `f13/0014`: at 50 km/h he falls out and rolls, good; but the lens stays 8 m above him and looks ahead. From 10.6 s, tick 601, to the end of the film 1.7 s later he is out of the picture, with soldiers close by. [Picture](review-driving-5/bus-out.jpg)
 
 **6. Turning the horse beside a house, the lens goes through the wall.** Seen, 15 `field`, at the yellow house where the straight gallop ends, `horse/0002`, 7.77 to 7.87 s, tick 524 to 527: a third of the picture is the inside of the house, empty, with the daylight behind it. [Picture](review-driving-5/house-lens.jpg)
 
@@ -34,3 +34,9 @@ Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a
 **8. From the water into the boat he climbs through the lifebuoy.** Seen, 5 `lake`, from 5.3 m ahead of her bow, `e; wait 5`, `lake/0011`, 4.1 to 4.7 s: the ring is behind him, then in his pack, then before his arm. [Picture](review-driving-5/ring.jpg)
 
 **9. Driving the bus under trees one sees leaves for 8 s and more.** Seen, 13 `out`, `coach/0011–0012`, tick 1660 to 2000: the lens rides in the crown, the bus is a strip behind twigs.
+
+**10. A soldier goes through the bed of the pickup.** Seen, 2 `line`, `-space 1.5; @spawn:levy*8:20; w 4; s 2; e; wait 1.5`, `f02/0030`, 3.1 to 3.5 s, tick 181 to 193: at about 40 km/h through eight people, one in black comes up inside the bed beside the spare wheel and leaves through the closed tailgate, his legs under the bumper. [Picture](review-driving-5/bed-soldier.jpg)
+
+**11. After the bike hits a tree he cannot be seen for 1.4 s.** Seen, 11 `chase`, `@near:dirtBike:1.5:-0.1; e; wait 3.5; w 1.6; w+d 1.5; w 3.2; w 1`, `bike/0003`, 1.5 to 2.9 s, tick 220 to 262: at 78 km/h the bike burns at once, the lens stays behind the flames, and a soldier steps before it. [Picture](review-driving-5/bike-tree.jpg)
+
+**12. In the golf cart a mast, a fire basket and soldiers stand between lens and cart.** Seen, 4 `The bowl`, after the drive of `f04/0005`, `@near:golfCart:-2:0; @block:golfCart:-1.1:0:levy; e; wait 4; w 3`, `f04/0008`, 0.9 to 6 s, tick 945 to 1098: he is not to be seen, of the cart a corner, and not where it goes. Getting out there, `f04/0005`, 9.23 to 9.8 s, one sees only the roof from above. [Picture](review-driving-5/cart-fire.jpg)
