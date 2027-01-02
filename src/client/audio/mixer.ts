@@ -1,7 +1,7 @@
 import type { TierName } from '../../shared/types.ts';
 import type { Bank, Take } from './bank.ts';
 import { BUS, Core, FLAT_MODE, NEAR_MODE, OP, PAN_MODE } from './core.ts';
-import { FOCUS } from './dsp.ts';
+import { FOCUS, HORN_WAIT } from './dsp.ts';
 import { caption, SPOKEN, voiced } from '../core/voices.ts';
 import { airCutoff, falloff, specOf, toGain, type Bus, type Spec } from './sounds.ts';
 
@@ -28,7 +28,7 @@ const crash = /^(?:break\.|glass\.fall$|car\.crash$|door\.break$|sig\.books\.cra
 const request = /^player:[^.]+\.(?:down\.\d+|reload\.1)$/;
 export function focusOf(id: string, flags: number) {
   if ((flags & FLAT) && id.startsWith('gun.') && id.endsWith('.close')) return FOCUS.shot;
-  if (horn.test(id)) return FOCUS.horn;
+  if (horn.test(id)) return id.startsWith('film.') ? FOCUS.pictureHorn : FOCUS.horn;
   if (impact.test(id)) return FOCUS.impact;
   if (flags & BESIDE) return FOCUS.rescue;
   if (id.startsWith('player:')) return request.test(id) ? FOCUS.request : 0;
@@ -201,7 +201,6 @@ export class Mixer {
     const at = this.now + delay + (flat || flags & NOW ? 0 : travel(d));
     const debris = id.startsWith('fall.');
     if (debris && (this.now - this.lastFall < .055 || this.now - (this.materialAt.get(id) ?? -1) < .15)) return 0;
-    if (horn.test(id) && this.all.some(c => c.score && c.spec?.bus === 'line' && c.level > 0 && c.start <= at && at < c.end)) return 0;
     if (id.startsWith('line.') && this.all.some(c => c.score && c.id === id && c.end > at)) return 0;
     let live = 0, fresh = 0, quietest: Channel | null = null, least = Infinity;
     for (const c of this.all) if (c.spec === spec && c.end > this.now && c.score) {
@@ -220,11 +219,12 @@ export class Mixer {
     if (!take) { if (spec.priority > 3) this.late(id, x, y, z, db, flags, rate, delay, fadeOut); return 0; }
     const c = this.claim(score);
     if (!c) { this.dropped++; this.heard?.('full', id, take, this.now, 0, spec.bus, flags, d); return 0; }
+    const focus = focusOf(id, flags);
     const speed = rate * (1 + (Math.random() * 2 - 1) * spec.vary);
-    this.load(c, spec, take, x, y, z, db, flags, null, at, at + take.seconds / speed, score, flat, d);
+    this.load(c, spec, take, x, y, z, db, flags, null, at, at + take.seconds / speed + (focus === FOCUS.horn ? HORN_WAIT : 0), score, flat, d);
     c.id = id;
     const level = c.mode === FLAT_MODE ? c.level : c.level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1);
-    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z, 0, focusOf(id, flags));
+    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z, 0, focus);
     // End a hard-cut recording on the audio clock, even if the next picture is late.
     if (fadeOut > 0) {
       const fade = Math.min(fadeOut, (c.end - at) / 2);

@@ -16,11 +16,11 @@ test('an eight-round burst keeps eight close attacks', () => {
   assert.equal(heard.filter(x=>x.id.endsWith('.close')).length,8);
   assert.equal(spoken.filter(c=>c[0]===OP.start && c[18]===4).length,8);
 });
-test('no horn starts during an audible order', () => {
+test('a horn requested during an order reaches the worklet for bounded deferral', () => {
   const {scene,heard}=stage();
   scene.mixer.play('line.dhruv.run',0,0,0,0,FLAT);
   scene.mixer.play('horn.guild');
-  assert.equal(heard.length,1);
+  assert.deepEqual(heard.map(x=>x.id),['line.dhruv.run','horn.guild']);
 });
 test('a camera handover does not stop an order from the game', () => {
   const {scene,cuts}=stage();

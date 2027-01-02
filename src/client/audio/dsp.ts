@@ -6,7 +6,9 @@
 /** Doubles in one command. The first is what to do, the second usually the voice. */
 export const SIZE = 20;
 // Word 18 was reserved. Keep the ring size and reset the tag on every voice reuse.
-export const FOCUS = { crash: 1, request: 2, rescue: 3, shot: 4, horn: 5, impact: 6 } as const;
+export const FOCUS = { crash: 1, request: 2, rescue: 3, shot: 4, horn: 5, impact: 6, pictureHorn: 7 } as const;
+// The owner of a voice reserves the same maximum deferral as the worklet.
+export const HORN_WAIT = 1.5;
 export const OP = { start: 1, aim: 2, move: 3, rate: 4, stop: 5, ear: 6, room: 7, set: 8, burst: 9 } as const;
 /** How a voice gets its place. flat: inside the head. pan: left and right. near: also the delay and the shadow of a head. */
 export const FLAT_MODE = 0, PAN_MODE = 1, NEAR_MODE = 2;
@@ -240,7 +242,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     v.level += (v.levelTo - v.level) * v.k; v.send += (v.sendTo - v.send) * v.k; v.cut += (v.cutTo - v.cut) * v.k; v.rate += (v.rateTo - v.rate) * 0.06;
     const close = v.focus === FOCUS.rescue;
     const shot = v.focus === FOCUS.shot;
-    const competing = v.focus === FOCUS.horn || v.focus === FOCUS.crash || v.focus === FOCUS.impact;
+    const competing = v.focus === FOCUS.horn || v.focus === FOCUS.pictureHorn || v.focus === FOCUS.crash || v.focus === FOCUS.impact;
     const focus = competing || v.bus === BUS.music ? shotGain * lineGain
       : v.bus === BUS.world || v.bus === BUS.loud || v.bus === BUS.voice ? shotGain : 1;
     const tail = shot ? Math.max(0.22, Math.min(1, 1 - (now - v.begin - RATE * .045) / (RATE * .06))) : 1;
@@ -332,7 +334,8 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
       if (v.bus === BUS.line && set.voices > 0) line = true;
     }
     shotGain += ((attack ? .29 : 1) - shotGain) * pace(attack ? .001 : .047);
-    lineGain += ((line ? .32 : 1) - lineGain) * pace(line ? .009 : .18);
+    // Attenuate even the first sample when a horn and a line land together.
+    lineGain = line ? .32 : lineGain + (1 - lineGain) * pace(.18);
     // Friends schedule calls 80 ms ahead. Ease ongoing impacts down 60 ms before the first vowel.
     const asking = set.voices > 0 && request?.on && !request.stopping && request.focus === FOCUS.request &&
       frame >= request.begin - RATE * 0.06 && frame < request.begin + RATE * 0.5;
@@ -344,7 +347,9 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     for (let i = 0; i < voices.length; i++) {
       const v = voices[i];
       if (!v.on || v.begin >= frame + N) continue;
-      if (line && v.fresh && v.focus === FOCUS.horn) { v.on = false; continue; }
+      // Do not advance the read head until the words clear or the deadline
+      // passes. Keep the original begin sample as the clock for this wait.
+      if (line && v.fresh && v.focus === FOCUS.horn && frame + N <= v.begin + RATE * HORN_WAIT) continue;
       if (!v.take) {
         v.take = takes.get(v.slot) ?? null;
         // Its samples are still on their way from the other thread. Late is better than never, for a fifth of a second.
