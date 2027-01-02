@@ -75,6 +75,8 @@ export interface Note {
   roll?: number;
   size?: number;
   height?: number;
+  /** A ladder: how high its rails stand over its foot, for whoever steps off at its top. */
+  rails?: number;
   role?: string;
   pose?: Pose;
   ground?: boolean;

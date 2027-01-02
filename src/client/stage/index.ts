@@ -119,7 +119,7 @@ function make(n: Note, signature: string): Item {
   const real = small.build(n.model, n.key);
   if (real) return { signature, seen: 0, object: real, rigid: true };
   const object =
-    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
+    n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!, n.rails)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
   if (rough.has(n.model)) object.material = weave ??= material();
   return { signature, seen: 0, object, rigid: true };
 }
