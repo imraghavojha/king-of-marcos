@@ -400,6 +400,8 @@ function comesOn(c: C) {
 export function convoy(c: C) {
   comesOn(c);
   if (!open(c) || !ready(c)) return;
+  // Not before the last of them sits in it, see seated(): the gate can fall while one is still on his way to the door, and he was gone from the road before everybody's eyes. Nobody waits for those whom nobody sees.
+  if (c.counters.convoy === undefined && c.counters.seated === undefined && since(c, 'boarding') >= 0 && since(c, 'boarding') < 46 && Object.keys({ ...PEOPLE, ines: 1 }).some((id) => { const h = c.person(id); return !!h && !hidden(host(c), ...h.position); })) return;
   const g = host(c),
     { counters } = c;
   if (mark(c, 'convoy')) {
