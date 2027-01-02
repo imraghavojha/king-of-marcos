@@ -10,7 +10,7 @@ const file = new URL('../../assets/built/lean/sky/index.json', import.meta.url);
 
 function page() {
   const lean = create() as unknown as Record<string, any>, list = JSON.parse(readFileSync(file, 'utf8'));
-  Object.assign(lean, { hours: new Hours(list, 0), buildings: { update() {} }, lean: { knobs: {}, forget() {}, readings: 0, hasty: 0, levels: [] } });
+  Object.assign(lean, { hours: new Hours(list, 0), buildings: { update() {} }, posts: { update() {} }, lean: { knobs: {}, forget() {}, readings: 0, hasty: 0, levels: [] } });
   const ctx = { snapshot: null as object | null, level: { mission: { id: '02-toll-road' } }, params: new URLSearchParams(), camera: { position: { x: 0, y: 2, z: 0 } }, environment: { weather: 'clear', hour: 8, day: 363, wetness: 0, snow: 0, wind: [1, 0, 0.3] } };
   const draws = (n: number) => { for (let i = 0; i < n; i++) { lean.update(1 / 30, ctx); lean.frames++; } };
   return { ctx, draws };

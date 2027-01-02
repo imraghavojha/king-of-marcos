@@ -12,7 +12,7 @@ import { PICTURES } from '../audio/picture.ts';
 
 type Line = Extract<SimEvent, { type: 'line' }>;
 /** Seconds a line waits for its turn, a shout, and an answer: something the same scene goes on with. */
-const MOMENT = 3, SHOUT = 2, ANSWER = 6, MUST = 10;
+const MOMENT = 3, SHOUT = 1.7, ANSWER = 6, MUST = 10;
 /** Seconds that belong to the picture, and how long before the same line may be said again. */
 const PICTURE = 4, AGAIN = 20;
 /** What a sentence has for itself before a shout may cut it short. */
@@ -47,7 +47,7 @@ export class Turns {
       if ((last && now - last.at < (e.must ? AGAIN : last.pause)) || this.waiting.some((w) => w.line.id === e.id)) continue;
       if (leading(e)) this.waiting.length = 0;
       // Given in one breath with the line before it: the mission means them as talk, and an answer may come later than a remark.
-      this.waiting.push({ line: e, from: now, until: now + (e.must ? MUST : shouted(e.id) ? SHOUT : before ? ANSWER : MOMENT) });
+      this.waiting.push({ line: e, from: now, until: now + (shouted(e.id) ? SHOUT : e.must ? MUST : before ? ANSWER : MOMENT) });
       before = true;
     }
     this.waiting = this.waiting.filter((w) => w.until >= now);

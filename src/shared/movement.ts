@@ -47,6 +47,8 @@ export interface MovementWorld {
   reaches?(x: number, y: number, z: number, X: number, Y: number, Z: number, r: number, h: number): boolean;
   /** All vehicles that somebody can get into, by number. */
   boats?: readonly import('./types.ts').VehicleState[];
+  /** Whoever falls out of a saddle is not held by what he sat on: that one is no wall for him during this step. Null: for everybody again. */
+  lets?(p: Pick<PlayerState, 'floored' | 'position'> | null): void;
   /** Everybody who plays. */
   crew?: readonly Pick<PlayerState, 'id' | 'position' | 'velocity' | 'health' | 'vehicle' | 'stunt'>[];
   ladder?(x: number, y: number, z: number): boolean;
@@ -300,7 +302,9 @@ function ladderOff(w: MovementWorld, [x, y, z]: Vec3, dx: number, dz: number): V
 
 /** One 30 Hz step. Omit out for pure prediction. The sim may reuse its state as out. */
 export function stepMovement(state: PlayerState, input: InputFrame, world: MovementWorld = flatWorld, out?: PlayerState): PlayerState {
+  world.lets?.(state);
   const p = walk(state, state.boards ? toDoor(state, input, world.boats) : state.nears ? toThing(state, input, world) : input, world, out);
+  world.lets?.(null);
   // Whoever wants to go somewhere is on his way, even if his legs have only just begun.
   if (world.crew && world.steerCrew === false) giveWay(p, world);
   else if (world.crew && Math.abs(input.moveX) + Math.abs(input.moveY) < 0.1) makeRoom(p, world);

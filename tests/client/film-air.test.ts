@@ -6,7 +6,7 @@ import { Mixer } from '../../src/client/audio/mixer.ts';
 import { Surroundings } from '../../src/client/audio/place.ts';
 
 function camera(mission = '03-dine-in', act = 'home') {
-  const ac = { currentTime: 60 }, bank = { pick: () => ({ slot: 1, seconds: 8.24 }), ids: () => [] };
+  const ac = { currentTime: 60 }, bank = { manifest: { sfx: {} }, pick: () => ({ slot: 1, seconds: 8.24 }), ids: () => [] };
   const mixer = new Mixer(ac as BaseAudioContext, bank as unknown as Scene['bank'], { rate: 48000, say() {} } as unknown as Scene['core'], 'low');
   const ctx = { film: { active: true }, environment: { weather: 'clear', hour: 16, wind: [0, 0, 0] } };
   const space = { place: 'open', indoors: 0, tone: 'tone.room', pitch: 1 };
@@ -57,7 +57,8 @@ test('the camera keeps the rain at the motel, under the net and off the bus, inc
     space.indoors = 1; run(5);
     assert.ok(changes.includes('loop rain.inside') && changes.includes('cut ' + sound), mission);
   }
+  // An opening keeps its weather too, or the rain would start with the first step (docs/audit/mix.md, 4). Dry ones stay dry.
   const opening = camera('03-dine-in', 'supper');
   opening.ctx.environment.weather = 'rain'; opening.run(5);
-  assert.deepEqual(opening.changes, ['loop tone.outside']);
+  assert.deepEqual(opening.changes, ['loop tone.outside', 'loop rain.open']);
 });

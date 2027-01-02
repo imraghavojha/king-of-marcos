@@ -125,7 +125,7 @@ try {
     const his = await serve({ desktop: true, saveDir: join(dir, 'host') }), { port } = his, at = `http://127.0.0.1:${port}/`, friends = await Promise.all([1, 2, 3].map((i) => serve({ desktop: true, saveDir: join(dir, 'g' + i) })));
     const come = async (i, info, fresh) => {
       const page = fresh ? await open(i, `http://127.0.0.1:${friends[i - 1].port}/`) : pages[i]; if (!fresh) await page.goto(`http://127.0.0.1:${friends[i - 1].port}/`);
-      await button(page, 'Play with friends').click(); await button(page, 'Join').click(); await page.getByLabel('Code or address and code').fill(`127.0.0.1:${info.port} ${info.code}`); await button(page, 'Join').click();
+      await button(page, 'Play with friends').click(); await button(page, 'Join').click(); await page.getByLabel('5-character code or invite link').fill(`127.0.0.1:${info.port} ${info.code}`); await button(page, 'Join').click();
       await button(page, 'Ready').click({ timeout: 90_000 });
     };
     const info = async () => (await fetch(`${at}friends/host`, { headers: { 'x-kom': 'friends' } })).json();

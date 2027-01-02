@@ -151,7 +151,7 @@ try {
     assert(await page.evaluate(() => window.desktop.fullscreen()));
     await press(page, 'Settings');
     await press(page, tier[0].toUpperCase() + tier.slice(1));
-    for (const [name, value] of [['Volume', '0.35'], ['Mouse', '1.4'], ['Field of view', '61']]) await page.locator('label', { hasText: new RegExp(`^${name}[\\d.]*$`) }).locator('input').fill(value);
+    for (const [name, value] of [['Volume', '0.35'], ['Look', '1.4'], ['Field of view', '61']]) await page.locator('label', { hasText: new RegExp(`^${name}[\\d.]*$`) }).locator('input').fill(value);
     await press(page, 'Back');
     await feed(page, slow);
     await press(page, 'Play alone'); await press(page, 'Start mission');

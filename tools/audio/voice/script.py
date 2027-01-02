@@ -37,9 +37,9 @@ SLOW = {'phone': .9}
 OTHER = {'line.phone.hi-it-s-me-again-pick-up-okay-i-ll-try-tomorrow': ('af_heart', -1.5, .35)}
 def cast(id, who): return OTHER.get(id) or CAST[who]
 def plain(t): return t.replace("\\'", "'").replace('\\"', '"')
-def missions():
+def missions(only='*'):
     """`{ speaker, line }` in either order, and `say('aadin', '...')`, which most of them use, or `must(...)` for what nobody may miss."""
-    for f in sorted(glob.glob(ROOT + '/content/missions/*/*.ts')):
+    for f in sorted(glob.glob(ROOT + f'/content/missions/{only}/*.ts')):
         s = open(f, encoding='utf8').read(); a, b = Q.format(1), Q.format(2)
         for m in re.finditer(r'speaker:\s*' + a + r'\s*,\s*line:\s*' + b + r'|\b(?:say|must)\(\s*' + Q.format(3) + r'\s*,\s*' + Q.format(4), s): yield (m['t1'] or m['t3'], plain(m['t2'] or m['t4'] or ''))
         # A visible ammunition pickup can give any player a spoken direction (pointOutAmmo).

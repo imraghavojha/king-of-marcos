@@ -342,7 +342,7 @@ export async function run(params: URLSearchParams) {
     /** What a friend has to know while nothing happens: the others still watch the last scene, or his mouse is not in the game. */
     function tell(dt: number) {
       if (!net || testing) return;
-      const dark = !over && inDark(), free = !over && !waiting && !ctx.film?.active && !input.usingPad && !input.active && !pause?.open;
+      const dark = !over && inDark(), free = !over && !waiting && !ctx.film?.active && !input.usingPad && !ui.classList.contains('pad') && !input.active && !pause?.open;
       if (dark) net.skipped();
       darkFor = dark ? darkFor + dt : 0;
       freeFor = free && !dark ? freeFor + dt : 0;

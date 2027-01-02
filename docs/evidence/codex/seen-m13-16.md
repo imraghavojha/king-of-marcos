@@ -4,11 +4,16 @@ Independent review of `948060b03749fb449dcdf103aaaeab497b33446b`, solo, High, 83
 Local films and matching input, position and sound logs in `reports/seen1316/<name>.mp4` and `.json` in this checkout. Times in seconds from film start, positions are the player.
 Recorded using the shared `film-with-sound/sound.mjs` with `--keys`. Offline game mix, 30 steps/s. Reviewed with Video Understanding, sampled across each film, then closely around faults. No wall-clock timing or whole-game sign-off.
 
-## Coverage at the review cutoff
+## Retest status on fetched `build` at `3fdd7e0891ef65fd700275543897576c86388305`
 
-Six films with sound. All four openings, the crane ride and the indoor horse ride. The bus drive was still in the queue when the lead’s cutoff arrived. I cancelled it and closed the queue. No jobs remain.
-The table names the acts sampled. No ending or complete fight was reviewed. Firing at scenery only tests the response of the weapon. Room-to-room guidance, full climbs and every other unsampled sequence remain open.
-To repeat either positioned shot, the local recording helper is `reports/seen1316/near.mjs`. Run from the worktree with the five comma-separated values in `PLACE` (x,y,z,yaw,pitch), and the mission, act and keys below. Next, record 13 `out` from beside the bus, then 16 `breach`.
+**Needs revalidation for all three.** No new film establishes whether the raised rifle in 16, wall in the lens in 15 or high shoe in 13 survived the repairs. The first rifle launch failed because my temporary snapshot initially omitted the root credits file. Restored from that commit, the retry was still waiting for the GPU at the second cutoff. I withdrew it before the ride and drop could start. No jobs remain.
+Next, replay the exact `m16wall`, `m15ride` and `m13rain` orders below on the integrated game, in that order. Record the lens direction at the first shot. The original footage establishes the side and target, not numerical camera angles. Code changes alone cannot establish what the player sees.
+
+## First round, original captures
+
+Six films with sound. All four openings, the crane ride and the indoor horse ride. The first cutoff cancelled the bus recording.
+The table covers these six recordings only. No ending or complete fight in this set. Firing at scenery only tests the response of the weapon. Room-to-room guidance, full climbs and every other unsampled sequence remain open.
+To repeat either positioned shot, the local recording helper is `reports/seen1316/near.mjs`. Run from the worktree with the five comma-separated values in `PLACE` (x,y,z,yaw,pitch), and the mission, act and keys below.
 
 | Mission | Seen and heard | Not covered |
 |---|---|---|
@@ -17,14 +22,34 @@ To repeat either positioned shot, the local recording helper is `reports/seen131
 | 15 Open Gym | stable opening, ride from saddle through glass, first 9.5 s of field | ready, stampede, field direct start and charge, duel, officers, ridge, last |
 | 16 First Day | wall, including gate approach, jump, firing and reload | breach, quad, hill, king, class |
 
+## Follow-up verdict on game `948060b03`
+
+**Refuse bus boarding and the endings of 13, 14 and 16.** The camera enters the bus too soon, Tower Hall blacks out, the shot of the student is empty and the classmate hovers over the chair. **15’s ending reads clearly on foot.** These are picture judgments on the original recordings. No sound in the four ending files.
+
+**13 out · camera goes through the bus before boarding.** Original `948060b03`, Low, seed 1. Reviewed the driving reviewer’s `reports/dr4/coach/bus3.mp4` and `bus4.mp4` with sound (audio matched from the logged ticks). Start at left (−594.86,13.45,−43.52), wait 9, E, wait 3, W 8.
+At 1.57 in `bus3` the camera follows him outside along the driver’s side. At 1.75–2.35 it crosses the bodywork, looks past the steering wheel at him still running outside (−597.82,13.38,−50.58), then passes back through the door frame. He reaches the steps at 3.15. Keep the lens outside with him until he boards.
+The driver’s view settles high behind the roof. In `bus4`, W+D 2 then W 8, two near-identical short squeals accompany one turn. I could not see the tyres to connect them with a skid. Only the start and first bend reviewed. No arrival.
+
+## Additional scene coverage
+
+I watched the silent films under `reports/review-scenes-1/` from the scene reviewer’s worktree (branch tip `6991b97f2`, game `948060b03`). Direct entries, 768×432 at 12 fps. These corroborate `review-scenes-1.md`. They do not test the approach, sound or later fixes.
+
+| Mission, act, film | Seen on a full sampling pass and closer inspection |
+|---|---|
+| 13 counted, `counted`, 25 s | Wait at (−420,−4.55,225). The Tower Hall lobby fades completely black at 10.93–12.27, then the same framing returns by 12.60. Keep the room visible through the count. The bus arrival was skipped. |
+| 14 last, `pins`, 25 s | Wait at the table (−579.6,2.2,142.8). From 5.17 to 8.43 the lantern, shrub and rail get the close-up during the student’s subtitle. Nobody there to deliver it. Frame her at the table. |
+| 15 last, `holland`, 24 s | On foot near (−1472,26.3,−186.5). The turn of his head at 6–8 and rise over the street at 10–18 lead the eye straight to the fires. |
+| 15 stampede, `stampede`, 13 s | Use alarm (−1125.23,21.09,72). At 3.83–4.17 pale horse outlines overlap the left row before a dark cut. Separate 3 s silent repair clip `m15-court` on `addc73782`, staged in ready at (−1096.81,21.09,85.86), gets back behind the player at 2.25. It does not show the running herd. |
+| 16 class, `swords`, 37 s | Opening overhead shot to corridor works. Lab placement by seat at 16.83, use at 18. Near (−16.6,6.02,−16.22), the man in blue jumps upright on top of a chair at 25.65 and sits high above it at 25.98–26.32. Keep the feet on the floor as he lowers into the seat. |
+
 ## Three priorities per mission, worst first
 
 | Mission | First | Second | Third |
 |---|---|---|---|
-| 13 | Leg and camera on landing | Horn swallows rifle burst | Rain jumps at handover |
-| 14 | Horn covers shots and speech | Trunk crosses camera | Missing workshop wall |
+| 13 | Leg and camera on landing | Camera crosses bus | Lobby blacks out |
+| 14 | Missing student at the table | Horn covers shots and speech | Trunk crosses camera |
 | 15 | Camera misses pool approach | “Won’t start” on moving horse | Interrupted first line |
-| 16 | Muzzle and hit disagree | Diamond leads away from basket | Cook speaks after the cut |
+| 16 | Muzzle and hit disagree | Classmate above chair | Diamond leads away from basket |
 
 ## Findings and film times
 
@@ -32,7 +57,7 @@ To repeat either positioned shot, the local recording helper is `reports/seen131
 
 - **15 ride · “Won’t start” on a moving horse.** `m15ride` 29.67–31.33, (-1251.23, 21.98, -1.20) at 30. Press W as the horse reaches open grass. Seen, the warning appears over the galloping horse while it carries me another ten metres. The script still holds the reins (`ride.ts:192,252`). `src/sim/offers.ts:368` maps forward input under that lock to the vehicle failure prompt. Keep the horse running without telling me it needs an engine. [30.00](m15-start.jpg)
 
-- **16 wall · rifle fires upward but punches holes below the barrel.** `m16wall` 21.00–22.00, (-318.89, -6.59, 40.16). Run to the logs left of the gate, hold aim for one second, then hold fire too. Seen at 21.10 and 21.23, the flash is high at the gap, but splinters and holes appear down and right under the white cross. Eight rounds leave the magazine with the rifle still tilted up. Either bring the muzzle into line or visibly signal that there is no shot. [Flash and impact](m16-muzzle.jpg)
+- **16 wall · rifle fires upward but punches holes below the barrel.** `m16wall` 21.00–22.00, (-318.89, -6.59, 40.16). The shooter is the solo player, Raghav (default player 0 in the fresh profile, `src/client/core/save.ts:19`), with the **battle rifle** (`battleRifle`, confirmed by `gun.battleRifle.close` at 21.10). Sprint to the palisade on the left of the opening. The camera looks forward past his left shoulder. Raghav is on screen right. The cross is level on a vertical log beside the north post, gate leaf to screen right, looking approximately toward +X and slightly −Z (inferred from `postN` at −318.28,−5.98,40.08 and approach). No turn during the burst. Hold aim for one second, then hold fire too. Seen at 21.10 and 21.23, the flash is high at the gap, but splinters and holes appear down and right under the white cross. Eight rounds leave the magazine with the rifle still tilted up. Either bring the muzzle into line or visibly signal that there is no shot. [Flash and impact](m16-muzzle.jpg)
 
 - **13 rain · shoe kicks up beside his head.** `m13rain` 25.9–26.27, (-506.48, 4.83, 32.31). Sprint off the paving by the tree into the covered walk, release W and press Tab. Seen frame by frame. At 26.00 the paving hides everything below his neck. At 26.03 the camera jumps close, then a trouser leg and shoe swing up beside the pack to ear height, drop, rise again and disappear. He stays upright throughout. Unlike the earlier turn report, this happens on landing as forward input ends. Camera and animation should follow the drop with both feet below his hips. [26.13](m13-drop.jpg)
 
