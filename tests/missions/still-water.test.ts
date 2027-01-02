@@ -567,7 +567,9 @@ test('the theatre: from air to air, back for the trident, their boat on the stag
     stay(1.6, 0);
     went([box(0, -2.9), ...WAYS[way], ...IN(1)]);
     stay(8, 1);
-    assert.equal(events.some((e) => e.type === 'mission' && e.phase === 'house/touch'), way === 'pit');
+    // They had five seconds of air in the first box, and by then it has left the pit: nobody brushes past it on either way. Until 1 January a start in this act
+    // left it far out on the lake, and it came to the pit only after them. That it is touched while it sleeps is tested in "what lies in the pit wakes only for whoever comes near it".
+    assert.ok(!said(events.slice(0, when(events, 'house/air/1')), 'house/touch'), 'it still lies in the pit');
     for (const phase of ['dive/down', 'dive/rows', 'house/air/1', 'house/pole']) assert.ok(said(events, phase), phase);
     went([box(1, -2.9), ...WAYS.stage, ...IN(2)]);
     stay(11, 2);
@@ -579,6 +581,9 @@ test('the theatre: from air to air, back for the trident, their boat on the stag
     assert.ok(said(events, 'deep/bumps') && !said(events, 'house/sinks'), 'it does not wait for somebody who sees it');
     went([box(1, -2.9), ...WAYS.stage, ...IN(2)]);
     assert.ok(said(events, 'house/sinks') && !(boat(g).health > 0), 'the boat is still there');
+    // He sees the sign before he presses. Pressed in the very tick in which he comes up, the key pulled the rope of the bell beside it, and that press was spent.
+    run(g, 0.2, { at: box(2) });
+    assert.equal(g.mission.props![Number(g.s.players[0].on?.[1])]?.id, 'grate', 'the key means something else here');
     events.push(...until(g, 20, 'house/free', { ...HOLD, at: box(2) }));
     until(g, 9, 'house/current');
     until(g, 40, 'reeds');

@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 21:45. By the lead. Orders in force: [1 January](owner/2027-01-01.md). [31 December](owner/2026-12-31.md): every fundamental in all 16 missions first.
+1 January 2027, 22:14. By the lead. Orders in force: [1 January](owner/2027-01-01.md). [31 December](owner/2026-12-31.md): every fundamental in all 16 missions first.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`: our known-bad build.
 
@@ -25,7 +25,7 @@
 | Playing with friends | `fundamentals-playing-with-friends` | [keyboard menus and signs refused](evidence/review-menus-1.md): dead Start key repaired; now text on bright ground |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | 12, 16 merged; now new reds of 8 and 16; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | reds of 7, 15 repaired, not merged; then the [way forward](evidence/codex/review-way-1.md) in all 16: 20 of 40 views mislead |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1, 9 merged, tests running; now reds of 5, then 13 |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1, 5, 9 merged, tests running; now 13 |
 | Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md), gates of 6: ready, being joined with the interactions |
 
 Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit/cutscenes-progression.md), [clip meter](audit/clip-meter.md), [furniture](audit/furniture.md).
@@ -43,7 +43,7 @@ Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit
 5. Shoes still slide (1, 4, 13, 14: a third as long as before), at the ledge in 13 by up to 18 cm. Knees bend the wrong way as he gets up.
 6. On a line of 150 ms a car's slow push corrects him by up to 0.54 m, a blow by up to 1.6 m.
 7. Sound: shots and orders come through (measured, nobody has listened); some old voices still in.
-8. Red: ten tests of 7, four of 8 (three new), four of 15, three of 5, two of 2, one of 1, ten of 16 (two new: after the bench it never reaches the class).
+8. Red: ten tests of 7, four of 8 (three new), four of 15, three of 5 (repaired, being tested), two of 2, one of 1, ten of 16 (two new: after the bench it never reaches the class).
 9. Replays that end differently in browser and Node (7, 8, 16): repaired, not proved.
 
 ## Never tested
