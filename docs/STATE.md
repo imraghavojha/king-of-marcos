@@ -1,6 +1,6 @@
 # State
 
-1 January 2027, 21:35. By the lead. Orders in force: [1 January](owner/2027-01-01.md). [31 December](owner/2026-12-31.md): every fundamental in all 16 missions first.
+1 January 2027, 21:45. By the lead. Orders in force: [1 January](owner/2027-01-01.md). [31 December](owner/2026-12-31.md): every fundamental in all 16 missions first.
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`: our known-bad build.
 
@@ -25,7 +25,7 @@
 | Playing with friends | `fundamentals-playing-with-friends` | [keyboard menus and signs refused](evidence/review-menus-1.md): dead Start key repaired; now text on bright ground |
 | Missions 4 8 12 16, furniture | `missions-4-8-12-16-…` | 12, 16 merged; now new reds of 8 and 16; [audit](audit/soldiers-and-bosses.md) |
 | Missions 3 7 11 15 | `missions-3-7-11-15-…` | reds of 7, 15 repaired, not merged; then the [way forward](evidence/codex/review-way-1.md) in all 16: 20 of 40 views mislead |
-| Missions 1 5 9 13 | `missions-1-5-9-13-…` | two red of 9, a rider who jumps in 1 |
+| Missions 1 5 9 13 | `missions-1-5-9-13-…` | 1, 9 merged, tests running; now reds of 5, then 13 |
 | Missions 2 6 10 14, ways | `missions-2-6-10-14-…` | [ways](audit/ways.md), gates of 6: ready, being joined with the interactions |
 
 Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit/cutscenes-progression.md), [clip meter](audit/clip-meter.md), [furniture](audit/furniture.md).
