@@ -158,7 +158,7 @@ export const busLoop: Score = (f) => {
   const bus = f.s.vehicles.filter((v) => v.kind === 'bus' && v.health > 0).at(-1), [x, y, z, w] = bus?.rotation ?? [0, 0, 0, 1], yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x));
   const gone = f.is('out', 'counted', 'complete'), blink = Math.sin(f.t * 6.6) > 0;
   // On its way out it goes over banks: whoever and whatever is in it tips with it. At the kerb it stands nearly level, and who is outside stands upright.
-  const tips = bus && gone ? rides(bus.position, bus.rotation) : null, turned = (turn = 0) => tips?.turned(turn) ?? { yaw: yaw + turn };
+  const tips = bus && gone ? rides(bus) : null, turned = (turn = 0) => tips?.turned(turn) ?? { yaw: yaw + turn };
   const bay = (dx: number, dy: number, dz: number) => tips?.at(dx, dy, dz) ?? f.at(bus?.position ?? (gone ? VAN_STOP : areas.bus.center), dx, dy, dz, yaw);
 
   // ---- What shows the way: a lit thing behind every dark one
