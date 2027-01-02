@@ -204,16 +204,20 @@ Developer tested. Films named here are under `reports/r6`.
 | 13 `life-13:365`, luggage | The test counted on people faster than they have been since 31 December | It waits up to 20 s and asks that the leader stands by the case. Somebody else should check it |
 | 1 `quiet-hours:266`, red again: `runner2` lies between the rifle and the men | The loose horse. It slowed down only for soldiers, and rode down a neighbour who ran for the passage (quiet + 2.8 s, seed 1). At full speed it also needed four metres to turn, hit the police car each time, and pushed it 2 m to the wall (ticks 2268 to 2462): three neighbours and a parent then stood stuck behind it during the whole first fight | `shy()` in dropped.ts: it sees neighbours as well, looks as far ahead as it needs to stop, and slows before it turns. 266 green alone and for two; new test in loose-01, red before. Seeds 1, 2, 3 followed to 15 s after `armed`: nobody down, nobody between, all nine away |
 | 1, logic audit: the second half of two talks at home was never heard; only the first player parted the marchers, also dead; buzzer and box went on working without a picture; `runner3` began 0.38 m in the ground | See the audit | index.ts, drive.ts; three tests in logic-01, red before |
+| 9, logic audit (`docs/evidence/codex/logic-m09-10.md`): things done in an order nobody had thought of | See there | The lift goes only with somebody standing in it, and waits again when they step off; a rope pulled away from outside cannot be cut and the next keeps its time; the saws stopped early no longer end the hospital; one surgeon for any crew, and if he dies he asks for nothing; whoever lies on the floor does not find the guard; a cloth belongs to its window and its player; a friend on the steps does not end the rescue; nobody boards a wreck or is asked to drive one; hints come although knock and horn repeat. Nine tests in logic-09; the first eight red on the old scripts |
+| 9 `ward`: the mark for the hospital stood two metres before the lamp, out of reach of it | It stayed with the surgeon | Once he has asked, it is at the lamp (`wardGoal` in below.ts). Test in logic-09 |
 
 **For movement** (`src/shared/over.ts`, `edge`, with `ways.blocked` in movement.ts:916): a climb asks for 1.75 m of room above the edge also from somebody who crouches. Under the stairs of 9 the wall between the flights is 0.44 m high and has 1.36 m above it: with crouch and jump he stands up in the air, hits his head on the flight above, falls back, and the two with the chest see him. Tried in a throwaway copy: `low ? 1.29 : 1.75` there, and `top-down-crate:47` is green. Nothing else was run with it. In the game as it is, one gets over 0.4 m further down the flight, unseen, but with one tick to spare. `reports/r6/crate.ts`, `crate4.ts`.
 
 **For physics, riders and cars** (`src/sim/mover.ts:136`, `lead()`): in 1 `drive` a rider of `overrun` jumps 2 to 5 m in one tick. Seed 1, tick 207 to 219 (6.9 to 7.3 s): sedan 3 pushes rider 112 from (3470.0, -413.2) to (3468.2, -413.7), through the blow (`army.ts:832`) and the bodies (`authority.ts:91`). He stands there until the car is past, and at tick 236 `lead()` puts him back to (3470.0, -413.2), where it had left him. Seed 4, driver 1.5 s late: rider 111, tick 255, (3478.5, -410.3) to (3482.6, -406.9), the pickup beside him. `lead()` goes on from his real place only if the counter `horse/shift/<id>` was written in the tick before, and its only writer, `horseCars`, went with `a3a9a0ccf`. Tried in a throwaway copy: compare his place with `on(w, s, o)` and rejoin whenever they are more than 5 cm apart, without the counter. Eight games, four seeds: 6 jumped before, none in the copy, and nobody in a car. `reports/r6/whomoves.ts` (names the line that moves him), `overrun2.ts`.
 
+**Shared, from the same two audits, not repaired here:** whoever is carried (Ana in 1, the last man in 9) stays 0.85 m up in the air when the one who carries leaves the game (`src/sim/index.ts:323`, `roles.ts:100`, `authority.ts:77`: playing with friends). In 1 `overpass` the film and the mission ask for the same sentence, "No. No no no. Come on." (`film/scenes/overpass.ts:63`, `lines.ts:69`: voices).
+
+**Left as it is, and why:** in 9 the line for the sweeper needs the guard within 14 m, for it is the guard who says it; in 1 the buzzer stays open after two seconds for a crew as well.
+
 ## Next
 
 5 and 13 are with other helpers since 1 January.
 
-1. 1 `quiet-hours:131`, the two who run out of the dust: repair in work.
-2. 9: the logic points in `docs/evidence/codex/logic-m09-10.md`: repaired, the old tests still have to run on it.
-3. 9: "For the team of mission 9" in interactions-screen.md.
-4. 1, `door-bodies-01.test.ts:9`.
+1. 1 `quiet-hours:131`, the two who run out of the dust: see above, waits for a run on the merged state.
+2. 9: play the lamp and the lift with keys once more on the merged state.
