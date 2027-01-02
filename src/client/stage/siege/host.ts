@@ -15,7 +15,7 @@ const A = Object.fromEntries(ANIMS.map((a, i) => [a, i])) as Record<(typeof ANIM
 const CHEER = 6, GUARD = 3, RUN = 7;
 type Job = 'push' | 'haul' | 'crew' | 'field' | 'ladder' | 'drum' | 'top' | 'back' | 'stage' | 'second';
 interface Man { job: Job; at: Vec3; yaw: number; unit: UnitId; late: number; torch: boolean; luck: number; turn: number; on: number }
-export interface Scene { motion: Motion; rolling: boolean; docked: boolean; surge: number; loud: boolean; fire: number; stage(i: number, fall: number, out: T.Matrix4): T.Matrix4; second: T.Matrix4; t: number; eye: T.Vector3; players: readonly Vec3[] }
+export interface Scene { motion: Motion; rolling: boolean; docked: boolean; surge: number; loud: boolean; fire: number; /** Those at the foot of the wall are there, and not only those who come with the tower. */ waits: boolean; stage(i: number, fall: number, out: T.Matrix4): T.Matrix4; second: T.Matrix4; t: number; eye: T.Vector3; players: readonly Vec3[] }
 
 export class Host {
   readonly torches: Vec3[] = [];
@@ -98,6 +98,7 @@ export class Host {
     const { motion, t } = s, { now, fall } = motion, e = now.elements, heading = Math.atan2(e[8], e[10]), pace = t * 1.02 + man.late;
     if (man.job === 'crew') return this.aboard(man, i, s);
     if (man.job === 'top' || man.job === 'back') return this.climber(man, i, s);
+    if (!s.waits && man.job !== 'push' && man.job !== 'haul') return;
     if (man.job === 'stage' || man.job === 'second') return this.lookout(man, i, s);
     if (man.job === 'push' || man.job === 'haul') {
       // The last stretch goes without ropes. Then those in front come round and join the others.

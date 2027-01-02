@@ -144,7 +144,9 @@ function choose(c: C) {
 /** Whoever has gone over the back of the crown stands in the river. In the middle the wall is taller there than he can reach and there is no ladder, so
  * under an arrow on the crown above him he went to and fro for a minute and a half. At both ends it is low enough: the nearer one of them. */
 function river([x, y, z]: Vec3): Vec3 | null {
-  if (y > -42 || z > damZ - 0.6 || z < damZ - 16 || x < 454 || x > 473.5) return null;
+  // At the dam itself he is out when he stands on the crown, and not when his knees are over the water: with the arrow on a wedge behind him while he
+  // still hung on the timber he let go of it and fell back in, every second and a half (2 January). Further back the bank is out at once.
+  if (y > (z > damZ - 2 ? crownY - 0.3 : -42) || z > damZ - 0.6 || z < damZ - 16 || x < 454 || x > 473.5) return null;
   const west = x < damMiddle;
   // From under the road bridge out between its piers first. One place that stays: an arrow beside him that went along with him wherever he went led nowhere.
   if (z < 40 && (west ? x < 459.5 : x > 468.5)) return [west ? 461 : 467, -42.6, 38];
@@ -174,6 +176,8 @@ export function next(c: C): Vec3 | null {
   // She is twelve metres long. Whoever has a hand on her is there.
   return up(c).some((p) => p.use === 'drive' || flat(p.position, v.position) < 5) ? road(c, me) : [...v.position];
 }
+/** The arrow is for the first of them. Whoever else stands in the river has one of his own, out of it: when the first was out it led the others up against the wall in the middle. */
+export const own = (c: C, p: PlayerState): Vec3 | undefined => (p.health > 0 && p !== up(c)[0] && river(p.position)) || undefined;
 /** East over the grass and on along University Drive. */
 const road = (_c: C, _p: PlayerState): Vec3 => [areas.eastRoad.center[0] + 10, -37.6, 34];
 /** Somebody has begun, and it does not matter with which. */

@@ -7,6 +7,8 @@ import { face, type Frame, type Model } from '../score.ts';
 // What the ten small situations around the loop are done with (content/missions/13-bus-loop/life.ts). Soldiers are in the simulation.
 // Here are the four who are none, at the place the simulation gives them, what everybody holds, and what stays behind.
 type Bay = (dx: number, dy: number, dz: number) => Vec3;
+/** How the bus lies. */
+type Lies = { tips?: true; yaw: number; pitch?: number; roll?: number };
 type Put = (key: string, model: Model, at: Vec3, turn?: number, size?: number, more?: { pitch?: number; roll?: number; far?: number }) => void;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const RED = 0xff4a2a, WHITE = 0xf2f6ff;
@@ -25,11 +27,11 @@ export function counts(f: Frame): boolean {
   return true;
 }
 
-export function life(f: Frame, bay: Bay, yaw: number) {
+export function life(f: Frame, bay: Bay, lies: Lies) {
   const near = (at: Vec3, far: number) => f.s.players.some((p) => flat(p.position, at) < far);
   const put: Put = (key, model, at, turn = 0, size = 1, more) => f.put('life/' + key, model, at, { yaw: turn, size, far: 40, ...more });
   if (near(LAST, 45)) line(f, put);
-  if (near(BENCH, 60) || f.is('out', 'counted', 'complete')) number(f, put, bay, yaw);
+  if (near(BENCH, 60) || f.is('out', 'counted', 'complete')) number(f, put, bay, lies);
   if (near(POSTS[0], 75) && f.is('rain', 'queue', 'tower')) lookout(f, put);
   if (near(NEAR, 70)) crossing(f, put);
   if (near(FOOT, 60) || near(CREST, 60)) soup(f, put);
@@ -50,13 +52,13 @@ function line(f: Frame, put: Put) {
 }
 
 // ---- The number
-function number(f: Frame, put: Put, bay: Bay, yaw: number) {
+function number(f: Frame, put: Put, bay: Bay, lies: Lies) {
   const up = f.has('number/up'), aboard = f.has('number/aboard'), home = f.is('complete');
-  if (up && !home) { put('card', 'lineCard', bay(0.55, 1.45, -5.95), yaw); f.light('life/cardLight', bay(0.55, 1.5, -6.3), 60, 2, 0xffe2b0); }
+  if (up && !home) { put('card', 'lineCard', bay(0.55, 1.45, -5.95), lies.yaw, 1, lies); f.light('life/cardLight', bay(0.55, 1.5, -6.3), 60, 2, 0xffe2b0); }
   else if (!up) { put('card', 'lineCard', by(CARD, 0, 0.15, 0), 1.05); f.light('life/cardLight', by(CARD, 0.4, 0.5, 0.2), 90, 2.4, 0xffe2b0); }
   if (aboard) {
     // Behind the driver, with both hands on what she has with her.
-    if (!home) f.actor('waiter', 'elder', bay(0.93, 0.63, f.is('queue', 'tower') ? -2.9 : 2.84), 'sit', yaw);
+    if (!home) f.actor('waiter', 'elder', bay(0.93, 0.63, f.is('queue', 'tower') ? -2.9 : 2.84), 'sit', lies.yaw, lies);
     else f.actor('waiter', 'elder', [-405.8, -6.86, 261.6], 'huddle', 1.2, { ground: true });
     return;
   }
