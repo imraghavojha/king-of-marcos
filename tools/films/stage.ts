@@ -59,9 +59,10 @@ export async function open(mission: string, act: string | undefined, prepare?: (
     ctx, game, session, warnings, said, ui, stage, reel,
     get snapshot() { return snapshot; }, get now() { return now; }, get view() { return view; },
     film: (id: string) => stage.film(id),
-    /** One step of the simulation and one picture of it, 30 a second. */
-    async step(hands?: Hands) {
-      const out = session.step([row(hands)] as never);
+    /** One step of the simulation and one picture of it, 30 a second. `played`: what somebody who really plays does in it, and where he looks. */
+    async step(hands?: Hands, played?: { frame: unknown; look: [number, number] }) {
+      if (played) [view.yaw, view.pitch] = played.look;
+      const out = session.step([played?.frame ?? row(hands)] as never, ...(played ? [played.look] : []));
       ctx.previous = snapshot; ctx.snapshot = snapshot = copy(out.snapshot); now += 1 / 30; pictures++;
       const events = [...waiting, ...out.events]; waiting = [];
       await quietly(() => {
