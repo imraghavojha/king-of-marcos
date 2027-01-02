@@ -36,6 +36,8 @@ export const POSES = [
   'felled', 'rises',
   // On a seat: bent over the knees with the arms over the head, a hand before the mouth, both hands on the head.
   'sitDuck', 'sitMouth', 'sitHead',
+  // A grown-up on somebody's back, asleep, with the arms round the neck. And whoever has them there.
+  'borne', 'bears',
 ] as const;
 export type Pose = (typeof POSES)[number];
 
@@ -45,7 +47,7 @@ const PLAIN: Partial<Record<Pose, string>> = {
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
   swim: 'swim', afloat: 'afloat', vest: 'vest', lead: 'restR', led: 'restL', clutch: 'restR', case: 'case', start: 'start', push: 'push', lines: 'lines', shake: 'cold', bread: 'bread', asleep: 'asleep', hark: 'restR', sitShake: 'chair', sitHold: 'chair',
   sitDuck: 'chair', sitMouth: 'chair', sitHead: 'chair',
-  startle: 'duck', frozen: 'frozen', trip: 'trip', haul: 'haul', hauled: 'hauled', urge: 'waveOn', against: 'against', felled: 'lie', rises: 'hauled',
+  startle: 'duck', frozen: 'frozen', trip: 'trip', haul: 'haul', hauled: 'hauled', urge: 'waveOn', against: 'against', felled: 'lie', rises: 'hauled', borne: 'cling', bears: 'restR',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
 const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'carry', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case', lines: 'lines', shake: 'cold' };
@@ -56,7 +58,7 @@ export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6, 
 /** Time from the first startle to standing, including the individual delay. */
 export const startledFor = (own: number) => 1.95 + 1.1 * own;
 /** These happen where they happen, also while the body still slides along. */
-const FALLS = new Set<Pose>(['trip', 'haul', 'hauled', 'felled', 'rises']);
+const FALLS = new Set<Pose>(['trip', 'haul', 'hauled', 'felled', 'rises', 'borne']);
 /** Both hands flat against the back of a car that rolls, as far ahead of the feet as in the clip where it does not. */
 const PUSHES = { L: [-0.21, 1.04, -0.62], R: [0.21, 1.04, -0.62] } as const;
 /** Nobody's shoes on the feet. */
@@ -170,7 +172,7 @@ export class Mind {
     m[FACE.worry] = Math.min(0.9, 0.12 + fire * 0.5 + fear * 0.6);
     m[FACE.wide] = Math.min(0.7, fear * 0.7 + (now - this.noticed < 1.6 ? 0.5 : 0));
     m[FACE.jaw] = Math.min(0.35, fire * 0.12 + fear * 0.25 + (pose === 'breathless' || speed > 2.4 ? 0.3 : 0));
-    if (pose === 'asleep') {
+    if (pose === 'asleep' || pose === 'borne') {
       m.fill(0);
       m[FACE.blink] = 1;
       m[FACE.jaw] = 0.12;
@@ -200,7 +202,7 @@ export class Mind {
     if (speed < 0.55) return 'scared';
     if (old && speed > 1.2 && speed < 3.4) return 'hurry';
     if (speed < 1.9) return pose === 'glance' || flees ? 'lookBack' : old ? 'stroll' : (['walk', 'stroll', 'walk', 'holdSide'] as const)[pose === 'pace' ? 0 : own % 3];
-    if (pose === 'support' || pose === 'child' || pose === 'carry' || pose === 'bag' || pose === 'shawl' || old) return this.fast ? 'dash' : 'trot';
+    if (pose === 'support' || pose === 'child' || pose === 'carry' || pose === 'bears' || pose === 'bag' || pose === 'shawl' || old) return this.fast ? 'dash' : 'trot';
     if (flees) {
       // Every few seconds, each in their own time, a look back at what is behind.
       const turn = (around.time * 0.23 + (own % 89) / 89) % 1;
@@ -275,7 +277,7 @@ export class Mind {
       if (to) { this.target = to; this.glance = now + 0.5; }
     }
     // Some poses say themselves where the head is.
-    const own = pose === 'bread' || pose === 'asleep' || pose === 'push' || pose === 'lines' || pose === 'shake' || pose === 'sitShake' || pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || FALLS.has(pose) || pose === 'startle' || pose === 'frozen' || pose === 'urge' || pose === 'against' || wish.clip === 'panic' || wish.clip === 'hasten' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
+    const own = pose === 'bread' || pose === 'asleep' || pose === 'borne' || pose === 'push' || pose === 'lines' || pose === 'shake' || pose === 'sitShake' || pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || FALLS.has(pose) || pose === 'startle' || pose === 'frozen' || pose === 'urge' || pose === 'against' || wish.clip === 'panic' || wish.clip === 'hasten' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
     const struck = around.struck.get(key);
     // Where it happened, and for as long as the fright lasts. Whoever ducks has the head down.
     if (struck && pose !== 'startle' && pose !== 'sitDuck' && pose !== 'floorHug' && pose !== 'cower' && !FALLS.has(pose)) {

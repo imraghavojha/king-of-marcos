@@ -47,9 +47,9 @@ export const DOOR: Vec3 = [-593.94, 13.4, -49.63];
 /** Behind the eighteenth. */
 export const LAST: Vec3 = [-565.3, 13.8, -31.7];
 /** Along the bus, round the shelter and on beside them, to the end of the line. */
-export const COUNTS: Vec3[] = [[-588.2, 13.5, -43.4], [-579.4, 13.8, -40.2], [-573, 13.8, -37.9], [-564.75, 13.8, -33]];
+export const COUNTS: Vec3[] = [[-588.2, 13.5, -43.4], [-578.9, 13.8, -41], [-573, 13.8, -37.9], [-564.75, 13.8, -33]];
 const BACK = [...COUNTS.slice(0, -1).reverse(), DOOR], BESIDE = COUNTS[3];
-const TURN: Vec3 = [-571, 13.8, -24.5], RAN: Vec3[] = [[-560, 13.8, -36], [-553, 13.6, -44]];
+const TURN: Vec3 = [-571, 13.8, -24.5], RAN: Vec3[] = [[-560, 13.8, -36], [-552, 13.7, -40]];
 const at = (c: C) => c.prop('tally')!.position[0];
 function count(c: C) {
   const { counters } = c, came = ids.some((id) => queued(c, id)), t = since(c, 'count/came');
@@ -85,18 +85,33 @@ function count(c: C) {
 // ---- 2. The shelter at the bend. Somebody has waited for their own number since yesterday. This bus is not it.
 /** The bench, the board on the shelter's wall with the number on it, and the kerb in front. */
 export const BENCH: Vec3 = [-566.4, 13.8, -37.9], CARD: Vec3 = [-569, 14.9, -42], KERBSIDE: Vec3 = [-564.4, 13.8, -40.4];
-const ABOARD: Vec3[] = [[-568.4, 13.8, -37.6], ...COUNTS.slice(0, 2).reverse(), by(DOOR, 0.5, 0.7)], HOME: Vec3[] = [[-561, 13.8, -37], [-553, 13.6, -44], [-547, 13.8, -50]];
+/** Her feet when she has got up, in front of the bench. */
+export const STOOD: Vec3 = by(BENCH, 0.62, -0.38);
+/** Past the other bench and round the board, never through the glass behind her. */
+const ABOARD: Vec3[] = [[-568.6, 13.8, -43.8], ...COUNTS.slice(0, 2).reverse(), by(DOOR, 0.5, 0.7)], HOME: Vec3[] = [[-561, 13.8, -37], [-553, 13.6, -44], [-547, 13.8, -50]];
+/** Is she on the bench, or on her way up from it or down to it? */
+export const seated = (at: ArrayLike<number>) => flat(at, BENCH) < 0.69;
+/** Up from the bench or down on it: a third of a second over its edge, feet on the floor and not on the seat. True: done. */
+function sit(c: C, down: boolean): boolean {
+  const p = c.prop('waiter')!, [x, , z] = p.position, to = down ? BENCH : STOOD, d = flat(p.position, to);
+  if (d < 0.01) return true;
+  const k = Math.min(1, 0.075 / d);
+  p.position = [x + (to[0] - x) * k, host(c).world.groundHeight(STOOD[0], STOOD[2], BENCH[1] + 0.5), z + (to[2] - z) * k];
+  return false;
+}
 function number(c: C) {
+  const on = seated(c.prop('waiter')!.position);
   const left = over(c, 'number/gone'), up = over(c, 'number/up');
   offer(c, 'card', c.id === 'queue' && !up && !left);
   if (c.used('card') && !up && !left) { tell(c, 'number/up'); return; }
   if (up) {
     if (over(c, 'number/aboard') || since(c, 'number/up') < 3) return;
     if (mark(c, 'number/thanks')) c.act({ reward: 'heal', at: by(BENCH, 0.5, -0.8) });
+    if (c.id !== 'out' && on) { sit(c, false); return; }
     if (c.id === 'out' || goes(c, 'waiter', ABOARD, c.id === 'tower' ? 2.2 : 1.05)) tell(c, 'number/aboard');
     return;
   }
-  if (left) { goes(c, 'waiter', HOME, 1.5); return; }
+  if (left) { if (on) sit(c, false); else goes(c, 'waiter', HOME, 1.5); return; }
   const scare = since(c, 'number/ducks');
   if (loud(c, BENCH, 11) && (scare < 0 || scare > 9)) {
     // Once, twice. The third time it is enough, number or not.
@@ -108,7 +123,9 @@ function number(c: C) {
   if (scare >= 0 && scare < 8) return;
   // Up, to the kerb, one look at the front of that bus, and back to the bench.
   const u = (since(c, 'life') % 44);
-  walks(c, 'waiter', u > 22 && u < 34 ? KERBSIDE : BENCH, 0.9);
+  const out = u > 22 && u < 34;
+  if (on || (!out && flat(c.prop('waiter')!.position, STOOD) < 0.05)) sit(c, !out);
+  else walks(c, 'waiter', out ? KERBSIDE : STOOD, 0.9);
 }
 
 // ---- 3. The parapet over the loop. Whoever used to sell the tickets here sees them bend their bows, and says so before it hurts.

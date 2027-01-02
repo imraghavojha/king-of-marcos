@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BAR, OUTSIDE, RED, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
+import { areas, BAR, OUTSIDE, RED, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST, WICKS, leaves } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { barProps } from './hold.ts';
@@ -187,6 +187,8 @@ export default {
       ],
       beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes, goHome)],
       nudge: (c) => c.counters['door/open'] !== undefined ? [] : [c.counters.pushed !== undefined ? lines.sign : lines.idleDoor],
+      // Whoever begins at the names finds the exit open behind the readers, and nothing to push.
+      settle: [...['exitShut', 'exit', 'breakIn'].map((id): Action => ({ setProp: id, active: false })), ...leaves.map(({ id }): Action => ({ piece: id, do: 'done' }))],
       done: (c) => c.id === 'door' && out(c),
     },
     {

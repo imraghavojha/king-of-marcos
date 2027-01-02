@@ -2,7 +2,7 @@
 // node tools/app/release.mjs --to <folder> [--modules <folder>] [--electron-zips <folder>] [--checked <file>]
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statfsSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +62,13 @@ try {
   if (packed && !existsSync(join(packs, 'manifest.json'))) throw Error('Missing dist/packs/manifest.json');
   await build('--prepare-only', ...(packed ? ['--packs', packs] : existsSync(join(packs, 'manifest.json')) ? ['--reuse', packs] : []), ...pass('checked'));
   const id = JSON.parse(readFileSync(manifest)).build;
+  // --keep-packs: the next build takes the packs that are the same from here. The same bytes on the disk, not a second copy.
+  if (args.includes('--keep-packs') && !packed) {
+    const made = join(work, 'game/packs');
+    rmSync(packs, { recursive: true, force: true });
+    mkdirSync(packs, { recursive: true });
+    for (const name of readdirSync(made)) linkSync(join(made, name), join(packs, name));
+  }
   const lines = [];
   for (const target of targets) {
     room(2.1);
