@@ -33,6 +33,8 @@ const PARTS = 0.12;
 const CLIMBS = 0.64, /** With wheels as small as those of a golf cart a third of a metre is a wall. It flew over it, a metre and a half high. */ SMALL = 0.1;
 /** Half the length of the awning of a boat, as it is drawn (client/vehicles/specs.ts). */
 const AWNING = 4.15;
+/** Metres from the waterline of a boat to the edge of its deck, nearly: higher the earth does not come beside it. And the size of the squares in which the bank is looked at. */
+const SILL = 0.3, BANK = 0.5;
 /** Metres of its flank that something ahead may stand in and is still only grazed. */
 const GRAZE = 0.05;
 /** What holds it at its side pushes across its way, give or take twelve degrees. The round corner of its nose at the edge of the next piece already pushes it back. */
@@ -86,6 +88,39 @@ export class Driver {
    * true if something has given way. Null: nothing was in its way, and it is where it wanted to be.
    */
   go(own: VehicleState, at: Motion, mass: number, inertia: number, ahead = 0, strikes?: (panels: readonly number[], stems: readonly number[]) => boolean): Meeting | null {
+    if (own.kind !== 'glassBoat' || !this.banks(own, at)) return this.goes(own, at, mass, inertia, ahead, strikes);
+    const met = this.goes(own, at, mass, inertia, ahead, strikes);
+    for (const c of this.shore) this.space.drop(c);
+    this.shore.length = 0;
+    return met;
+  }
+  /**
+   * The bank, for a boat. Its wheels tell a car of the ground; a boat was told of it only under its middle, and with 4.7 m of bow ahead a hill stood in it up to the waist of the man at the
+   * helm. Where the earth is higher than the edge of its deck there is a wall for it here, as long as the step lasts, along the line at which the earth is as high as that.
+   * False: there is none beside it.
+   */
+  private banks(own: VehicleState, at: Motion): boolean {
+    const { ground } = this.space.town, { wide, front, back } = outline[own.kind]; if (!ground) return false;
+    const line = at.y + SILL, far = Math.hypot(at.vx, at.vz) * TICK + Math.abs(at.turn) * TICK * front + BANK, s = Math.sin(at.yaw), c = Math.cos(at.yaw), high = (x: number, z: number) => ground.terrainHeight(x, z) - line;
+    let near = false;
+    for (let z = -front - far; z <= back + far + BANK && !near; z += BANK * 1.5) for (const x of [-wide - far, 0, wide + far]) if (high(at.x + x * c + z * s, at.z - x * s + z * c) > 0) { near = true; break; }
+    if (!near) return false;
+    // Squares of a grid that lies still in the world, so that host and client put the same walls there. What is over the line of each is cut out of it.
+    const r = front + far, i1 = Math.ceil((at.x + r) / BANK), k0 = Math.floor((at.z - r) / BANK), k1 = Math.ceil((at.z + r) / BANK);
+    let before: number[] = [], now: number[] = [];
+    for (let i = Math.floor((at.x - r) / BANK); i <= i1; i++, before = now, now = []) for (let k = k0; k <= k1; k++) {
+      now.push(high(i * BANK, k * BANK)); const n = k - k0; if (!before.length || !n) continue;
+      const dx = (i - 0.5) * BANK - at.x, dz = (k - 0.5) * BANK - at.z; if (Math.abs(dx * c - dz * s) > wide + far + BANK || Math.abs(dx * s + dz * c) > r + BANK) continue;
+      const corners = [[i - 1, k - 1, before[n - 1]], [i, k - 1, now[n - 1]], [i, k, now[n]], [i - 1, k, before[n]]], plan: number[] = [];
+      for (let m = 0; m < 4; m++) { const [x, z, h] = corners[m], [X, Z, H] = corners[(m + 1) % 4]; if (h > 0) plan.push(x * BANK, z * BANK); if (h > 0 !== H > 0) { const t = h / (h - H); if (t > 0.02 && t < 0.98) plan.push((x + (X - x) * t) * BANK, (z + (Z - z) * t) * BANK); } }
+      if (plan.length < 6) continue;
+      const points = new Float32Array(plan.length * 3); for (let m = 0; m < plan.length; m += 2) { points.set([plan[m], at.y - 1, plan[m + 1]], m * 3); points.set([plan[m], at.y + 3, plan[m + 1]], m * 3 + 3); }
+      const hull = RAPIER.ColliderDesc.convexHull(points); if (hull) this.shore.push(this.space.own(this.space.engine.createCollider(hull.setFriction(SCRAPES)), Kind.solid, -1));
+    }
+    return this.shore.length > 0;
+  }
+  private readonly shore: Collider[] = [];
+  private goes(own: VehicleState, at: Motion, mass: number, inertia: number, ahead: number, strikes?: (panels: readonly number[], stems: readonly number[]) => boolean): Meeting | null {
     const { space, met } = this, { town, engine } = space, { wide, front, back, low, top } = outline[own.kind], far = Math.hypot(at.vx, at.vz) * TICK, X = at.x + at.vx / 30, Z = at.z + at.vz / 30, yaw = at.yaw + at.turn / 30, x0 = at.x, z0 = at.z, yaw0 = at.yaw;
     const free = () => { at.x = X; at.z = Z; at.yaw = yaw; return null; };
     const still = far < 1e-5 && Math.abs(at.turn) < 1e-5, reach = Math.max(front, back) + wide, near = (o: VehicleState) => { const u = shapeOf(o), r = reach + Math.max(u.front, u.back) + u.wide + far + 0.2; return (o.position[0] - at.x) ** 2 + (o.position[2] - at.z) ** 2 < r * r && Math.abs(o.position[1] - at.y) < 1.8; };
