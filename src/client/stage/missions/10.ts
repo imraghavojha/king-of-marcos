@@ -237,6 +237,10 @@ function walls(f: Frame) {
   if (f.recent('ram/through', 2.4)) burst('burst', at, side, f.age('ram/through'), 12);
 }
 
+/** How high the brass of a bulb ends. */
+const SOCKET = 0.077;
+/** From the bulb over each bar to the ceiling, and from hers. The flex of a lamp is 1.87 long. */
+const CEILING = [1.61, 2.35, 2.01, 2.01, 2.01], HERS_CEILING = 2.1, FLEX = 1.87;
 /** Every house its own light, and hers over all of them. */
 function row(f: Frame) {
   for (const [k, id] of bars.entries()) {
@@ -245,16 +249,21 @@ function row(f: Frame) {
     // It takes two tries. It is an old bulb in a cold house.
     const on = age > 0.5 || (age > 0.12 && age < 0.22);
     f.put('bulb' + k, on ? 'headlamp' : 'coldBulb', f.at(at, 0, 2.1), { yaw: k });
+    f.put('flex' + k, 'pendant', f.at(at, 0, 2.1), { size: CEILING[k] / FLEX });
     f.light('bulbIn' + k, f.at(at, 0, 1.9), on ? 900 : 0, 8, BULB);
     f.light('bulbOut' + k, f.at(at, -1.6, 1.6, 12.4), on ? 1100 : 0, 9, BULB, 130);
   }
   // She needs the fuse for the star, so for a while her own window is dark.
   const lit = since(f, 'bulb/hers', 'hers'), on = lit > 0 && !f.is('wire');
   f.put('hers', on ? 'headlamp' : 'coldBulb', f.at(WINDOW, -0.3, 0.55, -1), { far: 160 });
+  f.put('hersFlex', 'pendant', f.at(WINDOW, -0.3, 0.55, -1), { size: HERS_CEILING / FLEX });
   f.light('hersIn', f.at(WINDOW, -0.3, 0.3, -1.1), on ? 1900 : 0, 9, BULB, 170);
   f.light('hersOut', f.at(WINDOW, 0.1, 0.1, 1.3), on ? 2100 : 0, 12, BULB, 170);
   // Over the little stage at Harvers. Nobody has got round to these.
-  for (let i = 0; i < 9; i++) f.put('dead' + i, 'coldBulb', f.at(middle.harvers, i * 0.8 - 3.2, 2.5 - 0.35 * Math.sin((i / 8) * Math.PI), -6), { roll: 0.08 * Math.sin(f.t + i) });
+  // On a wire, from one hook in the ceiling to the other.
+  const deads = Array.from({ length: 9 }, (_, i): Vec3 => f.at(middle.harvers, i * 0.8 - 3.2, 2.5 - 0.35 * Math.sin((i / 8) * Math.PI), -6)), wire = [f.at(deads[0], -0.4, 1.6), ...deads.map((p) => f.at(p, 0, SOCKET)), f.at(deads[8], 0.4, 1.6)];
+  for (const [i, p] of deads.entries()) f.put('dead' + i, 'coldBulb', p, { roll: 0.08 * Math.sin(f.t + i) });
+  for (let i = 1; i < wire.length; i++) { const [a, b] = [wire[i - 1], wire[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); f.put('deadWire' + i, 'wireRope', a, { yaw: face(a, b), pitch: Math.acos((a[1] - b[1]) / d), size: d / 6 }); }
   const plays = f.recent('saloon/plays', 40) && !(f.has('saloon/stops') && f.age('saloon/stops') <= f.age('saloon/plays'));
   f.put('music', 'juke', f.at('jukebox', 0, -0.65), { yaw: 0.14 });
   f.light('musicLight', f.at('jukebox', 0, 0.3, 0.56), plays ? 260 + 60 * Math.sin(f.t * 5) : 24, 4, 0xf75948);

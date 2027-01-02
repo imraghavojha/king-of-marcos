@@ -28,4 +28,10 @@ A silent meter does not make a film right. It is a list of where to look first.
 
 **What it does not see:** whether a picture is good. Cloth through cloth, a prop that covers a face, the light, the sound. The city is not loaded, so what hangs on a city wall is called hanging. A film without findings still has to be looked at.
 
+**Two alarms of the first round, looked at in pictures (16):** in `swords` the books stood still while their readers turned, in `siege` she held an iron that lay beside her hand. Both times the film was wrong, not the meter; both are repaired. The lid of an ammunition case that is called hanging in `siege` and in play is its open lid, and looks right.
+
+**The sequences during play:** `tools/films/play.sh reports/films/play 03:supper:60` lets somebody play an act like a person, unhurt and with ammunition, and judges the people and things of the stage around that player (seat, sole, air, alone, hangs, grip, pierced; not the lens, which has its own tests). What a hanging thing touches may belong to a house that is not loaded here: look at it in the game before you repair it.
+
+**How a film begins:** `list.ts` says what has to have happened before (`prepare`) and what somebody does on the way there (`during`, before every step). Meter and recorder use the same lines. A film asked for by hand in an empty place proves nothing.
+
 Record the same moment: `node tests/stage/film.mjs --live --entry page --mission 08-command-performance --seconds 20 --out reports/films/page`.
