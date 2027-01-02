@@ -25,6 +25,7 @@ export const LOOKED: { film: string; kind: string; what: RegExp; why: string }[]
   { film: 'still', kind: 'alone', what: /^CapsuleGeometry/, why: 'the hand and the arm of the swimmer, they are a set of the film' },
   { film: 'still', kind: 'hangs', what: /^bowLamp|^BoxGeometry 166 cm/, why: 'the lamp under the roof of the boat, out of focus, and the posts of its windscreen: the boat is a vehicle and not among the things of the meter' },
   { film: 'court', kind: 'hangs', what: /^BoxGeometry 212 cm/, why: 'the face of the score board: the board behind it belongs to the city, which is not loaded here' },
+  ...['beside', 'absent'].map((film) => ({ film, kind: 'air', what: /^patient/, why: 'he lies on the litter between its two bearers, in every picture; the meter does not find the cloth under him' })),
   { film: 'playbill', kind: 'hangs', what: /^bill/, why: 'on the post of the bridge, which belongs to the city' },
 ];
 export const FILMS: Record<string, Entry[]> = {
@@ -41,7 +42,7 @@ export const FILMS: Record<string, Entry[]> = {
   '11-last-mile': [{ film: 'key', said: 'broken' }, { film: 'porch', act: 'porch', end: true, prepare: (g) => { const car = parked(g, 'pickup', -1513, -199, 28, 2.35); g.s.counters.her = 1; g.s.counters['her/car'] = car.id; g.s.props.find((p) => p.id === 'her')!.position = [car.position[0], car.position[1] + 0.95, car.position[2]]; place(g, 0, [-1516.5, 26.4, -199.5]); }, said: 'broken' }],
   '12-quiet-floor': [{ film: 'pen', said: 'broken' }, { film: 'roll', act: 'names', end: true, prepare: (g) => { place(g, 0, [-345.4, -3.69, 37.09]); }, said: 'broken' }],
   '13-bus-loop': [{ film: 'rain', said: 'good' }, { film: 'counted', act: 'counted', end: true, prepare: (g) => { parked(g, 'bus', -420, 221, -3, 0); place(g, 0, [-416, -4.5, 224]); }, said: 'broken' }],
-  '14-office-hours': [{ film: 'printer', said: 'repair' }, { film: 'recoil', act: 'gun', wait: 12, prepare: (g) => { at('gun')(g); g.s.counters['gun/first'] = 0; g.s.counters['gun/turn'] = (targets[1].from + 1) * 30; },
+  '14-office-hours': [{ film: 'printer', said: 'repair' }, { film: 'recoil', act: 'gun', wait: 12, prepare: (g) => { at('fuse')(g); g.s.counters['gun/first'] = 0; g.s.counters['gun/turn'] = (targets[1].from + 1) * 30; },
     // He lights it, as in the game. Whoever stands before the barrel runs, and then it fires.
     during: (g) => { if (prop(g, 'fuse')?.active && !g.s.used.includes('fuse')) g.s.used.push('fuse'); }, said: 'unseen' }, { film: 'pins', act: 'last', end: true, said: 'broken' }],
   '15-open-gym': [{ film: 'broom', said: 'broken' }, { film: 'stampede', act: 'stampede', wait: 2, said: 'repair' }, { film: 'holland', act: 'last', end: true, said: 'good' }],

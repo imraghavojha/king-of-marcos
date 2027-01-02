@@ -34,7 +34,8 @@ const world = { origin: [0, 0, 0] as Vec3, yaw: 0 };
 // the players' hands on the other path. The swords take over on the actual cut.
 export const beside: Scene = {
   place: world, control: 42, home: [41, 42], facing: [-1.44, 0],
-  cast: ([x, y, z]) => Math.hypot(x - ROOF_SEAT.origin[0], y - ROOF_SEAT.origin[1], z - ROOF_SEAT.origin[2]) < 0.28 ? seat : undefined,
+  // The bench is solid: the body is set down on top of it or pushed beside it. Whoever is that near is the one who sits.
+  cast: ([x, y, z]) => Math.hypot(x - ROOF_SEAT.origin[0], z - ROOF_SEAT.origin[2]) < 0.7 && Math.abs(y - ROOF_SEAT.origin[1]) < 0.7 ? seat : undefined,
   cutOn: { signal: 'sky/litter', at: 7, follow: true },
   shots: [
     // The litter waits on the north boards until the first pull. Look
@@ -63,7 +64,8 @@ export const absent: Scene = {
   ...beside, cast: undefined,
   shots: [
     { ...beside.shots[2], at: 0 },
-    { at: 12, eye: [[12, [-11.48, 24.48, -11.32]], [17, [-12.15, 24.59, -11.97]]],
+    // From the bench's side: at the other end of the boards the horse waits, and its head stood a metre before the lens.
+    { at: 12, eye: [[12, [-11.9, 24.48, -10.15]], [17, [-12.5, 24.59, -10.6]]],
       look: [[12, [-14.22, 24.23, -8.91]], [17, [-15.33, 24.42, -8.66]]], lens: [[12, 39], [17, 44]], hand: 0.35 },
     ...beside.shots.slice(4),
   ],

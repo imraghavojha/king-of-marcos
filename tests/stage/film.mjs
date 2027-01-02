@@ -75,7 +75,10 @@ try {
       on = (await step(1000 / fps)).on && await page.evaluate(async ({ film, end, mission }) => { const { SCENES, ENDS } = await import('/src/client/stage/film/index.ts'); return window.__game.ctx.film.scene === (end ? ENDS[mission] : SCENES[film]); }, { film: args.entry, end, mission: args.mission }).catch(() => true);
       if (!on && !end && i === Math.ceil(wait * fps)) await page.evaluate((id) => { const g = window.__game; g.ctx.film.stop?.(g.ctx); g.modules.find((m) => m.name === 'stage').film(id); }, args.entry);
     }
-    if (!on) throw new Error(`${args.entry} never began`);
+    if (!on) {
+      const state = await page.evaluate(() => { const { ctx } = window.__game, s = ctx.snapshot; return { tick: s.tick, objective: s.objective?.id, scene: !!ctx.film.scene, seen: ctx.film.time, players: s.players.map((p) => [p.stance, p.health, p.position.map(Math.round)]), told: s.told?.slice(-6).map((e) => e.id) }; });
+      throw new Error(`${args.entry} never began: ${JSON.stringify(state)}`);
+    }
   }
   // Stills of a scene: large steps through what nobody looks at, and the last 0.6 s before each one at the full rate, so that light, cloth and the lens have settled.
   if (stills && !args.live && !walk && !args.entry) {
