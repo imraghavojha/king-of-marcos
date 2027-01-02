@@ -49,9 +49,9 @@ It reads the accepted files from `sound/exchange/judged`, a copy made on 1 Janua
 
 ## Radio and sounds of places: not in
 
-The judge accepted 11 radio tracks and 9 pieces for places. The game has no radio and no player for music at a place. The plan in [sound-radio.md](../sound-radio.md) needs a new key, a station in the state of each car, a new version of the save and network format and two more voices in the mixer. That is a feature for the lead to decide, not loading, so nothing was added and the pack does not carry 20 unused files.
+The judge accepted 11 radio tracks and 9 pieces for places. The game has no radio and no player for music at a place, and the plan in [sound-radio.md](../sound-radio.md) is a feature of its own. The lead decided on 1 January: not now, the fundamentals come first.
 
-Licences, from the pages kept beside the files: 18 of the 20 may be used worldwide (17 CC0, "Puer natus est" released by its owner). **Two are free in the United States only and should stay out of a worldwide release until that is settled:** "Haratanaya Sree" (Veena Kinhal) and "Simple Gifts" (US Army Old Guard).
+"Haratanaya Sree" (Veena Kinhal) and "Simple Gifts" (US Army Old Guard) are off the accepted list for good: they are free in the United States only. The other 18 may be used worldwide, 17 CC0 and "Puer natus est" released by its owner.
 
 Six signals for the army (bowl, summons, east-watch, crossing, about-face, embers) were accepted too. They were not in the order and are not in the pack.
 
