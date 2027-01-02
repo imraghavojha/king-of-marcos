@@ -4,7 +4,7 @@ Written by `tools/audio/exchange.py decide`. Files start at the sound folder. Ev
 
 ## For 7 January
 
-1. **Listen to the assembled game once**, missions 1, 5 and 9 first. Nobody has: every take and every piece of the score was heard alone.
+1. **The title, going round twice.** Each of its three new sections dies away, and about a second of silence follows. If that sounds like a stop, the sections have to overlap. Then **the assembled game once**, missions 1, 5 and 9 first. Nobody has heard either: every take and every piece of the score was heard alone.
 2. **The friends in a row (25).** Each new fight call beside the old ones of the same friend, and the friend on the phone. Held until then, as their director asks. In with all of one speaker, or none.
 
    - `line.dhruv.he-shouts-but-they-all-look-at-that-other-one` He shouts, but they all look at that other one! (directors/fight/crew/d22b3680cba41b6cc0ca.wav)
