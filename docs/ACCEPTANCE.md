@@ -52,4 +52,4 @@ Blind reviewers first play the old shipped version, unmarked. What they report i
 
 *Not tested · Failed · Developer tested · Verified* (independently) *· Needs revalidation · Not applicable* (with reason). Each entry names mission, act, system, build, who, and evidence. A later change to that system turns it into *needs revalidation* by itself (`node tools/verify.mjs`). A film of two minutes or a bot's run certifies no mission: each one needs independent full games, first-time discovery and the passages to the missions before and after. A known fault stays *failed* until somebody independent has seen it gone in the integrated build.
 
-**Released or called finished** only when no fundamental fault is open and nothing required is untested.
+**Released or called finished** only when no fundamental fault is open and nothing required is untested. Alpha 1.1 goes out on the owner's order of [1 January, 22:28](owner/2027-01-01.md) with its known faults named in the notes; it is not called finished.
