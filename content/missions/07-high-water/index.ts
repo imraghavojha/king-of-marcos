@@ -113,7 +113,7 @@ export default {
     { id: 'dam', at: [464.2, -46, 44.6] as [number, number, number], via: 'shot' as const, radius: 0.001, repeat: true, actions: [] },
     // Sawn through, dragged out, levered out. By hand the oak in the east takes ten seconds, in front of everybody. Nobody has to do it that way.
     ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: [3.4, 2.4, 3.4][k], work: [SAWS, 10, 6][k], says: ['Saw it through', 'Drag it out', 'Lever it out'][k], actions: [cue('wedge/out')] })),
-    { id: 'plank', says: 'Pick up a plank', at: PILE, via: 'use' as const, radius: 2.2, repeat: true, actions: [] },
+    { id: 'plank', says: 'Pick up a plank', at: [PILE[0], PILE[1] + 0.55, PILE[2]], via: 'use' as const, radius: 2.2, repeat: true, each: 'plank/', actions: [] },
     { id: 'bigDrum', at: SKIN, via: 'use' as const, radius: 2.8, work: BEATS, says: 'Beat the drum', actions: [] },
     // Bare wood as thick as a leg, in the mud. It can only be worked once somebody stands there and everybody sees it.
     { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 2.5, says: 'Pull the pin', actions: [cue('pin/out')] },

@@ -402,7 +402,11 @@ function inFront(f: Frame) {
       f.light('hornLight2', f.at(POST2, -0.4, 0.9), 160, 5, FLAME);
     }
   }
-  for (const [n, id] of ['blow', 'blow2'].entries()) if (f.is('yard') && f.active(id)) f.put('carried' + n, 'oxHorn', f.at(id, 0.25, 0.25), { pitch: 0.5 });
+  // Who has it on his back said the simulation last.
+  for (const [n, id] of ['blow', 'blow2'].entries()) {
+    let by = -1, age = Infinity; for (const p of f.s.players) { const a = f.age(`horn/on/${n * 10 + p.id}`); if (a >= 0 && a < age) { by = p.id; age = a; } }
+    if (by >= 0 && f.is(...EARLY)) f.blown('carried' + n, 'oxHorn', id, { by, grip: [0.09, -0.385, 0], tip: [0.212, -0.193, -0.008] });
+  }
   // He comes back every time, so they have tied him up. A bowl nobody has filled.
   if (close(f, LEASH, 46) && f.is(...EARLY, 'board')) {
     f.put('leashPost', 'post', LEASH, { size: 0.7 });
