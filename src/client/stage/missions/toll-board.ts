@@ -1,4 +1,5 @@
-import type { Vec3 } from '../../../shared/types.ts';
+import type { Vec3, VehicleState } from '../../../shared/types.ts';
+import { aboard } from '../aboard.ts';
 import { clamp, face, mix, type Frame } from '../score.ts';
 
 // The chairs, the aisle between the counter and the windows, then the narrow
@@ -14,7 +15,9 @@ const lot: Vec3[] = [[2387.85, -28.2, -356.8], [2394.1, -28.45, -356.8], [2395.5
 const distance = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[2] - q[2]);
 type Axes = (x: number, y: number, z: number) => Vec3;
 /** `full`: players sit in it. `lost`: seconds since it became a wreck. `ways`: where they run from it, one after the other, and how many seconds ago each was free. */
-export interface Ride { at: Axes; full: boolean; near: boolean; lost?: number; ways?: readonly { since: number; way: readonly Vec3[] }[] }
+export interface Ride { at: Axes; /** The car itself, as it lies: whoever sits in it tips with it. */ car?: VehicleState; full: boolean; near: boolean; lost?: number; ways?: readonly { since: number; way: readonly Vec3[] }[] }
+/** The seats of the two cars: the first four sit in the suburban, the others in the sedan. The places of the players' seats, in their order, are in vehicles/specs.ts. The carpet of the suburban is at 0.52, its underside at 0.36 and its roof at 1.84; of the sedan 0.33, 0.20 and 1.32, and who sits upright in it needs 1.16. `floor`: metres over the road at which the shoes of whoever sits in it are, behind its sills. `spare`: where those go whose seat a player has, to the right and back. */
+export const SUBURBAN = { floor: 0.52, spare: [[-0.42, 1.5], [0.42, 1.5], [0, 1.05], [0, 0.1]] }, SEDAN = { floor: 0.18, spare: [[0, 1.05], [0, 0.1], [0, 0.6], [0, 0.35]] };
 /** Metres at which nobody can tell whether somebody sits in a car. At sixty, as it was, whoever left one of the two behind saw it empty itself. */
 export const TELL = 95;
 /** Metres a second, and seconds to climb out. */
@@ -57,15 +60,21 @@ export function board(f: Frame, roles: string[], out: number, cars: (Ride | unde
     const s = remaining / RUN;
     // Whoever had not got in yet turns round at its door.
     if (ride!.lost !== undefined) { flees(f, key, role, i, ride!, Math.min(ride!.lost, s), s - ride!.lost > 0.55, side, row); return; }
-    // With players on the seats there is room for them on the floor only.
-    const seat = car(side * 0.46, ride!.full ? -0.33 : 0.02, row);
-    f.actor(key, role, mix(step, seat, clamp(s / 0.55)), s < 0.4 ? 'hide' : 'sitDuck', face(car(0, 0, 0), car(0, 0, -1)));
+    const [seat, lies] = sits(ride!, i);
+    f.actor(key, role, mix(step, seat, clamp(s / 0.55)), s < 0.4 ? 'hide' : 'sitDuck', face(car(0, 0, 0), car(0, 0, -1)), s < 0.55 ? {} : lies);
   });
+}
+
+/** Where the one of the eight sits, and how he is turned there. They sat as high over the road as on a chair, with their shoes under the car, or a foot lower yet when players were in it. */
+export function sits(ride: Pick<Ride, 'at' | 'car'>, i: number): [at: Vec3, lies: { tips?: true; yaw?: number; pitch?: number; roll?: number }] {
+  const { car } = ride, { floor, spare } = i < 4 ? SUBURBAN : SEDAN, seat = i % 4, on = car && aboard(car);
+  const [x, z] = seat < (car?.occupants.length ?? 0) ? spare[seat] : [seat % 2 ? 0.46 : -0.46, seat < 2 ? 0 : 1.05];
+  return [(on ? on.at : ride.at)(x, floor, z), on ? on.turned() : {}];
 }
 
 /** Out of the wreck on his own side, and away from it, one after the other. Where his way ends he keeps his head down, until there is another one. */
 function flees(f: Frame, key: string, role: string, i: number, ride: Ride, lost: number, sat: boolean, side: number, row: number) {
-  const { at } = ride, step = at(side * 1.55, 0, row), seat = sat ? at(side * 0.46, 0.02, row) : step, late = (i % 4) * 0.35, t = lost - late;
+  const { at } = ride, step = at(side * 1.55, 0, row), seat = sat ? sits(ride, i)[0] : step, late = (i % 4) * 0.35, t = lost - late;
   if (t < OUT) { f.actor(key, role, mix(seat, step, clamp(t / OUT)), sat && t < 0.1 ? 'sitDuck' : 'hide', t < 0.1 ? face(at(0, 0, 0), at(0, 0, -1)) : face(at(0, 0, 0), at(side, 0, 0)), { ground: !sat || t > OUT / 2 }); return; }
   let p = step, yaw = face(at(0, 0, 0), at(side, 0, 0));
   for (const { since, way } of ride.ways ?? []) {
