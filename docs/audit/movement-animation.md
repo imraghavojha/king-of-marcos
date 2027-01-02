@@ -507,7 +507,7 @@ Films, before and after: `/tmp/mvanim/show/14-move/{before,after}` (ladder06, ro
 
 In other teams' files, for these: `content/missions/03-dine-in/kitchen.ts`, `hall.ts`, `04-new-year/moment.ts`, `06-home-court/ladder.ts`, `src/client/stage/missions/03.ts`, `06.ts`, `src/client/stage/props.ts`, `index.ts`, `score.ts`.
 
-Not repaired: stepping on to the ladder of 06 a boot moves 7.6 cm in two pictures; one single picture of 4 cm as he comes up in the kitchen, facing east.
+Not repaired: pressed against a cabinet he draws the tray in, yet its front edge can still be a hand's breadth in the wood (he stands 35 cm from a wall, the tray is 40 cm deep). Stepping on to the ladder of 06 a boot moves 7.6 cm in two pictures; one single picture of 4 cm as he comes up in the kitchen, facing east.
 
 **Also since the last handover.** Crouched he climbs a low wall he can see over (`tests/sim/over.test.ts`; `top-down-crate.test.ts` is green again). Men of a patrol walk behind their leader and not through him (`tests/sim/patrol-row.test.ts`): helps in 06, and changes nothing among the pairs in 01 and 13, which are not patrols.
 

@@ -801,7 +801,7 @@ export class Animator {
     qeuler(pose.local, B.eyeL * 4, this.eyeX, this.eyeY, 0); pose.local.copyWithin(B.eyeR * 4, B.eyeL * 4, B.eyeL * 4 + 4);
 
     this.drop.body(rig, pose, s, cy, sy, this.yaw);
-    this.tray.step(dt, s, pose, this.yaw); this.passes(dt, s, mode, world); this.relax(dt, s, mode); this.arms(dt, s, hold, mix(relYaw, aimYaw, Math.max(s.zoom, this.levels)), gunMotion, speed, mode); this.own?.hands(dt, s);
+    this.tray.step(dt, s, pose, this.yaw, world); this.passes(dt, s, mode, world); this.relax(dt, s, mode); this.arms(dt, s, hold, mix(relYaw, aimYaw, Math.max(s.zoom, this.levels)), gunMotion, speed, mode); this.own?.hands(dt, s);
     if (!this.act && this.sinceShot > 0.32) this.drop.hands(rig, pose, s, world, cy, sy, this.handWas);
     // Thumbs and old finger bones have low numbers, but hang from hands that have only now been placed.
     rig.solve(pose, B.fingAL, B.clavR); rig.solve(pose, B.fingAR, B.thighL); this.dangle(dt, s, cy, sy); rig.solve(pose, 28, BONES); this.express(dt, s, mode, speed);
@@ -1329,7 +1329,7 @@ export class Animator {
   reaches(dt: number, s: Shown, world: World | null, pose: Pose) {
     const { rig } = this, p = s.state, S = s.shoulder === 1 ? 'L' as const : 'R' as const, c = Math.cos(this.yaw), n = Math.sin(this.yaw), i = B[`hand${S}`], f = i - 1, ua = i - 2, r = WISHED, o = i * 3;
     this.drop.impact = 0; this.drop.step(dt, s, world, this.yaw, !this.deck.on && !this.towed && !s.recovering);
-    /* Here and not earlier: only now it is known where he is turned to in this picture, and both hands go with the tray. */ this.tray.step(dt, s, pose, this.yaw); if (p.holding === 'tray') { this.own?.hands(dt, s); return; }
+    /* Here and not earlier: only now it is known where he is turned to in this picture, and both hands go with the tray. */ this.tray.step(dt, s, pose, this.yaw, world); if (p.holding === 'tray') { this.own?.hands(dt, s); return; }
     if (p.floored || p.reloading || p.holding || p.carrying || p.arming) return;
     r.x = pose.p[o]; r.y = pose.p[o + 1]; r.z = pose.p[o + 2]; r.loose = r.fist = 0; q1.set(pose.q.subarray(i * 4, i * 4 + 4));
     const px = pose.p[f * 3] - (pose.p[ua * 3] + r.x) / 2, py = pose.p[f * 3 + 1] - (pose.p[ua * 3 + 1] + r.y) / 2, pz = pose.p[f * 3 + 2] - (pose.p[ua * 3 + 2] + r.z) / 2;
