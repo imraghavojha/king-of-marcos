@@ -30,7 +30,9 @@ export function approachBus(bus: { position: Vec3; yaw: number }, from: Vec3) {
  * Bushes that are not there in this mission (`felled` in index.ts): they stood on the way the bus takes home, and the last film is taken inside it. A hedge
  * went through the seats and over the face of whoever reads. They are no bodies, so nothing else notices.
  */
-export const ON_THE_WAY_HOME: readonly (readonly [number, number])[] = [[139.59, 321.28], [131.8, 323.83], [121.66, 323.62], [120.53, 324.42], [119.7, 323.23], [113.48, 320.94]];
+export const ON_THE_WAY_HOME: readonly (readonly [number, number])[] = [[139.59, 321.28], [131.8, 323.83], [121.66, 323.62], [120.53, 324.42], [119.7, 323.23], [113.48, 320.94],
+  // Beside the same way, where it leads round the two trees.
+  [117.2, 328.91], [138.41, 326.75], [120.59, 328.88], [124.81, 328.98]];
 export const traps = [487, 507];
 /** Break the bar and its painted flat comes down on the impact mark. */
 export const bars = [524, 526, 528];
