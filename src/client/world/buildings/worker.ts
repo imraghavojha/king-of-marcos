@@ -18,6 +18,7 @@ import { LETTER_LAYER, signRows } from './parts.ts';
 import { layerOf, merge, PAINTED, UV_SCALE, WALL_HEIGHT, type MeshData } from './mesh.ts';
 import { fracture, masonry, type Fracture } from './fracture.ts';
 import { expected } from './strike.ts';
+import { layGallery } from './alkek.ts';
 import { clearLanding, finishDividers, landingSlabs, lineUpFinishes } from './kellam.ts';
 import { readMeshes } from './mesh-file.ts';
 
@@ -150,6 +151,7 @@ export function answer(ask: Exclude<Ask, { kind: 'panels' | 'dress' }>): Omit<Ex
     if (interior && interior !== previousInside) {
       if (slug === 'theatre-center') hangCostumes(interior);
       if (slug === 'lbj-center') seatBallroom(interior);
+      if (slug === 'alkek') layGallery(interior);
       if (slug === 'square-ne') fitBackline(interior);
     }
     if (slug === 'strip-tapo' && inside) {
