@@ -109,6 +109,7 @@ export class Land {
     }
     // The number may have belonged to another square before a restart. Until it is this one's turn it leads nowhere.
     this.links.fill(-1, i * LINKS, i * LINKS + LINKS);
+    this.high.fill(0, i * LINKS, i * LINKS + LINKS);
     this.x[i] = x;
     this.y[i] = y;
     this.z[i] = z;
@@ -165,6 +166,7 @@ export class Land {
       const ramp = cols.hasRamp(w, x, z);
       this.links.fill(-1, i * LINKS, i * LINKS + LINKS);
       if (this.gates.size) for (let o = i * LINKS, e = o + LINKS; o < e; o++) this.gates.delete(o);
+      this.high.fill(0, i * LINKS, i * LINKS + LINKS);
       // A low wall of the ground is thinner than a square and may stand between two of them. Nobody steps over it, so beside one a real step is tried as well.
       // The same beside a piece of the course: the columns know nothing of gates and doors that are no part of a house.
       const piece = !!w.course?.beside(x, y, z, 1.5);
@@ -260,6 +262,33 @@ export class Land {
         if (!w.blocked(x, w.groundHeight(x, z, y + 0.42, bare), z, BODY, 1.6, bare)) got |= 1 << o;
       }
       if (!got) return false;
+    }
+    return true;
+  }
+  /** What `hop` has found out about each link: 0 not asked, 1 he walks, 2 he has to jump. */
+  private high = new Uint8Array(0);
+  /**
+   * Does a player have to jump to get from this square to that one? Soldiers climb 47 cm, he takes 41. His foot is taken along the step in tens of centimetres, in the middle and a little beside it on
+   * both sides: the same planks are often low enough there. `o`: the link from one to the other.
+   */
+  hop(o: number, i: number, j: number) {
+    const rise = this.y[j] - this.y[i];
+    if (rise < 0.35) return false;
+    if (this.high.length <= o) { const old = this.high; this.high = new Uint8Array(this.links.length); this.high.set(old); }
+    return (this.high[o] ||= this.steep(i, j) ? 2 : 1) === 2;
+  }
+  private steep(i: number, j: number) {
+    const w = this.world, a = this.x[i], b = this.z[i], u = this.x[j] - a, v = this.z[j] - b, n = Math.ceil(Math.hypot(u, v) * 10);
+    for (const side of [0, 0.25, -0.25]) {
+      let floor = this.y[i], k = 1;
+      for (; k <= n; k++) {
+        const x = a + (u * k) / n - v * side, z = b + (v * k) / n + u * side;
+        if (w.groundHeight(x, z, floor + 0.8) > floor + STEP) break;
+        floor = w.groundHeight(x, z, floor + STEP);
+        // Low enough there, but a post stands in the way (6, between the foot of the stairs and the door of the front hall).
+        if (w.blocked(x, floor, z, 0.2, 1.75)) break;
+      }
+      if (k > n) return false;
     }
     return true;
   }
@@ -368,6 +397,7 @@ export class Land {
     this.count = o.count;
     this.y.set(o.y);
     this.links.set(o.links);
+    this.high.fill(0);
     this.part.set(o.part);
     this.gates = new Map(o.gates);
     this.pending = [];
@@ -509,6 +539,10 @@ export class Land {
     for (let d = 0; d < LINKS; d++) if (this.links[a * LINKS + d] === b) return true;
     return false;
   }
+  /** The squares one can step to from this one. */
+  beside(i: number) {
+    return Array.from(this.links.subarray(i * LINKS, i * LINKS + LINKS)).filter((j) => j >= 0);
+  }
   /**
    * The way to a square as far as he can go it: every square of it, and whether that is all of it. Before a shut door he stops. If not even open doors would
    * bring him there, it ends where he is nearest to `to`.
@@ -618,6 +652,13 @@ export class Field {
   count = 0;
   /** Goes through shut doors too: for the mark, which then stands before the first of them. */
   doors = false;
+  /** So many metres of a way round are better than one step for which a player has to jump. 0: for soldiers, who climb it. */
+  hops = 0;
+  /** Nothing is left to do: it has been everywhere it gets to. */
+  over = false;
+  /** Squares behind such a step, the square before it and what it costs there: three numbers each, the cheapest first. */
+  private late: number[] = [];
+  private lateAt = 0;
   /** Starts from the player's square. Squares inside the closed disc are left out. */
   fill(land: Land, start: number, x: number, z: number, shutX: number, shutZ: number, shut: number, reach = NEAR, most = Infinity) {
     if (this.cost.length < land.x.length) {
@@ -629,6 +670,8 @@ export class Field {
     const { cost, parent, seen } = this;
     for (let k = 0; k < this.count; k++) cost[seen[k]] = -1;
     this.count = this.head = 0;
+    this.late.length = this.lateAt = 0;
+    this.over = start < 0;
     if (start < 0) return;
     cost[start] = 0;
     parent[start] = start;
@@ -646,12 +689,27 @@ export class Field {
       [x, z, shutX, shutZ, shut, reach] = this.area,
       r2 = shut * shut,
       end = this.head + most;
+    const { late, hops } = this;
     let n = this.count,
       h = this.head;
-    for (; h < n && h < end; h++) {
+    /** Those behind a high step whose turn it is, at this distance or nearer. */
+    const turn = (far: number) => {
+      for (; this.lateAt < late.length && late[this.lateAt + 2] <= far; this.lateAt += 3) {
+        const j = late[this.lateAt];
+        if (cost[j] >= 0) continue;
+        cost[j] = late[this.lateAt + 2];
+        parent[j] = late[this.lateAt + 1];
+        seen[n++] = j;
+      }
+    };
+    for (; h < end; h++) {
+      // Everything on his own level is done. What is left lies behind a step.
+      while (h === n && this.lateAt < late.length) turn(late[this.lateAt + 2]);
+      if (h === n) { this.over = true; break; }
       const i = seen[h],
         next = cost[i] + 1;
-      if (next > reach * 3) break;
+      if (next > reach * 3) { this.over = true; break; }
+      if (this.lateAt < late.length) turn(next);
       for (let o = i * LINKS, e = o + LINKS; o < e; o++) {
         let j = links[o];
         if (j < 0 && this.doors) j = land.gates.get(o) ?? -1;
@@ -664,6 +722,7 @@ export class Field {
           v = land.z[j];
         if (Math.abs(u - x) > reach || Math.abs(v - z) > reach || land.y[j] === GONE) continue;
         if (shut && (u - shutX) ** 2 + (v - shutZ) ** 2 < r2) continue;
+        if (hops && land.hop(back, j, i)) { late.push(j, i, next + hops); continue; }
         cost[j] = next;
         parent[j] = i;
         seen[n++] = j;
@@ -671,6 +730,11 @@ export class Field {
     }
     this.count = n;
     this.head = h;
+  }
+  /** Would it know this square if there were a way? */
+  covers(land: Land, i: number) {
+    const [x, z, , , , reach] = this.area;
+    return this.count > 0 && Math.abs(land.x[i] - x) <= reach && Math.abs(land.z[i] - z) <= reach;
   }
   /** The squares from here to the player, this one first. Empty if there is no way. */
   way(from: number, most: number) {

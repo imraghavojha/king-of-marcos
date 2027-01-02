@@ -77,6 +77,27 @@ const penLock: Draw = (m) => {
   // On a wire a board: how many are inside.
   m.box(look('wood', (x, y) => (Math.abs(y) < 0.03 && Math.abs(Math.sin(x * 60)) > 0.94 ? 0xdedacb : 0x3a3a34), { rough: 0.9 }), [-0.3, -0.27, -0.045], [0.2, 0.13, 0.012], [0.06, 0, 0.07], 0.003); for (const s of sides) m.rod(steel, [-0.3 + s * 0.06, -0.1175 + s * 0.021, -0.036], [-0.3 + s * 0.07, -0.215, -0.045], 0.004, 0.004, 4);
 };
+/** The fixed piece of a pen's front, 2.14 m along x: staves like those of its other three sides, tied on with cord, see tools/city/heroes/strahan/prison.mjs. */
+const penFence: Draw = (m) => {
+  const bark = (a: number, b: number) => look('wood', (x, y, z) => (Math.sin((x + z) * 60 + Math.sin(y * 4) * 2.4) > 0.3 ? a : b), { rough: 0.95, under: 0xb08050, wear: 0.12 }), dark = bark(0x5c3826, 0x68402c), light = bark(0x80522f, 0x905e39);
+  for (let k = 0; k < 9; k++) {
+    const u = ((k + 0.5) * 2.14) / 9 - 1.07, high = 2.58 + 0.13 * Math.sin(k * 11 + 2), lean = 0.02 * Math.sin(k * 1.7);
+    m.box(k % 3 ? light : dark, [u, high / 2, 0], [0.115, high, k % 4 ? 0.09 : 0.132], [0, 0, lean], 0.006);
+    if (k % 3 === 1) for (let j = 0; j < 3; j++) m.box(rope, [u, 2.27 + j * 0.05, 0], [0.162, 0.037, 0.24], [0, 0, 0], 0.008);
+  }
+  for (const y of [0.26, 2.32]) m.box(light, [0, y, 0], [2.14, 0.14, 0.19], [0, 0, 0], 0.008);
+  for (const x of sides) for (const y of [0.22, 2.36]) m.box(iron, [x * 0.94, y, 0], [0.165, 0.057, 0.205], [0, 0, 0], 0.004);
+};
+/** The clock over a basket: a dark box with a window on three sides, its middle at the origin, the front at +z. The figures are put there by the stage. */
+const shotClock: Draw = (m) => {
+  const shell = paint(0x1d1f22, 0.2), glass = look('lacquer', 0x0b0c0d, { edge: 0 }), W = 1.16, H = 0.86, D = 0.9;
+  m.box(shell, [0, 0, 0], [W, H, D], [0, 0, 0], 0.02);
+  for (const [at, yaw, wide] of [[[0, 0, D / 2], 0, W], [[W / 2, 0, 0], HALF, D], [[-W / 2, 0, 0], -HALF, D]] as [Vec3, number, number][]) m.at(at, [0, yaw, 0], () => {
+    m.box(glass, [0, 0, 0.004], [wide - 0.1, H - 0.1, 0.008], [0, 0, 0], 0);
+    for (const s of sides) { m.box(steel, [0, s * (H / 2 - 0.025), 0.012], [wide, 0.05, 0.024], [0, 0, 0], 0.004); m.box(steel, [s * (wide / 2 - 0.025), 0, 0.012], [0.05, H - 0.1, 0.024], [0, 0, 0], 0.004); for (const t of sides) nut(m, [s * (wide / 2 - 0.025), t * (H / 2 - 0.025), 0.026], [HALF, 0, 0], 0.018); }
+  });
+  for (const s of sides) m.box(iron, [s * 0.3, -H / 2 - 0.02, -0.1], [0.06, 0.05, 0.5], [0, 0, 0], 0.004);
+};
 /** Twice through two handles, 1 m wide, the lock in the middle. Its ends go back to z = 0. */
 const doorChain: Draw = (m) => {
   const l = look('metal', (x, y, z) => (noise(x * 5, y * 5, z * 5) > 0.4 ? 0x6a4c38 : 0x6a6e70), { rough: 0.55, under: 0xb8bcbe, wear: 0.2 });
@@ -171,6 +192,8 @@ export const bolts = {
   towHook: thing('hand', [0.233, 0.081, 0.691], towHook),
   towLength: thing('hand', [0.074, 1.027, 0.075], towLength),
   penLock: thing('stand', [2.017, 0.422, 0.13], penLock),
+  penFence: thing('stand', [2.14, 2.706, 0.24], penFence),
+  shotClock: thing('stand', [1.208, 0.925, 0.96], shotClock),
   doorChain: thing('stand', [1.049, 0.498, 0.124], doorChain),
   longBar: thing('stand', [4.71, 0.277, 0.223], longBar),
   barStand: thing('stand', [0.28, 1.4, 0.94], barStand),

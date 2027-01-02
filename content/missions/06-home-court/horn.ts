@@ -67,7 +67,9 @@ export function wayIn(c: C): Vec3 {
 }
 /** Off the post, and then wherever whoever has it goes. Nobody hears four years of marching band in the first two notes. */
 export function blow(c: C) {
-  const k = c.counters;
+  const k = c.counters, { objective } = host(c).s;
+  // "Blow their horn" with the horn already in his hand, and a mark 75 m away, told nobody what was left to do.
+  if (objective?.id === 'yard' && has(c)) objective.goal = needs(c) > 1 && !has(c, 1) ? 'Take the second horn' : 'Blow the horn there';
   if (blown(c) < 0 && since(c, 'horn/waits') > ANSWERS) { cue(c, 'horn/call'); mark(c, 'horn/blown'); }
   // Hers hangs there all the time. It is the men beside it.
   const hers = user(c, 'horn2'); if (pressed(c, 'horn2') && mark(c, 'horn/have2')) { cue(c, 'horn/have2'); if (hers) k['horn/by1'] = hers.id; }
