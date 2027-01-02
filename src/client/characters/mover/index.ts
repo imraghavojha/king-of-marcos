@@ -21,6 +21,8 @@ import { Stairs } from './stairs.ts';
 const HIT = .42;
 /** Where on the recorded fall to the knees he waits while he helps himself, seconds. */ const KNEELS = .36;
 
+/** Metres per second his hips get downwards as he comes to stand out of a sprint: 3 cm at most. */
+const SETTLES = 1.3;
 export class Mover {
   private db: Database;
   private rig: Rig;
@@ -58,7 +60,7 @@ export class Mover {
   private air = 0; private land = 0;
   private jogging = false; private hits = [0,0,0,0,0,0,0]; private climb = 0; private heads = NaN;
   private way = 0; private backing = false;
-  private fell = 0; private dip = 0; private sink = 0; private give = 9; private rounding = false; private whirls = false; private slows = 0; private pace = 0; private faced = 0; private landed = 0; private struck = 0; private drop = 0; private fromY = 0; private raised = 0; private unfold = 0;
+  private fell = 0; private settles = false; private dip = 0; private sink = 0; private give = 9; private rounding = false; private whirls = false; private slows = 0; private pace = 0; private faced = 0; private landed = 0; private struck = 0; private drop = 0; private fromY = 0; private raised = 0; private unfold = 0;
   private wasReeling = false; /** How fast he gives ground under a blow, metres a second, x and z in the world. */ private readonly gives = new Float32Array(2); /** How far he still goes for it, and for which step that was. */ private readonly left_ = new Float32Array(2); private given = 0;
   private hurt = 0; private hitFrom = 0; private hard = false;
   private fresh = true;
@@ -201,7 +203,7 @@ export class Mover {
       if (changed && use) for (let i=0;i<q.length;i+=4) qmul(q,i,tilt,0,q,i);
     }
     this.active = use;
-    this.masked = use && !fall && (gesture || s.helping || !!p.carrying || !!p.holding || !!p.arming ||
+    this.masked = use && !fall && (gesture || s.helping || !!p.carrying || !!p.holding && p.holding !== 'tray' || !!p.arming ||
       p.dragging !== undefined || p.hooked !== undefined || !!p.netTicks);
     if (this.masked) {
       // A turn reads the previous toe positions before sampling a new
@@ -298,7 +300,14 @@ export class Mover {
       }
     }
     if (a.vaults.on && p.stance !== 'mantle') a.vaults.end();
-    if (!use && crossing && !a.vaults.on) this.transfer(a.pose, oldYaw-a.yaw, h, lands ? 3 : 1);
+    // On to a ladder and off it each boot is taken up and set there. Blended, it was drawn along the floor.
+    const steps = !use && a.rungs_ && crossing && this.handoff > 0;
+    if (steps) { this.rig.solve(a.pose,0,28); this.ankles.set(a.pose.p.subarray(66,69),0); this.ankles.set(a.pose.p.subarray(78,81),3); }
+    if (!use && crossing && !a.vaults.on) this.transfer(a.pose, oldYaw-a.yaw, h, lands ? 3 : a.rungs_ && this.handoff <= 0 ? 2 : 1); // Over the last rung his hips stand still and the game carries him up at two metres a second: held back, he was lifted off it.
+    if (steps) {
+      const { p } = a.pose; this.rig.solve(a.pose,0,28);
+      for (let i=0;i<2;i++) { const b = 66+12*i, off = Math.hypot(this.ankles[3*i]-p[b],this.ankles[3*i+2]-p[b+2]); if (off > .03) this.raise(a.pose,20+4*i,p[b+1]+Math.min(.09,off*.5)); }
+    }
     if (kneeling && this.kneel === .84) this.handoff = .2+h;
     this.nurses = ease(this.nurses, kneeling && (tries || !down && this.nurses > .01 && this.kneel > .2) ? 1 : 0, tries ? 6 : 9, dt);
     if (this.nurses > .01 && !use) this.nurse(a.pose, this.nurses); else if (use) this.nurses = 0;
@@ -336,7 +345,7 @@ export class Mover {
       if (this.kick.leg !== 20) this.left.plant(a.pose,s.position);
       if (this.kick.leg !== 24) this.right.plant(a.pose,s.position);
     }
-    this.handoff = Math.max(0, this.handoff-h);
+    this.handoff = Math.max(0, this.handoff-h); this.came.set(s.position);
     this.fresh = false;
   }
 
@@ -420,10 +429,22 @@ export class Mover {
     }
     for (let i=0;i<3;i++) p[i] = root[i]+(p[i]-root[i])*t;
     for (let i=0;i<q.length;i+=4) qblend(q,i,local,i,q,i,t);
-    if (this.rises) this.gathers(pose,dt);
+    if (this.rises && !this.stairs.on) this.gathers(pose,dt);
   }
 
-  private rises = false; private readonly ankles = new Float32Array(6); private readonly soleTurns = new Float32Array(8);
+  /** Where his shoes were drawn as he came off his back, for the steps that follow: the other gait led them until now. */
+  private rose() {
+    const { p } = this.outgoing, [x,y,z] = this.came, c = Math.cos(this.yaw), sn = Math.sin(this.yaw), { stairs } = this;
+    for (let i=0;i<2;i++) {
+      const b = 69+12*i, at = stairs.shoes[i].at, foot = i ? this.right : this.left;
+      at[0] = x+c*p[b]+sn*p[b+2]; at[1] = y+p[b+1]; at[2] = z+c*p[b+2]-sn*p[b];
+      foot.locked = Math.min(p[b+1]-.012,p[b-2]-.075) < .05;
+    }
+    Stairs.drawn(this.rig,this.outgoing,stairs.flat,this.soles);
+    return Number.isFinite(x);
+  }
+
+  private readonly came = new Float32Array([NaN,0,0]); private rises = false; private risen = false; private readonly ankles = new Float32Array(6); private readonly soleTurns = new Float32Array(8);
   /** Up from the ground, out of a roll: his shoes go under him and his hips come up over them. Joint by joint, from tucked to standing, his legs would be straight half way, out in the air before him. */
   private gathers(pose: Pose, dt: number) {
     const { p, q } = this.outgoing, k = 1-Math.exp(-12*dt);
@@ -692,6 +713,9 @@ export class Mover {
     this.drop = this.landed > 0 && p.stance !== 'air' ? clamp(sinks,0,.35) : 0;
     this.dip += this.drop; this.landed -= dt;
     this.fromY = s.position[1];
+    // Out of a sprint he comes to stand within a quarter of a second, and his knees still take the weight of it: he goes on down a little and comes up from there.
+const heavy = this.sprint.heavy && p.stance === 'stand';
+    if (heavy && speed > .5) this.settles = true; else if (this.settles) { this.settles = false; if (heavy) { this.sink -= SETTLES; this.give = 16; } }
     if (this.dip || this.sink) {
       const e = Math.exp(-this.give*dt), step = (this.sink+this.give*this.dip)*dt;
       this.dip = Math.min(.05,(this.dip+step)*e); this.sink = (this.sink-this.give*step)*e;
@@ -873,7 +897,9 @@ export class Mover {
       const checks = !this.falling && p.stance === 'stand' && speed > .6 && this.slows > (stairs.on ? 1.5 : 6);
       // The recording takes over from a shoe that is drawn standing, and only if the other one is about where it has it.
       const meets = stairs.on && stairs.apart(pose.p,s.position,this.yaw,true) < .24;
-      const flight = !inAir && !this.stepping.active && this.handoff <= 0 && !p.floored && (stairs.look(world,s.position,vx,vz,this.yaw) ||
+      // Out of a roll no recording knows where his shoes are: the one that is down stands, the other one comes under him in a step. He may be up before it has landed: it lands first.
+      this.risen = this.rises || this.risen && stairs.on;
+      const flight = !inAir && !this.stepping.active && (this.handoff <= 0 || this.risen) && !p.floored && (stairs.look(world,s.position,vx,vz,this.yaw) || this.rises ||
         // A stop and a turn round are never as long as their recording. The
         // steps are chosen for the way he really has, then handed back.
         (p.stance === 'stand' || p.stance === 'crouch') && (starting || yields || !!stairs.goal || action === 'Brake' || action === 'Halt' || action === 'Pivot' || this.aslant || this.rounding || this.whirls || checks ||
@@ -885,9 +911,9 @@ export class Mover {
       if (flight !== stairs.on) {
         const [a0,b0] = stairs.shoes;
         if (flight) {
-          const ready = this.left.read(a0.at,this.lastY) && this.right.read(b0.at,this.lastY);
+          const ready = this.rises ? this.rose() : this.left.read(a0.at,this.lastY) && this.right.read(b0.at,this.lastY);
           if (ready) {
-            stairs.begin(s.position,this.yaw,this.left.locked,this.right.locked,vx,vz,this.soles,this.toes[6] ? this.toeV : undefined);
+            stairs.begin(s.position,this.yaw,this.left.locked,this.right.locked,vx,vz,this.soles,this.toes[6] && !this.rises ? this.toeV : undefined);
           }
         } else {
           stairs.reset();
@@ -897,6 +923,7 @@ export class Mover {
         }
       }
       stairs.low = p.stance === 'crouch';
+      stairs.near = this.risen;
       // Under a blow each shoe takes one step, to where he will stand.
       const { yielded } = a;
       stairs.goal = yielded.on && yielded.since < .7 && wants < .12 ? this.left_ : null;

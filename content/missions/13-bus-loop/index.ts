@@ -130,6 +130,8 @@ const towerParts = [
 ] satisfies Beat[];
 
 export default {
+  // An oak of the town, 98 cm thick, came up through the broad stair from the mall to the porch.
+  felled: [[-515.66, 32.18]],
   id: '13-bus-loop', supplies: 'army', voices,
   day: 12,
   firmHorses: true,

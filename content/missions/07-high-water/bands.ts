@@ -68,7 +68,7 @@ export const DRIVES = 9, TAPS = 4;
  * It is broken by whoever kills the last man with a hammer. The others were only there for him. Whoever wants none of it lets them
  * hammer and takes another one.
  */
-interface Crew { k: number }
+interface Crew { k: number; round?: Record<number, Detour> }
 const holes = (c: Band) => [...[0, 2].filter((k) => c.g.runtime.used('wedge' + k) && !c.g.runtime.prop('wedge' + k)?.active), ...[0, 1, 2].filter((k) => half(c, k))];
 /** Somebody has worked on it and gone away. */
 const half = ({ g }: Band, k: number) => !!g.runtime.prop('wedge' + k)?.active && g.runtime.work('wedge' + k) > 0.15 && !g.s.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - wedges[k][0], p.position[2] - wedges[k][2]) < 3.4);
@@ -77,6 +77,39 @@ const belongs = (c: Band) => c.g.s.counters['plank/' + c.player.id] !== undefine
 /** So far from the middle of the bed one walks on the grass, clear of the wall and of the trees behind it. */
 const WALK = 13;
 const less = ([x, , z]: Vec3, v: { x: ArrayLike<number>; z: ArrayLike<number> }, i: number): [number, number] => [x - v.x[i], z - v.z[i]];
+/** Metres of height under which somebody is down in the bed and no longer on the bank. */
+const LOW = -42.4;
+/** Until when he follows the map, and the points of it that are left. `none`: the map had no way, and until then nobody asks it again. */
+interface Detour { until: number; way: number[]; none?: true }
+/**
+ * What stands in his straight line, a trunk on the bank or a post on the crown, he goes round as the map knows it, for three seconds, and then he looks again.
+ * Until 1 January he walked at it: trees were planted again, some of them on his line, and no wedge ever came back in.
+ */
+function round({ g }: Band, i: number, m: Crew, out: { x: number; z: number }, goal: Vec3 | null) {
+  const v = g.s.army.view, { land, world } = g, now = g.s.time, { [i]: on } = (m.round ??= {});
+  if (on) {
+    while (on.way.length && Math.hypot(on.way[0] - v.x[i], on.way[2] - v.z[i]) < 0.5) on.way.splice(0, 3);
+    if (on.way.length && now < on.until) { out.x = on.way[0]; out.z = on.way[2]; return; }
+    if (on.none && now < on.until) return;
+    delete m.round[i];
+  }
+  const dx = out.x - v.x[i], dz = out.z - v.z[i], d = Math.hypot(dx, dz);
+  let y = v.y[i], open = true;
+  for (let t = 0.4; open && t <= Math.min(d, 1.6); t += 0.4) {
+    const x = v.x[i] + (dx * t) / d, z = v.z[i] + (dz * t) / d, h = world.groundHeight(x, z, y + 0.5);
+    open = Math.abs(h - y) < 0.5 && !world.blocked(x, h + 0.05, z, 0.3, 1.6);
+    y = h;
+  }
+  if (open || d < 0.6) return;
+  // On the crown there is nothing to go round but a brace, and the map knows a way over its edge. One step to the river's side of it.
+  if (!goal) { out.z = damZ - 0.5; if (Math.abs(v.z[i] - out.z) > 0.25) out.x = v.x[i]; return; }
+  const from = land.near([v.x[i], v.y[i], v.z[i]], 3), to = land.near(goal, 3);
+  if (from >= 0 && to >= 0) land.spread(from, 110);
+  const way = from >= 0 && to >= 0 ? Array.from(land.route(to) ?? []) : [];
+  // The first of them is where he stands.
+  if (way.length > 3) { m.round[i] = { until: now + 90, way: way.slice(3) }; out.x = way[3]; out.z = way[5]; }
+  else m.round[i] = { until: now + 30, way: [], none: true };
+}
 const crew: Plan<Crew> = {
   id: 'wedge',
   roles: [
@@ -111,13 +144,14 @@ const crew: Plan<Crew> = {
       if (v.z[i] > damZ + 0.9 && Math.abs(v.x[i] - x) > 4) {
         const here = along(v.x[i], v.z[i]), side = Math.hypot(...less(inBed(here.s, WALK), v, i)) < Math.hypot(...less(inBed(here.s, -WALK), v, i)) ? WALK : -WALK;
         // He has been thrown down into the bed: up again by the way everybody takes.
-        if (here.off < WALK - 5) return false;
+        if (v.y[i] < LOW) return false;
         // Whoever stands in his way he passes seven metres off, on the side of the trees. Any closer, and he stops and waits for his turn to strike like everybody else.
         const him = along(p[0], p[2]), wide = Math.abs(him.off - WALK) < 5 && him.s < here.s + 3 && him.s > here.s - 13 ? 7.5 * Math.sign(side) : 0;
         const [bx, , bz] = inBed(Math.max(0, here.s - 4), side + wide), end = here.s < 6;
-        out.x = (end ? (east > 0 ? 481 : 447) : bx) + n * 0.95 * east; out.z = end ? damZ - 0.5 : bz;
+        // In the east the bus stands across the end of the crown, x 476 to 489, until somebody drives it: they turn in before its bumper.
+        out.x = (end ? (east > 0 ? 475 - n * 0.95 : 447 - n * 0.95) : bx + n * 0.95 * east); out.z = end ? damZ - 0.5 : bz;
       }
-      if (c.phase === 'drive') { out.yaw = Math.PI; out.anim = anim.operate; }
+      if (c.phase === 'drive') { out.yaw = Math.PI; out.anim = anim.operate; } else round(c, i, m, out, v.z[i] > damZ + 0.9 && Math.abs(v.x[i] - x) > 4 ? [v.x[i] > inBed(along(v.x[i], v.z[i]).s, 0)[0] ? 475 : 447, crownY, damZ - 0.5] : null);
       return;
     }
     if (!c.is(i, 'cover') || c.far(i) < 3) return false;
@@ -130,6 +164,8 @@ const crew: Plan<Crew> = {
     out.pace = 3.8;
     if (c.phase === 'drive') out.anim = anim.shieldWall;
   },
+  // The dam is their errand, whether they see somebody or not. Without this they ran after a player out of sight, down into the bed, and never came up again.
+  stays: (_, m) => m.k >= 0,
   strikes: (c, i) => !belongs(c) && (!c.is(i, 'hammer') || c.far(i) < 2.2),
 };
 registerPlan(crew);
@@ -144,8 +180,6 @@ export function driven(c: MissionContext) {
  * three at a time, for as long as the cloth is up. It is broken by whoever gets the man who carries it.
  */
 interface Cloth { x: number; z: number; sent: number; way: number[]; at: number; next: number; /** Where the cloth has been, every metre and a half. */ trail: number[] }
-/** Metres of height under which somebody is down in the bed and no longer on the bank. */
-const LOW = -42.4;
 /**
  * The way to the spot on the bank they are soonest at from which it is no more than sixteen metres to him, or not much more, by the map: pushed towards him in a straight line the cloth hung on the wall of the
  * house at (478, 153) until the end of the act.

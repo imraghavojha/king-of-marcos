@@ -5,7 +5,7 @@ import { hidden } from '../../../src/sim/director.ts';
 import { turnTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { host, mark, since, user } from '../06-home-court/host.ts';
 import { areas, CLASS, corridorStarts, CROSSING, RIDGE, ROOF_SEAT, ROUND, STOPS } from './places.ts';
 import type { Campaign } from '../campaign.ts';
 import { FRIENDS, here } from './friends.ts';
@@ -264,7 +264,8 @@ export function king(c: C, freed: Campaign['freed']) {
     // The use radius reaches past both ends of the bench. Seat only the
     // person who chose it. Do not pull their friends up from the stairs.
     const [bx, by, bz] = areas.bench.center;
-    const sitter = up.find((p) => ((p.motion?.buttons ?? 0) & Button.use) &&
+    // He may have pressed from two steps away and walked up to it, and then the key is up again.
+    const sitter = user(c, 'bench') ?? up.find((p) => ((p.motion?.buttons ?? 0) & Button.use) &&
       Math.hypot(p.position[0] - bx, p.position[1] - by - 0.65, p.position[2] - bz) < 1.7);
     if (sitter && !counters.pull && alive) {
       // placed: only the player using the bench sits at the opening cut of film/beside.
@@ -349,7 +350,8 @@ const CHAIRS = [CLASS.own, CLASS.crew[1], CLASS.crew[2], CLASS.crew[0]];
 function seats(c: C, first?: PlayerState) {
   const { s } = host(c), { counters } = c, key = (p: PlayerState) => 'class/chair/' + p.id;
   for (const p of first ? [first, ...s.players.filter((q) => q !== first)] : s.players) {
-    if (counters[key(p)] !== undefined) continue;
+    // The chair is solid now, and would lift whoever sits in it onto its seat.
+    if (counters[key(p)] !== undefined) { p.position = [...CHAIRS[counters[key(p)]]]; p.velocity = [0, 0, 0]; continue; }
     const taken = s.players.map((q) => counters[key(q)]), free = CHAIRS.findIndex((_, k) => !taken.includes(k));
     if (free < 0) return;
     counters[key(p)] = free;
@@ -396,8 +398,8 @@ export function morning(c: C) {
   if (c.used('seat') && mark(c, 'seated')) {
     // The first one takes the chair beside the free one. For each of the others there is a chair as well, and the film begins with all of them on theirs.
     // That is whoever pressed the key, and not a friend who stands nearer or lies there.
-    const [x, , z] = areas.seat.center, far = (p: PlayerState) => Math.hypot(p.position[0] - x, p.position[2] - z), idle = (p: PlayerState) => (p.health > 0 ? 0 : 2) + ((p.motion?.buttons ?? 0) & Button.use ? 0 : 1);
-    seats(c, [...s.players].sort((p, q) => idle(p) - idle(q) || far(p) - far(q) || p.id - q.id)[0]);
+    const [x, , z] = areas.seat.center, far = (p: PlayerState) => (p.health > 0 ? 0 : 99) + Math.hypot(p.position[0] - x, p.position[2] - z);
+    seats(c, user(c, 'seat') ?? [...s.players].sort((p, q) => far(p) - far(q) || p.id - q.id)[0]);
     c.act({ signal: 'film/lesson' });
     c.act({ signal: 'class/bag-under-chair' });
   }

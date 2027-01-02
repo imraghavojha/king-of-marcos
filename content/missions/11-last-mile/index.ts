@@ -39,6 +39,8 @@ const street = { limit: 9, rest: [14, 24] as [number, number], mix: horse, mobs:
 export function lastMile(state: Campaign = {}): Mission {
   const freed = state.freed ?? {};
   return {
+    // Trees of the town that grew through a stair or a floor here (tools/lab/trunks.ts).
+    felled: [[-552.09, -31.47]],
     id: '11-last-mile', supplies: 'army',
     // Riders released from the chase still have to wait for a clear way past.
     firmHorses: true,

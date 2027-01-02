@@ -22,6 +22,8 @@ class Shoe {
   down = true; turned = 0; tilted = 0;
 }
 
+/** Metres before his hips that the first shoe lands out of a roll. In full stride it is up to twice that. */
+const NEAR = .05;
 export class Stairs {
   on = false;
   /** Which shoe is on its way, and how far, from one touch to the next. */
@@ -163,11 +165,12 @@ export class Stairs {
     this.clear = keep ? Math.max(this.clear,need) : need;
   }
   /** Up a step the shoe goes up before it goes forward, or it kicks the riser. */
-  private pace(f: Shoe, t: number) { return smooth(f.to[1] > f.from[1]+.05 ? .08 : 0,f.to[1] < f.from[1]-.05 ? .9 : 1,t); }
+  private pace(f: Shoe, t: number) { return smooth(f.to[1] > f.from[1]+.05 ? .08 : 0,f.to[1] < f.from[1]-.05 ? .9 : .94,t); }
   private height(f: Shoe, t: number) {
     return mix(f.from[1],f.to[1],f.to[1] > f.from[1] ? smooth(0,.55,t) : smooth(.34,1,t));
   }
 
+  /** He comes up from the ground, out of a roll: the first step lands close before him, so that his hips come up over a shoe and not behind it. */ near = false;
   /** `p` is the recorded pose: where the shoes are when he stands. `brakes`: they land ahead of him. */
   step(dt: number, world: World | null, at: Vec3, p: Flat, hips: Flat, yaw: number, vx: number, vz: number, beat: number, slope: number, brakes: number, slows = 0, wants = -1, turns = false) {
     const speed = Math.hypot(vx,vz);
@@ -264,7 +267,7 @@ export class Stairs {
           const on = (f.at[0]-hx)*dx+(f.at[2]-hz)*dz+clamp((this.fling[0]*dx+this.fling[2]*dz-speed)*.03,-.1,.15);
           this.long = Math.max(this.long,Math.min(on,ends,.42+speed*.3)-S);
         }
-        const [X,Z] = place(this.leg,moves ? Math.min(ends,clamp(S+this.long,.05,.42+speed*.3)) : 0);
+        const [X,Z] = place(this.leg,moves ? Math.min(ends,clamp(S+this.long,.05,(this.near ? NEAR : .42)+speed*.3)) : 0);
         this.aim(world,f,X,Z,at,yaw,false);
         this.far = Math.hypot(f.to[0]-f.at[0],f.to[2]-f.at[2]);
         if (this.enter && moves) {
@@ -298,8 +301,17 @@ export class Stairs {
       // While he comes round, its place comes round with him a little longer.
       if (!(!moves && !turned && taken(this.leg)) && this.phase < (spins > 2.5 ? .7 : .55) || ((lost || turned) && this.phase < .85)) {
       const here = (f.at[0]-hx)*dx+(f.at[2]-hz)*dz;
-      const [X,Z] = place(this.leg,turned ? clamp(here,-.45,.45) : moves ? Math.min(ends,clamp(S+this.long,.05,.45+speed*left)) : 0);
+      let [X,Z] = place(this.leg,turned ? clamp(here,-.45,.45) : moves ? Math.min(ends,clamp(S+this.long,.05,(this.near ? NEAR : .45)+speed*left)) : 0);
       const x0 = f.to[0], z0 = f.to[2];
+      // He crouches while the last step of his walk is under way: that shoe must not be sent the 60 cm out either, or it
+      // carries him alone while the other one comes. It lands near him, and goes out when the other one stands.
+      if (this.low && !moves && !goal && !this.treads && Math.hypot(X-hx,Z-hz) > .4) {
+        const [x,z] = place(this.leg^1,0), stands = o.at;
+        if (Math.hypot(x-stands[0],z-stands[2]) > .16) {
+          const far = Math.hypot(x0-hx,z0-hz), k = far > .3 ? .3/far : 1;
+          X = hx+(x0-hx)*k; Z = hz+(z0-hz)*k;
+        }
+      }
       this.aim(world,f,X,Z,at,yaw,true);
       // All but down on a ledge that stops him, and now it has to come back to him: a step of its own, off the edge and then down.
       // In what was left of the old one it went through the ledge and was with him in one picture.

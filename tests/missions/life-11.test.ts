@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { enter, exit } from '../../src/sim/vehicles.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
@@ -482,4 +483,16 @@ test('whoever joins late sees what somebody sees who was there all the time', ()
   stand(g, [KITE[0] + 20, KITE[1], KITE[2]], 8, { each: look });
   stand(g, [DRIVE[0] + 9, DRIVE[1], DRIVE[2] + 6], 8, { each: look });
   assert.ok(n > 2000, `${n} ticks`);
+});
+
+test('the three on the kerb sit from the first picture until the engine runs, whatever they hear', () => {
+  const g = start(), { view: v, groups, group } = g.s.army, p = g.s.players[0];
+  const crew = () => Array.from({ length: v.count }, (_, i) => i).filter((i) => groups[group[i]] === 'crew');
+  for (let t = 0; t < 14 * 30; t++) {
+    // He runs up and down beside them, and that is loud.
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: p.yaw + (t % 60 ? 0 : Math.PI), pitch: 0, weaponSlot: 0, buttons: Button.sprint });
+    tick(g);
+    assert.equal(crew().length, 3);
+    for (const i of crew()) assert.ok(v.pose[i] === poses.indexOf('sit') && ANIMS[v.anim[i]] === 'kneel', `man ${i} at ${(t / 30).toFixed(1)} s: ${poses[v.pose[i]]}, ${ANIMS[v.anim[i]]}`);
+  }
 });

@@ -168,3 +168,15 @@ test('a game that begins with the way out begins where the truce breaks, in the 
   for (const p of g.players) assert.ok(Math.abs(p.position[1] - from[1]) < 0.3 && Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) < 6, 'stands at ' + p.position);
   assert.ok(Math.abs(to[1] - from[1]) < 1, 'the way leads over this floor first: ' + to);
 });
+
+test('9, roof: what the radio answers is heard, also right after a shout, and then the ladder is named', async () => {
+  const { Turns, takes } = await import('../../src/client/core/turns.ts'), { lines } = await import('../../content/missions/09-top-down/lines.ts');
+  for (const answer of [lines.crackle, lines.hello, lines.call]) {
+    const turns = new Turns(), heard: string[] = [], said = (l: { speaker: string; line: string; must?: boolean }) => ({ type: 'line', id: l.line, speaker: l.speaker, ...(l.must && { must: true }) }) as never;
+    for (let t = 0; t < 15; t += 1 / 30) {
+      const at = (s: number) => Math.abs(t - s) < 1 / 60, now = [...(at(0) ? [said({ speaker: 'mohit', line: 'They’ve got hooks!' })] : []), ...(at(0.5) ? [said(answer)] : []), ...(at(0.6) ? [said({ speaker: 'aadin', line: 'Listen. Which door?' })] : []), ...(at(0.6 + takes(answer.line)) ? [said(lines.mast)] : [])];
+      for (const e of turns.pass(now, t, '09-top-down', new Set(['roof']))) if (e.type === 'line') heard.push(e.id);
+    }
+    assert.ok(heard.includes(answer.line) && heard.indexOf(answer.line) < heard.indexOf(lines.mast.line), heard.join(' / '));
+  }
+});
