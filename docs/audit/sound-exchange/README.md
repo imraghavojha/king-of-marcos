@@ -71,3 +71,13 @@ He takes the phone at 3.08 s and has it at his ear at 4.35 s, so the first word 
 ## Tests
 
 Types, all of `tools/audio/listen` and the audio tests in `tests/client` are green on the build of 1 January with the mix.
+
+## Films with sound
+
+180 s each from the first second, lab pilot, seed 1, Low, pack `built-5`, game build `15e16fc4-462573c4`. They and their logs are in `sound/exchange/films`. No page errors. Read from the log (take, second) and the picture (caption); **nobody has listened to them.**
+
+| Mission | New lines, second, caption in the picture | New score |
+|---|---|---|
+| 1 | "Duck under it! Keep going!" 122.5, "Get under the shutter!" 147.0, both shown. A pilgrim's "Via!" 87.9 and a cry 158.0, which have no caption | none: this stretch plays approach, stair and combat, which are old |
+| 5 | "Mohit, stop walking when I stop." 30.6, "I did stop." 33.3, "My cousin worked here. …" 34.8, "Is there water under us?" 134.7, "Get off the wall. Get off the wall!" 141.7, all shown | water 14.6 to 86.4 and 132.9, airPocket 141.6 to 166.3 |
+| 9 | still to be filmed | |
