@@ -68,6 +68,8 @@ function hand(root: T.Group): SetPiece {
   set.position.set(...GLASS);
   set.rotation.y = bearing + 0.5;
   root.add(set);
+  // The windscreen of this boat stands on nothing, and against the lamp one sees that: two posts carry it from the rail to the roof.
+  const posts = [-1.02, 1.02].map((x) => { const m = new T.Mesh(new T.BoxGeometry(0.045, 1.66, 0.045), new T.MeshStandardMaterial({ color: 0x241a12, roughness: 0.8 })); m.position.set(...aboard(x, 1.69, -3.92)); m.rotation.y = bearing; root.add(m); return m; });
   // Keep the highest knuckle under the pane through a full bob of the hull.
   const touch = new T.Box3().setFromObject(set, true).max.y - GLASS[1] + 0.009;
   return {
@@ -78,7 +80,7 @@ function hand(root: T.Group): SetPiece {
       quiet(f);
     },
     update(t) {
-      halo.visible = flame.visible = streak.visible = t < DARK;
+      halo.visible = flame.visible = streak.visible = t < DARK; for (const m of posts) m.visible = t < DARK;
       const burns = GLOW * (1 + 0.05 * Math.sin(t * 11) + 0.04 * Math.sin(t * 17.3));
       air.color.setRGB(1, 0.33, 0.09).multiplyScalar(burns * 0.6); core.color.setRGB(1, 0.62, 0.3).multiplyScalar(burns * 5); water.color.setRGB(1, 0.34, 0.09).multiplyScalar(burns * 0.25);
       const knock = KNOCKS.reduce((n, at) => Math.max(n, 1 - Math.min(1, Math.abs(t - at) / 0.13)), 0), here = clamp((t - 4.5) / 0.55);
