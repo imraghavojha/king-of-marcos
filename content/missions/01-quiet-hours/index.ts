@@ -253,7 +253,8 @@ export default {
     { vehicle: 'sedan', ...on(START + 7, 5), tag: 'left0', parked: {} },
     { throttle: 'left0', enabled: false },
     { person: 'neighbour', kind: 'neighbour', at: 'nextDoor' },
-    { person: 'mechanic', kind: 'neighbour', at: 'hall', hideAt: on(START + 8, -7).at },
+    // Past the nose of the parked pickup. Seven metres out his way led into its front wing, and he shuffled along it for two seconds.
+    { person: 'mechanic', kind: 'neighbour', at: 'hall', hideAt: on(START + 3.7, -9.8).at },
     { reward: 'pistol', at: 'glovebox' },
     { reward: 'pumpShotgun', at: [3513.4, -31.9, -362.4] },
     { reward: 'ammo', at: officeAmmo },
