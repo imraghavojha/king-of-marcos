@@ -1,3 +1,4 @@
+import { inCans } from '../../combat/seat.ts';
 import { along as onRoad } from '../../../../content/missions/02-toll-road/road.ts';
 import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
 import { UNITS } from '../../../shared/constants.ts';
@@ -34,6 +35,7 @@ const near = (f: Frame, at: Vec3, far: number) => f.s.players.some((p) => Math.h
 const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 9.1 + k * 2.4) + 0.09 * Math.sin(f.t * 23 + k);
 function fire(f: Frame, key: string, at: Vec3, cd = 1500, radius = 12) {
   // The flames are the simulation's. This is the drum around them and the light they throw.
+  inCans([at], 0.865);
   f.put(key + 'can', 'tollBrazier', at, { yaw: at[0], ground: true });
   f.light(key, f.at(at, 0, 1.3), cd * flicker(f, at[0]), radius, FIRE);
 }
