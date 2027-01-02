@@ -8,7 +8,7 @@ import { areas, byVan, clearance, flat, floorOf, inTower, moves, spot } from './
 import { COLUMNS, near, stay, turn, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
-import { freeze, run } from './people.ts';
+import { freeze, run, surgeon } from './people.ts';
 import { living, standing, warned } from './tower.ts';
 import { bridge, keep, through } from './bridge.ts';
 
@@ -30,11 +30,6 @@ const pace = (p: PlayerState) => Math.hypot(p.velocity[0], p.velocity[2]);
 // ---- The hospital
 export const asked = (c: C) => since(c, 'ward/asked') >= 0;
 export const pact = (c: C) => since(c, 'ward/pact') >= 0 && since(c, 'pact/broken') < 0 && since(c, 'ward/shot') < 0;
-export const surgeon = (c: C) => {
-  const a = host(c).s.army, code = a.groups.indexOf('wounded');
-  if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.view.unit[i] === unit.surgeon && a.hp[i] > 0) return i;
-  return -1;
-};
 /** What has been said, and that there is nothing left to stay for. */
 export const wardDone = (c: C) => since(c, 'ward/shot') > 1 || since(c, 'ward/moved') > 9 || since(c, 'ward/asked') > 130;
 /** Three of them lie at the front windows, under the crack the last stone has made. They cannot walk, and he has two hands. */
@@ -98,6 +93,8 @@ function plaster(c: C) {
 export function wardGoal(c: C): Vec3 | string {
   const lying = lies(c);
   const k = lying.findIndex((id, k) => !fetched(c, k) && c.person(id));
+  // What he asks for is the lamp, and from where he stands it is out of reach.
+  if (c.prop('lamp')?.active && !c.used('lamp')) return spot(3, 2.6, 4.2, 1.1);
   if (since(c, 'ward/crack') < 0 || k < 0) return 'surgeon';
   const carries = (id: string) => c.person(id)?.mode === 'carry', carried = lying.findIndex((id, k) => !fetched(c, k) && carries(id));
   // Right after somebody has lifted one of them the marker is for those with their hands free: who still lies there. Then it shows him where to go.
@@ -149,7 +146,8 @@ function winds(c: C) {
   return men.length;
 }
 const over = (c: C) => since(c, 'two/slack');
-export const sawsDone = (c: C) => since(c, 'two/seen') >= 0 && (since(c, 'two/stands') > 2.5 || over(c) > 45);
+// One of them can be down here while the others are still with the surgeon. That ends the saws, and not what was asked of them upstairs.
+export const sawsDone = (c: C) => (c.id === 'saws' || wardDone(c)) && since(c, 'two/seen') >= 0 && (since(c, 'two/stands') > 2.5 || over(c) > 45);
 /** The middle column is as good as through. Nobody pulls any more, and it goes all the same, if nobody gets the shore back under it. */
 export const BEAM: At = [1.9, 6.6];
 export function beam(c: C) {
@@ -201,7 +199,7 @@ export function archive(c: C) {
   }
   posts(c);
   const live = down.length > 0 && over(c) < 0 && !warned(c, 6);
-  ROPES.forEach((_, k) => { const q = c.prop('rope' + k); if (q && !c.used(q.id) && q.active !== live) c.act({ setProp: q.id, active: live }); });
+  ROPES.forEach((_, k) => { const q = c.prop('rope' + k); if (q && !c.used(q.id) && q.active !== (live && !pulled(c, k))) c.act({ setProp: q.id, active: live && !pulled(c, k) }); });
   if (since(c, 'two/seen') < 0) return;
   const hands = winds(c);
   if (over(c) >= 0) return;
@@ -349,6 +347,8 @@ export function leaves(c: C) {
   // Over the bridge is where they have been asked to go.
   const hill = (p: PlayerState) => pact(c) && at(p)[0] > 14;
   const flights = (p: PlayerState) => { const [x, y] = at(p); return y < -0.9 && y > -8.6 && Math.abs(x + 3) < 6.5; };
+  // As long as one of them has the last man on his back it is not decided, wherever the others wait.
+  if (c.person('last')?.mode === 'carry') { delete c.counters['leaves']; return false; }
   const gone = standing(c).some((p) => p.stance !== 'air' && !p.carrying && !hill(p) && !flights(p) && (floorOf(p) === 1 || clearance(p.position[0], p.position[2]) > 6));
   if (!gone) { delete c.counters['leaves']; return false; }
   mark(c, 'leaves');

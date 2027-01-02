@@ -95,7 +95,7 @@ export class Music {
     if (this.ended) return;
     // Only the falling tower during the turn ends the response.
     if (phase === 'tower0/falls' && this.spot?.cue !== 'turns') return;
-    const edit = spotFor(this.scene.mission, phase);
+    const edit = spotFor(this.scene.mission, phase, this.bank.manifest.music);
     if (edit === undefined || edit === this.spot) return;
     if (!scoreInstalled(this.scene.mission, this.bank.manifest.music)) return;
     if (!edit || this.spot?.cue !== edit.cue) {

@@ -43,8 +43,6 @@ export interface Squad {
   stop: number;
   /** Since this tick no player has been near men who are awake. */
   lost: number;
-  /** Metres to the nearest player when that was last said. */
-  near?: number;
   /** What life they have between them. Less than this means that somebody has hurt them since. */
   life: number;
   /** Where each man stood at first: x, y, z. */
@@ -674,7 +672,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       dz = spot[2] - v.z[i],
       d = Math.hypot(dx, dz);
     // At its end he is there when he is near it. The last point can lie closer to a wall than he can stand, and he pushed against it for good.
-    if (d < (goes ? 0.02 : 0.35)) continue;
+    if (d < (goes ? 0.02 : 0.35)) { if (goes) moving = true; continue; }
     const step = Math.min(1, (pace * 1.4 * ticks) / d);
     let x = v.x[i] + dx * step,
       z = v.z[i] + dz * step;
@@ -751,12 +749,7 @@ function settle(g: Game, q: Squad, lead: number) {
   const s = g.s,
     a = s.army,
     v = a.view;
-  // Whoever still comes nearer has lost nobody. A group that a mission sent in from a hundred and twenty metres off was taken home again after twelve seconds, on its way.
-  const d = away(g, v.x[lead], v.z[lead]);
-  if (d < 90 || d < (q.near ?? Infinity) - 4) {
-    q.lost = s.time;
-    q.near = d;
-  }
+  if (away(g, v.x[lead], v.z[lead]) < 90) q.lost = s.time;
   if (s.time - q.lost < 360 || v.engine[lead] || a.boss[lead]) return;
   if (q.hired) {
     for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && !hidden(g, v.x[i], v.y[i], v.z[i])) return;

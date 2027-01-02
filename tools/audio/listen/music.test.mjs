@@ -245,3 +245,11 @@ test('the dome impact leaves a gap without restarting the mast cue when the roof
     } finally { o.done(); }
   }
 });
+test('the burning mast of 8 plays its own piece, and the shared one from a pack that has no other', async () => {
+  for (const [added, name] of [[['stageFall', 'understudy', 'mastFall'], 'mastFall/0'], [['stageFall', 'understudy'], 'stageFall/0']]) {
+    const o = orchestra(3, '08-x', added);
+    o.music.signal('big/fall'); await o.run(2); assert.equal(o.music.playing, 'stageFall/0');
+    o.music.signal('big/theirs'); await o.run(1); o.music.signal('big/mast'); await o.run(2); assert.equal(o.music.playing, name);
+    o.done();
+  }
+});
