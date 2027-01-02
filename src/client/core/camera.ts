@@ -630,7 +630,7 @@ export class ChaseCamera {
     const line = player.stunt?.kind === 'squeeze' ? (world?.course ?? this.course)?.def.lines?.[player.stunt.on] : undefined;
     const upright = !!line && line.on === undefined, low = !driving && player.stance === 'crouch' && !player.under && !upright;
     const wasHigh = this.height;
-    const tall = this.tall = driving ? seat[1] + 0.2 * Math.min(0, this.further) - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : (seatEye(ride) ?? eyeHeight(player))) + 0.08; if (driving) this.rode = player.vehicle; this.outFor = driving ? 0 : this.outFor + dt; this.height = ease(this.height, tall, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
+    const tall = this.tall = driving ? seat[1] + 0.2 * Math.min(0, this.further) - (road?.lower ?? 0) : low ? 1 + UPRIGHT * this.zoom : swept(player) ? FLOATS : /* Thrown, he counts as lying at once, and his body is still up there: the way down is the other lens's (fallen.ts). */ (upright || (player.floored && player.stance === 'dive') ? eyeHeight({ ...player, stance: 'stand' }) : (seatEye(ride) ?? eyeHeight(player))) + 0.08; if (driving) this.rode = this.outOf = player.vehicle; this.outFor = driving ? 0 : this.outFor + dt; this.height = ease(this.height, tall, !driving && this.left ? 7 : this.swims ? 4 : 12, dt); this.swims = swept(player) ? 0.5 : Math.max(0, this.swims - dt);
     // Behind a bus it hangs four metres higher than at his shoulder: it climbs there no faster after he has sat down than while he does.
     if (this.transfer || (driving && hadEye)) this.height = Math.max(wasHigh - 5 * dt, Math.min(wasHigh + 5 * dt, this.height));
     // A sloping edge can cause just one tick of skid. Let a sustained skid
@@ -669,7 +669,7 @@ export class ChaseCamera {
     if (player.aiming && !this.aimed && (this.glance || this.bows)) { const bows = this.manned ? Math.min(BOWED, this.bows - this.nod) : this.bows - this.nod; this.holds.fill(0); this.fallen.handed(this.glance); this.yaw += this.glance; this.bent += this.glance; this.round = wrap(this.round - this.glance); this.pitch -= bows; this.raise -= bows; this.glance = this.bows = 0; this.going = null; } this.aimed = player.aiming;
     if (!again && LENS.way === 'arm' && this.walks(player)) { this.walk(dt, player, shown, world, camera, punch, jolt, t); return; } this.onArm = false;
     // He fell out of it at speed: it drives on, and the lens comes down to him from over its roof and does not leap round it.
-    if (this.outFor < 0.8) this.glidesOver = this.rode;
+    if (this.outFor < 1.2) this.glidesOver = this.outOf;
     this.moves(dt, player);
     const yaw = this.round + this.yaw + this.swing[0] + this.kick[0] - cant * punch * 0.4 + jolt * (Math.sin(t) + Math.sin(t * 2.3 + 1)) * 0.5;
     let pitch = -this.raise + this.pitch - this.lifted + this.swing[1] + this.kick[1] + climb * punch + jolt * (Math.sin(t * 1.3 + 2) + Math.sin(t * 2.9)) * 0.5;
@@ -1716,7 +1716,7 @@ for (const p of [d!.head, d!.hips]) { const v = from(p, back); low = Math.max(lo
     ground: (p) => surface(this.about, p[0], p[2], p[1] + 0.6),
   };
   /** Is there an engine or a boat at all? Asked once in a picture: most games have none. */
-  private rolls = false; /** The boats near him that he is not aboard of. */ private readonly hulls: Hull[] = []; /** Of what he has just got out of: on the way to him the lens goes over its roof, see `parts`. */ private glidesOver: number | null = null; /** Seconds since he sat in it. */ private outFor = 9; /** Where the lens was without that way, from him. */ private readonly armed: Vec3 = [0, 0, 0];
+  private rolls = false; /** The boats near him that he is not aboard of. */ private readonly hulls: Hull[] = []; /** Of what he has just got out of: on the way to him the lens goes over its roof, see `parts`. */ private glidesOver: number | null = null; /** Seconds since he sat in it. */ private outFor = 9; /** And which. */ private outOf: number | null = null; /** Where the lens was without that way, from him. */ private readonly armed: Vec3 = [0, 0, 0];
   /** The same, and the frame of a doorway as well: World.ray tests a wall only where it is entered, so a line that comes slantwise into the opening goes on through the frame. Back from its end it meets it. */
   private untilFrame(world: World | null, o: Vec3, d: Vec3, limit: number): number {
     const far = Math.min(limit, this.hard(world, o, d, limit, true)); if (!world || far < 0.02) return far; const back = (m: number) => { world.ray(o[0] + d[0] * m, o[1] + d[1] * m, o[2] + d[2] * m, -d[0], -d[1], -d[2], m); return world.distance > m - 0.01; };
