@@ -7,6 +7,6 @@ import { signMac } from './sign-mac.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), app = resolve(process.argv[2]);
 for (const f of ['main.cjs', 'record.cjs', 'record-page.cjs']) copyFileSync(join(here, f), join(app, 'Contents/Resources/app', f));
-execFileSync('/usr/bin/plutil', ['-replace', 'NSMicrophoneUsageDescription', '-string', 'Your voice is recorded together with the game when you press N.', join(app, 'Contents/Info.plist')]);
+execFileSync('/usr/bin/plutil', ['-replace', 'NSMicrophoneUsageDescription', '-string', 'Your voice is recorded together with the game while you test it.', join(app, 'Contents/Info.plist')]);
 signMac(app);
 console.log('The recorder is in', app);

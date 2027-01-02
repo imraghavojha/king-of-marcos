@@ -8,7 +8,6 @@ function show(text, color) {
   sign.style.cssText = `position:fixed;top:18px;left:50%;transform:translateX(-50%);font:600 15px system-ui;color:${color};text-shadow:0 0 4px #000,0 0 2px #000;pointer-events:none;z-index:99999`;
   sign.textContent = text; document.documentElement.append(sign);
 }
-function brief(text) { show(text, '#fff'); const mine = sign; setTimeout(() => { if (sign === mine) show(''); }, 2500); }
 function release() { for (const t of tracks) t.stop(); tracks = []; void sound?.close(); sound = null; recorder = null; }
 
 async function start() {
@@ -17,33 +16,27 @@ async function start() {
   const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
   // The Mac's own microphone: wireless headphones fall back to telephone sound as soon as theirs is opened.
   const own = inputs.find(d => /MacBook|Built-in/i.test(d.label));
-  const voice = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(own && { deviceId: own.deviceId }) } });
-  tracks.push(...voice.getTracks());
+  const voice = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, ...(own && { deviceId: own.deviceId }) } }).catch(() => null);
+  if (voice) tracks.push(...voice.getTracks());
   sound = new AudioContext();
   const both = sound.createMediaStreamDestination(), quiet = sound.createGain();
   quiet.gain.value = 0.3; quiet.connect(both);
   if (game.getAudioTracks().length) sound.createMediaStreamSource(new MediaStream(game.getAudioTracks())).connect(quiet);
-  sound.createMediaStreamSource(voice).connect(both);
+  if (voice) sound.createMediaStreamSource(voice).connect(both);
   const type = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=h264,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
-  recorder = new MediaRecorder(new MediaStream([...game.getVideoTracks(), ...both.stream.getAudioTracks()]), { mimeType: type, videoBitsPerSecond: 6e6, videoKeyFrameIntervalDuration: 1000, audioBitsPerSecond: 128e3 });
+  recorder = new MediaRecorder(new MediaStream([...game.getVideoTracks(), ...both.stream.getAudioTracks()]), { mimeType: type, videoBitsPerSecond: 4e6, videoKeyFrameIntervalDuration: 1000, audioBitsPerSecond: 128e3 });
   let line = Promise.resolve();
   recorder.ondataavailable = e => { line = line.then(async () => ipcRenderer.send('record-part', new Uint8Array(await e.data.arrayBuffer()))); };
-  recorder.onstop = () => { void line.then(() => { ipcRenderer.send('record-stop'); release(); brief('Saved'); }); };
+  recorder.onstop = () => { void line.then(() => { ipcRenderer.send('record-stop'); release(); }); };
   ipcRenderer.send('record-start', type.includes('mp4') ? 'mp4' : 'webm');
   recorder.start(1000);
-  show('● REC', '#ff4b3e');
+  // Only a dot, as long as it runs. Words when something is missing.
+  show(voice ? '●' : '● no microphone', '#ff4b3e');
 }
-async function toggle() {
-  if (busy) return;
-  if (recorder) { if (recorder.state !== 'inactive') recorder.stop(); return; }
+addEventListener('kom-record', async () => {
+  if (recorder || busy) return;
   busy = true;
-  try { await start(); } catch (e) { release(); brief(e.name === 'NotAllowedError' ? 'No microphone: allow it in System Settings → Privacy' : 'Recording did not start: ' + e.message); }
+  try { await start(); } catch (e) { release(); show('Not recording: ' + e.message, '#ff4b3e'); }
   busy = false;
-}
-addEventListener('keydown', e => {
-  if (e.code !== 'KeyN' || e.metaKey || e.ctrlKey || e.altKey || e.target?.matches?.('input, textarea')) return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  if (!e.repeat) void toggle();
-}, true);
-addEventListener('kom-record', () => { if (!recorder) void toggle(); });
-ipcRenderer.on('record-failed', () => { recorder?.stop(); brief('The recording could not be saved'); });
+});
+ipcRenderer.on('record-failed', (_, why) => { recorder?.stop(); show(why, '#ff4b3e'); });
