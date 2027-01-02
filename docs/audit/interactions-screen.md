@@ -397,6 +397,7 @@ For experiment C (`docs/REUSE.md`, order of 31 December): which thing he means i
 - Seen in the picture on 1 January, after the repair ([after](../evidence/review-interactions-1/after)): `04-bars` rattle and run aside; `05-crossbow` clear of what is said and of the count; `05-doors`; `06-bar` lifted, the way is free (that it jumped to the floor is repaired, see the hands); `08-costume` (left the sign, right what is said after it. Both in the same moment did not happen there again; `05-crossbow` shows the same rule); `12-light` out, and the lamp stays; `14-bucket` half hidden by his arm, and a first aid bag appears beside the buckets out of nothing.
 - Not seen: the second and third door of 4 ("Force door", "Free prisoners") running aside; they go by the same lines as the bars.
 - The marks at a bike that lies there still take the standing outline, until `hull()` takes `shapeOf(v)` (the driving helper).
+- The horn of 6, seen on film on 1 January from behind, from the side and running: from the post to his back, round his side to his mouth, and back, outside the pack. Its strap is stiff and stands in the air while he blows.
 - The beam of 7 on his shoulder while he aims: both hands are on the gun and none on the beam. He drops it with the first shot.
 - The marker as above: table, films, cost since the last change.
 - A film of a player who goes down alone and cannot get up. The one who can: `reports/screen/get-up-alone-14.mp4` (not in the repository), one who begins late: `time-left-16.mp4`, the horn of 6: `horn-06.mp4`.
