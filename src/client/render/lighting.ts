@@ -101,7 +101,7 @@ class SceneLights extends THREE.LightsNode {
       If(faces.lessThan(0.1), () => { past.assign(past.max(shadows.sunAtPoint(position.add(flat.mul(0.07)).add(environment.sunDirection.mul(0.02))).mul(smoothstep(2, 6, away)).mul(smoothstep(26, 14, away)))); });
       reflected.directDiffuse.addAssign(environment.sunColor.mul(past).mul(diffuseColor.rgb.mul(0.8).add(0.05)).mul(edge).mul(0.9));
     });
-    const sight = cover.skyView(position.add(flat.mul(0.15)), pixelNoise()).toVar('kmSky'), under = sight.y.mul(smoothstep(0.5, 0.9, flat.y)).toConst(), share = sight.w.mul(under.mul(-0.7).add(1)).toVar();
+    const sight = cover.skyView(position.add(flat.mul(0.15)), pixelNoise(), smoothstep(0.7, 0.93, flat.y)).toVar('kmSky'), under = sight.y.mul(smoothstep(0.5, 0.9, flat.y)).toConst(), share = sight.w.mul(under.mul(-0.7).add(1)).toVar();
     // Lightning throws hard shadows for a moment. The map of heights is enough for them.
     If(environment.flash.w.greaterThan(1e-3), () => {
       const bolt = environment.bolt.xyz;
