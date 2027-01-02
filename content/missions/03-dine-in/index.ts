@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, start, starts, stock, stoveGap } from './places.ts';
+import { areas, avenue, bay, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, start, starts, stock, stoveGap } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
 import { soaped } from './soaped.ts';
 import { lampProp, moths, mothSpawns } from './moths.ts';
@@ -422,6 +422,8 @@ export default {
     {
       // Two come back for the lamp. Low and still under the roof, nobody is found.
       id: 'hide',
+      // The act before has its goal where the car is, and for whoever begins here it still stands in the camp.
+      resumeAt: bay(1.5, 2.4),
       goal: 'Stay low, under roof',
       region: ['road', 'streetEast', 'streetWest', 'washYard', ...camp],
       enter: 'done',

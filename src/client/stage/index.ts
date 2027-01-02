@@ -50,6 +50,8 @@ import { performer, roles, wardrobe } from './people.ts';
 import { Torch } from './torch.ts';
 import { Timeline, type Note } from './score.ts';
 import { quills } from './quills.ts';
+import { frame } from '../render/uniforms.ts';
+import { WayLight } from './way-light.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
@@ -144,6 +146,7 @@ export function create(): ClientModule & { film(id: string): void } {
     shadows = new PropShadows(),
     siege = new Siege(),
     canopy = new Canopy(),
+    wayLight = new WayLight(),
     venues = new Venues(),
     blocking = new Blocking(),
     film = new Film(),
@@ -459,6 +462,7 @@ export function create(): ClientModule & { film(id: string): void } {
       f.low = ctx.tier === 'low';
       f.eye = [ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z];
       part('stage of the mission', () => score?.(f));
+      if (!film.active) part('light on his way', () => wayLight.read(f, f.s.players.find((p) => p.id === ctx.local?.state.id), frame.exposure.value as number));
       if (f.m.structures) part('walls of the mission', () => pens(f, ctx.level!.world, f.m.structures));
       part('taken', () => takes.apply(f, dt, (n) => drawnOf(items.get(n.key)?.object), film.active));
       // In a film everybody does what the scene says.
