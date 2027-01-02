@@ -48,6 +48,25 @@ export function pages(screen: HTMLElement) {
   };
 }
 
+/**
+ * A list out of which one is chosen: the dates, the parts of town. The line he is on is the one that is chosen (menu.ts moves through it), so what starts is always what he sees.
+ * Whoever takes it with a key or the pad goes on to `onward`, the line that starts it.
+ */
+export function dates(rows: readonly { id: string; words: readonly string[] }[], chosen: string, choose: (id: string) => void, onward: () => HTMLElement | null) {
+  const list = el('div', 'days dates');
+  for (const { id, words } of rows) {
+    const row = pick('', () => {}, id === chosen);
+    row.onclick = (e) => {
+      if (row.classList.contains('on')) { if (!e.detail) onward()?.focus(); return; }
+      for (const other of list.children) { other.classList.toggle('on', other === row); other.setAttribute('aria-pressed', String(other === row)); }
+      choose(id);
+    };
+    row.append(...words.map((w) => el('span', '', w)));
+    list.append(row);
+  }
+  return list;
+}
+
 /** What fades by itself when the menu is left: the music. */
 export const leaving = new Set<() => void>();
 let gone = false;

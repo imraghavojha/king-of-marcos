@@ -4,7 +4,7 @@ import { CHARACTERS } from '../../shared/constants.ts';
 import { DIFFICULTIES, keep, save, standsAt } from '../core/save.ts';
 import { lastRoom, parseInvite } from '../core/transport.ts';
 import { codeField } from './code.ts';
-import { el, go, pages, pick } from './dom.ts';
+import { dates, el, go, pages, pick } from './dom.ts';
 
 interface Game { code: string; address: string; port: number; blocked?: string }
 /** Where the app opens a game (server/lan.ts). */
@@ -37,22 +37,15 @@ function choices<T extends string>(items: readonly T[], current: T, choose: (val
 export function friends(screen: HTMLElement, home: () => void) {
   const turn = pages(screen), show = (page: string, ...nodes: (Node | null)[]) => turn(page, el('div', 'menu', ...nodes));
   const who = () => choices(CHARACTERS, save.character, character => keep({ character }));
-  const open = () => {
-    const list = el('div', 'days');
-    let chosen = standsAt();
-    for (const id of CAMPAIGN) {
-      const button = pick('', () => {
-        chosen = id;
-        for (const other of list.children) {
-          other.classList.toggle('on', other === button);
-          other.setAttribute('aria-pressed', String(other === button));
-        }
-      }, chosen === id);
-      button.append(el('span', '', TITLES[id].date), el('span', '', TITLES[id].place));
-      list.append(button);
-    }
-    show('open', list, who(), choices(DIFFICULTIES, save.difficulty, difficulty => keep({ difficulty })),
-      pick('Open my game', () => go({ host: chosen, lobby: '1' })), pick('Back', menu));
+  const open = async (day?: string) => {
+    const kept = await localGame<string>('continue');
+    let chosen = day ?? standsAt();
+    const begin = () => go({ host: chosen, lobby: '1' }), start = pick('Open my game', () => {
+      if (!kept || !TITLES[kept]) return begin();
+      show('lose', el('p', '', `You lose your checkpoint in ${TITLES[kept].place}.`), pick('Back', () => void open(chosen)), pick('Open my game', begin));
+    });
+    show('open', dates(CAMPAIGN.map((id) => ({ id, words: [TITLES[id].date, TITLES[id].place] })), chosen, (id) => { chosen = id; }, () => start), who(), choices(DIFFICULTIES, save.difficulty, difficulty => keep({ difficulty })),
+      start, pick('Back', menu));
   };
   const browse = () => {
     const list = el('div', 'days', 'Looking for games nearby…');
@@ -109,7 +102,7 @@ export function friends(screen: HTMLElement, home: () => void) {
       resume.append(pick('Continue · ' + TITLES[mission].place, () => go({ host: mission, lobby: '1', continue: '1' })));
     });
     show('friends', rejoin, resume,
-      pick('Open my game', open), pick('Join', browse), pick('Back', home));
+      pick('Open my game', () => void open()), pick('Join', browse), pick('Back', home));
   };
   menu();
 }

@@ -12,7 +12,7 @@ import { credits } from './credits.ts';
 import { padMenus } from './pads.ts';
 import { friends, invitation } from './friends.ts';
 import { ACROSS, codeField } from './code.ts';
-import { drawn, el, go, leaving, light, opened, pages, pick } from './dom.ts';
+import { dates, drawn, el, go, leaving, light, opened, pages, pick } from './dom.ts';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -81,9 +81,10 @@ window.addEventListener('keydown', (e) => {
   else if (e.code === 'KeyE' && !typing && !e.repeat && now?.matches?.('.pick') && open.contains(now)) now.click();
   else if (letters && !tab && way && letters[letter + way * ACROSS]) letters[letter + way * ACROSS].focus();
   else if (letters && side) { const line = letter - (letter % ACROSS); letters[line + ((letter - line + side + ACROSS) % ACROSS)]?.focus(); }
+  else if (way && !tab && now?.parentElement?.matches('.dates') && items[at + way]?.parentElement === now.parentElement) { const to = items[at + way]; to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'nearest' }); to.click(); }
   else if (way) {
     // A line counts as one stop, and so do the letters for the pad: from below he comes to the last line of them.
-    const stop = letters?.[0] ?? now, all = items.filter((i) => i.matches('.letter')), stops = items.filter((i) => { const r = i.closest('.row'); return (!i.matches('.letter') || i === all[0]) && (!r || i === (r.querySelector('.pick.on') ?? r.querySelector('.pick'))); });
+    const stop = letters?.[0] ?? now, all = items.filter((i) => i.matches('.letter')), stops = items.filter((i) => { const r = i.closest('.row, .dates'); return (!i.matches('.letter') || i === all[0]) && (!r || i === (r.querySelector('.pick.on') ?? r.querySelector('.pick'))); });
     const here = stops.findIndex((i) => i === stop || (row && i.closest('.row') === row));
     let to = stops[here < 0 ? (way > 0 ? 0 : stops.length - 1) : (here + way + stops.length) % stops.length];
     if (to?.matches('.letter') && way < 0) to = all[all.length - ACROSS];
@@ -102,6 +103,8 @@ window.addEventListener('mousemove', (e) => {
   if (!e.movementX && !e.movementY) return;
   const on = (e.target as Element | null)?.closest?.<HTMLElement>('#ui .screen button, #ui .screen label');
   const to = on instanceof HTMLLabelElement ? on.control : on;
+  // Over the dates it only passes: there the light is on the chosen one, and the mouse chooses by a click.
+  if (to?.matches('.dates > :not(.on)')) return;
   if (to && to !== document.activeElement && !(document.activeElement instanceof HTMLInputElement && (document.activeElement.type === 'text' || e.buttons))) to.focus({ preventScroll: true });
 });
 
@@ -149,25 +152,24 @@ export function showMenu(ui: HTMLElement) {
   const home = () => {
     const title = el('h1', 'name', 'KING OF', el('br'), 'MARCOS');
     if (desktop) {
-      show('home', title, onward(), pick('Play alone', play), pick('Play with friends', () => friends(screen, home)),
+      show('home', title, onward(), pick('Play alone', () => void play()), pick('Play with friends', () => friends(screen, home)),
         pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks), pick('Quit', () => desktop.quit()));
       return;
     }
-    show('home', title, onward(), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
+    show('home', title, onward(), pick('Play', () => void play()), pick('Explore', explore), pick('Join', join), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
       /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   };
-  const play = async () => {
+  const play = async (day?: string) => {
     const slot = await continuation().catch(() => undefined);
-    let chosen = slot?.mission ?? standsAt();
-    const resume = slot ? pick('Continue', () => goOn(slot)) : null;
-    const list = el('div', 'days');
-    const draw = () => redraw(list, CAMPAIGN.filter(isOpen).map((id) => {
-      const row = pick('', () => { chosen = id; if (resume) resume.hidden = chosen !== slot?.mission; draw(); }, id === chosen);
-      row.append(el('span', '', TITLES[id].date), el('span', '', TITLES[id].place));
-      return row;
-    }));
-    draw();
-    show('play', list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Start solo', () => go({ mission: chosen })),
+    let chosen = day ?? slot?.mission ?? standsAt();
+    const resume = slot ? pick('Continue', () => goOn(slot)) : null, name = desktop ? 'Start mission' : 'Start solo';
+    const begin = () => go({ mission: chosen }), start = pick(name, () => {
+      if (!slot) return begin();
+      show('lose', el('p', '', `You lose your checkpoint in ${TITLES[slot.mission].place}.`), pick('Back', () => void play(chosen)), pick(name, begin));
+    });
+    const goes = () => { if (resume) resume.hidden = chosen !== slot?.mission; }; goes();
+    const list = dates(CAMPAIGN.filter(isOpen).map((id) => ({ id, words: [TITLES[id].date, TITLES[id].place] })), chosen, (id) => { chosen = id; goes(); }, () => (resume && !resume.hidden ? resume : start));
+    show('play', list, resume, who(), howHard(), start,
       save.done.length ? pick('New campaign', anew) : null, desktop ? pick('Explore', explore) : pick('With friends', () => go({ host: chosen })), pick('Back', home));
   };
   const anew = () => show('anew', el('p', '', 'You begin again on December 29. What you decided before is forgotten. The missions you have finished stay open.'),
@@ -176,14 +178,14 @@ export function showMenu(ui: HTMLElement) {
   const HOURS = [['Dawn', 7], ['Noon', 12.5], ['Evening', 17.4], ['Night', 21.5]] as const, SKIES = [['Clear', 'clear'], ['Mist', 'mist'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'lightSnow']] as const;
   const explore = () => {
     const at = { area: PLACES[0].id, hour: 12.5 as number, weather: 'clear' as (typeof SKIES)[number][1] };
-    const list = el('div', 'days'), hours = el('div', 'row'), skies = el('div', 'row');
+    const hours = el('div', 'row'), skies = el('div', 'row');
     const draw = () => {
-      redraw(list, PLACES.map((p) => { const row = pick('', () => { at.area = p.id; draw(); }, p.id === at.area); row.append(el('span', '', p.name), el('span', '', p.about)); return row; }));
       redraw(hours, HOURS.map(([name, hour]) => pick(name, () => { at.hour = hour; draw(); }, hour === at.hour)));
       redraw(skies, SKIES.map(([name, weather]) => pick(name, () => { at.weather = weather; draw(); }, weather === at.weather)));
     };
     draw();
-    show('explore', list, hours, skies, who(), pick('Start solo', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
+    const start = pick('Start solo', () => go({ mission: exploreId(at) })), list = dates(PLACES.map((p) => ({ id: p.id, words: [p.name, p.about] })), at.area, (id) => { at.area = id as typeof at.area; }, () => start);
+    show('explore', list, hours, skies, who(), start, desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? () => void play() : home));
   };
   const join = () => {
     const code = codeField((text) => {

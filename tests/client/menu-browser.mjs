@@ -57,10 +57,10 @@ try {
   await keys.keyboard.press('KeyS'); assert.deepEqual(await at(), ['Start mission', null]);
   await press(keys, 12); await press(keys, 14); assert.deepEqual(await at(), ['Regular', 'true'], 'the pad goes the same ways');
   if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/play.png` });
-  // The hand on another date: one date is chosen, and it does not look as if there were two.
-  { await keys.evaluate(() => { document.querySelectorAll('.days .pick')[0].focus(); });
-    const looks = await keys.evaluate(() => [...document.querySelectorAll('.days .pick')].map((n) => { const s = getComputedStyle(n); return { on: n.classList.contains('on'), ground: s.backgroundColor !== 'rgba(0, 0, 0, 0)', bright: s.color, hand: n === document.activeElement }; }));
-    assert.deepEqual(looks.map((l) => [l.on, l.ground, l.hand]), [[false, false, true], [true, true, false]]); assert.notEqual(looks[0].bright, looks[1].bright, 'the line under the hand is as bright as the chosen one');
+  // The hand goes to another date, and the choice with it: one line is lit, and there is no second one that looks chosen.
+  { await keys.locator('.days .pick.on').focus(); await keys.keyboard.press('ArrowUp');
+    const looks = await keys.evaluate(() => [...document.querySelectorAll('.days .pick')].map((n) => [n.classList.contains('on'), getComputedStyle(n).backgroundColor !== 'rgba(0, 0, 0, 0)', n === document.activeElement]));
+    assert.deepEqual(looks, [[true, true, true], [false, false, false]]);
     if (process.env.SHOTS) await keys.screenshot({ path: `${process.env.SHOTS}/dates.png` }); }
   await keys.keyboard.press('Escape'); await keys.getByRole('button', { name: 'Settings' }).click();
   assert.deepEqual(await keys.locator('.menu label').allInnerTexts().then((t) => t.map((x) => x.split('\n')[0].trim()).filter((x) => /Mouse|Look|Aim/i.test(x))), ['Look', 'Aim', 'Invert look']);

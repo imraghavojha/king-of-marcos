@@ -107,7 +107,7 @@
 .days { align-self: start; min-width: 23em; max-width: 100%; box-sizing: border-box; overflow: auto; flex: none; max-height: 40vh; /* whole lines of 39 px, and room for what stands below */ max-height: max(156px, round(down, min(58vh, 100vh - 500px), 39px)); display: grid; margin: 0 0 20px -16px; padding-left: 16px; }
 .days .pick { display: grid; grid-template-columns: 8.2em 1fr; font-size: 20px; padding: 6px 0; }
 /* Chosen is the one on a ground of its own. The stroke before a line only says where the hand is. */
-.days .pick:focus:not(.on) { color: var(--dim); } .days .pick.on { text-decoration: none; background-color: rgb(238 233 221 / .18); box-shadow: -8px 0 0 rgb(238 233 221 / .18); }
+.days .pick:hover { color: var(--paper); } .days .pick.on { text-decoration: none; background-color: rgb(238 233 221 / .18); box-shadow: -8px 0 0 rgb(238 233 221 / .18); }
 .row { display: flex; gap: 26px; align-items: baseline; flex-wrap: wrap; margin: 6px 0 18px; }
 .row .pick { font-size: 20px; }
 .menu input[type=text] { width: 9em; padding: 8px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid var(--dim); outline: 0; }
