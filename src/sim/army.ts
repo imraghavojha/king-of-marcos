@@ -15,6 +15,7 @@ import { slot } from './slots.ts';
 import { explode, hurt, launch, wound } from './combat.ts';
 import { HOLD, hold, nerveTick, restless, ringing, shelter, standing } from './nerve.ts';
 import { shove, spareHim } from './jostle.ts';
+import { overEdge, past } from './stray.ts';
 import { draws, lands, ridden, through } from './lance.ts';
 import { flying, shy, topple } from './kick.ts';
 import { heeding } from './heed.ts';
@@ -548,6 +549,12 @@ function strike(g: Game, i: number, p: PlayerState) {
     x = b.x[i],
     y = b.y[i],
     z = b.z[i];
+  // What flies goes past whoever hangs over an edge. Fire and boulders fall where they fall, and a blow from near is a blow.
+  if (overEdge(p) && u !== U.firePot && e !== 1 && (a.hurl[i] || e === 2 || (!e && !a.clubs[i] && range(g, i) >= 8))) {
+    const [ox, oz] = past(g, p, x, z, b.id[i]);
+    a.aimX[i] = p.position[0] + ox;
+    a.aimZ[i] = p.position[2] + oz;
+  }
   const o: Vec3 = [x, y + 1.42, z],
     dx = a.aimX[i] - x,
     dz = a.aimZ[i] - z;
