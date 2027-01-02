@@ -42,7 +42,7 @@ test('a new task lights its way at once', () => {
 test('at night it is a small lamp and by day a strong one, and its own light does not drive it up', () => {
   const night = scene(1 / 600), day = scene(1 / 40000);
   night.run(4); day.run(4);
-  assert.ok(night.cd() < 400 && day.cd() > 10000, `${night.cd()} ${day.cd()}`);
+  assert.ok(night.cd() < 200 && day.cd() > 5000, `${night.cd()} ${day.cd()}`);
 });
 test('in a car there is none', () => {
   const s = scene(); s.me.vehicle = 3;

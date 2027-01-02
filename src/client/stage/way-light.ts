@@ -1,11 +1,11 @@
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { clamp, type Frame } from './score.ts';
 /** Seconds without coming nearer after which he does not know where to go, metres that count as nearer, and how far off a place may be that is lit for him. */
-const LOST = 10, NEARER = 3, REACH = 34;
+const LOST = 10, NEARER = 3, REACH = 60;
 /** What the eye takes for a lit place, by day and by night alike: candela times the exposure of the picture. */
-const SEEN = 0.42, LEAST = 260, MOST = 20000;
-/** Three metres round him it stays dark: there it would light him and not the way. It hangs under the lintel of a door and above the heads. */
-const HANGS = 1.95, FADE = 1.1;
+const SEEN = 0.2, LEAST = 120, MOST = 9000;
+/** Three metres round him it stays dark: there it would light him and not the way. It hangs low, so that the ground has a pool of light and the walls round it have next to none: at two metres it lit the whole front of a house in mission 7, and its door looked like the way. */
+const HANGS = 1.15, FADE = 1.1;
 interface Spot { at: Vec3; on: number; cd: number; from: number }
 /**
  * The next door, corner or stair on his way is lit while somebody has just been given something to do, or stands about and comes no nearer.
@@ -35,7 +35,7 @@ export class WayLight {
     for (const s of this.spots) {
       // The picture settles first, then the lamp stays as it is: its own light changes the exposure too, and the two would chase each other.
       if (f.t - s.from < 3) s.cd = Math.max(LEAST, Math.min(MOST, SEEN / Math.max(1e-6, exposure)));
-      f.light('way/' + s.at.map((v) => v.toFixed(0)).join(), f.at(s.at, 0, HANGS), s.cd * s.on * s.on, 7, 0xffb469, 60);
+      f.light('way/' + s.at.map((v) => v.toFixed(0)).join(), f.at(s.at, 0, HANGS), s.cd * s.on * s.on, 6, 0xffb469, 90);
     }
   }
 }
