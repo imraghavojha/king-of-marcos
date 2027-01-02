@@ -403,3 +403,16 @@ test('a late guest joins the film where the others are, without its old sounds, 
     assert.ok(!film.holds && !film.active);
   } finally { off(); }
 });
+
+// Mission 10: the film of the names was still on the screen when the mission was over, and its end was refused.
+test('the end of a mission follows a film that still runs, and an end that runs is not begun again', async () => {
+  const { close, ENDS, SCENES } = await import('../../../src/client/stage/film/index.ts');
+  const { ctx, film, run } = stage();
+  assert.ok(film.play(SCENES.names, ctx)); run(3);
+  assert.ok(film.active && !film.closes);
+  assert.ok(close(film, '10-epiphany', ctx));
+  assert.ok(film.closes); run(2);
+  const at = film.time; assert.ok(at > 1);
+  assert.ok(!close(film, '10-epiphany', ctx)); assert.equal(film.time, at);
+  assert.ok(ENDS['10-epiphany'] && !close(film, '01-quiet-hours', ctx));
+});

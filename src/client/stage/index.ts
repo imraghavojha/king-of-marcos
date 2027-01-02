@@ -59,7 +59,7 @@ import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
 import type { combatFor } from '../combat/index.ts';
 import { Blocking } from './film/blocking.ts';
-import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
+import { close, ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageCut, onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
 /** Cloth and wood of mission 2. Made when the first of it is drawn. */
@@ -428,7 +428,7 @@ export function create(): ClientModule & { film(id: string): void } {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
           if (e.phase === 'restore') { resetLoose(ctx); timeline.reset(); takes.reset(); torch.reset(); arrivals.reset(); }
           if (e.phase.startsWith('film/') && !ctx.transport.watches) asked = e.phase.slice(5);
-          if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
+          if (e.phase === 'complete') close(film, e.id, ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
           pending.push(e);
         } else if (e.type === 'line' || e.type === 'panelBreak' || e.type === 'collapse') pending.push(e);

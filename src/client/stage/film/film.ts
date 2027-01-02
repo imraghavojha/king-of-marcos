@@ -164,6 +164,8 @@ export class Film implements FilmControl {
   }
   get holds() { return !!this.scene && this.t < this.scene.control; }
   get active() { return !!this.scene && !this.ended; }
+  /** This scene is itself the end of a mission. */
+  get closes() { return this.active && this.scene!.black !== undefined; }
   private get covered() { return !!this.now?.ui.querySelector('.screen:not([hidden]):not(.off)'); }
   get names() { return this.named > 0; }
   get facing() { return this.holds ? this.heading : null; }
