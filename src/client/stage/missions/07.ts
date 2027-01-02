@@ -78,8 +78,8 @@ function dam(f: Frame) {
   }
   // The one in the middle, as thick as a leg, low down where the mud is. It has been there all evening.
   if (!f.has('pin/out')) {
-    const worked = f.active('pin') && f.s.objective?.id === 'water' ? (f.s.objective.progress ?? 0) : 0;
-    f.put('pin', 'dropPin', [PIN[0], PIN[1] + 0.1, PIN[2] - 0.15 + 0.22 * worked], { yaw: 0, roll: worked * 0.3 * Math.sin(f.t * 9), far: 130 });
+    // Both hands round it, one on each side, just behind the iron at its end. It comes out with them, and goes the rest of the way when the wall lets go of it.
+    f.handled('pin', 'dropPin', { use: 'pin', done: false, hold: [[-0.15, 0.03, 0.47], [0.15, 0.03, 0.47]], round: [0, 0, 1], under: false, part: 1, pose: (k) => ({ position: [PIN[0], PIN[1] + 0.1, PIN[2] - 0.15 + 0.22 * k], yaw: 0, roll: k * 0.12 * Math.sin(f.t * 9) }) }, { far: 130 });
     if (f.active('pin')) f.light('pinLight', [PIN[0], PIN[1] + 0.9, PIN[2] + 0.9], 900, 7, 0xffc887, 120);
   } else if (f.has('dam/burst')) {
     // What was behind it, and more of it every second.
