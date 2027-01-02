@@ -60,8 +60,9 @@ function material(kind: Kind) {
     const fuel = float(0.86).sub(bent.abs().mul(mix(1.42, 0.94, broad))).sub(y.mul(1.25))
       .add(ragged.mul(y.mul(0.82).add(broad.mul(0.42)).add(0.26))).toConst();
     const rim = x.abs().smoothstep(1, 0.72).mul(y.smoothstep(1, 0.76)).mul(y.smoothstep(0, 0.07));
-    const core = fuel.smoothstep(0.14, 0.84).mul(y.mul(-0.6).add(1));
-    m.colorNode = mix(vec3(0.9, 0.065, 0.004), vec3(4.8, 2.1, 0.3), core.mul(core));
+    // The bright part reaches up to half the height. It ended inside the basket, and what stood over the rim was a tuft of dark red.
+    const core = fuel.smoothstep(0, 0.62).mul(y.mul(-0.45).add(1));
+    m.colorNode = mix(vec3(1.1, 0.27, 0.025), vec3(4.8, 2.3, 0.42), core.mul(core));
     m.opacityNode = fuel.smoothstep(-0.08, 0.24).mul(rim);
   } else {
     const steam = kind === 'steam' || kind === 'fume';
