@@ -15,6 +15,7 @@ import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { waitingRoom } from '../ui/friends.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
 import { startingWeapons, WEAPON_STATS } from '../../shared/weapons.ts';
+import { SOCKETS } from '../combat/sockets.ts';
 import { aimPoint, anglesTo, barrelBlock, blockedSight, direction, steer } from './aim.ts';
 import { moduleReady, retryModule } from './fetch-file.ts';
 import { InstallError, openAssets, TRIED } from './assets.ts';
@@ -376,7 +377,7 @@ export async function run(params: URLSearchParams) {
         ctx.local.aim = aim;
         const spec = WEAPON_STATS[me.weapon];
         const obstruction = free && !me.unarmed && spec.penetration && spec.reload.length
-          ? barrelBlock(level?.world ?? null, eye, aim, spec.range) : undefined;
+          ? barrelBlock(level?.world ?? null, eye, aim, spec.range, ctx.snapshot?.soldiers, DEATH, me.aiming ? 0.3 /* to his hands */ + -SOCKETS[me.weapon].muzzle[2] : 0) : undefined;
         if (obstruction) blockedSight.set(ctx.camera, obstruction);
         else blockedSight.delete(ctx.camera);
         if (free) [yaw, pitch] = anglesTo(eye, aim);
