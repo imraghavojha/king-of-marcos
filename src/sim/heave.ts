@@ -49,10 +49,21 @@ function shifted(g: Game, i: number) {
   g.world.revision++;
   if (g.world.land) markShifted(g, i);
 }
+/** When the map takes in a piece on its way: as it starts, and when it has arrived. In between it keeps what it saw last. */
+function looks(c: Course, i: number): number[] {
+  const { keys, then } = c.def.pieces![i], start = c.state.starts[i], second = c.state.thens[i], end = (from: number, all?: { t: number }[]) => from + Math.ceil((all?.length ? all[all.length - 1].t : 0) * 30);
+  return start ? [start + 1, end(start, keys), ...(second ? [end(second, then?.keys)] : [])] : [];
+}
+/** The tick of its last look at a piece that is still on its way, and undefined for one that stands. A map built again after a checkpoint has to see it where
+ * the map before did, and not where it hangs just now: the ship of 8 comes down for 3.6 seconds and rolls for a minute, and the soldiers went another way. */
+export function lastLook(c: Course, i: number, now: number): number | undefined {
+  const all = looks(c, i);
+  return all.some((t) => t > now) && !c.state.gone.includes(i) ? all.filter((t) => t <= now).sort((a, b) => b - a)[0] : undefined;
+}
 /** Revisit both footprints, including when the map is rebuilt after loading a checkpoint. */
-export function markShifted(g: Game, i: number) {
+export function markShifted(g: Game, i: number, now = g.s.time) {
   const c = g.world.course!;
-  for (const at of [c.state.starts[i], g.s.time]) {
+  for (const at of [c.state.starts[i], now]) {
     const [x, z, X, Z] = c.bounds(i, at);
     g.world.stale.push([x - 0.5, z - 0.5, X + 0.5, Z + 0.5]);
   }
@@ -103,8 +114,8 @@ export function beginPieces(g: Game) {
   if (!c) return;
   c.now = g.s.time;
   c.def.pieces?.forEach((def, i) => {
-    const start = c.state.starts[i], second = c.state.thens[i], end = (from: number, keys?: { t: number }[]) => from + Math.ceil((keys?.length ? keys[keys.length - 1].t : 0) * 30);
-    if (start && !c.state.gone.includes(i) && [start + 1, end(start, def.keys), second && end(second, def.then?.keys)].includes(g.s.time)) shifted(g, i);
+    const start = c.state.starts[i];
+    if (start && !c.state.gone.includes(i) && looks(c, i).includes(g.s.time)) shifted(g, i);
     if (def.vehicle !== undefined && start) hold(g, i);
     if (!def.from || def.from.keepFloor || start !== g.s.time) return;
     g.world.take(i);
