@@ -63,12 +63,12 @@ try {
     await noFilm(); await picture('start'); await watch();
     const there = await walk(2389.7, -360.5, 0.9); await picture('door'); console.log('at the door', there, JSON.stringify(await watch()));
     // He looks at the bar and lifts it: whoever only stands there is shot at from the car park.
-    for (const end = Date.now() + 30000; Date.now() < end;) { const g = await watch(); if (g.goal === 'Get Harold out' || g.health < 1) break; console.log('   at the door', g.at, 'health', g.health, g.goal, '|', g.screen.slice(0, 70));
+    for (const end = Date.now() + 30000; Date.now() < end;) { const g = await watch(); if (g.goal === 'Open the walk-in' || g.health < 1) break; console.log('   at the door', g.at, 'health', g.health, g.goal, '|', g.screen.slice(0, 70));
       await page.evaluate(yaw => { window.__game.view.yaw = yaw; window.__game.view.pitch = 0; }, Math.atan2(g.at[0] - 2388.4, g.at[2] + 359.2)); await delay(150);
       if (/lift (the )?bar/i.test(g.screen)) { await page.keyboard.down('KeyE'); await delay(1300); await page.keyboard.up('KeyE'); } await delay(300); }
-    if ((await watch()).goal === 'Get Harold out') { await walk(2380, -361, 1.5, 12); await walk(2371.5, -355, 1.2, 15); await delay(3000); }
+    if ((await watch()).goal === 'Open the walk-in') { await walk(2380, -361, 1.5, 12); await walk(2371.5, -355, 1.2, 15); await delay(3000); }
     await picture('inside'); const inside = await watch(), seen = goals.map(g => g.goal), wrong = errors.slice(before);
-    const good = there && seen.join('|').startsWith('Reach the burger place|Hear them out|Get Harold out') && !wrong.length; if (!good) bad++;
+    const good = there && seen.join('|').startsWith('Reach the burger place|Hear them out|Open the walk-in') && !wrong.length; if (!good) bad++;
     console.log(good ? 'AS IT SHOULD BE' : 'NOT GOOD', JSON.stringify({ seen, inside, wrong })); await leave();
   }
   console.log('errors', errors); await button('Quit').click().catch(() => {}); await until(() => child.exitCode !== null, 30); await browser.close().catch(() => {});
