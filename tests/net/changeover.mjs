@@ -52,7 +52,7 @@ try {
     await page.getByRole('button', { name: 'Play', exact: true }).click({ timeout: 30_000 });
     const offered = await page.locator('.days [aria-pressed=true], .days .chosen, .days [aria-checked=true]').first().innerText({ timeout: 3000 }).catch(() => page.locator('.days').innerText());
     await page.waitForTimeout(menu * 1000);
-    await page.getByRole('button', { name: 'Alone', exact: true }).click();
+    await page.getByRole('button', { name: 'Start solo', exact: true }).click();
     const clicked = Date.now();
     const start = page.getByRole('button', { name: 'Start', exact: true }), alert = page.getByRole('alert');
     await start.or(alert).first().waitFor({ timeout: wait });

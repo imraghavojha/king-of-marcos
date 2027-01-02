@@ -59,7 +59,7 @@ try {
   const guest = await open();
   await button(guest, 'Join').click();
   await guest.getByRole('button', { name: new RegExp(code) }).waitFor();
-  await guest.getByLabel('Code or address and code').fill(code.toLowerCase());
+  await guest.getByLabel('5-character code or invite link').fill(code.toLowerCase());
   await button(guest, 'Join').click();
   await button(guest, 'Ready').click();
   await button(host, 'Start game').waitFor();
@@ -78,7 +78,7 @@ try {
     await button(late, 'Join').click();
     if (poor) line = await badNetwork(info.port, { delay: 50, jitter: 0, loss: 0.02 });
     const address = line ? new URL(line.url).host : info.address + ':' + info.port;
-    await late.getByLabel('Code or address and code').fill(address + ' ' + code);
+    await late.getByLabel('5-character code or invite link').fill(address + ' ' + code);
     await button(late, 'Join').click();
     clients.push(listed, late);
     const together = async mission => {

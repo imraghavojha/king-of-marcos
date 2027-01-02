@@ -311,7 +311,8 @@ export function life(c: C) {
     else {
       on(c, group(id), false);
       if (id === 'lesson') on(c, 'life/lesson/2', false);
-      if (c.id !== 'wall') home(c, id);
+      // Between the wall and the Quad they stay: they are needed again there, and their boards and chairs were offered without them.
+      if (c.id !== 'wall' && c.id !== 'breach') home(c, id);
     }
   }
 }

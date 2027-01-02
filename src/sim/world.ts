@@ -675,6 +675,11 @@ export class World implements MovementWorld {
     return top;
   }
 
+  /** The horse or the bike he is falling off, see `lets` in shared/movement.ts. Told by where he is and by nothing else, so the host and his own machine know the same. */
+  own: VehicleState | undefined;
+  lets(p: Parameters<NonNullable<MovementWorld['lets']>>[0]) {
+    this.own = p?.floored ? this.boats?.find((v) => (v.kind === 'horse' || v.kind === 'dirtBike') && Math.abs(p.position[1] - v.position[1]) < vehicleHeight[v.kind] && withinVehicle(v, p.position[0], p.position[2], 0.6)) : undefined;
+  }
   /** `eye`: for the lens, which does not mind a rail. */
   blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false, eye = false, ownMount?: VehicleState) {
     this.stopped = this.post = -1;
@@ -684,7 +689,7 @@ export class World implements MovementWorld {
     if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h, eye) > 0.03) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
-        if (v === ownMount || v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
+        if (v === ownMount || v === this.own || v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
         if (withinVehicle(v, x, z, r)) return true;
       }
     const list = r <= 0.4 ? this.underfoot(x, z) : this.nearby(x, z),

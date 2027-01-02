@@ -23,7 +23,7 @@ const TORCHES: Vec3[] = gaps.flatMap((gap, k) => [0.16, 0.3, 0.47, 0.66].map((t,
 // One of them would lie in the wall of the courthouse. It lies in front of it.
 TORCHES[8] = [-190.2, TORCHES[8][1], 707.2];
 const candles = Array.from({ length: 40 }, (_, i): Vec3 => [Math.cos((i / 40) * Math.PI * 2) * RADIUS, -DROP + 0.2, Math.sin((i / 40) * Math.PI * 2) * RADIUS]);
-const hung = new Course(course), MAST = hung.piece('mast'), RING = hung.piece('ring'), BRIDGE = hung.piece('bridge'), STAR = hung.piece('star'), LAST = hung.piece('last'), STONE = hung.piece('stone');
+const hung = new Course(course), LEAF = hung.piece('waitingLeaf'), MAST = hung.piece('mast'), RING = hung.piece('ring'), BRIDGE = hung.piece('bridge'), STAR = hung.piece('star'), LAST = hung.piece('last'), STONE = hung.piece('stone');
 
 /** Seconds since something happened that stays so. Whoever was not there to see it is told by the mission a moment later. */
 const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) : f.has('now/' + now) ? 99 : -1);
@@ -411,17 +411,25 @@ function stairs(f: Frame) {
 }
 
 /** Where the bar lies in its hooks, over a door that stands a little askew. */
-const BAR: Vec3 = [-169.92, -24.2, 718.22], BARRED = 1.71;
+const BAR: Vec3 = [-169.91, -24.2, 718.3], BARRED = 1.71;
 /** Those behind the door, and what they look like once they stand in the snow. */
 function forty(f: Frame) {
   const t = since(f, 'court/door', 'door');
-  for (const s of [-1, 1]) f.put('barHook' + s, 'barHook', f.at(BAR, s * 0.66 - 0.04, 0, 0, BARRED), { yaw: BARRED });
   // It jumps in its hooks when they knock. Lifted out it falls beside the way.
   const knocked = f.recent('court/knock', 1.2) ? 0.012 * Math.abs(Math.sin(f.t * 21)) : 0;
-  if (t < 0) f.put('bar', 'doorBar', f.at(BAR, 0, knocked, 0, BARRED), { yaw: BARRED });
-  else f.put('bar', 'doorBar', [-170.75, Math.max(-25.29, -24.2 - 4.9 * t * t), 719.45], { yaw: BARRED + 0.2, pitch: Math.PI / 2 * clamp(t * 2) });
+  // Out of its hooks towards whoever lifts it, and then to the foot of the wall beside the door, where nobody has to step over it.
+  f.handled('bar', 'doorBar', { use: 'waiting', done: t >= 0, hold: [[-0.5, -0.075, -0.055], [0.5, -0.075, -0.055]], rail: true, round: [1, 0, 0], under: true, part: 0.25, seconds: 1.1,
+    pose: (k) => { const lift = clamp(k / 0.25), out = clamp((k - 0.15) / 0.25), side = clamp((k - 0.3) / 0.5), down = clamp((k - 0.45) / 0.55); return { position: f.at(BAR, -1.5 * side, knocked * (1 - lift) + 0.13 * lift - 1.2 * down * down, -0.32 * out * (1 - side * side * 0.75), BARRED), yaw: BARRED + 0.05 * side }; } });
+  // The door of pews behind it, on its hinges.
+  if (f.s.course) hung.state = f.s.course;
+  const leaf = hung.poseAt(LEAF, f.s.tick), yaw = Math.atan2(leaf.r[6], leaf.r[8]);
+  f.put('waitingLeaf', 'pewDoor', toWorld(leaf, [0.6, -1.13, 0]), { yaw });
+  // One hook is on the wall, the other on the door.
+  f.put('barHook-1', 'barHook', f.at(BAR, -0.7, 0, 0, BARRED), { yaw: BARRED }); f.put('barHook1', 'barHook', toWorld(leaf, [0.2, 0, 0.055]), { yaw: yaw + Math.PI });
+  // Their light does not go out in the picture in which the bar comes free.
+  const lit = t < 0 ? 1 : 1 - clamp((t - 1.6) / 2.4);
+  if (lit > 0) f.light('waitingGlow', f.at(SILL, 2.6, 1.4, 1.2), lit * (420 + 40 * Math.sin(f.t * 5)), 6, FLAME);
   if (t < 0) {
-    f.light('waitingGlow', f.at(SILL, 2.6, 1.4, 1.2), 420 + 40 * Math.sin(f.t * 5), 6, FLAME);
     if (f.recent('court/knock', 1.2)) f.put('knockDust', 'dust', f.at(SILL, 0.8, 1.5), { size: 0.3 + 0.3 * f.age('court/knock') });
     return;
   }

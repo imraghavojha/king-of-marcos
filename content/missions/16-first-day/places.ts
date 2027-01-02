@@ -121,8 +121,8 @@ export const CLASS = {
   others: [chair(1, 3), chair(0, 0), chair(1, 0), chair(0, 3), chair(1, 4), chair(0, 5)],
   crew: [chair(1, 3), chair(0, 1), chair(0, 2)],
 };
-/** Where each of them stands when the picture comes back. */
-export const corridorStarts: Vec3[] = [room(18.6, 0.2, 5.45), room(19.6, -0.6, 5.45), room(19.8, 0.7, 5.45), room(20.8, 0, 5.45)];
+/** Where each of them stands when the picture comes back, all on the landing: the stair down begins 19.6 m along. */
+export const corridorStarts: Vec3[] = [room(18.6, 0.2, 5.45), room(19.6, -0.6, 5.45), room(19.3, 0.9, 5.45), room(18.4, -0.9, 5.45)];
 
 /** His last round through the hall, past his wounded, to the foot of the ladder. At `STOPS`, in metres, he lays something down. */
 export const ROUND: Vec3[] = [[-19, 0.02, -8.9], [-14, 0.02, -9.4], [-9, 0.02, -10.4], [-1.2, 0.02, -11.4], [7, 0.02, -11.9], [9.6, 0.02, -12.2]];

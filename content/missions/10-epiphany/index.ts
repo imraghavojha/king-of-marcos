@@ -153,6 +153,8 @@ export default {
     { id: 'jukebox', at: [-184.6, -23.6, 648.5], via: 'shot', radius: 0.8, repeat: true, actions: [cue('saloon/plays')] },
     { id: 'phone', at: [-139.6, -25.2, 648.5], via: 'use', radius: 2.4, says: 'Pick up', actions: [cue('root/up')] },
     { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, says: 'Hold: open the door', work: 1.5, actions: [] },
+    // Nothing anybody can use: as long as it is active the door of the waiting room is shut (sim/structures.ts).
+    { id: 'waitingShut', at: [-169.95, -24.2, 718.02], via: 'shot', radius: 0.01, actions: [] },
     // Goes wherever he goes. See captain.ts.
     { id: 'belt', at: DOCK, via: 'use', radius: 2.6, says: 'Hold: take his key', work: 0.9, actions: [] },
     { id: 'chain', at: KNOT, via: 'shot', radius: 0.5, actions: [] },

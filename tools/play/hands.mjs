@@ -14,10 +14,26 @@ export const before = (page) => page.addInitScript(() => {
   // A browser takes Escape for itself while it holds the mouse: it gives the mouse back, and the page hears only of that. So the pause opens here as it does for people.
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && held) { e.stopImmediatePropagation(); e.preventDefault(); document.exitPointerLock(); } }, true);
 });
-export const read = (text) => text.split(';').map((part) => part.trim()).filter(Boolean).map((part) => {
+/** A pad as the browser shows it. Buttons by their number, and the sticks: l and r, and the way they are pushed. */
+export const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, view: 8, menu: 9, l3: 10, r3: 11, up: 12, down: 13, left: 14, right: 15 }, STICK = { lleft: [0, -1], lright: [0, 1], lup: [1, -1], ldown: [1, 1], rleft: [2, -1], rright: [2, 1], rup: [3, -1], rdown: [3, 1] };
+export const withPad = (page) => page.addInitScript(() => {
+  const pad = { mapping: 'standard', connected: true, index: 0, id: 'pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+  navigator.getGamepads = () => [pad];
+  window.__hold = (buttons, axes) => { pad.axes = axes; pad.buttons.forEach((b, i) => { b.pressed = b.touched = buttons.includes(i); b.value = +b.pressed; }); };
+});
+/** `pads`: this session has a pad (--pad), so an order may begin with `pad`. */
+export const read = (text, pads = false) => text.split(';').map((part) => part.trim()).filter(Boolean).flatMap((part) => {
   const words = part.split(/\s+/), i = words.indexOf('turn'), by = i < 0 ? [0, 0] : words.splice(i, 3).slice(1).map(Number);
   if (words[0] === 'click') return { click: words.slice(1, 3).map(Number), seconds: Number(words[3] ?? 0.4), by: [0, 0], keys: [] };
   if (words[0] === 'wheel') return { wheel: Number(words[1] ?? 1), seconds: Number(words[2] ?? 0.2), by: [0, 0], keys: [] };
+  if (words[0] === 'pad') {
+    const held = (words[1] ?? '').toLowerCase().split('+'), wrong = held.find((k) => !(k in PAD) && !(k in STICK)), seconds = Number(words[2] ?? 0.12), axes = [0, 0, 0, 0];
+    if (!pads) throw new Error('This session has no pad. Begin it with --pad');
+    if (wrong !== undefined || !(seconds > 0 && seconds <= LONGEST)) throw new Error(`Not understood: "${part}". On the pad: ${[...Object.keys(PAD), ...Object.keys(STICK)].join(' ')}`);
+    for (const k of held) if (k in STICK) axes[STICK[k][0]] = STICK[k][1];
+    // Let go for a moment, or the same button twice is one long press.
+    return [{ pad: [held.filter((k) => k in PAD).map((k) => PAD[k]), axes], seconds, by: [0, 0], keys: [] }, { pad: [[], [0, 0, 0, 0]], seconds: 0.07, by: [0, 0], keys: [] }];
+  }
   const keys = !words.length || words[0] === 'wait' ? [] : words[0].toLowerCase().split('+'), wrong = keys.find((k) => !(k in KEYS) && !(k in MOUSE));
   if (wrong) throw new Error(`"${wrong}" is no key. Keys: ${Object.keys(KEYS).join(' ')} lmb rmb. Also: wait 1 · click x y · wheel 1 · turn <degrees right> <degrees up>`);
   const seconds = Number(words[1] ?? (i < 0 ? 0.12 : 0.3)); if (!(seconds > 0 && seconds <= LONGEST) || by.some((v) => !Number.isFinite(v)) || by.length !== 2) throw new Error(`Not understood: "${part}"`);

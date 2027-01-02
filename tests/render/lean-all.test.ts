@@ -34,8 +34,14 @@ const names = new Map<string, number>(); let bound: unknown = null; const drawn:
 const chip = new Proxy({} as Record<string, unknown>, { get(own, key) {
   if (typeof key !== 'string') return undefined; if (key in own) return own[key];
   if (/^[A-Z][A-Z0-9_]+$/.test(key)) { if (!names.has(key)) names.set(key, 1000 + names.size); return names.get(key); }
+  if (key === 'getExtension') return (name: string) => name === 'WEBGL_multi_draw' ? {
+    multiDrawElementsWEBGL() {},
+    multiDrawElementsInstancedWEBGL(mode: number, counts: Int32Array, at: number, type: number, offsets: Int32Array, start: number, copies: Int32Array, from: number, n: number) {
+      for (let i = 0; i < n; i++) chip.drawElementsInstanced(mode, counts[at + i], type, offsets[start + i], copies[from + i]);
+    },
+  } : new Proxy({}, { get: (_, k) => (/^[A-Z]/.test(String(k)) ? 1 : () => 0) });
   const f = key === 'bindVertexArray' ? (v: unknown) => { bound = v; } : key === 'drawElementsInstanced' ? (_m: number, count: number, _t: number, at: number, copies: number) => { drawn.push({ vao: bound, first: at / 4, count, copies }); }
-    : /^create|^fenceSync/.test(key) ? () => ({ key }) : key === 'getExtension' ? () => new Proxy({}, { get: (_, k) => (/^[A-Z]/.test(String(k)) ? 1 : () => 0) }) : key === 'getProgramParameter' || key === 'getShaderParameter' ? () => true : key === 'getUniformLocation' ? (_p: unknown, name: string) => ({ name }) : key === 'getParameter' ? () => 16384 : key === 'getQueryParameter' ? () => 0 : key === 'checkFramebufferStatus' ? () => names.get('FRAMEBUFFER_COMPLETE') : () => 0;
+    : /^create|^fenceSync/.test(key) ? () => ({ key }) : key === 'getProgramParameter' || key === 'getShaderParameter' ? () => true : key === 'getUniformLocation' ? (_p: unknown, name: string) => ({ name }) : key === 'getParameter' ? () => 16384 : key === 'getQueryParameter' ? () => 0 : key === 'checkFramebufferStatus' ? () => names.get('FRAMEBUFFER_COMPLETE') : () => 0;
   return (own[key] = f);
 } }) as unknown as WebGL2RenderingContext;
 
