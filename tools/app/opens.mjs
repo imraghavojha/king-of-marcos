@@ -10,7 +10,7 @@ import { takeTurn } from '../bench/page.mjs';
 
 const args = process.argv.slice(2), option = n => args.includes(n) ? args[args.indexOf(n) + 1] : null, profile = resolve(option('--profile')), pictures = option('--pictures');
 assert(!existsSync(profile), 'Give a profile folder that does not exist yet');
-const saves = JSON.parse(readFileSync(option('--saves'), 'utf8')), CAMPAIGN = ['01-quiet-hours', '02-toll-road', '03-dine-in', '04-new-year', '05-still-water', '06-home-court', '07-high-water', '08-command-performance', '09-top-down', '10-epiphany', '11-last-mile', '12-quiet-floor', '13-bus-loop', '14', '15', '16'];
+const saves = JSON.parse(readFileSync(option('--saves'), 'utf8')), CAMPAIGN = ['01-quiet-hours', '02-toll-road', '03-dine-in', '04-new-year', '05-still-water', '06-home-court', '07-high-water', '08-command-performance', '09-top-down', '10-epiphany', '11-last-mile', '12-quiet-floor', '13-bus-loop', '14-office-hours', '15-open-gym', '16-first-day'];
 const until = async (check, seconds = 20) => { for (const end = Date.now() + seconds * 1000; Date.now() < end; await delay(150)) { const r = await check(); if (r) return r; } throw Error('Timed out: ' + check); };
 const end = await takeTurn('picture', 25 * 60000); let child;
 process.once('exit', () => { if (child?.exitCode === null) child.kill('SIGTERM'); });
@@ -51,9 +51,10 @@ try {
       t.oncomplete = () => { r.result.close(); ok(); }; t.onabort = () => no(t.error); }; }), made);
     await fresh(); await page.getByRole('button', { name: /^Continue/ }).first().waitFor(); await begin('Continue');
     const first = await me(), picture = async n => { if (pictures) await page.screenshot({ path: join(resolve(pictures), `${made.mission}-${made.act}-${n}.png`) }); };
-    await picture(1); await noFilm(); await delay(1500); await picture(2); const free = await me();
+    // A film is looked at for ten seconds before it is skipped.
+    await picture(1); if (first.film) { await delay(4000); await picture('film-1'); await delay(5000); await picture('film-2'); } await noFilm(); await delay(1500); await picture(2); const free = await me();
     await page.keyboard.down('KeyW'); await delay(2000); await page.keyboard.up('KeyW'); await picture(3); const walked = await me();
-    await delay(6000); await picture(4); const later = await me(), wrong = errors.slice(before), good = first.act === made.act && later.tick > first.tick + 300 && !wrong.length; if (!good) bad++;
+    await delay(26000); await picture(4); const later = await me(), wrong = errors.slice(before), good = first.act === made.act && later.tick > first.tick + 600 && !wrong.length; if (!good) bad++;
     console.log(made.mission, made.act, good ? 'OPENS AND RUNS' : 'NOT GOOD', JSON.stringify({ first, free, walked, later, wrong })); await leave();
   }
   console.log('errors', errors); await button('Quit').click().catch(() => {}); await until(() => child.exitCode !== null, 30); await browser.close().catch(() => {});
