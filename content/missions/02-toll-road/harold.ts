@@ -19,8 +19,10 @@ const TALKS = [[0.4, lines.haroldTaken], [2.8, lines.haroldLeaving], [6, lines.h
 /** From the moment they let somebody in. */
 const ASKED = 9.4, ALONE = 15, OUT = 13.6;
 
+/** The strip along the far wall, with its window: thirteen metres from the middle of the room, and in the house all the same. Whoever stood there was sent round the house to the door, and they stopped talking. */
+const farWall = (c: C) => c.players.some(({ health, position: [x, y, z] }) => health > 0 && x > 2363 && x < 2370 && z > -364.5 && z < -353 && Math.abs(y - areas.dining.center[1]) < 2.5);
 /** Somebody is near enough to them. */
-export const hears = (c: C) => !!(c.near('bar', 6) || c.near('dining', 12) || c.near(WALKIN, 3));
+export const hears = (c: C) => !!(c.near('bar', 6) || c.near('dining', 12) || c.near(WALKIN, 3)) || farWall(c);
 /** Pause the conversation while the last listener is away, including
  * the delay before Rosa knocks for them. The bar itself stays lifted. */
 export function listening(c: C) {
