@@ -10,7 +10,8 @@ import { parseInvite } from '../core/transport.ts';
 import { controlsPanel, firstKeys } from './controls.ts';
 import { credits } from './credits.ts';
 import { padMenus } from './pads.ts';
-import { friends, invitation } from './friends.ts';
+import { closing, friends, invitation } from './friends.ts';
+import { typed } from './refusals.ts';
 import { ACROSS, codeField } from './code.ts';
 import { dates, drawn, el, go, leaving, light, opened, pages, pick } from './dom.ts';
 
@@ -156,7 +157,7 @@ export function showMenu(ui: HTMLElement) {
         pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks), pick('Quit', () => desktop.quit()));
       return;
     }
-    show('home', title, onward(), pick('Play', () => void play()), pick('Explore', explore), pick('Join', join), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
+    show('home', title, onward(), pick('Play', () => void play()), pick('Explore', explore), pick('Join', () => join()), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
       /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   };
   const play = async (day?: string) => {
@@ -187,18 +188,20 @@ export function showMenu(ui: HTMLElement) {
     const start = pick('Start solo', () => go({ mission: exploreId(at) })), list = dates(PLACES.map((p) => ({ id: p.id, words: [p.name, p.about] })), at.area, (id) => { at.area = id as typeof at.area; }, () => start);
     show('explore', list, hours, skies, who(), start, desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? () => void play() : home));
   };
-  const join = () => {
+  const join = (was?: string | null) => {
     const code = codeField((text) => {
       const invite = parseInvite(text);
       if (!invite) return 'That code does not look right.';
       go(invite.url ? { join: invite.code, server: invite.url } : { join: invite.code });
     });
+    if (was) code.input.value = was;
     show('join', code.node, who(), code.join, pick('Back', home));
   };
   ui.append(screen);
-  home();
+  const was = typed();
+  if (!was) home(); else if (desktop) friends(screen, home, was); else join(was);
   // The save lies in a store that answers a moment later. Whoever has gone on to another page meanwhile is left in peace.
-  const first = screen.firstChild;
+  const first = was ? null : screen.firstChild;
   void continuation().then((slot) => { kept = slot; if (!slot || screen.firstChild !== first) return; const moved = document.activeElement?.textContent !== screen.querySelector('.pick')?.textContent, at = document.activeElement?.textContent ?? ''; home(); light(screen, moved ? at : undefined); }, () => {});
   // Browsers allow sound only after a click or a key. The app allows it at once, and there the title is not silent.
   let plays = false;
@@ -257,25 +260,25 @@ export function titleCard(ui: HTMLElement, mission: string, comes = false) {
   };
 }
 
-export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): string | null; leave(): void; /** Alone only: with friends it would take everybody back. */ again?(): void }) {
+export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): string | null; leave(): void; /** With friends: what ends when he leaves. */ ends?(): 'alone' | 'others' | null; /** Alone only: with friends it would take everybody back. */ again?(): void }) {
   const screen = el('div', 'screen shade');
   screen.hidden = true;
   const turn = pages(screen);
   const draw = () => {
     const code = options.code();
-    const copy = code ? invitation(code) : null;
+    const copy = code ? invitation(code) : null, ends = options.ends?.();
     const ask = () => {
       const no = pick('Cancel', draw); no.dataset.back = '';
       turn('again', el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), no, pick('Restart checkpoint', options.again!)));
     };
     turn('pause', el('div', 'menu', pick('Resume', options.resume), copy, options.again ? pick('Last checkpoint', ask) : null, pick('Settings', () => turn('settings', settingsPanel(draw, true))),
-      pick('Controls', () => turn('controls', controlsPanel(draw))), pick('Leave', options.leave)));
+      pick('Controls', () => turn('controls', controlsPanel(draw))), pick(ends ? 'Close game' : 'Leave', ends === 'others' ? () => turn('close', closing(draw, options.leave)) : options.leave)));
   };
   ui.append(screen);
   return { show(on: boolean) { screen.hidden = !on; ui.classList.toggle('paused', on); if (on) { draw(); light(screen, 'Resume'); } }, get open() { return !screen.hidden; } };
 }
 
-export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void) {
+export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void, ends: () => 'alone' | 'others' | null = () => null) {
   const title = next ? TITLES[next] : undefined;
   const onward = title ? pick(`${title.date}, ${title.place}`, () => {
     // With friends the host's computer builds the mission first. Until then the button has been pressed, and pressing it again does nothing. It keeps the light, or the next press would leave.
@@ -287,8 +290,12 @@ export function endScreen(ui: HTMLElement, next: string | undefined, proceed: ()
     proceed();
   }) : null;
   const waiting = el('div', '', 'Waiting for the host to start the next mission…');
-  const menu = next ? el('div', 'menu', pick('Leave', leave))
-    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Credits', () => { screen.replaceChildren(credits(() => { screen.replaceChildren(menu); light(screen, 'Credits'); })); light(screen); }), pick('Leave', leave));
+  const out = pick(ends() ? 'Close game' : 'Leave', () => {
+    if (ends() !== 'others') return leave();
+    screen.replaceChildren(closing(() => { screen.replaceChildren(menu); light(screen, out.textContent!); }, leave)); light(screen);
+  });
+  const menu = next ? el('div', 'menu', out)
+    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Credits', () => { screen.replaceChildren(credits(() => { screen.replaceChildren(menu); light(screen, 'Credits'); })); light(screen); }), out);
   const screen = el('div', 'screen shade comes', menu);
   ui.append(screen);
   menu.querySelector<HTMLElement>('.pick')?.focus({ preventScroll: true });

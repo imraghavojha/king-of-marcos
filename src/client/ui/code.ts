@@ -1,4 +1,5 @@
 import { CODE_ALPHABET, CODE_LENGTH, normalizeCode } from '../core/net-protocol.ts';
+import { parseInvite } from '../core/transport.ts';
 import { el, pick } from './dom.ts';
 
 /** How many letters stand in a line. Up and down in the menu go by it (menu.ts). */
@@ -11,7 +12,7 @@ export function codeField(enter: (text: string) => string | void) {
   const input = el('input'), bad = el('p', 'said bad'), say = (text: string, calm = false) => { bad.classList.toggle('bad', !calm); if (bad.textContent !== text) bad.textContent = text; };
   bad.role = 'alert';
   Object.assign(input, { type: 'text', maxLength: 200, spellcheck: false, autocomplete: 'off' });
-  const go = () => { const wrong = enter(input.value); if (wrong) say(wrong); }, join = pick('Join', go);
+  const go = () => { const code = parseInvite(input.value)?.code, wrong = code && [...code].some((c) => !CODE_ALPHABET.includes(c)) ? 'No code has a 0, 1, I, L or O in it.' : enter(input.value); if (wrong) say(wrong); }, join = pick('Join', go);
   input.onkeydown = (e) => { if (e.key === 'Enter') go(); };
   input.addEventListener('input', () => say(''));
   const write = (text: string) => { input.value = text; input.dispatchEvent(new Event('input')); };

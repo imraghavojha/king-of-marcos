@@ -26,6 +26,8 @@ const names: Record<string, string> = { raghav: 'Raghav', aadin: 'Aadin', dhruv:
 const title = (speaker: string) => { const s = speaker.replace(/^.+Captain$/, 'captain').replace(/[A-Z]/g, (c) => ` ${c.toLowerCase()}`); return s[0].toUpperCase() + s.slice(1); };
 /** Whether a friend is saying already what the goal says: a long word is in both. */
 export const sameCue = (goal: string, said: string) => { const words = (t: string): string[] => t.toLowerCase().match(/[a-zà-ÿ]{6,}/g) ?? [], heard = words(said); return words(goal).some((w) => heard.includes(w)); };
+/** Milliseconds for which a friend who has left is still in the list. */
+const LEFT = 5000;
 /** Metres within which one sees who is speaking. */
 const SEEN = 12;
 
@@ -324,7 +326,11 @@ export function create(): ClientModule {
       const { roster } = ctx.transport as Partial<NetTransport>;
       for (const [pid, tag] of friends) if (!snapshot.players.some((p) => p.id === pid)) {
         rows.get(pid)?.row.classList.add('gone');
-        if (!lineLost(pid, snapshot, roster)) { rows.get(pid)?.row.remove(); rows.delete(pid); tag.remove(); friends.delete(pid); lastAt.delete(pid); continue; }
+        if (!lineLost(pid, snapshot, roster)) {
+          // He has left. That is said for a moment where he stood in the list, or somebody looks for him.
+          const r = rows.get(pid); if (r) { r.does.data = 'Left'; r.row.classList.remove('down'); rows.delete(pid); setTimeout(() => r.row.remove(), LEFT); }
+          tag.remove(); friends.delete(pid); lastAt.delete(pid); continue;
+        }
         // His body is gone. Where he was his name says why.
         if (!tag.classList.contains('gone')) { tag.textContent += ` · ${LOST}`; tag.classList.remove('down', 'taken'); tag.classList.add('gone'); }
         place(tag, project(ctx, ...lastAt.get(pid)!));

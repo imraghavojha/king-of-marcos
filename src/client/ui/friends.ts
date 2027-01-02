@@ -34,7 +34,14 @@ function choices<T extends string>(items: readonly T[], current: T, choose: (val
   return row;
 }
 
-export function friends(screen: HTMLElement, home: () => void) {
+/** Whoever has opened the game takes it away from the others when he goes. */
+export function closing(back: () => void, leave: () => void) {
+  const no = pick('Back', back); no.dataset.back = '';
+  return el('div', 'menu', el('p', '', 'This ends the game for your friends.'), no, pick('Close game', leave));
+}
+
+/** `typed`: he comes back from a code that did not work. */
+export function friends(screen: HTMLElement, home: () => void, typed?: string | null) {
   const turn = pages(screen), show = (page: string, ...nodes: (Node | null)[]) => turn(page, el('div', 'menu', ...nodes));
   const who = () => choices(CHARACTERS, save.character, character => keep({ character }));
   const open = async (day?: string) => {
@@ -65,6 +72,7 @@ export function friends(screen: HTMLElement, home: () => void) {
       code.say('Looking for ' + wanted + '…', true);
     });
     code.input.oninput = () => { wanted = ''; };
+    if (typed) { code.input.value = typed; typed = null; }
     show('join', list, code.node, who(), code.join, pick('Back', menu));
     const refresh = async () => {
       if (!list.isConnected) return;
@@ -73,7 +81,7 @@ export function friends(screen: HTMLElement, home: () => void) {
       const found = games.find(g => g.code === wanted);
       if (found) return join(found.code, url(found));
       if (wanted && Date.now() - since > 6000) {
-        code.say(`No game ${wanted} on this network. Check the letters, or enter the whole invite.`);
+        code.say(`No game ${wanted} is open on this network. Each time a game is opened it has a new code. Friends elsewhere need the whole invite.`);
         wanted = '';
       }
       const key = JSON.stringify(games);
@@ -104,7 +112,7 @@ export function friends(screen: HTMLElement, home: () => void) {
     show('friends', rejoin, resume,
       pick('Open my game', () => void open()), pick('Join', browse), pick('Back', home));
   };
-  menu();
+  if (typed) browse(); else menu();
 }
 
 export function firewallHelp(system: string, port: number) {
@@ -164,10 +172,13 @@ export function invitation(code: string) {
 export function waitingRoom(ui: HTMLElement) {
   const screen = el('div', 'screen shade');
   screen.style.backgroundColor = '#10100f';
-  let invite: HTMLElement | undefined;
+  let invite: HTMLElement | undefined, asking = false;
+  let latest = () => {};
   return {
     hide: () => screen.remove(),
     show(state: import('../core/net-protocol.ts').Lobby, send: (action: import('../core/net-protocol.ts').LobbyAction) => void) {
+      latest = () => this.show(state, send);
+      if (asking) return;
       const { roster, ready, playerId, code, mission } = state;
       const host = playerId === 0, me = roster.find(p => p.id === playerId)!;
       const allReady = roster.every(p => p.id === 0 || !p.connected || ready.includes(p.id));
@@ -178,21 +189,27 @@ export function waitingRoom(ui: HTMLElement) {
         const label = character[0].toUpperCase() + character.slice(1);
         const button = pick(label, () => send({ t: 'choose', character }), character === me.character);
         button.disabled = !!player;
-        const owner = player && player.name !== label ? player.name + ' · ' : '';
+        const owner = player?.name && player.name !== label ? player.name + ' · ' : '';
         seats.append(el('div', '', button, el('div', '', owner + (player === me ? 'You · ' : '') + status)));
       }
       const ok = ready.includes(playerId);
       const action = host ? pick(allReady ? 'Start game' : 'Waiting for friends…', () => send({ t: 'begin' }))
         : pick(ok ? 'Cancel ready' : 'Ready', () => send({ t: 'ready', ready: !ok }));
       action.disabled = host && !allReady;
-      const leave = pick(host ? 'Close game' : 'Leave', () => { send({ t: 'leave' }); location.search = ''; });
+      const out = () => { send({ t: 'leave' }); location.search = ''; };
+      const leave = pick(host ? 'Close game' : 'Leave', () => {
+        if (!host || !roster.some((p) => p.id && p.connected)) return out();
+        asking = true; const ask = closing(() => { asking = false; latest(); }, out);
+        screen.replaceChildren(ask); ask.querySelector<HTMLElement>('.pick')!.focus();
+      });
+      const opener = roster.find((p) => p.id === 0), starts = ok && opener ? el('p', 'hint', `${opener.name || opener.character[0].toUpperCase() + opener.character.slice(1)} starts the game.`) : null;
       const title = TITLES[mission];
       const heading = el('h2', '', title ? title.date + '   ·   ' + title.place : mission);
       // Someone reading the port instructions should not lose their place when a friend clicks Ready.
       const scroll = screen.firstElementChild?.scrollTop ?? 0;
       const first = !screen.isConnected;
       invite ??= invitation(code);
-      const menu = el('div', 'menu', heading, invite, seats, action, leave);
+      const menu = el('div', 'menu', heading, invite, seats, starts, action, leave);
       screen.replaceChildren(menu);
       if (first) ui.append(screen);
       menu.scrollTop = scroll;

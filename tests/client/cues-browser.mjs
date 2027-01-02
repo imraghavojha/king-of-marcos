@@ -71,7 +71,7 @@ try {
   const onBody = await page.evaluate(async () => {
     const { bodies } = await import('/src/client/ui/bodies.ts'), c = window.__ctx, s = c.snapshot, me = c.local.state, out = {}, wait = (n) => new Promise((done) => { const f = () => (n-- ? requestAnimationFrame(f) : done()); f(); });
     const look = async (name, target, people) => {
-      s.people = people; s.objective = { id: `body-${name}`, goal: 'Go there', target }; await wait(50);
+      s.people = people; s.objective = { id: `body-${name}`, goal: 'Go there', target }; await wait(90);
       const b = document.querySelector('.mark').getBoundingClientRect(), m = document.querySelector('.mark b').getBoundingClientRect(), all = bodies(c.camera, s, me, 200, innerWidth, innerHeight);
       out[name] = { all: all.length, shown: document.querySelector('.mark').style.display !== 'none', on: all.some((p) => m.right > p.left && m.left < p.right && m.bottom > p.top && b.top - 8 < p.bottom), x: b.left, y: b.top };
     };
