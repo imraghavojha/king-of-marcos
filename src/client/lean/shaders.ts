@@ -389,6 +389,8 @@ uniform sampler2DArray uPlants; in vec2 vUv; flat in float vLayer;
 void main() { vec4 t = texture(uPlants, vec3(vUv, vLayer));
 #ifdef LEAF
   if (t.a < .42) discard;
+  // What hangs right before the lens makes room for it, as the whole plant does on the other levels (aside() in world/vegetation): from a boat in the reeds nothing else was seen. Leaves alone: bark that could be left out would be drawn without the early test of depth.
+  if (smoothstep(.55, 1.25, 1. / gl_FragCoord.w) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
 #endif
   color = show(lit(t.rgb)); }`;
 const plantDepth = `uniform sampler2DArray uPlants; in vec2 vUv; flat in float vLayer;

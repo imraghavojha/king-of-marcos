@@ -324,9 +324,9 @@ export class Space {
     return c;
   }
   /** What a standing body of this size would be stuck in, or null. */
-  inside(x: number, y: number, z: number, r: number, h: number, kinds: number = WALLS, but?: RigidBody): Collider | null {
+  inside(x: number, y: number, z: number, r: number, h: number, kinds: number = WALLS, but?: RigidBody, only?: (c: Collider) => boolean): Collider | null {
     const c = this.body(r, h);
-    return this.engine.intersectionWithShape({ x, y: y + SHIN + (h - SHIN) / 2, z }, this.still, c, undefined, groups(ALL, kinds), undefined, but);
+    return this.engine.intersectionWithShape({ x, y: y + SHIN + (h - SHIN) / 2, z }, this.still, c, undefined, groups(ALL, kinds), undefined, but, only);
   }
   /** How far a body gets on its straight way from one place to another: 1 is all of it. */
   sweep(from: Readonly<Vec3>, to: Readonly<Vec3>, r: number, h: number, kinds: number = WALLS, but?: RigidBody) {

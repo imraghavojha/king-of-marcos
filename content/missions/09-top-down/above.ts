@@ -5,7 +5,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { building, DOOR, floorOf, inTower, spot } from './places.ts';
+import { building, DOOR, floorOf, nineLeaves, inTower, spot } from './places.ts';
 import { near, unaware } from './life.ts';
 import { lines } from './lines.ts';
 import { calm } from './voice.ts';
@@ -72,8 +72,11 @@ export function door(c: C) {
     const p = c.nearest('bar');
     if (p) c.act({ signal: 'bar/on/' + p.id });
   }
+  // The half of the house they stand in tips, and they with it.
+  if (split(c) && mark(c, 'door/off')) for (const { id } of nineLeaves) c.act({ piece: id, do: 'remove' });
   if (!opened(c) || !mark(c, 'door/open')) return;
-  c.act({ collapse: DOOR });
+  c.act({ setProp: 'nineShut', active: false });
+  if (!split(c)) for (const { id } of nineLeaves) c.act({ piece: id, do: 'start' });
   c.act({ signal: 'door/open' });
   // Loud enough for a floor above.
   if (!c.used('door')) wake(c);

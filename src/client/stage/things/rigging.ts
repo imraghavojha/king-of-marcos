@@ -27,12 +27,15 @@ const lightDesk: Draw = (m) => {
   m.turn(tar, [-0.55, 0.77, 0.2], [[0.045, 0], [0.045, 0.012], [0, 0.02]], 11); m.tube(steel, [[-0.55, 0.78, 0.2], [-0.56, 1.02, 0.2], [-0.5, 1.14, 0.12], [-0.392, 1.12, 0.022]], 0.012, 6, 16); m.turn(tar, [-0.392, 1.075, 0.022], [[0.034, 0], [0.036, 0.004], [0.022, 0.045], [0.008, 0.052], [0, 0.053]], 11); m.ball(look('glass', 0xffcf90, { glow: 30 }), [-0.392, 1.1, 0.022], [0.046, 0.046, 0.046], [0, 0, 0], 8, 5);
   m.box(look('paper', (x, y, z) => (Math.sin(z * 210) > 0.4 && x > 0.5 && x < 0.6 ? 0x3a4256 : Math.hypot(x - 0.575, z + 0.2) < 0.034 && Math.hypot(x - 0.575, z + 0.2) > 0.028 ? 0xa8906a : 0xe6e0ce), { edge: 0 }), [0.555, 0.776, -0.12], [0.12, 0.012, 0.28], [0, 0, 0], 0.002); m.turn(look('plastic', 0xd8d4c6), [0.55, 0.77, 0.2], [[0, 0], [0.028, 0], [0.036, 0.09], [0.033, 0.09], [0.026, 0.02], [0, 0.02]], 12);
 };
-/** A post with a rail of four pins. The line in use lies on the pin at x = 0 and goes straight up; its coil hangs at -z. */
+/** One of the pins of the rail. Its foot is at the origin. */
+const pin = (m: Make, at: Vec3, wear: number) => m.turn(look('wood', 0x8a6238, { under: 0xd4b07c, wear }), at, [[0, 0], [0.011, 0.003], [0.0145, 0.05], [0.0145, 0.25], [0.024, 0.262], [0.02, 0.3], [0.018, 0.36], [0.023, 0.41], [0.016, 0.432], [0, 0.435]], 9);
+const railPin: Draw = (m) => pin(m, [0, 0, 0], 0.6);
+/** A post with a rail of four pins. The line in use lies on the pin at x = 0 and goes straight up; its coil hangs at -z. That pin is a thing of its own, in its hole at (0, 0.8, 0). */
 const pinRail: Draw = (m) => {
   const green = paint(0x3c4a42, 0.14);
   m.box(green, [0.2, 0.62, 0.09], [0.11, 1.24, 0.08], [0, 0, 0], 0.008); m.box(iron, [0.2, 0.01, 0.06], [0.26, 0.02, 0.26], [0, 0, 0], 0.003); for (const x of sides) for (const z of sides) nut(m, [0.2 + x * 0.1, 0.018, 0.06 + z * 0.1], [0, x, 0], 0.024); m.box(green, [0.2, 0.17, -0.02], [0.03, 0.3, 0.16], [-0.5, 0, 0], 0.004);
   m.rod(look('metal', 0x5a5e62, { under: 0xb0b4b6, wear: 0.25 }), [-0.32, 1.0, 0], [0.62, 1.0, 0], 0.089, 0.089, 13); for (const s of [-0.32, 0.62]) m.turn(tar, [s, 1.0, 0], [[0.046, -0.012], [0.046, 0.006], [0, 0.01]], 12, [0, 0, s < 0 ? HALF : -HALF]); m.box(iron, [0.2, 1.0, 0.05], [0.12, 0.12, 0.05], [0, 0, 0], 0.005);
-  for (const [i, x] of [-0.2, 0, 0.34, 0.5].entries()) m.turn(look('wood', 0x8a6238, { under: 0xd4b07c, wear: i === 1 ? 0.6 : 0.25 }), [x, 0.8, 0], [[0, 0], [0.011, 0.003], [0.0145, 0.05], [0.0145, 0.25], [0.024, 0.262], [0.02, 0.3], [0.018, 0.36], [0.023, 0.41], [0.016, 0.432], [0, 0.435]], 9);
+  for (const x of [-0.2, 0.34, 0.5]) pin(m, [x, 0.8, 0], 0.25);
   // Under the rail, over the pin, four times; then the hitch.
   for (let k = 0; k < 3; k++) m.tube(hemp, [[0.034 + 0.005 * k, 1.075 + k * 0.022, -0.012], [0, 1.09 + k * 0.022, -0.036], [-0.035, 1.06 + k * 0.02, -0.03], [0.0, 1.0, -0.062 - k * 0.006], [0.036, 0.94 - k * 0.02, -0.03], [0, 0.915 - k * 0.022, 0.026], [-0.036, 0.94 - k * 0.02, -0.03], [0.005, 1.0, -0.066 - k * 0.006]], 0.022, 5, 20, true); m.tube(hemp, [[0.025, 0.93, 0.03], [0.012, 0.98, 0.062], [0.004, 1.08, 0.056], [0, 1.4, 0.02], [0, 2.4, 0], [0, 4.6, 0]], 0.024, 6, 20);
   for (let k = 0; k < 4; k++) m.tube(hemp, [[0.012, 1.12 + 0.012 * k, -0.03], [-0.07 - 0.012 * k, 0.86, -0.075 - 0.012 * k], [-0.06, 0.6 - 0.05 * k, -0.07], [0.02, 0.5 - 0.05 * k, -0.075], [0.1, 0.62 - 0.05 * k, -0.08], [0.085 + 0.012 * k, 0.88, -0.08 - 0.01 * k]], 0.021, 5, 20, true); m.tube(hemp, [[0.02, 1.13, -0.03], [0.03, 0.98, -0.09], [0.02, 0.84, -0.115], [0.015, 0.75, -0.11]], 0.021, 5, 8);
@@ -151,6 +154,7 @@ const stackChair: Draw = (m) => {
 export const rigging = {
   lightDesk: thing('stand', [1.24, 1.167, 0.828], lightDesk),
   pinRail: thing('stand', [0.96, 4.6, 0.35], pinRail),
+  railPin: thing('hand', [0.048, 0.435, 0.048], railPin),
   deckGear: thing('stand', [0.48, 1.676, 0.472], deckGear),
   deckWheel: thing('hand', [0.442, 0.446, 0.172], deckWheel),
   stockadeGate: thing('stand', [2.77, 2.81, 0.393], stockadeGate),

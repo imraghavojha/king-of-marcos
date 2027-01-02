@@ -3,6 +3,7 @@ import { FELLED, TRAILS, areas, hall, LANDING_RAILS, LOW, outdoors, porch, porch
 import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
 import { LAY, MASTER, PROOF, TABLE, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
+import { WHEEL } from '../levers.ts';
 import { life } from './14-life.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
@@ -117,7 +118,8 @@ export const officeHours: Score = (f) => {
     // One lamp over the table where they stand, and a small one that makes the gun shine.
     f.light('talkLamp', [-650.85, -2.85, 223.45], 1400, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
   }
-  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.96, 219.9], { pitch: Math.PI / 2, yaw: 0.6 }); }
+  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); }
+  f.put('chainEnd', 'chain', [-650.4, -4.96, 219.9], { pitch: Math.PI / 2, yaw: 0.6 });
   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-646.19 + (i - 1) * 0.273, -4.12, 220.84 - (i - 1) * 0.455]; f.put('printer' + i, 'printer', at, { yaw: -2.11 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }
   if (f.active('bell')) f.put('alarm', 'bell', [-630.17, -3.5, 206.04], { yaw: 2.3, roll: f.has('bell/rung') ? Math.sin(w * 11) * 0.5 : 0 });
 
@@ -131,7 +133,9 @@ export const officeHours: Score = (f) => {
       f.light('storeOut' + k, at, 9500 + 1500 * Math.sin(w * 2.3 + k), 20, YELLOW, 220);
       for (let i = 0; i < 4; i++) { const t = (w * 0.15 + i / 4 + k * 0.13) % 1; f.put('fume' + k + i, 'fume', [at[0] + 0.5 + t * 1.6, at[1] + 0.4 + t * 6.5, at[2] + 0.4 + t * 1.2], { size: 0.9 + t * 2.6, far: 190 }); }
     }
-    if (f.active('tap')) { f.put('tapWheel', 'valve', f.at('tap'), { yaw: 0.9 }); f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
+    f.put('tapPipe', 'valve', f.at('tap'), { yaw: 0.9 });
+    f.handled('tapWheel', 'valveWheel', { ...WHEEL, use: 'tap', done: f.has('store/tap'), part: 0.6, pose: (k) => ({ position: f.at('tap'), yaw: 0.9, roll: 2 * WHEEL.turn * k }) });
+    if (f.active('tap')) { f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
   } else if (f.age('store/gone') < 40) for (let i = 0; i < 5; i++) f.put('storeFire' + i, 'blaze', hall(-4.6 + i * 2.3, 0.6 + (i % 2) * 0.8), { size: 1.8 - i * 0.12, far: 190 });
 
   // ---- The gun

@@ -204,6 +204,8 @@ const wheel = (x: number) => { const v = clamp(x, -1, 1); return v * (0.55 + 0.4
 const soft = (t: number) => t * (0.4 + 0.6 * t);
 const pedal = (y: number) => (y > 0 ? soft(clamp((y - 0.12) / 0.56, 0, 1)) : -soft(clamp((-y - 0.2) / 0.6, 0, 1))) || 0;
 
+/** Metres of a step that a tyre takes without being held back by it. */
+const KERB = 0.15;
 /** One step of 1/30 s. Changes `v`. `f` is null when nobody drives. */
 export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: VehicleWorld, impact?: Impact<T>, bump?: (id: number, vx: number, vz: number, speed: number) => void, shove?: Shove, /** A player sits at the wheel, not the computer. */ person = true) {
   const s = CARS[v.kind]!, p = v.position, alive = v.health > 0;
@@ -337,9 +339,9 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       // From where the wheel has been to where the ground will be.
       if (!k) g0[i] = Math.min(g1[i] + 0.6, Math.max(g1[i] - 0.6, press[i] <= -0.499 ? g1[i] : press[i] + up + h + (A[i] * sp + (Bs[i] * sr - h * cr) * cp)));
       const at = g0[i] + (g1[i] - g0[i]) * t, now = at - up - h - (A[i] * sp + (Bs[i] * sr - h * cr) * cp);
-      // Dampers hold back harder than they give way, and the rubber at the end of the way keeps most of what it takes.
+      // Dampers hold back harder than they give way, and the rubber at the end of the way keeps what it takes: coming back it gives no more than the spring at its end. It gave more, and a sedan jumped a metre and a half over half a metre of brickwork.
       const rate = clamp((now - press[i]) / dt, -3, 3);
-      load[i] = rate * D * (rate < 0 ? 1.35 : 0.8) + now * K + (i < 2 ? front0 : rear0) + (now > stop ? (now - stop) * K * (rate < 0 ? 1.5 : 8) : 0);
+      load[i] = rate * D * (rate < 0 ? 1.35 : 0.8) + now * K + (i < 2 ? front0 : rear0) + (now > stop ? (now - stop) * K * (rate < 0 ? -1 : 8) : 0);
       press[i] = clamp(now, -0.5, 0.5);
     }
     if (cr > 0.4) {
@@ -373,7 +375,9 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       tread[i] = turn;
       const Fa = kx * (turn - along), Fc = -ky * across, Ff = front ? Fa * cd - Fc * sd : Fa, Fr = front ? Fa * sd + Fc * cd : Fc;
       if (N > 0) { grounded = true; if (q > 1.15 && fast > 1.5) slipping = Math.floor(slipping) | (1 << i); }
-      Fu += Ff - N * slopeF; Fw += Fr - N * slopeR; Fy += N;
+      // A step higher than a kerb, which the tyre swallows, holds the wheel back as it lifts it, at most like a slope of one in one: what throws the car up is taken from its way. It went over half a metre of brickwork at 29 km/h and came out of it faster.
+      const climbs = clamp((g1[i] - g0[i] - Math.abs(slopeF * u) * STEP - KERB) / Math.max(0.05, Math.abs(u) * STEP), 0, 1);
+      Fu += Ff - N * slopeF - Math.min(N * climbs, Math.abs(u) * m / dt / 4) * (u > 0 ? 1 : -1); Fw += Fr - N * slopeR; Fy += N;
       Mz += -a * Fr + b * Ff; Mp += a * N; Mr += b * N;
     }
     const air = s.drag * u * Math.abs(u);
@@ -388,7 +392,9 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       for (let j = 0; j < 9; j++) {
         const a = j === 8 ? 0 : (j < 4 ? s.long : -s.long) * 0.9 - ahead, b0 = j === 8 ? 0 : (j % 2 ? s.wide : -s.wide) * (j % 4 > 1 ? 0.82 : 1) - right, e = (j < 8 && j % 4 > 1 ? s.tall : s.belly) - h;
         const upright = b0 * sr + e * cr, lat = b0 * cr - e * sr, high = a * sp + upright * cp;
-        const at = j === 8 ? under : ground + slopeF * a + slopeR * lat, deep = at - (up + h + high);
+        let at = j === 8 ? under : ground + slopeF * a + slopeR * lat, deep = at - (up + h + high);
+        // Between the wheels and beyond them the ground is not always as they have it. With its hind wheels on a planter the tail was told that the planter goes on under it, and was thrown up with six times its weight.
+        if (deep > 0 && j < 8 && j % 4 < 2) { const fa = a * near, fb = lat * beside; at = Math.min(at, W.groundHeight(nx - s1 * fa + c1 * fb, nz - c1 * fa - s1 * fb, at + 0.1, true)); if (course) at = Math.max(at, Math.min(up + h + high + deep, course.top(nx - s1 * fa + c1 * fb, nz - c1 * fa - s1 * fb, at + deep + 0.1))); deep = at - (up + h + high); }
         if (deep <= 0) continue;
         const rate = vy + a * vp + lat * vr, N = clamp(deep * m * 260 - rate * m * 9, 0, m * G * 3), px = u + r * lat, pw = w - r * a, sl = Math.sqrt(px * px + pw * pw), drag = (N * 0.5) / Math.max(sl, 1.2);
         if (j === 8 || j % 4 < 2) hung += N;
