@@ -120,3 +120,28 @@ Not seen: blows in 01 and in the gap of 16, and with his back to the shelves of 
 1. A body, or glass when it stands between, for the plant of 9 and the hedge of 11 (faults 16, 13). Then the list of section 3.
 2. His face at a wall: 112 degrees and a third of the picture, also while he aims and turns in the gap of 16 (fault 5).
 3. The boards beside `wall` 8 and the bedside table (14, 15). For movement: the rucksack (section 5).
+
+# Part 2: the eight missions I had never filmed, and driving fast
+
+Build: `41575a553` (`t3/port-physics-improve-gameplay` of 1 January, 18:40, merged into my branch), sessions `s…`. The first picture of an order is its first tick, one picture every 3 ticks, as above. A crowd means: the lab puts him 2.6 m before the thickest crowd within 120 m, nothing can kill him, then
+
+- CROWD: `wait 0.8; w 0.8; wait 0.5; s 1.5; wait 0.3; wait 3 turn 360 0; rmb 1.5; w+shift 1.5; wait 1`
+- FIGHT: `rmb 0.4; rmb+lmb 0.4; wait 2.5; s 1; wait 1; wait 2 turn 180 0; a 1; wait 1.5`
+- NARROW: walls less than 1.7 m apart, `wait 0.5; s 1; wait 0.5; wait 3 turn 360 0; rmb 2.5 turn 180 0; wait 0.5`
+- DRIVE: `w+shift 5; w+d 1.5; w+a 2; w 1; s 1.5; wait 0.5`, then `w 2; wait 3 turn 150 0; s+a 2; w+d 2`
+
+## 9. Mission by mission
+
+| Mission | Verdict | What I saw |
+|---|---|---|
+| 02 `line` | accepted | The pickup at up to 68 km/h, a curve both ways, braking, a knock against a burning car: one line behind it, the way ahead free, nothing turns by itself (`s02/0003`, `0004`). Among 52 men he is to be seen in every picture; 1060 to 1083 only his head (`0006`). [Picture](camera-3/02-crowd-drive.jpg) |
+| 03 `among`, `ride` | on foot accepted, drive to come | 31 men round him, ten blows: always there, though dark on dark (`s03/0003`, `0004`). Running straight into the corner of the diner at night, past its door and back: good (`s03r/0004`, `0005`) |
+| 07 `bed`, `tide` | **refused**, `bed` | Fault 17. `tide`: fault 18 |
+| 08 `queue`, `wardrobe` | accepted | The narrow way beside the ticket office, 1.6 m (`s08/0003`), and the full hall with 45 men in the seats (`0004`, `0005`): always there. With his back to the wall of the hall his face again, 414 to 440, 105 degrees wide (fault 5). I did not film the stage acts |
+
+## 10. New faults of part 2
+
+**17. 07 `bed`: among many men he cannot be found for up to nine seconds while they strike him. Refused.** Seen and measured. `s07`, `--act bed`, CROWD, FIGHT and NARROW one after the other, `set --god --find crowd` put him at 460.36, -43.55, 127.72, before 64 men, 17 m from where the act begins. From tick 543 to about 830 (`0004`, `0005`) I do not find him in the picture, also not enlarged; struck at 584, 592, 639, 680, 751 and 794. Before that 363 to 410, and 120 to 144 straight after the first blow at 113. Measured: the lens is right, his head is in the picture all the time, 1.9 to 3.2 m away, and no wall is between. What hides him are the men: 40 to 50 within 4 m. Everybody between turns to glass, but ten layers of glass with shields and ladders in them are a fog, and he is dark in it. [Picture](camera-3/07-crowd.jpg)
+With god mode one stays longer than a player would live; 120 to 144 comes after 1.2 s, so it does not need that. In 02 (52 men) and 03 (31) fewer stand near him and he can be found.
+
+**18. 07 `tide`: reeds without a body.** Seen. `s07d/0003`, from the start of the act `wait 1; e; wait 2; w+shift 3`: he runs along reeds taller than he is; tick 210 to 234, where he comes to a stop, he is a dark shape between the blades that one can only guess at; before and after one sees his back. Measured: the simulation knows nothing between (3.2 of 3.2 m). No refusal, he is not quite gone. [Picture](camera-3/07-reeds.jpg)

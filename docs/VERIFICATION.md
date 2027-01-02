@@ -1,18 +1,18 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for eca319e38. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 41575a553. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
 | | physics | movement | driving | animation | camera | aiming | selection | interactions | cutscenes | progression |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 01 Quiet Hours | **F** | r | **F** | **F** | **F** | · | · | r | **F** | **F** |
-| 02 Toll Road | **F** | r | **F** | · | · | r | · | **F** | r | r |
+| 02 Toll Road | **F** | r | **F** | · | **V** | r | · | **F** | r | r |
 | 03 Dine In | **F** | · | · | · | · | · | · | **F** | · | r |
 | 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
 | 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | **F** | r | · |
 | 06 Home Court | **F** | · | · | · | **V** | r | r | **F** | · | r |
-| 07 High Water | **F** | · | **F** | · | · | · | · | **F** | · | r |
+| 07 High Water | **F** | · | **F** | · | **F** | · | · | **F** | · | r |
 | 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | r |
 | 09 Top Down | **F** | r | · | **F** | **F** | r | r | **F** | r | **F** |
 | 10 Epiphany | **F** | · | · | · | · | · | · | **F** | · | r |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 1 verified, 57 failed, 0 developer tested, 41 to be repeated, 0 not applicable, 61 not tested.
+Of 160: 2 verified, 58 failed, 0 developer tested, 41 to be repeated, 0 not applicable, 59 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -101,3 +101,4 @@ Of 160: 1 verified, 57 failed, 0 developer tested, 41 to be repeated, 0 not appl
 - 15 `field`, driving: On film the horse is good: brakes at walls, turns where it stands, comes through trees, clean dismount. But at 47 km/h into a rider it stops dead and nobody falls (measured). ho, m15b. Finding 8. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
 - 11 `chase`, camera: Thrown off the dirt bike he lies 0.7 s behind a hedge without a body (fault 13). r11b/0003, tick 249-269. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
 - 09 `ward`, camera: Doorway at 146.77,-7.39,70.4, the floor where lean begins, he stands still: a potted plant without a body hides him 2.0 s completely. m09b/0005, tick 603-662 (fault 16). Put there by the lab. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
+- 07 `bed`, camera: Among 64 men not to be found for up to 9 s behind layers of glassy men, struck six times in it (fault 17). s07/0004-0005, tick 543-830. (41575a553, camera reviewer 1; [evidence](evidence/review-camera-3.md))
