@@ -5,7 +5,7 @@ Owner of this part: branch `t3/fundamentals-camera-aiming-weapon-choice`. Order:
 ## State per film, for the release notes (my own eyes and the meter, nobody else's)
 
 - **Right as far as I can see (36):** 01 wake, title · 02 tray · 03 soup, caught · 04 below (meter only) · 05 still, lamp · 06 court, lights · 07 turtle, brown · 08 playbill · 09 roof, down, brothers · 10 epiphany, names, string · 11 key, porch · 12 pen, roll · 13 rain, counted · 14 printer, recoil, pins · 15 broom, holland, stampede · 16 siege, swords, lesson, beside, absent. The five the reviewer already called good (06 court, 13 rain, 15 holland, 16 siege, swords) are among them.
-- **Better, with something left:** 08 page (the bus drives now; the turning leaf and six bushes on its way are out, **not filmed since**; a block of wood passes through the bus for 0.1 s at about 3.5 s, cause not found), 02 hazard (a black gap between hood and windscreen in the model of the pickup).
+- **Better, with something left:** 08 page (route, seats, lens and script repaired and filmed on High; the block of wood was a tree of the theatre's model on the way of the bus; **left: the handle of the emergency window glows red**, see below), 02 hazard (a black gap between hood and windscreen in the model of the pickup).
 - **Broken: none I know of.** In play, by contrast, most sequences have been measured and not looked at.
 
 ## What was broken, and where it is repaired
@@ -79,6 +79,8 @@ What is left of it, each looked at in pictures: 05 lamp glow and windscreen post
    2. An empty horse of theirs is gone within 0.1 s and back 0.6 s later: softer.
    3. Torch poles, spears and ladders stay solid while their bearer is half clear.
 6. 1, the door: a post hides half his head for about 0.5 s. Needs a new rule of the lens, left on purpose.
+
+7. 8 `page`, the glowing red bar at the window (seen on High only): it is the handle of the emergency window. The model gives it `lensRed`, the glass of the tail lights (`tools/models/vehicles/service.py`, "the red bars of the emergency windows"), so it glows whenever the bus has its lamps on. To do after the release, **in the model**: a plain red material for the handle, then build the bus anew. Not by switching off the bus in the film: that was tried (`ef4db3c43d`) and taken back, because a film that is skipped or breaks off could leave the bus dark, and sound and exhaust ask for `engine` too.
 
 ## Faults of others
 - Hole between hood and windscreen of the pickup; windscreen of the glass boat: whoever owns the models.
