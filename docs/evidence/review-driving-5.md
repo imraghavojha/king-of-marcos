@@ -1,6 +1,22 @@
 # Driving, fifth independent review
 
-Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a time, 768 × 432. *Seen*: on my own film, the moment itself picture by picture. *Measured*: from the log beside each film, one line a picture. Films and logs: `reports/dr5/<session>/<order>.mp4` (not in git). "In progress" until the verdict stands here.
+Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a time, 768 × 432. *Seen*: on my own film, the moment itself picture by picture. *Measured*: from the log beside each film, one line a picture. Films and logs: `reports/dr5/<session>/<order>.mp4` (not in git).
+
+**Verdict: refused.** Of the seven refusals of the fourth review four are gone as they stood, two are smaller, one is exchanged for another fault. Driving itself mostly holds: cars, bike and horse start, turn, brake, crash and come free as they should, and nobody was ever put into a wall on getting out. What refuses it is the lens with vehicles, and single places where solid things go through each other.
+
+**Ranked:** 4 (lens through the bus), 2 (boat's canvas), 12 (golf cart behind things), 5 (out of the bus at speed), 1 (concrete block), 3 (Suburban 38° in one tick), 10, 11, 13, 6. Below the line of refusing: 7, 8, 9, the planter, 14. The numbers are in the order I found them.
+
+| | In and out | Driving | Says |
+|---|---|---|---|
+| Sedan, 11 | holds: both sides, behind, a wall at either door, a lane between two cars, rolling | holds, but for the concrete block | 1, 13 |
+| Suburban, 11 | holds: left, behind, out at 20 km/h backwards and at 51 km/h | holds, but for one jump at a wall | 3, 13 |
+| Pickup, 1, 2 | holds: both sides, out at 85 km/h | holds; people are pushed, one went through the bed | 10 |
+| Dirt bike, 11 | holds | holds; thrown over hedges, rolls | 11 |
+| Golf cart, 4, 15 | holds in the open and at a wall | holds | **refused**, 12 |
+| Bus, 13 | holds from the right; lens from left and nose | holds; heavy, view poor under trees | **refused**, 4, 5 |
+| Glass boat, 5 | in holds on `12631c556`; to and from the wheel under the canvas | holds | **refused**, 2 |
+| Horse, 15 | holds on both sides, also while turning | holds | 6 |
+| War wagon | not a vehicle one can ride, so not reviewed | | |
 
 ## 1. The seven refusals of the fourth review, same orders, same places
 
@@ -43,6 +59,8 @@ Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a
 
 **13. Into a car that lies on its side he goes through the closed roof or the floor.** Seen, 11 `chase`. `@lay:sedan; -wait 1.5; @near:sedan:-2.4:0; e; wait 3; a 1.5; w 2; e`, `rest/0004`, 0.7 to 0.9 s: the roof faces him, and he sits down through it, no door moves. Suburban from the other side, `rest/0010`, 0.6 to 0.75 s: through the floor pan. A second later "Rock it over" with A and D puts both back on their wheels in half a second, without a jump. [Picture](review-driving-5/car-side.jpg)
 
+**14. Dropped 7 m, the pickup spins on its nose like a top.** Seen twice and measured, but **only from a building's roof, where no player gets by car as far as I know**: 2 `line`, `-space 1.5; wait 0.3; @park:pickup:2684:-720:3.142:-23.8; w 4; wait 2; w 1.5; s 2; e; wait 2`, `land02/0003`, from 5.9 s, tick 241, to the end of the film 5.6 s later: pitch stands at 68.757° (1.2 rad, the limit in `car.ts` line 413), she turns about herself and slides on at 20 km/h on no wheel. The same from (2686.9, −718.3), yaw 1.571, `land02/0007`, without "Rock it over". [Picture](review-driving-5/nose-top.jpg)
+
 ## 3. What the camera shows
 
 Counted over 85 films, 23,316 pictures, two thirds of them at the wheel, then looked at.
@@ -56,5 +74,31 @@ Counted over 85 films, 23,316 pictures, two thirds of them at the wheel, then lo
 - **Into the boat of 5 from right against her side: holds.** From the right, the left and near the stern he puts his hands on the rail and is up within 1.2 s, `n05/0003, 0008, 0013`. Fault 2 is unchanged there: from the stern the canvas hides him from 2.3 to 3.5 s, and for the 1.8 s after he lets go of the wheel, `n05/0013`, 8.3 s on.
 - **Leaves before the lens on Low, bus in 13: gone where I drove.** 30 s past and under trees, `n13/0003–0006`: the crowns stay beside or before the bus, never over the picture. On High not seen.
 - **Fault 4 is unchanged:** left side, `n13/0003`, 1.3 to 2.7 s, tick 322 to 363; nose, `n13/0010`, 0.7 to 1.2 s.
+- **A horse the mission holds, 15 `stable`: holds.** No "Locked", no "Ride", `e` does nothing. `n15b/0003, 0005`.
 
-**14. After a drop of 7 m the pickup lands on its nose and goes on spinning on it like a top.** Seen twice and measured, 2 `line`, `-space 1.5; wait 0.3; @park:pickup:2684:-720:3.142:-23.8; w 4; wait 2; w 1.5; s 2; e; wait 2`, `land02/0003`, from 5.9 s, tick 241, to the end of the film 5.6 s later: pitch stands at exactly 68.757° (1.2 rad, the limit in `car.ts` line 413), she turns about herself and slides on at 20 km/h on no wheel. He can get out, she spins on. The same from (2686.9, −718.3), yaw 1.571, `land02/0007`, there on the spot before a wall, no "Rock it over". I set her up there on the slope above; whether a player gets there by himself I did not try. [Picture](review-driving-5/nose-top.jpg)
+## 5. What holds
+
+All seen on `760e8c3b3`.
+- **A friend aboard**, two pages on this Mac, 11: gets in by the right front door while the driver sits, rides along, stays in through a crash, gets out at rest, and the car drives off without them; clean in both pictures. `two2/003–005`.
+- **A narrow lane**: between two cars he takes the door that is free, in and out. `rest/0015, 0017`.
+- **Car against car**, side on and nose to nose: both move, neither is in the other. `rest/0022, 0027`. A push of 27 km/h into a door leaves no damage, though.
+- **A car on its side** comes back with A or D in half a second. `rest/0004, 0010`.
+- **Landings**, all from roofs, so harder than a player's: pickup in 1 goes from 61 to 7 km/h against a house with damage (`land01/0005`), sedan back on its wheels (`land11/0004`), he rolls off the bike at 88 km/h (`land11/0010`), the horse runs on (`land15/0009`).
+- **Keys at random without pictures**, all eight kinds: nothing stuck for good. The horse with seed 5 once never let him off; not followed up.
+
+**Beside GTA V, The Last of Us Part II, Kingmakers** (they from memory, ours seen): getting in, falling out at speed and crashes are of that kind. Behind it are the lens near a vehicle (GTA V keeps the car free of roofs and poles), hedges and young trees that stop a car dead, and people under a car, who in Kingmakers are never inside it.
+
+## 6. Small, they do not decide
+
+- Between golf cart and pickup the sign stands between both and `e` takes the pickup, `f04/0003`. "Get in" is still shown while he climbs out.
+- A man with a spear at the sedan's door keeps him out for over 5 s, without a sign, `f11a/0009`.
+- The bus stops from 60 to 1 km/h at a slender leafy tree; also on `12631c556`, `n13/0004`. At a lamp post 9 s of throttle do nothing, `road2/0004`.
+- The golf cart tips 46° backing over a hedge in 15 and the lens stands in it for 0.6 s, `land15/0005`, 10 s.
+- He stands behind the glass of the open door for 1.4 s, `f02/0012`; the rifle goes into the door; the horse's crown of leaves covers him as he mounts, `f15/0005`; placards, a barrow and a banner before the lens in 4, `f04/0013`; the bike in a corner, he lies on it, `bike/0008`.
+- In the first two-player film the console told twice `"combat" failed: TypeError: Cannot read properties of undefined (reading 'map')`, `src/client/combat/falcon.ts:32`. Not in the second.
+
+## 7. Not seen
+
+The boat of 7. A car at the water's edge. A car that stays on its roof. Kerbs at a slant, only in passing. A friend out at speed, three or four players, separate machines. High under trees on the newer build. Real-time feel, sound, gamepad: my films are made tick by tick.
+
+**Read beyond the brief:** lines 1 to 108 of the fourth page, not only its orders, the start of the third, and the tests of the three later repairs. My start was therefore not blind.
