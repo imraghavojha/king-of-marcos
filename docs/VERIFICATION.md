@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for d65bc04c6. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 034e64ecb. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -18,12 +18,12 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 10 Epiphany | **F** | · | · | · | r | · | · | **F** | · | r |
 | 11 Last Mile | **F** | · | **F** | · | **F** | · | · | r | · | r |
 | 12 Quiet Floor | **F** | **F** | · | · | r | r | r | **F** | r | r |
-| 13 Bus Loop | **F** | · | **F** | **F** | **F** | · | · | **F** | r | · |
+| 13 Bus Loop | **F** | · | **F** | **F** | r | · | · | **F** | r | · |
 | 14 Office Hours | **F** | · | · | · | r | · | · | **F** | · | · |
-| 15 Open Gym | **F** | · | **F** | · | **F** | · | · | · | · | · |
+| 15 Open Gym | **F** | · | **F** | · | **V** | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 0 verified, 61 failed, 0 developer tested, 44 to be repeated, 0 not applicable, 55 not tested.
+Of 160: 1 verified, 59 failed, 0 developer tested, 45 to be repeated, 0 not applicable, 55 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -109,5 +109,4 @@ Of 160: 0 verified, 61 failed, 0 developer tested, 44 to be repeated, 0 not appl
 - 07 `drift, signs`, interactions: Pull him in on a blank wall, and the key changes between it and Get in six times in 2 s while he turns (fault 4). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
 - 12 `quiet, signs`, interactions: The mark of the way on his own head at -405.9,3.2,33.6 (fault 9). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
 - 07 `bed`, camera: Among 64 men not to be found for up to 9 s behind layers of glassy men, struck six times in it (fault 17). s07/0004-0005, tick 543-830. (41575a553, camera reviewer 1; [evidence](evidence/review-camera-3.md))
-- 13 `queue`, camera: At the bus shelter a poster board without a body hides him standing still, 0.7 s and 1.5 s (fault 20). In the hall good. s13/0003 tick 120-138, 195-239; s13/0004. (41575a553, camera reviewer 1; [evidence](evidence/review-camera-3.md))
-- 15 `field`, camera: Thrown off, he stands beside a horse without a rider and the lens goes into it: 1.8 s only saddle, struck in it (fault 21). s15/0004 tick 528-582. Riding to 47 km/h good, s15/0007-0008. (41575a553, camera reviewer 1; [evidence](evidence/review-camera-3.md))
+- 07 `bed`, camera: Among 64 men found at once most of the time, before over 9 s gone. Still gone 0.6, 1.2 and 1.0 s, struck in two of them. c07/0003-0004. (034e64ecb, camera reviewer 1; [evidence](evidence/review-camera-4.md))
