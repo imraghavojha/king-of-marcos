@@ -54,7 +54,7 @@ for (const [x, z] of [[2384, -362], [2374, -357], [2369, -361]]) test(`and they 
     const a = g.s.army, group = a.groups.indexOf('after');
     for (let i = 0; i < a.view.count; i++) if (a.group[i] === group && a.hp[i] > 0) near = Math.min(near, Math.hypot(a.view.x[i] - x, a.view.z[i] - z));
     if (t % 60 === 0) seen.push(`${t / 30}:${Math.round(p.health)}`);
-    assert.ok(p.health >= 40, `${seen}, goal “${g.s.objective?.goal}”, they stand ${near.toFixed(1)} m from him`);
+    assert.ok(p.health >= 90, `${seen}, goal “${g.s.objective?.goal}”, they stand ${near.toFixed(1)} m from him`);
   }
   if (process.env.SEE) console.log(JSON.stringify({ x, z, told: told / 30, near, knocked: n['harold/knocked'], now: c.tick, seen }));
   assert.ok(told >= 0 && near < 1.6, `told ${told}, near ${near}`);
