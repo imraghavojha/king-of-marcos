@@ -309,7 +309,7 @@ export default {
       beacon: (c) => (c.counters.night !== undefined && left(c) < 3 ? null : when(c) ? BALLS : waySeats(c) ?? 'seats'),
       pressure: { limit: 8, mobs: false, specials: false },
       quiet: true,
-      arrive: [cue('strahan/dark'), cue('clock/run'), ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
+      arrive: [cue('strahan/dark'), cue('clock/run'), ...['motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
       beats: [
         alive('dark', once('all/free', freeAll), back, ready, wax, balls, register, father, ring, ball, hound, once('sat/down', sitDown), once('bags/dark', (c) => { bag(c, 'ammo', -22.6, 5); bag(c, 'heal', -22.6, 7); }), (c) => { if (c.elapsed > 38 && mark(c, 'bags/more')) bag(c, 'ammo', -22.6, 5); }, pens, strays, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4), (c) => { if (zeroed(c) && c.players.some((p) => p.health > 0)) wait(c); }),
         { id: 'lights', when: (c) => c.elapsed > 1.5, actions: [lines.dark] },

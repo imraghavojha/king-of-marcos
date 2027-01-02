@@ -761,13 +761,17 @@ test('whoever leans on it is seen: she turns back when they come near, and what 
   assert.ok(flat(ctx(g).person('student')!.position, table) > 6 && g.s.counters.leans >= done && act(g) === 'dark');
 });
 test('the breaker holds for five seconds and blinds everybody, again and again', () => {
-  const g = from('dark');
-  run(g, 1, { at: UP });
+  const g = from('dark'), offered = () => g.s.props.find((p) => p.id === 'breaker')!.active, empty: boolean[] = [];
+  // Nobody is there yet, so there is nobody to blind, and the switch never flashes up.
+  run(g, 5, { at: UP, each: () => { empty.push(offered()); } });
+  assert.ok(!empty.includes(true), 'offered to an empty hall');
+  run(g, 15, { at: UP, until: offered });
+  assert.ok(offered(), 'they are in the hall, and it is not offered');
   use(g, 'breaker');
   const events = run(g, 7, { at: UP });
   assert.ok(said(events, 'breaker/on') && said(events, 'breaker/off'));
   run(g, 24, { at: UP, each: tidy(2) });
-  assert.ok(g.s.props.find((p) => p.id === 'breaker')!.active, 'only once');
+  assert.ok(offered(), 'only once');
 });
 test('a crew of four: other doors and other men, and never more health', () => {
   const count = (players: number) => {

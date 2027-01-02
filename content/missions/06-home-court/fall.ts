@@ -71,6 +71,12 @@ function shock(c: C, x: number, z: number) {
     if (topple(g, i, to[0], to[2], 2.2) && stood) pose(g, i, 'flee');
   }
 }
+/** A soldier who ran up the lower rows instead of into the tunnel comes down as they shut, like one of us: he stood on the ledge that is left, 3 m up, for the rest of the evening. */
+function sweeps(c: C) {
+  const g = host(c), up: number[] = [], to = way(1, 0);
+  eachSoldier(c, (i, x, y, z) => { const [X, Y, Z] = inHall([x, y, z]); if (X > -19 && X < -12.5 && Y > 0.8 && Y < row(18.2) + 0.6 && Z > -6.5 && Z < 7.6) up.push(i); });
+  for (const i of up) { const ran = g.s.army.view.pose[i]; if (topple(g, i, to[0], to[2], 2.4) && ran) pose(g, i, 'flee'); }
+}
 /** The part of a world vector that hall metres give. */
 const way = (x: number, z: number, y = 0): Vec3 => { const a = court(x, 0, z), b = court(0, 0, 0); return [a[0] - b[0], y, a[2] - b[2]]; };
 /** It stops dead. Whoever is on the court near it staggers, the nearer the more, and right beside it nobody stays on his feet. Told 0.4 s ahead. */
@@ -150,6 +156,7 @@ export function fall(c: C) {
       hurt(host(c), p, 22, [p.position[0], p.position[1] + 1, p.position[2]]);
     }
   }
+  if (s > F.goes && s < F.shut + 0.3 && c.tick % 3 === 0) sweeps(c);
   // They come out again as fast as they went in.
   const out = since(c, 'rows/out');
   if (out >= 0.4 && out < 0.4 + F.opens + 0.1 && c.tick % 2 === 0) {
