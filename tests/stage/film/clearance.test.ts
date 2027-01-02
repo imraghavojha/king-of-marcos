@@ -26,3 +26,9 @@ test('what stands beside the way or under it does not', () => {
   assert.ok(clear(ctx({ soldier: [1, 0, -3], thing: [1, 1.6, -3], me: [0.6, 0, -4] }), A, B, 1));
   assert.ok(!passes([0, 3, 0], [0, 3, -6], [0, 0, -3]), 'over his head');
 });
+test('a hand’s breadth beside a trunk is no way for a lens', () => {
+  // A trunk of 20 cm, 35 cm beside the line: the way back of `printer` in 14 went past one at 1 cm.
+  const beside = (x: number) => { const c = ctx() as unknown as { world: { bark: (a: Vec3, d: Vec3, far: number) => number } }; c.world.bark = (a, _, far) => (Math.abs(a[0] - x) < 0.2 && far > 3 ? 3 : far); return c as never; };
+  assert.ok(!clear(beside(0.35), A, B, 1), 'on his right'); assert.ok(!clear(beside(-0.35), A, B, 1), 'on his left');
+  assert.ok(clear(beside(1.2), A, B, 1), 'a step away');
+});

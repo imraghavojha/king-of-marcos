@@ -36,6 +36,8 @@ function glowing() {
 }
 /** How bright the glow has to be to come through a picture five stops down. */
 const GLOW = 34;
+/** Metres from the lamp to the mist behind the boat: its roof is over by then. */
+const BEHIND = 9;
 
 /** The lamp at the bow, and later a fist from below against the glass: three knocks, and the picture is gone before anyone can count its fingers. */
 function hand(root: T.Group): SetPiece {
@@ -79,7 +81,10 @@ function hand(root: T.Group): SetPiece {
       else if (t < DARK + 3.2) f.light('glassLight', aboard(-0.38, -0.55, 0.15), 12, 1.8, 0x94cfcc);
       quiet(f);
     },
-    update(t) {
+    update(t, _dt, _actor, ctx) {
+      // The mist that glows lies behind the whole boat. As a disc at the lamp it cut through the windscreen and the roof: what stood before it was black, what stood behind it was gone, and the rest hung in the air.
+      const eye = ctx.camera.position, k = 1 + BEHIND / Math.hypot(BOW[0] - eye.x, BOW[1] - eye.y, BOW[2] - eye.z);
+      halo.position.set(eye.x + (BOW[0] - 0.2 - eye.x) * k, eye.y + (BOW[1] + 0.18 - eye.y) * k, eye.z + (BOW[2] + 0.15 - eye.z) * k); halo.scale.setScalar(k);
       halo.visible = flame.visible = streak.visible = t < DARK; for (const m of posts) m.visible = t < DARK;
       const burns = GLOW * (1 + 0.05 * Math.sin(t * 11) + 0.04 * Math.sin(t * 17.3));
       air.color.setRGB(1, 0.33, 0.09).multiplyScalar(burns * 0.6); core.color.setRGB(1, 0.62, 0.3).multiplyScalar(burns * 5); water.color.setRGB(1, 0.34, 0.09).multiplyScalar(burns * 0.25);

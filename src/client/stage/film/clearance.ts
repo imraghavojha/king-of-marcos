@@ -27,6 +27,12 @@ function bodies(ctx: ClientContext, a: Vec3, b: Vec3): boolean {
   for (const one of onStage()) { const e = one.world.elements; if (passes(a, b, [e[12], e[13], e[14]], ROOM, TALL * (one.body.tall ?? 1))) return true; }
   return false;
 }
+/** How far from a trunk the lens has to stay: one a hand's breadth beside it fills the picture with bark. */
+const BARK = 0.55;
+function trunk(ctx: ClientContext, a: Vec3, d: Vec3, far: number): boolean {
+  const flat = Math.hypot(d[0], d[2]), x = flat > 1e-3 ? -d[2] / flat : 1, z = flat > 1e-3 ? d[0] / flat : 0;
+  return [0, BARK / 2, -BARK / 2, BARK, -BARK].some((u) => (ctx.world.bark?.([a[0] + x * u, a[1], a[2] + z * u], d, far) ?? far) < far - 0.05);
+}
 /** What the stage has put up and the simulation knows only as a rough box, or not at all. */
 function things(ctx: ClientContext, far: number): boolean {
   ray.set(from, way); ray.near = 0; ray.far = far; ray.camera = ctx.camera;
@@ -51,7 +57,7 @@ export function clear(ctx: ClientContext, a: Vec3, b: Vec3, seconds: number, qui
   if (far < 0.05) return true;
   if (!quick && far > PACE * seconds) return false;
   way.divideScalar(far); const d = way.toArray() as Vec3;
-  if (ctx.world.raycast(a, d, Math.max(0, far - 0.08)) || (ctx.world.bark?.(a, d, far) ?? far) < far - 0.05) return false;
+  if (ctx.world.raycast(a, d, Math.max(0, far - 0.08)) || trunk(ctx, a, d, far)) return false;
   if (bodies(ctx, a, b)) return false;
   return quick || !things(ctx, far);
 }
