@@ -11,7 +11,8 @@ import { controlsPanel, firstKeys } from './controls.ts';
 import { credits } from './credits.ts';
 import { padMenus } from './pads.ts';
 import { friends, invitation } from './friends.ts';
-import { el, go, leaving, light, pages, pick } from './dom.ts';
+import { ACROSS, codeField } from './code.ts';
+import { drawn, el, go, leaving, light, opened, pages, pick } from './dom.ts';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -59,27 +60,31 @@ export function settingsPanel(back: () => void, running = false): HTMLElement {
   const tier = el('div', 'row'), tiers = ['low', 'medium', 'high'] as const;
   const draw = () => redraw(tier, tiers.map((t) => pick(cap(t), () => { saveSettings({ tier: t }); draw(); }, pickTier() === t)));
   draw();
-  return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), whole(), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Softer loud sounds', 'night'), tick('Mono sound', 'mono'), slide('Mouse', 'sensitivity', 0.2, 3, 0.05),
-    slide('Mouse, aiming', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Motion blur', 'motionBlur'), tick('Invert look', 'invertY'), pick('Back', back));
+  return el('div', 'menu', running ? null : el('div', 'field', 'Graphics', tier), whole(), slide('Volume', 'volume', 0, 1, 0.01), slide('Music', 'music', 0, 1, 0.01), slide('Effects', 'effects', 0, 1, 0.01), slide('Voices', 'voices', 0, 1, 0.01), tick('Softer loud sounds', 'night'), tick('Mono sound', 'mono'), slide('Look', 'sensitivity', 0.2, 3, 0.05),
+    slide('Aim', 'aimSensitivity', 0.2, 1.5, 0.05), slide('Field of view', 'fov', 45, 75, 1), slide('Camera shake', 'shake', 0, 1, 0.05), tick('Motion blur', 'motionBlur'), tick('Invert look', 'invertY'), pick('Back', back));
 }
 
 /**
- * Up and down go from line to line, left and right along a line, Escape goes back. A line of choices is a radio group as the W3C describes it
+ * Up, down and Tab go from line to line, left and right along a line, Escape goes back. A line of choices is a radio group as the W3C describes it
  * (https://www.w3.org/WAI/ARIA/apg/patterns/radio/): it is entered at what is chosen, and moving along it chooses.
  */
 window.addEventListener('keydown', (e) => {
-  const open = [...document.querySelectorAll<HTMLElement>('#ui .screen:not([hidden]):not(.off)')].at(-1);
+  const open = opened();
   if (!open || e.metaKey || e.ctrlKey || e.altKey) return;
-  const now = document.activeElement as HTMLElement, items = [...open.querySelectorAll<HTMLElement>('button:not([hidden]):not([disabled]), input')], at = items.indexOf(now);
+  const now = document.activeElement as HTMLElement, items = [...open.querySelectorAll<HTMLElement>('button:not([disabled]), input')].filter(drawn), at = items.indexOf(now);
   const typing = now instanceof HTMLInputElement && now.type === 'text', row = now?.closest?.('.row') ?? null;
-  const way = e.key === 'ArrowDown' || (!typing && e.code === 'KeyS') ? 1 : e.key === 'ArrowUp' || (!typing && e.code === 'KeyW') ? -1 : 0;
+  const tab = e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0, letters = now?.matches?.('.letter') ? items.filter((i) => i.matches('.letter')) : null, letter = letters?.indexOf(now) ?? 0;
+  const way = tab || (e.key === 'ArrowDown' || (!typing && e.code === 'KeyS') ? 1 : e.key === 'ArrowUp' || (!typing && e.code === 'KeyW') ? -1 : 0);
   const side = typing || (now instanceof HTMLInputElement && now.type === 'range' && e.key.startsWith('Arrow')) ? 0 : e.key === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.key === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
   if (e.key === 'Escape') (open.querySelector<HTMLElement>('[data-back]') ?? items.findLast((i) => i.textContent === 'Back' || i.textContent === 'Resume'))?.click();
+  else if (letters && !tab && way && letters[letter + way * ACROSS]) letters[letter + way * ACROSS].focus();
+  else if (letters && side) { const line = letter - (letter % ACROSS); letters[line + ((letter - line + side + ACROSS) % ACROSS)]?.focus(); }
   else if (way) {
-    // A line counts as one stop.
-    const stops = items.filter((i) => { const r = i.closest('.row'); return !r || i === (r.querySelector('.pick.on') ?? r.querySelector('.pick')); });
-    const here = stops.findIndex((i) => i === now || (row && i.closest('.row') === row));
-    const to = stops[here < 0 ? (way > 0 ? 0 : stops.length - 1) : (here + way + stops.length) % stops.length];
+    // A line counts as one stop, and so do the letters for the pad: from below he comes to the last line of them.
+    const stop = letters?.[0] ?? now, all = items.filter((i) => i.matches('.letter')), stops = items.filter((i) => { const r = i.closest('.row'); return (!i.matches('.letter') || i === all[0]) && (!r || i === (r.querySelector('.pick.on') ?? r.querySelector('.pick'))); });
+    const here = stops.findIndex((i) => i === stop || (row && i.closest('.row') === row));
+    let to = stops[here < 0 ? (way > 0 ? 0 : stops.length - 1) : (here + way + stops.length) % stops.length];
+    if (to?.matches('.letter') && way < 0) to = all[all.length - ACROSS];
     to?.focus(); to?.scrollIntoView({ block: 'nearest' });
   } else if (side && row && at >= 0) {
     const line = [...row.querySelectorAll<HTMLElement>('.pick')], to = line[line.indexOf(now) + side];
@@ -160,11 +165,11 @@ export function showMenu(ui: HTMLElement) {
       return row;
     }));
     draw();
-    show('play', list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Alone', () => go({ mission: chosen })),
+    show('play', list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Start solo', () => go({ mission: chosen })),
       save.done.length ? pick('New campaign', anew) : null, desktop ? pick('Explore', explore) : pick('With friends', () => go({ host: chosen })), pick('Back', home));
   };
   const anew = () => show('anew', el('p', '', 'You begin again on December 29. What you decided before is forgotten. The missions you have finished stay open.'),
-    pick('Begin again', () => { beginAgain(); void forgetSlot().catch(() => {}).then(() => go({ mission: CAMPAIGN[0] })); }), pick('Back', () => void play()));
+    pick('Back', () => void play()), pick('Begin again', () => { beginAgain(); void forgetSlot().catch(() => {}).then(() => go({ mission: CAMPAIGN[0] })); }));
   /** Any part of town, any hour, any weather, and no goal. */
   const HOURS = [['Dawn', 7], ['Noon', 12.5], ['Evening', 17.4], ['Night', 21.5]] as const, SKIES = [['Clear', 'clear'], ['Mist', 'mist'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'lightSnow']] as const;
   const explore = () => {
@@ -176,19 +181,15 @@ export function showMenu(ui: HTMLElement) {
       redraw(skies, SKIES.map(([name, weather]) => pick(name, () => { at.weather = weather; draw(); }, weather === at.weather)));
     };
     draw();
-    show('explore', list, hours, skies, who(), pick('Alone', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
+    show('explore', list, hours, skies, who(), pick('Start solo', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
   };
   const join = () => {
-    const input = el('input'), bad = el('p', 'bad');
-    bad.role = 'alert';
-    Object.assign(input, { type: 'text', maxLength: 200, spellcheck: false, autocomplete: 'off', ariaLabel: 'Code' });
-    const enter = () => {
-      const invite = parseInvite(input.value);
-      if (!invite) { bad.textContent = 'That code does not look right.'; return; }
+    const code = codeField((text) => {
+      const invite = parseInvite(text);
+      if (!invite) return 'That code does not look right.';
       go(invite.url ? { join: invite.code, server: invite.url } : { join: invite.code });
-    };
-    input.onkeydown = (e) => { if (e.key === 'Enter') enter(); };
-    show('join', input, bad, who(), pick('Join', enter), pick('Back', home));
+    });
+    show('join', code.node, who(), code.join, pick('Back', home));
   };
   ui.append(screen);
   home();
@@ -261,7 +262,7 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
     const copy = code ? invitation(code) : null;
     const ask = () => {
       const no = pick('Cancel', draw); no.dataset.back = '';
-      turn('again', el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), pick('Go back', options.again!), no));
+      turn('again', el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), no, pick('Restart checkpoint', options.again!)));
     };
     turn('pause', el('div', 'menu', pick('Resume', options.resume), copy, options.again ? pick('Last checkpoint', ask) : null, pick('Settings', () => turn('settings', settingsPanel(draw, true))),
       pick('Controls', () => turn('controls', controlsPanel(draw))), pick('Leave', options.leave)));
@@ -273,9 +274,12 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
 export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void) {
   const title = next ? TITLES[next] : undefined;
   const onward = title ? pick(`${title.date}, ${title.place}`, () => {
-    // With friends the host's computer builds the mission first. Until then the button has been pressed, and does not ask to be pressed again.
-    onward!.disabled = true;
-    setTimeout(() => { onward!.disabled = false; }, 8000);
+    // With friends the host's computer builds the mission first. Until then the button has been pressed, and pressing it again does nothing. It keeps the light, or the next press would leave.
+    if (onward!.ariaDisabled) return;
+    const name = onward!.textContent;
+    onward!.ariaDisabled = 'true';
+    const long = setTimeout(() => { onward!.textContent = 'Starting…'; }, 700);
+    setTimeout(() => { clearTimeout(long); onward!.textContent = name; onward!.ariaDisabled = null; }, 8000);
     proceed();
   }) : null;
   const waiting = el('div', '', 'Waiting for the host to start the next mission…');

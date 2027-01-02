@@ -109,7 +109,7 @@ async function sit(i, returning) {
   } else if (i && args.includes('--menu')) {
     await page.goto(base);
     await button(page, 'Join');
-    await page.getByLabel('Code', { exact: true }).fill(room.code);
+    await page.getByLabel('5-character code or invite link').fill(room.code);
     await shoot(page, 'join-' + i);
     await button(page, 'Join');
   } else await page.goto(base + (i ? '?join=' + room.code : '?host=' + mission));
