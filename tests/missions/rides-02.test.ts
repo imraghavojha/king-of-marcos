@@ -34,7 +34,7 @@ test('a car that is already rolling stands still for whoever walks round it to i
   assert.ok(two.speed > 2, 'nobody is beside them: they go');
   p.boards = { car: two.id } as never;
   const at = [...two.position];
-  for (let t = 0; t < 45; t++) { p.boards = { ...p.boards!, car: two.id }; p.position = [two.position[0] + 4, two.position[1], two.position[2] + 4]; n['boards/0'] = n.time ?? 0; tick(); if (!p.boards) p.boards = { car: two.id } as never; }
+  for (let t = 0; t < 45; t++) { p.boards = { ...(p.boards as object | undefined), car: two.id } as never; p.position = [two.position[0] + 4, two.position[1], two.position[2] + 4]; tick(); }
   assert.ok(Math.abs(two.speed) < 0.3 && Math.hypot(two.position[0] - at[0], two.position[2] - at[2]) < 4, `it goes on at ${two.speed} m/s`);
 });
 test('whoever only stands there is waited for, and then they go ahead all the same', () => {
