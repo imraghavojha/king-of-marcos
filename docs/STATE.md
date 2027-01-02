@@ -31,7 +31,7 @@
 Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit/cutscenes-progression.md), [clip meter](audit/clip-meter.md), [furniture](audit/furniture.md).
 
 ## Established
-- Rapier moves every body in the simulation. Severe contacts, one whole game each: from 1,373 to 54; on 1 January 100, without 9; since then 1 has 0, 16 has 6. ([counts](evidence/contact-2027-01-01.md)).
+- Rapier moves every body. Severe contacts, one whole game each: from 1,373 to 54; on 1 January 100, without 9; since then 1 has 0, 16 has 6. ([counts](evidence/contact-2027-01-01.md)).
 - **In the picture little arrived:** visible clips in the same 47 recordings: 1,300, now 1,228.
 - Cars roll on tyres; a crash reaches the driver; a boat's hull stops people.
 
@@ -53,6 +53,6 @@ Whole games by anybody who does not know the way. Real-time feel. Every `·` in 
 Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work at a time. Two places each, twenty minutes at most; whole runs are the lead's.
 
 ## Next
-1. Merge ways, 7, 15, 11, movement, films; one whole test run on one commit.
+1. Merge ways, 7, 15, 11, movement, films; then one whole test run.
 2. Every refused part: repair, then another look by somebody else.
 3. Count all 16 missions again, bodies and picture.
