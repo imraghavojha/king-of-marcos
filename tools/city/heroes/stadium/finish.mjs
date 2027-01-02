@@ -46,10 +46,13 @@ export function bleacherDetails(m){
     // Front row, removable seat-end barriers, rail at the upper break.
     for(const j of [0,17]){
       const y=j*.38,z=j*.8;
-      p.beam(j?iron:tan,at(-w/2,y+.62,z),at(w/2,y+.62,z),.13,j?.079:.95);
-      for(const y0 of [.83,1.12])p.beam(iron,at(-w/2,y+y0,z),at(w/2,y+y0,z),.053);
+      // The blocks beside a tunnel, the four narrow ones and the north end of the east stand, touch no aisle. Their wall leaves a way in, or nobody gets to these seats.
+      const shut=w<9.5||p.at[0]>45&&Math.abs(p.at[2]+12.5)<2;
+      const from=-w/2+(!j&&shut?2.2:0);
+      p.beam(j?iron:tan,at(from,y+.62,z),at(w/2,y+.62,z),.13,j?.079:.95);
+      for(const y0 of [.83,1.12])p.beam(iron,at(from,y+y0,z),at(w/2,y+y0,z),.053);
       for(const k of range(8)){
-        const x=w*(k/7-.5);
+        const x=from+(w/2-from)*k/7;
         p.beam(iron,at(x,y,z),at(x,y+1.12,z),.045);
       }
     }

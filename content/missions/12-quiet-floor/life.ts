@@ -1,6 +1,6 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { ANIMS } from '../../../src/shared/constants.ts';
-import type { PlayerState, UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { Button, type PlayerState, type UnitId, type Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { World } from '../../../src/sim/world.ts';
@@ -510,7 +510,9 @@ function shoes(c: C) {
   lies(c, 'shoes', true);
   if (!c.used('shoes')) return;
   g.s.used.splice(g.s.used.indexOf('shoes'), 1);
-  const who = c.players.filter((p) => p.health > 0 && Math.abs(p.position[1] - SHOES[1]) < 2).sort((p, q) => flat(p.position, SHOES) - flat(q.position, SHOES))[0];
+  // His own, and not those of a friend who stands nearer.
+  const presses = (p: PlayerState) => (g.s.kit[g.playerIndex(p.id)]?.frame.buttons ?? 0) & Button.use ? 0 : 1;
+  const who = c.players.filter((p) => p.health > 0 && Math.abs(p.position[1] - SHOES[1]) < 2).sort((p, q) => presses(p) - presses(q) || flat(p.position, SHOES) - flat(q.position, SHOES))[0];
   if (!who) return;
   n['life/shoes/' + who.id] = barefoot(c, who) ? 0 : 1;
   c.act({ signal: `life/shoes/${barefoot(c, who) ? 'off' : 'on'}/${who.id}` });

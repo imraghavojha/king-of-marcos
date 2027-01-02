@@ -10,8 +10,9 @@ The score was written and rendered for this game. Effects without an entry here 
 | Sidekick sounds, medieval library | blkpanfa | CC0 1.0 | github.com/blkpanfa/sidekick-sounds | blades and shields |
 | VSCO 2 Community Edition | Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell) | CC0 1.0 | github.com/sgossner/VSCO-2-CE | orchestra |
 | Versilian Community Sample Library | Versilian Studios | CC0 1.0 | github.com/sgossner/VCSL | organ, recorders, bells, drums, piano |
-| Shinyguitar, Emilyguitar, Meatbass, War Tuba, Horse Pulse, Cithara Barbarica, Aliexpress Erhu, bigcat cello | Karoryfer Samples | CC0 1.0 | github.com/sfzinstruments | guitars, basses, low brass |
+| Shinyguitar, Emilyguitar, Meatbass, War Tuba, Horse Pulse, Cithara Barbarica, Aliexpress Erhu, bigcat cello | Karoryfer Samples, played by D. Smolken; the cello by Kamila Borowiak, with bigcat | CC0 1.0 | github.com/sfzinstruments | guitars, basses, low brass |
 | Bagpipe, World percussion | FreePats project | CC0 1.0 | github.com/freepats | drones and frame drums |
+| Microphone Array Impulse Responses (MAIR), St Paul's Hall, Huddersfield | Hyunkook Lee and Connor Millns, Applied Psychoacoustics Lab, University of Huddersfield | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [recordings](https://github.com/APL-Huddersfield/MAIR-Library-and-Renderer) | the hall around the newer music; resampled, trimmed, filtered and laid over the instruments |
 | VocalSet 1.0 | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo | CC BY 4.0 | zenodo.org/records/1193957 | the wordless choir, cut and layered |
 | Chatterbox Multilingual and Chatterbox VC | Resemble AI | MIT | [code](https://github.com/resemble-ai/chatterbox), [weights](https://huggingface.co/ResembleAI/chatterbox) | Army and player voices, conversion between synthetic voices with the built-in watermark |
 | VoxCPM2 | OpenBMB | Apache 2.0 | [code](https://github.com/OpenBMB/VoxCPM), [weights](https://huggingface.co/openbmb/VoxCPM2), [MLX conversion](https://huggingface.co/mlx-community/VoxCPM2-bf16) | Directed dialogue and player calls |

@@ -13,10 +13,11 @@ const tents = things.filter((t) => t.kind === 'tent');
 const wedge = tents.filter((t) => t.seed % 3 !== 2),
   bells = tents.filter((t) => t.seed % 3 === 2);
 test('04 The bowl, golf cart: a shot towards the tent ridge meets the near canvas', () => {
+  // The tent stood 2.4 m nearer the seats, across the foot of an aisle; the shot has moved with it.
   const w = new World([camp]),
-    t = wedge.find((t) => t.x === 37)!;
-  const p = bowl(32.6, 56, 1.5),
-    q = bowl(38.3, 57.5, 2.35),
+    t = wedge.find((t) => t.x === 34.6)!;
+  const p = bowl(30.2, 56, 1.5),
+    q = bowl(35.9, 57.5, 2.35),
     d = Math.hypot(...q.map((n, i) => n - p[i]));
   const hit = w.ray(...p, (q[0] - p[0]) / d, (q[1] - p[1]) / d, (q[2] - p[2]) / d, d);
   assert.ok(hit >= 0 && pieces[things.indexOf(t)].panels.includes(w.boxes[hit].id));

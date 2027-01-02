@@ -397,7 +397,15 @@ test('tally, used: he gives what he has to throw, and later he is outside; spoil
   assert.ok(t.heard.includes('life/tally/takes'));
   assert.ok(t.p.holding || g.s.pickups.some((q) => q.reward === 'bottle' && flat(q.position, TALLY) < 2), 'a bottle');
   assert.ok(t.until(() => t.heard.includes('life/tally/out'), 60));
-  assert.ok(flat(g.runtime.person('tally')!.position, TALLY) > 20);
+  // That is when he sets off. He goes on his own feet, and nobody sets him down outside.
+  let was = [...g.runtime.person('tally')!.position] as Vec3, step = 0;
+  assert.ok(t.until(() => {
+    const now = [...g.runtime.person('tally')!.position] as Vec3;
+    step = Math.max(step, flat(now, was));
+    was = now;
+    return flat(now, TALLY) > 20;
+  }, 20), `he is still ${flat(was, TALLY).toFixed(1)} m from his place`);
+  assert.ok(step < 0.35, `${step.toFixed(2)} m in one tick`);
   const u = house();
   u.wait(1);
   u.put([-385.2, 15.2, 89], false, true);
