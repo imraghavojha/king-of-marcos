@@ -685,9 +685,11 @@ function press(c: C) {
     for (const p of all) { const d = flat(x, z, p.position[0], p.position[2]); if (d < ELBOW + 0.12) { const u = d > 0.05 ? (ELBOW + 0.12) / d : 1; x = p.position[0] + (x - p.position[0] || 0.7) * u; z = p.position[2] + (z - p.position[2]) * u; } }
     // Behind him is the lens, and none of them between it and him. Whoever has been shoved in there gets out of it to the side first.
     if (c.big === 'crush') for (const p of all) {
-      const stuck = v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < 1.2, side = (stuck ? v.z[i] : z) - p.position[2];
+      // Right behind him are those who have a place at his back. Whoever has none stood in between and pressed them into the lane: he goes outside of them.
+      const behindHim = v.x[i] < p.position[0] - 0.3 && v.x[i] > p.position[0] - 2.4, wide = behindHim && ring ? ROUND_THEM : 1.2;
+      const stuck = v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < wide, side = (stuck ? v.z[i] : z) - p.position[2];
       if (stuck) x = v.x[i];
-      if (x < p.position[0] - 0.3 && Math.abs(side) < 1.2) z = p.position[2] + (side < 0 ? -1.25 : 1.25);
+      if (x < p.position[0] - 0.3 && Math.abs(side) < wide) z = p.position[2] + Math.sign(side || 1) * (wide + 0.05);
     }
     z = across(v.x[i], z, v.z[i]);
     // Before him there is always a gap of one man's width to push into: he sees it, and the fire at its end. Whoever stands in it leaves it to the side on which there is room.
@@ -705,7 +707,7 @@ function press(c: C) {
     // Those who have not come up to the heap yet run on until they have.
     const pace = calm && v.x[i] - x < 2.5 ? 1.8 + lead * 0.44 : ARMOURED;
     const how = calm && pace > 2.6 && v.x[i] - x > 0.6 ? anim.run : calm ? (v.x[i] - x > 0.12 ? anim.walk : k % 5 ? anim.idle : anim.brace) : v.x[i] - x > 1.4 ? anim.run : c.big !== 'crush' ? mixed : behind && does.how === anim.shieldWall ? anim.shove : does.how;
-    const lane = c.big === 'crush' && all.some((p) => v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < 0.9);
+    const lane = c.big === 'crush' && all.some((p) => v.x[i] < p.position[0] - 0.3 && Math.abs(v.z[i] - p.position[2]) < (ring ? ROUND_THEM - 0.3 : 0.9));
     goes(c, i, x, z, x > CREST.west ? CREST.top + 0.5 : v.y[i] + 0.7, slips ? 1.5 : !crush || lane || parts ? pace : 2.6, slips || lane || parts ? anim.stagger : how, Math.PI / 2 + 0.3 * Math.sin(k * 2.9) + does.turn, !lane && !parts);
     all.forEach((p, j) => { if (flat(v.x[i], v.z[i], p.position[0], p.position[2]) < REACH) near[j]++; });
   });

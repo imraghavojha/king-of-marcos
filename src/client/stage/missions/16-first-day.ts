@@ -541,7 +541,7 @@ function towers(f: Frame) {
 function stockade(f: Frame) {
   const age = f.age('stockade/falls'), open = age >= 0 || f.is('hill', 'king');
   for (const [i, { at: [x, y, z], long, yaw }] of bays.entries()) {
-    const order = Math.abs(z - bays[4].at[2]) / 3.08, t = !open ? 0 : age < 0 ? 1 : clamp((age - 0.4 - order * 0.55) / 1.5), fall = t * t;
+    const order = Math.abs(z - bays[4].at[2]) / 3.08, own = f.age('stockade/bay/' + i), late = !open ? 0 : age < 0 ? 1 : clamp((age - 0.4 - order * 0.55) / 1.5), t = Math.max(late, own < 0 ? 0 : clamp(own / 0.9)), fall = t * t;
     for (const s of long > 2 ? [-0.62, 0.62] : [0]) f.put(`far/bay${i}${s}`, 'stockade', f.at([x, y, z], s * long, -fall * 0.9, 0, yaw), { yaw: yaw + 0.12 * Math.sin(i * 3) * fall, roll: 0, pitch: (i % 3 ? 1 : -1) * 1.46 * fall });
   }
   // The gate in the middle of it, seen from behind, and the bar that somebody lifts out of its hooks. It goes down with its bay.
@@ -719,7 +719,7 @@ function lesson(f: Frame, saved: FirstDay['homecoming']) {
   f.actor('teacher', 'owner', CLASS.teacher, age > 9.5 ? 'wave' : 'read', yaw + Math.PI, { ground: true });
   if (age < 9) f.put('book', 'ledger', f.at(CLASS.teacher, 0.2, 1.16, 0.2), { pitch: -0.6, size: 0.7 });
   const cast: [keyof NonNullable<FirstDay['homecoming']['freed']>, string][] = [['court', 'neighbour'], ['river', 'student'], ['theatre', 'owner'], ['square', 'student'], ['binder', 'roommate'], ['kitchen', 'cook']];
-  for (const [i, at] of CLASS.others.entries()) if (freed[cast[i][0]] !== false && !(i === 0 && f.s.players.length > 3)) f.actor('mate' + i, cast[i][1], at, i === 1 ? 'write' : 'sit', yaw, { ground: true });
+  for (const [i, at] of CLASS.others.entries()) if (freed[cast[i][0]] !== false && !(i === 0 && (f.s.players.length > 3 || (age >= 0 && f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 0.5))))) f.actor('mate' + i, cast[i][1], at, i === 1 ? 'write' : 'sit', yaw, { ground: true });
   // The seat that is free. A bag is on it until somebody asks.
   const free = CLASS.free;
   f.put('bag', 'bag', f.at(CLASS.own, ...schoolbag(age), yaw), { yaw });

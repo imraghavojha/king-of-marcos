@@ -1,5 +1,5 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
-import { Button, type Vec3 } from '../../../src/shared/types.ts';
+import { Button, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { turnTo } from '../../../src/sim/lure.ts';
@@ -172,6 +172,13 @@ function behind(c: C, freed: Campaign['freed']) {
   if (word) c.act(word);
 }
 
+/** He has the key down, and it is not for a friend who lies beside the rope or for a thing he works at. */
+const pulls = (g: ReturnType<typeof host>, p: PlayerState) => {
+  const grip = g.s.kit[g.playerIndex(p.id)]?.grip;
+  return p.health > 0 && !!((p.motion?.buttons ?? 0) & Button.use) && (grip === undefined || grip === 'spent');
+};
+/** What one answers up there. */
+const chosen = (c: C) => c.counters.leaves !== undefined || c.counters.sits !== undefined || c.counters['said/hand'] !== undefined || c.used('bench');
 export function king(c: C, freed: Campaign['freed']) {
   const g = host(c), { s } = g, a = s.army, v = a.view, { counters } = c;
   if (mark(c, 'house')) {
@@ -213,8 +220,8 @@ export function king(c: C, freed: Campaign['freed']) {
   }
   // Once he starts climbing, or the surgeon has taken over, the
   // people still below need the ladder. Do not talk over the death.
-  if (!up.length && ((counters.round ?? 0) >= LENGTH || since(c, 'king/dead') > 4) &&
-      (alive || since(c, 'king/dead') > 4) && mark(c, 'said/roofLadder')) c.act(lines.roofLadder);
+  // First he asks, then somebody calls where the ladder is.
+  if (!up.length && (alive ? (counters.round ?? 0) >= LENGTH && since(c, 'asked') > 5 : since(c, 'king/dead') > 4) && mark(c, 'said/roofLadder')) c.act(lines.roofLadder);
   if (alive && (up.length || c.near([v.x[i], v.y[i], v.z[i]], 7)) && mark(c, 'met')) c.act(lines.king);
   // He waits until he has their attention. A gun in his face does not count.
   if (alive && there && counters.asked === undefined) {
@@ -224,22 +231,28 @@ export function king(c: C, freed: Campaign['freed']) {
   }
   // Nobody has come up. Then his own men have to do it, and it does not wait for ever.
   if (counters.asked === undefined && since(c, 'house') > 70 && mark(c, 'asked')) c.act(lines.ask);
-  if (s.objective?.id === 'king' && !up.length && counters.asked !== undefined)
+  if (s.objective?.id === 'king' && !up.length && counters.asked !== undefined && !chosen(c))
     s.objective.goal = 'Climb the roof ladder';
   if (counters.asked === undefined || (!there && !up.length && counters['rope/out'] === undefined && since(c, 'asked') < 22)) return;
   if (mark(c, 'rope/out')) {
     c.act({ setProp: 'rope', active: true });
-    c.act({ setProp: 'bench', active: true });
+    c.act({ setProp: 'bench', active: alive });
     c.act({ signal: 'rope/out' });
     c.act({ checkpoint: true });
   }
-  // The bench is a choice too. Once somebody answers, the procession is the focus.
-  if (s.objective && up.length) s.objective.goal = counters.leaves === undefined && counters.sits === undefined &&
-    counters['said/hand'] === undefined && !c.used('bench') ? 'Take rope or sit' : undefined;
-  if (counters.gone !== undefined) return;
+  // Nobody sits down beside a dead man, or once the others have begun to pull: there is no scene for it any more.
+  const bench = c.prop('bench');
+  if (bench?.active && (!alive || counters.pull) && !c.used('bench')) c.act({ setProp: 'bench', active: false });
+  // The bench is a choice too. Once somebody answers, the procession is the focus, and there is nothing left to tell him.
+  if (s.objective && (up.length || chosen(c))) s.objective.goal = chosen(c) ? '' : bench?.active ? 'Take rope or sit' : 'Take the rope';
+  if (counters.gone !== undefined) {
+    if (s.objective) s.objective.progress = 1;
+    return;
+  }
   // One touch starts the crossing. Two people holding it still speed the line up.
   const [x, y, z] = areas.rope.center;
-  const hands = c.used('bench') ? 0 : Math.min(2, c.players.filter((p) => p.health > 0 && (p.motion?.buttons ?? 0) & Button.use && Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 3.4).length), held = hands > 0;
+  // Only the press that took the rope counts as the answer. Helping up a friend who lay beside it used to make the choice for everybody.
+  const hands = c.used('bench') || !c.used('rope') ? 0 : Math.min(2, c.players.filter((p) => pulls(g, p) && Math.hypot(p.position[0] - x, p.position[1] - y, p.position[2] - z) < 3.4).length), held = hands > 0;
   if (held && counters.sits === undefined && !c.used('bench') && mark(c, 'said/hand')) {
     c.act({ setProp: 'bench', active: false });
     c.act(lines.hand);
@@ -289,7 +302,8 @@ export function king(c: C, freed: Campaign['freed']) {
     c.act(lines.horse);
   }
   if (alive && counters.pull > LAST && mark(c, 'king/last')) c.act(lines.last);
-  if (counters.pull < ALL) return;
+  // Two pull faster than he can climb. He still comes up and crosses the roof first.
+  if (counters.pull < ALL || (alive && counters.above === undefined)) return;
   mark(c, 'leaves');
   if (alive) {
     // Turn into the same file as the wounded before the opening in the roof.
@@ -319,7 +333,7 @@ export function release(c: C) {
   const { counters } = c, t = since(c, 'gone');
   if (t < 0 || counters.sky2 !== undefined) return;
   const [x, y, z] = areas.rope.center;
-  const held = c.players.some((p) => p.health > 0 && ((p.motion?.buttons ?? 0) & Button.use) &&
+  const held = c.players.some((p) => pulls(host(c), p) &&
     Math.abs(p.position[1] - y) < 2.5 && Math.hypot(p.position[0] - x, p.position[2] - z) <= 5);
   if (held && t < 5) return;
   counters.sky2 = c.tick;
@@ -329,7 +343,28 @@ export function release(c: C) {
 }
 
 /** The one beside him, the one behind him, and with four of you the one of a classmate, who then has none. */
-const CHAIRS = [CLASS.crew[1], CLASS.crew[2], CLASS.crew[0]];
+const CHAIRS = [CLASS.own, CLASS.crew[1], CLASS.crew[2], CLASS.crew[0]];
+/** Everybody has a chair, nobody has two, and whoever comes back while it goes on gets a free one. Nobody lies on the floor of a lecture either. */
+function seats(c: C, first?: PlayerState) {
+  const { s } = host(c), { counters } = c, key = (p: PlayerState) => 'class/chair/' + p.id;
+  for (const p of first ? [first, ...s.players.filter((q) => q !== first)] : s.players) {
+    if (counters[key(p)] !== undefined) continue;
+    const taken = s.players.map((q) => counters[key(q)]), free = CHAIRS.findIndex((_, k) => !taken.includes(k));
+    if (free < 0) return;
+    counters[key(p)] = free;
+    const k = s.kit[s.players.indexOf(p)];
+    // placed: film/lesson cuts to everyone seated in the classroom.
+    p.position = [...CHAIRS[free]];
+    p.velocity = [0, 0, 0];
+    p.motion = newMotion();
+    p.stance = 'stand';
+    p.health = Math.max(p.health, 100);
+    p.yaw = CLASS.yaw;
+    k.bleed = k.rescue = 0;
+  }
+  // Whoever has gone for good leaves his to the next.
+  for (const id of [0, 1, 2, 3]) if (counters['class/chair/' + id] !== undefined && !s.players.some((p) => p.id === id)) delete counters['class/chair/' + id];
+}
 /** Half past nine. */
 export function morning(c: C) {
   const g = host(c), { s } = g;
@@ -359,19 +394,13 @@ export function morning(c: C) {
   if (c.near('door', 4.5) && mark(c, 'said/coming')) c.act(lines.coming);
   if (c.used('seat') && mark(c, 'seated')) {
     // The first one takes the chair beside the free one. For each of the others there is a chair as well, and the film begins with all of them on theirs.
-    const [x, , z] = areas.seat.center, first = [...s.players].sort((p, q) => Math.hypot(p.position[0] - x, p.position[2] - z) - Math.hypot(q.position[0] - x, q.position[2] - z) || p.id - q.id)[0];
-    let next = 0;
-    for (const p of s.players) {
-      // placed: film/lesson cuts to everyone seated in the classroom.
-      p.position = [...(p === first ? CLASS.own : CHAIRS[next++])];
-      p.velocity = [0, 0, 0];
-      p.motion = newMotion();
-      p.stance = 'stand';
-      p.yaw = CLASS.yaw;
-    }
+    // That is whoever pressed the key, and not a friend who stands nearer or lies there.
+    const [x, , z] = areas.seat.center, far = (p: PlayerState) => Math.hypot(p.position[0] - x, p.position[2] - z), idle = (p: PlayerState) => (p.health > 0 ? 0 : 2) + ((p.motion?.buttons ?? 0) & Button.use ? 0 : 1);
+    seats(c, [...s.players].sort((p, q) => idle(p) - idle(q) || far(p) - far(q) || p.id - q.id)[0]);
     c.act({ signal: 'film/lesson' });
     c.act({ signal: 'class/bag-under-chair' });
   }
+  if (c.counters.seated !== undefined) seats(c);
   if (since(c, 'seated') > 3.2 && mark(c, 'said/seat')) c.act(lines.seat);
   if (since(c, 'seated') > 6 && mark(c, 'said/free')) c.act(lines.free);
   if (since(c, 'seated') > 11.5 && mark(c, 'said/reading')) c.act(lines.reading);
