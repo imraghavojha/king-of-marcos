@@ -31,7 +31,7 @@
 Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit/cutscenes-progression.md), [clip meter](audit/clip-meter.md), [furniture](audit/furniture.md).
 
 ## Established
-- Rapier moves every body. Severe contacts, one whole game each: from 1,373 to 54; on 1 January 100, without 9; since then 1 has 0, 16 has 6. ([counts](evidence/contact-2027-01-01.md)).
+- Rapier moves every body. Severe contacts, one whole game each: from 1,373 to 100 on 1 January, without 9. ([counts](evidence/contact-2027-01-01.md)).
 - **In the picture little arrived:** visible clips in the same 47 recordings: 1,300, now 1,228.
 - Cars roll on tyres; a crash reaches the driver; a boat's hull stops people.
 
