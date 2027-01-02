@@ -61,7 +61,7 @@ export function trunksOf(from) {
   let thinner = 0, worst = 0, leans = 0;
   for (let i = 0; i < count; i++) {
     const o = i * 6, p = i * 8, v = info.variants[rows[p + 7]], was = poles[o + 3];
-    if (Math.hypot(rows[p] - poles[o], rows[p + 2] - poles[o + 2]) > 0.05) throw new Error(`Row ${i} is not the same tree in both files`);
+    if (Math.hypot(rows[p] - poles[o], rows[p + 2] - poles[o + 2]) > 0.05 || (v.tree && Math.abs(v.height * rows[p + 5] - poles[o + 4]) > 0.15)) throw new Error(`Row ${i} is not the same tree in both files`);
     if (!v.tree || !(was > 0)) continue;
     // No thicker than it was: the scales in the list of plants are rounded, those of the trunks are not.
     const now = Math.min(was, barkOf(v.trunk, rows[p + 4], rows[p + 5]));

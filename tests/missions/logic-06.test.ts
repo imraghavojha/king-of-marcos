@@ -64,7 +64,7 @@ test('of two at the rope the one who pressed goes down', () => {
 });
 for (const act of ['dark', 'zero', 'roof', 'star'] as const) test(`begun at ${act} by its name alone: the board lies, the pens are open, nobody stands under it and nobody says what was said at the gates`, () => {
   const g = from(act), e = run(g, 1.5);
-  assert.ok(g.runtime.piece('board') > 30 && g.runtime.piece('gateNW') > 30, `board ${g.runtime.piece('board')}, gate ${g.runtime.piece('gateNW')}`);
+  assert.ok(g.runtime.piece('board') > 30 && g.runtime.piece('penNW') > 30, `board ${g.runtime.piece('board')}, gate ${g.runtime.piece('penNW')}`);
   assert.equal(men(g, /^(flood|pushers|host$|mess|porch)/), 0);
   assert.deepEqual(atGates(e), []);
   assert.ok(!e.some((x) => x.type === 'heave'), 'and it makes no noise');

@@ -10,6 +10,7 @@ import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-c
 import { LOCKER, NOOK, ONE } from '../../../../content/missions/06-home-court/missing.ts';
 import { SHUTS } from '../../../../content/missions/06-home-court/gates.ts';
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
+import { SWITCH } from '../levers.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, approach, embrace, since } from '../meet.ts';
 import { bars, figures } from '../figures.ts';
@@ -72,13 +73,13 @@ function prison(f: Frame) {
   if (!trodden) for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
   for (const s of sides) {
     const id = 'cell/' + s, p = f.at(`gate${s}`), west = s.endsWith('W') ? 1 : -1;
+    const yaw = Math.PI / 2 + HALL + (west === 1 ? 0 : Math.PI), at = f.at(p, -1.08 * west, 1.13, 0.036 * west);
     if (shut(f, s)) {
-      const yaw = Math.PI / 2 + HALL + (west === 1 ? 0 : Math.PI), at = f.at(p, -1.08 * west, 1.13, 0.036 * west);
       f.put(id, 'penLock', f.at(at, 0, 0, -0.03, yaw), { yaw: yaw + Math.PI });
       f.light(id + '-lamp', f.at(at, 0, 0.51, 0.43, yaw), 162, 3.2);
     } else if (f.has(`pen/${s.toLowerCase()}`)) {
       // It falls off the hasp before the gate moves, and lies there on its back. Whoever comes in later finds it so.
-      const u = clamp(f.age(`pen/${s.toLowerCase()}`) / 0.45), yaw = Math.PI / 2 + HALL + (west === 1 ? 0 : Math.PI);
+      const u = clamp(f.age(`pen/${s.toLowerCase()}`) / 0.45);
       if (f.is(...EARLY, 'out', 'missing', 'ready')) f.put(id + '-link', 'penLock', f.at(f.at(p, -1.08 * west, 1.13 - 1.1 * u * u, 0.036 * west), 0, 0, -0.03 - 0.3 * u, yaw), { yaw: yaw + Math.PI, pitch: (Math.PI / 2) * u * u });
       if (f.recent(`pen/${s.toLowerCase()}`, 2.5)) f.put(id + '-dust', 'dust', f.at(p, 0, 0.8), { size: 0.7 + f.age(`pen/${s.toLowerCase()}`) * 0.4 });
     }
@@ -191,6 +192,10 @@ export function reads(f: Frame, at: (p: Vec3) => Vec3, left: number, side: -1 | 
   for (const s of [-1, 1]) f.put(`colon${side}${s}`, 'segmentShort', place(-0.68, s * 0.3), { size: 0.24, ...lies(flat) });
 }
 function night(f: Frame) {
+  // Both stay where they are, used or not. Only their lamps say when they do something.
+  const turn = HALL - Math.PI / 2, [lights, rows] = [seat(-26.1, 9.4), seat(-19.4, 7.75)];
+  f.put('breakerBox', 'lightSwitch', lights, { yaw: turn }); f.put('motorBox', 'motorSwitch', rows, { yaw: turn });
+  f.handled('breakerLever', 'switchLever', { use: 'breaker', done: f.has('breaker/on') && f.age('breaker/on') < 5, ...SWITCH, pose: (k) => ({ position: f.at(lights, 0.01, 1.38, -0.147, turn), yaw: turn, pitch: 0.9 - 1.8 * k }) });
   if (!f.is(...NIGHT)) return;
   // Whoever comes in through a door brings his own light, and that is how one sees where.
   const a = f.s.soldiers;
@@ -203,9 +208,10 @@ function night(f: Frame) {
   }
   const flash = f.age('breaker/on');
   if (flash >= 0 && flash < 5) for (const [i, [x, z]] of SHAFTS.entries()) f.light('lamps' + i, court(x, 9, z), 5200 * (flash < 0.4 && f.t % 0.13 < 0.06 ? 0.2 : 1) * (1 - clamp((flash - 4.4) / 0.6)), 17, 0xf4f7ff, 100);
-  // The box is always there. Its lamp burns as long as there is somebody to blind.
-  if (f.is('dark')) { const at = seat(-26.1, 9.4); f.put('breakerBox', 'lightSwitch', at, { yaw: HALL - Math.PI / 2 }); if (f.active('breaker')) f.light('breakerLamp', f.at(at, 0.4, 1.7), 110, 3, 0x9dff9a); }
-  if (f.active('motor')) { const at = seat(-19.4, 7.75); f.put('motorBox', 'motorSwitch', at, { yaw: HALL - Math.PI / 2 }); f.light('motorLamp', f.at(at, 0, 1.3), 90, 2.6, 0xffd08a); }
+  // Used up they are dimmer, but not dark: he still stands there with his hand on it.
+  const dims = (cue: string, full: number) => (f.has(cue) ? full * (1 - 0.6 * clamp(f.age(cue) - 0.5)) : 0.4 * full);
+  f.light('breakerLamp', f.at(lights, 0.4, 1.7), f.active('breaker') ? 110 : dims('breaker/on', 110), 3, 0x9dff9a);
+  f.light('motorLamp', f.at(rows, 0, 1.3), f.active('motor') ? 90 : dims('rows/out', 90), 2.6, 0xffd08a);
 }
 /** Eight people who were on the road or at work. They sit on the floor of a pen, then high up in the stand, and at the end nobody sits. */
 const FACES = { father: 'elder', mascot: 'someone', coach: 'held0', NW0: 'held1', nurse: 'held5', SW0: 'held2', janitor: 'held4', NE0: 'held6', student: 'student', SE0: 'held7' } as const;

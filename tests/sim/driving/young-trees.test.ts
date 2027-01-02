@@ -55,15 +55,18 @@ test('the whole town: no trunk is thicker than a tree of its height has, nothing
   const read = (f: string) => { let b: Buffer = readFileSync(join(VEGETATION, f)); if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer; };
   const was = new Float32Array(read('trunks.bin'), 16), now = trunkRows(read('trunks.bin')), plants = new Float32Array(read('instances.bin'), 16), { variants } = JSON.parse(readFileSync(join(VEGETATION, 'plants.json'), 'utf8')) as { variants: Variant[] };
   // The file rounds heights to a few centimetres, which is less than one in a trunk.
-  let air = 0, thinner = 0, off = 0, low = 0;
+  let air = 0, strange = 0, thinner = 0, off = 0, low = 0;
   for (let i = 0; i < now.count; i++) {
     const r = now.data[i * 6 + 3], v = variants[plants[i * 8 + 7]], [wide, tall] = plants.subarray(i * 8 + 4, i * 8 + 6); if (!(r > 0) || !(wide > 0)) continue;
+    // The list of plants is made again when houses change, and a list of trunks from before it has them standing where trees were: 824 of them on 1 January.
+    if (Math.hypot(was[i * 6] - plants[i * 8], was[i * 6 + 2] - plants[i * 8 + 2]) > 0.05 || Math.abs(was[i * 6 + 4] - v.height * tall) > 0.15) strange++;
     if (r < was[i * 6 + 3] - 1e-6) thinner++; if (now.data[i * 6 + 4] < 6.4 && v.name !== 'sabal' && v.name !== 'liveoak') { low++; assert.ok(r <= 0.15, `tree ${i}, ${now.data[i * 6 + 4].toFixed(1)} m high, is ${(r * 200).toFixed(0)} cm thick`); }
     off = Math.max(off, Math.abs(r - Math.min(v.trunk * wide, v.trunk * Math.sqrt(wide * tall), slender(v.height * tall, toughOf(v.name)))));
     // Air round the bark stops whoever walks, shoots or drives there: up to 30 cm on each side before the file was made again (tools/models/vegetation/trunks.mjs).
     if (r > girthOf(v, wide, tall) + 0.01) air++;
     assert.ok(girthOf(v, wide, tall) <= r + 0.01, `tree ${i} is drawn ${girthOf(v, wide, tall).toFixed(3)} thick and has ${r.toFixed(3)}`);
   }
+  assert.equal(strange, 0, 'so many trunks belong to another list of plants');
   assert.equal(air, 0, 'so many trunks are wider than they are drawn');
   assert.ok(low > 4000 && thinner > 5000 && off < 0.01, `${low} low trees, ${thinner} thinner, ${off} off`);
 });

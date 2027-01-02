@@ -908,7 +908,7 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   clearHall(g); use(g, 'keys'); play(1, { at: areas.guardSouth.center });
   assert.equal(act(g), 'pens');
   for (const s of sides) { use(g, 'cell/' + s); play(2, { at: areas.guardSouth.center }); }
-  seenAll('cell/NW-link', 'cell/NW-dust');
+  seenAll('cell/NW-link', 'cell/NW-open');
   assert.equal(act(g), 'out');
   play(1, { at: GATE });
   seenAll('lastBar', 'lockerDoor');

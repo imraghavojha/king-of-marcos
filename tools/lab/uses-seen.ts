@@ -1,5 +1,7 @@
 // What does one see of a key that was pressed? Each use is pressed once in a fresh game, and the same game is played beside it without the press. What the stage
 // draws, the man himself and what is announced are compared. "NOTHING" is a word that is not true, or true and invisible. Drawn is not yet well drawn: that is for the eye.
+// GONE=1: only what vanishes beside it or is somewhere else at once, and how far from the place he uses: his hand takes it along (src/client/stage/takes.ts).
+// ONLY=phones|roof: only these.
 //   KOM_QUICK=1 PART=0/3 tools/heavy.sh node --experimental-strip-types --no-warnings tools/lab/uses-seen.ts 08 [act]     (a third of its uses: a minute is not enough for all)
 import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
 import { CAMPAIGN } from '../../content/missions/index.ts';
@@ -11,7 +13,7 @@ import { levelFor } from './level.ts';
 import { Stage } from './witness.ts';
 
 const [which, wanted] = process.argv.slice(2), id = (CAMPAIGN as readonly string[]).find((m) => m.startsWith(which))!;
-const level = await levelFor(id), score = (await loadScore(id))!, AT = [10, 40], NEAR = 9, FAR = 45;
+const level = await levelFor(id), score = (await loadScore(id))!, AT = process.env.GONE ? [5] : [10, 40], NEAR = 9, FAR = 45;
 interface Shot { notes: Map<string, Note>; me: string; rest: Map<string, string> }
 const round = (v: unknown): unknown => typeof v === 'number' ? Math.round(v * 20) / 20 : Array.isArray(v) ? v.map(round) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)])) : v;
 const LOOKS = ['model', 'pose', 'size', 'height', 'color', 'role', 'carrier'] as const;
@@ -61,12 +63,17 @@ for (const act of (level().mission.acts ?? level().mission.objectives).map((a) =
   const from = g.save();
   for (const [i, prop] of from.state.props.entries()) {
     const def = g.mission.props![i];
-    if (def.via !== 'use' || !prop.active || tried.has(prop.id)) continue;
+    if (def.via !== 'use' || !prop.active || tried.has(prop.id) || process.env.ONLY && !new RegExp(process.env.ONLY).test(prop.id)) continue;
     tried.add(prop.id);
     if (!mine.has(prop.id)) mine.set(prop.id, nth++ % parts === part);
     if (!mine.get(prop.id)) continue;
     try {
       const a = play(from, i, false), b = play(from, i, true), things = new Set<string>(), people = new Set<string>(), other = new Set<string>();
+      if (process.env.GONE) {
+        const [X, Y, Z] = prop.position, out: string[] = [];
+        for (const [key, m] of a.shots[0].notes) { const n = b.shots[0].notes.get(key), [x, y, z] = m.position, off = Math.hypot(x - X, z - Z); if (off < 2 && !['actor', 'light'].includes(m.model) && m.carrier === undefined && (!n || n.carrier !== undefined || Math.hypot(...m.position.map((v, j) => v - n.position[j])) > 0.5)) out.push(`${key}=${m.model} ${off.toFixed(2)}/${(y - Y).toFixed(2)}${off < 0.6 && Math.abs(y - Y) < 0.8 ? '' : ' FAR'}`); }
+        console.log(`GONE ${id.slice(0, 2)} ${act} ${prop.id} "${def.says}"${def.work ? ' held' : ''} | ${out.join(' ; ')}`); continue;
+      }
       a.shots.forEach((x, k) => {
         const y = b.shots[k];
         for (const key of new Set([...x.notes.keys(), ...y.notes.keys()])) {

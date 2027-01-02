@@ -72,6 +72,8 @@ export const gateAt = (s: Side): Vec3 => court(FRONT * where[s][0], 1.29, MIDST 
 export const fenceAt = (s: Side): Vec3 => court((FRONT + 0.27) * where[s][0], 0, MIDST * where[s][1] - 2.05 * where[s][0] * where[s][1]);
 /** So far and that way the gate slides, in metres of the world. */
 export const slide = (s: Side): Vec3 => { const d = -1.98 * where[s][0] * where[s][1]; return [d * sin, 0, d * cos]; };
+/** The locks hang on the gates, on the side of the hall: there the hand goes. */
+export const LOCKS: Record<Side, Vec3> = { NW: [596.32, -34.92, 74.74], SW: [596.82, -34.92, 88.04], NE: [600.58, -34.92, 72.46], SE: [601.18, -34.92, 89.86] };
 /** Their table, in the middle of the court. */
 export const mess = [531, 532, 533];
 /** Metres from the middle of the table to the middle of its benches, and from one of its three parts to the next. */

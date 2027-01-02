@@ -7,7 +7,7 @@ import { walk } from '../06-home-court/walkers.ts';
 import { inside } from '../../../src/sim/region.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
-import { areas, barAt, DOME, held, RETURN, SILL, structures, toSnow } from './places.ts';
+import { areas, barAt, DOME, held, RETURN, SILL, toSnow, waitingLeaf } from './places.ts';
 import { flat, say } from './trial.ts';
 import { lines } from './lines.ts';
 import { gotAway } from './life.ts';
@@ -22,11 +22,13 @@ type C = MissionContext;
 /** The waiting room is open: somebody opened the door, or there is no door any more, or somebody stands inside. */
 export function door(c: C) {
   if (c.counters.opened !== undefined) return;
-  const { world } = host(c), base = world.panelBase(structures[0].id);
-  const broken = base !== undefined && [0, 1, 3, 4, 5].some((k) => world.hp[base + k] <= 0);
+  const { world } = host(c);
+  // The door itself, the boards at the east door, or the pews. What is over the door is no way in.
+  const broken = [[130012, 0], [130010, 0], [130010, 2], [130010, 3], [130010, 4]].some(([b, k]) => { const base = world.panelBase(b); return base !== undefined && world.hp[base + k] <= 0; });
   if (!c.used('waiting') && !broken && !c.players.some((p) => !early(c) && p.health > 0 && p.position[1] > -25.9 && inside(areas.waiting, ...p.position) && p.position[2] > 717.4 && p.position[0] < -165)) return;
   mark(c, 'opened');
-  if (base !== undefined && world.hp[base] > 0) c.act({ collapse: structures[0].id, panels: [0] });
+  c.act({ setProp: 'waitingShut', active: false });
+  c.act({ piece: waitingLeaf.id, do: 'start' });
   c.act({ signal: 'court/door' });
   held.forEach((_, i) => c.act({ person: 'held' + i, mode: 'hide' }));
   c.act({ checkpoint: true });

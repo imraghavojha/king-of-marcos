@@ -273,7 +273,14 @@ in vec3 vTint; in vec2 vUv; uniform sampler2D uGrain; void main() { color = show
 /** Soldiers and the player. The pose is a row of a texture, the clothes are a row of another. */
 const menVertex = `
 layout(location = 0) in vec3 aPos; layout(location = 1) in uvec2 aBone; layout(location = 2) in vec3 aNormal; layout(location = 3) in float aSky; layout(location = 4) in float aMix; layout(location = 5) in uvec2 aKind; layout(location = 6) in float aWear; layout(location = 7) in vec2 aCloth; layout(location = 8) in float aHigh;
-uniform sampler2D uTable, uPoses, uLive; uniform sampler2D uDress; uniform int uFirst;
+uniform sampler2D uTable, uPoses, uLive; uniform sampler2D uDress;
+#ifdef DRAWS
+uniform int uFirst[DRAWS];
+#define FIRST uFirst[gl_DrawID]
+#else
+uniform int uFirst;
+#define FIRST uFirst
+#endif
 #ifdef DEPTH
 uniform mat4 uLight;
 #else
@@ -285,7 +292,7 @@ out vec2 vCloth; flat out int vMade;
 #endif
 mat3x4 bone(uint b, int f) { int x = int(b) * 3; if (f < 0) return mat3x4(texelFetch(uLive, ivec2(x, -1 - f), 0), texelFetch(uLive, ivec2(x + 1, -1 - f), 0), texelFetch(uLive, ivec2(x + 2, -1 - f), 0)); return mat3x4(texelFetch(uPoses, ivec2(x, f), 0), texelFetch(uPoses, ivec2(x + 1, f), 0), texelFetch(uPoses, ivec2(x + 2, f), 0)); }
 void main() {
-  int row = uFirst + gl_InstanceID; vec4 a = texelFetch(uTable, ivec2(0, row), 0), b = texelFetch(uTable, ivec2(1, row), 0); int f = int(b.z);
+  int row = FIRST + gl_InstanceID; vec4 a = texelFetch(uTable, ivec2(0, row), 0), b = texelFetch(uTable, ivec2(1, row), 0); int f = int(b.z);
   mat3x4 m = bone(aBone.x, f);
 #ifndef FAR
   if (aMix < .99) { mat3x4 o = bone(aBone.y, f); m = m * aMix + o * (1. - aMix); }
@@ -382,6 +389,8 @@ uniform sampler2DArray uPlants; in vec2 vUv; flat in float vLayer;
 void main() { vec4 t = texture(uPlants, vec3(vUv, vLayer));
 #ifdef LEAF
   if (t.a < .42) discard;
+  // What hangs right before the lens makes room for it, as the whole plant does on the other levels (aside() in world/vegetation): from a boat in the reeds nothing else was seen. Leaves alone: bark that could be left out would be drawn without the early test of depth.
+  if (smoothstep(.55, 1.25, 1. / gl_FragCoord.w) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;
 #endif
   color = show(lit(t.rgb)); }`;
 const plantDepth = `uniform sampler2DArray uPlants; in vec2 vUv; flat in float vLayer;

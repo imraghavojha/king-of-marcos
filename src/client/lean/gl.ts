@@ -12,8 +12,12 @@ export class Program {
   readonly program: WebGLProgram; private readonly at = new Map<string, WebGLUniformLocation | null>(); /** What the driver has already. A frame sets the same few numbers for hundreds of things, and every call costs its watts. */ private readonly had = new Map<string, Float64Array>(); private readonly gl: GL; private readonly name: string; private linked = false;
   constructor(gl: GL, name: string, vertex: string, fragment: string, defines: Record<string, number | string> = {}) {
     this.gl = gl; this.name = name; this.program = gl.createProgram()!;
-    const head = `#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;precision mediump sampler2DArray;precision highp sampler3D;\n${Object.entries(defines).map(([k, v]) => `#define ${k} ${v}`).join('\n')}\n`;
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, head + source); gl.compileShader(s); gl.attachShader(this.program, s); }
+    const head = `precision highp float;precision highp int;precision highp sampler2DShadow;precision mediump sampler2DArray;precision highp sampler3D;\n${Object.entries(defines).map(([k, v]) => `#define ${k} ${v}`).join('\n')}\n`;
+    for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+      const s = gl.createShader(type)!;
+      const extensions = type === gl.VERTEX_SHADER && defines.DRAWS ? '#extension GL_ANGLE_multi_draw : require\n' : '';
+      gl.shaderSource(s, '#version 300 es\n' + extensions + head + source); gl.compileShader(s); gl.attachShader(this.program, s);
+    }
     // Not asked about yet: the driver works on all of them at the same time that way.
     gl.linkProgram(this.program);
   }

@@ -4,7 +4,7 @@ import { strike } from '../shared/movement.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { contactPlayer } from './body.ts';
 import { bruise, hurt } from './combat.ts';
-import { bails, fell, RUNS } from './felled.ts';
+import { jumpsOff, RUNS, unseats } from './felled.ts';
 import type { Game } from './index.ts';
 import { counter, type Car } from './state.ts';
 import { exit } from './vehicles.ts';
@@ -143,7 +143,7 @@ export function broken(g: Game, v: Car, was: Vec3) {
   if (v.kind === 'glassBoat' || pit !== undefined && v.position[1] < pit) { for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (p) exit(g, p); } return; }
   if (v.kind === 'horse' || v.kind === 'dirtBike') {
     const fast = Math.hypot(was[0], was[2]) > Math.hypot(v.velocity[0], v.velocity[2]) ? was : v.velocity;
-    for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (!p) continue; exit(g, p); if (Math.hypot(fast[0], fast[2]) > RUNS) bails(g, p, fast[0], fast[2], [...v.position]); }
+    for (const id of [...v.occupants]) { const p = g.s.players[g.playerIndex(id)]; if (!p) continue; exit(g, p); if (Math.hypot(fast[0], fast[2]) > RUNS) jumpsOff(g, p, v, fast[0], fast[2]); }
     return;
   }
   const since = g.s.time - (n[key] ??= g.s.time);
@@ -173,10 +173,7 @@ function overTheBars(g: Game, v: Car, { now: lost, from }: Blow) {
   for (const id of [...v.occupants]) {
     const p = g.s.players[g.playerIndex(id)];
     if (!p) continue;
-    exit(g, p);
-    const away = { x: x * 0.8, z: z * 0.8, up: Math.min(4, 2.2 + lost * 0.08) };
-    if (!fell(g, p, { ...away, cause: 'vehicle', at: [...v.position] }, 'car')) strike(p, away.x * 0.4, away.z * 0.4);
-    hurt(g, p, Math.min(p.health - 1, 6 + lost * 0.9), [...v.position]);
+    unseats(g, p, v, { x: x * 0.8, z: z * 0.8, up: Math.min(4, 2.2 + lost * 0.08) }, 6 + lost * 0.9);
     counter(g.s, 'bike/thrown');
   }
 }

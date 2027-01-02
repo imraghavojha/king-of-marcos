@@ -110,7 +110,8 @@ test('monitor: one word upstairs, and he leaves his stairs, rocks an empty pram,
   const r = start(2), v = r.g.s.army.view; tick(r, 2, [LANDING, FAR]);
   const bars = () => drawn(r).filter((n) => n.key.startsWith('life/bar')).length;
   let most = 0; for (let i = 0; i < 20; i++) { tick(r, 0.2, [LANDING, FAR]); most = Math.max(most, bars()); } assert.ok(most >= 2 && most <= 3, 'his breath: ' + most);
-  tick(r, 0.2, [LANDING, FAR], Button.use); assert.equal(said(r, 'monitor'), 1, 'it cannot be used');
+  // Pressed from farther than an arm the word waits until he has walked up, and this one is held in his place: six ticks, then he speaks from where he stands.
+  tick(r, 0.5, [LANDING, FAR], Button.use); assert.equal(said(r, 'monitor'), 1, 'it cannot be used');
   tick(r, 12, [LANDING, FAR]);
   const [i] = men(r, 'sleeper'), at = (): Vec3 => [v.x[i], v.y[i], v.z[i]];
   assert.ok(flat(at(), life.PRAM) < 1.6, 'he is not at the pram but ' + flat(at(), life.PRAM).toFixed(1) + ' m from it');

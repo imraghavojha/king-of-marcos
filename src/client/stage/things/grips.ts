@@ -96,6 +96,30 @@ const doorBar: Draw = (m) => {
   const chalk = look('paper', 0xd9d6cc, { edge: 0 }), write = (p: readonly P2[], x: number) => m.at([x, 0, -0.1006], [0, Math.PI, 0], () => m.stroke(chalk, p, 0.007, 0.0004, 8));
   write([[0.02, 0.035], [-0.02, -0.008]], 0.07); write([[-0.021, -0.008], [0.032, -0.008]], 0.07); write([[0.014, 0.018], [0.014, -0.036]], 0.07); m.at([0.005, 0, -0.1006], [0, Math.PI, 0], () => m.stroke(chalk, [[0, 0.034], [0.017, 0.02], [0.021, 0], [0.015, -0.022], [0, -0.034], [-0.016, -0.02], [-0.021, 0], [-0.015, 0.022], [0.002, 0.034]], 0.007, 0.0004, 16)); write([[-0.04, -0.005], [0.04, 0.012]], 0.22); for (let i = 0; i < 4; i++) write([[0, 0.03], [0.003, -0.03]], 0.195 + i * 0.016);
 };
+// What the army built out of the pews of the First United Methodist Church next door, in one night. Front and back are the same, the front is towards +z. Foot in the middle at y = 0.
+const pewWood = (i: number): Look => look('wood', (x, y, z) => { const n = Math.sin(y * 70 + Math.sin(x * 3 + i) * 4) * Math.sin(x * 3.1 + i * 2); return n > 0.55 ? 0x3c2415 : n < -0.55 ? 0x6e4529 : 0x54331d; }, { under: 0xa67c50, wear: 0.16 });
+/** The back of one pew, `wide` long and `high`, with its panels and the rail one holds on to in front. */
+function pewBack(m: Make, at: Vec3, wide: number, high: number, tilt: number, i: number): void {
+  const l = pewWood(i), d = pewWood(i + 5);
+  m.at(at, [0, 0, tilt], () => {
+    m.box(d, [0, high / 2, 0], [wide + 0.02, high + 0.02, 0.026], [0, 0, 0], 0.003); m.box(l, [0, high - 0.04, 0], [wide, 0.07, 0.066], [0, 0, 0], 0.014); m.box(l, [0, 0.045, 0], [wide, 0.075, 0.05], [0, 0, 0], 0.006);
+    const n = Math.max(2, Math.round(wide / 0.48)); for (let k = 0; k <= n; k++) m.box(l, [(k / n - 0.5) * (wide - 0.07), high / 2, 0], [0.065, high - 0.15, 0.046], [0, 0, 0], 0.005);
+  });
+}
+function pews(m: Make, wide: number, high: number, seed: number): void {
+  const n = Math.round(high / 0.56), h = high / n;
+  for (let k = 0; k < n; k++) pewBack(m, [0, k * h, 0], wide, h, k ? 0.006 * w(k + seed) : 0, k * 3 + seed);
+  // Two planks upright on either side hold them together, with nails nobody has hammered in all the way.
+  const plank = look('wood', (x, y, z) => (noise(x * 4, y * 0.7, z * 4) > 0.8 ? 0x6b5234 : 0x9a7a50), { under: 0xc4a274, wear: 0.1 });
+  for (const s of sides) for (const z of sides) { const x = s * (wide / 2 - 0.2); m.box(plank, [x, high / 2, z * 0.047], [0.13, high - 0.03, 0.026], [0, 0, 0.006 * w(seed + s + z)], 0.003); for (let k = 0; k < n; k++) for (const u of sides) m.rod(iron, [x + u * 0.035, (k + 0.5) * h + u * 0.05, z * 0.058], [x + u * 0.035, (k + 0.5) * h + u * 0.05, z * 0.067], 0.011, 0.011, 6); }
+}
+/** The door in it, 1.2 m: pew seats upright on two rails, strap hinges at -x, and a rope to pull. */
+const pewDoor: Draw = (m) => {
+  for (let i = 0; i < 5; i++) m.box(pewWood(i * 2 + 1), [-0.472 + i * 0.236, 1.13, 0], [0.23, 2.24 - 0.014 * Math.abs(w(i)), 0.042], [0, 0, 0], 0.006);
+  for (const y of [0.34, 1.92]) { m.box(oak, [0, y, -0.033], [1.1, 0.15, 0.028], [0, 0, 0], 0.005); m.box(iron, [-0.2, y, 0.025], [0.76, 0.05, 0.008], [0, 0, 0], 0.002); for (let i = 0; i < 4; i++) m.ball(iron, [-0.5 + i * 0.2, y, 0.03], [0.022, 0.022, 0.012], [0, 0, 0], 7, 4); }
+  m.tube(rope, [[0.45, 1.16, 0.022], [0.46, 1.1, 0.05], [0.455, 0.98, 0.052], [0.45, 0.92, 0.022]], 0.02, 6, 12, false);
+};
+const pewBoards: Draw = (m) => { for (let i = 0; i < 6; i++) m.box(pewWood(i), [0.02 * w(i), 0.21 + i * 0.412, 0.03 * (i % 2 ? 1 : -0.4)], [1.74, 0.36, 0.035], [0, 0, i ? 0.016 * w(i + 2) : 0], 0.005); for (const s of sides) m.box(oak, [s * 0.74, 1.24, -0.034], [0.12, 2.44, 0.03], [0, 0, 0], 0.004); };
 const barHook: Draw = (m) => {
   m.box(iron, [0, -0.02, -0.004], [0.06, 0.32, 0.008], [0, 0, 0], 0.002); for (const y of [0.1, 0.06, -0.14]) m.ball(iron, [0.012 * Math.sign(y - 0.07), y, -0.008], [0.024, 0.024, 0.014], [0, 0, 0], 8, 4);
   // Bent out of one flat bar: under the oak and up in front of it, its tip hammered outwards.
@@ -259,6 +283,8 @@ export const grips = {
   heavyPlug: thing('hand', [0.064, 0.332, 0.067], heavyPlug),
   doorBar: thing('stand', [1.72, 0.15, 0.107], doorBar),
   barHook: thing('hand', [0.06, 0.32, 0.139], barHook),
+  pewWall: thing('stand', [1.9, 4, 0.134], (m) => pews(m, 1.9, 4, 1)), pewWallB: thing('stand', [1.9, 4, 0.134], (m) => pews(m, 1.9, 4, 4)), pewWallShort: thing('stand', [1.2, 4, 0.134], (m) => pews(m, 1.2, 4, 7)),
+  pewOver: thing('stand', [1.28, 3.99, 0.134], (m) => { pews(m, 1.2, 1.72, 2); /* The post and the lintel the door shuts against. */ m.box(oak, [0.625, -0.27, 0], [0.06, 3.98, 0.1], [0, 0, 0], 0.006); m.box(oak, [0, 0.01, -0.03], [1.2, 0.07, 0.05], [0, 0, 0], 0.005); }), pewDoor: thing('stand', [1.19, 2.26, 0.11], pewDoor), pewBoards: thing('stand', [1.78, 2.5, 0.1], pewBoards),
   slipHook: thing('hand', [0.278, 0.427, 0.224], slipHook),
   latticeMast: thing('stand', [0.64, 3.511, 0.553], latticeMast),
   mastFoot: thing('stand', [0.846, 0.132, 0.641], mastFoot),

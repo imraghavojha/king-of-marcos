@@ -135,7 +135,7 @@ function battery(percent) {
 
 // ---------------------------------------------------------------- storage
 
-const TMP = '/private/tmp', KEEP_FREE = 30, TIGHT = 45, HOUR = 3_600_000;
+const TMP = '/private/tmp', KEEP_FREE = 15, TIGHT = 45, HOUR = 3_600_000;
 const freeGb = () => { const s = statfsSync('/System/Volumes/Data'); return (s.bavail * s.bsize) / 1e9; };
 const dirs = (at) => { try { return readdirSync(at, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join(at, d.name)); } catch { return []; } };
 const real = (path) => { try { return realpathSync(path); } catch { return null; } };
@@ -186,7 +186,7 @@ function storage(dry) {
   }
   const free = freeGb();
   if (!dry) { write('free', free.toFixed(0)); write('disk', free < KEEP_FREE ? 'full' : free < TIGHT ? 'tight' : 'fine'); }
-  say(`storage: ${start.toFixed(0)} GB free${list.length ? `, ${free.toFixed(0)} GB after` : ', nothing to clean'}${free < KEEP_FREE ? ' — BELOW 30 GB: recordings and builds wait until someone makes room' : ''}`);
+  say(`storage: ${start.toFixed(0)} GB free${list.length ? `, ${free.toFixed(0)} GB after` : ', nothing to clean'}${free < KEEP_FREE ? ' — BELOW 15 GB: recordings and builds wait until someone makes room' : ''}`);
 }
 
 // ---------------------------------------------------------------- by hand

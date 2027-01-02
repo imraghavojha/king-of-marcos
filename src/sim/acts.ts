@@ -360,6 +360,8 @@ export function mapTick(g: Game, steps = 250) {
   // A house that comes down changes thousands of squares. Nobody notices whether the last way is open a second later.
   g.land.settle(steps);
 }
+/** Square metres of ground up to which a piece counts as a door, a gate or a bench. */
+const DOOR = 20;
 /** After a checkpoint: the undamaged town, and then everything that was broken by then. */
 export function remap(g: Game) {
   const w = g.world,
@@ -372,15 +374,21 @@ export function remap(g: Game) {
   // The ground under the things of the stage at once, a tenth of a second where most of them have changed (14): they are small, somebody may stand
   // beside one, and with their ways open later than before the save the same minute went another way.
   remapSet(g);
+  // And doors and gates, for the same reason: somebody stands in every doorway. Whole floors and halls that moved are left for the seconds after.
+  for (const [i, share] of c?.state.opens ?? []) if (share) markSwung(g, i);
+  // A moving piece can block a route without breaking a single wall. A queued start
+  // still lies ahead, so only rebuild footprints that have already changed.
+  const wide: number[] = [];
+  if (c) c.state.starts.forEach((start, i) => {
+    if (!(start && start < g.s.time) && !c.state.gone.includes(i)) return;
+    const [x, z, X, Z] = c.bounds(i, g.s.time);
+    if ((X - x) * (Z - z) > DOOR) wide.push(i);
+    else markShifted(g, i);
+  });
   land.refresh(w.stale);
   w.stale.length = 0;
   land.settle();
-  // A moving piece can block a route without breaking a single wall. A queued start
-  // still lies ahead, so only rebuild footprints that have already changed.
-  if (c) c.state.starts.forEach((start, i) => {
-    if ((start && start < g.s.time) || c.state.gone.includes(i)) markShifted(g, i);
-  });
-  for (const [i, share] of c?.state.opens ?? []) if (share) markSwung(g, i);
+  for (const i of wide) markShifted(g, i);
   for (let i = 0; i < w.hp.length; i++) if (!(w.hp[i] > 0) && w.boxes[i].panel.health > 0 && w.boxes[i].owner === i) w.markStale(i);
   for (const car of w.lot?.changed ?? []) for (const at of [car.home, car.state]) w.stale.push([at.x - 3, at.z - 3, at.x + 3, at.z + 3]);
   // What is gone is gone at once. The ways through what is broken follow in the next two seconds or so, while everybody still keeps

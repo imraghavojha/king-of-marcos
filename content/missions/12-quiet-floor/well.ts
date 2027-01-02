@@ -1,6 +1,6 @@
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { areas } from './places.ts';
+import { areas, leaves } from './places.ts';
 import { polygon } from '../../../src/sim/region.ts';
 
 // The open middle of the library, and what comes down through it when it burns. fire.ts says when, 12-fire.ts draws the flames.
@@ -167,7 +167,7 @@ const gap: Piece = {
 };
 export const fireCourse: CourseDef = {
   pieces: [
-    FAR, falls('far6', far, SIX, 0, -0.42), falls('far5', far, FIVE, 0, -0.42), NEAR, falls('near6', near, SIX, 0, 0.3), falls('near5', near, FIVE, 0, 0.3), ...stacks, ...rows, beam, shut, gap, roof,
+    FAR, falls('far6', far, SIX, 0, -0.42), falls('far5', far, FIVE, 0, -0.42), NEAR, falls('near6', near, SIX, 0, 0.3), falls('near5', near, FIVE, 0, 0.3), ...stacks, ...rows, beam, shut, gap, roof, ...leaves,
     // The lawn bench is a stage prop. Back its five boards with their actual footprint.
     { id: 'readingBench', at: areas.bench.center, keys: [],
       blocks: [{ at: [0, -0.55, 0], half: [0.30, 0.25, 1.2], look: 'none', surface: 'wood', holds: true }] },

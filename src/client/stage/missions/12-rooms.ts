@@ -436,7 +436,7 @@ export function layout(): Item[] {
   for (const [x, z, a] of [[2.3, 15.5, 0.05], [4.3, 15.4, -0.05], [6.3, 15.5, 0.03], [8.3, 15.4, 0.02]]) put(2, 'tableUp', x, z, a); for (const [x, a] of [[8, 0.03], [9.3, 0.08]]) put(2, 'bookWall', x, 17, a); put(2, 'tangle', 12.8, 16.2, 0.2); put(2, 'tangle', 14.7, 16.2, 2.6); put(2, 'heap', 13.6, 18.6); put(2, 'sheets', 3.2, 18.6); put(2, 'crate', 11.2, 18.2, 0.3);
   for (const [z, k] of [[23, 'hush'], [26, 'plan'], [30.8, 'letters'], [32.6, 'gull'], [35.6, 'rota']] as [number, KindName][]) wall(2, 'E', -13.1, z, 1.6, k); wall(2, 'E', -13.1, 38.4, 1.5, 'up', COAL);
   // On the grille itself, for those who wait before it: who has the watch, and that one is quiet here.
-  wall(2, 'S', 13.68, -5.5, 1.6, 'rota'); wall(2, 'S', 13.79, -2.6, 1.65, 'letters'); wall(2, 'S', 13.79, -1.5, 1.6, 'hush');
+  wall(2, 'S', 13.88, -5.8, 1.6, 'rota'); wall(2, 'S', 13.88, -2.6, 1.65, 'letters'); wall(2, 'S', 13.88, -1.5, 1.6, 'hush');
   // Two of the watch sleep beside the door, in their boots if they are wise.
   for (const z of [19, 21.4, 23.8]) { put(2, z === 21.4 ? 'bedMade' : 'bed', -22.25, z, HALF); put(2, 'boots', -20.95, z + 0.6, -HALF); } put(2, 'crate', -22.8, 20.2, HALF); top(2, 'lantern', -22.8, 20.2, 1, 0.27); put(2, 'bowls', -21.8, 22.6); line(2, ['row', 'rowB', 'pile'], -23, 26, -23, 39, 1.2, HALF);
   for (const z of [22.9, 26.4, 29.4, 32.4]) put(2, 'shelfStands', 10.32, z, -HALF); line(2, ['crate', 'bundles', 'crate', 'machines'], 11, 35.4, 11, 41, 1.4, -HALF); put(2, 'shelfDown', 13.9, 24.6, 1.4); put(2, 'heap', 14.2, 21.6); put(2, 'heapBig', 12.8, 28.4); wall(2, 'E', 20.41, 27, 1.6, 'gull'); wall(2, 'E', 20.41, 31, 1.6, 'rota');

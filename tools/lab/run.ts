@@ -83,7 +83,7 @@ async function frozen(): Promise<number> {
         sync('CREDITS.md', `${copy}/`);
         sync('tools/audio/CREDITS.md', `${copy}/tools/audio/`);
       }
-      sync('tools/lab', `${copy}/tools/`);
+      sync('tools/lab', 'tools/whole.ts', `${copy}/tools/`);
       sync('--include=*.ts', '--exclude=*', 'tests/missions/', `${copy}/tests/missions/`);
       sync('--include=*.ts', '--exclude=*', 'tests/sim/', `${copy}/tests/sim/`);
       // The renderer also reads light and pictures from there.
