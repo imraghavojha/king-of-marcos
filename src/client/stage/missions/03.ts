@@ -28,10 +28,10 @@ function fire(f: Frame, key: string, at: Vec3, cd: number, radius: number) {
   f.put(key + 'can', 'fireCan', at, { ground: true });
   f.light(key, f.at(at, 0, 1.3), cd * flicker(f, at[0]), radius, FIRE);
 }
-/** A rope between two points, piece by piece. */
+/** A rope between two points, piece by piece. A piece reaches upwards from where it is put. */
 function rope(f: Frame, key: string, from: Vec3, to: Vec3) {
   const far = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), n = Math.max(1, Math.ceil(far / 1.9)), flat = Math.hypot(to[0] - from[0], to[2] - from[2]);
-  for (let i = 0; i < n; i++) f.put(key + i, 'rope', mix(from, to, i / n), { yaw: face(from, to), pitch: Math.atan2(flat, from[1] - to[1]), size: far / n / 1.95 });
+  for (let i = 0; i < n; i++) f.put(key + i, 'rope', mix(from, to, i / n), { yaw: face(from, to), pitch: Math.atan2(-flat, to[1] - from[1]), size: far / n / 1.95 });
 }
 
 /** The violet sign: on its ropes, on its way down, on the table. Its light goes where it goes. */
@@ -498,7 +498,7 @@ export const dineIn: Score = (f) => {
     const cart = f.at('cook', 1.5, 0, 2.6), ran = f.has('camp/rude');
     f.put('cart', 'cart', cart, { yaw: 1.2, ground: true });
     f.put('pot', 'soupPot', f.at(cart, 0, 1.46));
-    f.put('potSteam', 'steam', f.at(cart, 0, 2.5), { size: 1.1 });
+    f.put('potSteam', 'steam', f.at(cart, 0, 2.05), { size: 0.7 });
     // Beside it on the far side of the queue: the cart stands aslant, and one metre further north was still in it.
     if (!ran) f.actor('ladle', 'cook', f.at(cart, 0, 0, 1.05, 1.2), 'work', 1.2, { ground: true });
     f.lamp('cartLamp', f.at(cart, 0.5, 1.4), true, 900);

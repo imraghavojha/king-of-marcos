@@ -36,7 +36,9 @@ function counts(root: T.Group): SetPiece {
 }
 /** The janitor walks out last. He stops at the end of the tunnel, looks back, and reaches for the wall. */
 export const OFF = [11.3, 11.75] as const;
-const CUT = 5.9, STOPS = 9, TURNS = 9.5, GOES = 12.5, SWITCH = court(25.7, 0, -0.55);
+const CUT = 5.9, STOPS = 9, TURNS = 9.5, GOES = 12.5, SWITCH = court(25.55, 0, 1.4);
+/** The switch for all the light in the hall, against the pier beside the front doors. */
+const BOX = court(26.25, 0, 1.6), BOX_YAW = HALL - Math.PI / 2;
 const leaves = (f: Frame, key: string, role: string, from: Vec3, to: Vec3, t: number, pace = 1.35) => f.route(key, role, from, to, clamp((t * pace) / Math.hypot(to[0] - from[0], to[2] - from[2])));
 function lastOne(): SetPiece {
   let share = 1;
@@ -47,7 +49,10 @@ function lastOne(): SetPiece {
       f.notes = f.notes.filter((n) => !n.key.startsWith('person:') && !(t > OFF[1] && n.key === 'hallLight'));
       if (t < CUT) ([['nurse', 'held5', -0.9, 2.9], ['walker', 'held2', -2.6, 4.2], ['coach', 'held0', -4.4, 3], ['student', 'student', 1, 2]] as const).forEach(([key, role, x, z]) => leaves(f, 'out:' + key, role, court(x, 0, z), court(12, 0, 0.2), t));
       if (t < STOPS) leaves(f, 'out:janitor', 'held4', court(13.8, 0, 0.3), SWITCH, t - 0.2, 1.36);
-      else if (t < GOES) f.actor('out:janitor', 'held4', SWITCH, t > OFF[0] - 0.7 && t < OFF[1] + 0.3 ? 'pull' : 'wait', t < TURNS || t > OFF[0] - 0.8 ? face(court(24, 0, -0.55), court(27, 0, -1.2)) : face(SWITCH, boardAt));
+      else if (t < GOES) f.actor('out:janitor', 'held4', SWITCH, 'wait', t < TURNS || t > OFF[0] - 0.9 ? face(SWITCH, BOX) : face(SWITCH, boardAt), t > OFF[0] - 0.6 && t < OFF[1] + 0.3 ? { rightHand: f.at(BOX, 0.07, 1.34 - 0.16 * clamp((t - OFF[0] + 0.15) / 0.15), -0.3, BOX_YAW) } : {});
+      f.put('film/switch', 'lightSwitch', BOX, { yaw: BOX_YAW });
+      // The lamps of the hall ask the mission, and the mission is over.
+      if (t >= OFF[0]) f.cues = new Map([...f.cues].filter(([cue]) => cue !== 'strahan/power')).set('strahan/dark', f.s.tick);
       else leaves(f, 'out:janitor', 'held4', SWITCH, court(29.6, 0, -1.4), t - GOES);
       light(t < OFF[0] ? 1 : t < OFF[1] ? 0.4 : 0);
     },
@@ -70,7 +75,7 @@ export const zero = opening('Home Court', [
 /** Down over what is left of it, and then the one who has a key. */
 export const lights = ending([
   take(CUT, { from: seat(-22.4, 8.4).map((v, i) => v + (i === 1 ? 1.35 : 0)) as Vec3, to: seat(-21.8, 8.1).map((v, i) => v + (i === 1 ? 1.35 : 0)) as Vec3, look: court(0.5, 0.6, 2.6), lookTo: court(4, 0.6, 1.9), lens: 'normal', hand: 0.3 }),
-  take(8.5, { from: court(5.4, 1.35, 1.1), to: court(6.2, 1.35, 1), look: [SWITCH[0], SWITCH[1] + 1.15, SWITCH[2]], lens: 'portrait', hand: 0.25 }),
+  take(8.5, { from: court(5.4, 1.35, -0.5), to: court(6.2, 1.35, -0.45), look: court(25.6, 1.15, 0.5), lens: 'portrait', hand: 0.25 }),
 ], {
   facing: -YAW, grade: { stops: -0.1, saturation: 0.75, contrast: 1.12, vignette: 0.4 },
   noises: OFF.map((at) => ({ at, id: 'breaker', position: SWITCH })), dress: lastOne,

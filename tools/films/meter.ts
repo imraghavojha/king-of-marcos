@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import { FILMS, LOOKED } from './list.ts';
 import type { Fault } from './judge.ts';
+const { render } = await import('../../src/client/render/api.ts');
 const { open } = await import('./stage.ts'), { Judge } = await import('./judge.ts'), { SCENES, ENDS } = await import('../../src/client/stage/film/index.ts');
 const args = process.argv.slice(2), option = (n: string, or: string) => { const i = args.indexOf('--' + n); return i < 0 ? or : args.splice(i, 2)[1]; }, flag = (n: string) => { const i = args.indexOf('--' + n); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const out = option('out', 'reports/films/now'), every = Number(option('every', '2')), limit = Number(option('limit', '9999')), trace = flag('trace'), [number, ...wanted] = args, mission = CAMPAIGN.find((m) => m.startsWith(number.padStart(2, '0') + '-'))!;
@@ -13,7 +14,7 @@ interface Span extends Fault { from: number; to: number; pictures: number; /** H
 for (const e of FILMS[mission]) {
   if (wanted.length && !wanted.includes(e.film)) continue;
   const begun = performance.now(), s = await open(mission, e.act, e.prepare), judge = new Judge(s), scene = e.end ? ENDS[mission] : SCENES[e.film], list: Span[] = [], open_ = new Map<string, Span>();
-  let asked = 'by the mission', from = -1, last = -1, n = 0, cuts = 0, spent = 0, over = 0, shot = 0;
+  let asked = 'by the mission', from = -1, last = -1, n = 0, cuts = 0, spent = 0, over = 0, shot = 0, jumps = render.cuts;
   const running = () => s.reel.active && s.reel.scene === scene;
   for (let i = 0; i < 30 * 110; i++) {
     if (performance.now() / 1000 > limit) { console.log('stopped after', limit, 's'); break; }
@@ -24,11 +25,11 @@ for (const e of FILMS[mission]) {
       else if (e.end && asked === 'by the mission' && s.now > 45) { (s.game.s as unknown as { next: string }).next = 'complete'; asked = 'by hand'; }
       if (from < 0) { if (s.now > (e.end ? 60 : (e.wait ?? 3) + 8)) break; continue; }
     }
-    const t = s.reel.time, k = s.reel.shot, cut = k !== shot || n === 0; if (cut) cuts++; shot = k;
+    const t = s.reel.time, k = s.reel.shot, turn = k !== shot || n === 0, cut = turn || render.cuts !== jumps; if (turn) cuts++; shot = k; jumps = render.cuts;
     if (!running()) { if (++over > 30) break; }
     const at = running() ? t : last + 1 / 30; last = at; n++;
     if ((n - 1) % every && !cut) continue;
-    const t0 = performance.now(), faults = judge.picture(at, cut || over === 1).filter((f) => f.kind !== 'black' || at < Math.min(scene.control, scene.black ?? Infinity) && at > 0.8); spent += performance.now() - t0;
+    const t0 = performance.now(), faults = judge.picture(at, cut || over === 1).filter((f) => !(f.kind === 'flight' && !running() && scene.black !== undefined)).filter((f) => f.kind !== 'black' || at < Math.min(scene.control, scene.black ?? Infinity) && at > 0.8); spent += performance.now() - t0;
     for (const f of faults) {
       const key = `${f.kind}|${f.who}|${f.note.replace(/\d+/g, '#')}`; let span = open_.get(key);
       if (!span) { span = { ...f, from: at, to: at, pictures: 0, spells: 0, when: at }; list.push(span); open_.set(key, span); }

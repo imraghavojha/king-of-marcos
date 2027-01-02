@@ -1,6 +1,5 @@
 import * as T from 'three/webgpu';
 import type { Vec3 } from '../../../../shared/types.ts';
-import { RETURN } from '../../../../../content/missions/10-epiphany/places.ts';
 import { ending, opening, take } from '../compose.ts';
 import type { SetPiece } from '../film.ts';
 
@@ -74,13 +73,14 @@ export const star = opening('Epiphany', [
   dress: (root) => bulb(root),
 });
 
-const HER = RETURN[RETURN.length - 1];
+/** Where she reads, between the two men with the shields. */
+const HER: Vec3 = [-186.97, -25, 700.04];
 /** She reads. Two pictures, and neither of them moves. The lines come from the mission, so that whoever skips this hears them too. */
 export const names = opening('', [
   // Everybody, small, in a lot of snow.
   take(6.6, { from: [-199.5, -19.4, 676.4], look: [-187.5, -24.6, 694], lens: 36, hand: 0 }),
   // Her, from where the third name should have answered. It stays on her until the light changes.
-  take(9.6, { from: [HER[0] - 2.1, HER[1] + 1.42, HER[2] - 4.9], look: [HER[0] + 0.1, HER[1] + 1.4, HER[2]], lens: 24, sharp: [HER[0], HER[1] + 1.5, HER[2]], range: 1.2, hand: 0 }),
+  take(9.6, { from: [HER[0] - 0.75, HER[1] + 1.4, HER[2] - 4.7], look: [HER[0] + 0.05, HER[1] + 1.38, HER[2]], lens: 24, sharp: [HER[0], HER[1] + 1.5, HER[2]], range: 1.2, hand: 0 }),
 ], { facing: 2.95, grade: { saturation: 0.86, contrast: 1.14, vignette: 0.34 } });
 
 /** The whole string over the Square. The picture stands still, and only the snow and the bulbs do not. */

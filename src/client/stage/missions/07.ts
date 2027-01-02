@@ -749,7 +749,7 @@ export const highWater: Score = (f) => {
   if (f.is('lake', 'horse', 'drift', 'after', 'complete')) {
     // He holds on at the wall through the flood and settles back onto
     // the ledge as it drains. His boot stays on the ledge until then.
-    const at = BOOTMAN, yaw = face(at, across(BANK, -41, -2));
+    const at = BOOTMAN, yaw = BOOTMAN_YAW;
     const after = f.is('after', 'complete'), tips = after && f.elapsed > 9;
     const rise = after ? 0 : Math.max(0, surface(f) - at[1] - 1.15);
     f.actor('bootman', 'mechanic', f.at(at, 0, rise), rise > 0 ? 'afloat' : 'sit', yaw);
@@ -759,5 +759,5 @@ export const highWater: Score = (f) => {
   }
 };
 export const TURTLE: Vec3 = [474.1, -43.9, 115];
-/** On the wall of the west bank, across the pool from where the river put everybody down. */
-export const BOOTMAN: Vec3 = across(-10.5, -41.6, -2.2);
+/** On the timber of the west bank, his feet on the paving before it, across the pool from where the river put everybody down. He looks at the water. */
+export const BOOTMAN: Vec3 = across(-9.5, -41.56, -1.5), BOOTMAN_YAW = face(BOOTMAN, across(-8.6, -41, -6));
