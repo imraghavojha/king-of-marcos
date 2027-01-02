@@ -85,9 +85,10 @@ try {
 
   // A friend who leaves does not vanish without a word: for five seconds he stands in the list as "Left".
   const list = () => page.evaluate(() => [...document.querySelectorAll('.mate')].map((n) => n.textContent));
-  await page.evaluate(() => { const s = window.__ctx.snapshot; s.players.push({ ...s.players[0], id: 77, character: 'dhruv', position: [2, 0, -6] }); }); await page.waitForTimeout(200); const before = await list(); assert.ok(before.includes('Dhruv'), before.join());
+  const had = (await list()).filter((t) => t.startsWith('Dhruv')).length;
+  await page.evaluate(() => { const s = window.__ctx.snapshot; s.players.push({ ...s.players[0], id: 77, character: 'dhruv', position: [2, 0, -6] }); }); await page.waitForTimeout(200); const before = await list(); assert.equal(before.filter((t) => t.startsWith('Dhruv')).length, had + 1, before.join());
   await page.evaluate(() => { const s = window.__ctx.snapshot; s.players = s.players.filter((p) => p.id !== 77); }); await page.waitForTimeout(200); assert.ok((await list()).includes('DhruvLeft'), (await list()).join()); await shot('left');
-  await page.waitForTimeout(5200); assert.ok(!(await list()).some((t) => t.startsWith('Dhruv')), (await list()).join());
+  await page.waitForTimeout(5200); assert.equal((await list()).filter((t) => t.startsWith('Dhruv')).length, had, (await list()).join());
 
   assert.deepEqual(errors, []);
   console.log('ok');
