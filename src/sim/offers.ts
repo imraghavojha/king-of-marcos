@@ -259,8 +259,8 @@ function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   if (!p.health || p.vehicle !== null || p.stunt || p.floored) return;
   if (short(g, p)) return 'far';
   const [x, y, z] = p.position, X = x - Math.sin(p.yaw) * BEFORE, Z = z - Math.cos(p.yaw) * BEFORE;
-  // A dead horse is no wreck, and one sees that it is dead.
-  for (const v of g.s.vehicles) { const why = v.kind === 'horse' && !(v.health > 0) ? undefined : refuses(g, v), [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
+  // A horse is no wreck and has no lock. One sees that it is dead, or held.
+  for (const v of g.s.vehicles) { const no = refuses(g, v), why = v.kind === 'horse' && no !== 'full' ? undefined : no, [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
   const parked = g.world.parkedAt(X, y, Z, 0.5);
   if (parked >= 0) return (g.s.parked.find((b) => b.id === parked)?.health ?? 1) > 0 ? 'locked' : 'wreck';
   const dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw), c = g.world.course, panel = g.world.ray(x, y + 1, z, dx, 0, dz, BEFORE), far = panel < 0 ? BEFORE : g.world.distance;
