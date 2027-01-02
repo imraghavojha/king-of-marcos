@@ -4,7 +4,7 @@ import { drive } from '../../../shared/gait.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import type { Animator, Shown } from '../players/animator.ts';
 import { ARRIVES } from '../../core/uses.ts';
-import { B, FINGERS, type Clip } from '../players/data.ts';
+import { B, FINGERS, RUNGS, type Clip } from '../players/data.ts';
 import { rest } from '../players/hands.ts';
 import { Leans } from '../players/leans.ts';
 import { clamp, ease, mix, qturn, rotate, smooth, wrap, qblend, qinvmul, qmul } from '../players/maths.ts';
@@ -24,7 +24,7 @@ type World = NonNullable<Parameters<Animator['update']>[2]>;
 export const READS = ['rig', 'pose', 'over', 'yaw', 'angle', 'legs', 'low', 'gait', 'phase', 'pace', 'window', 'rest', 'calm', 'lean2', 'sinceShot', 'gives', 'gesture', 'mode', 'walk', 'span', 'trots', 'find', 'yielded', 'stays', 'reaction'] as const;
 /** Metres his pelvis is under where it stands when he is on one knee, at most. */
 const LOWEST = -0.49;
-interface Inner { deck: Deck; ride: Ride; reaction: Animator['reaction'];
+interface Inner { deck: Deck; leant: Animator['leant']; rails: number; ride: Ride; reaction: Animator['reaction'];
   rig: Rig; pose: Pose; over: Pose; yaw: number; angle: number; legs: number; low: number; gait: number; phase: number; pace: number; window: Float32Array; rest: number; calm: number; lean2: number; sinceShot: number; gives: number;
   gesture: { kind: string; t: number } | null; mode: string; walk: { on: boolean } | null; span: number; trots: number; find(...names: string[]): Clip; yielded: Gives; stays: boolean;
 }
@@ -166,10 +166,25 @@ export class Body {
   /** The other hand, and the back that brings both of them nearer. */ readonly right = new Reach(); private readonly leans = new Leans(); private bent = 0;
   /** After the arms: his hands go to what he uses, see core/uses.ts, or the left one lies on the friend he helps up. What is further away than arm and back reach stays untouched. */
   hands(dt: number, s: Shown) {
-    this.holds(dt, s);
+    this.climbs(dt); this.holds(dt, s);
     // Where his palms were drawn: from there they set out next time. The gun goes to his back in the same picture, and then the clip already has both hands at his sides.
     const { pose, rig } = this.a; for (const S of SIDES) { const h = B[`hand${S}`], [x, y, z] = rig.grip[S], o = this.palms[S]; rotate(v0, 0, pose.q, h * 4, x, y, z); for (let k = 0; k < 3; k++) o[k] = pose.p[h * 3 + k] + v0[k]; }
   }
+  /** On a ladder the clip brings hands and shoes near the rungs. This lays them on: what holds stands still in the world while he goes up, at the height of a rung and where the ladder is drawn. */
+  private climbs(dt: number) {
+    if (!on.hands) return; const { pose, rig, leant, mode, rails } = this.a, k = (this.rung = ease(this.rung, mode === 'ladder' && leant ? 1 - rails : 0, 16, dt)); if (k < 0.01) return;
+    const brings = (S: 'L' | 'R', i: number, kind: 'arm' | 'leg', dy: number, dz: number) => {
+      const w = i * 3, e = w - 3, o = w - 6, t = B[`toe${S}`], px = pose.p[e] - (pose.p[o] + pose.p[w]) / 2, py = pose.p[e + 1] - (pose.p[o + 1] + pose.p[w + 1]) / 2, pz = pose.p[e + 2] - (pose.p[o + 2] + pose.p[w + 2]) / 2, l = Math.hypot(px, py, pz) || 1;
+      for (let j = 0; j < 4; j++) { q1[j] = pose.q[i * 4 + j]; q2[j] = pose.q[t * 4 + j]; }
+      rig.reach(pose, i - 2, i - 1, i, kind, S, pose.p[w], pose.p[w + 1] + k * clamp(dy, -0.16, 0.16), pose.p[w + 2] + k * dz, px / l, py / l, pz / l); rig.place(pose, i, q1, 0); rig.joint(pose, i); if (kind === 'leg') { rig.place(pose, t, q2, 0); rig.joint(pose, t); }
+    };
+    for (const S of SIDES) {
+      const h = B[`hand${S}`], [x, y, z] = rig.grip[S], more = RUNGS.step - 1; rotate(v0, 0, pose.q, h * 4, x, y, z);
+      brings(S, h, 'arm', more * (pose.p[h * 3 + 1] + v0[1] - 1.52) + RUNGS.hands, RUNGS.deep - (leant!.off ?? 0.32));
+      const t = B[`toe${S}`]; brings(S, t - 1, 'leg', more * (pose.p[t * 3 + 1] - 0.34) + RUNGS.shoes, 0);
+    }
+  }
+  private rung = 0;
   private readonly palms = { L: new Float32Array(3), R: new Float32Array(3) };
   /** Where the palm of his free hand is in the finished picture, in the world: what he takes with him hangs on it (core/uses.ts). */
   palm(s: Shown, out: Map<number, Vec3>, mouths?: Map<number, { at: Vec3; yaw: number }>) {
