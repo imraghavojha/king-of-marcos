@@ -60,6 +60,6 @@ export const title = ending([
   leave: 0, facing: Math.PI / 2, dress,
   title: { at: 16.6, until: 24.4, text: 'KING OF MARCOS' },
   grade: { stops: 0, contrast: 1.24, saturation: 1, warmth: 0.16, haze: 1.2, vignette: 0.34 },
-  lines: [{ at: 0.7, seconds: 1.5, speaker: 'player', text: 'No. No no no. Come on.' }],
+  // What he says there comes from the mission (`dead`), so that whoever skips this hears it too.
   noises: [{ at: 0, id: 'engine/dies', position: [2577, -25, -426] }, { at: 3.8, id: 'host/still', position: HOST }, { at: 10.8, id: 'host/among', position: [2450, -28.5, -423] }, { at: 14.6, id: 'title/drum', position: HOST }, { at: 16.6, id: 'title/horn', position: HOST }],
 });

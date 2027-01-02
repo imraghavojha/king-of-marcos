@@ -83,6 +83,8 @@ function box(f: Frame) {
   f.put('trapHook', 'towHook', end, { yaw });
 }
 
+/** Seconds until somebody who kneels down at a door is down there. */
+const LOWERS = 0.8;
 /** Ten small things that go on without anybody, see life.ts of the mission. Its clock is the tick, and so is this one. Soldiers draw themselves. */
 function living(f: Frame) {
   const seen = (at: Vec3, far = 95) => near(f, at, far), t = (id: Id) => turn(id, f.t), has = (id: Id, what: string) => f.has(`life/${id}/${what}`), used = (id: Id) => has(id, 'used'), spoiled = (id: Id) => has(id, 'spoiled');
@@ -168,10 +170,16 @@ function living(f: Frame) {
   // Eleven rooms, and every evening each of them gets clean towels. So it is evening.
   if (seen(TROLLEY)) {
     f.put('trolley', 'tollTrolley', TROLLEY, { yaw: 0.7, ground: true });
-    const { at, from, does, door } = towelsAt(f.t), left = 6 - (used('towels') ? 1 : 0), carries = !spoiled('towels') && does !== 'walks';
-    for (let i = 0; i < left - (spoiled('towels') ? 0 : door + (does === 'puts' ? 1 : 0)); i++) f.put('towel' + i, 'tollTowel', f.at(TROLLEY, 0.05, 0.88 + i * 0.058, 0, 0.7), { yaw: 0.7 + 0.06 * Math.sin(i * 5) });
-    for (let i = 0; i <= door; i++) if (i < door || does === 'puts') f.put('given' + i, 'tollTowel', f.at(DOORS[i], 0.2, 0.02, 0.55), { yaw: 0.6 + i, ground: true });
-    if (!spoiled('towels')) { f.actor('keeperOfRooms', 'janitor', at, does === 'walks' ? 'walk' : does === 'knocks' ? 'bang' : does === 'puts' ? 'tend' : 'listen', does === 'walks' ? face(from, DOORS[door]) : -2.5, { ground: true }); if (carries && does !== 'puts') f.put('inHand', 'tollTowel', f.at(at, 0.1, 1.05, -0.32, -2.5), { yaw: -2.5 }); }
+    // Whoever frightens her off stops her clock: what lies at the doors by then stays there, and no more comes.
+    const gone = spoiled('towels'), w = towelsAt(gone ? f.t - f.age('life/towels/spoiled') : f.t), { at, does, door } = w, down = does === 'puts' ? clamp((w.into - LOWERS) / 0.7) : 0;
+    const yaw = does === 'walks' ? face(w.from, w.to) : -2.5, pile = w.done ? 0 : DOORS.length - door, lie = (i: number) => f.at(DOORS[i], 0.2, 0.02, 0.55);
+    for (let i = 0; i < 6 - DOORS.length - (used('towels') ? 1 : 0); i++) f.put('towel' + i, 'tollTowel', f.at(TROLLEY, 0.05, 0.88 + i * 0.058, 0, 0.7), { yaw: 0.7 + 0.06 * Math.sin(i * 5) });
+    for (let i = 0; i < (w.done ? DOORS.length : door + (down >= 1 ? 1 : 0)); i++) f.put('given' + i, 'tollTowel', lie(i), { yaw: 0.6 + i, ground: true });
+    if (gone) return;
+    f.actor('keeperOfRooms', 'janitor', at, does === 'walks' ? (pile ? 'carry' : 'walk') : does === 'knocks' ? 'bang' : does === 'puts' ? 'tend' : 'listen', yaw, { ground: true });
+    // She has the pile before her. At the door it comes down with her, one stays there, and she gets up with the others.
+    const held = f.at(at, 0.1 * (1 - +(does === 'walks')), 1.05, -0.34, yaw), low = does === 'puts' ? clamp(w.into / LOWERS) * (1 - clamp((w.into - 2.6) / 0.8)) : 0;
+    for (let i = 0; i < pile - (down >= 1 ? 1 : 0); i++) f.put('inHand' + i, 'tollTowel', i === pile - 1 && down > 0 ? mix(f.at(held, 0, -0.5 + i * 0.058, 0), lie(door), down) : f.at(held, 0, -0.5 * low + i * 0.058, 0), { yaw });
   }
 }
 

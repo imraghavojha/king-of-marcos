@@ -5,7 +5,7 @@ import { Button, type PlayerState, type Snapshot, type Thing, type UseAction, ty
 import { rollOf } from '../../shared/car-grid.ts';
 import { hull } from '../../shared/vehicle.ts';
 import { AFT } from '../../shared/boards.ts';
-import { el } from './dom.ts';
+import { el, grown } from './dom.ts';
 
 // What the use key does, at the thing itself. The simulation decides (src/sim/offers.ts), and this only draws what it says: a small mark on whatever can be
 // used from a few steps away, and in its place the key and a word as soon as it is within reach. What wants to be held has a ring that fills.
@@ -92,7 +92,7 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
   const key = document.createTextNode('E'), said = el('span'), fill = svg('circle', { cx: '20', cy: '20', r: '17', class: 'fill', 'stroke-dasharray': `${ROUND}` }), ring = svg('svg', { viewBox: '0 0 40 40' });
   ring.append(svg('circle', { cx: '20', cy: '20', r: '17' }), fill);
   const node = el('div', 'use', el('kbd', '', key, ring), said), no = el('div', 'no'), rocks = el('div', 'use rocks', el('kbd', 'keyed', 'A'), el('kbd', 'keyed', 'D'), el('kbd', 'stick', 'L'), el('span', '', 'Rock it over')), rocked = rocking(), marks = Array.from({ length: 4 }, () => el('i', 'usable')), root = el('div', 'prompts', ...marks, node, rocks, no), at = new Vector3();
-  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0, bagless = 0, tapped = '', pressed = 0, sayHold = Infinity, held = false, width = 0;
+  let shown = '', since = 0, seen = 0, rides = false, boarded = 0, rode = false, stood = 0, bagless = 0, tapped = '', pressed = 0, sayHold = Infinity, held = false, width = 0, large = 1;
   /** Nobody who has just taken the wheel wants to hear how to leave it. It is said when he has come somewhere and stands, or has sat there for long without setting off. */
   const wouldLeave = (now: number, me: PlayerState, s: Snapshot) => {
     const v = me.vehicle === null ? undefined : s.vehicles.find((c) => c.id === me.vehicle);
@@ -118,7 +118,8 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
     at.applyMatrix4(camera.projectionMatrix);
     const px = behind ? (side < 0 ? -1 : innerWidth + 1) : (at.x * 0.5 + 0.5) * innerWidth, py = behind ? innerHeight * 0.7 : (0.5 - at.y * 0.5) * innerHeight;
     const out = Math.atan2(py - innerHeight / 2, px - innerWidth / 2), right = Math.cos(out) > 0.5;
-    return [Math.max(right ? wide + 20 : 60, Math.min(innerWidth - (right ? 60 : wide + 20), px)), Math.max(60, Math.min(innerHeight - 60, py)), (out * 180) / Math.PI];
+    const off = 60 * grown.by, far = wide + 20 * grown.by;
+    return [Math.max(right ? far : off, Math.min(innerWidth - (right ? off : far), px)), Math.max(off, Math.min(innerHeight - off, py)), (out * 180) / Math.PI];
   };
   let lay = false;
   return {
@@ -148,16 +149,16 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
         if (key.data !== name) key.data = name;
         if (said.textContent !== words) { said.textContent = words; width = 0; }
         held = down;
-        const place = on && whereIs(on, s, was, alpha, me.position, false, on[0] === 'car' && me.vehicle === null && own.deck === on[1]), seen = place && project(camera, place, 40);
-        width ||= node.offsetWidth;
+        const place = on && whereIs(on, s, was, alpha, me.position, false, on[0] === 'car' && me.vehicle === null && own.deck === on[1]), u = grown.by, seen = place && project(camera, place, 40 * u);
+        if (!width || large !== u) { large = u; width = node.offsetWidth * u; }
         const p = seen ?? (place && rim(camera, place, width)), out = seen ? undefined : p?.[2];
         // Key and word wholly in the picture, and beside whatever else is written there.
         const left = out !== undefined && Math.cos((out * Math.PI) / 180) > 0.5;
-        if (p) [p[0], p[1]] = left ? clear(p[0], p[1], width, 24, 34, 34) : clear(Math.min(p[0], innerWidth - width - 8), p[1], 24, width, out === undefined ? 24 : 34, out === undefined ? 24 : 34);
+        if (p) [p[0], p[1]] = left ? clear(p[0], p[1], width, 24 * u, 34 * u, 34 * u) : clear(Math.min(p[0], innerWidth - width - 8 * u), p[1], 24 * u, width, (out === undefined ? 24 : 34) * u, (out === undefined ? 24 : 34) * u);
         node.classList.toggle('aside', out !== undefined); node.classList.toggle('left', left);
         if (out !== undefined) node.style.setProperty('--out', `${out.toFixed(0)}deg`);
         node.classList.toggle('there', !!p);
-        node.style.left = p ? `${p[0].toFixed(1)}px` : ''; node.style.top = p ? `${p[1].toFixed(1)}px` : '';
+        node.style.left = p ? `${(p[0] / u).toFixed(1)}px` : ''; node.style.top = p ? `${(p[1] / u).toFixed(1)}px` : '';
         // Alone on the ground: the ring is the time he has left, until he begins to get up. Then it fills.
         const runs = !raised && me.stance === 'downed' && own.bleeds !== undefined && !own.done;
         node.classList.toggle('runs', runs);
@@ -171,13 +172,13 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
       const wide = top && foot ? (foot[1] - top[1]) * 0.17 : 0, body = top && foot && me.vehicle === null ? [Math.min(top[0], foot[0]) - wide, Math.max(top[0], foot[0]) + wide, top[1]] : null;
       marks.forEach((m, i) => {
         const thing = around[i], here = thing && !(on && thing[0] === on[0] && thing[1] === on[1]) ? whereIs(thing, s, was, alpha, me.position, true) : null, p = here && project(camera, here, 12);
-        if (p) [p[0], p[1]] = clear(p[0], p[1], 9, 9, 9, 9);
+        if (p) [p[0], p[1]] = clear(p[0], p[1], 9 * grown.by, 9 * grown.by, 9 * grown.by, 9 * grown.by);
         m.classList.toggle('on', !!p);
         if (!p || !here) return;
         const far = Math.hypot(here[0] - me.position[0], here[2] - me.position[2]);
         // On his own back it would look like a badge.
         m.classList.toggle('behind', !!body && p[0] > body[0] && p[0] < body[1] && p[1] > body[2]);
-        m.style.left = `${p[0].toFixed(1)}px`; m.style.top = `${p[1].toFixed(1)}px`;
+        m.style.left = `${(p[0] / grown.by).toFixed(1)}px`; m.style.top = `${(p[1] / grown.by).toFixed(1)}px`;
         m.style.setProperty('--size', Math.max(0.8, Math.min(1.1, 8 / (far + 3))).toFixed(2));
       });
     },

@@ -89,6 +89,8 @@ export interface NetTransport extends Transport {
   onStart(listener: (start: { mission: string; seed: number; broken: Record<number, number[]> }) => void): void;
   /** This player may choose the next mission: the first of those who are there now. The server sees it the same way. */
   readonly leads: boolean;
+  /** The game is his: it ends when he leaves. */
+  readonly closes: boolean;
   /** The game is the host's, and his line is gone. */
   readonly hostAway: boolean;
   readonly completed: boolean;
@@ -227,6 +229,7 @@ class NetClient implements NetTransport {
   decided: Campaign | undefined;
   private hostId?: PlayerId;
   get leads() { return this.playerId === (this.hostId ?? this.roster.find((r) => r.connected)?.id); }
+  get closes() { return this.hostId === this.playerId; }
   get hostAway() { return this.hostId !== undefined && !this.roster.find((r) => r.id === this.hostId)?.connected; }
   startMission(id: string) { this.text({ t: 'mission', id }); }
   private buildingListener?: (mission: string) => void;

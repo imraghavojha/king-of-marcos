@@ -135,9 +135,9 @@ export const openGym: Score = (f) => {
 
   // ---- The opening: a man in an old coat keeps the free-throw line clean
   if (f.is('stable') && w < 16) {
-    // He stops when he hears something outside.
-    const listens = w > 6.4, sway = listens ? 0 : Math.sin(w * 2.7), at = hall(-7.6, 1.2 + sway * 0.12), yaw = -2.35;
-    const head = f.at(at, sway * 0.22, 0, listens ? -0.42 : -0.86, yaw), lean = listens ? -0.24 : 0.12, grip = (up: number): Vec3 => f.at(head, 0, up, (listens ? 0.02 : 0.4) * up, yaw);
+    // He stops when he hears something outside. His boots stay where they are. The handle of the model leans 0.3 by itself.
+    const listens = w > 6.4, sway = listens ? 0 : Math.sin(w * 2.7), at = hall(-7.6, 1.2), yaw = -2.35;
+    const head = f.at(at, sway * 0.22, 0, listens ? -0.42 : -0.86, yaw), lean = listens ? -0.24 : 0.12, grip = (up: number): Vec3 => f.at(head, 0, up, (listens ? 0.056 : 0.44) * up, yaw);
     f.put('broom', 'broom', head, { yaw, pitch: lean });
     f.actor('groom', 'owner', at, listens ? 'wait' : 'work', yaw, { rightHand: grip(1.18), leftHand: grip(0.84) });
     f.light('groomLamp', hall(-5.6, 2.6, 23.6), 1900, 8, 0xffc98a, 120);

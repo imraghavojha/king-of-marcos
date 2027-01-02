@@ -1,3 +1,4 @@
+import { LIES } from '../quills.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { BOOKS, CARRY, CHESS, CHESTS, EXAM, GAP, MIC, OUTSIDE, PHONES, SHOES, SLEEPER, SLOT, SPEAKER, TALLY, VOLUME, pushed, waits } from '../../../../content/missions/12-quiet-floor/life.ts';
 import { along } from '../../../../content/missions/12-quiet-floor/ears.ts';
@@ -5,7 +6,7 @@ import { clamp, face, mix, type Frame, type Model } from '../score.ts';
 
 // What the small situations of this library are done with (content/missions/12-quiet-floor/life.ts). The people in them are soldiers and
 // persons of the simulation. Here is only what they have in their hands, and what stays behind. Nothing here is brighter than a candle.
-type Put = (key: string, model: Model, at: Vec3, turn?: number, size?: number, more?: { pitch?: number; roll?: number; ground?: boolean }) => void;
+type Put = (key: string, model: Model, at: Vec3, turn?: number, size?: number, more?: { pitch?: number; roll?: number; ground?: boolean; writes?: boolean }) => void;
 const TURN = 0.139, WARM = 0xffa54a;
 const off = ([x, y, z]: Vec3, east: number, up: number, south: number): Vec3 => [x + east * Math.cos(TURN) + south * Math.sin(TURN), y + up, z - east * Math.sin(TURN) + south * Math.cos(TURN)];
 /** Seconds since the newest of these, and which one it was. */
@@ -28,7 +29,7 @@ export function life(f: Frame, dark: boolean) {
 function exam(f: Frame, put: Put, dark: boolean) {
   const taken = f.has('life/exam/taken'), [last, t] = newest(f, 'life/exam/writes', 'life/exam/doubts', 'life/exam/looks-up', 'life/exam/corrects');
   put('examBook', 'ledger', off(EXAM.page, 0.28, 0, 0), Math.PI, 0.7);
-  put('examQuill', 'quill', off(EXAM.page, last === 'life/exam/writes' ? 0.24 : -0.3, 0.02, 0.02), 0, 0.8, { roll: 0.4 + (last === 'life/exam/writes' ? 0.14 * Math.sin(f.t * 5) : 0.8) });
+  put('examQuill', 'quill', off(EXAM.page, last === 'life/exam/writes' ? 0.24 : -0.3, 0.02, 0.02), 0, 0.8, { roll: LIES, writes: last === 'life/exam/writes' });
   // Printed on a machine, eleven questions, and in the corner a coffee ring. When he has found it he holds it up to the flame.
   if (!taken) {
     const up = last === 'life/exam/corrects' ? clamp((t - 5) * 2) * clamp((9.4 - t) * 2) : 0;
