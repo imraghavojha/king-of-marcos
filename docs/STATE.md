@@ -2,7 +2,7 @@
 
 1 January 2027, 18:30. Written by the lead, never a diary. Orders in force: [1 January](owner/2027-01-01.md): Codex as reviewers, new score and voices, weak hardware. [31 December](owner/2026-12-31.md): every fundamental in all 16 missions; no creative redesign before that.
 
-**Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
+**Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`: our known-bad build.
 
 **Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. [What waits](audit/waiting.md).
 
