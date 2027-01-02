@@ -177,7 +177,7 @@ export const DETAIL: Record<string, Record<string, Told>> = {
     'rack/holds': near('rack', ['ram.hit', 4, 0, WARN], ['heave.creak.metal', 3, 0.1], ['strike.shout', -2, 0.8]), 'wax/slips': near('wax', ['skid.hard', 5, 0, URGENT], ['plate.fall', 6, 0.35], ['body.slam', 5, 0.36]), 'balls/go': near('cage', ['sig.balls', 7, 0, BIG], ['plate.fall', 5, 2.1], ['plate.fall', 4, 2.7]),
     // 0:00. The horn is dead, and one hears a relay in the clock, and it is enough.
     'zero/nothing': still(3), 'zero/click': near('above', ['sig.clock', 7, 0, OPEN], ['sig.clock', 6, 1.1, OPEN]), 'wait/over': t(['strike.shout', 6, 0, WARN], ['crowd.roar', 2, 0.7, OPEN]), 'torch/looks': t(['torch.flutter', 12, 0, URGENT]), 
-    'horns/dead': near('splice', ...again(4, 0.9, ['grab.metal', 0, 0, OPEN])), 'ladder/open': near('hatch', ['heave.creak.metal', 2], ['wind.gust', -6, 0.4]), 'cutter/turns': t(['blade.draw', 15, 0, URGENT]), 'cutter/down': t(['blade.clash', 0], ['drag.loop', 2, 0.1, OPEN], ['drag.loop', 0, 1.4, OPEN], ['drop.weapon', 4, 3.1, OPEN]), 'splice/begins': near('splice', ['sig.tape', 3], ['spark', 0, 1.6]),
+    'horn/on/#': mute('who has it on his back'), 'horns/dead': near('splice', ...again(4, 0.9, ['grab.metal', 0, 0, OPEN])), 'ladder/open': near('hatch', ['heave.creak.metal', 2], ['wind.gust', -6, 0.4]), 'cutter/turns': t(['blade.draw', 15, 0, URGENT]), 'cutter/down': t(['blade.clash', 0], ['drag.loop', 2, 0.1, OPEN], ['drag.loop', 0, 1.4, OPEN], ['drop.weapon', 4, 3.1, OPEN]), 'splice/begins': near('splice', ['sig.tape', 3], ['spark', 0, 1.6]),
     'father/back': t(['foot.concrete', 21], ['foot.concrete', 20, 0.6]), 'father/hides': t(['body.fall', 0], ['cloth.snap', -8]), 'ring/asks': still(1.8), 'ring/yes': t(['cloth.snap', -9]),
   },
   '07': {

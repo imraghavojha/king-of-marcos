@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../core/context.ts';
 import type { PlayerState } from '../../shared/types.ts';
+import type { Raised } from '../core/uses.ts';
 
 const skin = new T.Matrix4(),
   socket = new T.Vector3(),
@@ -49,6 +50,21 @@ export function slungPose(ctx: ClientContext, carrier: PlayerState, object: T.Ob
   const matrices = mesh?.skeleton.boneMatrices;
   if (!body || !matrices) return shoulderPose(ctx, carrier, object);
   whole.copy(body.matrixWorld).multiply(skin.fromArray(matrices, 16 * PACK)).multiply(STRAPPED).decompose(object.position, object.quaternion, scale);
+}
+
+/** By its strap across the back of the pack, its mouth to his left. From there it comes round his side into his hand, and goes back the same way. */
+const ACROSS = new T.Matrix4().makeTranslation(0, 1.5, 0.37), hand = new T.Vector3(), side = new T.Vector3(), turned = new T.Quaternion(), angles = new T.Euler(0, 0, 0, 'YXZ');
+export function hornPose(ctx: ClientContext, carrier: PlayerState, object: T.Object3D, { k, hand: to }: Raised) {
+  const body = ctx.scene.getObjectByName('player:' + carrier.id);
+  const mesh = body?.children.find((o) => (o as T.SkinnedMesh).isSkinnedMesh) as T.SkinnedMesh | undefined;
+  const matrices = mesh?.skeleton.boneMatrices;
+  if (!body || !matrices) return shoulderPose(ctx, carrier, object);
+  whole.copy(body.matrixWorld).multiply(skin.fromArray(matrices, 16 * PACK)).multiply(ACROSS).decompose(object.position, object.quaternion, scale);
+  if (!to) return;
+  const t = k * k * (3 - 2 * k), s = ctx.local?.state.id === carrier.id && ctx.local.shoulder === -1 ? 1 : -1;
+  hand.fromArray(to.position); side.set(s * 0.6, 1.45, 0.1).applyMatrix4(body.matrixWorld);
+  object.position.multiplyScalar((1 - t) ** 2).addScaledVector(side, 2 * t * (1 - t)).addScaledVector(hand, t * t);
+  object.quaternion.slerp(turned.setFromEuler(angles.set(to.pitch ?? 0, to.yaw ?? 0, to.roll ?? 0)), t);
 }
 
 /** What he holds on to in a river, across his chest. His body says where it is, characters/players/stunts.ts. */

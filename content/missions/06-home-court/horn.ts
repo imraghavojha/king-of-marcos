@@ -76,6 +76,7 @@ export function blow(c: C) {
     if (!has(c, n) || sounded(c, n) || blown(c) >= 0) return on(c, h.blow, false);
     k['horn/by' + n] ??= nearest(c, h.at)?.id ?? 0;
     const by = c.players.find((p) => p.id === k['horn/by' + n] && p.health > 0) ?? up(c)[0];
+    if (by && k['horn/on' + n] !== by.id) { k['horn/on' + n] = by.id; cue(c, `horn/on/${n * 10 + by.id}`); }
     if (by && c.tick % 3 === 0) move(c, h.blow, [by.position[0], by.position[1] + 1.1, by.position[2]]);
     on(c, h.blow, !!by && heard(by.position) && !c.used(h.blow));
     // Whoever carries it is down. It lies there, and anybody picks it up.

@@ -180,7 +180,7 @@ export class Body {
   /** He has his hands on something: he comes round to it, with both of them his gun is on his back, and to what is low he kneels down, as to a friend. */
   turnsTo(u: Shown['uses'], dt: number) {
     const s = this.shown, [x, y, z] = s.position; s.uses = u;
-    if (u) { const n = u.at.length, mid = [0, 1, 2].map((k) => u.at.reduce((sum, at) => sum + at[k], 0) / n); if (Math.hypot(mid[0] - x, mid[2] - z) > 0.15) this.turnedTo = Math.atan2(x - mid[0], z - mid[2]); if (n > 1) s.lowered = true; if (mid[1] - y < KNEELS) s.helping = s.state.stance === 'stand'; }
+    if (u) { const n = u.at.length, mid = [0, 1, 2].map((k) => u.at.reduce((sum, at) => sum + at[k], 0) / n); if (u.mouth) this.turnedTo = s.yaw; else if (Math.hypot(mid[0] - x, mid[2] - z) > 0.15) this.turnedTo = Math.atan2(x - mid[0], z - mid[2]); if (n > 1) s.lowered = true; if (mid[1] - y < KNEELS) s.helping = s.state.stance === 'stand'; }
     this.turned = clamp(this.turned + (u ? dt / 0.25 : -dt / 0.35)); if (this.turned > 0) s.yaw += wrap(this.turnedTo - s.yaw) * smooth(0, 1, this.turned);
   }
   /** What his gun gives way to besides walls: cars that are not parked, and friends who are not on the ground. */
@@ -531,8 +531,8 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         }
         if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) person(ctx, body.character).catch(() => {}); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
         if (outfits.arrived.length > body.foreseen) { const own = closet.get(`${body.character} ${body.look}`); if (own) { body.foresee(outfits.arrived, own); body.foreseen = outfits.arrived.length; } }
-        const over = outfits.of(p.id); if (over?.name !== (body.worn.what ?? undefined)) { const own = closet.get(`${body.character} ${body.look}`); if (own) body.wear(over, own, ctx); }
-        body.update(dt, ctx, bodies); body.animator.own?.palm(s, uses.palms); if (!inClass && p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
+        const over = outfits.of(p.id); if (!uses.holding.has(p.id) && over?.name !== (body.worn.what ?? undefined)) { const own = closet.get(`${body.character} ${body.look}`); if (own) body.wear(over, own, ctx); }
+        body.update(dt, ctx, bodies); body.animator.own?.palm(s, uses.palms, uses.mouths); if (!inClass && p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
       });
       breath.update(dt);
       for (const [id, body] of bodies) if (seen.has(id)) body.stays(dt); else if (body.vanish(dt)) { bodies.delete(id); resting.add(ctx, id, body); }
