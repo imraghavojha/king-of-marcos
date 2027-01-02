@@ -1,4 +1,5 @@
 import { Button, type PlayerState, type VehicleState, type WeaponId } from '../../shared/types.ts';
+import { readChassis, type Chassis } from '../../shared/car-grid.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import type { Scene } from './engine.ts';
 import { BARE, FLAT } from './mixer.ts';
@@ -92,7 +93,8 @@ export class Players {
 const ENGINES: Partial<Record<VehicleState['kind'], [set: string, gears: number, top: number, db: number]>> = {
   pickup: ['v8', 4, 36, 1], suburban: ['v8', 4, 36, 0], sedan: ['i4', 4, 40, -2], dirtBike: ['bike', 5, 30, 1], bus: ['diesel', 5, 26, 2], glassBoat: ['marine', 1, 7, -9],
 };
-interface Car { revs: number; speed: number; vx: number; vz: number; crash: number; on: boolean; steady: number; gear: number; keys: string[] }
+interface Car { revs: number; speed: number; vx: number; vz: number; crash: number; /** m/s at which it has come down while an axle hung in the air. */ fall: number; on: boolean; steady: number; gear: number; keys: string[] }
+const chassis = {} as Chassis;
 
 export class Garage {
   private readonly scene: Scene;
@@ -119,12 +121,15 @@ export class Garage {
       if (v.held !== undefined) { this.cars.delete(v.id); continue; }
       if (d > 220) continue;
       let c = this.cars.get(v.id);
-      if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid'].map((k) => `car:${v.id}:${k}`) }));
+      if (!c) this.cars.set(v.id, (c = { revs: 0, speed: 0, vx: v.velocity[0], vz: v.velocity[2], crash: 0, fall: 0, on: false, steady: 0, gear: 0, keys: ['a', 'b', 'tire', 'skid'].map((k) => `car:${v.id}:${k}`) }));
       const speed = Math.hypot(v.velocity[0], v.velocity[2]), jolt = Math.hypot(v.velocity[0] - c.vx, v.velocity[2] - c.vz);
       const running = v.health > 0 && (v.occupants.length > 0 || speed > 0.8);
       if (running && !c.on && v.occupants.length && ENGINES[v.kind] && v.kind !== 'glassBoat') mixer.play('engine.start', x, y, z);
       c.on = running;
       if (v.kind !== 'horse' && jolt > 4.5 && mixer.now > c.crash) { c.crash = mixer.now + 0.5; if (jolt > 8) mixer.play('car.crash', x, y, z, Math.min(3, jolt / 3 - 4)); else mixer.play('car.hit', x, y, z); }
+      // An axle was in the air and comes down. By how fast it came: springs and a bump, or the whole body on the road.
+      if (v.chassis && readChassis(v.chassis, chassis) && (Math.max(chassis.springFL, chassis.springFR) < -0.49 || Math.max(chassis.springRL, chassis.springRR) < -0.49)) c.fall = Math.min(c.fall, v.velocity[1]);
+      else if (c.fall) { const down = -c.fall; c.fall = 0; if (down > 1.5 && mixer.now > c.crash) { c.crash = mixer.now + 0.3; mixer.play(down > 5 ? 'car.crash' : 'car.hit', x, y, z, Math.min(3, down * 1.5 - 6)); } }
       const push = (speed - c.speed) / 0.05;
       c.vx = v.velocity[0]; c.vz = v.velocity[2]; c.speed = speed;
       if (!running) continue;
