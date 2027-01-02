@@ -1,6 +1,6 @@
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, building, gates, held, seat, sides, start, type Side } from './places.ts';
+import { areas, held, seat, sides, start, type Side } from './places.ts';
 import { host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
 import { gather, rounds, toBench } from './lead.ts';
@@ -50,7 +50,7 @@ const answers: Record<Side, (c: C) => void> = {
 const helps: Record<Side, (c: C) => void> = {
   NW: (c) => { c.act(lines.coach); c.act(cue('help/coach')); },
   SW: (c) => { c.act(lines.nurse); c.act(cue('help/nurse')); c.act({ reward: 'heal', at: 'gateSW' }); },
-  NE: (c) => { c.act(lines.janitor); c.act(cue('help/janitor')); c.act({ reward: 'ammo', at: 'gateNE' }); },
+  NE: (c) => { c.act(lines.janitor); c.act(cue('help/janitor')); c.act({ give: 'ammo', by: 'cell/NE', at: 'gateNE' }); },
   // Their own order, in her voice.
   SE: (c) => { c.act(lines.student); c.act(cue('help/student')); halt(c, 4); },
 };
@@ -64,7 +64,7 @@ export function bag(c: C, reward: 'heal' | 'ammo', x: number, z: number) {
 export function pens(c: C) {
   for (const s of sides) {
     if (!open(c, s) || !mark(c, 'pen/' + s)) continue;
-    c.act({ collapse: building, panels: [gates[s]] });
+    c.act({ piece: 'pen' + s, do: 'start' });
     for (const id of held[s]) if (c.id === 'pens') gather(c, id); else toBench(c, id);
     helps[s](c);
     // The last one calls nobody: the eight go out now, and whoever came would run into them in the passage.

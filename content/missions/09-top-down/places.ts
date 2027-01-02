@@ -1,6 +1,7 @@
 import type { Area } from '../../../src/sim/mission.ts';
 import { multiply, rotation, toWorld, type Block, type CourseDef, type Loose } from '../../../src/shared/course.ts';
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
+import { swings } from '../../../src/shared/doors.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
 
@@ -225,7 +226,10 @@ const boards = (y: number, Y: number) => Array.from({ length: 5 }, (_, i): Panel
 const hoarding: CompiledBuilding = { id: HOARDING, name: 'Hoarding on floor 8', hero: false, enterable: false, min: [112, levels[7] - 1, 30], max: [170, levels[7] + 4, 90], panels: [...boards(0.1, 11.6), ...boards(-15.3, -8.1)] };
 /** The guard's door on nine. The house stands askew, and the frame has closed on it. It takes a bar, or a hole in the wall beside it. */
 export const DOOR = 90041, DOORWAY = { x: -5.42, y: -10.68, wide: 0.78 };
-const jammed: CompiledBuilding = { id: DOOR, name: 'Door on floor 9', hero: false, enterable: false, min: [112, levels[8] - 1, 30], max: [170, levels[8] + 4, 90], panels: [wood(9, DOORWAY.x, DOORWAY.y, 1.27, [DOORWAY.wide, 1.27, 0.05], 420)] };
+/** Its two leaves. They hang on the face of the wall in his room, give way into it and fly back against the wall on either side: standing out into the room they left people no way through. */
+export const nineLeaves = ([-1, 1] as const).map((s) => swings('nineLeaf' + (s > 0 ? 1 : 0), { at: spot(9, DOORWAY.x + s * 0.387, DOORWAY.y - 0.08, 1.27), half: [0.387, 1.26, 0.04], yaw: TO.engines }, s, 1, { angle: 2.85, seconds: 1.4 }));
+/** What holds it shut, as long as the prop of this name is active (sim/structures.ts). */
+const jammed: CompiledBuilding = { id: DOOR, name: 'nineShut', hero: false, enterable: false, min: [112, levels[8] - 1, 30], max: [170, levels[8] + 4, 90], panels: [wood(9, DOORWAY.x, DOORWAY.y, 1.27, [DOORWAY.wide, 1.27, 0.05], 420)] };
 /**
  * The lift shaft between the two stairs, from five to three: its slabs are missing from the beginning (OPEN). The car hangs on one
  * side of it, a basket of stones on the other. People ride on the car's roof, and what they load goes there too.
@@ -522,6 +526,7 @@ export const course: CourseDef = {
     // The bales on the roof of the lift, from the moment somebody has pulled them on. They ride along. Last in the list: saves count the pieces.
     ...[-1, 1].map((s, k) => ({ id: 'bale' + k, on: 'car', at: [s * ABOARD.x, 0.02, ABOARD.back] as Vec3, late: true as const, keys: [],
       blocks: [{ at: [0, 0.38, 0], half: [0.58, 0.31, 0.38], yaw: 0.1 * k, look: 'none', surface: 'wood' }, { at: [0, 0.75, 0], half: [0.5, 0.2, 0.28], look: 'none', surface: 'wood' }] as Block[] })),
+    ...nineLeaves,
   ],
   edges: [
     // Between the parts of the torn edge that stand up: the man who had shut himself in behind the boards hangs here.

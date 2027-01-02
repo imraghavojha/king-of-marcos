@@ -22,11 +22,11 @@ If your command says it is waiting, do nothing: it starts by itself. Don't work 
 
 **Memory.** While macOS warns that memory is short, `tools/heavy.sh` and the picture queue start nothing new. More than four git clean-ups at once are ended (they took the Mac down on 24 December; `gc.auto` and `maintenance.auto` are off in this repository for the same reason). The log names the three largest programs.
 
-**Storage,** every 30 minutes. At least 30 GB stay free. Removed are only: browser profiles of finished tests, raw frames of finished films, builds nobody serves, and folders whose maker gave them up:
+**Storage,** every 30 minutes. At least 15 GB stay free (30 until the owner lifted that on 31 December; a guard that still runs from an older checkout keeps saying "full" below 30, and the two queues no longer listen to that word but to the number in `free`). Removed are only: browser profiles of finished tests, raw frames of finished films, builds nobody serves, and folders whose maker gave them up:
 
     node tools/guard/guard.mjs done /tmp/my-old-copy
 
-Please do that with every private copy, undo copy, cache and trial recording as soon as you don't need it. Private copies in /tmp are never removed otherwise, because they may hold unfinished work. Originals, references, source and comparison films are never touched. Below 45 GB it cleans sooner, below 30 GB new recordings and builds wait.
+Please do that with every private copy, undo copy, cache and trial recording as soon as you don't need it. Private copies in /tmp are never removed otherwise, because they may hold unfinished work. Originals, references, source and comparison films are never touched. Below 45 GB it cleans sooner, below 15 GB new recordings and builds wait.
 
 **Processor.** Tests and lab runs that were started without `tools/heavy.sh` are put at low priority every minute, so films get their time. `tools/heavy.sh` and `npm test` run two test files at once here. Run only the files your change touches; the whole suite runs in the cloud with every commit.
 

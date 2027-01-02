@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
+import { areas, BAR, OUTSIDE, RED, BESIDE_BENCH, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { barProps } from './hold.ts';
@@ -94,9 +94,11 @@ export default {
     { id: 'rope', at: 'bell', via: 'use', radius: 3.2, work: 0.6, says: 'Cut bell rope', actions: [{ setProp: 'silence', active: false }, cue('rope/cut')] },
     { id: 'silence', at: [-396.6, 6.4, 16.1], via: 'shot', radius: 0.5, actions: [{ setProp: 'rope', active: false }, cue('rope/shot')] },
     { id: 'cable', at: 'cable', via: 'use', radius: 2.4, work: 0.8, says: 'Cut alarm cable', actions: [cue('cable/cut')] },
-    { id: 'lock', at: [-409.6, 5.3, 58.4], via: 'shot', radius: 0.38, actions: [cue('door/off')] },
-    { id: 'exit', says: 'Push door', at: 'exit', via: 'use', radius: 2.4, actions: [] },
-    { id: 'breakIn', says: 'Push door', at: 'breakIn', via: 'use', radius: 2.2, actions: [] },
+    { id: 'lock', at: RED, via: 'shot', radius: 0.38, actions: [cue('door/off')] },
+    // Nothing anybody can use: as long as it is active the exit is shut (sim/structures.ts).
+    { id: 'exitShut', at: BAR, via: 'shot', radius: 0.01, actions: [] },
+    { id: 'exit', says: 'Push door', at: BAR, via: 'use', radius: 2.4, actions: [] },
+    { id: 'breakIn', says: 'Push door', at: OUTSIDE, via: 'use', radius: 2.2, actions: [] },
     { id: 'switch', at: 'switch', via: 'use', radius: 2.6, work: 0.5, says: 'Release door', actions: [cue('door/off')] },
     ...WICKS.map(({ id, of }) => ({ id, says: 'Put the light out', at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
     ...barProps,

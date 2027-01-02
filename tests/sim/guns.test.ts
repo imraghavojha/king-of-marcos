@@ -90,7 +90,8 @@ test('a friend who has come to him can take the gun up from where he stands', ()
     const [gx, , gz] = g.s.pickups.find((q) => q.reward === 'leverAction')!.position, yaw = Math.atan2(x - gx, z - gz);
     const look = (buttons: number) => g.input(1, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, buttons, weaponSlot: 0 });
     look(0); g.tick();
-    look(B.use); run(g, 2);
+    // Since 1 January he walks the last step to it by himself.
+    look(B.use); run(g, 45, () => !lying(g, 'leverAction'));
     assert.equal(lying(g, 'leverAction'), 0, `from ${x}, ${z}`);
     assert.ok(g.s.kit[1].guns.includes('leverAction'));
   }
@@ -155,7 +156,7 @@ test('two friends with the same rifle side by side: each takes his own', () => {
   g.tick();
   assert.equal(p.weapon, 'pistol');
   assert.deepEqual(g.s.pickups.map((q) => q.owner).sort(), [0, 1]);
-  g.s.pickups.find((q) => q.owner === 0)!.position = [1, 0, 0];
+  g.s.pickups.find((q) => q.owner === 0)!.position = [0.7, 0, 0];
   g.s.players[1].position = [20, 0, 0];
   input(g, 0, B.use);
   run(g, 2);
@@ -208,7 +209,7 @@ for (const [name, m] of KINDS) {
     assert.ok(loaded(g, 'autoShotgun')! >= 10);
   });
   test(`${name}: a gun found since the save stays his, and no longer lies where he found it`, () => {
-    const at: Vec3 = [1, 0, 0];
+    const at: Vec3 = [0.7, 0, 0];
     const g = game({ ...m, weapons: ['pistol'], setup: [{ reward: 'huntingRifle', at }, { reward: 'huntingRifle', at: [9, 0, 0] }] });
     g.tick();
     save(g);

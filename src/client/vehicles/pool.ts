@@ -175,9 +175,10 @@ export class Pool {
       for (const d of batch.clear) if (d) d.count = 0;
       const { model } = batch, levels = model.class === 'parked' ? this.reach.parked : this.reach.hero, big = Math.max(1, model.radius / 3.2);
       // Of many cars, those far out of reach are only looked for now and then: in twelve pictures nobody comes thirty metres closer.
+      // A car that is being pushed has a radius below nothing here and is drawn by the other pool. It stays on the list, for it comes back between two looks and has to be there in that picture.
       const few = this.live || batch.members.length < 24; if (few || --batch.stale < 0 || lens > batch.lens * 1.02 || lens < batch.lens * 0.98 || eye.distanceToSquared(batch.at) > 100) {
         batch.stale = 12; batch.lens = lens; batch.at.copy(eye); const { near } = batch; near.length = 0;
-        for (const row of batch.members) { const o = row * 4; if (few || Math.hypot(s[o] - eye.x, s[o + 1] - eye.y, s[o + 2] - eye.z) - s[o + 3] * 0.6 < levels[4] * big / lens * 1.03 + 30) near.push(row); }
+        for (const row of batch.members) { const o = row * 4; if (few || Math.hypot(s[o] - eye.x, s[o + 1] - eye.y, s[o + 2] - eye.z) - Math.max(0, s[o + 3]) * 0.6 < levels[4] * big / lens * 1.03 + 30) near.push(row); }
       }
       for (const row of batch.near) { const o = row * 4, x = s[o] - eye.x, y = s[o + 1] - eye.y, z = s[o + 2] - eye.z; this.far[row] = Math.max(0, Math.sqrt(x * x + y * y + z * z) - s[o + 3] * 0.6) * lens / big; }
       // The list stays nearly sorted from frame to frame, so this pass is short.

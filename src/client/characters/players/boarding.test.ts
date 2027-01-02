@@ -3,10 +3,11 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { vehicles } from '../../vehicles/api.ts';
-import { Group, Matrix4, Vector3 } from 'three/webgpu';
+import { Group, Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import { SPECS } from '../../vehicles/specs.ts';
 import { BESIDE, doorsOf, sits } from '../../../shared/boards.ts';
 import { outline } from '../../../shared/vehicle.ts';
+import { B } from './data.ts';
 import { Pose } from './skeleton.ts';
 import { Boarding, Climb, Doorway, HORSE } from './boarding.ts';
 
@@ -310,4 +311,72 @@ for (const [side, what] of [[-1, 'his own door'], [1, 'the door on the other sid
   // The roof is 1.45 m up and the top of his head 0.85 m above his hips, less what he bends over: 0.25 m.
   const [free] = climbs(false), [high, most] = climbs(true);
   assert.ok(high < .8 && Math.abs(high-free) < .001 && most < .2, `hips ${high.toFixed(2)} m up inside, ${free.toFixed(2)} without the post, ${most.toFixed(2)} m in one picture`);
+});
+
+for (const kind of ['bus','sedan','golfCart'] as const) test(`out of a ${kind} his rifle stays at his wrist as he is drawn, and does not wait for him where he will stand`, () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose(), spec = SPECS[kind], [side,fore] = doorsOf(kind,0)[0];
+  const car = { id:96, kind, spec, model:{ parts:[] }, occupants:[], velocity:[0,0,0], body:new Matrix4(), speed:0, has:()=>true, part:()=>-1, opens() {}, passes() {} }, ctx = { snapshot:{ vehicles:[car] }, alpha:1 };
+  const s = { state:{ id:0, vehicle:96 as number|null, position:[side*(outline[kind].wide+BESIDE),0,-fore], stance:'stand' }, simple:true }, rig = { solve(draw:Pose) { draw.p.set(pose.root); }, reach() {}, place() {} }, hips = new Vector3(), at = new Vector3(), wrist = new Float64Array(3);
+  pose.root.set([0,.92,0]); rig.solve(pose); vehicles.cars.set(car.id,car as never);
+  try {
+    group.position.fromArray(spec.seats[0].hip).sub(new Vector3(0,.92,0)); board.before(ctx as never,s as never,group,pose);
+    s.state.vehicle = null; let seen = 0, most = 0;
+    for (let i=0; i<150; i++) {
+      // What the animator gives in every picture: the gun in front of his hips, where he stands for the game.
+      board.before(ctx as never,s as never,group,pose); group.position.fromArray(s.state.position); group.quaternion.identity(); wrist.set([s.state.position[0]+.1,1.2,s.state.position[2]-.35]);
+      mount.position.fromArray(wrist); mount.quaternion.identity(); mount.userData.socket = { weapon:'carbine', grip:[0,0,0], wrist };
+      const drawn = board.show(1/60,s as never,rig as never,pose,group,mount); hips.fromArray(drawn.p).applyQuaternion(group.quaternion).add(group.position); at.fromArray(wrist);
+      assert.ok(at.distanceTo(mount.position) < 1e-4, `picture ${i}: the wrist ${at.distanceTo(mount.position).toFixed(2)} m from its gun`);
+      if (!board.handless) { seen++; most = Math.max(most,Math.abs(at.distanceTo(hips)-Math.hypot(.1,.28,.35))); }
+    }
+    assert.ok(seen > 60 && most < .12, `up to ${most.toFixed(2)} m from where his hands are`);
+  } finally { vehicles.cars.delete(car.id); }
+});
+
+for (const kind of ['horse','dirtBike'] as const) test(`thrown off a ${kind}: in the picture after the saddle he is still in it, and he turns into his fall as he flies`, () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), sits = new Pose(), lies = new Pose(), dt = 1/60, v = 10, body = new Matrix4();
+  const beast = { id:95, kind, occupants:[0], velocity:[0,0,-v], position:[0,0,0], rotation:[0,0,0,1] }, ctx = { snapshot:{ vehicles:[beast] }, alpha:1 };
+  const s = { state:{ id:0, vehicle:95 as number|null, position:[0,0,0], velocity:[0,0,-v], stance:'driving', floored:undefined as number|undefined }, simple:true };
+  const rig = { solve(draw:Pose) { draw.p.set(draw.root); }, reach() {} }, hips = new Vector3(), last = new Vector3(), old = new Quaternion(), yaw = new Quaternion();
+  const saddle = kind === 'horse' ? 1.5 : .97; sits.root.set([0,saddle,0]); lies.root.set([0,.92,0]); rig.solve(sits); rig.solve(lies);
+  // Lying his back is turned over, and he looks the way he flies and not the way he rode.
+  new Quaternion().setFromAxisAngle(new Vector3(1,0,0),-1.4).toArray(lies.local,B.spine1*4);
+  let most = 0, turns = 0, first = 9; const spine = new Quaternion(), before = new Quaternion();
+  for (let i=0; i<50; i++) {
+    const off = i-20, pose = off < 0 ? sits : lies; beast.position[2] = -v*dt*Math.min(i,20);
+    if (!off) { s.state.vehicle = null; s.state.floored = 30; s.state.stance = 'dive'; beast.occupants = []; }
+    board.before(ctx as never,s as never,group,off <= 0 ? sits : lies);
+    // Where the game has him: from a hand's breadth beside the saddle on, for it does not know where the picture had his hips.
+    group.position.set(off < 0 ? 0 : .15,off < 0 ? 0 : saddle-.92+.1+1.2*dt*off,-v*dt*i+(off < 0 ? 0 : .2)); group.quaternion.copy(yaw.setFromAxisAngle(new Vector3(0,1,0),off < 0 ? 0 : 1.2)); group.updateMatrix();
+    const drawn = board.show(dt,s as never,rig as never,pose,group,mount); group.updateMatrix(); hips.fromArray(drawn.p).applyMatrix4(body.copy(group.matrix)); spine.fromArray(drawn.local,B.spine1*4);
+    if (i) { most = Math.max(most,Math.abs(hips.distanceTo(last)-v*dt)); turns = Math.max(turns,group.quaternion.angleTo(old),spine.angleTo(before)); } if (!off) first = Math.max(group.quaternion.angleTo(old),spine.angleTo(before));
+    last.copy(hips); old.copy(group.quaternion); before.copy(spine);
+  }
+  assert.ok(first < .1, `turned by ${first.toFixed(2)} in the first picture`); assert.ok(most < .06, `${most.toFixed(3)} m more or less than he flies in one picture`); assert.ok(turns < .2, `turns by ${turns.toFixed(2)} in one picture`);
+  assert.ok(hips.distanceTo(new Vector3(.15,saddle+.1+1.2*dt*29,-v*dt*49+.2)) < .001, 'and then he is where the game has him');
+});
+
+for (const [what,lower,rolls] of [['stands',0,0],['stands 15 cm higher than he does',.15,0],['stands 30 cm higher than he does',.3,0],['rolls on at 3 m/s',0,-3],['rolls back at 3 m/s',0,3]] as const) test(`out of a car that ${what}: his feet are under him before the picture in which he simply stands there`, () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose();
+  const car = { id:98, kind:'pickup', spec:SPECS.pickup, model:{ parts:[] }, occupants:[], velocity:[0,0,rolls], body:new Matrix4().makeTranslation(0,lower,0), speed:-rolls, has:()=>true, part:()=>-1, opens() {}, passes() {} }, ctx = { snapshot:{ vehicles:[car] }, alpha:1 };
+  const s = { state:{ id:0, vehicle:98 as number|null, position:[-(outline.pickup.wide+BESIDE),0,.2], stance:'stand' }, simple:true }, ANKLE = .09, shoes = [new Vector3(),new Vector3()], own = [new Vector3(),new Vector3()]; let told = 0;
+  // His shoes as the animator has them, on the ground under his hips, and where he is told to put them.
+  const rig = { solve(draw:Pose) { draw.p.set(pose.root); for (const [j,x] of [[B.footL,-.12],[B.footR,.12]]) draw.p.set([x,ANKLE,0],3*j); }, place() {},
+    reach(_d:Pose,_a:number,_b:number,foot:number,_kind:string,_side:string,x:number,y:number,z:number) { const n = foot === B.footL ? 0 : 1; told++; shoes[n].set(x,y,z).applyQuaternion(group.quaternion).add(group.position); own[n].set(n ? .12 : -.12,ANKLE,0).applyQuaternion(group.quaternion).add(group.position); } };
+  pose.root.set([0,.92,0]); rig.solve(pose); vehicles.cars.set(car.id,car as never);
+  try {
+    group.position.fromArray(SPECS.pickup.seats[0].hip).add(new Vector3(0,lower-.92,0)); board.before(ctx as never,s as never,group,pose);
+    s.state.vehicle = null; board.before(ctx as never,s as never,group,pose);
+    const last = [new Vector3(),new Vector3()]; let snaps = 0, far = 9, n = 0;
+    for (let i=0; i<90; i++) {
+      // He brakes on the first metre, it does not.
+      const t = i/60; car.body.makeTranslation(0,lower,rolls*t); s.state.position[2] = .2+rolls*(t < .3 ? t-t*t/.6 : .15);
+      group.position.fromArray(s.state.position); group.quaternion.identity(); told = 0; board.show(1/60,s as never,rig as never,pose,group,mount);
+      if (told < 2) { if (n > 5) break; continue; }
+      if (n++) for (const k of [0,1]) snaps = Math.max(snaps,shoes[k].distanceTo(last[k]));
+      far = Math.max(...shoes.map((v,k)=>v.distanceTo(own[k]))); shoes.forEach((v,k)=>last[k].copy(v));
+    }
+    assert.ok(n > 15 && far < .12, `${n} pictures, in the last one his shoes are ${far.toFixed(2)} m from where he stands`);
+    assert.ok(snaps < .3, `${snaps.toFixed(2)} m in one picture`);
+  } finally { vehicles.cars.delete(car.id); }
 });

@@ -10,6 +10,8 @@ import { areas, formed, GATE, LINE_YAW, line, ridersFor } from './places.ts';
 import { COUNT, EMPTY, horse, WAYS, type Way } from './herd.ts';
 import { shout, tell } from './words.ts';
 import { solid } from '../06-home-court/solid.ts';
+import type { Piece } from '../../../src/shared/course.ts';
+import { rolls, swings } from '../../../src/shared/doors.ts';
 
 // The herd, the line of riders and the banner. All memory is in the saved counters.
 type C = MissionContext;
@@ -36,6 +38,13 @@ export function regroup(c: C) {
 const PROP: Record<Way, string> = { front: 'gateFront', court: 'gateCourt', east: 'gateEast' };
 /** The leaves of the front stand open, and the bar lies across between them at the height of a belt. Whoever wants to go out there lifts it or jumps over it. */
 export const frontBar = solid(150090, 'gateFront', 'wood', [{ at: [-1109.87, 21.93, 43.6], half: [1.2, 0.12, 0.06], yaw: -0.777 }]);
+/** Court: two steel leaves that swing out. East: the two halves of a rolling door. Whoever opens them opens them; only the horses go through a door that is shut. */
+const LEAVES: Record<Way, Piece[]> = {
+  front: [],
+  court: ([[[-1088.54, 22.64, 69.8], -1], [[-1086.82, 22.64, 71.49], 1]] as [Vec3, 1 | -1][]).map(([at, hinge], k) => swings('courtLeaf' + k, { building: 3, at, half: [1.18, 1.53, 0.04], yaw: -0.777 }, hinge, -1)),
+  east: ([[-1058.83, 22.66, 122], [-1060.02, 22.66, 123.65]] as Vec3[]).map((at, k) => rolls('eastLeaf' + k, { building: 3, at, half: [1.01, 1.55, 0.04], yaw: -2.195 })),
+};
+export const leaves = WAYS.flatMap((w) => LEAVES[w]);
 export function breakGate(c: C, way: Way) {
   const w = host(c).world;
   for (const [x, y, z] of GATE[way])
@@ -49,7 +58,7 @@ const DONE = [['saddles', 'saddles1'], ['winch', 'winch'], ['horn', 'hornGone']]
 export const opened = (c: C) => WAYS.filter((w) => c.counters['open/' + w] !== undefined);
 export function gates(c: C) {
   for (const [id, line] of DONE) if (c.used(id)) tell(c, line);
-  for (const w of WAYS) if (c.used(PROP[w]) && mark(c, 'open/' + w)) { breakGate(c, w); c.act({ signal: 'gate/' + w }); }
+  for (const w of WAYS) if (c.used(PROP[w]) && mark(c, 'open/' + w)) { for (const { id } of LEAVES[w]) c.act({ piece: id, do: 'start' }); c.act({ signal: 'gate/' + w }); }
 }
 
 // ---- One job. Their horn on the climbing wall is worth having (a third fewer riders on the field), but nobody who sees it for the first time knows that, so no

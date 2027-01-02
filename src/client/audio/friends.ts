@@ -36,6 +36,9 @@ export class Friends {
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.wish = null; this.until = this.free = this.wait = 0; this.routine = false; this.rest.clear(); this.dry.clear(); this.helps.clear(); }
 
+  /** An order of the mission is about to be shouted: a routine call makes room for it, a warning is said to its end. */
+  yield() { const { mixer } = this.scene; if (this.routine && mixer.now < this.until) { mixer.cut('player:', 0.04); this.until = mixer.now; } }
+
   /** `who`: whose own business it is. Without him the nearest friend who is on his feet says it. */
   say(what: Shout, who?: number) {
     const { mixer } = this.scene, [weight] = CALLS[what];
