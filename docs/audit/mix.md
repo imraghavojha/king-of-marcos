@@ -10,3 +10,14 @@
 The review recordings are in local reports/seen* across the review worktrees. Their JSON has keys and positions, not a simulation recording. tools/play/sound.mjs records with keys, tools/audio/listen/recording.mjs takes a lab recording with replay checks. Both must be muted. Recheck by ear twice. No independent acceptance.
 
 **Repair.** 4980ba78d replaces both ways a horn could be suppressed. The mixer reserves the slot and the worklet defers the read head, capped at 1.5 s, or plays a picture horn immediately. During speech the level is 0.32, with a 180 ms recovery. Six failures on the old worklet and 20 passing checks with the new one, including short/long lines and film horns at 44.1 and 48 kHz (reports/mix/checks/old-horn.log, horn.log). The UI now waits until the audio update has accepted or expired the event before showing its fallback. A WeakSet keyed by that event prevents stale captions without blocking later repeats. All nine handover tests pass (expiry.log). Types clean.
+
+**Level transitions.** 0d293b18a begins the reduction on sustained sounds up to 60 ms before the scheduled line and glides over 12 ms. New competing hits enter quietly from the first sample. A steady 22 Hz note failed the advance check before the repair. Now all 20 horn, focus and handoff tests pass, including sample-to-sample slope through speech onset. Types clean.
+
+**Attack measurement.** tools/audio/listen/attack-replay.mjs replays a subset of the reviewers' sound logs through the actual game mixer and worklet with stock decoded samples. First take, fixed seed, original event times and logged trims for the competing sounds. Mono. No score, room, moving listener, surrounding world, or randomized takes in this experiment. Separate passes silence the other sample buffers while retaining scheduled starts. Their limiter and adaptive EQ run separately. These are comparative RMS levels in that controlled replay, not isolated tracks of the finished film. Local results in reports/mix/{before,after}/shots.{json,wav}. On m13rain the median 41 ms local rifle margin over the other selected events at the first eight attacks went from −0.8 dB to +17.9 dB. Smallest was −3.6 dB before and +8.1 dB after. Heard both twice. The rifle has distinct strokes now and the horn still comes through.
+
+Reproduce with the audio cache in place, a complete baseline source directory at 90c9438d9 as OLD and the review log as LOG.
+
+```sh
+tools/heavy.sh node --experimental-strip-types tools/audio/listen/attack-replay.mjs "$LOG" reports/mix/before "$OLD"
+tools/heavy.sh node --experimental-strip-types tools/audio/listen/attack-replay.mjs "$LOG" reports/mix/after
+```
