@@ -355,3 +355,21 @@ for (const kind of ['horse','dirtBike'] as const) test(`thrown off a ${kind}: in
   assert.ok(first < .1, `turned by ${first.toFixed(2)} in the first picture`); assert.ok(most < .06, `${most.toFixed(3)} m more or less than he flies in one picture`); assert.ok(turns < .2, `turns by ${turns.toFixed(2)} in one picture`);
   assert.ok(hips.distanceTo(new Vector3(.15,saddle+.1+1.2*dt*29,-v*dt*49+.2)) < .001, 'and then he is where the game has him');
 });
+
+for (const lower of [0,.15,.3]) test(`out of a car that stands ${lower} m higher than he does: his feet are on the ground before the picture in which he simply stands there`, () => {
+  const board = new Boarding(), group = new Group(), mount = new Group(), pose = new Pose();
+  const car = { id:98, kind:'pickup', spec:SPECS.pickup, model:{ parts:[] }, occupants:[], velocity:[0,0,0], body:new Matrix4().makeTranslation(0,lower,0), speed:0, has:()=>true, part:()=>-1, opens() {}, passes() {} }, ctx = { snapshot:{ vehicles:[car] }, alpha:1 };
+  const s = { state:{ id:0, vehicle:98 as number|null, position:[-(outline.pickup.wide+BESIDE),0,.2], stance:'stand' }, simple:true }, ANKLE = .09, feet = [0,0];
+  // His shoes as the animator has them, on the ground under his hips, and where he is told to put them.
+  const rig = { solve(draw:Pose) { draw.p.set(pose.root); for (const [j,x] of [[B.footL,-.12],[B.footR,.12]]) draw.p.set([x,ANKLE,0],3*j); }, place() {},
+    reach(_d:Pose,_a:number,_b:number,foot:number,_kind:string,_side:string,_x:number,y:number) { feet[foot === B.footL ? 0 : 1] = y+group.position.y; } };
+  pose.root.set([0,.92,0]); rig.solve(pose); vehicles.cars.set(car.id,car as never);
+  try {
+    group.position.fromArray(SPECS.pickup.seats[0].hip).add(new Vector3(0,lower-.92,0)); board.before(ctx as never,s as never,group,pose);
+    s.state.vehicle = null; board.before(ctx as never,s as never,group,pose);
+    let last = [0,0], fell = 0, n = 0;
+    for (let i=0; i<90; i++) { group.position.fromArray(s.state.position); group.quaternion.identity(); feet.fill(NaN); board.show(1/60,s as never,rig as never,pose,group,mount); if (Number.isNaN(feet[0]) || Number.isNaN(feet[1])) { if (n > 5) break; continue; } if (n++) fell = Math.max(fell,last[0]-feet[0],last[1]-feet[1]); last = [...feet]; }
+    assert.ok(n > 15 && Math.max(...last) < ANKLE+.03, `${n} pictures, in the last one his ankles are ${last.map(y=>y.toFixed(2))} m up`);
+    assert.ok(fell < .12, `${fell.toFixed(2)} m down in one picture`);
+  } finally { vehicles.cars.delete(car.id); }
+});

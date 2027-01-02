@@ -594,6 +594,7 @@ export class Boarding {
       const path = clamp(d + (next-f+0.22)*1.22,0,route.approach);
       route.at(path/route.length,point); if (!steps) point.x += 0.125*side;
       point.y = (steps ? 0.08 + route.tread(point.x) : (route.boat ? route.outside.y : route.door.y) - 0.84) + Math.sin(Math.PI*next)*0.135 + 0.16*Math.sin(Math.PI*inSeat);
+      if (!this.entering && !route.boat && !steps) point.y += Math.min(0,route.outside.y-route.door.y)*(1-inSeat);
       point.applyMatrix4(car.body);
       if (steps) point.add(axis.set(0.11*side,0,0).applyQuaternion(group.quaternion));
       point.applyMatrix4(local);
@@ -603,7 +604,8 @@ export class Boarding {
       // of its path. Keep it above the sill in the same frame as the leg.
       const floor = point.y;
       point.lerp(target.fromArray(draw.p,foot*3),1-take);
-      if (!route.boat) point.y = Math.max(point.y,floor);
+      // Only as long as he is at the sill. Outside, the car may stand higher than he does: there his shoes stayed up at its height until the last picture, and then he stood.
+      if (!route.boat) point.y = Math.max(point.y,mix(point.y,floor,this.entering ? 1 : smooth(0,0.2,inSeat)));
       rig.reach(draw,foot-2,foot-1,foot,'leg',S,point.x,point.y,point.z,side*mix(.22,.25,inSeat),inSeat,mix(-1,-.4,inSeat));
       qeuler(q,0,0,0,0); qblend(q,0,draw.q,foot*4,q,0,take);
       rig.place(draw,foot,q,0);
