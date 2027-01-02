@@ -26,6 +26,8 @@ export interface Front {
   hid: number;
   /** Thinks for which it has waited for its shields. */
   held?: number;
+  /** They and he have been in sight of each other. */
+  met?: boolean;
 }
 /** Closer than this they do not wait round a corner, and not further away either. */
 const NEAR = 10,
@@ -68,7 +70,7 @@ export function abreast(c: Band, f: Front, role: string, ahead: number) {
     there = c.in(role).every((i) => {
       const x = v.x[i] - f.x,
         z = v.z[i] - f.z;
-      return stun[i] > 0 || x * x + z * z > 25 || -x * Math.sin(f.yaw) - z * Math.cos(f.yaw) > ahead - 0.55;
+      return stun[i] > 0 || c.cannot(i) || x * x + z * z > 25 || -x * Math.sin(f.yaw) - z * Math.cos(f.yaw) > ahead - 0.55;
     });
   // The corner of a house can keep a shield from its place for ever. They do not stand there to be shot, they go on and he follows.
   f.held = there ? 0 : (f.held ?? 0) + 1;
@@ -149,8 +151,9 @@ export function gathered(c: Band, f: Front, lead = c.men) {
   }
   const [x, , z] = c.centre(lead.length ? lead : c.men),
     d = off(f, p[0], p[2]);
-  // Close by, but round a corner: they stand there in order and wait for him, and not for ever.
-  if (Math.hypot(x - f.x, z - f.z) < 3 && d > NEAR && d < WAITS && f.hid < PATIENCE) {
+  // Close by, but round a corner: they stand there in order and wait for him, and not for ever. Only once he knows of them: the drum of 6 stood behind the wall
+  // of the lobby for ten seconds without a sound, and waited for somebody who had never seen it.
+  if (f.met && Math.hypot(x - f.x, z - f.z) < 3 && d > NEAR && d < WAITS && f.hid < PATIENCE) {
     f.hid += THINK;
     face(f, p[0], p[2], 0.15);
     return true;
@@ -174,6 +177,7 @@ function found(c: Band, f: Front) {
     c.enter(phase);
   }
   f.hid = 0;
+  f.met = true;
   return true;
 }
 /** One step of the middle, if a man could stand there. Where a corner, a car or a hedge is in the way it goes along it, as long as that brings it nearer. */

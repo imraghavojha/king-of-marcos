@@ -101,7 +101,7 @@ export function give(g: Game, reward: 'heal' | 'ammo', by: string, spare: Vec3) 
   if (!at) return;
   let p: PlayerState | undefined, best = Infinity;
   for (const q of g.s.players) {
-    const d = q.health > 0 ? dist(q.position, at) : Infinity;
+    const d = q.health > 0 ? (q.id === g.runtime.usedBy(by) ? -1 : dist(q.position, at)) : Infinity;
     if (d < best) [p, best] = [q, d];
   }
   if (!p) return;
@@ -195,7 +195,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
 }
 function touch(g: Game, p: PlayerState, prop: number) {
   const at: Vec3 = [...g.s.props[prop].position];
-  if (g.runtime.activate(prop)) g.events.push({ type: 'touch', player: p.id, prop, at });
+  if (g.runtime.activate(prop, true, p.id)) g.events.push({ type: 'touch', player: p.id, prop, at });
 }
 function picks(g: Game, p: PlayerState, k: Inventory, i: number) {
   const r = g.s.pickups[i].reward;
@@ -264,9 +264,21 @@ function revive(g: Game, i: number) {
     const guard = guardOf(g, players.find((q) => q.id === by)!);
     guard.strike = Math.max(guard.strike, g.s.time + 12);
     guard.shot = Math.max(guard.shot, g.s.time + 12);
+    guard.shove = Math.max(guard.shove, g.s.time + 12);
+    guard.grab = Math.max(guard.grab, g.s.time + 12);
     guard.helps = g.s.time + 12;
   }
-  if (by !== null || (players.length === 1 && k.self && k.frame.buttons & B.use)) {
+  const alone = by === null && players.length === 1 && k.self && !!(k.frame.buttons & B.use);
+  // Alone the same, from the moment he begins: a blow already on its way lands while he still lies there, where it takes nothing. Begun later it met him as he stood up, before he could do anything (06, 19.37 s).
+  if (alone) {
+    const guard = guardOf(g, p);
+    guard.strike = Math.max(guard.strike, g.s.time + 12);
+    guard.shot = Math.max(guard.shot, g.s.time + 12);
+    guard.shove = Math.max(guard.shove, g.s.time + 12);
+    guard.grab = Math.max(guard.grab, g.s.time + 12);
+    guard.helps = g.s.time + 12;
+  }
+  if (by !== null || alone) {
     if (++k.rescue >= (by === null ? 60 : 42)) {
       if (by === null) k.self = false;
       p.health = by === null ? 57 : 78;
@@ -277,8 +289,14 @@ function revive(g: Game, i: number) {
         const guard = guardOf(g, q);
         guard.strike = Math.max(guard.strike, g.s.time + 60);
         guard.shot = Math.max(guard.shot, g.s.time + 75);
+        // Nor does anybody push him about or take hold of him: that was the thump he got three ticks after he was up.
+        guard.shove = Math.max(guard.shove, g.s.time + 60);
+        guard.grab = Math.max(guard.grab, g.s.time + 60);
         guard.helps = g.s.time + 60;
       }
+      // A push begun before he fell stood still as long as he lay there, and went on when he stood.
+      const army = g.s.army;
+      for (let j = 0; j < army.view.count; j++) if (army.press[j] && army.target[j] === p.id) army.press[j] = army.pressKind[j] = 0;
       p.stance = 'crouch';
       p.motion = newMotion();
       k.rescue = 0;
@@ -288,6 +306,8 @@ function revive(g: Game, i: number) {
   // Nobody dies in the arms of the friend who is helping, and nobody while he is getting himself up: whoever begins in time and goes on gets there.
   if (by === null && !k.rescue && p.draggedBy === undefined && !--k.bleed && p.health === 0) p.stance = 'dead';
 }
+/** Ticks his arm takes back before a grenade leaves it, and for how long a press waits for a free hand: longer than the slowest bolt. */
+const WINDS = 6, ASKED = 60;
 function fire(g: Game, p: PlayerState, k: Inventory, id: WeaponId) {
   const w = WEAPON_STATS[id],
     o: Vec3 = [p.position[0], p.position[1] + ((p.vehicle === null ? undefined : seatEye(g.s.vehicles[p.vehicle])) ?? eyeHeight(p)) - 0.09, p.position[2]];
@@ -428,6 +448,10 @@ export function playerTick(g: Game, i: number) {
   if (!p.health && !k.bleed) return;
   const down = p.health <= 0;
   if (p.arming && (down || p.hooked !== undefined || p.floored || p.carrying || p.vehicle !== null || p.dragging !== undefined)) delete p.arming;
+  if (k.lob && (down || p.floored || p.hooked !== undefined || p.carrying || p.holding || g.s.time - k.lob.at > ASKED)) { if (!p.holding) delete p.arming; delete k.lob; }
+  // Both hands are under something level. Whoever reaches for his gun, falls or has to hold on lets it go.
+  if (p.holding === 'tray' && (down || p.floored || p.vehicle !== null || p.stunt || p.swimming || p.netTicks || p.hooked !== undefined || p.dragging !== undefined || p.carrying || p.stance === 'mantle' || p.stance === 'dive' || p.stance === 'slide' ||
+    ((!g.s.weaponsLowered || g.s.allowRaise) && pressed & (B.fire | B.aim | B.melee | B.throwItem)))) delete p.holding;
   if (p.pack?.opened !== undefined) {
     if (k.cooldown > 0) k.cooldown--;
     return;
@@ -437,7 +461,7 @@ export function playerTick(g: Game, i: number) {
   // Not if the tick itself has just knocked him over or given him something else to hold.
   else if (!down && hand && p.dragging === undefined) act(g, p, k, hand);
   // On his back, or with somebody across his shoulders, he has no hand free.
-  if (p.floored || p.carrying || p.under || noHand(p)) {
+  if (p.floored || p.carrying || p.under || p.holding === 'tray' || noHand(p)) {
     p.aiming = p.reloading = false;
     k.reload = k.stage = 0;
     if (k.cooldown > 0) k.cooldown--;
@@ -503,7 +527,17 @@ export function playerTick(g: Game, i: number) {
     return;
   }
   if (!down && !single && k.cooldown <= 0 && tossing(g, p, k)) return;
-  if (!down && !single && pressed & B.throwItem && k.grenades && k.cooldown <= 0) {
+  // Pressed while he still racks the gun, it is kept: the throw comes as soon as the hand is free. On foot the arm goes back first, and everybody sees it.
+  if (!down && !single && pressed & B.throwItem && k.grenades && !k.lob) k.lob = { at: g.s.time, left: p.vehicle === null ? WINDS : 0 };
+  if (k.lob && !single && k.cooldown <= 0) {
+    if (k.lob.left-- > 0) {
+      p.arming = true;
+      p.reloading = false;
+      k.reload = k.stage = 0;
+      return;
+    }
+    delete k.lob;
+    delete p.arming;
     k.grenades--;
     fire(g, p, k, 'grenade');
     return;

@@ -241,6 +241,20 @@ test('a house without soldiers gets its light back', () => {
   events.push(...run(g, 6, { at: middle.saloon }));
   assert.ok(said(events, 'bulb/saloon'));
 });
+test('the two who chalk the doors flee round the side of the steps, and not on the spot against it', () => {
+  const g = start();
+  run(g, 1, { at: YARD });
+  g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'awning'));
+  run(g, 1, { at: FAR });
+  const a = g.s.army, v = a.view, two = Array.from(v.id.slice(0, v.count)).filter((_, i) => a.groups[a.group[i]] === 'billet'), on = two.map(() => 0);
+  let at = two.map((id) => [v.x[v.id.indexOf(id)], v.z[v.id.indexOf(id)]]);
+  assert.equal(two.length, 2);
+  run(g, 6, { at: middle.saloon, until: () => {
+    at = two.map((id, k) => { const i = v.id.indexOf(id); if (i < 0) return at[k]; const p = [v.x[i], v.z[i]]; on[k] = Math.hypot(p[0] - at[k][0], p[1] - at[k][1]) < 0.02 ? on[k] + 1 : 0; assert.ok(on[k] < 20, `${id} runs on the spot at ${p}`); return p; });
+    return false;
+  } });
+  two.forEach((id) => { const i = v.id.indexOf(id); assert.ok(i < 0 || v.x[i] > -176, `${id} is still at the door`); });
+});
 test('on the roofs for the whole of it: they bring hooks', () => {
   const g = start();
   run(g, 1, { at: VIEW });

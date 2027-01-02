@@ -172,8 +172,9 @@ export class Body {
   }
   private readonly palms = { L: new Float32Array(3), R: new Float32Array(3) };
   /** Where the palm of his free hand is in the finished picture, in the world: what he takes with him hangs on it (core/uses.ts). */
-  palm(s: Shown, out: Map<number, Vec3>) {
+  palm(s: Shown, out: Map<number, Vec3>, mouths?: Map<number, { at: Vec3; yaw: number }>) {
     const { pose, rig, yaw } = this.a, S = s.shoulder === 1 ? 'L' : 'R', h = B[`hand${S}`], [gx, gy, gz] = rig.grip[S], c = Math.cos(yaw), n = Math.sin(yaw), [px, py, pz] = s.position;
+    if (mouths) { const b = B.head; rotate(v0, 0, pose.q, b * 4, 0, -0.03, -0.115); const x = pose.p[b * 3] + v0[0], z = pose.p[b * 3 + 2] + v0[2]; mouths.set(s.state.id, { at: [px + x * c + z * n, py + pose.p[b * 3 + 1] + v0[1], pz - x * n + z * c], yaw }); }
     rotate(v0, 0, pose.q, h * 4, gx, gy, gz); const x = pose.p[h * 3] + v0[0], z = pose.p[h * 3 + 2] + v0[2]; out.set(s.state.id, [px + x * c + z * n, py + pose.p[h * 3 + 1] + v0[1], pz - x * n + z * c]);
   }
   private holds(dt: number, s: Shown) {
@@ -200,9 +201,9 @@ export class Body {
       // How the hand lies on it: round what it holds, its back towards him, or from underneath. Let go, it is still turned as it was.
       const dx = h.x - p[0], dz = h.z - p[2], bx = dx * c - dz * n, by = h.y - p[1], bz = dx * n + dz * c, Q = this.turns[S];
       if (at) {
-        let rx = u!.round[0] * c - u!.round[2] * n, ry = u!.round[1], rz = u!.round[0] * n + u!.round[2] * c; const out = S === 'L' ? -1 : 1, upright = Math.abs(ry) > 0.7, sign = upright ? Math.sign(ry) : Math.sign(rx || 1) * (u!.under ? out : -out); rx *= sign; ry *= sign; rz *= sign;
+        let rx = u!.round[0] * c - u!.round[2] * n, ry = u!.round[1], rz = u!.round[0] * n + u!.round[2] * c; const out = S === 'L' ? -1 : 1, upright = Math.abs(ry) > 0.7, sign = upright ? Math.sign(ry) : Math.sign(rx || 1) * (u!.under ? out : -out); if (!u!.mouth) { rx *= sign; ry *= sign; rz *= sign; }
         // Along the arm, flattened, square to what he holds.
-        let ax = (bx - sx) * 0.35, ay = u!.under ? 0.25 : upright ? 0 : -0.25, az = Math.min(-0.2, bz - sz); const d = ax * rx + ay * ry + az * rz; ax -= rx * d; ay -= ry * d; az -= rz * d; qturn(Q, 0, rig.forward[S], rig.fist[S], ax, ay, az, rx, ry, rz);
+        let ax = (bx - sx) * 0.35, ay = u!.under ? 0.25 : upright ? 0 : -0.25, az = Math.min(-0.2, bz - sz); if (u!.mouth) { ax = -out; ay = 0.3; az = 0; } const d = ax * rx + ay * ry + az * rz; ax -= rx * d; ay -= ry * d; az -= rz * d; qturn(Q, 0, rig.forward[S], rig.fist[S], ax, ay, az, rx, ry, rz);
       }
       const flat = !at && !u && S === 'L' && (f || !this.used);
       if (flat) q1.set(pose.q.subarray(hand * 4, hand * 4 + 4)); else qblend(q1, 0, pose.q, hand * 4, Q, 0, k * (h.phase === 'goes' ? smooth(0, 1, h.part) : 1));

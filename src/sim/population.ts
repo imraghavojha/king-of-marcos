@@ -4,6 +4,7 @@ import type { UnitId, Vec3 } from '../shared/types.ts';
 import { armed } from './second.ts';
 import { spawn } from './army.ts';
 import { groupOf, watched } from './entrance.ts';
+import { inHand } from './hand.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
 import { approachFrom, enters, outside } from './continuity.ts';
@@ -43,6 +44,8 @@ export interface Squad {
   stop: number;
   /** Since this tick no player has been near men who are awake. */
   lost: number;
+  /** Metres to the nearest player when that was last said. */
+  near?: number;
   /** What life they have between them. Less than this means that somebody has hurt them since. */
   life: number;
   /** Where each man stood at first: x, y, z. */
@@ -179,13 +182,18 @@ export interface Orders extends Task {
   open?: boolean;
   /** For a wave entering a hall, try cover close to its assigned doorway first. */
   atDoor?: boolean;
+  /** Metres from the place named, if anything out of sight lies within them. */
+  quick?: number;
 }
-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, ...task }: Orders = {}) {
+export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, quick, ...task }: Orders = {}) {
   if (!plan && stay === undefined) units = armed(g, units);
   if (g.s.time && !far) {
-    const { land } = g;
-    const near = atDoor ? approachFrom(g, square, true, (j) => Math.hypot(land.x[j] - land.x[square], land.z[j] - land.z[square]) < 12) : -1;
-    square = near < 0 ? approachFrom(g, square, true) : near;
+    const { land } = g, asked = square, within = (m: number) => (i: number) => Math.hypot(land.x[i] - land.x[asked], land.z[i] - land.z[asked]) < m;
+    square = -1;
+    // Close behind the door they were given, then farther out, and only then from wherever one can walk.
+    if (atDoor) for (const m of [12, 45]) if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true, door: true, allows: within(m) });
+    if (square < 0 && quick) square = approachFrom(g, asked, { near: true, hunts: true, allows: within(quick) });
+    if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true });
   }
   if (square < 0) return false;
   const spots = ranks(g, square, units.length, false, true, far);
@@ -567,6 +575,8 @@ export function along(way: number[], metres: number) {
   }
   return false;
 }
+/** So close, metres, nobody of a row walks past another. */
+const ROOM = 0.55;
 /** Men of one group who wait, or walk back to their line, make room for each other. */
 function apart(g: Game, q: Squad) {
   const a = g.s.army,
@@ -665,7 +675,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   if (goes) q.done += pace * ticks;
   else if (hunting) return wake(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i] || inHand(g, i)) continue;
     const behind = q.done - rank++ * gap;
     if (behind < 0 || !along(q.way, behind)) continue;
     const dx = spot[0] - v.x[i],
@@ -699,9 +709,21 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     // A foothold below it tells us nothing about room for the rest of him.
     const shut = () => (seen && Math.abs(y - v.y[i]) > 0.6) || g.world.blocked(x, Math.max(y, v.y[i]), z, horse ? 0.42 : 0.28, horse ? 2.5 : 1.66);
     let stopped = shut();
+    // The same for one of his own who stands or comes there: at the start of a round, and wherever a new way turns back, the first of a row
+    // set off through the men behind him. Where there is no room beside them he goes on as before, and they make room (`apart`).
+    const meets = () => {
+      if (seen && !horse) for (let j = q.first; j < q.first + q.count; j++) {
+        if (j === i || a.exiting[j] || a.hp[j] <= 0 || Math.abs(v.y[j] - v.y[i]) > 0.8) continue;
+        const to = Math.hypot(x - v.x[j], z - v.z[j]);
+        if (to < ROOM && to < Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j])) return true;
+      }
+      return false;
+    };
+    const met = !stopped && meets();
+    let next: [number, number, number] | null = met ? [x, y, z] : null;
     // Only the corner: he goes round it, as far as that still brings him on. The same way thought of
     // anew leads past the same corner, and he stood in front of it for the rest of the act.
-    if (stopped) for (const turn of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
+    if (stopped || met) for (const turn of [0.6, -0.6, 1.1, -1.1, 1.5, -1.5]) {
       // Straight to the side only if half a metre on it is open there: in front of a whole wall he stops.
       if (Math.abs(turn) > 1.2) {
         const c = (Math.cos(turn * 0.55) * 0.5) / d, n = (Math.sin(turn * 0.55) * 0.5) / d;
@@ -711,8 +733,11 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
       x = v.x[i] + dx * c - dz * n;
       z = v.z[i] + dz * c + dx * n;
       y = g.world.groundHeight(x, z, v.y[i] + 0.45);
-      if (!(stopped = shut())) break;
+      if (shut()) continue;
+      if (!meets()) { next = [x, y, z]; break; }
+      next ??= [x, y, z];
     }
+    if (next) { [x, y, z] = next; stopped = false; }
     // The line itself runs through that corner. Let it get ahead of him to the other side, and follow it from there.
     if (stopped && d < 0.9) {
       v.anim[i] = v.flags[i] & 8 ? anim.mounted : anim.idle;
@@ -749,7 +774,12 @@ function settle(g: Game, q: Squad, lead: number) {
   const s = g.s,
     a = s.army,
     v = a.view;
-  if (away(g, v.x[lead], v.z[lead]) < 90) q.lost = s.time;
+  // Whoever still comes nearer has lost nobody. A group that a mission sent in from a hundred and twenty metres off was taken home again after twelve seconds, on its way.
+  const d = away(g, v.x[lead], v.z[lead]);
+  if (d < 90 || d < (q.near ?? Infinity) - 4) {
+    q.lost = s.time;
+    q.near = d;
+  }
   if (s.time - q.lost < 360 || v.engine[lead] || a.boss[lead]) return;
   if (q.hired) {
     for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && !hidden(g, v.x[i], v.y[i], v.z[i])) return;

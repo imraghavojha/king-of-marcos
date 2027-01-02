@@ -21,7 +21,7 @@ export class Contact {
   private air = false; private dt = 0; private folded = 0; private ground = 0; private body = 0; private atX = NaN; private atZ = 0;
   private moveX = 0; private moveZ = 0; private sole = 1; private wanted = 0; private strain = 0;
   private c = 1; private s = 0;
-  private state = false;
+  private state = false; /** It was to stand already and was too high or too far off: it is still on its way. */ private comes = false;
   /** Taken over standing: it keeps standing until its recorded stride agrees. */
   private age = 0; private held = 0; private room = .25;
   private previousX = 0; private previousZ = 0;
@@ -51,7 +51,7 @@ export class Contact {
 
   reset() {
     this.age = this.swing = this.roll = this.held = this.tilt = this.twist = this.apart = 0; this.steps = false;
-    this.tracked = false; this.state = this.locked = false;
+    this.tracked = false; this.state = this.locked = this.comes = false;
     this.offset.fill(0); this.velocity.fill(0); this.atX = NaN;
   }
 
@@ -99,7 +99,10 @@ export class Contact {
     // It comes down where the step ends, not halfway there.
     const late = this.tracked && !airborne ? Math.hypot(at[0]+this.shoe[0]-this.moveX-x-offset[0],at[2]+this.shoe[2]-this.moveZ-z-offset[2]) : 0;
     this.wanted = want ? 1 : 0;
-    if (!this.locked && want && late < .16+this.body*dt && ((!this.state && !this.swing) || this.age > .16) && p[b+1]-lift < .07) {
+    // He stands still, and a shoe that is on its way to him arrives first: set down on the way, as soon as it was low enough, it
+    // stayed out there, and he stood with his legs apart and never came up all the way (out of a fall, 1 in 100).
+    const comes = this.comes && this.body < .3 && footSpeed > .5;
+    if (!this.locked && want && !comes && late < .16+this.body*dt && ((!this.state && !this.swing) || this.age > .16) && p[b+1]-lift < .07) {
       this.x = x+offset[0]; this.y = toe+.012; this.z = z+offset[2];
       this.locked = true;
       this.age = this.swing = this.roll = 0;
@@ -133,7 +136,7 @@ export class Contact {
     this.steps = false;
     // A touch that was refused, too far or too high still, is tried again in the next picture. Counted as made, it let
     // the shoe glide through the whole support.
-    this.state = want && (this.locked || this.state);
+    this.state = want && (this.locked || this.state); this.comes = want && !this.locked;
     this.canSettle = this.locked || (!this.swing && footSpeed < .75);
     if (this.locked) {
       offset[0] = this.x-x; offset[1] = this.y-y; offset[2] = this.z-z;
@@ -277,7 +280,7 @@ export class Contact {
     this.x = x; this.y = y; this.z = z;
     this.atX = at[0]; this.atZ = at[2];
     this.previousX = x; this.previousZ = z;
-    this.locked = this.state = planted; this.tracked = true; this.held = planted ? .1 : 0;
+    this.locked = this.state = planted; this.comes = false; this.tracked = true; this.held = planted ? .1 : 0;
     this.age = planted ? .001 : 0; this.swing = this.over = this.strain = 0;
     // The heel stays as high and the toe turned as far as it was drawn: about the
     // ball of the foot it comes to the recorded one by degrees.

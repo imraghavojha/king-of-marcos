@@ -121,7 +121,8 @@ function begin(c: C) {
   c.act({ vehicle: 'glassBoat', tag: 'glass', at: [MOORED[0], LAKE, MOORED[1]], yaw: 0.6 });
   c.act({ person: 'ranger', to: 'window', pace: 'run' });
   c.act({ vehicle: 'horse', tag: 'mare', at: [...spot('horse').at], yaw: 2.1 });
-  for (const s of spots) if (!late(s)) c.act({ setProp: 'save/' + s.id, active: true });
+  // Whoever is ashore already needs no hand: in a later act the sign for the man on the shed hung on its wall, and he was long gone.
+  for (const s of spots) if (!late(s) && state(c, s) === undefined) c.act({ setProp: 'save/' + s.id, active: true });
   // Everybody who has nothing to do in it is gone. A lawn full of men who sit under water helps nobody.
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && i !== m['life/float'] && !strands(g, i)) {
     const [x, y, z] = [v.x[i], v.y[i], v.z[i]], near = Math.min(...g.s.players.map((p) => Math.hypot(p.position[0] - x, p.position[2] - z)));
@@ -348,8 +349,11 @@ function hands(c: C) {
     // A hand held out: on the side somebody comes from, never inside the horse and never behind the boards of the shed.
     const arm = ARMS[s.id];
     if (arm) {
-      const p = up(c).sort((q, r) => flat(q.position, at) - flat(r.position, at))[0]?.position ?? at, d = flat(p, at) || 1, k = (s.id === 'horse' ? Math.max(arm, Math.min(HALTER, d - 0.1)) : Math.max(0, Math.min(arm, d - 0.3))) / d;
-      prop.position = [at[0] + (p[0] - at[0]) * k, prop.position[1], at[2] + (p[2] - at[2]) * k];
+      const p = up(c).sort((q, r) => flat(q.position, at) - flat(r.position, at))[0]?.position ?? at, d = flat(p, at) || 1, high = s.id === 'roof';
+      // Up on the ridge his hand is up there as well, for somebody he can see who stands high enough: on the boat. It used to hang at the height of the boat, on the blank
+      // wall below him. Kept with himself it is out of reach, and behind his roof (propInReach).
+      const sees = !high || (at[1] - p[1] < HIGH && !g.world.covered(p[0], p[1] + 1.55, p[2], at[0], at[1] + 1.2, at[2])), k = (s.id === 'horse' ? Math.max(arm, Math.min(HALTER, d - 0.1)) : sees ? Math.max(0, Math.min(arm, d - 0.3)) : 0) / d;
+      prop.position = [at[0] + (p[0] - at[0]) * k, high ? at[1] + (sees ? 0.3 : 3) : prop.position[1], at[2] + (p[2] - at[2]) * k];
     }
     const work = m['work/' + id] ?? 0;
     if (state(c, s) !== undefined) continue;
@@ -416,6 +420,8 @@ function reins(c: C) {
 const SWIMS = 4.4;
 /** How far from their middle one can take hold of those who have something around them. */
 const ARMS: Record<string, number> = { horse: 1.7, roof: 3 };
+/** Metres from his soles down to theirs, at most. From her deck it is 3.5, from the ground beside the shed more than five. */
+const HIGH = 4.4;
 /** Her rope hangs this far out to whoever stands at the railing of the bank: a hand on the far side of its bars was no hand for him. */
 const HALTER = 2.2;
 

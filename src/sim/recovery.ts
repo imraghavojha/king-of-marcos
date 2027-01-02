@@ -40,7 +40,7 @@ function mapped(g: Game, i: number, x: number, y: number, z: number, q: Vec3) {
   }
   return path;
 }
-const RAIL = 3;
+const RAIL = 3, /** Ticks he waits there for whoever stands in front of him. Four of the drum of 6 stood in a door, each waiting for the next one, and for good. */ QUEUES = 90;
 /**
  * A man who gains no ground, at an angled door or on a half-turn stair, walks a few squares exactly
  * from centre to centre. Land.passes() has tried that line. Whoever stands on it is waited for.
@@ -133,6 +133,7 @@ function ride(g: Game, i: number) {
         const ahead = ((b.x[j] - x) * dx + (b.z[j] - z) * dz) / Math.max(0.001, d);
         // Of two on rails the lower number goes first when they start from one place or meet head on. Otherwise nobody walks through the man in front.
         if (r > 0.3 || ahead <= 0 || (a.rail[j] && j > i && (ahead < 0.15 || Math.cos(b.yaw[j] - b.yaw[i]) < 0))) continue;
+        if (g.s.time - a.progress[i] > QUEUES) { a.rail[i] = 0; return false; }
         b.anim[i] = anim.idle;
         return true;
       }

@@ -33,19 +33,17 @@ const HOUSE: Group[] = [
 ];
 /** At the foot of the stage, behind the west wing. */
 const wings = 'dockWest';
+/** Where an act begins that is entered by itself. The goals lead round corners from wherever somebody stands, and nobody stands anywhere yet:
+ * the line is on the dock and not on the two sides of the solid costume rail, the play is on the boards. */
+const LINE = areas.dockWest.center, BOARDS = areas.lectern.center;
 /** The light. While there is none, where he reads. */
 const light = (c: C) => {
-  // Starting an act from a save asks its predecessor for an entrance, before anyone is in the house.
-  if (c.id === 'queue') return areas.lectern.center;
   if (real(c)) return null;
   const spot = pool(c);
   if (c.players.some(onBoards)) return spot;
   return corner(c, spot ?? areas.lectern.center);
 };
 function wardrobe(c: C) {
-  // The wardrobe ends at the inspection line. Resuming there puts all four on the
-  // dock rather than on opposite sides of the solid costume rail.
-  if (c.id !== 'wardrobe') return areas.dockWest.center;
   const worn = costume(c), o = host(c).s.objective;
   if (o?.id === 'wardrobe') o.goal = worn ? 'Join the backstage line' : 'Find a costume';
   return corner(c, worn ? areas.dockWest.center : areas.dressingA.center);
@@ -156,7 +154,7 @@ export default {
       done: (c) => stopped(c) || c.players.some(onBoards) || (costume(c) && !!c.near(wings, 3.2)),
     },
     {
-      id: 'call', goal: 'Stand in line', region: ['pond'], enter: 'done', beacon: queueUp, quiet: true,
+      id: 'call', resumeAt: LINE, goal: 'Stand in line', region: ['pond'], enter: 'done', beacon: queueUp, quiet: true,
       beats: [always], pressure: { limit: 12, rest: [20, 35], mix: household },
       nudge: (c) => c.near('dockWest', 4) || passed(c) ? [] : [lines.places],
       done: (c) => passed(c) || (c.id === 'call' && loud(c)),
@@ -174,29 +172,29 @@ export default {
       done: freed,
     },
     {
-      id: 'storm', goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'storm', resumeAt: BOARDS, goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'storm'),
     },
     {
-      id: 'wood', goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'wood', resumeAt: BOARDS, goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'wood'),
     },
     {
-      id: 'battle', goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'battle', resumeAt: BOARDS, goal: 'Follow the prompter’s cues', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       beats: [always], pressure: { limit: 6, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'battle'),
     },
     {
       // Louder, he says, and somebody brings the real ones.
-      id: 'swords', goal: 'Fight with real swords', region: ['pond'], enter: 'done', beacon: light, quiet: true,
+      id: 'swords', resumeAt: BOARDS, goal: 'Fight with real swords', region: ['pond'], enter: 'done', beacon: light, quiet: true,
       arrive: [{ reward: 'ammo', at: 'apron' }, { reward: 'heal', at: 'trapWest' }],
       beats: [always], pressure: { limit: 13, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'swords'),
     },
     {
-      id: 'death', goal: 'Play the last scene', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: death,
+      id: 'death', resumeAt: BOARDS, goal: 'Play the last scene', region: ['pond'], enter: 'done', beacon: light, quiet: true, big: death,
       beats: [always], pressure: { limit: 4, mix: household }, nudge: () => [lines.idleScene],
       // Its own act has to say so: this is asked during every act before it as well.
       done: (c) => c.id === 'death' && c.big === 'over',
@@ -224,7 +222,7 @@ export default {
       done: (c) => c.id === 'fall' && c.big === 'over',
     },
     {
-      id: 'bridge', goal: 'Reach the bus', region: ['pond'], beacon: next, quiet: true,
+      id: 'bridge', resumeAt: BOARDS, goal: 'Reach the bus', region: ['pond'], beacon: next, quiet: true,
       // No director: it fills the whole shore, and forty men came to one causeway. The post, the riders and the dogs are all there is.
       // A causeway two metres wide, with crossbows at the far end. They look at whoever makes noise, and there is water on both sides.
       population: [{ id: 'post', kind: 'guard', at: 'post', count: [2, 4, 5, 6], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise', 'crossbowman', 'pavise'], yaw: 0 }],

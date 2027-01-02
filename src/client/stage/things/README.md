@@ -538,6 +538,8 @@ the place of `07`. A patch that is in is deleted here.
 | `towHook` | Forged hook with a tongue, three links and a tag | 0.233 × 0.081 × 0.691 | 1190 | the hand |  | on the road; the point at -z, the chain comes from +z |
 | `towLength` | One metre of heavy chain | 0.074 × 1.027 × 0.075 | 1056 | the hand | `pitch`, `size` | its upper end, hangs down |
 | `penLock` | Hasp, padlock, two metres of chain and a board with a count | 2.017 × 0.422 × 0.13 | 3710 | standing |  | middle of the hasp; back at z = 0 |
+| `penFence` | The fixed piece of a pen's front, nine staves, two rails, cord | 2.14 × 2.706 × 0.24 | 1056 | standing |  | foot, in its middle, along x |
+| `shotClock` | The clock over a basket, a window on three sides, no figures | 1.208 × 0.925 × 0.96 | 1224 | standing |  | its middle, the front to +z |
 | `doorChain` | A chain twice through the handles, a padlock in the middle | 1.049 × 0.498 × 0.124 | 3946 | standing |  | height of the handles; back at z = 0 |
 | `longBar` | A roof beam of 4.7 m with iron ends, grips of rope, a plate over the split | 4.71 × 0.277 × 0.223 | 2140 | standing | lifted, shakes, falls | its middle, along x |
 | `barStand` | Post with two hooks for such a bar and a strut into the floor | 0.28 × 1.4 × 0.94 | 1292 | standing |  | foot; the bars at 0.5 and 1.25, 0.08 to -z |

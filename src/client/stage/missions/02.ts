@@ -15,13 +15,21 @@ import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../c
 import { parkingBounds } from '../../../shared/parked.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { along, embrace, since } from '../meet.ts';
-import { board } from './toll-board.ts';
+import { board, TELL, type Ride } from './toll-board.ts';
 import { pushers } from './toll-push.ts';
 
 // Ten past five in heavy rain: slate blue, and it gets dark while they are at it. Everything warm in the picture is a headlight, a fire or a
 // lantern somebody has carried here, and every one of them is a decision. Nobody has mains, except the motel.
 const FIRE = 0xff8a36, HEAD = 0xffe9c8, TAIL = 0xff2a18, CANDLE = 0xffa24a, AMBER = 0xff9a20, HOOKMAN = UNITS.indexOf('hookman');
 const ROLES = ['neighbour', 'student', 'owner', 'roommate', 'neighbour', 'mechanic', 'student', 'roommate'];
+const LOST = ['wreck/one', 'wreck/two'];
+/** Where they run from a wreck: back along the road they came and off it, as long as the gate stands, and on to the motel once it is down. */
+function waysOut(f: Frame, at: Vec3, lost: number): Ride['ways'] {
+  const down = f.has('gate/falls') ? f.age('gate/falls') : f.is('out', 'motel', 'complete') ? Infinity : -1, flat = (p: Vec3) => Math.hypot(p[0] - at[0], p[2] - at[2]);
+  // Its cars stand in the road: on from the first point that lies clearly before them.
+  const on = { since: Math.min(lost, down - 2), way: convoyWay.filter((p) => p[0] > at[0] + 5) }, back = convoyWay.filter((p) => p[0] < at[0] - 5 && flat(p) < 60).slice(-1);
+  return down >= lost ? [on] : [{ since: lost, way: back }, ...(down > 2 ? [on] : [])];
+}
 const near = (f: Frame, at: Vec3, far: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < far);
 const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 9.1 + k * 2.4) + 0.09 * Math.sin(f.t * 23 + k);
 function fire(f: Frame, key: string, at: Vec3, cd = 1500, radius = 12) {
@@ -481,7 +489,7 @@ export const tollRoad: Score = (f) => {
   // They wait at the tables, and run for the cars as soon as somebody opens.
   // Whoever begins at the gate has never opened to them, and they sit in their cars all the same: these drove off with nobody at the wheel.
   const out = f.has('people/out') || !f.has('aboard/walt') ? f.age('people/out') : 60;
-  if (out >= 0 || (!outside && near(f, areas.bar.center, 190))) board(f, ROLES, out, f.s.vehicles.slice(1, 3).map((v) => (v.health > 0 ? { at: frame(v).at, full: v.occupants.length > 0, near: near(f, v.position, 60) } : undefined)), busy);
+  if (out >= 0 || (!outside && near(f, areas.bar.center, 190))) board(f, ROLES, out, f.s.vehicles.slice(1, 3).map((v, k) => (v.health > 0 || f.has(LOST[k]) ? { at: frame(v).at, full: v.occupants.length > 0, near: near(f, v.position, TELL), ...(!(v.health > 0) && { lost: f.age(LOST[k]), ways: waysOut(f, v.position, f.age(LOST[k])) }) } : undefined)), busy);
   // Whoever sits at a wheel sits up, and has a name: what Walt and Rosa say comes out of their own cars.
   for (const [key, id] of [['held0', 'walt'], ['held4', 'rosa']]) {
     const n = f.has('aboard/' + id) && !f.s.people?.some((p) => p.id === id) ? f.notes.find((q) => q.key === key && q.pose === 'sitDuck') : undefined;

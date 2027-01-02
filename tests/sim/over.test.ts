@@ -113,3 +113,24 @@ test('under a railing he cannot get over he does not begin to climb', () => {
     }
   }
 });
+/** A wall 1 m high under a ceiling: 1.45 m of air over it, enough for somebody who crouches and not for somebody who stands. */
+function low(deep: number, keys: (t: number, stance: string) => number, from = -2.55) {
+  const on = (z: number, r = 0) => z < -3 + r && z > -3 - deep - r, roof = (z: number, r = 0) => z < -2.6 + r;
+  const world: MovementWorld = { groundHeight: (_x, z, max) => (on(z) && max >= 1 ? 1 : 0), blocked: (_x, y, z, r, h) => (on(z, r) && 1 > y + 0.39) || (roof(z, r) && y + h! > 2.45) };
+  let p = { id: 0, position: [0, 0, from], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'rifle', motion: newMotion(), hands: {}, aiming: false, vehicle: null, ackSeq: 0 } as unknown as PlayerState;
+  const way: string[] = [];
+  for (let t = 0; t < 120; t++) {
+    p = stepMovement(p, { seq: t, moveX: 0, moveY: 1, yaw: 0, pitch: 0, buttons: keys(t, p.stance) | (t === 8 ? B.jump : 0), weaponSlot: 0 } as never, world); way.push(p.stance);
+    assert.ok(!world.blocked!(p.position[0], p.position[1], p.position[2], 0.3, 1.29), `inside it at ${p.position[1].toFixed(2)}, ${p.position[2].toFixed(2)}`);
+    if (p.stance === 'stand') assert.ok(!world.blocked!(p.position[0], p.position[1], p.position[2], 0.15, 1.75), `he stands with his head in the ceiling in tick ${t}, ${p.position[1].toFixed(2)}, ${p.position[2].toFixed(2)}`);
+  }
+  return { y: p.position[1], z: p.position[2], way };
+}
+test('crouched he goes over where he could not stand, also if he lets go of the key half way', () => {
+  const held = low(0.3, () => B.crouch), let_go = low(0.3, (_t, stance) => (stance === 'mantle' ? 0 : B.crouch)), upright = low(0.3, () => 0);
+  for (const o of [held, let_go]) assert.ok(o.z < -4 && o.y === 0, `he is at ${o.y.toFixed(2)}, ${o.z.toFixed(2)}`);
+  assert.ok(upright.z > -3, 'upright his head is in the way, as before');
+  // Something broad: there he stays crouched, whatever the key does.
+  const top = low(9, (_t, stance) => (stance === 'mantle' ? 0 : B.crouch)), after = top.way.slice(top.way.indexOf('mantle')).filter((s) => s !== 'mantle');
+  assert.ok(top.y === 1 && top.z < -3.5 && after.length && after.every((s) => s === 'crouch'), `${top.y.toFixed(2)}, ${top.z.toFixed(2)}, ${[...new Set(after)]}`);
+});
