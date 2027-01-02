@@ -106,13 +106,17 @@ const WITH = 14, IDLES = 12;
  * somebody is getting in the car stands still. Whoever goes ahead to the gate, or sits in another car, holds up nobody.
  */
 function staysFor(c: C, v: Car, id: string): boolean {
-  if (getsIn(c, v)) return true;
-  const n = c.counters, key = 'lead/waits/' + id;
+  const n = c.counters, key = 'lead/waits/' + id, seen = 'lead/seen/' + id, passed = c.tick - (n[seen] ?? c.tick - 1);
+  n[seen] = c.tick;
+  if (getsIn(c, v)) { if (n['lead/at/' + id] !== undefined) n['lead/at/' + id] += passed; return true; }
   if (n['lead/' + id] !== undefined && v.position[0] > 2427) return false;
   const by = host(c).s.players.filter((p) => p.health > 0 && p.vehicle === null && flat(p.position, v.position) < WITH);
   if (!by.length) return false;
-  n[key] = (n[key] ?? 0) + (by.some((p) => Math.hypot(p.velocity[0], p.velocity[2]) > 0.5) ? 0.2 : 1);
-  return n[key] < IDLES * 30;
+  // They sit in the cars 45 s after the first set out for them at the latest, see seated(). What has gone by since then counts as well.
+  n[key] = (n[key] ?? Math.max(0, since(c, 'boarding') - 46) * 30) + passed * (by.some((p) => Math.hypot(p.velocity[0], p.velocity[2]) > 0.5) ? 0.2 : 1);
+  if (n[key] >= IDLES * 30) return false;
+  if (n['lead/at/' + id] !== undefined) n['lead/at/' + id] += passed;
+  return true;
 }
 /**
  * They go ahead, and whoever is with them only has to follow two pairs of red lamps. Nobody has to know what opens a gate: Walt turns round in front of it and backs up to
@@ -124,13 +128,12 @@ function leads(c: C) {
   for (const [k, id] of CARS.entries()) {
     const v = c.vehicle(id), way = LEAD[id], leg = 'lead/' + id;
     if (!v?.health || v.held !== undefined || n.towing === v.id || n['led/' + id] !== undefined) continue;
-    if (v.occupants.length) { if (v.route) delete v.route; delete n[leg]; continue; }
+    if (v.occupants.length) { if (v.route) delete v.route; delete n[leg]; n['lead/waits/' + id] = 0; delete n['lead/seen/' + id]; continue; }
     // Somebody has driven it there for him: it stands at the chain, and stays there. It used to turn round for another lap, away from whoever had just got out with the hook in sight.
     if (!k && flat(v.position, HOOK) < 8.5 && Math.abs(v.position[1] - HOOK[1]) < 3 && n[leg] === undefined) { delete v.route; v.speed *= 0.6; if (Math.abs(v.speed) < 0.5) { v.speed = 0; mark(c, 'lead'); mark(c, 'led/' + id); } continue; }
     if (staysFor(c, v, id)) {
       delete v.route;
       v.speed *= 0.7;
-      if (n['lead/at/' + id] !== undefined) n['lead/at/' + id]++;
       if (id === 'two' && c.elapsed > 5 && mark(c, 'said/getIn/gate')) c.act(lines.getIn);
       continue;
     }
