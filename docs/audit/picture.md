@@ -19,6 +19,8 @@ Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/
 
 Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 10 (to `court`), 11, 12, 13, 14 (to `learned`), 16. 11 to 14 with the city of c599b2d39, 10 before it. In 8 the last film (`page`) was skipped by the tour and is not judged here.
 
+On Low, candidate with the wagons (64a11bcf2): 1, 3 and 9, opening and every act, two pictures each, no error in the page. What is wrong there stands below.
+
 ## Looked at, no fault found
 
 - 9, empty windows: on High they show the grey sky, on the office floors also fire and land.
@@ -28,6 +30,11 @@ Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9,
 ## Still broken
 
 - 11 `wagons`, Low: the side window of the red pickup is an opaque cream-white and its door shines golden (`wain/street-new-low.jpg`). Probably the reflection of the bright morning sky at a flat angle (`lean/things.ts`, `KIND == 11`), read and not proven.
+- 12 `names`, begun at the act, Low and High: the saved people stand in the air over the grass, about 0.8 m by the picture, and below them the same people lie dead (`names12/crop.jpg`). Read, not proven: `calmDown` in `content/missions/12-quiet-floor/index.ts` hands them to the stage and the army still shows them; `SEATS` has a fixed height of -4. Not seen in a game played on from `fire`. For the mission.
+- 9, Low: lettering in pieces: the poster "STUDIO" on floor 3 (`low-09/26.jpg`, whole on High `a-09/26.jpg`), the writing on the whiteboard (`low-09/15.jpg`), the shield "SPEED LIMIT 30" (`low-09/10.jpg`). Probably the simplifier that makes the smaller shapes for Low (`tools/city/buildings/hero.ts`, `tools/lean/men.mjs`); read, not tested.
+- 3 `home`, Low: in one picture about 15 dark squares of 32 x 32 pixels over the floor, on the grid of the screen (`low-03/22.jpg`). In none of about 580 other pictures (`tiles.mjs`).
+- 1 `truck`, `drive`, Low: the smoke over the burning bus is a few separate grey scraps of one shape (`low-01/10.jpg`). 9 has the same scraps indoors (`low-09/18.jpg`).
+- Low, everywhere: soldiers without hair and beard (`names10/hair.jpg`), also in `movement-animation.md`.
 - 12, gallery on the seventh floor (opening film, `fire`): floor and desk are covered with roof tiles (`a-12/10.jpg`). The palette of the houses knows only one clay tile, `clayTile`, and its picture is `RoofingTiles014A`. It needs a flat floor tile of clay in `palette.json` and the library built with it.
 - 11, opening: the needle of the gauge is broken in two, one half beside the other (`a-11/00.jpg`). For the films.
 - 10 `houses`, `list`: a gap under the arm in the red cardigan, the shirt shows through (`a-10/12.jpg`). For the bodies.
