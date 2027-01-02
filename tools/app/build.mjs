@@ -149,8 +149,8 @@ for (const target of option('for', mine).split(',')) {
   if (system === 'mac') signMac(app);
   if (args.includes('--zip')) {
     const zip = join(out, `king-of-marcos-${target}.zip`), tmp = zip + '.part.zip'; rmSync(tmp, { force: true });
-    // Level 1: nearly everything in it is packed already.
-    execFileSync('zip', ['-r', '-q', '-y', '-1', '-n', '.pack:.bin:.mp4:.webp', tmp, '.'], { cwd: ready });
+    // Level 1: nearly everything in it is packed already. The .bin beside the packs are not: three of them go from 110 MB to 50.
+    execFileSync('zip', ['-r', '-q', '-y', '-1', '-n', '.pack:.mp4:.webp', tmp, '.'], { cwd: ready });
     renameSync(tmp, zip);
   }
   console.log(`${target}: ${ready}`);
