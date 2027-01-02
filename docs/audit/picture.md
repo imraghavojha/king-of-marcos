@@ -14,7 +14,7 @@ Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/
 | 3 and every night | whole ranks at 40 m shone blue-white before dark ground | the cool edge that shows a man at night was made for one man and had the same strength up to 50 m | `characters/army/material.ts`: fades from 18 m on, three fifths of the strength, less blue | not yet. Before: `p1/c0.jpg` |
 | 3 `supper` | rows of the same little fan in the hole in the roof | drawn in front of the real rain, which falls there anyway | `missions/03.ts` | not yet |
 | 7 and all torches and fire baskets | a thin tuft of dark red over the rim | the bright part of the flame ended inside the basket | `stage/sprites.ts` (`torchFire`) | not yet. Before: `a-07/09.jpg`, `01.jpg` |
-| 4, camp fire | the pot hung in the air | no hook, no handle | `stage/bowl/kit.ts` | not yet |
+| 4, camp fire | the pot hung in the air | no hook, no handle | `stage/bowl/kit.ts` | yes, `a-04/pot.png` |
 
 ## Looked at and found good
 
@@ -30,7 +30,7 @@ Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 7, 9, 16.
 
 - 9 floor 3 (`saws`, `out`): coarse white grain on floors and tables that look up, `a-09/21.jpg`, `27.jpg`. Cause not known.
 - 1, flat: a faint speckled ring on the wall around the lamp at the bed. It stays at every angle of the lamp and without its shadow (`p-lamp/w.jpg`), so neither is the cause.
-- 4 `Below`: a white strip of light around the foot of the pillar in the cell (`a-04/c.png`). Shadows are drawn from the back faces of things, as three.js does it, and the allowance against false shadows leaves a hand's breadth lit behind each of them. True for every lamp with a shadow. Not for the last hour before a release.
+- 4 `Below`: a white strip of light around the foot of the pillar in the cell (`a-04/c.png`). Probable cause, read and not tested: shadows are drawn from the back faces of things (`Renderer.js`, `_shadowSide`), and the allowance against false shadows leaves a hand's breadth lit behind each of them. It would concern every lamp with a shadow. Not for the last hour before a release.
 - 4 `Walk them home`: one man sits on air and each of the freed people stands there twice (`a-04/12.jpg`). That is bodies, not picture.
 - 2, pickup: a small lighter wedge in the black strip under the windscreen, seen only in the close film.
 - 9, black face beside the stair and the window frames of the van: not seen in 30 pictures, not looked for on purpose yet.
