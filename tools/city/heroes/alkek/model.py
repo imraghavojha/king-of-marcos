@@ -85,7 +85,7 @@ for f,z in enumerate(Z):
     hh=[hole(x,y,s) for x,y,s in core] if 2<=f<=6 else []
     if 1<=f<=3:hh.append(hole(14.6,23,1,2.4,5.4))
     options=dict(holes=hh,inside=f not in [0,1,7],kind='roof' if isroof else 'floor',step=7.9)
-    top=[carpet,terr,carpet,carpet,'carpet#94877a',cement,'clayTile#ba7950','membrane#e0dcd0'][f]
+    top=[carpet,terr,carpet,carpet,'carpet#94877a',cement,'tileFloor#ba7950','membrane#e0dcd0'][f]
     under='paint#36232a' if f==1 else ceiling
     for y,Y in [(S,A),(B,N)]:
         for x,X in [(L,-14),(-14,11),(11,R)]:
