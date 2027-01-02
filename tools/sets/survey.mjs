@@ -45,10 +45,11 @@ export async function open(mission, change = (f) => f) {
   return { g, score, fresh };
 }
 
-/** Somebody in every room of the act at once: a score draws a camp only while a player is near it. */
+/** Somebody in every room of the act at once, and of the one before it, where they come from: a score draws a camp only while a player is near it, and with friends the last one is still there as the
+ * next act begins. Seen only from where a start by name puts him, the chairs of the ballroom of 13 had no body in `tower` any more, though they are drawn. */
 function crowd(g, index, player) {
   const cells = new Map();
-  for (const id of g.land?.of[index] ?? []) {
+  for (const id of [...(g.land?.of[index] ?? []), ...(g.land?.of[index - 1] ?? [])]) {
     const position = g.land.point(id),
       cell = position.map((v, k) => Math.floor(v / (k === 1 ? 3 : 12))).join('/');
     if (!cells.has(cell)) cells.set(cell, { ...player, id: 1000 + cells.size, position });
