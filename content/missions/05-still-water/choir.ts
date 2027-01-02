@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { mark, since, user } from '../06-home-court/host.ts';
 import { solid } from '../06-home-court/solid.ts';
 import { calm, cue, does, faces, on, pressed, up, type C } from '../06-home-court/small.ts';
 import { areas, FLOOR, hall, HALL, inHall } from './places.ts';
@@ -23,7 +23,7 @@ export function knock(c: C) {
   if (c.big !== '' || within) { mark(c, 'door/open'); return; }
   const t = since(c, 'door/knock');
   if (pressed(c, 'knock')) {
-    const who = [...up(c)].sort((a, b) => Math.hypot(a.position[0] - DOOR[0], a.position[2] - DOOR[2]) - Math.hypot(b.position[0] - DOOR[0], b.position[2] - DOOR[2]))[0];
+    const who = user(c, 'knock') ?? [...up(c)].sort((a, b) => Math.hypot(a.position[0] - DOOR[0], a.position[2] - DOOR[2]) - Math.hypot(b.position[0] - DOOR[0], b.position[2] - DOOR[2]))[0];
     k['door/knock'] = c.tick;
     k['door/wet'] = who && wears(c, who.id) ? 1 : 0;
     cue(c, 'door/knock');
