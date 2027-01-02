@@ -26,6 +26,9 @@ type C = MissionContext;
 /** What can be taken gives something. Where the part that answers no longer runs, there is nothing to press: the second horn hung there for the rest of the game, and the phones after the way out. */
 const TENDED: Record<string, string[]> = { horn2: ['yard'], ...Object.fromEntries(['phones', 'belt', 'saint', 'horn'].map((id) => [id, ['yard', 'doors', 'keys', 'pens', 'out']])) };
 const tidy = (c: C) => { for (const id in TENDED) if (!TENDED[id].includes(c.id)) on(c, id, false); };
+/** Seconds since he can move: the opening shows the scoreboard for twelve, or until he skips it and walks. The plan was told over the film, and afterwards nobody said a word. */
+const FILM = 12.4, free = (c: C) => since(c, 'yard/free');
+const begins = (c: C) => { if (c.elapsed > FILM || c.players.some((p) => Math.hypot(p.velocity[0], p.velocity[2]) > 0.5)) mark(c, 'yard/free'); };
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { seats(c); tidy(c); for (const part of parts) part(c); return false; }, actions: [] });
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
@@ -153,12 +156,12 @@ export default {
         { id: 'hound', kind: 'guard', at: [LEASH[0] - 0.9, LEASH[1], LEASH[2] - 0.3], count: 1, units: ['dog'], calm: true, pose: 'sit' },
       ],
       beats: [
-        alive('outside', names, early, strays, ...life, ranks, keys, inHere, blow),
-        { id: 'four', when: (c) => c.elapsed > 2.5 && !has(c), actions: [lines.walk4] },
-        { id: 'plan', gap: 5, when: (c) => c.elapsed > 7.5 && !has(c), actions: [lines.blowIt] },
-        { id: 'two', gap: 3, when: (c) => needs(c) > 1 && c.elapsed > 11, actions: [lines.two] },
+        alive('outside', begins, names, early, strays, ...life, ranks, keys, inHere, blow),
+        { id: 'four', when: (c) => free(c) > 0.8 && !has(c), actions: [lines.walk4] },
+        { id: 'plan', gap: 5, when: (c) => free(c) > 5.5 && !has(c), actions: [lines.blowIt] },
+        { id: 'two', gap: 3, when: (c) => needs(c) > 1 && free(c) > 8, actions: [lines.two] },
         { id: 'other', when: (c) => blown(c) < 0 && since(c, 'horn/waits') > 3.5, actions: [lines.other] },
-        { id: 'names', gap: 3.5, when: (c) => c.elapsed > 15 && !c.work('blow') && c.counters.wake === undefined, actions: [lines.names] },
+        { id: 'names', gap: 3.5, when: (c) => free(c) > 12 && !c.work('blow') && c.counters.wake === undefined, actions: [lines.names] },
         { id: 'band', gap: 2, when: (c) => since(c, 'horn/have') > 0.4, actions: [lines.band] },
         { id: 'many', when: (c) => has(c) && !c.work('blow') && (!!c.near(OVERLOOK, 9) || !!c.near(CORNER, 9)), gap: 1.5, actions: [lines.many] },
       ],

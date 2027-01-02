@@ -135,3 +135,9 @@ test('whoever waits at the place he was sent to stays there', () => {
   const e = run(g, 45, [undefined, court(0, 0, 0)], () => g.runtime.id !== 'out');
   assert.ok(!e.some((x) => x.type === 'brought'), 'he is carried off to the front door');
 });
+test('the plan is told when he can walk, and not over the opening film', () => {
+  const at = (walks: number) => { const g = from('yard'); g.events.length = 0; for (let t = 0; t < 20 * 30; t++) { const p = g.s.players[0]; p.health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: t > walks * 30 ? 0.3 : 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); if (spoken(g.tick().events as Event[]).includes(lines.walk4.line)) return t / 30; } return Infinity; };
+  const waits = at(99), skips = at(3);
+  assert.ok(waits > 12.2 && waits < 15, `whoever watches it hears it after ${waits} s`);
+  assert.ok(skips > 3 && skips < 6, `whoever skips it after 3 s hears it after ${skips} s`);
+});
