@@ -120,4 +120,13 @@ All seen on `760e8c3b3`.
 
 Of the maker's own list (read after section 2): under the broken bridge of 7, the sound of landings, two horses at a gallop with a rider who gets up again, leaning trees, shots through a door frame. The boat of 7. A car at the water's edge. A car that stays on its roof. Kerbs at a slant, only in passing. A friend out at speed, three or four players, separate machines. High under trees on the newer build. Real-time feel, sound, gamepad: my films are made tick by tick.
 
+## 8. Repairs in mission 2 for the second cut, one answer each
+
+On the branch, not in the merged build. Lab placing, then keys.
+- **"Get in the car"**, yes, `11ba50407b`, again `c46f5293ca`: both cars stand while he walks about for 20 s; if he stands still the first leaves after 8 to 13 s, the second stops again for him. Passengers' shoes stick out below the big car.
+- **"E Push"**, half, `5c2b2b5f4d`: he walks to the bumper and along with it, lets go at once, the car comes free. From the side he walks sideways with the pistol in his hands, no hand on the metal.
+- **"Block the ramp top", "Hold on"**, yes, `fb05bf045d`. Once he is up again "Hold on" and a mark back at the edge return for 7 s.
+- **Side window and far wall**, yes, `c46f5293ca`: no mark leads out.
+- **"Hear them out" with followers**, no on `fb05bf045d` to `3bcf694117` (five runs, struck down in the middle of the talk), yes on `73b9d102ba`: at the door untouched until 4 s after "Get Harold out" can be read, `door5/0009`. Behind the counter, 4 m from the walk-in, he hears all of it, but that goal never showed, `win3/0009`.
+
 **Read beyond the brief:** lines 1 to 108 of the fourth page, not only its orders, the start of the third, and the tests of the three later repairs. My start was therefore not blind.

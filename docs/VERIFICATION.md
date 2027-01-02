@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 996f1a2a5. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 84e1c95a0. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -99,3 +99,4 @@ Of 160: 0 verified, 56 failed, 0 developer tested, 44 to be repeated, 0 not appl
 - 11 `chase`, driving: Sedan, Suburban, bike in, out, crash; faults 1 and 3 gone. But into a car on its side still through the closed roof (13), c11c/0004. Not tried again: hedge (7). Lens behind the burning bike 1.4 s (11). c11a, c11b, c11h. (034e64ecb, driving reviewer 5; [evidence](evidence/review-driving-5.md))
 - 04 `The bowl`, camera: Golf cart past masts good now. Between mast, fire basket and soldiers at 1297,-169 hidden 4.5 s, lens leaps 4.3 m on getting out. c04/0008, 0005. (034e64ecb, driving reviewer 5; [evidence](evidence/review-driving-5.md))
 - 15 `field`, camera: On the horse beside the yellow house four pictures from inside it (fault 6). c15/0002, 7.73 s. (034e64ecb, driving reviewer 5; [evidence](evidence/review-driving-5.md))
+- 02 `stall`, interactions: He walks to the bumper and along, lets go at once, the car comes free. But no hand on the metal, and from the side he walks sideways with the pistol out. fareq/0033-0036. (5c2b2b5f4d, driving reviewer 5; [evidence](evidence/review-driving-5.md))
