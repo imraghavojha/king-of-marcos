@@ -61,14 +61,14 @@ while :; do
   done
   [ -n "$first" ] && [ "$first" != "$me" ] && { [ -f "$me" ] || : > "$me"; sleep 3; continue; }
   jobs=$(cat /tmp/king-of-marcos-cpu.jobs 2>/dev/null)
-  case ${jobs:-1} in 2) open="1 2";; 3) open="1 2 3";; *) open="1";; esac
+  case ${jobs:-1} in 2) open="1 2";; 3) open="1 2 3";; 4) open="1 2 3 4";; *) open="1";; esac
   case $(cat "$guard/level" 2>/dev/null) in 2) open="1";; 3|4) open="";; esac
   # Below 15 GB nothing new starts. It was 30 until the owner lifted that on 31 December; `free` is what the guard measured last, whatever limit it keeps itself.
   [ "$(cat "$guard/free" 2>/dev/null)" -lt 15 ] 2>/dev/null && open=""
   # Memory short (2 = macOS warns, 4 = critical): what runs goes on, nothing new starts. On 24 December this Mac went down because of it.
   [ "$(sysctl -n kern.memorystatus_vm_pressure_level 2>/dev/null || echo 1)" -ge 2 ] && open=""
   # A weak charger and an empty battery: the system puts four of the ten cores to sleep. Then one job less.
-  [ "$open" = "1 2 3" ] && [ "$(sysctl -n kern.sched_recommended_cores 2>/dev/null | awk '{ for (n = 0; $1 >= 1; $1 = int($1 / 2)) n += $1 % 2; print n }')" = 6 ] && open="1 2"
+  [ "${open#1 2 3}" != "$open" ] && [ "$(sysctl -n kern.sched_recommended_cores 2>/dev/null | awk '{ for (n = 0; $1 >= 1; $1 = int($1 / 2)) n += $1 % 2; print n }')" = 6 ] && open="1 2"
   if [ -z "$open" ] && [ -z "$told" ]; then echo "Waiting: the battery, the memory or the free space of this Mac is too low (tools/guard/README.md). The job starts by itself." >&2; told=1; fi
   for n in $open; do
     slot="$slots/$n"

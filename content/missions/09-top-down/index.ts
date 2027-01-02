@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { LENA, VAN, CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf, inTower } from './places.ts';
+import { LENA, VAN, CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, nineLeaves, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf, inTower } from './places.ts';
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, occupied, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, hanging, helper, ROLLS, rolls } from './cloth.ts';
@@ -298,7 +298,8 @@ export default {
       beacon: (c) => back(c) ?? doorGoal(c),
       beats: always,
       nudge: (c) => opened(c) ? [] : [c.used('bar') ? lines.idleKnock : lines.bar],
-      settle: [cue('nine/quiet')],
+      // Whoever begins further on finds it open, its leaves against the wall: it stood shut in every later act.
+      settle: [cue('nine/quiet'), { setProp: 'nineShut', active: false }, ...nineLeaves.map(({ id }): Action => ({ piece: id, do: 'done' }))],
       done: (c) => !!c.counters['guard/found'],
     },
     {

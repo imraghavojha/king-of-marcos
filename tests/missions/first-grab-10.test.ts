@@ -38,3 +38,38 @@ test('the captain is on his knee: the first hand that holds on to the key at his
   assert.ok(seen.some((e) => e.type === 'mission' && e.phase === 'captain/grips'), 'he says nothing to it');
   assert.ok(stood < 1.9, `pushed off: ${stood.toFixed(2)} m`);
 });
+
+/** The court begun by itself, with him in the hall and the iron down. He stands 5 m from the player, who takes nothing from a blow. */
+function hall() {
+  const g = new Game({ seed: 1, mission: '10-epiphany', players: [{ id: 0, name: '', character: 'raghav' }] }, level());
+  startAt(g, 'court');
+  const c = g.runtime, n = g.s.counters, p = g.s.players[0], v = g.s.army.view, seen: string[] = [], i = who(c);
+  n.captain = 4; n['captain/at'] = n['mo/done'] = n['ring/down'] = g.s.time;
+  [v.x[i], v.y[i], v.z[i]] = DOME;
+  /** Stands beside him, or 5 m away from him, and holds the key or not. */
+  const tick = (far: number, use: boolean) => {
+    p.health = 100; p.velocity = [0, 0, 0];
+    p.position = far < 2 ? [v.x[i] + Math.sin(v.yaw[i]) * far, v.y[i], v.z[i] + Math.cos(v.yaw[i]) * far] : [DOME[0], DOME[1], DOME[2] - far];
+    p.yaw = Math.atan2(p.position[0] - v.x[i], p.position[2] - v.z[i]);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: -0.35, weaponSlot: 0, buttons: use ? Button.use : 0 });
+    g.tick();
+    for (const e of g.events) if (e.type === 'mission') seen.push(e.phase);
+  };
+  return { c, n, seen, tick };
+}
+test('whoever lets go of the key finds him up again, and has it when he leans on his sword', () => {
+  const { c, n, seen, tick } = hall();
+  for (let t = 0; t < 30; t++) tick(5, false);
+  n['captain/knee'] = n['captain/last'] = c.tick; delete n['captain/long'];
+  for (let t = 0; t < 90 && !seen.includes('captain/grips'); t++) tick(1.5, true);
+  assert.ok(seen.includes('captain/grips') && down(c) && c.prop('belt')!.active && !c.used('belt'), 'the key goes away at the first grab');
+  for (let t = 0; t < 40 * 30 && !seen.includes('captain/leans'); t++) tick(5, false);
+  assert.ok(seen.includes('captain/swing') && seen.includes('captain/leans') && !seen.includes('captain/yields') && !c.used('belt'));
+  for (let t = 0; t < 90 && !c.used('belt'); t++) tick(1.5, true);
+  assert.ok(c.used('belt'), 'the second grab does not count');
+});
+test('nobody takes the key: the third time he is down he gives up', () => {
+  const { seen, tick } = hall();
+  for (let t = 0; t < 70 * 30 && !seen.includes('captain/yields'); t++) tick(5, false);
+  assert.ok(seen.includes('captain/swing') && seen.includes('captain/leans') && seen.includes('captain/yields'));
+});

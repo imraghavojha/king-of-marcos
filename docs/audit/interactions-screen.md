@@ -256,10 +256,11 @@ Gun cases were looked at and left alone: 01 `club/case` has a key, 01 `errand/ca
 | 08 | "Buy a ticket" when the seller had run, "Sew the coat shut" once they fight | the word goes with them |
 | 12 | "Follow my cane" with nobody on FIVE: an order against the one of the banner | offered only while somebody is on FIVE |
 
-Tests: `life-11.test.ts` (smith, shrine, dog), `epiphany.test.ts` (market 4), `dine-in.test.ts` ("what nobody is there for any more"), `command.test.ts` ("once they fight"). 03 and 08 were found by reading the code. The keeper of 15 and the blind man of 12 have none, and none of the seven was seen in the picture. Swept to the end: 11 and 12.
+Tests: `life-11.test.ts` (smith, shrine, dog), `epiphany.test.ts` (market 4), `dine-in.test.ts` ("what nobody is there for any more"), `command.test.ts` ("once they fight"). 03 and 08 were found by reading the code. The keeper of 15 and the blind man of 12 have none, and none of the seven was seen in the picture. Swept to the end: 11 and 12. In part, without a find: 1, 2, 3, 8; what stands in the `line` act of 2 could not be tried, the script gets no further than his truck. Not swept: 4, 5, 6, 7, 9, 10, 13 to 16. Their code was read instead, 5 and 6 only briefly. What to do next: finish the sweep, then the later acts of each thing.
 
 ## Faults of others, seen in passing
 
+- **Movement.** `tests/characters/ladder-top.test.ts`, "over the edge one boot stands": 4 of 37 pictures without a boot that stands, 3 allowed. Red on `6273ff142`, with and without the repair of the ladders of 7 and 9.
 - **Army.** `tests/missions/command.test.ts`, "storm goes on differently" (mission 8): `sim/breaksUp` and `sim/flank` are not in the saved game. Red on `e7b1ae6ca` too. `tests/missions/breach.test.ts` "backs away in the crush" (four players) and "where the tower throws him" are red on `7ecf8f1d2` too.
 - **Playing with friends / movement.** `tests/net/together.test.ts:278` (150 ms, mission 13) is red: a correction of 0.51 m on foot, the limit is 0.5. The same number on the merged state `3cfac7bbe` without the work of this round.
 - **Mission 14.** Wedged for four seconds between anvil and plasma cutter at (-653.5, -5.07, 229.5), free after a jump. "Get out" has no marker (`o.target = null`). The gun lies on the master's table before anybody has laid it down.
@@ -369,7 +370,8 @@ Done with it so far:
 | 07 | the pile of beams | its sign stood inside the pile and did not show from two sides | 0.55 m higher |
 | 07, 05 | a beam, a wet coat, for whoever has one already | "Pick up plank" stayed beside him while the beam lay on his shoulder (film of 1 January), and a press did nothing | `each` in the prop names the counter that says who has his. To him it is not offered, to his friends it is. Prompt, press and mark go by the same line (`propInReach()`) |
 | all | the walk to a thing, along a pile or a table | up to two seconds of sliding | 0.4 s and 0.6 s for every metre, and then it is done from where he stands |
-| 07, 09 | ladders, the mast | nothing to do | no ladder there is put up by anybody, they are climbed. At the mast he has had both hands on the shaft before: it holds him like an edge he climbs (`mastHold`) |
+| 07, 09 | the mast | nothing to do | he has had both hands on the shaft before: it holds him like an edge he climbs (`mastHold`) |
+| 07, 09 | going up the missions' own ladders | hands and shoes slide down the ladder all the way up: the clip climbs a metre a step and is played as 0.6 m, counted from the height of the sea | **still so in Alpha 1.1.** A repair lies on the branch `t3/fundamentals-interactions-ladders-7-9` (`8e7f99d1a`): its test `rungs.test.ts` is green, nobody has seen it on film, so it stayed out. The ladders of climbing lines (06) are `players/ladder.ts` of the movement team, another thing |
 | all | guns to take | the lid opened by itself from 7 m, and chest and gun were gone together | the chest stands open and stays, empty; the gun comes up in his hand. A gun somebody dropped lies on the ground, without a chest |
 
 The signs of `bar` in 16 and of `gateCourt` and `gateEast` in 15 stood 1.3 to 1.8 m beside their bars, so no hand could have reached them from there; they are on the bars now (16: reach 3.2 m instead of 2.6; from outside that still begins a metre later than before).
