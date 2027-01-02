@@ -18,7 +18,7 @@ Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/
 
 ## Looked at and found good
 
-Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 9, 16.
+Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 16. In 8 the last film (`page`) was skipped by the tour and is not judged here.
 
 ## Looked at, no fault found
 
