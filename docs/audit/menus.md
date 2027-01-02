@@ -20,7 +20,39 @@
 
 Fault 4 (07, "Pull him in") is with the helper of mission 7.
 
-@@PROOF@@
+### Proof
+
+Pages without a graphics chip, each `KOM_QUICK=1 tools/heavy.sh node tests/client/<name>.mjs`, `ALL=1` lists every red check:
+
+| Test | For | Now | Before (`884f65623`) |
+|---|---|---|---|
+| `start-keys-browser`, `first-key` (real game, all 16 missions) | 1 | pass | 12 red; 01, 02, 03 and 08 tried, all red |
+| `bright-browser` (white, sky and sand, 720 and 1080) | 2, 11 | pass | |
+| `dates-browser` | 3, 5 | pass | @old-dates@ |
+| `cues-browser`, `bodies.test.ts` | 9, 7 | @cues@ | |
+| `closing-browser` | 6, 7, 8 | pass | @old-closing@ |
+| `small-browser` | 10, 12 | @small@ | @old-small@ |
+| `join-browser`, `menu-browser` | the rest of the menus | pass | |
+
+In the real game, before and after on the same still picture:
+
+- `tests/client/bright-game.mjs`, eight directions in each of ten missions. Worst caption 1.9:1 before, 7:1 now (16 `hill`). Worst goal 1.5:1 before, 7.6:1 now (10 `list`). Pictures: [goal](../evidence/menus/bright-goal.jpg), [caption](../evidence/menus/bright-caption.jpg); 08, 10, 16.
+- `tests/client/mark-game.mjs`, up to 24 views a place. 12 `quiet`: on a body in 4 before, in none now. 10 `list`: 10, none now. 09 `lean`: 9, now 2. 08 `wardrobe`: 10, now 2. **So the test is red.** I opened the four pictures: the mark covers nobody in them. The test counts the box round a person, also behind a wall or one step further on. [Pictures](../evidence/menus/mark-on-nobody.jpg).
+- `tests/net/pad-join.mjs`, two games by pad only: passes.
+- [Closing a game, a wrong code, the credits, the ready guest](../evidence/menus/closing-and-codes.jpg).
+
+@rest@
+### Weak or not tried
+
+- The mark does not know about walls: somebody hidden behind one still lifts it. In two pictures of 09 it stood near the upper edge with nobody to be seen under it.
+- In the browser "Connecting…" came 1.9 s after the press on this busy computer: the page has to load first.
+- Pulling out a pad is tried with a simulated one only. Two machines and the packed app: not tried.
+
+### For the next reviewer
+
+The start lines at the end of this page still hold. New to try: Start with Enter in 01 from a fresh save; Play alone, another date with a checkpoint behind you; Close game with a guest in the room and in play; a code with a 0, and one of a closed game; the credits by pad.
+
+
 ## The seven points before that
 
 | | Before | Now | File |
