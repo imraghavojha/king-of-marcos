@@ -8,7 +8,7 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { breach } from '../../content/missions/10-epiphany/breach.ts';
-import { ENOUGH, mode, who } from '../../content/missions/10-epiphany/captain.ts';
+import { down as knelt, ENOUGH, mode, who } from '../../content/missions/10-epiphany/captain.ts';
 import { CROWD } from '../../content/missions/10-epiphany/crowd.ts';
 import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
@@ -311,15 +311,15 @@ test('from the front nothing stops him. From behind, a knee, and one walks past'
   // The door is locked for as long as the iron still hangs, and he has the key.
   assert.ok(!said(run(g, 4, { at: SILL, look: LOCK, buttons: Button.use, until: (e) => said(e, 'court/door') }), 'court/door'));
 });
-test('the duel: the key is on his belt, not at the first grab, then for whoever is beside him while he is down, or after the third time for everybody', () => {
+test('the duel: whoever lets go of the key finds him up again, and has it while he is down the next time', () => {
   const g = toDuel(), i = who(ctx(g)), v = g.s.army.view, beside = (): Vec3 => [v.x[i] + Math.sin(v.yaw[i]) * 1.5, v.y[i], v.z[i] + Math.cos(v.yaw[i]) * 1.5];
   const belt = g.s.props.find((q) => q.id === 'belt')!;
   // The ring has just come down on him.
   assert.ok(belt.active && !g.s.props.find((q) => q.id === 'waiting')!.active, 'the door is open to everybody');
-  // The first hand on it is too early.
+  // The first hand on it: he says something, and that is all he can do. He stays down and the key stays within reach.
   const early = run(g, 3, { at: beside(), look: [v.x[i], v.y[i] + 0.9, v.z[i]], buttons: Button.use, until: (e) => said(e, 'captain/grips') });
-  assert.ok(said(early, 'captain/grips') && line(early, 'Take your hand off that.') && !belt.active, 'he lets them have it at once');
-  // He is up again, and has to go down once more.
+  assert.ok(said(early, 'captain/grips') && line(early, 'Take your hand off that.') && belt.active && !ctx(g).used('belt') && knelt(ctx(g)), 'the key goes away at the first grab');
+  // Whoever let go finds him up again, and he has to go down once more.
   const again = run(g, 40, { at: [-179.9, -25.34, 719], until: (e) => said(e, 'captain/leans') });
   assert.ok(said(again, 'captain/swing') && said(again, 'captain/leans') && !said(again, 'captain/yields'));
   run(g, 0.2);
@@ -333,6 +333,14 @@ test('the duel: the key is on his belt, not at the first grab, then for whoever 
   assert.ok(act(g) === 'names' && said(over, 'captain/yields') && g.s.army.hp[i] > 0);
   assert.ok(said(over, 'pilgrims/paroled'), 'the campaign does not hear of it');
   assert.ok(!said(run(g, 6, { at: [v.x[i] + 1.5, v.y[i], v.z[i]], mortal: true }), 'captain/swing'));
+});
+test('the duel: at the first grab, whoever holds on has the key', () => {
+  // Whoever holds on has it, without a second knee.
+  const first = toDuel(), j = who(ctx(first)), w = first.s.army.view;
+  const took = run(first, 3, { at: [w.x[j] + Math.sin(w.yaw[j]) * 1.5, w.y[j], w.z[j] + Math.cos(w.yaw[j]) * 1.5], look: [w.x[j], w.y[j] + 0.9, w.z[j]], buttons: Button.use, until: (e) => line(e, 'Got it. Got it, got it!') });
+  assert.ok(said(took, 'captain/grips') && line(took, 'Got it. Got it, got it!') && ctx(first).used('belt') && !said(took, 'captain/swing'), 'the first grab does not count');
+});
+test('the duel: nobody takes the key, and the third time he is down it is for everybody', () => {
   // Nobody takes it: he swings until he has to lean on something, and the third time he stays down.
   const h = toDuel(), all = run(h, 60, { at: [-179.9, -25.34, 719], until: (e) => said(e, 'captain/yields') });
   assert.ok(said(all, 'captain/swing') && said(all, 'captain/leans') && said(all, 'captain/yields'));
