@@ -12,7 +12,7 @@ The release is `4e764e1a0`. Nothing runs and nothing is begun. Start here: the s
 - What it repairs: in act `field` the horn came at 10.1 s instead of 4.7 s for somebody in the middle of the grass, and on the bare field of the test the riders passed 1.24 m beside whoever stood still (0.85 m is a hit). Two tests of `gym.test.ts` are red in the release because of it: "the line waits until somebody is on the grass" and "whoever stands in their way".
 - Why: they aimed with the average position of all riders, so one out of place moved the aim. Now with the man in the middle. And the horn waited for eight of nine, now for seven.
 - Proof: all 25 tests of `gym.test.ts` green, in five parts, and `contact-15`, `saddle-15`; no test changed. At the real place the middle of the grass is hit in both passes, also with the release; somebody standing by the timber is not hit alone, in neither.
-- **Nobody else has looked at it, and the charge has not been seen in pictures.** `herd-solid-15`: four of five green; the fifth, "begun after the stampede", takes longer than a minute and had not ended when this was written.
+- **Nobody else has looked at it, and the charge has not been seen in pictures.** `herd-solid-15`: all five green, run one by one.
 - Scripts and numbers: `reports/way-after/charge-15/` (not in the repository; copy a script into `tests/missions/` to run it).
 - Next step: film `field`, standing in the middle of the grass, alone and with four; then merge.
 
