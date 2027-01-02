@@ -79,11 +79,12 @@ export async function loadLibrary(ctx: ClientContext): Promise<Library> {
     const hood = HOOD_ENDS[name];
     if (hood) {
       // The middle of these hoods is higher than the lower rim of the windscreen, and the pane with its black rim ran on over the paint for half a metre, across the
-      // place where the strip before the glass is missing. Drawn back to the edge of the hood it is that strip.
-      const scale = 32767 / index.scale, pane = entry.parts.findIndex((p) => p.name === 'glassWS'), frit = index.mats.indexOf('frit'), trim = index.mats.indexOf('trim'), low = (entry.parts[pane].pivot[1] - 0.1) * scale, edge = Math.round(hood * scale);
+      // place where the strip before the glass is missing. Drawn back to the edge of the hood it is that strip. Its material stays: the number is
+      // interpolated, and a triangle with two of them runs through all those in between.
+      const scale = 32767 / index.scale, pane = entry.parts.findIndex((p) => p.name === 'glassWS'), frit = index.mats.indexOf('frit'), low = (entry.parts[pane].pivot[1] - 0.1) * scale, edge = Math.round(hood * scale);
       for (let i = 0; i < count; i++) {
         const k = i * 4; if (info[k + 3] !== pane || position[k + 1] > low) continue;
-        if (info[k] === frit && normal[k + 1] > 118 && Math.abs(position[k]) < 0.55 * scale) { info[k] = trim; info[k + 1] = Math.max(200, info[k + 1]); }
+        if (info[k] === frit && normal[k + 1] > 118 && Math.abs(position[k]) < 0.55 * scale) info[k + 1] = Math.max(200, info[k + 1]);
         position[k + 2] = Math.max(edge, position[k + 2]);
       }
     }
