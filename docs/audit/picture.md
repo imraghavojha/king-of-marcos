@@ -16,7 +16,7 @@ Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/
 
 ## Looked at and found good
 
-Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 16. In 8 the last film (`page`) was skipped by the tour and is not judged here.
+Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 10 (to `court`), 11, 13, 16. 11 and 13 with the city of c599b2d39, 10 before it. In 8 the last film (`page`) was skipped by the tour and is not judged here.
 
 ## Looked at, no fault found
 
@@ -26,6 +26,10 @@ Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9,
 
 ## Still broken
 
+- 11 `wagons` and `bed`: the wagons of the wall have no texture. The sacks are smooth yellow like loaves, the boards flat colours, and the player stands right before them (`a-11/54.jpg`, `52.jpg`). The kit for props (`stage/kit.ts`) paints in plain colours, so this is no single mistake. First thing after the release.
+- 11, opening: the needle of the gauge is broken in two, one half beside the other (`a-11/00.jpg`). For the films.
+- 10 `houses`, `list`: a gap under the arm in the red cardigan, the shirt shows through (`a-10/12.jpg`). For the bodies.
+- 10 `shot`: on the ladder, looking back, the lens stands in front of the climber's face and fades him half away (`a-10/08.jpg`). For the camera.
 - 9 floor 3 (`saws`, `out`): coarse white grain on floors and tables that look up, `a-09/21.jpg`, `27.jpg`. Cause not known.
 - 1, flat: a faint speckled ring on the wall around the lamp at the bed. It stays at every angle of the lamp and without its shadow (`p-lamp/w.jpg`), so neither is the cause.
 - 4 `Below`: a white strip of light around the foot of the pillar in the cell (`a-04/c.png`). Probable cause, read and not tested: shadows are drawn from the back faces of things (`Renderer.js`, `_shadowSide`), and the allowance against false shadows leaves a hand's breadth lit behind each of them. It would concern every lamp with a shadow. Not for the last hour before a release.
