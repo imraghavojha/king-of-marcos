@@ -50,10 +50,10 @@ function lastOne(): SetPiece {
       if (t < CUT) ([['nurse', 'held5', -0.9, 2.9], ['walker', 'held2', -2.6, 4.2], ['coach', 'held0', -4.4, 3], ['student', 'student', 1, 2]] as const).forEach(([key, role, x, z]) => leaves(f, 'out:' + key, role, court(x, 0, z), court(12, 0, 0.2), t));
       if (t < STOPS) leaves(f, 'out:janitor', 'held4', court(13.8, 0, 0.3), SWITCH, t - 0.2, 1.36);
       else if (t < GOES) f.actor('out:janitor', 'held4', SWITCH, 'wait', t < TURNS || t > OFF[0] - 0.9 ? face(SWITCH, BOX) : face(SWITCH, boardAt), t > OFF[0] - 0.6 && t < OFF[1] + 0.3 ? { rightHand: f.at(BOX, 0.07, 1.34 - 0.16 * clamp((t - OFF[0] + 0.15) / 0.15), -0.3, BOX_YAW) } : {});
+      else leaves(f, 'out:janitor', 'held4', SWITCH, court(29.6, 0, -1.4), t - GOES);
       f.put('film/switch', 'lightSwitch', BOX, { yaw: BOX_YAW });
       // The lamps of the hall ask the mission, and the mission is over.
       if (t >= OFF[0]) f.cues = new Map([...f.cues].filter(([cue]) => cue !== 'strahan/power')).set('strahan/dark', f.s.tick);
-      else leaves(f, 'out:janitor', 'held4', SWITCH, court(29.6, 0, -1.4), t - GOES);
       light(t < OFF[0] ? 1 : t < OFF[1] ? 0.4 : 0);
     },
     end() { light(1); },
