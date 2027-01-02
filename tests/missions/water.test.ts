@@ -497,7 +497,9 @@ test('nobody runs or swims inside somebody else', () => {
   assert.ok(worst < 10, `two of them share a place for ${(worst / 3).toFixed(1)} s`);
 });
 test('whoever never moves gets there as well', () => {
-  const g = toMoment(), events = race(g, 120, { idle: [0], until: finished });
+  // The last pin nobody pulls for him, since 1 January: waiting in front of it is no answer any more. After that one pull he never touches anything.
+  const g = toMoment(), events = race(g, 30, { until: (e) => steps(e).includes('gives') });
+  events.push(...race(g, 120, { idle: [0], until: finished }));
   assert.deepEqual(steps(events), ALL.slice(1));
   assert.ok(finished(events) && g.s.players[0].health > 0);
 });
