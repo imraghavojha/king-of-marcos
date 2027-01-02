@@ -291,6 +291,20 @@ test('smith: passed, his chest, and frightened', () => {
   assert.ok(!drawn(g).has('life/forgeFire'));
 });
 
+test('smith: his chest is offered while a car there needs it, also once he has run', () => {
+  const g = start(), car = g.s.vehicles.find((v) => v.tag === 'blue')!, chest = () => g.s.props.find((p) => p.id === 'life/smith')!.active;
+  const near: Vec3 = [CHEST[0] + 3, CHEST[1], CHEST[2]];
+  for (const v of g.s.vehicles) if (v !== car && flat(v.position, FORGE.at) < 30) v.health = 1e9;
+  car.position = [FORGE.at[0] + 8, FORGE.at[1], FORGE.at[2] - 8]; car.speed = 0;
+  stand(g, near, 1); assert.ok(!chest(), 'nothing is broken, and he may repair it');
+  shoot(g, FORGE.at, 9); stand(g, near, 3);
+  assert.ok(g.s.told.some((t) => t.id === 'life/smith/spoiled'), 'he goes on hammering');
+  car.health = 80; stand(g, near, 0.2); assert.ok(chest());
+  press(g, 'life/smith');
+  assert.equal(g.s.vehicles.find((v) => v.tag === 'blue')!.health, 280);
+  stand(g, near, 0.2); assert.ok(!chest(), 'it is empty');
+});
+
 const where = (g: Game, id: string) => g.s.props.find((p) => p.id === id)!.position;
 test('mare: she runs beside whoever drives, keeps off the road, and stands when you do', () => {
   const g = start(), home = [...where(g, 'life/mare')];
