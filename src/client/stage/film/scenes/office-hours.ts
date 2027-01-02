@@ -1,7 +1,7 @@
 import type { Walk } from '../walk.ts';
 import type { ClientContext } from '../../../core/context.ts';
 import type { Vec3 } from '../../../../shared/types.ts';
-import type { Scene } from '../film.ts';
+import type { Scene, SetPiece } from '../film.ts';
 import { areas, porch, porchYaw, targets } from '../../../../../content/missions/14-office-hours/places.ts';
 import { TABLE } from '../../../../../content/missions/14-office-hours/bench.ts';
 import { ending, opening, take } from '../compose.ts';
@@ -39,6 +39,17 @@ export const recoil: Scene = {
 };
 
 const inPorch = { origin: porch(0, 0, 0), yaw: porchYaw };
+/** Seconds into the film at which she has pushed the cloth with the pins under the lamp, and how long that takes. */
+const SHOVES = 9.3, SHOVE = 1;
+/** She stands behind her table from the first take on, wherever the last step of the mission has left her. What she has emptied out of her pockets lies on a cloth, and her hand pushes it into the light. */
+const shows = (): SetPiece => ({
+  staged(f, t) {
+    const u = Math.min(1, Math.max(0, (t - SHOVES) / SHOVE)), k = u * u * (3 - 2 * u), away = Math.min(1, Math.max(0, (t - SHOVES - SHOVE - 0.3) / 0.5)), at = porch(1.15, 0.942, 2.47 + 0.12 * k), pins = f.notes.find((n) => n.key === 'pinsOut');
+    if (pins) pins.position = at;
+    f.notes = f.notes.filter((n) => n.key !== 'person:classmate');
+    f.actor('person:classmate', 'student', porch(1.2, 0.14, 2), 'wait', porchYaw, { ground: true, nerve: 'eyes', ...(away < 1 && { rightHand: porch(1.15 - 0.05 * away, 0.97 + 0.12 * away, 2.4 + 0.12 * k - 0.2 * away) }) });
+  },
+});
 /** McCoy, under the lamp. She empties her pockets on a table. */
 export const pins = ending([
   take(4.2, { from: [-2.6, 1.7, -11.5], to: [-2.2, 1.6, -10.4], look: [0.4, 1.4, -2], lens: 36, lensTo: 32, hand: 1.2 }),
@@ -47,7 +58,7 @@ export const pins = ending([
   // Behind them the street, and somebody very far away who is carrying something long.
   take(3.6, { from: [2.2, 1.75, -0.6], to: [2.1, 1.72, -0.8], look: [-1.5, 1.35, -9], lens: 40, lensTo: 36, hand: 0.8 }),
 ], {
-  place: inPorch, facing: porchYaw, voice: [1.2, 1.5, -1.4], grade: { stops: -0.15, saturation: 0.82, warmth: 0.05, vignette: 0.42 },
+  place: inPorch, facing: porchYaw, voice: [1.2, 1.5, -1.4], dress: shows, grade: { stops: -0.15, saturation: 0.82, warmth: 0.05, vignette: 0.42 },
   lines: [
     { at: 5, seconds: 2.8, speaker: 'student', text: 'That’s every one they made. Every firing pin.' },
     { at: 10.2, seconds: 1.6, speaker: 'dhruv', text: 'There’s a gap.' },

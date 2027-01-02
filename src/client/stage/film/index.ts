@@ -1,6 +1,6 @@
 import type { ClientContext } from '../../core/context.ts';
 import type { Frame } from '../score.ts';
-import type { Scene } from './film.ts';
+import type { Film, Scene } from './film.ts';
 import type { Moment, Watcher } from './moments.ts';
 import type { Walk } from './walk.ts';
 import { MORNING } from './morning.ts';
@@ -39,6 +39,8 @@ export const ENDS: Record<string, Scene> = {
   '14-office-hours': pins,
   '15-open-gym': holland,
 };
+/** The mission is over. Its last scene follows whatever is still on the screen: in 10 the film of the names ran a second longer than the mission, and the end was never shown. */
+export const close = (film: Film, id: string, ctx: ClientContext): boolean => !!ENDS[id] && !film.closes && film.play(ENDS[id], ctx);
 /** Scenes with things of their own, by mission. They are built while the mission loads. A test compares this with the missions' signals. */
 export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '02-toll-road': ['tray'], '03-dine-in': ['caught'], '04-new-year': ['below'], '05-still-water': ['still'], '06-home-court': ['court'], '07-high-water': ['turtle'], '08-command-performance': ['page'], '09-top-down': ['roof', 'down'], '10-epiphany': ['epiphany'], '11-last-mile': ['key'], '12-quiet-floor': ['pen'] };
 /** Ways that look like a film while the player walks them. */

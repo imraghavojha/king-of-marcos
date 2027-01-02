@@ -262,8 +262,9 @@ export const theRide: Big = {
     { id: 'saddles', matters: { at: row, half: [4, 1.5, 4], pull: 1, wider: 3 }, stand: beside, men: 'busy', actions: [{ signal: 'ride/saddles' }] },
     { id: 'go', after: 2.4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ piece: 'five', do: 'remove' as const }, ...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
     { id: 'corner', after: AT.door + 0.9, matters: { at: [-1153.6, 22.6, 53.4], half: [3.6, 1.7, 3.4], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
-    { id: 'wall', after: AT.corner + 0.6 - AT.door - 0.9, matters: { at: [-1178.4, 22.6, 68.4], half: [1.6, 1.5, 1.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
-    { id: 'pool', after: AT.pool - 0.9 - AT.corner - 0.6, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look' },
+    { id: 'wall', after: AT.corner + 0.6 - AT.door - 0.9, matters: { at: [-1178.4, 22.6, 68.4], half: [1.6, 1.5, 1.6], pull: 1, wider: 8 }, late: seats, men: 'look' },
+    // The wall is open by now. Said a step earlier, the line stood before bare bricks.
+    { id: 'pool', after: AT.pool - 0.9 - AT.corner - 0.6, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
     { id: 'sun', after: AT.glass - 0.2 - AT.pool + 0.9, matters: { at: [-1224, 21.4, 70], half: [6, 3.6, 7], pull: 1, wider: 10 }, late: seats, men: 'look', actions: [{ signal: 'ride/sun' }] },
     { id: 'grass', after: 2.6, matters: { at: [-1221, 24, 41], half: [7, 2.4, 6], pull: 1, wider: 8 }, late: seats, men: 'busy', actions: [{ signal: 'ride/grass' }] },
     { id: 'free', after: AT.field - AT.glass - 2, matters: { at: [-1252, 23.4, -2], half: [9, 4, 9], pull: 0.7, wider: 8 }, late: seats, men: 'busy', actions: [lines.free], lasts: RIDE - AT.field + 1.4 },

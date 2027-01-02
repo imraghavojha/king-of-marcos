@@ -373,8 +373,8 @@ export class Post {
     if (black < 0) look.shadows.value.add(new THREE.Vector3(0.8, 1, 1.4).multiplyScalar(-black)); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.clarity.value = grade.clarity; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
-  /** A new camera position in the same place and light: no history, but the eye stays adapted. */
-  cut(): void { this.ready = false; }
+  /** A new camera position: no history. The eye keeps what it was used to until the first reading of the new picture, and takes that at once. */
+  cut(): void { this.ready = false; this.count = 0; this.era++; }
   /** Forget the past after a cut. */
   reset(): void { this.ready = false; this.measured = null; this.count = 0; this.era++; }
 
@@ -419,7 +419,7 @@ export class Post {
     // On WebGL2 fetching a reading stops this thread until the graphics process has worked off its queue, 30 to 100 ms on a small laptop.
     // After the first few the eye has settled, and one now and then is enough.
     const now = performance.now(), rest = gpu.webgpu || this.count < 6 ? 0 : 1500;
-    if (!this.reading && now - this.asked >= rest && (!this.measured || this.turn++ % 4 === 0)) {
+    if (!this.reading && now - this.asked >= rest && (!this.measured || this.count < 4 || this.turn++ % 4 === 0)) {
       this.asked = now; this.meterPass.render(gpu, this.meterTarget); void this.read(); }
     this.finalIn.value = last.texture;
     const { toneMapping, outputColorSpace } = renderer;
