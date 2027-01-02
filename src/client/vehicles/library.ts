@@ -23,6 +23,9 @@ export const MOST_PARTS = 40;
 
 export interface Library { models: Map<string, Model>; list: Model[]; materials: string[]; rig: THREE.DataTexture; detail: THREE.Texture; crack: THREE.Texture; decals: THREE.Texture; wood: THREE.Texture; bytes: number }
 
+/** Where the hood ends in front of the windscreen, in the middle of the car. */
+const HOOD_ENDS: Record<string, number> = { pickup: -1.125, truck10: -1.325, coupe: -0.93 };
+
 async function picture(ctx: ClientContext, name: string, type: string, srgb: boolean): Promise<THREE.Texture> {
   const bitmap = await createImageBitmap(new Blob([await ctx.assets.buffer(`vehicles/${name}`)], { type }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const texture = new THREE.Texture(bitmap as unknown as HTMLImageElement);
@@ -71,6 +74,17 @@ export async function loadLibrary(ctx: ClientContext): Promise<Library> {
       for (let k = 0; k < position.length; k += 4) {
         if (position[k + 2] === bow && normal[k + 2] === -127 && info[k] === paint)
           info[k + 1] = Math.max(236, info[k + 1]);
+      }
+    }
+    const hood = HOOD_ENDS[name];
+    if (hood) {
+      // The middle of these hoods is higher than the lower rim of the windscreen, and the pane with its black rim ran on over the paint for half a metre, across the
+      // place where the strip before the glass is missing. Drawn back to the edge of the hood it is that strip.
+      const scale = 32767 / index.scale, pane = entry.parts.findIndex((p) => p.name === 'glassWS'), frit = index.mats.indexOf('frit'), trim = index.mats.indexOf('trim'), low = (entry.parts[pane].pivot[1] - 0.1) * scale, edge = Math.round(hood * scale);
+      for (let i = 0; i < count; i++) {
+        const k = i * 4; if (info[k + 3] !== pane || position[k + 1] > low) continue;
+        if (info[k] === frit && normal[k + 1] > 118 && Math.abs(position[k]) < 0.55 * scale) { info[k] = trim; info[k + 1] = Math.max(200, info[k + 1]); }
+        position[k + 2] = Math.max(edge, position[k + 2]);
       }
     }
     const part = new Map(entry.parts.map((p, i) => [p.name, i])), parent = Int8Array.from(entry.parts, (p) => (p.parent ? part.get(p.parent) ?? -1 : -1));
