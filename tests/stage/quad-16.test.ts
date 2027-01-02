@@ -35,9 +35,14 @@ test('the crew says each Quad route once whether the pause or the landmark comes
   for (const name of ['engine', 'round']) {
     const line = quad.beats!.find(b => b.id === name)!;
     const counters = {}, beats = { ['quad/' + name]: false };
-    const c = { counters, tick: 3000, elapsed: 100, g: { s: { counters, acts: { beats } } },
+    // The engine stands: whoever has shot it to pieces hears nothing more about it.
+    const army = { groups: ['', 'gun'], group: [1], hp: [1], view: { count: 1 } };
+    const c = { counters, tick: 3000, elapsed: 100, g: { s: { counters, acts: { beats }, army } },
       near: (which: string) => which === name } as unknown as Parameters<NonNullable<typeof quad.nudge>>[0];
     assert.ok(line.when(c));
+    army.hp[0] = 0;
+    assert.equal(line.when(c), name === 'round', 'a broken engine');
+    army.hp[0] = 1;
     beats['quad/' + name] = true;
     assert.equal(quad.nudge!(c), undefined);
     beats['quad/' + name] = false;

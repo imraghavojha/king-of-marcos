@@ -4,6 +4,7 @@ import type { UnitId, Vec3 } from '../shared/types.ts';
 import { armed } from './second.ts';
 import { spawn } from './army.ts';
 import { groupOf, watched } from './entrance.ts';
+import { inHand } from './hand.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
 import { approachFrom, enters, outside } from './continuity.ts';
@@ -43,6 +44,8 @@ export interface Squad {
   stop: number;
   /** Since this tick no player has been near men who are awake. */
   lost: number;
+  /** Metres to the nearest player when that was last said. */
+  near?: number;
   /** What life they have between them. Less than this means that somebody has hurt them since. */
   life: number;
   /** Where each man stood at first: x, y, z. */
@@ -179,13 +182,18 @@ export interface Orders extends Task {
   open?: boolean;
   /** For a wave entering a hall, try cover close to its assigned doorway first. */
   atDoor?: boolean;
+  /** Metres from the place named, if anything out of sight lies within them. */
+  quick?: number;
 }
-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, ...task }: Orders = {}) {
+export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, quick, ...task }: Orders = {}) {
   if (!plan && stay === undefined) units = armed(g, units);
   if (g.s.time && !far) {
-    const { land } = g;
-    const near = atDoor ? approachFrom(g, square, true, (j) => Math.hypot(land.x[j] - land.x[square], land.z[j] - land.z[square]) < 12) : -1;
-    square = near < 0 ? approachFrom(g, square, true) : near;
+    const { land } = g, asked = square, within = (m: number) => (i: number) => Math.hypot(land.x[i] - land.x[asked], land.z[i] - land.z[asked]) < m;
+    square = -1;
+    // Close behind the door they were given, then farther out, and only then from wherever one can walk.
+    if (atDoor) for (const m of [12, 45]) if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true, door: true, allows: within(m) });
+    if (square < 0 && quick) square = approachFrom(g, asked, { near: true, hunts: true, allows: within(quick) });
+    if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true });
   }
   if (square < 0) return false;
   const spots = ranks(g, square, units.length, false, true, far);
@@ -665,7 +673,7 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   if (goes) q.done += pace * ticks;
   else if (hunting) return wake(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i] || inHand(g, i)) continue;
     const behind = q.done - rank++ * gap;
     if (behind < 0 || !along(q.way, behind)) continue;
     const dx = spot[0] - v.x[i],
@@ -749,7 +757,12 @@ function settle(g: Game, q: Squad, lead: number) {
   const s = g.s,
     a = s.army,
     v = a.view;
-  if (away(g, v.x[lead], v.z[lead]) < 90) q.lost = s.time;
+  // Whoever still comes nearer has lost nobody. A group that a mission sent in from a hundred and twenty metres off was taken home again after twelve seconds, on its way.
+  const d = away(g, v.x[lead], v.z[lead]);
+  if (d < 90 || d < (q.near ?? Infinity) - 4) {
+    q.lost = s.time;
+    q.near = d;
+  }
   if (s.time - q.lost < 360 || v.engine[lead] || a.boss[lead]) return;
   if (q.hired) {
     for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && !hidden(g, v.x[i], v.y[i], v.z[i])) return;

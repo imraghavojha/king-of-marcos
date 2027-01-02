@@ -265,6 +265,8 @@ export default {
     {
       id: 'tower',
       goal: 'Climb lit garage stairs',
+      // Where the last of the queue was counted in. Without it a start here stood in the ballroom, 72 m away, and the group there greeted him.
+      resumeAt: areas.queue.center,
       region: ['deckEdge'],
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
       beacon: (c) => (c.big === 'rams' ? NEARER : c.big === 'street' ? STANDS : c.big === 'comes' ? (errand(c) ?? COMES) : ['tips', 'falls'].includes(c.big) ? AFTER : c.big === 'look back' ? OVER : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? SIGN : upstairs(c, areas.launcher.center)),
@@ -281,6 +283,8 @@ export default {
     {
       id: 'out',
       goal: 'Reach Tower Hall',
+      // They stand on the roof as the tower falls. Without it a start here had the stairs of the garage behind him already.
+      resumeAt: OVER,
       // The tower is down. For a moment there is only rain.
       breath: 12,
       // The loop itself is not in it: whoever walks there has not left yet.

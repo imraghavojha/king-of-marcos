@@ -99,7 +99,8 @@ export function lead(c: C) {
   const k = c.counters, n = waved(c), last = since(c, 'out/waved');
   // Late ones come down from wherever they were.
   if (mark(c, 'out')) {
-    for (const id of eight) gather(c, id);
+    // The last gate is still moving: pens() sends those two.
+    for (const s of sides) if (k['pen/out/' + s] !== undefined) for (const id of held[s]) gather(c, id);
     // Whoever still stands in the hall has seen enough. They run, and not from you: they run to tell the others.
     if (host(c).s.counters.wake !== undefined) { scatter(c); cue(c, 'hall/empties'); }
   }

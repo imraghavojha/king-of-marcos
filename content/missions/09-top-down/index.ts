@@ -178,6 +178,7 @@ const always = [...tower, ...talk, alive('dazed', dazed)];
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
   phone: false,
+  /* An oak of the town, 86 cm thick, came up through the landing of the bridge where the stair to the hill begins, and filled half of it. */ felled: [[spot(3, 39.36, -3.62)[0], spot(3, 39.36, -3.62)[2]]],
   id: '09-top-down', supplies: 'army', voices, day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, set: set as unknown as Mission['set'], structures, course, ladders,
   objectives: [],
   setup: [

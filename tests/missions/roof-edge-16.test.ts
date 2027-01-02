@@ -42,11 +42,9 @@ test('a fall after committing to the bench never teleports either player or rese
   ] }, level);
   startAt(g, 'king');
   const [p, friend] = g.s.players;
-  g.tick();
-  g.s.counters.asked = g.s.time;
-  p.position = [...areas.bench.center];
-  g.tick();
-  assert.ok(g.runtime.prop('bench')!.active);
+  // He goes his round alone, comes up and asks. Until then there is no bench to sit on, and nobody leaves before he is there.
+  for (let i = 0; i < 100 * 30 && !g.runtime.prop('bench')!.active; i++) { p.position = [...areas.bench.center]; p.velocity = [0, 0, 0]; g.tick(); }
+  assert.ok(g.runtime.prop('bench')!.active && g.s.counters.asked !== undefined, 'he never asks');
   g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: Button.use });
   g.tick();
   const sat = g.s.counters.sits;

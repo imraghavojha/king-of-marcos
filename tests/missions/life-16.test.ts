@@ -21,8 +21,8 @@ const level = built.skip ? undefined! : await levelFor('16-first-day');
 const CAMP: Vec3 = [-343.4, -3.7, 47];
 /** Beside it, on the floor, near enough for a hand. */
 const HAND: Record<Id, Vec3> = {
-  // Beside the crate her lamp stands on, which is solid since 31 December. It used to be in the crate.
-  shirts: [BOARD[0] + 0.5, -3.7, BOARD[2] - 1.3], laces: [BENCH[0] - 1, -3.7, BENCH[2] - 1], english: [DESK[0], -7.24, DESK[2] + 0.9], relief: [HINT[0] - 0.6, HINT[1], HINT[2] - 0.4], lesson: [FREE[0][0] + 0.3, -9.05, FREE[0][2] + 0.6],
+  // Beside the crate her lamp stands on, which is solid since 31 December, and beside the chair at the desk. It used to be in both.
+  shirts: [BOARD[0] + 0.5, -3.7, BOARD[2] - 1.3], laces: [BENCH[0] - 1, -3.7, BENCH[2] - 1], english: [DESK[0] - 1.4, -7.24, DESK[2] + 0.6], relief: [HINT[0] - 0.6, HINT[1], HINT[2] - 0.4], lesson: [FREE[0][0] + 0.3, -9.05, FREE[0][2] + 0.6],
   chess: [GAME[0] - 1.1, -9.6, GAME[2]], receipts: [COUNTER[0] + 0.2, 0.02, COUNTER[2] - 1], birds: [BREAD[0], 18.1, BREAD[2] - 0.6], dog: [BESIDE[0][0] + 0.6, 4.97, BESIDE[0][2] + 0.4], phones: [FOUND[0] + 0.1, 4.97, FOUND[2] - 1],
 };
 /** Where somebody stands who has other things to do. */

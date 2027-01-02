@@ -1,6 +1,7 @@
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, held, seat, sides, start, type Side } from './places.ts';
+import { gatePiece, SLIDES } from './pens.ts';
 import { host, mark, since } from './host.ts';
 import { lines } from './lines.ts';
 import { gather, rounds, toBench } from './lead.ts';
@@ -60,24 +61,41 @@ export function bag(c: C, reward: 'heal' | 'ammo', x: number, z: number) {
   at[1] = world.groundHeight(at[0], at[2], at[1] + 0.6) + 0.02;
   if (!s.pickups.some((q) => q.reward === reward && Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) < 1)) c.act({ reward, at });
 }
+/** Seconds for what somebody says as he comes out, before the next one does. */
+const SPEAKS = 3;
 /** Every tick of the acts in the hall. */
 export function pens(c: C) {
   for (const s of sides) {
+    // They find their way once there is one: asked while the gate still moved, two ran against the back of their pen.
+    if (since(c, 'pen/' + s) > SLIDES && mark(c, 'pen/out/' + s)) for (const id of held[s]) gather(c, id);
     if (!open(c, s) || !mark(c, 'pen/' + s)) continue;
-    c.act({ piece: 'pen' + s, do: 'start' });
-    for (const id of held[s]) if (c.id === 'pens') gather(c, id); else toBench(c, id);
-    helps[s](c);
+    c.act({ piece: gatePiece(s), do: 'start' });
+    // Whoever begins at a later act finds them on their way already. Sent after the gate, they would drop what that act has just told them.
+    if (c.id !== 'pens' && c.id !== 'out' && mark(c, 'pen/out/' + s)) for (const id of held[s]) toBench(c, id);
     // The last one calls nobody: the eight go out now, and whoever came would run into them in the passage.
     if (c.id === 'pens' && !sides.every((q) => open(c, q))) answers[s](c);
   }
+  // One after the other: with four at the four gates in the same moment, eight people spoke at once and half of it was lost, the front door with it.
+  const next = sides.find((s) => c.counters['pen/' + s] !== undefined && c.counters['pen/helps/' + s] === undefined);
+  if (next && (since(c, 'pen/helps') < 0 || since(c, 'pen/helps') > SPEAKS)) { mark(c, 'pen/helps/' + next); c.counters['pen/helps'] = c.tick; helps[next](c); }
   halts(c);
   rounds(c);
   // As long as somebody of theirs has a bag, there is always something by the bench.
   if (open(c, 'SW') && c.id !== 'star' && c.id !== 'pens' && c.id !== 'out' && c.tick % 30 === 0 && (since(c, 'nurse/last') < 0 || since(c, 'nurse/last') > 40)) { c.counters['nurse/last'] = c.tick; bag(c, 'heal', -24.6, 8.6); }
   if (open(c, 'NE') && c.id === 'dark' && c.tick % 30 === 0 && (since(c, 'ammo/last') < 0 || since(c, 'ammo/last') > 35)) { c.counters['ammo/last'] = c.tick; bag(c, 'ammo', -24.6, 3); }
 }
-/** Skipped over: they are out, and nobody has to see how. */
-export const freeAll = (c: C) => { const { used } = host(c).s; for (const s of sides) if (!open(c, s)) { used.push('cell/' + s); c.act({ setProp: 'cell/' + s, active: false }); } };
+/** Skipped over: they are out, and nobody has to see or hear how. What each of them said at his gate was said then: begun at a later act by its name alone, all four talked at once. */
+export function freeAll(c: C) {
+  const { used } = host(c).s;
+  for (const s of sides) if (!open(c, s)) {
+    used.push('cell/' + s);
+    c.act({ setProp: 'cell/' + s, active: false });
+    c.act({ piece: gatePiece(s), do: 'done' });
+    mark(c, 'pen/' + s);
+    mark(c, 'pen/helps/' + s);
+    if (c.id !== 'pens' && c.id !== 'out' && mark(c, 'pen/out/' + s)) for (const id of held[s]) toBench(c, id);
+  }
+}
 /** All of them to the star, one after another. */
 export function leave(c: C) {
   sides.flatMap((s) => held[s]).forEach((id, i) => { if (since(c, 'zero') > 2 + i * 0.8 && mark(c, 'leave/' + id)) c.act({ person: id, to: [areas.star.center[0] - 1.6 + (i % 4) * 1.1, areas.star.center[1], areas.star.center[2] - 2 + Math.floor(i / 4) * 3.4] as Vec3, pace: 'walk' }); });
@@ -88,7 +106,9 @@ export function strays(c: C) {
   if (c.big !== '' || c.tick % 15) return;
   s.players.forEach((p, i) => {
     const [x, , z] = p.position, key = `stray${i}/`;
-    if (p.health <= 0 || p.vehicle !== null || Math.hypot(x - areas.court.center[0], z - areas.court.center[2]) < 60) { delete k[key + 't']; return; }
+    // Whoever waits where the mission has sent him is not lost: he was the first at the wave, and was carried off to the front door.
+    const to = s.objective?.target, sent = !!to && Math.hypot(x - to[0], z - to[2]) < 12;
+    if (p.health <= 0 || p.vehicle !== null || sent || Math.hypot(x - areas.court.center[0], z - areas.court.center[2]) < 60) { delete k[key + 't']; return; }
     if (k[key + 't'] === undefined || Math.hypot(x - k[key + 'x'], z - k[key + 'z']) > 9) { k[key + 't'] = c.tick; k[key + 'x'] = x; k[key + 'z'] = z; return; }
     if (c.tick - k[key + 't'] < 40 * 30) return;
     delete k[key + 't'];
