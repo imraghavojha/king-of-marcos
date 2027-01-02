@@ -1,5 +1,5 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
+import { Button, type Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { outline } from '../../../src/shared/vehicle.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -33,6 +33,25 @@ function starts(c: C) {
   c.act({ setProp: 'stall/push', active: false });
   c.act({ signal: 'stall/starts' });
 }
+/** Where his hands are on it, metres behind the middle of the thing to push, and how fast he goes there, m/s. */
+const HANDS = 0.66, GOES = 3.4;
+/**
+ * Whoever holds the key goes up to the bumper and stays at it while it rolls. By himself he walks only over an even floor, and here lies the gate: he stood on it with his hands empty and the car rolled
+ * away from him. His own stick still counts more: whoever pulls it goes where he wants.
+ */
+function walksAlong(c: C) {
+  const g = host(c), prop = g.mission.props!.findIndex((p) => p.id === 'stall/push'), at = g.s.props[prop].position;
+  for (const [i, p] of g.s.players.entries()) {
+    const { frame, grip } = g.s.kit[i];
+    if (!Array.isArray(grip) || grip[0] !== 'prop' || grip[1] !== prop || !(frame.buttons & Button.use) || Math.hypot(frame.moveX, frame.moveY) > 0.1) continue;
+    if (!(p.health > 0) || p.stance !== 'stand' || p.vehicle !== null || p.boards || p.stunt || p.floored || p.carrying) continue;
+    // Each at his own place along it.
+    const X = at[0] - HANDS - p.position[0], Z = at[2] + (g.s.players.length > 1 ? [-0.35, 0.35, -1.05, 1.05][i % 4] : 0) - p.position[2], d = Math.hypot(X, Z), fast = Math.min(GOES, d * 6) / (d || 1);
+    // Once he is there he goes as fast as it rolls.
+    const x = Math.min(GOES, X * fast + (d < 0.8 ? LONG / PUSH : 0)) - p.velocity[0], z = Z * fast - p.velocity[2], much = Math.hypot(x, z), part = Math.min(1, 1.2 / (much || 1));
+    if (much > 0.15) c.act({ throw: [x * part, 0, z * part], player: p.id, near: [...p.position], radius: 1.5, stands: true, now: true });
+  }
+}
 /** Lives in every act. Outside its own somebody has got it going. */
 export function stall(c: C) {
   const n = c.counters, v = c.vehicle('one');
@@ -62,6 +81,7 @@ export function stall(c: C) {
   // Whoever took the gas along has two bottles on the car that all of them have to stand behind. One stray round of their own and all who pushed lay there, and after
   // every new start again. Until it runs a bullet does nothing to them.
   for (const t of g.s.tanks) if (t.on === v.id || (two && t.on === two.id)) t.shut = true;
+  walksAlong(c);
   let theirs = c.work('stall/push') > (n['stall/was'] ?? 0);
   n['stall/was'] = c.work('stall/push');
   // With a bumper. It touches, and whoever drives feels that there is something in front of him.

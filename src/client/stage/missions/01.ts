@@ -10,7 +10,7 @@ import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
 import { on as onWay } from '../../../sim/mover.ts';
 import { crossingPace, crossingSide, passes, searcher } from '../../../../content/missions/01-quiet-hours/riders.ts';
-import { batteryCharge, flatPhone, officeAmmo, yardBrick, BOX, BUZZER, court, CROSS, DOORSTEP, front4, LAMP, LANE, MOUTH, MECHANIC, truckAt, turnBoard, on as road, along, out, START, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { batteryCharge, flatPhone, officeAmmo, yardBrick, BOX, BUZZER, court, CROSS, DOORSTEP, front4, LAMP, LANE, MOUTH, MECHANIC, truckAt, truckYaw, turnBoard, on as road, along, out, START, FAMILY, RIDES, WAYS } from '../../../../content/missions/01-quiet-hours/places.ts';
 import { life } from './01-life.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
@@ -285,6 +285,14 @@ export const quietHours: Score = (f) => {
   if (truck) {
     const yaw = 2 * Math.atan2(truck.rotation[1], truck.rotation[3]),
       on = (x: number, y: number, z: number) => f.at(truck.position, x, y, z, yaw);
+    // It runs, and he runs to the side. Without this he turned before everybody's eyes into the neighbour everybody is who has no role here.
+    // The battery stays where it stood: the truck drives away from it.
+    if (mechanic && act === 4) {
+      f.notes = f.notes.filter((n) => n.key !== 'person:mechanic');
+      const [still, course] = trail(f, 'mechanic', mechanic.position);
+      f.actor('person:mechanic', 'mechanic', mechanic.position, still ? 'wait' : 'flee', still ? face(mechanic.position, truck.position) : course, { ground: true });
+      f.put('battery', 'battery', f.at(truckAt, 1.15, 0, -3.1, truckYaw), { yaw: truckYaw, ground: true, far: 110 });
+    }
     if (mechanic && act < 4) {
       f.notes = f.notes.filter((n) => n.key !== 'person:mechanic');
       const at = on(MECHANIC.side, 0, -MECHANIC.ahead),

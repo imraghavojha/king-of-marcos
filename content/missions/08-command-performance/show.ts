@@ -402,8 +402,9 @@ function escape(c: C) {
 }
 
 /** The last minute. Whoever is close is in the bus, behind its driver, and it goes. Nobody is hurt from here on. */
-// North of the young tree at (123.7, 325.4): the closing shot is taken inside the bus, and it stood still at that trunk after three seconds.
-const HOME: Vec3[] = [[130, -36, 322.3], [118, -35.9, 322], [98, -35.6, 318], [70, -35, 300], [40, -34, 280]];
+// South of two trees: the young one at (123.7, 325.4), which stops a bus, and the big one at (124.4, 321.8). That one belongs to the model of the theatre and has no
+// body, so the bus drove through it, and its trunk filled the closing shot, which is taken inside (`PLANKS` in tests/stage/film/bus-08.test.ts).
+const HOME: Vec3[] = [[136, -36, 325.6], [130, -36, 328], [122, -35.9, 328.6], [108, -35.8, 325], [94, -35.5, 317.5], [70, -35, 300], [40, -34, 280]];
 export function depart(c: C) {
   const g = host(c), b = bus(c), a = g.s.army, v = a.view;
   // For the whole ride: a last press of the key that got somebody in does not put them back out on the bank.

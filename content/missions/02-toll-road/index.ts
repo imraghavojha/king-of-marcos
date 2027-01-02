@@ -18,11 +18,11 @@ import { batteries, cartRolls, CARS_AT, closed as noCart, HOODS, props as cartPr
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
 import { CLAIM, closed as noTug, CORNER, GRABBERS, ROUND, loot, props as tugProps, THIEVES } from './tug.ts';
 import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props as trapProps, shafts, SIDE, trap } from './trap.ts';
-import { closed as noHarold, everybody, harold, hears, listening, props as haroldProps, WALKIN } from './harold.ts';
+import { closed as noHarold, everybody, harold, hears, listening, props as haroldProps, spared, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
 import { course, landing, LIP, onStair, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
-import { afterwards, big, moment, fell, shy, wayOut } from './moment.ts';
+import { afterwards, big, moment, fell, shy, sits, wayOut, word } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
 type C = MissionContext;
@@ -282,6 +282,7 @@ const always: Beat[] = [
   alive('doors', (c) => { if (!freed(c) && (inPlace(c) || c.counters['door/asks'] !== undefined) && (!['line', 'strip'].includes(c.id) || trusted(c))) free(c); }),
   alive('trap', trap),
   alive('harold', harold),
+  alive('spared', spared),
   alive('ines', ines),
   alive('batteries', (c) => batteries(c, () => board(c))),
   alive('fare', fare),
@@ -644,11 +645,11 @@ export default {
     },
     {
       id: 'out',
-      goal: 'Block the new ramp',
+      goal: 'Block the ramp top',
       // What lies beyond the frontage road, and the ramp over it. The rest belongs to the acts before.
       region: ['east', 'ramp', 'span'],
       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
-      beacon: (c) => wayOut(c) ?? doorOpen(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
+      beacon: (c) => sits(c) ? null : wayOut(c) ?? doorOpen(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
       // Nobody new on the road between the gate and the ramp. Those who stand there are enough, and with four it was a fight without an end.
       arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, { reward: 'ammo', at: landing }, { reward: 'heal', at: [landing[0], landing[1], landing[2] - 0.8] }, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
@@ -675,6 +676,7 @@ export default {
         { id: 'boxForThree', when: (c) => c.players.length > 2, actions: [{ reward: 'ammo', at: [2591.4, -31.9, -409] }, { reward: 'ammo', at: [2592.4, -31.9, -413] }, { reward: 'ammo', at: [2643, -32, -418.4] }] },
         { id: 'downToo', when: (c) => !c.big && c.players.length > 1, actions: [-2.4, -0.8, 0.8, 2.4].map((side, i): Action => ({ spawn: { unit: i % 2 ? 'levy' : 'manAtArms', at: rampAt(46.5 + i, side), group: 'down', yaw: EAST, pose: 'guard' } })) },
         alive('deck', moment),
+        alive('word', (c) => { const { objective } = game(c).s, says = word(c); if (objective?.id === 'out' && says !== undefined) objective.goal = says; }),
         alive('truck', tough),
         alive('shies', shies),
         alive('noRiders', noRiders),

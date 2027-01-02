@@ -97,6 +97,27 @@ const LEAD: Record<string, [number, number, number][]> = {
 const PULLS = (v: { kind: string; health: number }) => v.health > 0 && (v.kind === 'pickup' || v.kind === 'suburban');
 /** Anything left that could pull it. */
 export const pullers = (c: C) => host(c).s.vehicles.some((v) => PULLS(v) && v.tag !== 'spare');
+/** Somebody walks round it to its door, or has the handle in his hand. */
+const getsIn = (c: C, v: Car) => host(c).s.players.some((p) => p.health > 0 && p.boards?.car === v.id);
+/** Metres from a car at which somebody on foot is still with it, and seconds it waits for one who only stands there. Whoever walks about beside it has five times as long. */
+const WITH = 14, IDLES = 12;
+/**
+ * "Get in the car", and both drove off while he walked round one of them to its door. Before they set out they wait for whoever is on foot beside them, and as long as
+ * somebody is getting in the car stands still. Whoever goes ahead to the gate, or sits in another car, holds up nobody.
+ */
+function staysFor(c: C, v: Car, id: string): boolean {
+  const n = c.counters, key = 'lead/waits/' + id, seen = 'lead/seen/' + id, passed = c.tick - (n[seen] ?? c.tick - 1);
+  n[seen] = c.tick;
+  if (getsIn(c, v)) { if (n['lead/at/' + id] !== undefined) n['lead/at/' + id] += passed; return true; }
+  if (n['lead/' + id] !== undefined && v.position[0] > 2427) return false;
+  const by = host(c).s.players.filter((p) => p.health > 0 && p.vehicle === null && flat(p.position, v.position) < WITH);
+  if (!by.length) return false;
+  // They sit in the cars 45 s after the first set out for them at the latest, see seated(). What has gone by since then counts as well.
+  n[key] = (n[key] ?? Math.max(0, since(c, 'boarding') - 46) * 30) + passed * (by.some((p) => Math.hypot(p.velocity[0], p.velocity[2]) > 0.5) ? 0.2 : 1);
+  if (n[key] >= IDLES * 30) return false;
+  if (n['lead/at/' + id] !== undefined) n['lead/at/' + id] += passed;
+  return true;
+}
 /**
  * They go ahead, and whoever is with them only has to follow two pairs of red lamps. Nobody has to know what opens a gate: Walt turns round in front of it and backs up to
  * the chain. They wait for whoever is far behind. In a car somebody has taken from them they come along.
@@ -107,9 +128,15 @@ function leads(c: C) {
   for (const [k, id] of CARS.entries()) {
     const v = c.vehicle(id), way = LEAD[id], leg = 'lead/' + id;
     if (!v?.health || v.held !== undefined || n.towing === v.id || n['led/' + id] !== undefined) continue;
-    if (v.occupants.length) { if (v.route) delete v.route; delete n[leg]; continue; }
+    if (v.occupants.length) { if (v.route) delete v.route; delete n[leg]; n['lead/waits/' + id] = 0; delete n['lead/seen/' + id]; continue; }
     // Somebody has driven it there for him: it stands at the chain, and stays there. It used to turn round for another lap, away from whoever had just got out with the hook in sight.
     if (!k && flat(v.position, HOOK) < 8.5 && Math.abs(v.position[1] - HOOK[1]) < 3 && n[leg] === undefined) { delete v.route; v.speed *= 0.6; if (Math.abs(v.speed) < 0.5) { v.speed = 0; mark(c, 'lead'); mark(c, 'led/' + id); } continue; }
+    if (staysFor(c, v, id)) {
+      delete v.route;
+      v.speed *= 0.7;
+      if (id === 'two' && c.elapsed > 5 && mark(c, 'said/getIn/gate')) c.act(lines.getIn);
+      continue;
+    }
     if (k && since(c, 'lead') < 1.6) continue;
     if (n[leg] === undefined) {
       if (mark(c, 'lead')) c.act({ signal: 'convoy/go' });
@@ -443,6 +470,8 @@ export function convoy(c: C) {
       if (flat(v.position, areas.court.center) < 16) counters[home] = c.tick;
       continue;
     }
+    // Not while somebody has its door in his hand.
+    if (getsIn(c, v) && counters.towing !== v.id) { delete v.route; v.speed *= 0.7; counters['stuck/' + id] = c.tick; continue; }
     // The engine has caught but the helpers are still climbing back in.
     // A player at the wheel has already taken over above.
     if (k === 0 && c.id === 'stall' && counters['stall/over'] !== undefined &&
