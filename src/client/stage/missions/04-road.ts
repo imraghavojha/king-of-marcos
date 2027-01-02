@@ -59,10 +59,10 @@ function guides(f: Frame) {
   f.put('road/kerbBasket', 'fireBasket', bowl(209, -98.6, 4.88), { yaw: 0.4, far: 120 });
   f.put('road/kerbFire', 'blaze', bowl(209, -98.6, 6.08), { size: 0.9 });
   f.light('road/kerbLight', bowl(209, -98.6, 6.4), 700 * (0.9 + 0.1 * Math.sin(f.t * 8.7) * Math.sin(f.t * 3.3)), 14, WARM, 170);
-  f.actor('road/kerb', 'held3', bowl(208, -97, 5.4), 'point', towards([208, -97], [180, -101.5]), { far: 160, ground: true });
+  f.actor('road/kerb', 'janitor', bowl(208, -97, 5.4), 'point', towards([208, -97], [180, -101.5]), { far: 160, ground: true });
   torch('half', 180, -105.2, 6.7, 600);
   torch('town', 146.6, -98.4, 7.9, 500);
-  f.actor('road/first', 'held6', bowl(147.4, -99.2, 7.9), 'kerb', west, { far: 120, ground: true });
+  f.actor('road/first', 'elder', bowl(147.4, -99.2, 7.9), 'kerb', west, { far: 120, ground: true });
 }
 /** Seven places where men have stopped. */
 function camp(f: Frame) {
