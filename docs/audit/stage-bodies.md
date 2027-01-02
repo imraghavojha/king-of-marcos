@@ -132,6 +132,9 @@ Most of what is left gives way by the rule (lamps, garlands, reeds, flags, cloth
 - **Two of `life-13` were red for a while.** "1 count: spoiled, he runs and does not come back": the nineteenth got stuck at the end of his way, 15 m from the nearest new body; before, too, he stood there for 24 s and then slipped past. His way ends 4 m further north now and he is out of sight within 3 s. "7 lamp": the man at the lamp stands 34 m from the nearest new body. In the red run something kept hitting the player who stood beside him, every hit shoved him, and the scene takes that for walking. Green on the merged state of 23:36, and the gift came with five seeds. A player who is shot at while he stands there can still miss it.
 - **Tests:** new [hung-13](../../tests/missions/hung-13.test.ts), two of three red without the bodies. No pictures yet.
 
+## The "block of concrete" in 11 (1 January)
+At (-236, 682) stand three hoops for bicycles, and they have a body ([review](../evidence/review-driving-5.md), fault 1). A car that rams them breaks them, and the piece that flew off was one solid block the size of their box, which then stood in the car. They break into nine pipes now ([chunks.ts](../../src/client/world/buildings/chunks.ts)). The whole town has seven such racks, all repaired with it. Test: [hoops](../../src/client/world/buildings/hoops.test.ts). Not seen in the game yet.
+
 ## The exchange of the city (1 January, 23:10)
 `reports/city-exchange-2` in the worktree of this thread: 22 files, 14 under `city/buildings`, 8 under `lean/town`. It replaces `reports/city-exchange`. Everything else under `city` is the same in `built-2` to `built-5`.
 - **The low graphics have their own copy of these houses** (`lean/town`), which the first set forgot. The four tiles are baked again. Checked by baking the shipped stadium tile from `built-5`: byte for byte the same geometry.
