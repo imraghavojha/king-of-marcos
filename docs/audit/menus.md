@@ -53,13 +53,47 @@ Until now the person only changed to waiting, 0.85 m up. Now `setDown` (`src/sim
 
 `node tests/net/new-player.mjs keys` and `… pad`: real pages, real picture at Low, two apps with a server and a save each, nothing but keys or nothing but pad presses. Twelve steps: settings, a new game, film skipped, a walk, pause with settings and controls, leave, quit, opened again and Continue, leave, a friend opens his game, joined from the title by the list, both walk, the host closes it after the question. On `ea24521e8`, 1 January 23:50: both pass, keys in 97 s, pad in 87 s; Continue puts him 0.00 m from where he left. [Pictures](../evidence/menus/new-player-keys.jpg).
 
+**In the packed program** (Mac rehearsal from `c599b2d39`, 2 January 00:02 to 00:12, `… --packed <folder>`): the player is in the real program, a new process with a save folder of its own. All twelve steps pass three times: keys at Low (95 s), pad at Low (117 s), keys at the picture quality the program chooses itself (184 s, with `TIER=own`). Quit ends the process after 0.3 s, and Continue in the next process puts him 0.00 m from where he left. [Pictures](../evidence/menus/packed-own-quality.jpg).
+
+- The friend's game was the same package's server and files, but in Chrome and kept to this computer: opening a game in the packed window would bring the firewall's question onto the owner's screen. So that is not tried here. Mouse lock and pad are stand-ins.
+- At its own quality the first mission took 46 s to open on this busy computer (13 s at Low). In the friend's game both pages together needed about 44 s. The room waits 45 s for everybody (`loadingUntil` in `server/room.ts`) and then begins without whoever is still loading, so on a slower computer a friend can come in late. In this one run the test looked for the opening film 0.7 s after the start, saw none yet and did not skip it; the guest walked 27 s later, so it most likely ran. Not looked at in a recording.
+- That rehearsal is older than the mark "Alpha 1.1" and does not show it.
+
+### From one mission to the next
+
+`node tests/core/next-mission.mjs [from] [to]`, build `034e64ecb`, assets `built-6`, Low, 2 January 00:24 to 01:05. Each mission from its last act: the closing film seen for a second and a half and skipped, the save, the next one offered and opened by that line, the player moves. All fifteen changes work, and after 16 the credits and the way back to the title. No error in any page. [Pictures](../evidence/menus/mission-changes.jpg): the closing film and the next mission, 1 to 16.
+
+| From | Closing film, skipped after | Ends after, from the last act | Help of the test | Save | Next: opens in, begins with | Player moves |
+|---|---|---|---|---|---|---|
+| 01 | title, 0.5 s | 6 s | none | 1 done | 10 s, line (in a vehicle) | 1 m |
+| 02 | tray, 0.5 s | 29 s | put at the goal 1x, home/one, home/two, life/towels | 2 done | 9 s, among | 0.9 m |
+| 03 | caught, 0.5 s | 36 s | put at the goal 1x | 3 done | 17 s, Below | 2 m |
+| 04 | none in the game, goes dark | 78 s | put at the goal 19x, road/home | 4 done | 10 s, shore | 0.9 m |
+| 05 | end, 0.5 s | 12 s | hood | 5 done | 10 s, yard | 2 m |
+| 06 | end, 0.5 s | 26 s | put at the goal 1x | 6 done | 11 s, rain | 2 m |
+| 07 | end, 0.5 s | 19 s | dam/breaks, wave/over | 7 done | 10 s, queue | 1.9 m |
+| 08 | page, 0.5 s | 14 s | none | 8 done | 12 s, roof | 2 m |
+| 09 | down, 0.5 s | 19 s | none | 9 done | 10 s, market | 1.9 m |
+| 10 | end, 0.5 s | 34 s | put at the goal 3x | 10 done | 13 s, load | 1.9 m |
+| 11 | end, 0.5 s | 2 s | none | 11 done | 13 s, candles | 2 m |
+| 12 | end, 0.5 s | 12 s | names | 12 done | 13 s, rain | 1.8 m |
+| 13 | end, 0.5 s | 1 s | none | 13 done | 13 s, site | 1.8 m |
+| 14 | end, 0.5 s | 1 s | none | 14 done | 13 s, stable | 1.9 m |
+| 15 | end, 0.5 s | 1 s | none | 15 done | 11 s, wall | 2 m |
+| 16 | lesson, 0.5 s | 28 s | put at the goal 1x, seat | 16 done | credits, title | - |
+
+- 2, 4, 7 and 16 were red at first by the test's own hand: it did not bring back what the acts before leave behind, ended 4 and 7 too early and did not reach the chair of 16. Repaired in `tests/core/last-act.mjs`; the table is the repeat.
+- 2 begins in the pickup: there the player drives off. The others walk.
+- **Two players, 1 to 2** (`tests/core/next-mission-two.mjs`): both see and skip the closing film, both saves are right, the guest is told to wait for the host, both arrive after 21 s and ride off together.
+- Not shown by this: whole missions, closing films to their end, decisions carried from one mission to the next (the saves had none from skipped acts), the packed program, a pad.
+
 The title and the pause say "Alpha 1.1" in the lower right corner, from `src/shared/version.ts`.
 
 ### Weak or not tried
 
 - The mark does not know about walls: somebody hidden behind one still lifts it. In two pictures of 09 it stood near the upper edge with nobody to be seen under it.
 - In the browser "Connecting…" came 1.9 s after the press on this busy computer: the page has to load first.
-- Pulling out a pad is tried with a simulated one only. Two machines and the packed app: not tried.
+- Pulling out a pad is tried with a simulated one only. Two machines: not tried.
 
 ### For the next reviewer
 
