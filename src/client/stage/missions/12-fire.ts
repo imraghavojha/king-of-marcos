@@ -199,7 +199,7 @@ function five(f: Frame, burn: Burn) {
 }
 /** The cloth from under the chests. They have carried everything up in it, and now they hold it by the corners. */
 function sheet(f: Frame) {
-  if (!f.has('fire/spread') || age(f, 'pages') > 3 || f.is('names', 'complete')) return;
+  if (!f.has('fire/spread') || f.has('fire/drops') || age(f, 'pages') > 3 || f.is('names', 'complete')) return;
   const open = clamp(age(f, 'spread') * 2);
   const hit = Math.min(...f.s.players.map((p) => Math.hypot(p.position[0] - SHEET[0], p.position[2] - SHEET[2]) < 1.4 && p.position[1] < FOUR + 1.4 && p.stunt ? 0 : 1)), low = hit ? 0 : 0.35;
   for (const [i, s] of [-0.42, 0.42].entries()) f.put('fire/sheet' + i, 'sheet', f.at(SHEET, 0, -0.06 - low, 0), { yaw: TURN + 0.001 * s, pitch: Math.PI / 2 + s * (0.18 + low), size: 1.75 * open, far: 40 });
