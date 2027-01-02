@@ -14,6 +14,9 @@ const MAY_GO: Record<string, Record<string, number>> = {
   '05-still-water': { bandstand: 21, door: 2, boards: 1, stone: 8 },
   '06-home-court': { gateBar: 1 },
   '07-high-water': { dam: 6 },
+  '09-top-down': { nineShut: 1 },
+  '10-epiphany': { waitingShut: 1 },
+  '12-quiet-floor': { exitShut: 1 },
   '15-open-gym': { gateFront: 1 },
 };
 const missions = async () => Promise.all(readdirSync('content/missions').filter((d) => /^\d\d-/.test(d)).map(async (d) => Object.values(await import(`../../content/missions/${d}/index.ts`)).find((m) => !!(m as Mission)?.acts) as Mission));
