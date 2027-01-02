@@ -44,5 +44,4 @@ export function harold(c: C) {
   TALKS.forEach(([at, line], k) => { if (since(c, 'harold/knocked') >= at && mark(c, 'harold/talks/' + k)) c.act(line); });
   if (since(c, 'harold/knocked') >= OUT && mark(c, 'harold/out')) c.act({ signal: 'harold/out' });
 }
-export const haroldWaits = (c: C) => c.id === 'strip' && c.counters['harold/asked'] !== undefined && c.counters['harold/knocked'] === undefined;
 export const everybody = (c: C) => c.counters.freed !== undefined && c.counters['harold/out'] !== undefined;
