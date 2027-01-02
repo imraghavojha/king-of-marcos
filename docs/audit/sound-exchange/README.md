@@ -7,9 +7,15 @@
 
 ## The pack
 
-`built-4` beside `built-3` in the assets folder. Only `audio/voice.bin` and `audio/sounds.json` differ. Link `assets/built` to it to get the voices. **`built-3/audio` is a link into an installed release:** a plain copy of it would have been written through. In `built-4` the audio folder is a real one, the rest are the same links.
+| Folder | What is in it |
+|---|---|
+| `built-3` | the old pack, not touched |
+| `built-4` | the 123 voices, **and by my mistake the new score as well**: theme (3 sections), victory (3), defeat (4), water (3), airPocket, cables, outGlass, sunRun, candle, keepPlace, spoon, and the new file mastFall. Written before its seams were measured, heard by nobody in the game. Not to be released; it stays as it is because tests read it |
+| `built-5` | the pack to take: the voices and the score. The score counts as handed over only here, see [score.md](score.md) |
 
-123 takes are in: 116 replace a recording, 7 lines had none. 2,212 other voices and all effects and music are byte for byte as before (`exchange.py prove`), `soundpack.py` is green with 6,296 pieces.
+Link `assets/built` to one of them. **`built-3/audio` is a link into an installed release:** a plain copy of it would have been written through. In the newer two the audio folder is a real one, the rest are the same links.
+
+123 takes are in: 116 replace a recording, 7 lines had none. 2,212 other voices and all effects are byte for byte as before (`exchange.py prove`), and so are 33 of the music cues (`exchange_score.py prove`), `soundpack.py` is green with 6,296 pieces.
 
 ```sh
 P=~/.cache/kingofmarcos-audio/venv/bin/python
@@ -19,16 +25,17 @@ $P tools/audio/exchange.py prove BASE/audio OUT/audio
 $P tools/audio/takes.py --write                         # which mission plays what, what is missing
 ```
 
-`pack.py voice` bakes the old takes again: run `build` after it.
+`pack.py voice` bakes the old takes again: run `build` after it. It leaves the score in OUT alone, which is `exchange_score.py`'s.
 
-## Decisions somebody may want to turn round
+## Held, and why
 
-* **22 calls of the friends and 3 of the friend on the phone are held** (`player:…`, crew lines), although the judge accepted them: their director writes "Do not mix voices across a character without a continuity listen", and nobody has made one. To let them in, take the line `elif a['team'] == 'fight'` out of `decide` and build again.
-* **Six takes of the night guard in 9 are held.** They are a man, his twelve other lines are a woman's voice. The judge asks for the same worker throughout the building.
+What has to be heard or recorded is one list: [for 7 January](voices.md#for-7-january).
+
+* **22 calls of the friends and 3 of the friend on the phone** (`player:…`, crew lines), although the judge accepted them: their director writes "Do not mix voices across a character without a continuity listen", and nobody has made one. The lead decided on 1 January that they wait for it. To let them in afterwards, take the line `elif a['team'] == 'fight'` out of `decide` and build again.
+* **Six takes of the night guard in 9.** They are a man, the twelve other lines are a woman's voice. The judge asks for the same worker throughout the building. The lead decided the same.
 * Held as the directors ask: four of the student in 14, the driver's cable call in 13, Dhruv's engine plea.
 * Aadin's "Let's check downstairs" is the judge's choice, not the director's: [sound.md](../sound.md) lets the judge name the winner of the five retakes.
 * The jailer of 16 has no recording of his own yet. His key stays, or the line would fall silent.
-* 26 takes the judge has not heard are listed at the end of [voices.md](voices.md) for 7 January.
 
 ## Words
 
@@ -59,8 +66,8 @@ Left out. The three accepted pieces (`directors/m01-04/phone-edits/breathe1`, `b
 | "Why are there horses …" | 7.95 s, 1.35 s | 7.956 s, 1.344 s |
 | the line goes dead | 9.30 s | 9.30 s |
 
-He takes the phone at 3.08 s and has it at his ear at 4.35 s, so the first word would come 0.9 s too early: he has to be quicker, or hold the set away from his ear and let us hear it there. The captions move with the three lines. The pieces are dry and still need the telephone filter: `tools/audio/sfx/film.py` calls `narrow` with two arguments, `lib/phone.py` takes one. That has to be settled before `film.call` is baked again.
+He takes the phone at 3.08 s and has it at his ear at 4.35 s, so the first word would come 0.9 s too early: he has to be quicker, or hold the set away from his ear and let us hear it there. The captions move with the three lines. The pieces are dry and still need the telephone filter. `tools/audio/sfx/film.py call` runs again since 1 January (it gave the filter an argument too many).
 
 ## Tests
 
-Types and the audio tests are green except three in `clarity.test.mjs` and `signals.test.mjs` that are as red with `built-3`: missions send new signals (`drive/spare`, `boy/calls`, `van/…`) that no sound table knows yet.
+Types, all of `tools/audio/listen` and the audio tests in `tests/client` are green on the build of 1 January with the mix.

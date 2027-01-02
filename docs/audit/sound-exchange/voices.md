@@ -2,6 +2,79 @@
 
 Written by `tools/audio/exchange.py decide`. Files start at the sound folder. Every line not listed keeps the recording it has.
 
+## For 7 January
+
+1. **Listen to the assembled game once**, missions 1, 5 and 9 first. Nobody has: every take and every piece of the score was heard alone.
+2. **The friends in a row (25).** Each new fight call beside the old ones of the same friend, and the friend on the phone. Held until then, as their director asks. In with all of one speaker, or none.
+
+   - `line.dhruv.he-shouts-but-they-all-look-at-that-other-one` He shouts, but they all look at that other one! (directors/fight/crew/d22b3680cba41b6cc0ca.wav)
+   - `line.dhruv.they-re-watching-the-roofs-nobody-s-watching-the-street` They’re watching the roofs. Nobody’s watching the street. (directors/fight/crew/cba4365353e09398cb43.wav)
+   - `line.mohit.hey-they-re-walking-off-with-our-stuff` Hey! They’re walking off with our stuff! (directors/fight/crew/acfbb97553d9c52fcf49.wav)
+   - `line.mohit.they-re-all-bunched-up-behind-that-thing-throw-something` They’re all bunched up behind that thing. Throw something! (directors/fight/crew/e3a961625c70c676d62a.wav)
+   - `line.mohit.they-re-at-the-car-with-torches` They’re at the car with torches! (directors/fight/crew/67118ebb9befb85067ff.wav)
+   - `line.mohit.they-re-blocking-the-door` They’re blocking the door! (directors/fight/crew/95cb5187d03188e76f40.wav)
+   - `line.mohit.they-re-shutting-us-in-hit-that-door` They’re shutting us in. Hit that door! (directors/fight/crew/a595edffbdc41a0fd3a6.wav)
+   - `line.mohit.where-are-you-don-t-go-off-alone` Where are you? Don’t go off alone! (directors/fight/crew/59141d3080c784673135.wav)
+   - `line.phone.okay-not-that-way-then` Okay. Not that way, then. (directors/fight/round1/d2a3767bde8845e4e1e1.wav)
+   - `line.phone.somebody-s-stealing-your-ammo-man` Somebody’s stealing your ammo, man. (directors/fight/round1/5355cdce2fe3a0b5261b.wav)
+   - `line.phone.you-re-breathing-weird-get-behind-something` You’re breathing weird. Get behind something. (directors/fight/round1/9d55b361a9eb40c6c73d.wav)
+   - `line.raghav.spears-across-the-road-get-out-go-around-the-side` Spears across the road. Get out, go around the side! (directors/fight/crew/f97cca41fc0f974434bd.wav)
+   - `line.raghav.they-re-shutting-us-in-hit-that-door` They’re shutting us in. Hit that door! (directors/fight/crew/7ece84869dabd3cd1e1c.wav)
+   - `player:aadin.arrows.0` Arrows! Get inside! (directors/fight/close/d82489536f44966f73ac.wav)
+   - `player:aadin.collapse.0` It's coming down! Move, move! (directors/fight/close/380bf6ccfd4b561f6ae3.wav)
+   - `player:aadin.revive.0` Come on, get up. I got you. (directors/fight/close/b78d7825ee1b819c0274.wav)
+   - `player:dhruv.revive.0` Come on, get up. I got you. (directors/fight/round1/23b6182276f03c245a5c.wav)
+   - `player:mohit.collapse.0` It's coming down! Move, move! (directors/fight/round1/ca3a2920fdc975aef7a5.wav)
+   - `player:mohit.empty.0` I'm out! (directors/fight/round1/64e3e4a7b018741e5735.wav)
+   - `player:mohit.grenade.0` Grenade out! (directors/fight/round1/d8958a8383728dbfb13e.wav)
+   - `player:mohit.grenade.1` Fire in the hole! (directors/fight/round1/3523209d873bd9fac41a.wav)
+   - `player:mohit.horse.0` Horses! Horses coming! (directors/fight/round1/099a450454795b7d2cbf.wav)
+   - `player:mohit.reload.1` I'm reloading, cover me. (directors/fight/round1/322ac2b02b588d36d455.wav)
+   - `player:mohit.reload.3` Reloading! (directors/fight/round1/7b5ab8c89709b2e58316.wav)
+   - `player:mohit.roof.0` On the roof! (directors/fight/round1/1284e53d324af002f92d.wav)
+3. **The night guard of 9 (6).** A man in these, a woman in the twelve others. One of the two has to be recorded again.
+
+   - `line.neighbour.hello-door-s-fine-it-s-the-wall-that-s-moved` Hello? Door’s fine. It’s the wall that’s moved. (directors/m09-12/round2bshort/195d1fd30258bbe6dea9.wav)
+   - `line.neighbour.i-m-on-nights-nobody-told-me-it-was-over` I’m on nights. Nobody told me it was over. (directors/m09-12/round2bshort/51909dee03ea782c2d9a.wav)
+   - `line.neighbour.my-pry-bar-s-on-ten-try-that` My pry bar’s on ten. Try that. (directors/m09-12/round2bshort/8de3603ec8f420d0a55a.wav)
+   - `line.neighbour.not-a-word-till-three` Not a word till three. (directors/m09-12/round2bshort/4bf890ee3997c43595eb.wav)
+   - `line.neighbour.one-minute-i-haven-t-done-my-last-round-the-window-and-the-b` One minute. I haven’t done my last round. The window, and the book. (directors/m09-12/round2bshort/0b57c65cc34606fb42e1.wav)
+   - `line.neighbour.took-the-back-stairs-i-did-knock-you-know` Took the back stairs. I did knock, you know. (directors/m09-12/round2bshort/8fa01fd9bb1030be0002.wav)
+4. **Takes the judge has not heard (26).**
+
+   - `line.aadin.hold-on-to-something` Hold on to something! (directors/m05-08/round2b/3e288b33ec61accc5247.wav)
+   - `line.aadin.they-re-running-they-re-going-to-go-get-everybody` They’re running. They’re going to go get everybody. (directors/m05-08/round2b/9e7ee7ba63da8694572e.wav)
+   - `line.aadin.hook-get-your-head-under` Hook! Get your head under! (directors/m05-08/round2b/eb3c27cc66d2e9c33cb5.wav)
+   - `line.raghav.the-glass-up-on-the-bandstand-go` The glass! Up on the bandstand, go! (directors/m05-08/round2b/ab24b021c8c05109edb4.wav)
+   - `line.neighbour.same-as-you-lena-he-s-come-for-his-brother` Same as you, Lena. He’s come for his brother. (directors/m09-12/round2bshort/d25b3f62a49d2f9cbec9.wav)
+   - `line.raghav.slower-they-can-hear-the-motor` Slower. They can hear the motor. (directors/m05-08/round2b/8c145d5335554843313b.wav)
+   - `line.aadin.chain-s-clear-get-out-of-the-bus` Chain’s clear. Get out of the bus. (directors/m05-08/round2b/490bfa3d43ae49e22bba.wav)
+   - `line.aadin.got-em-pens-on-the-court` Got ’em. Pens on the court! (directors/m05-08/round2b/450aac9a4623ff7523b7.wav)
+   - `line.raghav.he-s-in-it-pull` He’s in it. Pull! (directors/m05-08/round2b/32e5e01ccdd8f5774d33.wav)
+   - `line.neighbour.he-s-been-bleeding-on-my-floor-for-two-days-lena-open-the-ba` He’s been bleeding on my floor for two days, Lena. Open the back. (directors/m09-12/round2bshort/5f6bb252677a7df86f2f.wav)
+   - `line.raghav.down-the-riverbed-run` Down the riverbed! Run! (directors/m05-08/round2b/c31f394a4797c52f6a17.wav)
+   - `line.dhruv.water-s-coming-through-keep-going` Water’s coming through. Keep going. (directors/m05-08/round2b/67e14e1f12c09712d9d5.wav)
+   - `line.raghav.that-s-a-bus-somebody-s-actually-driving-a-bus` That’s a bus. Somebody’s actually driving a bus. (directors/m13-16/calls/1657eaab5fbac261933f.wav)
+   - `line.raghav.behind-the-student-center-follow-the-horn` Behind the student center. Follow the horn. (directors/m13-16/calls/0be72cddd4a8e804ec9a.wav)
+   - `line.raghav.every-door-on-that-place-is-barred-but-look-what-s-hanging-u` Every door on that place is barred. But look what’s hanging up there. (directors/m13-16/calls/eac41fbc032a7caadd4f.wav)
+   - `line.raghav.step-onto-the-beams-don-t-look-down` Step onto the beams. Don’t look down. (directors/m13-16/calls/fa3266de838ab4c29975.wav)
+   - `line.dhruv.is-that-does-the-gym-smell-like-a-farm` Is that… does the gym smell like a farm? (directors/m13-16/calls/77a1c1c2711f44036d59.wav)
+   - `line.aadin.through-the-front-meet-on-the-courts` Through the front. Meet on the courts. (directors/m13-16/calls/0bc7d89392c35d396d61.wav)
+   - `line.dhruv.look-at-the-hill` Look at the hill. (directors/m13-16/calls/a30f26730d95e56d672a.wav)
+   - `line.mohit.get-under-something` Get under something! (directors/m13-16/calls/002aaf4f776306aa451b.wav)
+   - `v:boar.beg.00` Don't! (directors/fight/begA/81ce323449f7ae5dbfa5.wav)
+   - `v:guild.beg.00` I'm not a soldier! (directors/fight/begA/c56722d5434e33d2712e.wav)
+   - `v:boar.beg.10` I yield! (directors/fight/begA/cc5495c294d333cab2b4.wav)
+   - `v:guild.beg.10` Here, take it! (directors/fight/begA/288abd5d82a7c94049e3.wav)
+   - `v:household.beg.10` It's down, it's down! (directors/fight/begA/cfdca6cc7cf92bfb6b91.wav)
+   - `v:boar.beg.20` Look, it's down! (directors/fight/begA/4bafcf45c486136e1637.wav)
+5. **Lines without any recording (4).** They show a caption and are silent.
+
+   - `line.mechanic.hey-take-the-sedan-the-keys-are-in-it` Hey! Take the sedan! The keys are in it!
+   - `line.aadin.cut-the-ropes-by-the-lamps-a-bolt-ll-do-it` Cut the ropes by the lamps! A bolt’ll do it!
+   - `line.student.watchtower-up-the-lit-ladder` Watchtower! Up the lit ladder!
+   - `line.master.are-you-smiths` Are you smiths?
+
 ## In: the judge accepted it and its director chose it (123)
 
 | Key | Words | File | Heard by | Why |
@@ -229,34 +302,3 @@ Written by `tools/audio/exchange.py decide`. Files start at the sound folder. Ev
 | `line.sergeant.hold-your-posts-who-gave-that-order` | Hold your posts! Who gave that order? | now/voice/line.sergeant.hold-your-posts-who-gave-that-order.ogg | judge (m05-08) | The gasp turns the public order into a pointed angry question. |
 | `line.sergeant.open-loose-close-up` | Open! Loose! Close up! | now/voice/line.sergeant.open-loose-close-up.ogg | judge (m01-04) | The gasps between calls carry the effort of commanding a moving line. |
 | `line.stagehand.stairs-on-the-left-get-in-line` | Stairs on the left! Get in line! | now/voice/line.stagehand.stairs-on-the-left-get-in-line.ogg | judge (m05-08) | The short intake between instructions makes the rush convincing. |
-
-## Not heard by the judge: for 7 January (26)
-
-| Key | Words | File |
-|---|---|---|
-| `line.aadin.hold-on-to-something` | Hold on to something! | directors/m05-08/round2b/3e288b33ec61accc5247.wav |
-| `line.aadin.they-re-running-they-re-going-to-go-get-everybody` | They’re running. They’re going to go get everybody. | directors/m05-08/round2b/9e7ee7ba63da8694572e.wav |
-| `line.aadin.hook-get-your-head-under` | Hook! Get your head under! | directors/m05-08/round2b/eb3c27cc66d2e9c33cb5.wav |
-| `line.raghav.the-glass-up-on-the-bandstand-go` | The glass! Up on the bandstand, go! | directors/m05-08/round2b/ab24b021c8c05109edb4.wav |
-| `line.neighbour.same-as-you-lena-he-s-come-for-his-brother` | Same as you, Lena. He’s come for his brother. | directors/m09-12/round2bshort/d25b3f62a49d2f9cbec9.wav |
-| `line.raghav.slower-they-can-hear-the-motor` | Slower. They can hear the motor. | directors/m05-08/round2b/8c145d5335554843313b.wav |
-| `line.aadin.chain-s-clear-get-out-of-the-bus` | Chain’s clear. Get out of the bus. | directors/m05-08/round2b/490bfa3d43ae49e22bba.wav |
-| `line.aadin.got-em-pens-on-the-court` | Got ’em. Pens on the court! | directors/m05-08/round2b/450aac9a4623ff7523b7.wav |
-| `line.raghav.he-s-in-it-pull` | He’s in it. Pull! | directors/m05-08/round2b/32e5e01ccdd8f5774d33.wav |
-| `line.neighbour.he-s-been-bleeding-on-my-floor-for-two-days-lena-open-the-ba` | He’s been bleeding on my floor for two days, Lena. Open the back. | directors/m09-12/round2bshort/5f6bb252677a7df86f2f.wav |
-| `line.raghav.down-the-riverbed-run` | Down the riverbed! Run! | directors/m05-08/round2b/c31f394a4797c52f6a17.wav |
-| `line.dhruv.water-s-coming-through-keep-going` | Water’s coming through. Keep going. | directors/m05-08/round2b/67e14e1f12c09712d9d5.wav |
-| `line.raghav.that-s-a-bus-somebody-s-actually-driving-a-bus` | That’s a bus. Somebody’s actually driving a bus. | directors/m13-16/calls/1657eaab5fbac261933f.wav |
-| `line.raghav.behind-the-student-center-follow-the-horn` | Behind the student center. Follow the horn. | directors/m13-16/calls/0be72cddd4a8e804ec9a.wav |
-| `line.raghav.every-door-on-that-place-is-barred-but-look-what-s-hanging-u` | Every door on that place is barred. But look what’s hanging up there. | directors/m13-16/calls/eac41fbc032a7caadd4f.wav |
-| `line.raghav.step-onto-the-beams-don-t-look-down` | Step onto the beams. Don’t look down. | directors/m13-16/calls/fa3266de838ab4c29975.wav |
-| `line.dhruv.is-that-does-the-gym-smell-like-a-farm` | Is that… does the gym smell like a farm? | directors/m13-16/calls/77a1c1c2711f44036d59.wav |
-| `line.aadin.through-the-front-meet-on-the-courts` | Through the front. Meet on the courts. | directors/m13-16/calls/0bc7d89392c35d396d61.wav |
-| `line.dhruv.look-at-the-hill` | Look at the hill. | directors/m13-16/calls/a30f26730d95e56d672a.wav |
-| `line.mohit.get-under-something` | Get under something! | directors/m13-16/calls/002aaf4f776306aa451b.wav |
-| `v:boar.beg.00` | Don't! | directors/fight/begA/81ce323449f7ae5dbfa5.wav |
-| `v:guild.beg.00` | I'm not a soldier! | directors/fight/begA/c56722d5434e33d2712e.wav |
-| `v:boar.beg.10` | I yield! | directors/fight/begA/cc5495c294d333cab2b4.wav |
-| `v:guild.beg.10` | Here, take it! | directors/fight/begA/288abd5d82a7c94049e3.wav |
-| `v:household.beg.10` | It's down, it's down! | directors/fight/begA/cfdca6cc7cf92bfb6b91.wav |
-| `v:boar.beg.20` | Look, it's down! | directors/fight/begA/4bafcf45c486136e1637.wav |
