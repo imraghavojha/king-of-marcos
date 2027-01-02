@@ -10,6 +10,16 @@ const YARD: Vec3 = [-208, -24, 636];
 /** When it lights, and for how long. */
 const LIT = [5.9, 7.2] as const;
 
+/** The hand turns the bulb in four strokes and takes a new hold between them. */
+const FROM = 3.9, STROKE = 0.48, STROKES = 4, TURN = 1.3;
+const strokes = (t: number) => {
+  const u = Math.min(STROKES, Math.max(0, (t - FROM) / STROKE)), n = Math.min(STROKES - 1, Math.floor(u)), k = u - n, go = Math.min(1, k / 0.65);
+  // The wrist goes back for the next one. After the last it stays.
+  return { part: (n + go) / STROKES, wrist: n === STROKES - 1 ? go : go * (1 - Math.max(0, (k - 0.65) / 0.35)) };
+};
+/** She stands on the ladder behind it, her face below the string. */
+const RUNG: Vec3 = [SOCKET[0] - 0.2, SOCKET[1] - 1.9, SOCKET[2] + 0.34], STREET = -26;
+
 /** One bulb in a dead string. It turns, it lights once, and then it does not. */
 function bulb(root: T.Group): SetPiece {
   const glass = new T.MeshStandardNodeMaterial({ color: 0xa9adb0, roughness: 0.04, transparent: true, opacity: 0.3, emissive: 0xffb765, emissiveIntensity: 0 }), coil = new T.MeshStandardNodeMaterial({ color: 0x3a2f26, roughness: 0.5, emissive: 0xffc27a, emissiveIntensity: 0 }), brass = new T.MeshStandardMaterial({ color: 0x8a6a32, metalness: 0.9, roughness: 0.4 }), wire = new T.MeshStandardMaterial({ color: 0x14120f, roughness: 0.9 }), dull = new T.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.4 });
@@ -31,9 +41,16 @@ function bulb(root: T.Group): SetPiece {
   root.add(set);
   // Built once while the mission loads, and hidden afterwards.
   return {
+    staged(f, t) {
+      if (t < 3.6 || t > 7.7) return;
+      // Once it sits she lets go of it, and a moment later it lights between her fingers and the sky.
+      const { wrist } = strokes(t), down = Math.min(1, Math.max(0, (t - 5.75) / 0.5)), low = down * down * (3 - 2 * down);
+      f.actor('film/okafor', 'parka', RUNG, 'wait', 0, { leftHand: [RUNG[0] - 0.3, RUNG[1] + 0.98, RUNG[2] - 0.2], rightHand: [SOCKET[0] + 0.01 + 0.03 * low, SOCKET[1] - 0.055 - 0.34 * low, SOCKET[2] + 0.03 + 0.08 * low], rightTurn: (wrist - 0.5) * TURN * (1 - low) });
+      f.put('film/ladder', 'ladder', [RUNG[0], STREET, RUNG[2] - 0.16], { height: RUNG[1] - STREET + 0.9, yaw: 0 });
+    },
     update(t) {
-      const turns = Math.min(1, Math.max(0, (t - 3.9) / 1.9)), on = t > LIT[0] && t < LIT[1] ? 1 : 0;
-      turning.rotation.y = turns * 7;
+      const { part: turns } = strokes(t), on = t > LIT[0] && t < LIT[1] ? 1 : 0;
+      turning.rotation.y = turns * STROKES * TURN;
       turning.position.y = -0.035 * (1 - turns);
       set.rotation.x = 0.03 * Math.sin(t * 1.3) + (t > LIT[1] ? 0.16 * Math.sin((t - LIT[1]) * 7) * Math.exp(-(t - LIT[1]) * 1.6) : 0);
       // It comes up red, burns, and dies in a flicker.

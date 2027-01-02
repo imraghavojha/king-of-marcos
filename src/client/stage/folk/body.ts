@@ -45,13 +45,15 @@ export interface Wish {
   /** Seconds a change of pose takes. */
   fade: number;
   /** Where a hand has to be, in metres from between the feet: to the right, up, backwards. */
-  reach?: { L?: readonly [number, number, number]; R?: readonly [number, number, number] } | null;
+  reach?: { L?: readonly [number, number, number]; R?: readonly [number, number, number]; /** Radians round the forearm, left and right. */ turn?: readonly [number, number] } | null;
   /** Bows the whole trunk forwards, in radians. */
   lean?: number;
   /** Trembles, 0 to 1. It comes in waves and never quite stops. */
   shake?: number;
   /** Metres from the soles up to what he sits on, if that is known. See seat.ts. */
   seat?: number | null;
+  /** How much higher than his own floor it is there, at a place seen from him. A foot on a step stands on the step. */
+  under?: ((x: number, z: number) => number) | null;
   /** Stays as it was put: lying, hanging or held by something. */
   still: boolean;
 }
@@ -83,6 +85,8 @@ export class Body {
   private shaken = 0;
   private time = 0;
   private clip: Clip | null = null;
+  /** His first picture. */
+  private first = true;
   private arms: Clip | null = null;
   private armed = 0;
   private phase = 0;
@@ -162,6 +166,7 @@ export class Body {
     const { clips } = this.motion,
       clip = clips[wish.clip] ?? clips.restR,
       arms = wish.arms ? (clips[wish.arms] ?? null) : null;
+    this.first = !this.clip;
     if (clip !== this.clip) {
       const both = this.clip?.at === 'move' && clip.at === 'move';
       if (this.clip) {
@@ -364,7 +369,7 @@ export class Body {
       const S = side ? 'R' : 'L',
         want = wish.reach?.[S] ? 'hand' : now.grip?.[S];
       if (want && (g.name === want || g.k < 0.05)) g.name = want;
-      g.k = ease(g.k, want && g.name === want && this.fading < this.fade * 0.6 ? 1 : 0, 9, dt);
+      g.k = this.first && want ? 1 : ease(g.k, want && g.name === want && this.fading < this.fade * 0.6 ? 1 : 0, 9, dt);
     });
   }
   /** The turn of the wrist spreads along the forearm, and the top of the sleeve swings without wringing. */
@@ -451,13 +456,24 @@ export class Body {
     }
     for (const e of EYES) qeuler(local, e * 4, l.eye * l.on, l.up * l.on, 0);
     for (let i = HEAD + 1; i < BONES; i++) this.joint(i);
-    if (Math.abs(this.raised) > 0.004) this.stand();
+    LEGS.forEach(([, , foot], i) => {
+      if (!wish.under) { this.stepped[i] = this.step[i] = 0; return; }
+      // Under the ankle and under the ball of the foot: with the toes over an edge the whole shoe stands on it.
+      const r = this.motion.rest, a = foot * 3, b = a + 3, below = (j: number) => wish.under!(p[j] * this.tall, p[j + 2] * this.tall), up = Math.max(0, below(a), below(b)) / this.tall;
+      this.step[i] = this.first ? up : ease(this.step[i], up, 16, dt);
+      // And nothing of it goes through: not the ankle, not the ball, not the tip, whatever two clips make of it on the way from one into the other.
+      const tip = p[b + 1] + 0.4 * (p[b + 1] - p[a + 1]), flat = r[b + 1] + 0.4 * (r[b + 1] - r[a + 1]);
+      const deep = this.step[i] + Math.max(r[a + 1] - p[a + 1], r[b + 1] - p[b + 1], flat - tip) + this.raised;
+      this.stepped[i] = Math.max(0, deep - 0.008);
+    });
+    if (Math.abs(this.raised) > 0.004 || this.stepped[0] > 0.004 || this.stepped[1] > 0.004) this.stand();
     let moved = false;
     TWISTS.forEach((t, side) => {
       const goal = wish.reach?.[side ? 'R' : 'L'];
-      this.reached[side] = ease(this.reached[side], goal ? 1 : 0, 6, dt);
+      // Whoever comes into the picture with something in his hands has had it there before.
+      this.reached[side] = this.first && goal ? 1 : ease(this.reached[side], goal ? 1 : 0, 6, dt);
       if (goal && this.reached[side] > 0.01) {
-        this.stretch(t, side, goal, this.reached[side]);
+        this.stretch(t, side, goal, this.reached[side], wish.reach!.turn?.[side]);
         moved = true;
       } else if (!goal && !this.holds && (r.guard > 0.001 || r.spread > 0.001 || r.rail > 0.001)) {
         const sign = side ? 1 : -1, h = HEAD * 3, k = this.tall;
@@ -479,9 +495,9 @@ export class Body {
   /** The seat is higher or lower than the one of the clip: the hips are there already, and now knees and ankles bring the shoes back to where they stood. */
   private stand() {
     const { p, q } = this, r = this.motion.rest;
-    for (const [hip, knee, foot] of LEGS) {
+    for (const [i, [hip, knee, foot]] of LEGS.entries()) {
       const h = hip * 3, n = knee * 3, f = foot * 3, long = (a: number, b: number) => Math.hypot(r[b] - r[a], r[b + 1] - r[a + 1], r[b + 2] - r[a + 2]), l1 = long(h, n), l2 = long(n, f);
-      let x = p[f] - p[h], y = p[f + 1] - this.raised - p[h + 1], z = p[f + 2] - p[h + 2];
+      let x = p[f] - p[h], y = p[f + 1] - this.raised + this.stepped[i] - p[h + 1], z = p[f + 2] - p[h + 2];
       const d = Math.hypot(x, y, z) || 1e-6, L = clamp(d, Math.abs(l1 - l2) + 0.03, (l1 + l2) * 0.995);
       x /= d; y /= d; z /= d;
       // The knee stays on the side it is on.
@@ -509,6 +525,9 @@ export class Body {
   }
   /** How much higher than in the clip he sits, at the shared size. */
   private raised = 0;
+  /** How much higher each foot stands than the floor of the body, at the shared size. */
+  private readonly stepped = [0, 0];
+  private readonly step = [0, 0];
   private rose = false;
   /** Turns a bone to `Q` in the body's frame, blended by k. Its parent has to be up to date. */
   private set(i: number, Q: Flat, k: number) {
@@ -517,7 +536,7 @@ export class Body {
     this.joint(i);
   }
   /** Shoulder and elbow bring the hand to a place, the elbow low and outside. Too far away is as far as the arm goes. */
-  private stretch(t: (typeof TWISTS)[number], side: number, goal: readonly number[], k: number) {
+  private stretch(t: (typeof TWISTS)[number], side: number, goal: readonly number[], k: number, turn = 0) {
     const { p, q, tall } = this,
       r = this.motion.rest,
       a = t.upper * 3,
@@ -561,6 +580,11 @@ export class Body {
     this.set(t.fore, t1, k);
     // The hand goes on where the forearm points.
     t1.set(q.subarray(t.fore * 4, t.fore * 4 + 4));
+    if (turn) {
+      const s = Math.sin(turn / 2) / (Math.hypot(fx, fy, fz) || 1);
+      t2[0] = fx * s; t2[1] = fy * s; t2[2] = fz * s; t2[3] = Math.cos(turn / 2);
+      qmul(t1, 0, t2, 0, t1, 0);
+    }
     this.joint(t.hand);
     this.set(t.hand, t1, k * 0.8);
   }

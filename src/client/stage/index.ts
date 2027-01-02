@@ -9,7 +9,6 @@ import type { SimEvent } from '../../shared/types.ts';
 import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
-import { reach } from './reach.ts';
 import { beamPose, shoulderPose, slungPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
@@ -320,8 +319,6 @@ export function create(): ClientModule & { film(id: string): void } {
       n.carrier !== undefined,
       n.fall,
     );
-    if (item.actor && n.leftHand) reach(item.actor.mesh, -1, n.leftHand);
-    if (item.actor && n.rightHand) reach(item.actor.mesh, 1, n.rightHand);
   }
   let score: Awaited<ReturnType<typeof loadScore>> = null;
   return {

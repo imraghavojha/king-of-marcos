@@ -90,6 +90,9 @@ export interface Note {
   fall?: number;
   leftHand?: Vec3;
   rightHand?: Vec3;
+  /** Radians the hand that holds something turns round its forearm, as with a key. */
+  leftTurn?: number;
+  rightTurn?: number;
   cd?: number;
   color?: number;
   radius?: number;

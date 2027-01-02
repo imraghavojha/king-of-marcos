@@ -455,10 +455,11 @@ function hers(f: Frame) {
   const snow: Vec3 = [-186.5, -25.1, 692];
   note.yaw = face(p, snow);
   if (f.has('names/bulb')) {
-    const socket = f.at(p, 0.28, 2.02, -0.24, note.yaw);
+    // As high as her arm goes, and the bulb goes up in her hand.
+    const socket = f.at(p, 0.24, 1.84, -0.24, note.yaw), up = 1.1 + 0.74 * reach;
     note.pose = 'wait';
-    note.rightHand = f.at(p, 0.28, 1.1 + 0.86 * reach, -0.24, note.yaw);
-    f.put('last', on ? 'headlamp' : 'coldBulb', f.at(socket, 0, -0.1 * (1 - reach)), { yaw: reach * 4 });
+    note.rightHand = f.at(p, 0.24, up - 0.05, -0.22, note.yaw);
+    f.put('last', on ? 'headlamp' : 'coldBulb', f.at(p, 0.24, up, -0.24, note.yaw), { yaw: reach * 4 });
     f.light('lastLight', socket, on ? 1500 : 0, 9, BULB);
   } else {
     note.pose = 'read';

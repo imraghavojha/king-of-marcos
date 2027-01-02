@@ -3,7 +3,7 @@
 import './page.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CAMPAIGN } from '../../content/missions/index.ts';
-import { FILMS } from './list.ts';
+import { FILMS, LOOKED } from './list.ts';
 import type { Fault } from './judge.ts';
 const { open } = await import('./stage.ts'), { Judge } = await import('./judge.ts'), { SCENES, ENDS } = await import('../../src/client/stage/film/index.ts');
 const args = process.argv.slice(2), option = (n: string, or: string) => { const i = args.indexOf('--' + n); return i < 0 ? or : args.splice(i, 2)[1]; }, flag = (n: string) => { const i = args.indexOf('--' + n); if (i >= 0) args.splice(i, 1); return i >= 0; };
@@ -39,12 +39,14 @@ for (const e of FILMS[mission]) {
   }
   const twice = s.said.filter((l, i) => s.said.some((o, j) => j < i && l.at - o.at < Math.max(3, o.seconds) && o.text === l.text && o.from !== l.from));
   for (const l of twice) list.push({ kind: 'twice', who: l.who, cm: 0, note: l.text, from: l.at - from, to: l.at - from, pictures: 9, spells: 1, when: l.at - from });
-  // One picture is enough for the lens. A body may brush past, and standing up takes a second in which nobody sits and nobody stands.
-  const kept = list.filter((f) => ['lens', 'flight', 'black', 'twice'].includes(f.kind) || f.pictures >= (f.kind === 'seat' ? Math.ceil(30 / every) : 3));
-  const result = { mission, film: e.film, act: e.act, asked: from < 0 ? 'never' : asked, seconds: +(last).toFixed(1), pictures: n, people: judge.people, moving: judge.moving, warnings: [...s.warnings], faults: kept.map((f) => ({ ...f, cm: +f.cm.toFixed(1), from: +f.from.toFixed(2), to: +f.to.toFixed(2), when: +f.when.toFixed(2) })) };
+  // One picture is enough for the lens. A body may brush past.
+  const why = (f: Span) => LOOKED.find((l) => l.film === e.film && l.kind === f.kind && l.what.test(f.who))?.why;
+  const found = list.filter((f) => ['lens', 'flight', 'black', 'twice'].includes(f.kind) || f.pictures >= 3); const kept = found.filter((f) => !why(f)), looked = found.filter(why);
+  const result = { mission, film: e.film, act: e.act, asked: from < 0 ? 'never' : asked, seconds: +(last).toFixed(1), pictures: n, people: judge.people, moving: judge.moving, warnings: [...s.warnings], looked: looked.map((f) => `${f.kind} ${f.who}: ${why(f)}`), faults: kept.map((f) => ({ ...f, cm: +f.cm.toFixed(1), from: +f.from.toFixed(2), to: +f.to.toFixed(2), when: +f.when.toFixed(2) })) };
   writeFileSync(`${out}/${number.padStart(2, '0')}-${e.film}.json`, JSON.stringify(result, null, 1));
   console.log(`\n${number} ${e.film}: ${result.asked}, ${result.seconds} s, ${n} pictures, ${cuts} takes, ${judge.people} people, ${((performance.now() - begun) / 1000).toFixed(0)} s in all, ${(spent / 1000).toFixed(0)} s judging${result.warnings.length ? `, ${result.warnings.length} warnings: ${result.warnings[0].slice(0, 160)}` : ''}`);
   for (const f of result.faults) console.log(`  ${f.kind.padEnd(7)} ${f.from.toFixed(2)}–${f.to.toFixed(2)}  ${String(f.cm).padStart(5)} cm at ${f.when.toFixed(2)}  ${f.who}: ${f.note}${f.spells > 1 ? ` (${f.spells} times)` : ''}`);
+  for (const f of looked) console.log(`  looked at ${f.from.toFixed(2)}–${f.to.toFixed(2)}  ${f.kind} ${f.who}: ${why(f)}`);
   console.log(`  game second ${s.now.toFixed(1)}, process ${(performance.now() / 1000).toFixed(0)} s`);
   s.close();
 }

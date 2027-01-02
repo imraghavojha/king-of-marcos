@@ -25,6 +25,10 @@ export class Judge {
   private readonly s: Stage;
   constructor(s: Stage) { this.s = s; }
   people = 0; moving = 0;
+  /** Since when somebody has been sitting on nothing. */
+  private sitting = new Map<string, number>();
+  private flying = new Map<string, number>();
+  private hips = new Map<string, number>();
   private cars = new Cars();
   private frustum = new T.Frustum();
 
@@ -56,6 +60,8 @@ export class Judge {
         list.sort((a, b) => c.at[a * 3 + 1] - c.at[b * 3 + 1]); let best = Infinity, deep = 0, sunk = 0, spot = 0, what = '', over = '';
         for (const i of list.slice(0, n)) {
           const x = c.at[i * 3], y = c.at[i * 3 + 1], z = c.at[i * 3 + 2]; hits.length = 0; floors(near, x, y, z, up, down, hits); ground(w, x, y, z, up, down, hits);
+          // Straw, blankets and the edge of a seat have holes and slopes: a seat rests on what is a hand's breadth beside that point.
+          if (parts[0] === 'seat') for (const [dx, dz] of [[0.06, 0], [-0.06, 0], [0, 0.06], [0, -0.06]]) floors(near, x + dx, y, z + dz, up, down, hits);
           let g = Infinity, name = ''; for (const h of hits) if (Math.abs(y - h.y) < Math.abs(g)) { g = y - h.y; name = h.what; }
           if (g < best) { best = g; spot = i; over = name; } if (g < -0.02) { sunk++; if (-g > deep) { deep = -g; what = name; } }
         }
@@ -63,13 +69,19 @@ export class Judge {
       };
       const L = low(['soleL'], 10, 0.3, 0.6), R = low(['soleR'], 10, 0.3, 0.6), S = low(['seat'], 14, 0.3, 0.9), cm = (v: number) => (v === Infinity ? 60 : v * 100), tell = (kind: Kind, v: number, x: number, y: number, z: number, note: string) => { if (lines(x, y, z, v) >= LINES) out.push({ kind, who: c.who, cm: v, note: `${note}${c.pose ? `, ${c.pose}` : ''}${c.role ? ` (${c.role})` : ''}` }); };
       const away = Math.hypot(hip.x - (fl.x + fr.x) / 2, hip.z - (fl.z + fr.z) / 2), high = hip.y - Math.min(fl.y, fr.y), trunk = c.joint(5).sub(hip), sits = high < 0.74 * c.tall && away > 0.2 * c.tall && trunk.y > 0.3 * c.tall && Math.abs(L.y - R.y) < 0.35;
-      if (sits) {
+      // Standing up takes a second in which nobody sits and nobody stands. Whoever has been like this for longer sits, also while nobody sees it.
+      const wrong = sits && (cm(S.gap) > LIMIT.seatOver || (S.deep * 100 > LIMIT.seatIn && S.sunk > 0.4)); const rose = hip.y - (this.hips.get(c.who) ?? hip.y); this.hips.set(c.who, hip.y);
+      // On the way up or down he does not sit yet.
+      if (!wrong || Math.abs(rose) > 0.006) this.sitting.delete(c.who); else if (!this.sitting.has(c.who)) this.sitting.set(c.who, this.s.now);
+      if (wrong && this.s.now - (this.sitting.get(c.who) ?? Infinity) > 0.8) {
         if (cm(S.gap) > LIMIT.seatOver) tell('seat', cm(S.gap), S.x, S.y, S.z, `sits over ${S.gap === Infinity ? 'nothing' : S.over}`);
         else if (S.deep * 100 > LIMIT.seatIn && S.sunk > 0.4) tell('seat', S.deep * 100, S.x, S.y + S.deep, S.z, `sits in ${S.what}`);
       }
       for (const [side, f] of [['left', L], ['right', R]] as const) if (f.deep * 100 > LIMIT.soleIn && f.sunk > 0.3) tell('sole', f.deep * 100, f.x, f.y + f.deep, f.z, `${side} shoe in ${f.what}`);
       const sole = Math.min(cm(L.gap), cm(R.gap));
-      if (!sits && sole > LIMIT.air) { const others = low(['shin', 'back', 'head', 'handL', 'handR', 'rest', 'seat'], 60, 0.12, 0.6); if (cm(others.gap) > LIMIT.air) tell('air', Math.min(sole, cm(others.gap)), (L.x + R.x) / 2, Math.min(L.y, R.y), (L.z + R.z) / 2, 'nothing of the body on anything'); }
+      // Whoever runs is off the ground for a fifth of a second.
+      const flies = !sits && sole > LIMIT.air; if (!flies) this.flying.delete(c.who); else if (!this.flying.has(c.who)) this.flying.set(c.who, this.s.now);
+      if (flies && this.s.now - this.flying.get(c.who)! > 0.3) { const others = low(['shin', 'back', 'head', 'handL', 'handR', 'rest', 'seat'], 60, 0.12, 0.6); if (cm(others.gap) > LIMIT.air) tell('air', Math.min(sole, cm(others.gap)), (L.x + R.x) / 2, Math.min(L.y, R.y), (L.z + R.z) / 2, 'nothing of the body on anything'); }
       else if (sits && Math.min(sole, 60) > 12 && cm(S.gap) > LIMIT.seatOver) tell('air', sole, L.x, L.y, L.z, 'soles in the air as well');
     }
 
@@ -79,6 +91,8 @@ export class Judge {
     const borne = (m: T.Vector3) => { for (let i = 0; i < host.count; i++) if ((host.x[i] - m.x) ** 2 + (host.z[i] - m.z) ** 2 < 0.8 && m.y > host.y[i] - 0.2 && m.y < host.y[i] + 2.9) return true; return false; };
     const owners = new Map<T.Object3D, Thing[]>(); for (const t of [...set, ...own]) owners.has(t.owner) ? owners.get(t.owner)!.push(t) : owners.set(t.owner, [t]);
     const hands = crowd.flatMap((c) => (['L', 'R'] as const).map((S) => ({ c, S, ...c.palm[S] })));
+    /** What moves, and what is wrong with it. A cup on a tray is held if the tray is. */
+    const movers: { parts: Thing[]; box: T.Box3; step: T.Vector3; palm: number; faults: Fault[] }[] = [];
     for (const [o, parts] of owners) {
       const box = new T.Box3(); for (const t of parts) box.union(t.box); const size = box.getSize(new T.Vector3()).length(), m = parts[0].matrix, geo = parts[0].mesh.geometry.boundingBox!, corners = [geo.min.clone(), geo.max.clone(), new T.Vector3(geo.min.x, geo.max.y, geo.min.z)].map((v) => v.applyMatrix4(m));
       const track = this.tracks.get(o), name = parts[0].name.replace(/^(Stage > )?stage\//, '') || (parts[0].mesh.geometry.type === 'BufferGeometry' ? o.type : parts[0].mesh.geometry.type) + ` ${(size * 100).toFixed(0)} cm`;
@@ -90,12 +104,13 @@ export class Judge {
       // The hand that is nearest to it, by the skin of its fingers.
       let by: (typeof hands)[number] | null = null, skin = 0.16;
       for (const h of hands) { if (box.distanceToPoint(h.at) > 0.3) continue; for (let i = 0; i < h.c.part.length; i++) if (h.c.part[i] === `hand${h.S}`) { p1.set(h.c.at[i * 3], h.c.at[i * 3 + 1], h.c.at[i * 3 + 2]); const g = touch(p1, skin); if (g < skin) { skin = g; by = h; } } }
-      if (moves) this.moving++;
+      const faults: Fault[] = [];
+      if (moves) { this.moving++; movers.push({ parts, box: box.clone(), step: corners[0].clone().sub(track!.at[0]), palm: by ? touch(by.at, 0.3) : 9, faults }); }
       if (moves && by && skin < 0.05) {
         // It goes along with this hand: then the hand is round it.
-        const g = touch(by.at, 0.3); if (g * 100 > LIMIT.grip && lines(by.at.x, by.at.y, by.at.z, g * 100) >= LINES) out.push({ kind: 'grip', who: by.c.who, cm: g * 100, note: `${by.S === 'L' ? 'left' : 'right'} palm off ${name}` });
+        const g = touch(by.at, 0.3); if (g * 100 > LIMIT.grip && lines(by.at.x, by.at.y, by.at.z, g * 100) >= LINES) faults.push({ kind: 'grip', who: by.c.who, cm: g * 100, note: `${by.S === 'L' ? 'left' : 'right'} palm off ${name}` });
         let inside = 0; for (let i = 0; i < by.c.part.length; i++) if (by.c.part[i] === `hand${by.S}`) { p1.set(by.c.at[i * 3], by.c.at[i * 3 + 1], by.c.at[i * 3 + 2]); if (parts.some((t) => within(t, p1) && gap(t, p1, 0.2) > 0.012)) inside++; }
-        if (inside > 5 && lines(by.at.x, by.at.y, by.at.z, 3) >= LINES) out.push({ kind: 'pierced', who: by.c.who, cm: inside, note: `${inside} places of the ${by.S === 'L' ? 'left' : 'right'} hand inside ${name}` });
+        if (inside > 5 && lines(by.at.x, by.at.y, by.at.z, 3) >= LINES) faults.push({ kind: 'pierced', who: by.c.who, cm: inside, note: `${inside} places of the ${by.S === 'L' ? 'left' : 'right'} hand inside ${name}` });
         continue;
       }
       if (by && skin < 0.03 || now.rests > 0) continue;
@@ -107,8 +122,13 @@ export class Judge {
       if (!touched) for (const c of crowd) { if (box.distanceToPoint(c.joint(3)) > 0.9) continue; for (let i = 0; i < c.part.length && !touched; i++) if (touch(p1.set(c.at[i * 3], c.at[i * 3 + 1], c.at[i * 3 + 2]), 0.05) < 0.05) touched = true; if (touched) break; }
       if (touched && !moves) now.rests = 12;
       const falls = fall < -0.02 && track && fall <= track.down + 0.004, cmFree = by ? skin * 100 : 99;
-      if (moves && !falls && !ALIVE.test(name)) out.push({ kind: 'alone', who: name, cm: way * 100, note: touched ? `moves, nearest hand ${by ? `${cmFree.toFixed(0)} cm off` : 'more than 16 cm off'}` : 'moves and touches nothing' });
+      if (moves && !falls && !ALIVE.test(name)) faults.push({ kind: 'alone', who: name, cm: way * 100, note: touched ? `moves, nearest hand ${by ? `${cmFree.toFixed(0)} cm off` : 'more than 16 cm off'}` : 'moves and touches nothing' });
       else if (!touched && !falls && !moves) out.push({ kind: 'hangs', who: name, cm: Math.min(99, cmFree), note: 'touches nothing' });
+    }
+    for (const m of movers) {
+      if (!m.faults.length) continue;
+      const on = movers.some((h) => h !== m && h.palm < m.palm && h.palm < 0.12 && h.step.distanceTo(m.step) < 0.25 * m.step.length() + 0.003 && h.box.clone().expandByScalar(0.04).intersectsBox(m.box));
+      if (!on) out.push(...m.faults);
     }
 
     // ---- the lens

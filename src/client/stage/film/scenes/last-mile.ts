@@ -9,13 +9,18 @@ const at = (x: number, y: number, z: number): Vec3 => [TRUCK[0] + x * Math.cos(E
 /** On the dashboard, right of the wheel. The dial is ours, because it is as big as the picture. */
 const DIAL: Vec3 = [-0.08, 1.2, -0.8];
 const dial = (x: number, y: number, z: number) => at(DIAL[0] + x, DIAL[1] + y, DIAL[2] + z);
-const TRIES = [0.9, 1.9, 2.7];
+const TRIES = [0.9, 1.9, 2.7], CLOSE = 3.75;
+/** How far the key is turned, 0 to 1. */
+const turned = (t: number) => { const last = TRIES.reduce((a, b) => (t >= b ? b : a), -9), u = t - last; return u < 0.55 ? Math.min(1, u / 0.09) : Math.max(0, 1 - (u - 0.55) / 0.14); };
+/** The bow of the key, in the frame of the dial. */
+const BOW: Vec3 = [0.085, -0.012, 0.046];
 
 function gauge() {
   const g = new T.Group(), ink = new T.MeshBasicNodeMaterial({ color: 0xe9dfc4 }), black = new T.MeshStandardNodeMaterial({ color: 0x0c0d0e, roughness: 0.75 }), red = new T.MeshBasicNodeMaterial({ color: 0xd2452c });
   const steel = new T.MeshStandardNodeMaterial({ color: 0x9a9c9c, roughness: 0.35, metalness: 0.9 }), tag = new T.MeshStandardNodeMaterial({ color: 0x9d3034, roughness: 0.6 });
   const box = (m: T.Material, x: number, y: number, z: number, w: number, h: number, d: number, to: T.Object3D = g) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); to.add(o); return o; };
-  box(black, 0, 0, -0.012, 0.34, 0.17, 0.02);
+  // So large that no edge of it gets into the picture.
+  box(black, 0, 0, -0.012, 0.8, 0.36, 0.02);
   const rim = new T.Mesh(new T.TorusGeometry(0.062, 0.004, 8, 48), steel); rim.position.set(-0.05, 0, 0); g.add(rim);
   // From empty to full, a quarter turn to each side.
   for (let i = 0; i <= 8; i++) { const a = (i / 8 - 0.5) * 2.1, long = i % 4 ? 0.007 : 0.013, m = box(i === 0 ? red : ink, -0.05 + Math.sin(a) * 0.05, Math.cos(a) * 0.05 - 0.012, 0.001, 0.0022, long, 0.001); m.rotation.z = -a; }
@@ -31,7 +36,8 @@ function gauge() {
 
 /** A key. Three tries. A needle that does not move. Three men who watch how it is done. */
 export const key = opening('Last Mile', [
-  take(3.7, { from: dial(0.05, 0.05, 0.42), to: dial(0.035, 0.03, 0.33), look: dial(0.02, -0.004, 0), lens: 24, lensTo: 22, sharp: dial(0.02, 0, 0), range: 0.12, spread: 4, hand: 0.7 }),
+  // From the seat beside his: the needle over his fist, and the key in it.
+  take(3.7, { from: dial(0.26, 0.13, 0.38), to: dial(0.22, 0.11, 0.33), look: dial(0.02, -0.004, 0), lens: 24, lensTo: 22, sharp: dial(0.02, 0, 0), range: 0.12, spread: 4, hand: 0.7 }),
   // Over their shoulders. Nobody guards them, and nobody has asked himself what they are looking at.
   take(3.4, { from: [CREW[1].at[0] - 2.3, CREW[1].at[1] + 1.35, CREW[1].at[2] + 0.5], to: [CREW[1].at[0] - 1.9, CREW[1].at[1] + 1.25, CREW[1].at[2] + 0.1], look: at(0, 0.9, 0), lens: 'portrait', sharp: [CREW[0].at[0], CREW[0].at[1] + 0.9, CREW[0].at[2]], sharpTo: at(0, 1, 0), range: 1.2, spread: 3, hand: 0.5 }),
   // Behind you, and there it stands. South of the hedge nothing is in the way.
@@ -44,12 +50,19 @@ export const key = opening('Last Mile', [
     g.position.set(...dial(0, 0, 0)); g.rotation.y = EAST; g.visible = false; root.add(g);
     return {
       begin() { g.visible = true; },
+      // Whoever tries it bends over the wheel for it. He has got out again by the time anybody looks at the truck from outside.
+      staged(f, t) {
+        if (t >= CLOSE) return;
+        f.actor('film/driver', 'rancher', at(-0.4, 0.3, -0.24), 'sit', EAST, { rightHand: dial(BOW[0] - 0.006, BOW[1] + 0.014, BOW[2] + 0.016), rightTurn: -0.95 * turned(t) });
+      },
       update(t) {
-        g.visible = t < 3.75;
-        const last = TRIES.reduce((a, b) => (t >= b ? b : a), -9), u = t - last, on = u < 0.55;
+        g.visible = t < CLOSE;
+        const last = TRIES.reduce((a, b) => (t >= b ? b : a), -9), u = t - last, on = u < 0.55, a = -0.95 * turned(t);
         // It shivers while the starter turns, and it lies where it lay.
         needle.rotation.z = 1.05 + (on ? 0.018 * Math.sin(t * 90) : 0);
-        turn.rotation.z = -(on ? Math.min(1, u / 0.09) : Math.max(0, 1 - (u - 0.55) / 0.14)) * 0.95;
+        turn.rotation.z = a;
+        // It hangs from the ring, wherever the key has taken that.
+        fob.position.set(0.085 + 0.025 * Math.sin(a), -0.012 - 0.025 * Math.cos(a), 0.05);
         fob.rotation.z = last < 0 ? 0 : 0.42 * Math.exp(-u * 1.6) * Math.sin(u * 13);
       },
       end() { g.visible = false; },

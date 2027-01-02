@@ -13,6 +13,7 @@ import { inHand } from './gestures.ts';
 import { Transfer, drape } from './folk/transfer.ts';
 import { Room } from './folk/room.ts';
 import { Seats, seated } from './folk/seat.ts';
+import { SET_ID } from '../../shared/stage-set.ts';
 import { forget } from './meet.ts';
 import { hands, helping, pull } from './hand.ts';
 
@@ -104,6 +105,7 @@ class Actor extends T.Object3D {
   private speed = 0;
   private fresh = true;
   private rest = 0;
+  private far = 0;
   private bones: T.Skeleton | null = null;
   /** The child on somebody's arm. */
   private kid: Seen | null = null;
@@ -152,7 +154,7 @@ class Actor extends T.Object3D {
       { body, mind } = this;
     if (!seen || !body || !mind || !this.asked) return;
     const { x, y, z } = this.position,
-      far = troupe!.distance(this.matrixWorld),
+      far = (this.far = troupe!.distance(this.matrixWorld)),
       tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
       attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start';
@@ -232,6 +234,7 @@ class Actor extends T.Object3D {
     const wish = this.mind!.think(blocked ? 'huddle' : this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried, this.to);
     const under = seated(this.pose) ? seats.of(this.key) : null;
     wish.seat = under?.high ?? null;
+    wish.under = ground && !still && !this.carried && !LOOSE.has(this.pose) && this.far < 16 ? this.over(here) : null;
     if (under && wish.clip === 'chair' && under.way !== 'chair') wish.clip = under.way;
     if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
@@ -243,10 +246,24 @@ class Actor extends T.Object3D {
     if (this.pose === 'lead' && !led.has(this.key)) Object.assign(wish, CHILD.adult);
     const mate = around.struck.get(this.key)?.hand;
     if (mate) wish.reach = this.grasp(mate, here);
+    const asked = gripping.get(this.key);
+    if (asked && !mate) wish.reach = this.holdsOn(asked);
     body.update(Math.min(dt, 0.1), wish, this.pose === 'case' || around.struck.get(this.key)?.back ? -this.speed : this.speed, here, this.yaw);
     if (helping(this.key)) pull(this.key, body, troupe!.motion, all.get(this)!.world, this.speed, dt);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
+  }
+
+  /** The ground round him against what is under the middle of him, as far as somebody can step up. His own floor may be another one than this: a road out of a survey. */
+  private over(here: Vec3) {
+    const s = Math.sin(this.yaw), c = Math.cos(this.yaw), world = ground!, top = (x: number, z: number) => world.groundHeight(here[0] + x * c + z * s, here[2] - x * s + z * c, here[1] + STEP, false, undefined, SET_ID), own = top(0, 0);
+    return (x: number, z: number) => { const up = top(x, z) - own; return up < STEP ? up : 0; };
+  }
+
+  /** What his scene puts into his hands, seen from where he is drawn. */
+  private holdsOn(at: Grip): Wish['reach'] {
+    const inverse = nowhere.copy(all.get(this)!.world).invert(), local = (p?: Vec3) => p && (shownAt.fromArray(p).applyMatrix4(inverse).toArray() as [number, number, number]);
+    return { L: local(at.L), R: local(at.R), turn: at.turn };
   }
 
   /** Where the nearer shoulder of somebody is, for the hand on that side. */
@@ -427,6 +444,11 @@ export function heard(at: Vec3, loud: number) {
   }
 }
 
+interface Grip { L?: Vec3; R?: Vec3; turn: [number, number] }
+let ground: NonNullable<ClientContext['level']>['world'] | null = null;
+/** Who holds what, this picture, in the world. */
+const gripping = new Map<string, Grip>();
+const nowhere = new T.Matrix4(), shownAt = new T.Vector3();
 /** The upper arms, left and right: see TWISTS in folk/body.ts. */
 const SHOULDERS = [7, 14];
 const speeds = new Map<number, { at: Vec3; vx: number; vz: number }>();
@@ -434,6 +456,7 @@ const speeds = new Map<number, { at: Vec3; vx: number; vz: number }>();
 export function gather(f: Frame, ctx: ClientContext, dt: number) {
   hands.scene = ctx.scene;
   hands.course = ctx.level?.world.course ?? null;
+  ground = ctx.level?.world ?? null;
   field = surroundings(ctx);
   step = Math.min(dt, 0.1);
   clock += Math.max(step, 1e-5);
@@ -459,7 +482,9 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   pairs(f.notes);
   room.place(f, ctx, step, players);
   sitDown(f, ctx);
+  gripping.clear();
   for (const n of f.notes) {
+    if (n.model === 'actor' && (n.leftHand || n.rightHand)) gripping.set(n.key, { L: n.leftHand, R: n.rightHand, turn: [n.leftTurn ?? 0, n.rightTurn ?? 0] });
     if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
     else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position, yaw: n.yaw });
   }
@@ -467,14 +492,24 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   soldiers(f.s, ctx);
   inHand.update(ctx, f.s.soldiers, step, f.s.people);
 }
-/** Everybody who sits gets to what is under him, or to the floor if nothing is. */
+/** In these nobody stands on anything, or hangs on something while he gets there. */
+const LOOSE = new Set<string>(['lie', 'start', 'swim', 'afloat', 'vest', 'vault', 'hauled', 'trip', 'felled', 'rises', 'asleep']);
+/** As high as a step one takes without a thought: a stage in the stage, a kerb, a sill. */
+const STEP = 0.28;
+/** Everybody who sits gets to what is under him, or to the floor if nothing is. Whoever stands, stands on what is there and not up to the ankle in it. */
 function sitDown(f: Frame, ctx: ClientContext) {
   const world = ctx.level?.world;
   if (!world) return;
   const stage = ctx.scene.getObjectByName('Stage'), eye = ctx.camera.position;
   for (const n of f.notes) {
-    if (n.model !== 'actor' || !n.role || !isPerson(n.role)) continue;
-    if (!seated(n.pose ?? 'wait') || n.carrier !== undefined || n.dismount !== undefined || n.fall || n.pitch || n.roll) { seats.forget(n.key); continue; }
+    if (n.model !== 'actor' || !n.role || !(isPerson(n.role) || troupe?.folk.has(n.role))) continue;
+    if (!seated(n.pose ?? 'wait') || n.carrier !== undefined || n.dismount !== undefined || n.fall || n.pitch || n.roll) {
+      seats.forget(n.key);
+      if (LOOSE.has(n.pose ?? '') || seated(n.pose ?? 'wait') || n.carrier !== undefined || n.dismount !== undefined || n.fall || n.pitch || n.roll || n.ground || (n.position[0] - eye.x) ** 2 + (n.position[2] - eye.z) ** 2 > 30 ** 2) continue;
+      const top = world.groundHeight(n.position[0], n.position[2], n.position[1] + STEP, false, undefined, SET_ID);
+      if (top > n.position[1] + 0.02) n.position = [n.position[0], top, n.position[2]];
+      continue;
+    }
     if ((n.position[0] - eye.x) ** 2 + (n.position[2] - eye.z) ** 2 > 60 ** 2) continue;
     const [x, y, z] = n.position, at: Vec3 = n.ground ? [x, world.thingFloor(x, y, z), z] : [x, y, z];
     n.position = seats.place(n.key, world, stage, f.s.vehicles, at, n.yaw, sizeOf(n.key), clock);

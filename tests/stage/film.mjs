@@ -16,7 +16,7 @@ const STAND_INS = {
   title: { file: '01-quiet-hours', mission: `(() => { const block = (at, count, group) => ({ spawn: { unit: 'levy', at, count, group, yaw: -Math.PI / 2, pose: 'guard', fixed: true } }); return { id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [2580.6, -25.5, -425.8], yaw: 1.55, weapons: [], areas: { deck: { center: [2577, -25.5, -426], radius: 26, height: 3 } }, props: [], setup: [{ weather: 'sunrise', hour: 7.48 }, { vehicle: 'pickup', at: [2579.2, -25.5, -427], yaw: 2.47, tag: 'truck' }, { spawn: { unit: 'cavalry', at: [2566, -25.5, -412], count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } }, block([2508, -31, -418], 210, 'van'), block([2480, -30.6, -418], 210, 'van'), block([2452, -30.3, -418], 210, 'van'), block([2425, -30, -418], 210, 'van'), block([2410, -29.8, -418], 200, 'main'), block([2396, -29.6, -418], 200, 'main'), block([2379, -29.2, -416], 200, 'main'), block([2362, -28.9, -414], 180, 'main'), block([2326, -28.4, -411], 120, 'main')], objectives: [{ id: 'x', kind: 'script', area: 'deck' }] }; })()` },
 }, named = STAND_INS[args.stage ?? scene];
 // Whoever names another mission wants that one. Without this, a forgotten --scene films the bedroom of mission 1.
-const STAND_IN = named && args.mission && args.mission !== named.file ? undefined : named;
+const STAND_IN = args.entry ? undefined : named && args.mission && args.mission !== named.file ? undefined : named;
 const clock = () => {
   const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6;
   performance.now = () => (on ? at : real());
@@ -35,6 +35,12 @@ const begin = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission
   const patches = args.patch ? JSON.parse(args.patch) : [];
   for (const file of new Set(patches.map((c) => c[0]))) await page.route((url) => url.pathname.endsWith(file), async (r) => {
     const answer = await r.fetch(); let body = await answer.text(); for (const [, from, to] of patches.filter((c) => c[0] === file)) { if (!body.includes(from)) console.log('PATCH does not fit:', from); body = body.replace(from, to); } await r.fulfill({ response: answer, body });
+  });
+  // --entry page --mission 08-command-performance: the film as tools/films/list.ts starts it, the same start as in the meter, and only while it runs (and --after 3 seconds more).
+  if (args.entry) await page.route((url) => url.pathname.endsWith('/solo-worker.ts'), async (route) => {
+    const response = await route.fetch(); let body = await response.text(); const made = /let game = await make\(\);/; if (!made.test(body)) throw new Error('solo-worker.ts has changed: --entry cannot set the start');
+    body = `import { FILMS as FILMS_ } from "/tools/films/list.ts";\nimport { startAt as startAt_ } from "/src/sim/start-at.ts";\n` + body.replace(made, (line) => `${line}\n{ const e = FILMS_[data.config.mission]?.find((e) => e.film === ${JSON.stringify(args.entry)}); if (e?.act) startAt_(game, e.act); e?.prepare?.(game); }`);
+    await route.fulfill({ response, body });
   });
   if (STAND_IN && !args.live) await page.route(new RegExp(`content/missions/${STAND_IN.file}/index\\.ts`), (r) => r.fulfill({ contentType: 'text/javascript', body: `export default ${STAND_IN.mission};` }));
 } });
@@ -58,11 +64,20 @@ try {
     return { t: g.ctx.film?.time ?? 0, on: g.ctx.film?.active, walk: at, act: g.ctx.snapshot.objective?.id, at: g.ctx.local?.position.map((v) => +v.toFixed(2)) };
   }, { ms, extra, each: args.each });
   const walk = args.walk && { walker: walker.toString(), steps: JSON.stringify(walks[args.walk]) };
-  if (!args.live) { for (let i = 0; i < Number(args.lead ?? 20); i++) await step(1000 / fps); // --file gladiator: a scene that is not in SCENES yet, straight from its file, so that nobody else gets it before it has been seen.
+  if (!args.live && !args.entry) { for (let i = 0; i < Number(args.lead ?? 20); i++) await step(1000 / fps); // --file gladiator: a scene that is not in SCENES yet, straight from its file, so that nobody else gets it before it has been seen.
     await page.evaluate(async ({ id, file }) => { const g = window.__game; if (file) g.ctx.film.play((await import(`/src/client/stage/film/scenes/${file}.ts`))[id], g.ctx); else g.modules.find((m) => m.name === 'stage').film(id); }, { id: scene, file: args.file }); }
-  const stills = args.stills?.split(',').map(Number), total = Math.round(Number(args.seconds ?? 16) * fps); let n = 0, last = 0, info;
+  const stills = args.stills?.split(',').map(Number), total = Math.round(Number(args.seconds ?? 16) * fps); let n = 0, last = 0, info, over;
+  if (args.entry) {
+    const { wait = 3, end } = await page.evaluate(async ({ mission, film }) => { const e = (await import('/tools/films/list.ts')).FILMS[mission].find((e) => e.film === film); return { wait: e.wait, end: !!e.end }; }, { mission: args.mission, film: args.entry });
+    let on = false;
+    for (let i = 0; i < 75 * fps && !on; i++) {
+      on = (await step(1000 / fps)).on && await page.evaluate(async ({ film, end, mission }) => { const { SCENES, ENDS } = await import('/src/client/stage/film/index.ts'); return window.__game.ctx.film.scene === (end ? ENDS[mission] : SCENES[film]); }, { film: args.entry, end, mission: args.mission }).catch(() => true);
+      if (!on && !end && i === Math.ceil(wait * fps)) await page.evaluate((id) => { const g = window.__game; g.ctx.film.stop?.(g.ctx); g.modules.find((m) => m.name === 'stage').film(id); }, args.entry);
+    }
+    if (!on) throw new Error(`${args.entry} never began`);
+  }
   // Stills of a scene: large steps through what nobody looks at, and the last 0.6 s before each one at the full rate, so that light, cloth and the lens have settled.
-  if (stills && !args.live && !walk) {
+  if (stills && !args.live && !walk && !args.entry) {
     const begun = Date.now(); let steps = 0;
     for (const due of stills) {
       do { const left = due - (info?.t ?? 0); info = await step(left > 0.7 ? Math.min(90, (left - 0.6) * 1000) : 1000 / fps); steps++; } while (info.on !== false && info.t < due - 0.001 && steps < 2000);
@@ -71,6 +86,7 @@ try {
     console.log(`${steps} steps in ${((Date.now() - begun) / 1000).toFixed(1)} s`);
   } else for (let i = 0; i < total; i++) {
     info = await step(1000 / fps, walk && !info?.on && i > 30 ? walk : null);
+    if (args.entry && !info.on && (over ??= i) + Number(args.after ?? 3) * fps < i) break;
     if (stills) { const t = i / fps, due = stills.find((s) => s > last && s <= t); if (due === undefined) continue; last = due; await page.screenshot({ timeout: FROZEN, path: `${out}-${due.toFixed(1)}.png` }); continue; }
     // --from 30: walk there first, and film only from then on.
     if (i / fps < Number(args.from ?? 0)) continue;

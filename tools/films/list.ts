@@ -3,6 +3,12 @@ import type { Game } from '../../src/sim/index.ts';
 import { place } from '../../src/lab/adapter.ts';
 export interface Entry { film: string; act?: string; /** Plays when the mission is over. */ end?: true; prepare?(g: Game): void; /** Seconds of the mission before it is asked for by hand, if the mission has not asked by then. */ wait?: number; /** What the first reviewer said on 1 January. */ said?: 'good' | 'repair' | 'broken' | 'unseen' }
 const at = (name: string) => (g: Game) => place(g, 0, g.point(name));
+/** Looked at in the pictures of the game and right as it is. The meter still prints them, as `looked at`, and does not count them. */
+export const LOOKED: { film: string; kind: string; what: RegExp; why: string }[] = [
+  { film: 'still', kind: 'alone', what: /^CapsuleGeometry/, why: 'the hand and the arm of the swimmer, they are a set of the film' },
+  { film: 'court', kind: 'hangs', what: /^BoxGeometry 212 cm/, why: 'the face of the score board: the board behind it belongs to the city, which is not loaded here' },
+  { film: 'playbill', kind: 'hangs', what: /^bill/, why: 'on the post of the bridge, which belongs to the city' },
+];
 export const FILMS: Record<string, Entry[]> = {
   '01-quiet-hours': [{ film: 'wake', said: 'repair' }, { film: 'title', act: 'overpass', prepare: at('deck'), said: 'broken' }],
   '02-toll-road': [{ film: 'hazard', said: 'repair' }, { film: 'tray', act: 'motel', prepare: (g) => { at('court')(g); g.s.counters['home/one'] = g.s.counters['home/two'] = 0; }, said: 'broken' }],

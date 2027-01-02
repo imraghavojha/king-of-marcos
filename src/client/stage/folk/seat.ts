@@ -42,7 +42,8 @@ export function seat(world: World, stage: T.Object3D | undefined, cars: Snapshot
   let high = under(x, z, y + 0.72); for (const back of [0.1, -0.08]) { const h = under(x + s * back, z + c * back, y + 0.72); if (h > high + MIDDLE) high = h; }
   const feet = SHOES * tall, floor = under(x - s * feet, z - c * feet, Math.max(y, high - 0.2) + 0.1);
   if (!Number.isFinite(floor) || !Number.isFinite(high) || Math.abs(floor - y) > 0.75) return null;
-  const up = high - floor;
+  // Straw and rags give: he sits on the floor in them, and not on the tip of a stalk.
+  const up = high - floor < LOW ? 0 : high - floor;
   // Something stands where the shoes would go, or he sits on the edge of a roof: that is for whoever put him there.
   if (up < -0.1 || up > 0.95) return null;
   return { floor, high: Math.max(0, up), way: up < LOW ? 'floor' : up < MIDDLE ? 'kerb' : 'chair' };
