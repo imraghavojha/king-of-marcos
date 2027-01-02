@@ -11,7 +11,7 @@ import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
 import { offHand, type Braced, type Loader, type Reach } from '../../combat/handling.ts';
 import { breaks, cleans, sound } from '../broken.ts';
-import { B, BONES, FACE, FACES, FINGERS, STORED, type Clip } from './data.ts';
+import { B, BONES, FACE, FACES, FINGERS, RUNGS, STORED, type Clip } from './data.ts';
 import { toWorld } from '../../../shared/course.ts';
 import { carries, hold as clasp, onGround, rest } from './hands.ts';
 import { LOW, HOLDS, type Carry, type Hold } from './holds.ts';
@@ -267,7 +267,7 @@ export class Animator {
   private swings(by: number, dt: number, quick: boolean) { const most = quick ? SWINGS[1] : SWINGS[0], to = clamp(by / Math.max(dt, 1e-3), -most, most); this.swung = clamp(to, Math.min(0, this.swung) - 110 * dt, Math.max(0, this.swung) + 110 * dt); return this.swung * dt; } private swung = 0;
   /** Nor is the chest: with the gun down it follows the view as fast as a man turns his shoulders. Aiming it is where the gun is. */
   private faces(to: number, exact: number, dt: number) { const want = this.yaw + to; if (!this.started2) { this.started2 = true; this.faced = want; this.facedV = 0; } const d = wrap(want - this.faced), most = 8 + 9 * exact, v = clamp(d / Math.max(dt, 1e-3), -most, most), push = (130 + 170 * exact) * dt, w = Math.abs(d) < 0.02 ? 1e3 : 26; const goes = Math.sign(d) * Math.min(Math.abs(v), Math.max(Math.abs(d) * w, Math.abs(d) < 0.02 ? Math.abs(v) : 0)); this.facedV = clamp(goes, Math.min(0, this.facedV) - push, Math.max(0, this.facedV) + push); this.faced = wrap(this.faced + this.facedV * dt); return wrap(this.faced - this.yaw); } private faced = 0; private facedV = 0; private started2 = false;
-  private slid = 0; private rungY = 0; private rails = 0;
+  private slid = 0; private rungY = 0; rails = 0; /** The one he is on, or was last. */ ladder: { foot: ArrayLike<number>; off?: number } | null = null;
   /** Where in the climbing step he is. It goes by his height, so his hands stay on their rungs. Sliding down he holds still, and takes the nearest rung after it. */
   private rungs(y: number, stride: number, dt: number) {
     const fast = this.clock > dt * 1.5 ? smooth(3.6, 4.4, (this.rungY - y) / Math.max(dt, 1e-3)) : 0; if (this.clock <= dt * 1.5) this.slid = 0; else this.slid += (y - this.rungY) * fast;
@@ -575,7 +575,7 @@ export class Animator {
     else if (this.towed) { const o = s.other, dx = o ? o[0] - s.position[0] : -Math.sin(this.yaw), dz = o ? o[2] - s.position[2] : -Math.cos(this.yaw), turn = p.hooked !== undefined ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz); this.yaw += wrap(turn - this.yaw) * (1 - Math.exp(-9 * dt)); }
     else if (kind) this.yaw += wrap((this.doing.booth?.yaw ?? slope?.yaw ?? st!.face) - this.yaw) * (1 - Math.exp(-(kind === 'leap' ? 9 : 16) * dt));
     // On the rungs he faces the ladder, wherever he looks: over his shoulder goes the head.
-    else if (mode === 'ladder') { const l = world?.ladderAt?.(s.position[0], s.position[1], s.position[2]); this.yaw += wrap((l?.face ?? this.yaw) - this.yaw) * (1 - Math.exp(-14 * dt)); }
+    else if (mode === 'ladder') { const l = world?.ladderAt?.(s.position[0], s.position[1], s.position[2]); if (l) this.ladder = l; this.yaw += wrap((l?.face ?? this.yaw) - this.yaw) * (1 - Math.exp(-14 * dt)); }
     else if (!ground && mode !== 'air') { this.makesRoom(dt, s, world, s.yaw); this.yaw += wrap((speed > 1.5 && (mode === 'dive' || mode === 'roll' || mode === 'slide') ? Math.atan2(-this.vx, -this.vz) : s.yaw + this.room.off) - this.yaw) * (1 - Math.exp(-18 * dt)); }
     else if (recorded) { this.swung = clamp(wrap(this.walk!.yaw - this.yaw) * inv, -11, 11); this.yaw = this.walk!.yaw; this.turning = false; this.angle = 0; this.back = false; }
     else if (speed > 0.35 && !this.stays || mode === 'air') {
@@ -636,7 +636,7 @@ export class Animator {
       this.vaults.show(rig, base, s.position, this.yaw, world!, dt, rise);
       arms = this.vaults.climbs ? 1 : 0.6;
     } else {
-      full = 1; const c = this.pick(mode, p); this.clip = c; const t = mode === 'ladder' ? this.rungs(s.position[1], Math.abs(c.stride || 0.6), dt) : mode === 'downed' || mode === 'swim' ? 0 : st ? Math.min(this.clock / c.seconds, 0.45) : this.clock / c.seconds; // on a floor that tips he stays down
+      full = 1; const c = this.pick(mode, p); this.clip = c; const t = mode === 'ladder' ? this.rungs(s.position[1] - (this.ladder?.foot[1] ?? 0) - RUNGS.begins, RUNGS.step, dt) : mode === 'downed' || mode === 'swim' ? 0 : st ? Math.min(this.clock / c.seconds, 0.45) : this.clock / c.seconds; // on a floor that tips he stays down
       if (mode === 'swim') {
         const swim = this.water.swim * smooth(0.32, 1.1, speed);
         this.phase += (moved * (0.46 + swim * 0.16) + dt * 0.35) / 1.1;
