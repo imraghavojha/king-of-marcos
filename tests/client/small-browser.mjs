@@ -42,7 +42,7 @@ try {
     });
     const room = (...args) => page.evaluate((args) => window.__room(...args), args), sent = () => page.evaluate(() => window.__sent.splice(0)), near = () => page.getByText('Friends on this network').isVisible();
     const inside = () => page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight; });
-    await room(0, ['raghav'], []); await page.getByText('192.168.1.8').waitFor(); assert.ok(await near(), 'alone he is told how they come'); await shot(page, 'room-small-alone');
+    await room(0, ['raghav'], []); await page.getByText('192.168.1.8:43870', { exact: false }).first().waitFor(); assert.ok(await near(), 'alone he is told how they come'); await shot(page, 'room-small-alone');
     await room(0, ['raghav', 'dhruv'], [1]); assert.ok(!(await near()), 'somebody is there, and the sentences still are'); assert.equal(await lit(page), 'Start game'); assert.ok(await inside(), 'the lit line is below the edge'); await shot(page, 'room-small');
     // His own name is his, not taken. The one of a friend is.
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.seats button')].slice(0, 1).concat([...document.querySelectorAll('.seats button')].filter((b) => b.textContent === 'Dhruv')).map((b) => b.disabled)), [false, true]);
