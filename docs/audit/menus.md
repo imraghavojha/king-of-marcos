@@ -43,7 +43,7 @@ In the real game, before and after on the same still picture:
 
 `film.test.ts`, `pads`, `rocking`, `bodies`, `pad-orders` and `use-words`: 64 pass.
 
-**Taken out of the line for the release, so not run on this state:** `dates-browser`, `closing-browser` and `small-browser` on the build before; `tests/net/friends-menu.mjs` (two servers, its expectations are adapted to the notice that stays).
+**Taken out of the line for the release, so not run on this state:** `dates-browser`, `closing-browser` and `small-browser` on the build before. `tests/net/friends-menu.mjs` (two servers, its expectations adapted to the notice that stays) passes on `ea24521e8`.
 
 ### Whoever is carried, when the carrier leaves
 
