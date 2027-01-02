@@ -49,7 +49,9 @@ export function busWay(s: number, swing = 0) {
   const at = berth(s), east = ease((s - 94) / 20) * ease((145 - s) / 18);
   const narrow = ease((s - 74) / 36) * ease((216 - s) / 40), turn = 0.5 + 0.35 * Math.sin(s * 0.07) + swing;
   const yaw = at.yaw + turn * (1 - narrow) + narrow * 0.11 * Math.tanh(turn / 0.11);
-  return { x: at.x + 1.75 * east, z: at.z, yaw };
+  // The tall elm leans over the water, towards the lane.
+  const elm = 0.6 * ease((s - 152) / 18) * ease((196 - s) / 18);
+  return { x: at.x + 1.75 * east + elm, z: at.z, yaw };
 }
 
 /** Metres a second once it has nothing on its ropes any more. */

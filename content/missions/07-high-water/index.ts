@@ -246,6 +246,8 @@ export default {
         { id: 'sergeant3', gap: 0, when: (c) => c.players.length > 2 && c.work('bigDrum') > 0.12, actions: [{ send: ['spearman', 'manAtArms', 'hookman', 'levy'], from: 'campWest', contingent: 'guild' }] },
       ],
       nudge: () => [lines.idleDrum],
+      // It has been beaten. Whoever begins further on does not find it waiting for him.
+      settle: [{ setProp: 'bigDrum', active: false }],
       done: (c) => c.id === 'drum' && beaten(c),
     },
     {

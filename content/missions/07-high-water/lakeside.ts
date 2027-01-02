@@ -34,8 +34,8 @@ export function door(t: number): Vec3 {
   const i = Math.max(1, way.findIndex((k) => k.t >= t)), k = t >= way[way.length - 1].t ? way.length - 1 : i, a = way[k - 1], b = way[k], f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
   return [a.at[0] + (b.at[0] - a.at[0]) * f, high(t), a.at[1] + (b.at[1] - a.at[1]) * f];
 }
-/** The door grounds on the grass before the concrete lip, as the water runs off. */
-const out: { t: number; at: P }[] = [{ t: 0, at: way[way.length - 1].at }, { t: 6, at: [472, 169] }, { t: 18, at: [464, 180] }, { t: 32, at: [453, 192] }, { t: 36, at: [450.5, 194.8] }, { t: DOWN + 2, at: [450.5, 194.8] }];
+/** The door grounds on the grass before the concrete lip, as the water runs off. East of the tree that has caught there (`TREE` in hands.ts): that one is solid. */
+const out: { t: number; at: P }[] = [{ t: 0, at: way[way.length - 1].at }, { t: 6, at: [472, 169] }, { t: 18, at: [466.5, 181] }, { t: 32, at: [461, 193.5] }, { t: 36, at: [459.6, 195.3] }, { t: DOWN + 2, at: [459.6, 195.3] }];
 export function goes(t: number): Vec3 {
   const k = t >= DOWN + 2 ? out.length - 1 : Math.max(1, out.findIndex((o) => o.t >= t)), a = out[k - 1], b = out[k], f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
   return [a.at[0] + (b.at[0] - a.at[0]) * f, Math.max(ground, RIVER + (LAKE - RIVER) * ebb(t)) + 0.06, a.at[1] + (b.at[1] - a.at[1]) * f];

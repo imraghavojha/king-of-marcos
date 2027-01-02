@@ -472,17 +472,36 @@ test('the one who was held by his boots walks as far as the grass, and lies down
   assert.ok(g.s.army.view.y[i] > RIVER, 'on the grass');
 });
 
-test('whoever has got out of the boat can help as well: from below the eaves of the shed, and with the horse', () => {
+// Until 1 January 2027 this demanded the hand for the man on the shed from below its eaves too. The order changed: a sign only for somebody one can see and
+// reach. He is five metres up there, and the sign hung on the blank wall.
+test('whoever has got out of the boat can help the horse as well, and reads nothing on the wall of the shed', () => {
   const g = start('lake');
   run(g, 1);
   // Close to the wall, at its corner, and beside the boat. The boat lies where one gets out.
-  for (const [id, by, feet] of [['roof', [472.4, 158.7], [[473, 154.2], [472.9, 155.4], [470.5, 152]]], ['horse', [MARE[0] + 2.2, MARE[2] + 6.2], [[MARE[0] + 1.1, MARE[2] + 3.2], [MARE[0] - 2.1, MARE[2] + 0.6]]]] as const)
+  for (const [id, by, feet] of [['roof', [472.4, 158.7], [[473, 154.2], [472.9, 155.4], [470.5, 152], [471.3, 158.1]]], ['horse', [MARE[0] + 2.2, MARE[2] + 6.2], [[MARE[0] + 1.1, MARE[2] + 3.2], [MARE[0] - 2.1, MARE[2] + 0.6]]]] as const)
     for (const at of feet) {
       moor(g, by[0], by[1]);
       const p = g.s.players[0], y = Math.max(g.world.groundHeight(at[0], at[1], -39.5), g.world.waterHeight(at[0], at[1]) - 1.5), seen = new Set<unknown>();
       for (let i = 0; i < 10; i++) { p.deck = undefined; p.vehicle = null; p.position = [at[0], y, at[1]]; p.velocity = [0, 0, 0]; run(g, 1 / 30, { sees: true }); seen.add(p.use); }
-      assert.ok(seen.has('work'), `${id} from ${at.join()}: ${[...seen].join()}`);
+      assert.equal(seen.has('work'), id === 'horse', `${id} from ${at.join()}: ${[...seen].join()}`);
     }
+});
+
+test('beside the shed the key keeps its meaning while he turns round, also when they are all ashore', () => {
+  for (const act of ['lake', 'drift']) {
+    const g = start(act), p = g.s.players[0], x = 471.3, z = 158.1, seen = new Set<string>();
+    run(g, 1);
+    const b = boat(g);
+    if (act === 'drift') for (const id of ['roof', 'table', 'rice', 'post', 'drum', 'horse']) assert.ok(!g.s.props.find((q) => q.id === 'save/' + id)!.active, `${id} is ashore`);
+    const y = g.world.groundHeight(x, z, -38), at = [...b.position] as Vec3;
+    for (let i = 0; i < 120; i++) {
+      b.position = [...at]; p.deck = undefined; p.vehicle = null; p.boards = undefined; p.position = [x, y, z]; p.velocity = [0, 0, 0];
+      g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: (i / 120) * 4 * Math.PI, pitch: 0, weaponSlot: 0, buttons: 0 });
+      g.tick();
+      if (p.use) seen.add(`${p.use} ${p.on?.join('/')}`);
+    }
+    assert.ok(seen.size === 1 && [...seen][0].startsWith('drive'), `${act}: ${[...seen].join()}`);
+  }
 });
 
 test('whoever cannot get off the timber bridge stands there and does not run on one spot', () => {
