@@ -21,6 +21,8 @@ import { Stairs } from './stairs.ts';
 const HIT = .42;
 /** Where on the recorded fall to the knees he waits while he helps himself, seconds. */ const KNEELS = .36;
 
+/** Metres per second his hips get downwards as he comes to stand out of a sprint: 3 cm at most. */
+const SETTLES = .95;
 export class Mover {
   private db: Database;
   private rig: Rig;
@@ -58,7 +60,7 @@ export class Mover {
   private air = 0; private land = 0;
   private jogging = false; private hits = [0,0,0,0,0,0,0]; private climb = 0; private heads = NaN;
   private way = 0; private backing = false;
-  private fell = 0; private dip = 0; private sink = 0; private give = 9; private rounding = false; private whirls = false; private slows = 0; private pace = 0; private faced = 0; private landed = 0; private struck = 0; private drop = 0; private fromY = 0; private raised = 0; private unfold = 0;
+  private fell = 0; private settles = false; private dip = 0; private sink = 0; private give = 9; private rounding = false; private whirls = false; private slows = 0; private pace = 0; private faced = 0; private landed = 0; private struck = 0; private drop = 0; private fromY = 0; private raised = 0; private unfold = 0;
   private wasReeling = false; /** How fast he gives ground under a blow, metres a second, x and z in the world. */ private readonly gives = new Float32Array(2); /** How far he still goes for it, and for which step that was. */ private readonly left_ = new Float32Array(2); private given = 0;
   private hurt = 0; private hitFrom = 0; private hard = false;
   private fresh = true;
@@ -711,6 +713,9 @@ export class Mover {
     this.drop = this.landed > 0 && p.stance !== 'air' ? clamp(sinks,0,.35) : 0;
     this.dip += this.drop; this.landed -= dt;
     this.fromY = s.position[1];
+    // Out of a sprint he comes to stand within a quarter of a second, and his knees still take the weight of it: he goes on down a little and comes up from there.
+const heavy = this.sprint.heavy && p.stance === 'stand';
+    if (heavy && speed > 1.2) this.settles = true; else if (this.settles) { this.settles = false; if (heavy) { this.sink -= SETTLES; this.give = 13; } }
     if (this.dip || this.sink) {
       const e = Math.exp(-this.give*dt), step = (this.sink+this.give*this.dip)*dt;
       this.dip = Math.min(.05,(this.dip+step)*e); this.sink = (this.sink-this.give*step)*e;
@@ -918,6 +923,7 @@ export class Mover {
         }
       }
       stairs.low = p.stance === 'crouch';
+      stairs.near = this.risen;
       // Under a blow each shoe takes one step, to where he will stand.
       const { yielded } = a;
       stairs.goal = yielded.on && yielded.since < .7 && wants < .12 ? this.left_ : null;

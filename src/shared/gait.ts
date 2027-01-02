@@ -21,21 +21,21 @@ export const PACE = {
 export const SIDEWAYS = 0.88, BACKWARDS = 0.72;
 
 /**
- * Metres per second and second. A shooter answers at once: a jog is there 0.17 s after the key and gone 0.2 s after it, a sprint is there after 0.3 s
- * and stands after 0.25 s and 0.4 m. Until 1 January it was 0.65 and 0.4 s, and nearly a metre, for the weight of it: whoever let go beside an edge, a
+ * Metres per second and second. A shooter answers at once: a jog is there 0.2 s after the key and gone 0.17 s after it, a sprint is there after 0.3 s
+ * and stands after 0.24 s and half a metre, and not sooner: harder than that one sees it jerk his head (motion/leaps.test.ts). Until 1 January it was 0.65 and 0.4 s, and nearly a metre, for the weight of it: whoever let go beside an edge, a
  * rail or a corner was carried on, and an independent review refused it (docs/evidence/codex/review-movement-1.md). His weight is in what is
  * drawn (characters/mover) and not in the answer to the key. The Last of Us II takes about 0.75 s to come to rest, but its body and its place go
  * apart meanwhile (docs/LOCOMOTION-STUDY.md).
  */
 export const PUSH = {
   /** Into a jog or a sprint, what is left of it above a jog, and into a walk. */
-  start: 22, late: 17, stroll: 8,
+  start: 20, late: 17, stroll: 8,
   /** The first step is a lean and not yet a push: so much of it from rest, all of it from `off` metres per second. */
   rest: 0.6, off: 1.2,
   /** Against the way he goes: letting go of the keys, or turning back. So much, and a little more for every metre per second he has. */
-  brake: 17, harder: 3.5,
+  brake: 15, harder: 2.6,
   /** Times the brake: when he pushes off the other way, and when it matters, that is aiming, shooting or going down behind cover. */
-  back: 1.4, hurry: 1.25,
+  back: 1.1, hurry: 1.25,
   /** Across it: how tight a bend can be. Radius = speed² / bend: 0.7 m at a jog, 1.8 m at a sprint. */
   bend: 15,
 };

@@ -22,6 +22,8 @@ class Shoe {
   down = true; turned = 0; tilted = 0;
 }
 
+/** Metres before his hips that the first shoe lands out of a roll. In full stride it is up to twice that. */
+const NEAR = .05;
 export class Stairs {
   on = false;
   /** Which shoe is on its way, and how far, from one touch to the next. */
@@ -168,6 +170,7 @@ export class Stairs {
     return mix(f.from[1],f.to[1],f.to[1] > f.from[1] ? smooth(0,.55,t) : smooth(.34,1,t));
   }
 
+  /** He comes up from the ground, out of a roll: the first step lands close before him, so that his hips come up over a shoe and not behind it. */ near = false;
   /** `p` is the recorded pose: where the shoes are when he stands. `brakes`: they land ahead of him. */
   step(dt: number, world: World | null, at: Vec3, p: Flat, hips: Flat, yaw: number, vx: number, vz: number, beat: number, slope: number, brakes: number, slows = 0, wants = -1, turns = false) {
     const speed = Math.hypot(vx,vz);
@@ -264,7 +267,7 @@ export class Stairs {
           const on = (f.at[0]-hx)*dx+(f.at[2]-hz)*dz+clamp((this.fling[0]*dx+this.fling[2]*dz-speed)*.03,-.1,.15);
           this.long = Math.max(this.long,Math.min(on,ends,.42+speed*.3)-S);
         }
-        const [X,Z] = place(this.leg,moves ? Math.min(ends,clamp(S+this.long,.05,.42+speed*.3)) : 0);
+        const [X,Z] = place(this.leg,moves ? Math.min(ends,clamp(S+this.long,.05,(this.near ? NEAR : .42)+speed*.3)) : 0);
         this.aim(world,f,X,Z,at,yaw,false);
         this.far = Math.hypot(f.to[0]-f.at[0],f.to[2]-f.at[2]);
         if (this.enter && moves) {
@@ -298,7 +301,7 @@ export class Stairs {
       // While he comes round, its place comes round with him a little longer.
       if (!(!moves && !turned && taken(this.leg)) && this.phase < (spins > 2.5 ? .7 : .55) || ((lost || turned) && this.phase < .85)) {
       const here = (f.at[0]-hx)*dx+(f.at[2]-hz)*dz;
-      let [X,Z] = place(this.leg,turned ? clamp(here,-.45,.45) : moves ? Math.min(ends,clamp(S+this.long,.05,.45+speed*left)) : 0);
+      let [X,Z] = place(this.leg,turned ? clamp(here,-.45,.45) : moves ? Math.min(ends,clamp(S+this.long,.05,(this.near ? NEAR : .45)+speed*left)) : 0);
       const x0 = f.to[0], z0 = f.to[2];
       // He crouches while the last step of his walk is under way: that shoe must not be sent the 60 cm out either, or it
       // carries him alone while the other one comes. It lands near him, and goes out when the other one stands.

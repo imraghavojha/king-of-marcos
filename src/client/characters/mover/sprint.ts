@@ -23,13 +23,14 @@ const HANGS = 0.053, KEEPS = 0.075;
 const CLIMBS = 0.27;
 /** Into a bend: radians for each m/s² that turns him aside, and at most. The straight runs that he is drawn with know of no bend. */
 const BENDS = 0.042, BANKS = 0.3;
-/** Radians the trunk goes back behind a hard brake. Out of a sprint he stands after 0.2 s, and stood there bent 10 degrees forward as if nothing held him. And seconds it goes on going back after the brake: his feet stand at once, his weight does not. */
+/** Radians the trunk goes back behind a hard brake. Out of a sprint he stands after 0.2 s, and stood there bent 10 degrees forward as if nothing held him. And seconds it goes on going back after the brake of a sprint: his feet stand at once, his weight does not. */
 const BRAKES = 0.34, CARRIES = 0.17;
 const turn = new Float32Array(4), chest = new Float32Array(4), neck = new Float32Array(4), arms = new Float32Array(8);
 const yaw = (q: Flat, i: number) => Math.atan2(2 * (q[i] * q[i + 2] + q[i + 3] * q[i + 1]), 1 - 2 * (q[i] * q[i] + q[i + 1] * q[i + 1]));
 
 export class Sprint {
   private much = 0; private jogs = 0; private aside = 0; private middle = 0; private up = 0; private bank = 0; private bends = 0; private back = 0; private pull = 0; private held = 0; private turns = false;
+  /** He has braked out of a sprint, and his weight is still on its way. */ get heavy() { return this.held > 0; }
   reset() { this.much = this.jogs = this.aside = this.up = this.bank = this.bends = this.back = this.pull = this.held = 0; this.turns = false; }
   /** Bent from the hips up, a little at each of the two lower joints of the back. The head stays as it was. `wall`: on his right 1, on his left -1, or 0. */
   straightens(dt: number, rig: Rig, pose: Pose, jogs: boolean, wall: number) {
@@ -43,8 +44,8 @@ export class Sprint {
   leans(dt: number, rig: Rig, pose: Pose, slope: number, aside: number, slows = 0) {
     this.up = ease(this.up, smooth(0.15, 0.5, slope), 6, dt); this.bank = ease(this.bank, /* The simulation turns him thirty times a second: every other picture tells of no bend. */ Math.max(-BANKS, Math.min(BANKS, (this.bends = ease(this.bends, aside, 14, dt)) * BENDS)), 10, dt); 
     // Twice eased: his weight goes back and comes up again, it does not jump.
-    this.held = slows > 12 ? CARRIES : Math.max(0, this.held - dt);
-    this.pull = ease(this.pull, BRAKES * (this.held ? 1 : smooth(4, 12, slows)), 18, dt); this.back = ease(this.back, this.pull, 18, dt);
+    this.held = slows > 12 && (this.held || this.much > .5) ? CARRIES : Math.max(0, this.held - dt);
+    this.pull = ease(this.pull, BRAKES * (this.held ? 1 : .7 * smooth(4, 12, slows)), 18, dt); this.back = ease(this.back, this.pull, 18, dt);
     if (this.up < 0.002 && Math.abs(this.bank) < 0.002 && this.back < 0.002) return;
     const { q } = pose; rig.solve(pose, 0, 28); for (let k = 0; k < 4; k++) { neck[k] = q[16 + k]; arms[k] = q[28 + k]; arms[4 + k] = q[56 + k]; }
     for (const [j, part] of [[1, 0.5], [2, 1]]) { qaxis(turn, 0, 1, 0, 0, (this.back - CLIMBS * this.up) * part); qmul(chest, 0, turn, 0, q, j * 4); qaxis(turn, 0, 0, 0, 1, -this.bank * part); qmul(chest, 0, turn, 0, chest, 0); rig.place(pose, j, chest, 0); rig.joint(pose, j); }

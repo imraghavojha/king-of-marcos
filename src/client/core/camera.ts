@@ -1077,7 +1077,8 @@ export class ChaseCamera {
       camera.position.fromArray(this.position);
     }
     let distance = ridden;
-    if (world && this.cleans && ((!falling && !lies) || prone) && !player.under && !grip && !this.apart && !stunt) {
+    // Aiming on the ground it has asked its own way already, over him and not through the rubble he lies in.
+    if (world && this.cleans && !this.low_.on && ((!falling && !lies) || prone) && !player.under && !grip && !this.apart && !stunt) {
       const centre: Vec3 = prone
         ? [shown[0] + mix(prone.hips[0],prone.head[0],0.4), shown[1] + Math.max(0.3,mix(prone.hips[1],prone.head[1],0.4)), shown[2] + mix(prone.hips[2],prone.head[2],0.4)]
         : [shown[0], shown[1] + (driving ? seat[1] : (seatEye(ride) ?? eyeHeight(player)) - 0.09), shown[2]];
@@ -1413,8 +1414,7 @@ export class ChaseCamera {
     };
     // An edge alone must not drive the camera into his back.
     const min = walking ? room : player.vehicle === null || player.aiming ? 0.78 : 2;
-    // Nor one who aims lying there: nearer, his own body would lie under the cross, and that hides more than the edge of a wall.
-    if (!this.low_.on && safe > min && crowded(safe)) {
+    if (safe > min && crowded(safe)) {
       let lo = min, hi = safe;
       for (let i = 0; i < 5; i++) {
         const mid = (lo + hi) / 2;
