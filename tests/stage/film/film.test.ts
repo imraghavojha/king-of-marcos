@@ -4,7 +4,7 @@ import * as T from 'three/webgpu';
 
 // Just enough of a page for a scene to run in.
 const listeners: Record<string, ((e: unknown) => void)[]> = {};
-class Node_ { className = ''; textContent = ''; style: Record<string, string> = {}; names = new Set<string>(); classList = { add: (n: string) => this.names.add(n), remove: (n: string) => this.names.delete(n), toggle: (n: string, on: boolean) => (on ? this.names.add(n) : this.names.delete(n)) }; card = false; append() {} querySelector() { return this.card ? this : null; } }
+class Node_ { className = ''; textContent = ''; style: Record<string, string> = {}; names = new Set<string>(); classList = { contains: (n: string) => this.names.has(n), add: (n: string) => this.names.add(n), remove: (n: string) => this.names.delete(n), toggle: (n: string, on: boolean) => (on ? this.names.add(n) : this.names.delete(n)) }; card = false; append() {} querySelector() { return this.card ? this : null; } }
 Object.assign(globalThis, { document: { createElement: () => new Node_(), head: { append() {} } }, window: { addEventListener: (n: string, f: (e: unknown) => void) => (listeners[n] ??= []).push(f) } });
 const key = (type: string, code: string) => listeners[type]?.forEach((f) => f({ code, repeat: false }));
 
@@ -116,7 +116,8 @@ test('a scene waits behind the loading card and for the simulation', () => {
 });
 test('sounds and lines arrive once, in the world', () => {
   const { ctx, film, run } = stage(), heard: { id: string; position: number[] }[] = [], off = onStageSound((s) => s && heard.push(s as never)); film.play(scene, ctx); run(4); off();
-  assert.deepEqual(heard.map((h) => h.id), ['knock', 'voice/phone/1']); assert.deepEqual(heard[0].position, [10, 2, 5]);
+  // `film/end`, once and last: with it the film hands the mix back to the game (since f91e1feab).
+  assert.deepEqual(heard.map((h) => h.id), ['knock', 'voice/phone/1', 'film/end']); assert.deepEqual(heard[0].position, [10, 2, 5]);
 });
 test('tracks pass through their keys and never overshoot a hold', () => {
   const keys: [number, [number, number, number]][] = [[0, [0, 0, 0]], [1, [1, 0, 0]], [2, [1, 0, 0]], [3, [3, 0, 0]]];
