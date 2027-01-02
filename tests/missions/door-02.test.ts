@@ -35,3 +35,27 @@ test('whoever shoots from there is shot at as anywhere else', () => {
   if (process.env.SEE) console.log(JSON.stringify(all));
   assert.ok(all.some((r) => r.least < 70), JSON.stringify(all));
 });
+// The reviewer of the same night: let in, and while they went on talking inside he was struck down from 97 in six seconds by those who had followed him to the door.
+test('and they leave him alone until the goal has said what comes next, also those who have followed him in', () => {
+  for (const [x, z] of [[2384, -362], [2374, -357], [2369, -361]]) {
+    const g = new Game({ seed: 1, mission: '02-toll-road', players: [{ id: 0, name: '', character: 'raghav' }] }, level());
+    startAt(g, 'strip');
+    const p = g.s.players[0], n = g.s.counters, c = g.runtime;
+    const stay = (X: number, Z: number) => { p.vehicle = null; p.position = [X, g.world.groundHeight(X, Z, -26.5), Z]; p.velocity = [0, 0, 0]; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); };
+    for (let t = 0; t < 30 * 25 && n.freed === undefined; t++) stay(2390, -361);
+    assert.ok(n.freed !== undefined, 'they let him in');
+    for (const k of [-1, 1]) c.act({ spawn: { unit: 'manAtArms', at: [x + 1.6, -28.1, z + k * 1.2], group: 'after' } });
+    c.act({ group: 'after', pose: 'join' }); p.health = 100;
+    const seen: string[] = []; let told = -1, near = 99;
+    for (let t = 0; t < 30 * 40 && (told < 0 || t - told < 30 * 2.9); t++) {
+      stay(x, z);
+      if (told < 0 && /Harold/.test(g.s.objective?.goal ?? '')) told = t;
+      const a = g.s.army, group = a.groups.indexOf('after');
+      for (let i = 0; i < a.view.count; i++) if (a.group[i] === group && a.hp[i] > 0) near = Math.min(near, Math.hypot(a.view.x[i] - x, a.view.z[i] - z));
+      if (t % 30 === 0) seen.push(`${t / 30}:${Math.round(p.health)}`);
+      assert.ok(p.health >= 70, `at ${x}, ${z}: ${seen}, goal “${g.s.objective?.goal}”, they stand ${near.toFixed(1)} m from him`);
+    }
+    if (process.env.SEE) console.log(JSON.stringify({ x, z, told: told / 30, near, seen }));
+    assert.ok(told >= 0 && near < 3, `told ${told}, near ${near}`);
+  }
+});
