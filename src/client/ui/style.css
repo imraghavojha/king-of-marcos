@@ -99,7 +99,7 @@
 .menu input[type=text] { width: 9em; padding: 8px 0 4px; font-size: 34px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: none; border: 0; border-bottom: 2px solid var(--dim); outline: 0; }
 .menu input[type=text]:focus { border-color: var(--paper); }
 .code { display: flex; flex-wrap: wrap; align-items: end; gap: 0 28px; margin-bottom: 12px; }
-.menu .code label, .menu .code label:focus-within { display: block; padding: 0; background: none; box-shadow: none; color: var(--dim); } .menu .code input { display: block; color: var(--paper); outline: 0; }
+.menu .code label, .menu .code label:focus-within { display: block; padding: 0; background: none; box-shadow: none; color: var(--dim); } .menu .code input { display: block; margin-top: 8px; color: var(--paper); outline: 0; }
 .code > .pick { font-size: 20px; } .code > .pick:focus { background: rgb(238 233 221 / .14); box-shadow: 0 0 0 8px rgb(238 233 221 / .14); border-radius: 2px; }
 .code .said { flex-basis: 100%; min-height: 1.35em; }
 /* Only while a pad is used. */
