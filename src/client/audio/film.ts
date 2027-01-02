@@ -52,7 +52,7 @@ export class Film {
   opening(): string[] {
     const m = this.scene.mission.slice(0, 2), { bank } = this.scene;
     const close = m === '15' ? ['film.straw.rustle', 'horse.snort', 'horse.breath', 'horse.herd.far'] : m === '16' ? ['fire.small', 'spoon'] : [];
-    return ['tone.outside', ...close, ...(m === '01' ? bank.ids('film.').filter((id) => /^film\.(buzz|take|line|call|dead|rustle|dogs)/.test(id)) : []), ...(REELS[m] ?? []).flatMap(([first]) => CLIPS[first])];
+    return ['tone.outside', 'wind.light', 'rain.heavy', 'rain.open', 'rain.street', 'rain.inside', ...close, ...(m === '01' ? bank.ids('film.').filter((id) => /^film\.(buzz|take|line|call|dead|rustle|dogs)/.test(id)) : []), ...(REELS[m] ?? []).flatMap(([first]) => CLIPS[first])];
   }
   reset() { this.stillUntil = 0; this.phone = null; this.dark = false; this.torn = -99; this.scene.mixer.wood(0, 0); }
   get playing() { return this.scene.ctx.film?.active ?? false; }
@@ -66,6 +66,7 @@ export class Film {
   startle() { this.stillUntil = Math.min(this.stillUntil, this.scene.mixer.now); }
 
   /** A recording that belongs to the picture, and the next one of its scene made ready. */
+  private readonly dialogue = new Set<string>();
   private clip(id: string): boolean {
     const clips = CLIPS[id]; if (!clips) return false;
     const { bank, mixer, mission } = this.scene, reel = REELS[mission.slice(0, 2)]?.find((r) => r.includes(id)), next = reel?.[reel.indexOf(id) + 1];
@@ -103,7 +104,12 @@ export class Film {
   /** Null: skipped. Everything still sounding from the scene goes within a few hundredths of a second. */
   hear(sound: Sound | null) {
     const { mixer } = this.scene;
-    if (!sound) { mixer.cut('film.', 0.04); mixer.cut('line.', 0.04); this.reset(); return; }
+    // A skip cancels only the dialogue owned by this shot. An ordinary
+    // handover lets the last word carry across the camera cut.
+    if (!sound || sound.id === 'film/end') {
+      if (!sound) { mixer.cut('film.', .04); for (const key of this.dialogue) mixer.cut(key, .04); }
+      this.dialogue.clear(); this.reset(); return;
+    }
     const { id, position, seconds = 0, text = '' } = sound, [x, y, z] = position;
     if (DETAILS[id]) {
       const [sample, trim, speed] = DETAILS[id];
@@ -125,7 +131,7 @@ export class Film {
     } else if (id.startsWith('voice/')) {
       // Whoever speaks in a scene is the one whose lines they are. `player` is you.
       const { ctx, bank, me } = this.scene, [, who] = id.split('/'), speaker = who === 'player' ? ctx.snapshot?.players.find((p) => p.id === me)?.character : who, clip = `line.${speaker}.${slug(text)}`;
-      if (bank.has(clip)) mixer.play(clip, x, y, z, 0, who === 'player' ? FLAT : OPEN | NOW);
+      if (bank.has(clip)) { this.dialogue.add(clip); mixer.play(clip, x, y, z, 0, who === 'player' ? FLAT : OPEN | NOW); }
     } else if (!this.clip(id)) this.scene.cues.at(id, position);
   }
 }

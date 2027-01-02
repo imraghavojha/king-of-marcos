@@ -207,7 +207,7 @@ export class Film implements FilmControl {
   }
   stop(ctx: ClientContext) {
     if (!this.scene) return;
-    sound(null);
+    sound(this.ended ? { id: 'film/end', position: [0, 0, 0], scene: true } : null);
     this.set?.end?.(); if (this.stand) this.stand.visible = !!this.set?.stays; this.set = this.stand = null; this.scene = null; this.ended = true; render.lens = null; this.lens = null;
     if (this.usual) { render.grade = this.usual; this.usual = null; }
     render.fill = null;

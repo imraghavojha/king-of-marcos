@@ -1,0 +1,60 @@
+[
+  {
+    "author": "Versilian Studios LLC",
+    "title": "Versilian Community Sample Library",
+    "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+    "licence": "CC0 1.0",
+    "copy": "licences/README.md",
+    "use": "Frame drum, toms, rope snare, concert bass drum, rim, clap, brake drum, tambourine, Knight piano, Renaissance organ and bass recorder"
+  },
+  {
+    "author": "Sam Gossner and Simon Dalzell, Versilian Studios and Ivy Audio",
+    "title": "VS Chamber Orchestra Community Edition",
+    "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+    "homepage": "http://vis.versilstudios.net/vsco-community.html",
+    "licence": "CC0 1.0",
+    "copy": "licences/VSCO.LICENSE",
+    "use": "Contrabass, horn, trombone and tuba"
+  },
+  {
+    "author": "Karoryfer Lecolds, played by D. Smolken",
+    "title": "Shinyguitar",
+    "source": "https://github.com/sfzinstruments/karoryfer.shinyguitar/tree/57243cca85277dbcc120ce17c6178032f93c80f3",
+    "licence": "CC0 1.0",
+    "copy": "licences/shinyguitar.LICENSE",
+    "use": "Archtop guitar, microphone and pickup, release samples"
+  },
+  {
+    "author": "Karoryfer x bigcat, played by Kamila Borowiak",
+    "title": "Cello",
+    "source": "https://github.com/sfzinstruments/karoryfer-bigcat.cello/tree/6fd75fbfc1dbb3109bf26220ba1adea46188a18b",
+    "licence": "CC0 1.0",
+    "copy": "licences/cello.LICENSE",
+    "use": "Bowed, short and plucked cello"
+  },
+  {
+    "author": "Karoryfer Lecolds",
+    "title": "Gogodze Phu Vol II",
+    "source": "https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii/tree/69a0274cdc39c99c3098cde1bc3789690de86d62",
+    "licence": "CC0 1.0",
+    "copy": "licences/gogodze.LICENSE",
+    "use": "Close kick drum"
+  },
+  {
+    "author": "Hyunkook Lee and Connor Millns, Applied Psychoacoustics Lab, University of Huddersfield",
+    "title": "Microphone Array Impulse Responses (MAIR)",
+    "source": "https://github.com/APL-Huddersfield/MAIR-Library-and-Renderer/tree/ef37a42552e6b17d94611856cbd3404e308e10f5/MainArrays/2ch_ORTF",
+    "licence": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0/",
+    "copy": "licences/MAIR.LICENSE",
+    "use": "All cues. St Paul's Hall, ORTF S03, Main_ORTF_M01_S03_FL.wav and Main_ORTF_M02_S03_FR.wav. Resampled, direct path muted, filtered, normalised and convolved with the performances."
+  },
+  {
+    "author": "United States Army Old Guard Fife and Drum Corps",
+    "title": "Simple Gifts, Celebrating 50 Years",
+    "source": "https://commons.wikimedia.org/wiki/File:SimpleGiftsOldGuardFife.ogg",
+    "licence": "Public domain in the US (PD-USGov-Military-Army). No determination outside the US.",
+    "copy": "licences/gifts.html",
+    "use": "Captains and stadium only. Isolated drum attacks and rolls, cut between 74.49–79 and 138.13–139.14 s, retimed, levelled and re-sequenced. Use FIGHTS_OMIT_FIELD=1 to render without."
+  }
+]
