@@ -43,7 +43,7 @@ try {
   }
   const [host, guest] = pages;
   await choose(host, 'Play with friends'); await host.getByRole('button', { name: 'Open my game' }).waitFor(); await choose(host, 'Open my game');
-  await host.locator('.days').waitFor(); await choose(host, 'Open my game');
+  await host.locator('.days').waitFor(); await press(host, A); await choose(host, 'Open my game'); // A on the chosen date goes on to the button. Down would choose the next date.
   await host.getByRole('button', { name: 'Close game' }).waitFor({ timeout: 120_000 });
   const code = await host.evaluate(() => JSON.parse(localStorage.getItem('kom-room')).code); assert.ok(await host.getByText(code).first().isVisible(), 'the host can read his code'); note(`a game is open: ${code}`);
 

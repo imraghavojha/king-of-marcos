@@ -85,7 +85,10 @@ export async function run(params: URLSearchParams) {
     document.exitPointerLock();
     titleCard(ui, '').fail('The host closed the game.');
   }
+  // A friend's card has no name yet. From the start, for before he is asked at all there are files to read.
+  const calls = params.has('join') ? setTimeout(() => card?.say('Connecting…'), 400) : 0;
   try { await start(); moduleReady(); } catch (error) {
+    clearTimeout(calls);
     if (retryModule(error)) return;
     if (error instanceof NetError && error.reason === 'room-closed') return returnHome();
     console.error(error);
@@ -139,7 +142,6 @@ export async function run(params: URLSearchParams) {
       const code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
       const lobby = waitingRoom(ui);
       const url = server ?? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`, ticket = ticketFor(code, url);
-      const slow = setTimeout(() => card?.say('Connecting…'), 500);
       try {
         net = await connect({
           syncStart: true, lobby: params.has('lobby'), continueGame: params.has('continue'), onLobby: lobby.show, onUnsaved: warnUnsaved, build: 'build' in assets ? assets.build : undefined,
@@ -147,7 +149,7 @@ export async function run(params: URLSearchParams) {
           name: save.name, habits: cleanHabits(save.habits), campaign: save.campaign,
           token: ticket,
         });
-      } finally { clearTimeout(slow); card?.say(''); lobby.hide(); }
+      } finally { clearTimeout(calls); card?.say(''); lobby.hide(); }
       typed();
       missionId = net.mission;
       playsAs(net.roster, net.playerId);

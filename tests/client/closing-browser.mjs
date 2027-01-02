@@ -15,7 +15,7 @@ try {
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.addInitScript((app) => {
       localStorage.setItem('kom-settings', JSON.stringify({ tier: 'low' })); if (app) window.desktop = { quit() {} };
-      if (/^\?(host|join)=/.test(location.search)) history.replaceState(null, '', `${location.search}&tier=low&only=ui&play`);
+      if (/^\?(host|join)=/.test(location.search)) history.replaceState(null, '', `${location.search}&lean`);
     }, app);
     await page.goto(base + more); await page.locator('#ui button').first().waitFor(); return page;
   };
