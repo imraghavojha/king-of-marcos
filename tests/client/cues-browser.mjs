@@ -59,7 +59,7 @@ try {
     await page.waitForTimeout(900); return [await has('.line', 'on'), await has('.goal', 'on'), await shown()];
   };
   for (const first of ['goal', 'line']) { assert.deepEqual(await both(first), [true, false, false], `${first} first`); if (first === 'line') await shot('tower'); await page.evaluate(() => { window.__ctx.snapshot.objective = { id: 'between', goal: 'Look around', target: null }; }); await page.waitForTimeout(100); }
-  await both('line'); await page.keyboard.press('Tab'); await page.waitForTimeout(200); assert.ok(await shown() && await has('.goal', 'on'), 'whoever asks gets both');
+  await both('line'); await page.waitForTimeout(500); await page.keyboard.press('Tab'); await page.waitForTimeout(200); assert.ok(await shown() && await has('.goal', 'on'), 'whoever asks gets both');
   await page.evaluate(() => { window.__ctx.snapshot.objective = { id: 'c', goal: 'Load the truck', target: [0, 0, -60] }; }); await page.waitForTimeout(4200);
 
   assert.deepEqual(errors, []);
