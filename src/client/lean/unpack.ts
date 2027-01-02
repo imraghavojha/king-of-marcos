@@ -1,6 +1,7 @@
 import { moveBaked } from '../world/buildings/room-moves.ts';
 import { lowerBack } from '../world/buildings/supper-chair.ts';
 import { chairPanel } from '../../shared/supper-chair.ts';
+import { layBakedGallery } from '../world/buildings/alkek.ts';
 import { clearLanding } from '../world/buildings/kellam.ts';
 import { decode } from './columns.ts';
 import { LAYERS } from '../world/buildings/mesh.ts';
@@ -36,6 +37,7 @@ work.onmessage = async ({ data: { id, data } }) => {
       for (let i = 0; i < runs.length; i += 3)
         if (runs[i] === 1965 * 65536 + chairPanel) lowerBack(p, indices, runs[i + 1], runs[i + 2]);
     }
+    if (buildings.includes(26)) for (let i = 0; i < runs.length; i += 3) if (runs[i] >>> 16 === 26) layBakedGallery(vertices, indices, runs[i + 1], runs[i + 2]);
     if (buildings.includes(75)) {
       const p = new Int16Array(vertices.buffer);
       for (let i = 0; i < runs.length; i += 3) {

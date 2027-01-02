@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { face, mix, type Frame } from '../score.ts';
+import { SUBURBAN } from './toll-board.ts';
 
 // A door, the outside of the rear wing, then the bumper. Distances are local to
 // the suburban so the same footsteps work while it rolls and on either side.
@@ -22,8 +23,8 @@ export function pushers(f: Frame, at: Axes, roles: string[]) {
     if (t <= 0.79 || (goes > 0 && t < 1)) f.holdDoor?.(f.s.vehicles[1].id, (path === rear ? 'doorR' : 'doorF') + (sign < 0 ? 'L' : 'R'));
     let k = 1;
     while (path[k][0] < t) k++;
-    const [a, x, z] = path[k - 1], [b, X, Z] = path[k], h = 0.02;
-    const from = at(sign * x, h, z), to = at(sign * X, h, Z), place = mix(from, to, (t - a) / (b - a));
+    const [a, x, z] = path[k - 1], [b, X, Z] = path[k], h = (to: number) => (to < 0.5 ? SUBURBAN.floor : 0.02);
+    const from = at(sign * x, h(x), z), to = at(sign * X, h(X), Z), place = mix(from, to, (t - a) / (b - a));
     const pushing = t === end, seated = t <= 0.24, outside = t >= 0.69;
     const yaw = seated || pushing ? face(at(0, 0, 0), at(pushing && path === side ? -sign * 0.45 : 0, 0, -1)) : goes < 0 ? face(from, to) : face(to, from);
     busy.add(who);

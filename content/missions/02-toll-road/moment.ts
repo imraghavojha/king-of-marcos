@@ -119,7 +119,9 @@ export const big: Big = {
 /** They all sit in a car that has died out there, and nothing has dropped yet. A mark twenty metres further on said that they had not done it. */
 export const sits = (c: C) => ['groans', 'gives', 'trestle', 'hangs'].includes(c.big ?? '') && c.players.every((p) => p.health <= 0 || (p.vehicle !== null && onSpan(host(c).s.vehicles[p.vehicle].position)));
 /** What the goal says from the first crack on: that it is blocked, and what there is to do. Until the next act begins there is nothing else. */
-export const word = (c: C) => (c.big ? (c.big === 'over' ? '' : 'Hold on') : undefined);
+export const word = (c: C) => (c.big ? (isUp(c) ? '' : 'Hold on') : undefined);
+/** They have all been pulled up: no goal and no mark behind his back before the next act. */
+export const isUp = (c: C) => c.big === 'over' || (['hand', 'falls', 'look'].includes(c.big ?? '') && !onDeck(c).some((p) => !lifted(p)));
 /** Where one has to go now. */
 export const wayOut = (c: C): Vec3 | null => (!c.big || c.big === 'over' ? null : ['abyss', 'climb', 'slips', 'truck', 'hand', 'falls', 'look'].includes(c.big) ? [LIP + 3, TOP, Z] : standing(c) ?? [LIP - SPAN - 12, TOP, Z]);
 /** Whoever is on foot belongs in the truck. */

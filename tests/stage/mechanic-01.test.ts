@@ -27,15 +27,20 @@ test('from the truck to the drive the mechanic does not turn into somebody else'
   assert.equal(was.him.role, 'mechanic');
   g.runtime.act({ goto: 'drive' });
   assert.ok(Math.hypot(was.him.position[0] - truckAt[0], was.him.position[2] - truckAt[2]) < 5, 'he works at the bonnet');
-  let ran = false, stood = false;
-  for (let i = 0; i < 300; i++) {
+  let ran = false, stood = false, nearest = Infinity, waits = 0;
+  for (let i = 0; i < 180; i++) {
     const now = look(), at = now.him.position, step = Math.hypot(at[0] - was.him.position[0], at[2] - was.him.position[2]);
     assert.equal(now.him.role, 'mechanic', `${i} ticks after the engine`);
     assert.ok(step < 0.5, `${step.toFixed(1)} m in one tick`);
     assert.ok(now.battery && Math.hypot(now.battery.position[0] - truckAt[0], now.battery.position[2] - truckAt[2]) < 4, 'the battery stays');
     assert.ok(Math.hypot(now.battery.position[0] - was.battery!.position[0], now.battery.position[2] - was.battery!.position[2]) < 0.1, 'and does not jump');
+    // A car in his way: until he is there, every half second brings him nearer than he ever was. Shuffling along a wing does not count.
+    const far = Math.hypot(at[0] - him.hideAt![0], at[2] - him.hideAt![2]);
+    waits = far < 1 || far < nearest - 0.3 ? 0 : waits + 1; if (!waits) nearest = far;
+    assert.ok(waits <= 15, `he hangs at ${at.map((v) => v.toFixed(1))}, ${i} ticks after the engine`);
     ran ||= now.him.pose === 'flee'; stood ||= ran && now.him.pose === 'wait'; was = now;
   }
   assert.ok(ran, 'he runs to the side');
+  assert.ok(Math.hypot(was.him.position[0] - him.hideAt![0], was.him.position[2] - him.hideAt![2]) < 1, 'he gets there');
   assert.ok(stood, 'and stands there');
 });
