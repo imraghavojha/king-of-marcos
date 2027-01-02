@@ -68,6 +68,9 @@ const HOLD = {
     led: { reach: { L: [-0.08, 0.98, -0.38] }, lean: 0.3 },
     /** Holds on to the arm of somebody 0.4 m ahead with both hands. */
     clutch: { reach: { L: [-0.05, 1.16, -0.33], R: [0.05, 1.04, -0.31] }, lean: 0.14 },
+    /** Somebody on the back: bent under them, and a hand under each of their thighs. The one up there lies against the shoulders. 0.24 m behind and 0.1 m up. */
+    bears: { reach: { L: [-0.28, 0.94, -0.06], R: [0.28, 0.94, -0.06] }, lean: 0.3 },
+    borne: { lean: 0.2 },
   } as const,
   /** A child at the right hand. */
   CHILD = { right: 0.36, back: 0.1, adult: { reach: { R: [0.2, 0.78, 0.02] }, lean: 0.05 }, wish: { clip: 'walk', arms: null, look: null, mood: [0, 0, 0, 0.6, 0.2, 0], talk: false, fade: 0.35, still: false, reach: { L: [-0.16, 0.78, -0.08] } } as Wish },
@@ -157,7 +160,7 @@ class Actor extends T.Object3D {
       far = (this.far = troupe!.distance(this.matrixWorld)),
       tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
-      attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start';
+      attached = this.carried || tipped || this.pose.startsWith('sit') || this.pose === 'start' || this.pose === 'borne';
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
       dz = z - this.at[2];
