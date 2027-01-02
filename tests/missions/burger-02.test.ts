@@ -49,6 +49,14 @@ test('whoever comes in through a wall and not by the door has reached it too', (
   stay(2374, -357, 1);
   assert.ok(n['door/asks'] !== undefined);
 });
+test('along the far wall, by its window, he is in the house as well: no mark sends him out again, and they go on talking', () => {
+  const { g, n, stay } = visit();
+  stay(2374, -357, 1);
+  assert.ok(n['door/asks'] !== undefined);
+  for (const z of [-361, -358, -356]) { stay(2364.3, z, 1); assert.equal(g.s.objective!.target, null, `at ${z} the mark leads out of the house`); }
+  stay(2364.3, -358, 20, () => n.freed !== undefined);
+  assert.ok(n.freed !== undefined, 'they stopped talking');
+});
 test('inside and out again: the mark moves only together with the goal, and ends at Harold’s door', () => {
   const { g, n, seen, stay, off } = visit();
   stay(2430, -395, 0.5);
