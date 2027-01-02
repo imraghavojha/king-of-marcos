@@ -1,12 +1,13 @@
 import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
+import { propInReach } from '../../../src/sim/offers.ts';
 import { stepTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { unfit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, depthOf, eaters, HEAD, indoors, mourner, off, outside, room, stew, trays } from './places.ts';
-import { alive, flat, gestures, ruined, sits } from './table.ts';
+import { alive, flat, gestures, said, ruined, sits } from './table.ts';
 import { lines } from './lines.ts';
 import { chores } from './chores.ts';
 import { slotsOf } from './ride.ts';
@@ -54,12 +55,15 @@ function pressed(c: C, prop: string) {
 function whose(c: C, at: Vec3, fits: (i: number) => boolean) {
   const g = host(c);
   let best = -1, near = 4.2;
-  c.players.forEach((p, i) => { const d = flat(p.position, at) + (g.s.kit[i].frame.buttons & B.use ? 0 : 1.5); if (p.health > 0 && fits(i) && d < near) { near = d; best = i; } });
+  c.players.forEach((p, i) => { const d = flat(p.position, at) + (g.s.kit[i].frame.buttons & B.use ? 0 : 1.5); if (p.health > 0 && fits(i) && d < near && Math.abs(p.position[1] - at[1]) < 2) { near = d; best = i; } });
   return best;
 }
 
 /** Whoever has had the key down for a while already. */
-const reaches = (c: C, at: Vec3, fits: (i: number) => boolean) => c.players.findIndex((p, i) => p.health > 0 && fits(i) && (c.counters['holds/' + p.id] ?? 0) > 12 && flat(p.position, at) < 2.4);
+function reaches(c: C, prop: string, fits: (i: number) => boolean) {
+  const g = host(c), index = g.s.props.findIndex(q => q.id === prop);
+  return c.players.findIndex((p, i) => p.health > 0 && fits(i) && (c.counters['holds/' + p.id] ?? 0) > 12 && propInReach(g, p, index));
+}
 
 /** Running, jumping and whipping round. It slides first, and everybody can see that. W alone is a walk here and safe. A sprint
  * slides after 3.5 m and spills after 6, and the ways from the counter are longer. The numbers are for the old gait, `unfit` turns his pace into it. */
@@ -105,7 +109,7 @@ function stories(c: C) {
     return;
   }
   gestures(c);
-  const t = since(c, 'asks/at'), i = c.players.findIndex((_, k) => (n[`head/${k}/at`] ?? -1) > n['asks/at'] + 30), says = i < 0 ? 0 : n['head/' + i];
+  const t = since(c, 'asks/at'), says = c.players.map((_, i) => said(c, i, n['asks/at'] + 31)).find(Boolean);
   if (!says && t < 7) return;
   mark(c, 'asks/done');
   if (says === 1) { mark(c, 'leavers/told'); n.unease = (n.unease ?? 0) - 1; c.act(cue('stray/horn')); }
@@ -158,7 +162,7 @@ export function kitchen(c: C) {
   c.players.forEach((p, i) => { n['holds/' + p.id] = g.s.kit[i].frame.buttons & B.use ? (n['holds/' + p.id] ?? 0) + 1 : 0; });
   for (const [k, id] of BOWLS.entries()) {
     if (bowl(c, id) === ON_COUNTER) {
-      const free = (j: number) => !holds(c, j), i = pressed(c, 'take/' + id) ? whose(c, trays[k], free) : reaches(c, trays[k], free);
+      const free = (j: number) => !holds(c, j), i = pressed(c, 'take/' + id) ? whose(c, trays[k], free) : reaches(c, 'take/' + id, free);
       if (i >= 0) {
         n['tray/' + id] = CARRIED;
         n[`tray/${id}/by`] = i;
@@ -173,7 +177,7 @@ export function kitchen(c: C) {
       }
     }
     if (bowl(c, id) === CARRIED) {
-      const has = (j: number) => n[`tray/${id}/by`] === j, i = pressed(c, 'give/' + id) ? whose(c, goes[id].at, has) : reaches(c, goes[id].at, has);
+      const has = (j: number) => n[`tray/${id}/by`] === j, i = pressed(c, 'give/' + id) ? whose(c, goes[id].at, has) : reaches(c, 'give/' + id, has);
       if (i >= 0) { n['tray/' + id] = SERVED; mark(c, id + '/at'); c.act(cue('tray/down/' + id)); moved(); }
     }
     // Nobody is offered what he cannot do: both hands full, or none of it in them.
@@ -218,7 +222,7 @@ export function grief(c: C) {
   }
 }
 /** He has been served, or has seen enough. Or somebody sits down first, has a gun up, or has her out already. */
-export const servedAll = (c: C) => c.counters.rude !== undefined || ruined(c) || c.melee() || c.noise > 45 || (c.elapsed > 1 && alive(c).some((p) => p.aiming)) || (c.counters['kitchen/sat'] ?? 0) > 240 || since(c, 'kitchen/enough') > 2.5 || since(c, 'his/told') > 2.6;
+export const servedAll = (c: C) => c.id === 'kitchen' && (c.counters.rude !== undefined || ruined(c) || c.melee() || c.noise > 45 || (c.elapsed > 1 && alive(c).some((p) => p.aiming)) || (c.counters['kitchen/sat'] ?? 0) > 240 || since(c, 'kitchen/enough') > 2.5 || since(c, 'his/told') > 2.6);
 // Heard outside if they missed the turn, otherwise just inside the front door.
 // Match the same tray order as where(). A carrier needs the table,
 // so name it when someone is already carrying a bowl.

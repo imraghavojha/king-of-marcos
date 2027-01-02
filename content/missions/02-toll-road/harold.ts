@@ -16,10 +16,22 @@ const TALKS = [[0.4, lines.haroldTaken], [2.8, lines.haroldLeaving], [6, lines.h
 /** From the moment they let somebody in. */
 const ASKED = 9.4, ALONE = 15, OUT = 13.6;
 
+/** Pause the conversation while the last listener is away, including
+ * the delay before Rosa knocks for them. The bar itself stays lifted. */
+export function listening(c: C) {
+  const n = c.counters, elapsed = c.tick - (n['diner/last'] ?? c.tick);
+  n['diner/last'] = c.tick;
+  if (c.near('bar', 6) || c.near('dining', 12) || c.near(WALKIN, 3)) return true;
+  for (const key of ['door/asks', 'harold/at', 'harold/asked', 'harold/knocked'])
+    if (n[key] !== undefined) n[key] += elapsed;
+  return false;
+}
+
 /** Only in its own act: whoever has let them out from elsewhere finds him among the others. */
 export function harold(c: C) {
   const n = c.counters;
-  if (c.id !== 'strip' || n.freed === undefined || !mark(c, 'harold/at') && n['harold/out'] !== undefined) return;
+  if (c.id !== 'strip' || n.freed === undefined || n['harold/out'] !== undefined || !listening(c)) return;
+  mark(c, 'harold/at');
   TELLS.forEach(([at, line], k) => { if (since(c, 'harold/at') >= at && mark(c, 'harold/tells/' + k)) c.act(line); });
   if (since(c, 'harold/at') < ASKED) return;
   if (mark(c, 'harold/asked')) { c.act({ setProp: 'harold/knock', active: true }); c.act({ signal: 'harold/asked' }); }

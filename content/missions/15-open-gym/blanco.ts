@@ -30,9 +30,9 @@ export const HOUSE = polygon([
 ], 27, 11);
 const TOP = 29.39, ROOF = 32.25, FLOORS = [17.95, 20.81, 23.67, 26.53, TOP];
 /** `well`: the open middle of a stair, from the top floor to the cellar. `stand`: where they hold its head. `out`: its hut on the roof. */
-export const STAIRS: Record<Side, { well: Vec3; stand: Vec3[]; out: Vec3; foot: Vec3 }> = {
-  west: { well: [-1341.35, TOP, 225.2], out: [-1337.6, ROOF, 221.6], foot: [-1339.8, 23.67, 223.92], stand: [[-1339.6, TOP, 224.4], [-1340.8, TOP, 222.8], [-1338.8, TOP, 225.6], [-1338.6, TOP, 223.2], [-1340.2, TOP, 221.4], [-1337.4, TOP, 224.7], [-1338.4, TOP, 221.4]] },
-  east: { well: [-1274.25, TOP, 270.3], out: [-1275.4, ROOF, 266], foot: [-1274.33, 23.67, 268.25], stand: [[-1274.6, TOP, 268.5], [-1275.7, TOP, 268.9], [-1273.3, TOP, 268.4], [-1275.3, TOP, 267.3], [-1274, TOP, 267.2], [-1276.5, TOP, 267.7], [-1273, TOP, 267.3]] },
+export const STAIRS: Record<Side, { well: Vec3; stack: Vec3; stand: Vec3[]; out: Vec3; foot: Vec3 }> = {
+  west: { stack: [-1337.4, TOP, 224.7], well: [-1341.35, TOP, 225.2], out: [-1337.6, ROOF, 221.6], foot: [-1339.8, 23.67, 223.92], stand: [[-1339.6, TOP, 224.4], [-1340.8, TOP, 222.8], [-1338.8, TOP, 225.6], [-1338.6, TOP, 223.2], [-1340.2, TOP, 221.4], [-1338.1, TOP, 224.7], [-1338.4, TOP, 221.4]] },
+  east: { stack: [-1273, TOP, 267.3], well: [-1274.25, TOP, 270.3], out: [-1275.4, ROOF, 266], foot: [-1274.33, 23.67, 268.25], stand: [[-1274.6, TOP, 268.5], [-1275.7, TOP, 268.9], [-1273.3, TOP, 268.4], [-1275.3, TOP, 267.3], [-1274, TOP, 267.2], [-1276.5, TOP, 267.7], [-1273, TOP, 266.5]] },
 };
 export const BUILDERS: Vec3 = [-1354.53, ROOF, 191.11];
 export const PLACES = {

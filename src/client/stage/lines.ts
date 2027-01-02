@@ -9,6 +9,9 @@ const DEATH = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog'), BOSS = UNITS.i
 /** Of the army, under names that are no kind of soldier. */
 const ARMED = new Set<string>(['guard', 'rider', 'marshal', 'steward', 'oldhand', 'pageBoy', 'scribe', 'master', 'groom', 'clerk', ...BOSSES]);
 
+/** Somebody of the army. His name stands before what he says when nobody sees him say it: an order to his men would be taken for one to the player (ui/index.ts). */
+export const ofArmy = (speaker: string) => ARMED.has(speaker) || (UNITS as readonly string[]).includes(speaker);
+
 export interface Speech {
   mission: string;
   id: string;

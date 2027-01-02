@@ -2,7 +2,8 @@
   sounds.json   what exists: banks, offsets, loop points, gains, subtitles, music structure
   sfx.bin, voice.bin   Ogg Opus files back to back, same for every tier
   medium-high/<cue>.bin   four stems per section, low/<cue>.bin   two merged stems. The folder names tell the packer which tier gets them.
-Run: python pack.py [sfx] [voice] [music] ; no argument does all. Encoded files are cached by content."""
+Run: python pack.py [sfx] [voice] [music] ; no argument does all. Encoded files are cached by content.
+The newer takes and score come from exchange.py, which puts them into a finished pack: run it after this one."""
 import os, sys, json, glob, hashlib, subprocess, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from concurrent.futures import ThreadPoolExecutor

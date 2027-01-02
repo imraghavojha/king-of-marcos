@@ -259,7 +259,8 @@ function refusal(g: Game, p: PlayerState): PlayerState['no'] {
   if (!p.health || p.vehicle !== null || p.stunt || p.floored) return;
   if (short(g, p)) return 'far';
   const [x, y, z] = p.position, X = x - Math.sin(p.yaw) * BEFORE, Z = z - Math.cos(p.yaw) * BEFORE;
-  for (const v of g.s.vehicles) { const why = refuses(g, v), [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
+  // A dead horse is no wreck, and one sees that it is dead.
+  for (const v of g.s.vehicles) { const why = v.kind === 'horse' && !(v.health > 0) ? undefined : refuses(g, v), [a, , c] = hull(v, p.position); if (why && (a - x) ** 2 + (c - z) ** 2 < 4 && Math.abs(v.position[1] - y) < 1.6 && answers(p, [a, y, c]) < Infinity) return why; }
   const parked = g.world.parkedAt(X, y, Z, 0.5);
   if (parked >= 0) return (g.s.parked.find((b) => b.id === parked)?.health ?? 1) > 0 ? 'locked' : 'wreck';
   const dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw), c = g.world.course, panel = g.world.ray(x, y + 1, z, dx, 0, dz, BEFORE), far = panel < 0 ? BEFORE : g.world.distance;
@@ -404,9 +405,9 @@ export function tellOffer(g: Game, i: number) {
   // How long he still has, alone only as long as he can help himself. The simulation leaves him no more than that alone (actTick() in acts.ts).
   const only = g.s.players.length === 1;
   if (p.stance === 'downed' && k.bleed > 0 && (!only || k.self)) p.bleeds = Math.min(1, k.bleed / (only ? 114 : 600)); else delete p.bleeds;
-  // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves.
+  // At the wheel of something that does not run: the pedal answers, or he waits for a truck that never moves. A horse that goes its own way runs, and has no starter.
   const v = p.vehicle === null ? undefined : g.s.vehicles.find((c) => c.id === p.vehicle);
-  if (v?.throttleLocked && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
+  if (v?.throttleLocked && v.kind !== 'horse' && v.occupants[0] === p.id && !v.settles && Math.abs(k.frame.moveY) > 0.3) k.no = { why: 'dead', until: g.s.time + SAYS_NO };
   // He has taken the half step: what was said about it is over, also when the thing is done and gone.
   if (p.use && k.no?.why === 'far') delete k.no;
   if (k.no && g.s.time < k.no.until && (v ? k.no.why === 'dead' && v.throttleLocked : !p.use)) p.no = k.no.why; else delete p.no;

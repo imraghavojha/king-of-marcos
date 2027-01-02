@@ -463,3 +463,14 @@ test('a gun on the ground he walks up to as well: once, also when the one before
   r = lies((g, t) => { if (t === 4) g.s.pickups.splice(1, 1); }); assert.equal(r.t, -1); assert.equal(r.g.s.players[0].nears, undefined, 'he still goes there'); assert.equal(r.g.s.pickups.length, 1);
   r = lies((g, t) => { if (!t) g.s.kit[0].fireTick = g.s.time; }); assert.equal(r.t, 0, 'in a fight at once');
 });
+test('a horse is no car: a dead one is not "Wrecked", and one that the mission leads does not say that it won’t start', () => {
+  const at: Vec3 = [-1.5, 0, 0], beside = { vehicle: 'horse' as const, at, tag: 'mare' };
+  const g = world({ setup: [beside] }), p = g.s.players[0], yaw = to(p, [-1.5, 0, 0]);
+  g.s.vehicles[0].health = 0; turn(g, yaw);
+  for (let t = 0; t < 20; t++) { turn(g, yaw, t === 1 ? B.use : 0); assert.ok(p.use !== 'drive' && p.no === undefined, `${t}: ${p.use} ${p.no}`); }
+  const h = world({ setup: [beside, { throttle: 'mare', enabled: false }] }), q = h.s.players[0];
+  turn(h, yaw); turn(h, yaw, B.use);
+  for (let t = 0; t < 150 && (q.vehicle === null || h.s.vehicles[0].settles); t++) turn(h, yaw);
+  assert.equal(q.vehicle, 0);
+  for (let t = 0; t < 10; t++) { turn(h, yaw, 0, 0, 1); assert.equal(q.no, undefined, 'W on a horse that goes its own way'); }
+});

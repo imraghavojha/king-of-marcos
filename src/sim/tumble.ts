@@ -1,10 +1,8 @@
 import type { Vec3 } from '../shared/types.ts';
-import { hurt, wound } from './combat.ts';
-import { fell } from './felled.ts';
+import { wound } from './combat.ts';
+import { unseats } from './felled.ts';
 import type { Game } from './index.ts';
-import { strike } from '../shared/movement.ts';
 import { counter, type Car } from './state.ts';
-import { exit } from './vehicles.ts';
 
 // Two horses that run into each other. At a gallop into a rider of the enemy his own stood still within a step, and nobody fell. Half a ton that meets half a ton goes down, both of them,
 // and who sat on them flies on. The engine says what the blow has given the other one (physics/driver.ts). Here it is told what that means.
@@ -28,16 +26,12 @@ export function tumbles(g: Game, v: Car, { soldier, x, z }: Ram, was: Vec3) {
   if (meets < FALLS) return;
   // A commander is the affair of his own rules: his horse holds.
   if (!a.boss[i]) wound(g, i, 999, [nx * meets * 0.6, 3.2, nz * meets * 0.6], 'vehicle', { at: [b.x[i] - nx * 0.5, b.y[i] + 1.1, b.z[i] - nz * 0.5] });
-  const from: Vec3 = [...v.position];
   v.fell = true;
   for (const id of [...v.occupants]) {
     const p = s.players[g.playerIndex(id)];
     if (!p) continue;
-    exit(g, p);
     // Over its neck, the way it went.
-    const away = { x: was[0] * 0.7, z: was[2] * 0.7, up: Math.min(4, 2.4 + meets * 0.08) };
-    if (!fell(g, p, { ...away, cause: 'vehicle', at: from }, 'car')) strike(p, away.x * 0.4, away.z * 0.4);
-    hurt(g, p, Math.min(p.health - 1, 6 + meets * 0.9), from);
+    unseats(g, p, v, { x: was[0] * 0.7, z: was[2] * 0.7, up: Math.min(4, 2.4 + meets * 0.08) }, 6 + meets * 0.9);
   }
   s.counters['lies/' + v.id] = s.time + LAIN;
   s.counters['shut/' + v.id] = s.time + LAIN + COMES_UP;

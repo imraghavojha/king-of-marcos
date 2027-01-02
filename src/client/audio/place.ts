@@ -4,10 +4,6 @@ import type { Nature } from './picture.ts';
 import { ROOMS } from './space.ts';
 
 const RAIN: Record<string, number> = { rain: -2, storm: 3 };
-// The motel yard, the net, and the bus in front of Tower Hall. A scene can
-// outlast its objective, and the bus scene only starts once it has ended.
-const WET_ENDS: Record<string, string> = { '02-toll-road': 'motel', '03-dine-in': 'home', '13-bus-loop': '' };
-
 /** Weather, rooms, water, birds and the hum of the city. */
 export class Surroundings {
   private readonly scene: Scene;
@@ -52,14 +48,12 @@ export class Surroundings {
       // doorways without restarting either loop. Leave the pause after the dogs alone.
       if (!film.still && out > 0.03) mixer.hold('air', 'tone.outside', 0, 0, 0, film.tone + 10 * Math.log10(out), FLAT);
       if (inside > 0.03) mixer.hold('tone', space.tone, 0, 0, 0, film.tone + 10 * Math.log10(inside), FLAT, space.pitch);
-      // Keep the weather under the close shots, without random thunder over a line.
-      if (!film.still && env.weather in RAIN && mission in WET_ENDS && (!this.scene.act || this.scene.act === WET_ENDS[mission])) {
-        this.rain(RAIN[env.weather] + film.tone);
-      }
-      // The camera is down in the rain with the turtle. Keep the same loop under the
-      // opening shots and hand it to the normal weather mix when the player takes over.
-      if (film.playing && !film.still && mission === '07-high-water' && this.scene.act === 'rain' && env.weather === 'storm') {
-        mixer.hold('rain', 'rain.heavy', 0, 0, 0, -15, FLAT);
+      // Maintain the same loop keys and dry/wet boundary through the edit.
+      // Random gusts and thunder still wait for control.
+      if (!film.still) {
+        if (env.weather in RAIN) this.rain(RAIN[env.weather] + film.tone - 4);
+        const wind = this.scene.picture.nature('wind');
+        if (wind !== null && out > .03) mixer.hold('wind', 'wind.light', 0, 0, 0, film.tone + wind - 5 + 20 * Math.log10(out), FLAT);
       }
       return;
     }

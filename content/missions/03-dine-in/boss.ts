@@ -14,7 +14,7 @@ import { lines } from './lines.ts';
 
 // The Quartermaster, once supper is over. He counts what is in your gun, aloud, from behind his flour, and comes out when
 // it is empty. Take the flour away, let him count wrong, or take his book. In the kitchen he cuts the sacks open: in that
-// dust nobody should fire a shot, him included. He never dies of it. He sits down and counts.
+// dust nobody should fire a shot, him included. If he survives the last blow, he sits down and counts.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Behind the trolley: from the table nobody can hit him, from beside the counter somebody can. Later beside the stoves. */
@@ -81,6 +81,10 @@ export const cloudy = (c: C) => { const t = since(c, 'dust'); return t >= 0 && t
 export function stores(c: C) {
   const him = c.boss('quartermaster');
   if (!him || beaten(c)) return;
+  if (him.health <= 0) {
+    if (mark(c, 'host/dead')) c.act({ setProp: 'book', active: false });
+    return;
+  }
   // They have gone, and he has a house to put in order.
   if (c.id !== 'supper' && c.id !== 'house' && !alive(c).some((p) => indoors(p.position, 9))) return;
   const g = host(c), a = g.s.army, v = a.view, i = v.id.indexOf(him.id), { counters: n } = c;
@@ -99,7 +103,9 @@ export function stores(c: C) {
   };
   // The strap holds what he stands behind.
   drop('fell/cases', c.used('cutBand'), [cases, { collapse: stock.id, panels: [0] }, cue('cases/spill')], areas.spill.center, 4.6);
+  if (a.hp[i] <= 0) return;
   drop('fell/rack', c.used('pullChain') || c.used('shootLatch'), [rack, cue('rack/fall')], areas.beneath.center, 3.4);
+  if (a.hp[i] <= 0) return;
   // His book, in somebody else's hands.
   // Nobody can take it before he has once come out from behind the flour: first there has to be a man who counts.
   const book = g.s.props.find((p) => p.id === 'book')!;
@@ -208,5 +214,5 @@ function down(c: C, i: number, at: Vec3, book: boolean) {
 /** His men run out from under the roof. He does not leave thirty-one sacks alone. */
 export function staysBehind(c: C) {
   const him = c.boss('quartermaster'), v = host(c).s.army.view, i = him ? v.id.indexOf(him.id) : -1;
-  if (i >= 0 && !beaten(c)) down(c, i, [v.x[i], v.y[i], v.z[i]], false);
+  if (i >= 0 && host(c).s.army.hp[i] > 0 && !beaten(c)) down(c, i, [v.x[i], v.y[i], v.z[i]], false);
 }

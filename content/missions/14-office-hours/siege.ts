@@ -27,6 +27,8 @@ const storey = (y: number) => Math.max(2, Math.min(4, Math.floor((y + 2) / STORE
 
 function stone(c: C) {
   const n = c.counters, t = since(c, 'siege/horn');
+  // Once the arm has released it the stone is independent of the battery.
+  if (n['siege/thrown'] === undefined && !c.alive('siege')) return;
   if (t < 0) {
     const p = c.players.find((p) => inside(p) && p.position[1] > 6.2 && p.position[1] < 19.5);
     if (!p || c.big || !quiet(c)) return;
@@ -38,8 +40,13 @@ function stone(c: C) {
     c.act({ signal: 'siege/horn' });
     c.act(warning); spoken(c, warning);
   }
-  const at: Vec3 = [WALL[0], WALL[1] + (n['siege/storey'] - 2) * STOREY, WALL[2]], [x, y, z] = ENGINES[0], from: Vec3 = [x, y + 7, z];
-  if (t >= ARM && mark(c, 'siege/thrown')) {
+  const at: Vec3 = [WALL[0], WALL[1] + (n['siege/storey'] - 2) * STOREY, WALL[2]];
+  if (t >= ARM && n['siege/thrown'] === undefined) {
+    const a = host(c).s.army, v = a.view;
+    const i = a.group.findIndex((group, i) => i < v.count && a.groups[group] === 'siege' && a.hp[i] > 0);
+    if (i < 0) return;
+    const x = v.x[i], z = v.z[i], from: Vec3 = [x, v.y[i] + 7, z];
+    mark(c, 'siege/thrown');
     c.act({ signal: 'stone/loose' });
     launch(host(c), 'boulder', from, [(at[0] - x) / FLIGHT, (at[1] - from[1]) / FLIGHT + (9.81 * FLIGHT) / 2, (at[2] - z) / FLIGHT], false, 0, 9.81, undefined, 0, Math.round(FLIGHT * 30) + 6);
     // Everybody knows it from now on: who stands there ducks, runs or looks up.

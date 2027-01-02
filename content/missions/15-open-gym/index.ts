@@ -15,6 +15,10 @@ import set from './set.json' with { type: 'json' };
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
+// After the herd has gone, the gym jobs and the doors it broke have no
+// work left. Use the same list on arrival and when skipping the ride.
+const closeStable: Action[] = ['saddles', 'life/broom', 'life/tread', 'board', 'alarm', 'gateFront', 'gateCourt', 'gateEast']
+  .map(setProp => ({ setProp, active: false }));
 const STILL = { saddles: 'stillSaddles' } as const;
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
@@ -150,8 +154,8 @@ export default {
         word('many', (c) => c.elapsed > 4 && !loose(c) && left(c).length === JOBS.length, 12),
         word('jobs', (c) => told(c, 'many') && ago(c, 'many') > 4.5 && !loose(c) && left(c).length === JOBS.length, 25),
         // The one who begs, and then the one who offers. In this order, or it is a different person.
-        word('groom', (c) => c.elapsed > 9 && !!c.near('middle', 18) && c.noise < 30, 20),
-        word('groom2', (c) => ago(c, 'groom') > 6 && (!!c.near('middle', 22) || !!c.near('pool', 12)), 30),
+        word('groom', (c) => c.alive('grooms') > 0 && c.elapsed > 9 && !!c.near('middle', 18) && c.noise < 30, 20),
+        word('groom2', (c) => c.alive('grooms') > 0 && ago(c, 'groom') > 6 && (!!c.near('middle', 22) || !!c.near('pool', 12)), 30),
         word('sunset', (c) => !!c.near('ramp', 9), 5),
         // Somebody has been loud after all.
         { id: 'early', when: (c) => loose(c), actions: [{ goto: 'stampede' }] },
@@ -166,6 +170,7 @@ export default {
       enter: 'done',
       region: ['courts', 'gym', 'front', 'back', 'heights'],
       beacon: next,
+      arrive: [{ setProp: 'saddles', active: false }],
       pressure: { limit: 7, rest: [25, 36], mix: grooms },
       beats: [
         ...first,
@@ -185,6 +190,8 @@ export default {
       beacon: (c) => (c.big === '' || c.big === 'saddles' ? stands[Math.min(3, c.players.length - 1)].at : null),
       quiet: true,
       big: theRide,
+      arrive: closeStable,
+      settle: closeStable,
       beats: [...first, alive('line', drawUp), alive('spares', saddles),
         // Whoever has fetched the saddles knows whose they are.
         word('ours', (c) => c.big === 'saddles' && c.used('saddles'), 8), word('saddles', (c) => c.big === 'saddles' && !c.used('saddles'), 8),
@@ -195,6 +202,7 @@ export default {
     },
     {
       id: 'field',
+      settle: [{ setProp: 'horn', active: false }],
       goal: 'Break their cavalry charge',
       // Out here they are after the ride, or on foot if they would not get on. Nobody strolls past the stable by accident.
       enter: 'done',

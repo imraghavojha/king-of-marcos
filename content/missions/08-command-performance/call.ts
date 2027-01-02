@@ -50,11 +50,23 @@ export function call(c: C) {
     return step <= 0.001 || (!walks && d < 3);
   };
   // Nobody has to hold still for longer than one can bear. He goes off when he has seen everybody, or the horn goes.
-  if (!p || since(c, 'call/came') > 40) { m['call/done'] = c.tick; c.act({ signal: 'call/through' }); c.act(lines.through); c.act({ group: 'inspector', pose: 'flee' }); return; }
+  if (!p || since(c, 'call/came') > 40) {
+    m['call/done'] = c.tick;
+    c.act({ signal: 'call/through' });
+    if (c.players.some(queues)) c.act(lines.through);
+    c.act({ group: 'inspector', pose: 'flee' });
+    return;
+  }
   const here = queues(p);
   if (m['call/in'] === undefined) { if (go(DOOR, 0.3)) m['call/in'] = c.tick; return; }
   const as = part(c, p.id), key = 'call/at' + p.id;
-  // He can see across the queue. A bow already requested must finish even when that player moves away.
+  // Leaving ends the request. No shove at empty air, and no bow carried over to the next actor.
+  if (!here && m[key] !== undefined) {
+    delete m['call/bowed'];
+    m['call/seen' + p.id] = c.tick;
+    m['call/n'] = n + 1;
+    return;
+  }
   if (m[key] === undefined) {
     const visible = here && !g.world.covered(v.x[i], v.y[i] + 1.5, v.z[i], p.position[0], p.position[1] + 1.3, p.position[2]);
     // With a wall between them arm's length is not close enough: it looks for a wall only as far as he still has to go, and pushed against this one.
