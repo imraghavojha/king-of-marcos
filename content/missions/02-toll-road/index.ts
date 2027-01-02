@@ -242,7 +242,7 @@ const boot = (c: C) => c.counters['fare/paid'] !== undefined && c.counters['fare
 /** At the door is there: whoever stood before it, or had come in through a wall, had nothing happen to him until he lifted the bar or stood among them. */
 const inPlace = (c: C) => c.inside('dining') || c.used('bar') || (c.id === 'strip' && (!!c.near('bar', 3) || !!c.near('dining', 9)));
 /** What the goal says from the road to the moment Harold comes out. */
-const PLACE = 'Reach the burger place', HEAR = 'Hear them out', HAROLD = 'Get Harold out';
+const PLACE = 'Reach the burger place', HEAR = 'Hear them out', HAROLD = 'Open the walk-in';
 const visit = (c: C) => (c.counters['harold/tells/0'] !== undefined ? HAROLD : freed(c) || c.counters['door/asks'] !== undefined ? HEAR : PLACE);
 /** Two days of men with lists: they do not open for everybody. One question, and whoever has ever eaten here knows the answer. */
 const trusted = (c: C) => {
