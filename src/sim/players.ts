@@ -257,9 +257,21 @@ function revive(g: Game, i: number) {
     const guard = guardOf(g, players.find((q) => q.id === by)!);
     guard.strike = Math.max(guard.strike, g.s.time + 12);
     guard.shot = Math.max(guard.shot, g.s.time + 12);
+    guard.shove = Math.max(guard.shove, g.s.time + 12);
+    guard.grab = Math.max(guard.grab, g.s.time + 12);
     guard.helps = g.s.time + 12;
   }
-  if (by !== null || (players.length === 1 && k.self && k.frame.buttons & B.use)) {
+  const alone = by === null && players.length === 1 && k.self && !!(k.frame.buttons & B.use);
+  // Alone the same, from the moment he begins: a blow already on its way lands while he still lies there, where it takes nothing. Begun later it met him as he stood up, before he could do anything (06, 19.37 s).
+  if (alone) {
+    const guard = guardOf(g, p);
+    guard.strike = Math.max(guard.strike, g.s.time + 12);
+    guard.shot = Math.max(guard.shot, g.s.time + 12);
+    guard.shove = Math.max(guard.shove, g.s.time + 12);
+    guard.grab = Math.max(guard.grab, g.s.time + 12);
+    guard.helps = g.s.time + 12;
+  }
+  if (by !== null || alone) {
     if (++k.rescue >= (by === null ? 60 : 42)) {
       if (by === null) k.self = false;
       p.health = by === null ? 57 : 78;
@@ -270,8 +282,14 @@ function revive(g: Game, i: number) {
         const guard = guardOf(g, q);
         guard.strike = Math.max(guard.strike, g.s.time + 60);
         guard.shot = Math.max(guard.shot, g.s.time + 75);
+        // Nor does anybody push him about or take hold of him: that was the thump he got three ticks after he was up.
+        guard.shove = Math.max(guard.shove, g.s.time + 60);
+        guard.grab = Math.max(guard.grab, g.s.time + 60);
         guard.helps = g.s.time + 60;
       }
+      // A push begun before he fell stood still as long as he lay there, and went on when he stood.
+      const army = g.s.army;
+      for (let j = 0; j < army.view.count; j++) if (army.press[j] && army.target[j] === p.id) army.press[j] = army.pressKind[j] = 0;
       p.stance = 'crouch';
       p.motion = newMotion();
       k.rescue = 0;

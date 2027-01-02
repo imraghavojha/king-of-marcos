@@ -9,6 +9,7 @@ import { readyEngine } from '../../src/client/characters/physical/hook.ts';
 import { Session } from '../../src/lab/session.ts';
 import { Button, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import { levelFor } from '../lab/level.ts';
+// @ts-expect-error a plain script without types
 import { read } from '../play/hands.mjs';
 import { Crew } from './contact/crew.ts';
 
