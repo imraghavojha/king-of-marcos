@@ -138,6 +138,7 @@ Build: `41575a553` (`t3/port-physics-improve-gameplay` of 1 January, 18:40, merg
 | 03 `among`, `ride` | on foot accepted, drive to come | 31 men round him, ten blows: always there, though dark on dark (`s03/0003`, `0004`). Running straight into the corner of the diner at night, past its door and back: good (`s03r/0004`, `0005`) |
 | 07 `bed`, `tide` | **refused**, `bed` | Fault 17. `tide`: fault 18 |
 | 08 `queue`, `wardrobe` | accepted | The narrow way beside the ticket office, 1.6 m (`s08/0003`), and the full hall with 45 men in the seats (`0004`, `0005`): always there. With his back to the wall of the hall his face again, 414 to 440, 105 degrees wide (fault 5). I did not film the stage acts |
+| 10 `houses` | accepted | 59 men on the square, lit: he is to be seen in the turn, in the fight and struck four times (`s10/0004`, `0005`). The fog of fault 17 in small: before the crowd, standing, 321 to 348 only his legs; in the turn 492 to 498 nothing. On the roof with its edge good (`0003`). Under the stairs: fault 19. He did not mount the horse in the house at the stairs |
 
 ## 10. New faults of part 2
 
@@ -145,3 +146,4 @@ Build: `41575a553` (`t3/port-physics-improve-gameplay` of 1 January, 18:40, merg
 With god mode one stays longer than a player would live; 120 to 144 comes after 1.2 s, so it does not need that. In 02 (52 men) and 03 (31) fewer stand near him and he can be found.
 
 **18. 07 `tide`: reeds without a body.** Seen. `s07d/0003`, from the start of the act `wait 1; e; wait 2; w+shift 3`: he runs along reeds taller than he is; tick 210 to 234, where he comes to a stop, he is a dark shape between the blades that one can only guess at; before and after one sees his back. Measured: the simulation knows nothing between (3.2 of 3.2 m). No refusal, he is not quite gone. [Picture](camera-3/07-reeds.jpg)
+**19. 10, the house with the prisoners on the stairs: walking in under the slope of the stairs the lens jumps up into them, twice in a quarter of a second.** Seen and measured. `s10/0007`, `set --at -186.5,-24.54,646.53,76.61`, `w+shift`. Tick 1039: 1.2 m in one tick, the picture shows the inside of the staircase with a strip of his cap at the lower edge; 1042 he is there again; 1045 to 1047 once more; 1051 quiet. The width goes from 56 to 73 to 100 degrees in it. Measured: between lens and head the simulation knows nothing at 1040 (0.27 of 0.27 m), although the lens stands above the slope and he below. After that he is well to be seen for ten seconds. Too short to refuse. [Picture](camera-3/10-stairs.jpg)
