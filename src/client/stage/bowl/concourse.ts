@@ -15,8 +15,9 @@ const LAMP = [54.7, 43.2, 3.7] as const, AIM = [59.6, 22, 0.2] as const, TORCH =
 /** Water that has come down through the stand. It lies where the light can find it. */
 const WET: [x: number, z: number, long: number, wide: number, turn: number][] = [[58.6, 38.6, 3.6, 1.5, 0.3], [57.4, 34.2, 2.6, 1.7, 1.1], [59.3, 30.6, 3.2, 1.2, -0.2], [57.2, 27.4, 2.2, 1.4, 0.7], [58.9, 23.6, 3, 1.5, 0.1], [57.6, 19.6, 2.4, 1.3, -0.6], [56.1, 41.2, 2.2, 1.6, 0.4], [58.4, 43.6, 2.6, 1.6, 0.9]];
 
-/** From the turn round the end of the tunnel's wall (x 58) to the boards, on the south side of its free middle, at a walk. Position, heading and how far he has come. */
-const LEAD: [x: number, z: number][] = [[59.5, 43.2], [59, 44.6], [57.4, 45.6], [44, 45.6], [43.6, 45.9]];
+/** From the turn round the end of the tunnel's wall (x 58) to the boards, on the south side of its free middle, at a walk. Position, heading and how far he has come.
+ * It begins 40 cm east of where it did: seen from the escort's post he stood behind the steel plate at the end of the counter. */
+const LEAD: [x: number, z: number][] = [[59.9, 43.2], [59, 44.6], [57.4, 45.6], [44, 45.6], [43.6, 45.9]];
 /** The floor of the tunnel climbs towards its inner end. */
 function rises(x: number): number {
   const i = RISE.findIndex(([at]) => at >= x);

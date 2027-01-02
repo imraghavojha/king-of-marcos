@@ -28,9 +28,17 @@ const ROWS = 'reports/hung/',
       [331, 149.032],
     ],
   },
+  /** The mission brings these bodies itself: a wall of the tunnels and the basins (content/missions/04-new-year/places.ts, `tunnels` and `sinks`). No other loads the stadium. */
+  STAGED = { stadium: [[106], [901], [902], [903], [904]] },
+  /** The clipped crowns of the small trees on the terrace of the stadium give way, as all leaves do. Their stems and planters do not. */
+  CROWN = (r) => r.hero === 'stadium' && r.kind === 'floor' && r.box.half.every((h, k) => Math.abs(h - [0.59, 0.85, 0.595][k]) < 0.02),
   /** What stands on a concrete floor is not of concrete: flats, scaffolds and cases round the boards. By panel, or for all of a kind: the arcade before the
    * brick is painted steel, and the posts of its railing are of stone. */
-  MADE = { 'theatre-center': { 331: 'wood', 459: 'metal', 471: 'wood', 475: 'wood', 479: 'wood', wall: 'metal', rail: 'concrete' } },
+  MADE = {
+    'theatre-center': { 331: 'wood', 459: 'metal', 471: 'wood', 475: 'wood', 479: 'wood', wall: 'metal', rail: 'concrete' },
+    // Steel plates at the ends of the counters, the letters in the club, the low wall of brick on the steel of the stands.
+    stadium: { 127: 'metal', 134: 'metal', 218: 'metal', 860: 'wood', stair: 'brick' },
+  },
   /** Too flat for the rule and yet nobody walks through it: the two rails at the sides of the boards with ten ropes belayed to each. From the floor to their top, as a table is. */
   ALSO = {
     106: [
@@ -39,7 +47,8 @@ const ROWS = 'reports/hung/',
     ],
   },
   stale = (r) =>
-    [...(STALE[r.hero] ?? []), ...(CLOTH[r.hero] ?? [])].some(
+    CROWN(r) ||
+    [...(STALE[r.hero] ?? []), ...(CLOTH[r.hero] ?? []), ...(STAGED[r.hero] ?? [])].some(
       ([id, x]) => id === r.id && (x === undefined || Math.abs(r.box.center[0] - x) < 0.05),
     );
 
