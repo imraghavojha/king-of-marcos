@@ -1,5 +1,5 @@
-// Records the game and the player's voice into one video, all the time, from the start of the program to its end. Only in a copy that tools/app/record.mjs has put it into, never in a release.
-// The files lie in ~/Movies/King of Marcos, one for each time the page is loaded (menu, mission).
+// Records the game and the player's voice into one video, in every mission begun from "Recording mode" in the menu. Only in a copy that tools/app/record.mjs has put it into, never in a release.
+// The files lie in ~/Movies/King of Marcos, one for each mission.
 const { app, ipcMain, session, systemPreferences } = require('electron');
 const { createWriteStream, mkdirSync, statfsSync } = require('node:fs');
 const { join } = require('node:path');
@@ -22,11 +22,11 @@ exports.record = (page, local, test) => {
   ipcMain.on('record-part', (e, part) => { if (!mine(e)) return; file?.write(Buffer.from(part)); if (++parts % 60 === 0 && !room()) page.send('record-failed', 'Recording stopped: the disk is nearly full'); });
   ipcMain.on('record-stop', e => { if (mine(e)) close(); });
   app.on('will-quit', close);
-  // macOS asks once, before the first recording. Without a yes it records the game alone.
-  const asked = test || process.platform !== 'darwin' ? Promise.resolve() : systemPreferences.askForMediaAccess('microphone').catch(() => {});
+  // macOS asks once, when the mode is chosen for the first time. Without a yes it records the game alone.
+  let asked;
+  ipcMain.on('record-ask', e => { if (mine(e) && !test && process.platform === 'darwin') asked = systemPreferences.askForMediaAccess('microphone').catch(() => {}); });
   page.on('did-finish-load', async () => {
     close(); await asked;
-    if (room()) void page.executeJavaScript("dispatchEvent(new Event('kom-record'))", true).catch(() => {});
-    else page.send('record-failed', 'Not recording: the disk is nearly full');
+    void page.executeJavaScript(`dispatchEvent(new Event('${room() ? 'kom-record' : 'kom-record-full'}'))`, true).catch(() => {});
   });
 };

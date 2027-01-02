@@ -33,8 +33,20 @@ async function start() {
   // Only a dot, as long as it runs. Words when something is missing.
   show(voice ? '●' : '● no microphone', '#ff4b3e');
 }
+const MODE = 'kom-recording-mode', wanted = () => sessionStorage.getItem(MODE) === '1' && new URLSearchParams(location.search).has('mission');
+// The line in the first menu, below "Play alone". It leads to the same list of missions; what is begun from there is recorded until he is back in the first menu.
+function offer() {
+  const alone = [...document.querySelectorAll('#ui .menu > .pick')].find(b => b.textContent === 'Play alone');
+  if (!alone || alone.parentElement.querySelector('.record-mode')) return;
+  sessionStorage.removeItem(MODE); show('');
+  const line = alone.cloneNode(true); line.classList.add('record-mode'); line.textContent = 'Recording mode'; line.removeAttribute('data-back');
+  line.onclick = () => { sessionStorage.setItem(MODE, '1'); ipcRenderer.send('record-ask'); show('● Recording mode', '#ff4b3e'); alone.click(); };
+  alone.after(line);
+}
+addEventListener('DOMContentLoaded', () => { if (!location.search) { new MutationObserver(offer).observe(document.querySelector('#ui'), { childList: true, subtree: true }); offer(); } });
+addEventListener('kom-record-full', () => { if (wanted()) show('Not recording: the disk is nearly full', '#ff4b3e'); });
 addEventListener('kom-record', async () => {
-  if (recorder || busy) return;
+  if (recorder || busy || !wanted()) return;
   busy = true;
   try { await start(); } catch (e) { release(); show('Not recording: ' + e.message, '#ff4b3e'); }
   busy = false;
