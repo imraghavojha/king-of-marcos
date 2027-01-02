@@ -422,6 +422,9 @@ const FLINCH = act('flinch'),
   COWER = act('cower'),
   POINT = act('point');
 
+/** What goes on after it has hit: see `recovery`. */
+const BLOWS = new Set(['attackHigh', 'attackLow', 'thrust', 'shove']);
+
 function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
   const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
   const i = f | 0,
@@ -482,7 +485,8 @@ export function pose(
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
   if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;
-  else if (clip !== m.body && m.body.unit && m.body.hit !== undefined && m.cycle >= m.body.hit * 0.75) {
+  // Everybody's, since 1 January 2027: the sword of an ordinary man stopped in the air at the moment of the wound and went back, half a metre before the man it had hurt.
+  else if (clip !== m.body && (m.body.unit || BLOWS.has(m.body.anim)) && m.body.hit !== undefined && m.cycle >= m.body.hit * 0.75) {
     m.recovery = m.body;
     m.recoveryPhase = m.body.hit;
   }

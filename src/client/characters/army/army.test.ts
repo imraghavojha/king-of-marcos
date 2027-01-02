@@ -370,6 +370,15 @@ test('the siphon sweep finishes on the arms after contact and yields to stagger'
   assert.equal(m.recovery, undefined);
 });
 
+// The sword of an ordinary man stopped at the moment of the wound and went back, before one had seen it arrive (16 quad, 12.7 s). Only the specialists' arms went on.
+test('the swing of an ordinary man goes through after the wound, and a blow he takes himself stops it', () => {
+  const m = new Man(data, dressUp(data, lookOf('manAtArms', 1)), 1, 1, 1), c = { data, commands: new Uint32Array(COMMAND_WORDS) }; m.anim = 5; m.phase = 0.98;
+  pose(c, m, 0, {} as ClientContext, 0.016, 0, true, false, 0); const swing = m.body; assert.equal(swing.anim, 'attackHigh'); assert.ok(swing.hit);
+  m.anim = 3; m.phase = 0; for (let i = 0; i < 6; i++) pose(c, m, 0, {} as ClientContext, 1 / 60, i / 60, false, false, 0);
+  assert.equal(m.recovery?.name, swing.name); assert.ok(m.recoveryPhase > swing.hit! + 0.05, `at ${m.recoveryPhase} of it, the wound at ${swing.hit}`); assert.equal(m.armMix, 1);
+  m.anim = 11; pose(c, m, 0, {} as ClientContext, 0.016, 1, false, false, 0); assert.equal(m.recovery, undefined);
+});
+
 test('men left in peace each find their own way to stand, and stop when a shot is fired', () => {
   const rest = (name: string) => ({ ...data.clip.get('idle_a')!, name, mood: 'rest', cls: 'pole' });
   const clips = ['stand_pole_a', 'stand_pole_b', 'stand_pole_c', 'stand_pole_d'].map(rest);
