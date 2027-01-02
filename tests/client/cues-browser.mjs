@@ -45,13 +45,18 @@ try {
   // He stands on the deck already: there is nothing to get into, only a wheel to take.
   await page.evaluate(() => { window.__ctx.snapshot.vehicles = [{ id: 7, kind: 'glassBoat', occupants: [], position: [0, 0, -2], rotation: [0, 0, 0, 1], velocity: [0, 0, 0], health: 100 }]; });
   await set({ use: 'drive', on: ['car', 7], holds: undefined, done: undefined }); await page.waitForTimeout(200); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Get in');
-  await set({ deck: 7 }); await page.waitForTimeout(200); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Steer'); await set({ deck: undefined, use: null, on: undefined }); await page.evaluate(() => { window.__ctx.snapshot.vehicles = []; });
+  await set({ deck: 7 }); await page.waitForTimeout(200); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Steer');
+  // And the key is at the wheel, 3.15 m before the middle and 0.55 m to the left of it, not at his feet.
+  { const at = await page.evaluate(() => { const v = window.__ctx.camera.position.clone().set(-0.55, 1, -5.15).project(window.__ctx.camera), n = document.querySelector('.use kbd').getBoundingClientRect(); return [n.left + n.width / 2 - ((v.x + 1) / 2) * innerWidth, n.top + n.height / 2 - ((1 - v.y) / 2) * innerHeight]; }); assert.ok(Math.hypot(...at) < 30, `${at} px from the wheel`); }
+  await page.evaluate(() => { window.__ctx.snapshot.vehicles[0].occupants = [1]; }); await page.waitForTimeout(150); assert.equal((await text('.use:not(.rocks) span')).trim(), 'Sit down'); await set({ deck: undefined, use: null, on: undefined }); await page.evaluate(() => { window.__ctx.snapshot.vehicles = []; });
 
   // Who speaks: an order of the enemy has his name before it, unless one sees him say it. A friend is heard as ever.
   const says = (speaker, id, mouth) => page.evaluate(async ([speaker, id, mouth]) => { window.__hud.events([{ type: 'line', speaker, id }], window.__ctx); if (mouth) { const { publish } = await import('/src/client/stage/lines.ts'); publish({ mission: 'x', id, speaker, position: mouth, tick: 1, duration: 2, source: 'soldier', entity: 1 }); } return document.querySelector('.line').textContent; }, [speaker, id, mouth]);
   assert.equal(await says('marshal', 'Into the house!'), 'Marshal: Into the house!'); await page.waitForTimeout(250); await shot('marshal');
   assert.equal(await says('manAtArms', 'Halt!', [0, 1.5, -60]), 'Man at arms: Halt!', 'too far to see him say it');
-  assert.equal(await says('marshal', 'Into the house!', [0, 1.5, -5]), 'Into the house!', 'he stands there');
+  assert.equal(await says('marshal', 'Into the house!', [0, 1.5, -5]), 'Marshal: Into the house!', 'an order shouted in a fight has its name also if he stands there');
+  assert.equal(await says('marshal', 'He asks, you nod.', [0, 1.5, -5]), 'He asks, you nod.', 'one sees who is talking');
+  assert.equal(await says('marshal', 'Move along.', [0, 1.5, -60]), 'Marshal: Move along.');
   assert.equal(await says('student', 'This way.'), 'This way.');
   // And the same is not said three times at once: while a friend says where to, goal and mark wait for somebody who asks or gets nowhere.
   const both = async (first) => {

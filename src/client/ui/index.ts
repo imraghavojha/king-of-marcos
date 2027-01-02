@@ -91,9 +91,9 @@ export function create(): ClientModule {
       if (ctx.level) ctx.ui.append(root);
       // Whoever dies in the middle of his sentence has said it.
       onStageCut((cut) => { if (cut && said.data === cut.id) lineUntil = 0; });
-      // He is there, near enough to be seen talking: then nobody needs to be told who it is.
+      // He is there, near enough to be seen talking: then nobody needs to be told who it is. But nobody looks for a mouth when somebody shouts.
       onStageLine((speech) => {
-        if (!speech || speech.id !== said.data || !whose.textContent || (speech.source !== 'soldier' && speech.source !== 'actor')) return;
+        if (!speech || speech.id !== said.data || speech.id.includes('!') || !whose.textContent || (speech.source !== 'soldier' && speech.source !== 'actor')) return;
         const me = ctx.local?.state.position, [x, y, z] = speech.position, at = project(ctx, x, y, z);
         if (me && at && Math.hypot(x - me[0], z - me[2]) < SEEN && at[0] > 0 && at[0] < innerWidth && at[1] > 0 && at[1] < innerHeight) whose.textContent = '';
       });

@@ -137,7 +137,7 @@ export function invitation(code: string) {
     if (!navigator.clipboard) { label.textContent = link; return; }
     void navigator.clipboard.writeText(link).then(() => { copy.textContent = 'Copied'; }, () => { label.textContent = link; });
   });
-  const near = el('div', '', 'Friends on this network choose Play with friends, then Join. Press Allow if asked about incoming connections or local network access.');
+  const near = el('div', '', 'Friends on this network: Play with friends, then Join. If this computer asks, allow connections.');
   const warning = el('div', 'host-warning');
   warning.role = 'status';
   warning.hidden = near.hidden = elsewhere.hidden = true;

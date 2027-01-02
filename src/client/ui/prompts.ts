@@ -4,6 +4,7 @@ import type { Mission } from '../../sim/mission.ts';
 import { Button, type PlayerState, type Snapshot, type Thing, type UseAction, type Vec3 } from '../../shared/types.ts';
 import { rollOf } from '../../shared/car-grid.ts';
 import { hull } from '../../shared/vehicle.ts';
+import { AFT } from '../../shared/boards.ts';
 import { el } from './dom.ts';
 
 // What the use key does, at the thing itself. The simulation decides (src/sim/offers.ts), and this only draws what it says: a small mark on whatever can be
@@ -31,8 +32,8 @@ export function word(p: PlayerState, s: Snapshot, defs: Mission['props']): strin
   const use = p.use!, [kind, id] = p.on ?? ['', -1];
   if (kind === 'prop') return use === 'drag' && !defs?.[id]?.says ? WORDS.drag : plain(defs?.[id]?.says);
   if (use === 'drive') {
-    // He stands on its deck already: only the wheel is left to take.
-    if (p.vehicle === null && p.deck === id) return 'Steer';
+    // He stands on its deck already: what is left to take is the wheel, or a place to sit.
+    if (p.vehicle === null && p.deck === id) return s.vehicles.find((v) => v.id === id)?.occupants.length ? 'Sit down' : 'Steer';
     const kind = s.vehicles.find((v) => v.id === (p.vehicle ?? id))?.kind, astride = kind === 'horse' || kind === 'dirtBike';
     return p.vehicle !== null ? (astride ? 'Get off' : 'Get out') : kind === 'horse' ? 'Ride' : astride ? 'Get on' : WORDS.drive;
   }
@@ -42,7 +43,7 @@ export function word(p: PlayerState, s: Snapshot, defs: Mission['props']): strin
 }
 
 /** Where it is in this very picture. Between two snapshots everything that moves is drawn in between, and so is the mark on it. */
-export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, alpha: number, me: Vec3, far = false): Vec3 | null {
+export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, alpha: number, me: Vec3, far = false, aboard = false): Vec3 | null {
   const between = (a: Vec3 | undefined, b: Vec3, up: number): Vec3 => {
     const t = a && Math.hypot(a[0] - b[0], a[2] - b[2]) < 3 ? alpha : 1, from = a ?? b;
     return [from[0] + (b[0] - from[0]) * t, from[1] + (b[1] - from[1]) * t + up, from[2] + (b[2] - from[2]) * t];
@@ -54,6 +55,11 @@ export function whereIs([kind, id]: Thing, s: Snapshot, was: Snapshot | null, al
   if (kind === 'car') {
     const v = s.vehicles.find((c) => c.id === id); if (!v) return null;
     const position = between(was?.vehicles.find((c) => c.id === id)?.position, v.position, 0);
+    // On its deck: the wheel, a good step before whoever stands at it, or the free place aft.
+    if (aboard) {
+      const n = v.occupants.length, [right, back] = AFT[n] ?? AFT[0], ahead = n ? -back : 0.6 - back, sin = 2 * v.rotation[1] * v.rotation[3], cos = 1 - 2 * v.rotation[1] ** 2;
+      return [position[0] + right * cos - ahead * sin, me[1] + (n ? 0.5 : 1), position[2] - right * sin - ahead * cos];
+    }
     // From afar the whole car is meant, close by the side he stands at.
     return far ? [position[0], position[1] + 1, position[2]] : hull({ ...v, position }, me);
   }
@@ -142,7 +148,7 @@ export function prompts(clear: (x: number, y: number, left: number, right: numbe
         if (key.data !== name) key.data = name;
         if (said.textContent !== words) { said.textContent = words; width = 0; }
         held = down;
-        const place = on && whereIs(on, s, was, alpha, me.position), seen = place && project(camera, place, 40);
+        const place = on && whereIs(on, s, was, alpha, me.position, false, on[0] === 'car' && me.vehicle === null && own.deck === on[1]), seen = place && project(camera, place, 40);
         width ||= node.offsetWidth;
         const p = seen ?? (place && rim(camera, place, width)), out = seen ? undefined : p?.[2];
         // Key and word wholly in the picture, and beside whatever else is written there.
