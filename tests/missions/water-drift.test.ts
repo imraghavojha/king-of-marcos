@@ -195,6 +195,9 @@ test('run the boat into them: one of them loses his rope, and she does not go th
   roped(g);
   const [x, , z] = middle(g);
   p.deck = undefined; p.vehicle = b.id; p.stance = 'driving'; b.occupants = [0];
+  // Nobody else in her lane. Whoever flees into the river stands there by chance, and she lost her way over three of them before she came to the pontoon.
+  const a = g.s.army, crew = new Set(theirs(g));
+  for (let i = 0; i < a.view.count; i++) if (!crew.has(i) && a.view.pose[i] === 7 && Math.hypot(a.view.x[i] - x - 4.5, a.view.z[i] - z) < 14) a.hp[i] = 0;
   b.position = [x + 9, b.position[1], z + 2.4]; b.yaw = Math.PI / 2; b.rotation = [0, Math.sin(b.yaw / 2), 0, Math.cos(b.yaw / 2)]; b.speed = 9; b.velocity = [-9, 0, 0];
   let least = 99;
   const events = run(g, 4, { each: () => { const m = middle(g); least = Math.min(least, Math.hypot(b.position[0] - m[0], b.position[2] - m[2])); } });

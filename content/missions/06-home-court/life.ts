@@ -2,7 +2,7 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { fit } from '../../../src/shared/stride.ts';
-import { host, mark, since } from './host.ts';
+import { host, mark, since, user } from './host.ts';
 import { unseen } from './army.ts';
 import { beat, calm, cue, does, faces, flat, heal, move, nearest, on, pressed, squad, up, violence, type C } from './small.ts';
 import { areas, benches, building, court, held, inHall, mess, PART, seat } from './places.ts';
@@ -186,7 +186,7 @@ export const FLIES = 1.1, ROLLS = 3.4;
 export function ball(c: C) {
   const k = c.counters, t = since(c, 'ball/thrown');
   if (pressed(c, 'ball')) {
-    const who = nearest(c, LINE);
+    const who = user(c, 'ball') ?? nearest(c, LINE);
     if (who) {
       const off = Math.atan2(who.position[0] - HOOP[0], who.position[2] - HOOP[2]) - who.yaw, wide = Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
       // Whoever looks at the ring hits it. Whoever looks at the ball does not.
@@ -209,7 +209,8 @@ export function ball(c: C) {
 }
 
 // ---- 8 The coach's dog. They took his dogs. This one has come back every time, so they have tied him up.
-export const LEASH: Vec3 = [601.4, -36.26, 40.3], PLACE: Vec3 = [benches.coach[0] + 1.1, benches.coach[1], benches.coach[2] - 1.2];
+/** Further from the gate than both hands reach: whoever wanted to chain it untied the dog. */
+export const LEASH: Vec3 = [602.35, -36.29, 38.98], PLACE: Vec3 = [benches.coach[0] + 1.1, benches.coach[1], benches.coach[2] - 1.2];
 const INTO: Vec3[] = [[599.6, -36.11, 44], court(-2.4, 0, -20), [597.6, -36.05, 73]], ABOVE: Vec3[] = [court(-2.4, 0, -2.6), court(-9.6, 0, -2.6), court(-10, 0, 8.6), seat(-18, 8.6), PLACE];
 /** Along a way that is known to be free. True once he is there. A herd would push at the players, and stumbles on the steps. */
 function runs(c: C, dog: NonNullable<ReturnType<typeof calm>>, key: string, way: Vec3[], after: string): boolean {
@@ -238,6 +239,8 @@ export function hound(c: C) {
     if (beat(c, 'hound', 31, 12)) cue(c, 'hound/scratches');
     return faces(c, 'hound', since(c, 'hound/hears') >= 0 && since(c, 'hound/hears') < 9 ? areas.northGate.center : [603, -36, 30]);
   }
+  // The gate is chained and he is outside: he runs as far as that and waits there. He ran through the steel. Once they have forced it, he comes.
+  if (c.used('chain') && k['chain/gives'] === undefined && inHall(dog.at)[2] < -39.7) return void runs(c, dog, 'hound/gate', [court(2.4, 0, -40.7)], 'hound/free');
   // Beside his pen, and when he is out, beside him.
   if (c.used('cell/NW') && k.back !== undefined && since(c, 'back') > 6 && since(c, 'hound/free') > 9 && mark(c, 'hound/up')) { cue(c, 'hound/up'); }
   if (runs(c, dog, 'hound/m0', INTO, 'hound/free') && k['hound/up'] !== undefined) runs(c, dog, 'hound/m1', ABOVE, 'hound/up');
@@ -253,7 +256,9 @@ export function growls(c: C, from: 'lobby' | 'northGate' | 'weights') {
 export const HORN: Vec3 = [636.4, -35.2, 109.8], FIRE: Vec3 = [635.6, -36.1, 110.8];
 export function horn(c: C) {
   const k = c.counters, man = calm(c, 'hornman');
-  if (pressed(c, 'horn') && mark(c, 'horn/have')) cue(c, 'horn/have');
+  const his = user(c, 'horn');
+  // Whoever falls with it in his hand goes on from here. He used to wake in the first hall without it, and had the whole way once more.
+  if (pressed(c, 'horn') && mark(c, 'horn/have')) { cue(c, 'horn/have'); if (his) k['horn/by0'] = his.id; if (c.id === 'yard') c.act({ checkpoint: true }); }
   // It hangs on the post for as long as nobody has taken it, whatever the man beside it does, and whether he lives: what is seen there can be taken.
   on(c, 'horn', k['horn/have'] === undefined && (!!man || c.id === 'yard'));
   if (!man) return;

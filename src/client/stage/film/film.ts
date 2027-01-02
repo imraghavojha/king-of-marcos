@@ -8,6 +8,7 @@ import { smooth } from '../../characters/players/maths.ts';
 import { bodies } from '../../characters/players/api.ts';
 import { render, type Grade } from '../../render/api.ts';
 import { facing } from '../../core/curtain.ts';
+import { clear } from './clearance.ts';
 import { clearHeading } from './heading.ts';
 import { sound } from '../lines.ts';
 import type { Frame } from '../score.ts';
@@ -104,11 +105,11 @@ const STYLE = `
 .film { position: absolute; inset: 0; pointer-events: none; }
 .film .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
 .film .veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, #fffdf6 0%, #f3ede0 45%, #cfc9bd 100%); mix-blend-mode: screen; opacity: 0; }
-.film .say { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86vw); text-align: center; text-wrap: balance; font-size: 21px; text-shadow: 0 1px 3px rgb(0 0 0 / .75); opacity: 0; transition: opacity .2s; }
+.film .say { position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(34em, 86%); text-align: center; text-wrap: balance; zoom: var(--u, 1); font-size: 21px; text-shadow: var(--edge); opacity: 0; transition: opacity .2s; }
 .film .say.on { opacity: 1; }
-.film .skip { position: absolute; right: 36px; bottom: 30px; font-size: 16px; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px rgb(0 0 0 / .85); }
+.film .skip { position: absolute; right: 36px; bottom: 30px; zoom: var(--u, 1); font-size: 16px; opacity: 0; transition: opacity .25s; text-shadow: var(--edge); }
 .film .skip.on { opacity: .9; }
-.film .name { position: absolute; left: 44px; bottom: 40px; font-size: 19px; font-weight: 600; letter-spacing: .02em; opacity: 0; transition: opacity 1s; text-shadow: 0 1px 4px rgb(0 0 0 / .7); }
+.film .name { position: absolute; left: 44px; bottom: 40px; zoom: var(--u, 1); font-size: 19px; font-weight: 600; letter-spacing: .02em; opacity: 0; transition: opacity 1s; text-shadow: var(--edge); }
 .film .name.on { opacity: .92; }
 #ui:has(.goal.on) .film .name { opacity: 0; transition: none; }
 .film .title { position: absolute; left: 0; right: 0; top: 27%; text-align: center; font-size: clamp(34px, 6.4vw, 104px); font-weight: 300; letter-spacing: .34em; text-indent: .34em; color: #f4ede0; text-shadow: 0 0 34px rgb(20 8 2 / .55); opacity: 0; }
@@ -119,6 +120,8 @@ const LATE = 0.5;
 /** Plays one scene at a time on this machine. The simulation runs on, and nothing here ever reaches it. */
 export class Film implements FilmControl {
   private heading: [number, number] = [0, 0];
+  /** Whether the lens glides into the first take, and how it comes back: decided once, when it sets out. */
+  private leaves: boolean | null = null; private comes: 'slides' | 'cuts' | 'there' | null = null;
   private stalled = 0;
   private progressTick = -1;
   private cueWait = 0;
@@ -131,6 +134,8 @@ export class Film implements FilmControl {
   /** Joined late: the tick at which it began for the others. */
   private since: number | null = null;
   private shot = -1; private ended = true; private startTick = -1; private heard = 0; private said = 0;
+  /** A menu lay over it a frame ago, and the pad's button is still down from there. */
+  private under = false; private kept = false;
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
   private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; hold: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
   private usual: Grade | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
@@ -143,22 +148,25 @@ export class Film implements FilmControl {
   init(ctx: ClientContext) {
     // No page, no scenes: tests run the rest of the stage without one.
     if (typeof document === 'undefined') return;
-    ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
+    this.now = ctx; ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
     const make = (tag: string, name: string, parent: HTMLElement) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
     const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
     const root = make('div', 'film', ctx.ui), veil = make('div', 'veil', root), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root), hold = make('span', '', skip), bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
     this.dom = { root, dark, veil, say, skip, hold, bar, name, title };
     // The held skip must not become a jump or a use on the first free step.
     window.addEventListener('keydown', (e) => {
-      if (!this.holds) return;
-      this.keys.add(e.code);
-      if (!e.repeat) this.hint = 2.5;
+      // A card or a menu in front of it has the keys. And who is still holding the one he pressed there has not asked for anything here.
+      if (!this.holds || this.covered) return;
+      if (!e.repeat) { this.keys.add(e.code); this.hint = 2.5; }
       if (SKIP.includes(e.code)) { e.preventDefault?.(); e.stopImmediatePropagation?.(); }
     }, true);
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.keys.clear());
   }
   get holds() { return !!this.scene && this.t < this.scene.control; }
   get active() { return !!this.scene && !this.ended; }
+  /** This scene is itself the end of a mission. */
+  get closes() { return this.active && this.scene!.black !== undefined; }
+  private get covered() { return !!this.now?.ui.querySelector('.screen:not([hidden]):not(.off)'); }
   get names() { return this.named > 0; }
   get facing() { return this.holds ? this.heading : null; }
   /** Seconds into the scene, for tests. */
@@ -186,7 +194,7 @@ export class Film implements FilmControl {
     this.cueWait = this.stalled = 0;
     this.progressTick = ctx.snapshot?.tick ?? -1;
     this.place = typeof scene.place === 'function' ? scene.place(ctx) : scene.place;
-    this.scene = scene; this.close = false; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = 0; this.hint = 2.5; this.skipping = false;
+    this.scene = scene; this.close = false; this.t = 0; this.named = 0; this.ended = false; this.leaves = this.comes = null; this.shot = -1; this.heard = this.said = 0; this.held = 0; this.hint = 2.5; this.skipping = false;
     this.startTick = ctx.snapshot?.tick ?? 0;
     this.since = late > LATE ? since! : null; if (this.since !== null) this.join(scene, late);
     if (ctx.local) { const [x, y, z] = ctx.local.position; if (Math.hypot(this.head[0] - x, this.head[1] - y - 1.6, this.head[2] - z) > 2) this.head = [x, y + 1.66, z]; } this.health = ctx.local?.state.health ?? 100;
@@ -273,13 +281,16 @@ export class Film implements FilmControl {
       else this.t = scene.cutOn.follow ? at + Math.max(0, ctx.snapshot.tick - cue.at) / 30 : Math.max(at, this.t);
     }
     if (this.holds) {
-      const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), pressed = SKIP.some((k) => this.keys.has(k)) || !!pad?.buttons[0]?.pressed;
+      const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), down = !!pad?.buttons[0]?.pressed, covered = this.covered;
+      if (covered) this.keys.clear();
+      this.kept = down && (this.kept || covered || this.under); this.under = covered;
+      const pressed = SKIP.some((k) => this.keys.has(k)) || (down && !this.kept);
       this.held = pressed ? this.held + dt : 0; if (pressed) this.hint = 1;
-      this.hint = Math.max(0, this.hint - dt); d.hold.textContent = ctx.usingPad ? 'Hold A' : 'Hold Space'; d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
+      this.hint = Math.max(0, this.hint - dt); d.hold.textContent = ctx.usingPad || ctx.ui.classList.contains('pad') ? 'Hold A' : 'Hold Space'; d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
       if (this.held >= HOLD || danger(ctx, scene) || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();
       if (this.skipping) { this.call(scene); this.cutAway(ctx); return; }
     } else { d.skip.classList.remove('on'); ctx.ui.classList.remove('filming'); this.call(scene); }
-    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : Math.max(Math.min(scene.home[1], scene.control + HANDOFF), scene.control);
+    const t = this.t, last = scene.black !== undefined ? scene.black + 2.4 : this.comes === 'cuts' ? scene.control : Math.max(Math.min(scene.home[1], scene.control + HANDOFF), scene.control);
     // A final act can still be finishing the event that is on screen.
     // Fade on the authored cue. Only completion can keep the screen dark.
     const objective = ctx.snapshot?.objective;
@@ -295,6 +306,7 @@ export class Film implements FilmControl {
     // second for the completion tick. Skip and danger still release now.
     if (t >= last && (!finishing || t >= last + 1)) {
       const usual = this.usual, { fill: _, ...tint } = { ...scene.grade, ...scene.shots.at(-1)!.grade }, seconds = scene.black === undefined ? scene.linger : undefined;
+      if (this.comes === 'cuts' || (scene.black === undefined && scene.home[0] > t)) { this.cut = true; render.cut(); }
       this.ended = true; this.stop(ctx);
       if (seconds && usual) this.after = { tint, usual, mine: render.grade = tinted(usual, tint, LEFT), t: 0, seconds };
       return;
@@ -313,18 +325,15 @@ export class Film implements FilmControl {
     homeTurn.setFromEuler(shake.set(drift(t * 1.6, 34) * 0.0042 * hand * wide, drift(t * 1.4, 35) * 0.0048 * hand * wide, drift(t * 0.9, 36) * 0.0045 * hand - (s.roll ? (number(s.roll, t) * Math.PI) / 180 : 0))); turn.multiply(homeTurn);
 
     // ---- and the way back to the player, without a cut
-    const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], last, t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
-    // Never interpolate through a wall between two valid cameras. Cut to
-    // the already solved gameplay view under the same cover as a skip.
-    if (k > 0 && k < 1 && ctx.world && scene.black === undefined && t >= scene.home[0]) {
-      const dx = cam.position.x-eye.x, dy = cam.position.y-eye.y, dz = cam.position.z-eye.z;
-      const far = Math.hypot(dx,dy,dz);
-      if (far > 0.25 && ctx.world.raycast([eye.x,eye.y,eye.z], [dx/far,dy/far,dz/far], far-0.08)) {
-        this.call(scene);
-        this.cutAway(ctx);
-        return;
-      }
-    }
+    // The lens slides there and back only where the way is clear. Where it is not, the take stands until its end, and then the picture cuts.
+    const cam = ctx.camera, wanted = cam.fov, here: Vec3 = [eye.x, eye.y, eye.z], there: Vec3 = [cam.position.x, cam.position.y, cam.position.z];
+    if (scene.leave && this.leaves === null) this.leaves = !ctx.world || clear(ctx, there, here, scene.leave);
+    if (this.leaves && scene.leave && t < scene.leave && ctx.world && !clear(ctx, there, here, scene.leave, true)) { this.leaves = false; this.cut = true; render.cut(); }
+    const homing = scene.black === undefined && t >= scene.home[0];
+    if (homing && this.comes === null) this.comes = !ctx.world || clear(ctx, here, there, last - t) ? 'slides' : 'cuts';
+    // Somebody has stepped into the way: the rest of it at once.
+    if (homing && this.comes === 'slides' && ctx.world && !clear(ctx, here, there, last - t, true)) { this.comes = 'there'; this.cut = true; render.cut(); }
+    const k = Math.max(scene.black !== undefined || this.comes === 'cuts' ? 0 : this.comes === 'there' ? 1 : smooth(scene.home[0], last, t), scene.leave && this.leaves ? 1 - smooth(0, scene.leave, t) : 0);
     cam.position.lerp(eye, 1 - k); homeTurn.copy(cam.quaternion); cam.quaternion.copy(turn).slerp(homeTurn, k); cam.fov = fov + (wanted - fov) * k;
     // The gameplay lens may clip almost a metre to see past door frames.
     // That would cut away a close subject such as the cup on the roof.

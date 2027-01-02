@@ -10,9 +10,10 @@ import { parseInvite } from '../core/transport.ts';
 import { controlsPanel, firstKeys } from './controls.ts';
 import { credits } from './credits.ts';
 import { padMenus } from './pads.ts';
-import { friends, invitation } from './friends.ts';
+import { closing, friends, invitation } from './friends.ts';
+import { typed } from './refusals.ts';
 import { ACROSS, codeField } from './code.ts';
-import { drawn, el, go, leaving, light, opened, pages, pick } from './dom.ts';
+import { dates, drawn, el, go, leaving, light, opened, pages, pick } from './dom.ts';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -73,21 +74,27 @@ window.addEventListener('keydown', (e) => {
   if (!open || e.metaKey || e.ctrlKey || e.altKey) return;
   const now = document.activeElement as HTMLElement, items = [...open.querySelectorAll<HTMLElement>('button:not([disabled]), input')].filter(drawn), at = items.indexOf(now);
   const typing = now instanceof HTMLInputElement && now.type === 'text', row = now?.closest?.('.row') ?? null;
+  const text = open.querySelector<HTMLElement>('.credits');
   const tab = e.key === 'Tab' ? (e.shiftKey ? -1 : 1) : 0, letters = now?.matches?.('.letter') ? items.filter((i) => i.matches('.letter')) : null, letter = letters?.indexOf(now) ?? 0;
   const way = tab || (e.key === 'ArrowDown' || (!typing && e.code === 'KeyS') ? 1 : e.key === 'ArrowUp' || (!typing && e.code === 'KeyW') ? -1 : 0);
   const side = typing || (now instanceof HTMLInputElement && now.type === 'range' && e.key.startsWith('Arrow')) ? 0 : e.key === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.key === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
   if (e.key === 'Escape') (open.querySelector<HTMLElement>('[data-back]') ?? items.findLast((i) => i.textContent === 'Back' || i.textContent === 'Resume'))?.click();
+  // A text to read has one line below it, and that one keeps the light. Up and down move the text.
+  else if (text && !tab && (way || /^(Page|Home|End)/.test(e.key))) text.scrollBy({ top: e.key === 'Home' ? -1e6 : e.key === 'End' ? 1e6 : e.key === 'PageDown' ? text.clientHeight * 0.9 : e.key === 'PageUp' ? -text.clientHeight * 0.9 : way * 110, behavior: e.repeat ? 'auto' : 'smooth' });
+  // The hand that walks with W and S takes with the key it takes things with in the game.
+  else if (e.code === 'KeyE' && !typing && !e.repeat && now?.matches?.('.pick') && open.contains(now)) now.click();
   else if (letters && !tab && way && letters[letter + way * ACROSS]) letters[letter + way * ACROSS].focus();
   else if (letters && side) { const line = letter - (letter % ACROSS); letters[line + ((letter - line + side + ACROSS) % ACROSS)]?.focus(); }
+  else if (way && !tab && now?.parentElement?.matches('.dates') && items[at + way]?.parentElement === now.parentElement) { const to = items[at + way]; to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'nearest' }); to.click(); }
   else if (way) {
     // A line counts as one stop, and so do the letters for the pad: from below he comes to the last line of them.
-    const stop = letters?.[0] ?? now, all = items.filter((i) => i.matches('.letter')), stops = items.filter((i) => { const r = i.closest('.row'); return (!i.matches('.letter') || i === all[0]) && (!r || i === (r.querySelector('.pick.on') ?? r.querySelector('.pick'))); });
+    const stop = letters?.[0] ?? now, all = items.filter((i) => i.matches('.letter')), stops = items.filter((i) => { const r = i.closest('.row, .dates'); return (!i.matches('.letter') || i === all[0]) && (!r || i === (r.querySelector('.pick.on') ?? r.querySelector('.pick'))); });
     const here = stops.findIndex((i) => i === stop || (row && i.closest('.row') === row));
     let to = stops[here < 0 ? (way > 0 ? 0 : stops.length - 1) : (here + way + stops.length) % stops.length];
     if (to?.matches('.letter') && way < 0) to = all[all.length - ACROSS];
     to?.focus(); to?.scrollIntoView({ block: 'nearest' });
   } else if (side && row && at >= 0) {
-    const line = [...row.querySelectorAll<HTMLElement>('.pick')], to = line[line.indexOf(now) + side];
+    const line = [...row.querySelectorAll<HTMLElement>('.pick:not([disabled])')], to = line[line.indexOf(now) + side];
     // The choice draws its line anew and keeps the place, see redraw().
     if (to) { to.focus(); to.click(); }
   } else if (side && now instanceof HTMLInputElement && now.type === 'range') { if (side > 0) now.stepUp(); else now.stepDown(); now.dispatchEvent(new Event('input', { bubbles: true })); }
@@ -100,6 +107,8 @@ window.addEventListener('mousemove', (e) => {
   if (!e.movementX && !e.movementY) return;
   const on = (e.target as Element | null)?.closest?.<HTMLElement>('#ui .screen button, #ui .screen label');
   const to = on instanceof HTMLLabelElement ? on.control : on;
+  // Over the dates it only passes: there the light is on the chosen one, and the mouse chooses by a click.
+  if (to?.matches('.dates > :not(.on)')) return;
   if (to && to !== document.activeElement && !(document.activeElement instanceof HTMLInputElement && (document.activeElement.type === 'text' || e.buttons))) to.focus({ preventScroll: true });
 });
 
@@ -147,25 +156,24 @@ export function showMenu(ui: HTMLElement) {
   const home = () => {
     const title = el('h1', 'name', 'KING OF', el('br'), 'MARCOS');
     if (desktop) {
-      show('home', title, onward(), pick('Play alone', play), pick('Play with friends', () => friends(screen, home)),
+      show('home', title, onward(), pick('Play alone', () => void play()), pick('Play with friends', () => friends(screen, home)),
         pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks), pick('Quit', () => desktop.quit()));
       return;
     }
-    show('home', title, onward(), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
+    show('home', title, onward(), pick('Play', () => void play()), pick('Explore', explore), pick('Join', () => join()), pick('Settings', preferences), pick('Controls', controls), pick('Credits', thanks),
       /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   };
-  const play = async () => {
+  const play = async (day?: string) => {
     const slot = await continuation().catch(() => undefined);
-    let chosen = slot?.mission ?? standsAt();
-    const resume = slot ? pick('Continue', () => goOn(slot)) : null;
-    const list = el('div', 'days');
-    const draw = () => redraw(list, CAMPAIGN.filter(isOpen).map((id) => {
-      const row = pick('', () => { chosen = id; if (resume) resume.hidden = chosen !== slot?.mission; draw(); }, id === chosen);
-      row.append(el('span', '', TITLES[id].date), el('span', '', TITLES[id].place));
-      return row;
-    }));
-    draw();
-    show('play', list, resume, who(), howHard(), pick(desktop ? 'Start mission' : 'Start solo', () => go({ mission: chosen })),
+    let chosen = day ?? slot?.mission ?? standsAt();
+    const resume = slot ? pick('Continue', () => goOn(slot)) : null, name = desktop ? 'Start mission' : 'Start solo';
+    const begin = () => go({ mission: chosen }), start = pick(name, () => {
+      if (!slot) return begin();
+      show('lose', el('p', '', `You lose your checkpoint in ${TITLES[slot.mission].place}.`), pick('Back', () => void play(chosen)), pick(name, begin));
+    });
+    const goes = () => { if (resume) resume.hidden = chosen !== slot?.mission; }; goes();
+    const list = dates(CAMPAIGN.filter(isOpen).map((id) => ({ id, words: [TITLES[id].date, TITLES[id].place] })), chosen, (id) => { chosen = id; goes(); }, () => (resume && !resume.hidden ? resume : start));
+    show('play', list, resume, who(), howHard(), start,
       save.done.length ? pick('New campaign', anew) : null, desktop ? pick('Explore', explore) : pick('With friends', () => go({ host: chosen })), pick('Back', home));
   };
   const anew = () => show('anew', el('p', '', 'You begin again on December 29. What you decided before is forgotten. The missions you have finished stay open.'),
@@ -174,27 +182,29 @@ export function showMenu(ui: HTMLElement) {
   const HOURS = [['Dawn', 7], ['Noon', 12.5], ['Evening', 17.4], ['Night', 21.5]] as const, SKIES = [['Clear', 'clear'], ['Mist', 'mist'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'lightSnow']] as const;
   const explore = () => {
     const at = { area: PLACES[0].id, hour: 12.5 as number, weather: 'clear' as (typeof SKIES)[number][1] };
-    const list = el('div', 'days'), hours = el('div', 'row'), skies = el('div', 'row');
+    const hours = el('div', 'row'), skies = el('div', 'row');
     const draw = () => {
-      redraw(list, PLACES.map((p) => { const row = pick('', () => { at.area = p.id; draw(); }, p.id === at.area); row.append(el('span', '', p.name), el('span', '', p.about)); return row; }));
       redraw(hours, HOURS.map(([name, hour]) => pick(name, () => { at.hour = hour; draw(); }, hour === at.hour)));
       redraw(skies, SKIES.map(([name, weather]) => pick(name, () => { at.weather = weather; draw(); }, weather === at.weather)));
     };
     draw();
-    show('explore', list, hours, skies, who(), pick('Start solo', () => go({ mission: exploreId(at) })), desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? play : home));
+    const start = pick('Start solo', () => go({ mission: exploreId(at) })), list = dates(PLACES.map((p) => ({ id: p.id, words: [p.name, p.about] })), at.area, (id) => { at.area = id as typeof at.area; }, () => start);
+    show('explore', list, hours, skies, who(), start, desktop ? null : pick('With friends', () => go({ host: exploreId(at) })), pick('Back', desktop ? () => void play() : home));
   };
-  const join = () => {
+  const join = (was?: string | null) => {
     const code = codeField((text) => {
       const invite = parseInvite(text);
       if (!invite) return 'That code does not look right.';
       go(invite.url ? { join: invite.code, server: invite.url } : { join: invite.code });
     });
+    if (was) code.input.value = was;
     show('join', code.node, who(), code.join, pick('Back', home));
   };
   ui.append(screen);
-  home();
+  const was = typed();
+  if (!was) home(); else if (desktop) friends(screen, home, was); else join(was);
   // The save lies in a store that answers a moment later. Whoever has gone on to another page meanwhile is left in peace.
-  const first = screen.firstChild;
+  const first = was ? null : screen.firstChild;
   void continuation().then((slot) => { kept = slot; if (!slot || screen.firstChild !== first) return; const moved = document.activeElement?.textContent !== screen.querySelector('.pick')?.textContent, at = document.activeElement?.textContent ?? ''; home(); light(screen, moved ? at : undefined); }, () => {});
   // Browsers allow sound only after a click or a key. The app allows it at once, and there the title is not silent.
   let plays = false;
@@ -253,25 +263,25 @@ export function titleCard(ui: HTMLElement, mission: string, comes = false) {
   };
 }
 
-export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): string | null; leave(): void; /** Alone only: with friends it would take everybody back. */ again?(): void }) {
+export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): string | null; leave(): void; /** With friends: what ends when he leaves. */ ends?(): 'alone' | 'others' | null; /** Alone only: with friends it would take everybody back. */ again?(): void }) {
   const screen = el('div', 'screen shade');
   screen.hidden = true;
   const turn = pages(screen);
   const draw = () => {
     const code = options.code();
-    const copy = code ? invitation(code) : null;
+    const copy = code ? invitation(code, false) : null, ends = options.ends?.();
     const ask = () => {
       const no = pick('Cancel', draw); no.dataset.back = '';
       turn('again', el('div', 'menu', el('p', '', 'Go back to the last checkpoint?'), no, pick('Restart checkpoint', options.again!)));
     };
     turn('pause', el('div', 'menu', pick('Resume', options.resume), copy, options.again ? pick('Last checkpoint', ask) : null, pick('Settings', () => turn('settings', settingsPanel(draw, true))),
-      pick('Controls', () => turn('controls', controlsPanel(draw))), pick('Leave', options.leave)));
+      pick('Controls', () => turn('controls', controlsPanel(draw))), pick(ends ? 'Close game' : 'Leave', ends === 'others' ? () => turn('close', closing(draw, options.leave)) : options.leave)));
   };
   ui.append(screen);
   return { show(on: boolean) { screen.hidden = !on; ui.classList.toggle('paused', on); if (on) { draw(); light(screen, 'Resume'); } }, get open() { return !screen.hidden; } };
 }
 
-export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void) {
+export function endScreen(ui: HTMLElement, next: string | undefined, proceed: () => void, leave: () => void, ends: () => 'alone' | 'others' | null = () => null) {
   const title = next ? TITLES[next] : undefined;
   const onward = title ? pick(`${title.date}, ${title.place}`, () => {
     // With friends the host's computer builds the mission first. Until then the button has been pressed, and pressing it again does nothing. It keeps the light, or the next press would leave.
@@ -283,8 +293,12 @@ export function endScreen(ui: HTMLElement, next: string | undefined, proceed: ()
     proceed();
   }) : null;
   const waiting = el('div', '', 'Waiting for the host to start the next mission…');
-  const menu = next ? el('div', 'menu', pick('Leave', leave))
-    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Credits', () => { screen.replaceChildren(credits(() => { screen.replaceChildren(menu); light(screen, 'Credits'); })); light(screen); }), pick('Leave', leave));
+  const out = pick(ends() ? 'Close game' : 'Leave', () => {
+    if (ends() !== 'others') return leave();
+    screen.replaceChildren(closing(() => { screen.replaceChildren(menu); light(screen, out.textContent!); }, leave)); light(screen);
+  });
+  const menu = next ? el('div', 'menu', out)
+    : el('div', 'menu', el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Credits', () => { screen.replaceChildren(credits(() => { screen.replaceChildren(menu); light(screen, 'Credits'); })); light(screen); }), out);
   const screen = el('div', 'screen shade comes', menu);
   ui.append(screen);
   menu.querySelector<HTMLElement>('.pick')?.focus({ preventScroll: true });

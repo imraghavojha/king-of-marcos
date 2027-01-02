@@ -5,7 +5,7 @@ import { GATES } from '../../../../content/missions/04-new-year/camp.ts';
 import { COVERS } from '../../../../content/missions/04-new-year/evening.ts';
 import { DECK, ladders } from '../../../../content/missions/04-new-year/camp.ts';
 import { DOWN as STAYS, WALKS } from '../../../../content/missions/04-new-year/king.ts';
-import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
+import { bowl, east, local, north, south, start, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
 import { torches } from '../bowl/lanes.ts';
 import { clamp, face, mix, shift, type Frame, type Score } from '../score.ts';
 import { SWITCH, WHEEL } from '../levers.ts';
@@ -46,6 +46,8 @@ function under(f: Frame) {
   if (!f.is('The road')) f.actor('oldhand', 'prisoner', f.at('oldHand', 0, 0, 0), 'sit', west);
   for (const [i, [x, z, a]] of ([[66.6, 15.6, 0.3], [67.6, 16.25, 1.5], [63.8, 16.3, 0.1], [62.4, 11.8, 2], [66, 31.4, 0.5], [63.4, 34.4, 1.2]] as const).entries())
     f.put('straw' + i, 'straw', bowl(x, z, 0.28), { yaw: a });
+  // What he has under his head when he wakes, film/scenes/gladiator.ts. Somebody has folded a coat into a heap for him.
+  if (!f.is('The road')) f.put('pillow', 'coatHeap', f.at(start, 0.66, -0.04, 0.02, west), { yaw: west + 0.5, size: 0.5 });
   // The end of the tunnel. There is nothing else to look at.
   const shut = f.active('mouth');
   if (shut) f.put('mouthBoards', 'mouthBoards', bowl(41, 46, 0.18), { yaw: west });

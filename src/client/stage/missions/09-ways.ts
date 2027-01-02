@@ -1,3 +1,4 @@
+import { LIES } from '../quills.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { BALES, DROPS, HIT, LANDS } from '../../../../content/missions/09-top-down/shaft.ts';
 import { BEDS, FRAME, BEAM, CAPSTAN, COT, LYING, ROPES, windlass } from '../../../../content/missions/09-top-down/below.ts';
@@ -175,7 +176,7 @@ function nine(f: Frame) {
   const desk = spot(9, 1.7, 5), page = f.has('guard/book');
   f.put('desk', 'table', desk, { yaw: TO.engines });
   f.put('book', 'ledger', f.at(desk, 0.02, 0.8, 0, TO.engines), { yaw: TO.engines + 0.1 });
-  f.put('quill', 'quill', f.at(desk, page && f.age('guard/book') < 3 ? 0.2 : 0.36, 0.84, 0.05 * Math.sin(page ? f.t * 9 : 0), TO.engines), { yaw: TO.engines + 1.1 });
+  f.put('quill', 'quill', f.at(desk, page && f.age('guard/book') < 3 ? 0.2 : 0.36, page && f.age('guard/book') < 3 ? 0.84 : 0.8, 0, TO.engines), { yaw: TO.engines + 1.1, roll: LIES, writes: page && f.age('guard/book') < 3 });
   f.lamp('deskLamp', f.at(desk, -0.4, 0.78, 0, TO.engines), true, 130);
 }
 
@@ -211,8 +212,8 @@ function lift(f: Frame) {
     if (!f.has('lift/cut')) rope(f, 'stoneRope' + s, spot(5, SHAFT.x + s, back, beam), [basket[0], basket[1], basket[2]]);
   }
   for (let i = 0; i < 7; i++) f.put('stone' + i, 'rock', f.at(basket, -0.8 + 0.8 * (i % 3), 0.1 + 0.22 * Math.floor(i / 3), -0.45 + 0.42 * Math.floor(i / 2) - 0.3 * (i % 2), TO.engines), { size: 1.35 + 0.2 * Math.sin(i * 5), yaw: i * 1.7 });
-  // The gate somebody pulls shut before it goes.
-  if (moves) f.put('gate', 'cageDoor', roof(0, SHAFT.front - 0.12), { yaw: TO.engines, size: 1.16 * clamp(f.age('lift/go') / 0.5) });
+  // The gate comes down inside the shaft before it goes. It used to grow out of the floor.
+  if (moves) f.put('gate', 'cageDoor', roof(0, SHAFT.front - 0.12, 2.5 * (1 - clamp(f.age('lift/go') / 0.5) ** 2)), { yaw: TO.engines, size: 1.16 });
   // Its handle towards the doors: from there they come on board.
   f.handled('brakeLever', 'lever', { use: 'brake', done: f.has('lift/brake'), hold: [[0, 0, 0.32]], round: [1, 0, 0], part: 0.15, seconds: 0.35, pose: (k) => ({ position: f.at('brake', 0, -0.25), yaw: TO.engines + Math.PI, pitch: -0.6 + 1.3 * k }) }, { size: 1.6 });
   // Bales out of the store: where somebody has pulled them, or the house has let them slide. What has been carried on lies on the grating.

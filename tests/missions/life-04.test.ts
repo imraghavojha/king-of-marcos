@@ -616,7 +616,8 @@ test('life: during the tower nothing of it is said, done or called for, and whoe
   const n = said.length, at = ['painter', 'trainer', 'usher'].map(person), stood = men('squires').map((i) => [i, there(i)] as const);
   run(20, GRASS);
   const alive = new Set(men('squires'));
-  for (const [i, p] of stood) assert.ok(!alive.has(i) || flat(there(i), p) > 2, 'nobody goes on standing there and saluting');
+  // They run two metres, under the seats, and cower there. Whoever passes may shove one of them back a little: then he still cowers.
+  for (const [i, p] of stood) assert.ok(!alive.has(i) || flat(there(i), p) > 2 || ['flee', 'cower'].includes(anim(i)), 'nobody goes on standing there and saluting');
   assert.deepEqual(said.slice(n).filter((s) => OURS.test(s) || s.startsWith('life/')), []);
   assert.deepEqual(['painter', 'trainer', 'usher'].map(person), at);
   assert.ok(g.s.people.every((h) => c()['call/' + h.id] === undefined));

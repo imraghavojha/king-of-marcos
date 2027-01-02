@@ -1,28 +1,36 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ram, rowsOut, student, LEANS, unseen, zero } from './army.ts';
-import { CABLES, course, galleries } from './board.ts';
+import { CABLES, galleries } from './board.ts';
+import { course } from './pieces.ts';
 import { big, fall, waySeats, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, seats, ALTAR, TUTOR, WALL, water } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, lie, loud, wake } from './keys.ts';
 import { ahead, approach, back, eight, gateBar, LANES, lead, waved } from './lead.ts';
-import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
+import { BREAD, LEAF, lost, pack, scent } from './scent.ts';
 import { siege } from './siege.ts';
 import { lines, voices } from './lines.ts';
 import { when, balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
 import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
 import { quietNow, among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
-import { flat, up } from './small.ts';
+import { flat, on, up } from './small.ts';
+import { fences, stout } from './pens.ts';
 import { crew, cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
-import { areas, court, diners, held, inHall, LOCKS, seat, sides, start } from './places.ts';
+import { areas, court, diners, held, inHall, LINE as BRIDGE, LOCKS, seat, sides, start, WALK } from './places.ts';
 import set from './set.json' with { type: 'json' };
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
+/** What can be taken gives something. Where the part that answers no longer runs, there is nothing to press: the second horn hung there for the rest of the game, and the phones after the way out. */
+const TENDED: Record<string, string[]> = { horn2: ['yard'], ...Object.fromEntries(['phones', 'belt', 'saint', 'horn'].map((id) => [id, ['yard', 'doors', 'keys', 'pens', 'out']])) };
+const tidy = (c: C) => { for (const id in TENDED) if (!TENDED[id].includes(c.id)) on(c, id, false); };
+/** Seconds since he can move: the opening shows the scoreboard for twelve, or until he skips it and walks. The plan was told over the film, and afterwards nobody said a word. */
+const FILM = 12.4, free = (c: C) => since(c, 'yard/free');
+const begins = (c: C) => { if (c.elapsed > FILM || c.players.some((p) => Math.hypot(p.velocity[0], p.velocity[2]) > 0.5)) mark(c, 'yard/free'); };
 /** Not an event: something that lives while its act runs. */
-const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { seats(c); for (const part of parts) part(c); return false; }, actions: [] });
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { seats(c); tidy(c); for (const part of parts) part(c); return false; }, actions: [] });
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 /** One box on each stair for the whole climb. Going up the other side
  * still pays. The nurse can keep bringing dressings and the janitor
@@ -35,6 +43,8 @@ export function supplies(c: C) {
     bag(c, 'heal', x, 9.9);
   }
 }
+/** One box on the landing at each end of the walkway, where there is room to step round it: nobody can shoot a cable with an empty gun, and the engine helps whoever has nothing left only where enemies are near. */
+const walkway = (c: C) => { for (const side of [-1, 1]) c.act({ reward: 'ammo', at: court(side * 25, WALK + 0.05, BRIDGE + 0.5) }); };
 /** Somebody alone who stays down there and fights runs out of rounds, and nobody sends him up. One box on each side at the foot of the way up, once, laid there while nobody looks. */
 const lone = (c: C) => { if (c.big === '' && crew(c) === 1 && c.tick % 15 === 0) for (const side of [-1, 1]) { const [x, y, z] = seat(side * 13.2, 9); if (c.counters['foot/' + side] === undefined && unseen(c, x, y, z) && mark(c, 'foot/' + side)) bag(c, 'ammo', side * 13.2, 9); } };
 /** The clock is out. They hear it in this very tick: told in the next act, one whose arm was up already still struck a player after zero. */
@@ -61,9 +71,10 @@ export default {
   start,
   yaw: Math.PI / 2,
   areas,
-  course: { ...course, pieces: [...course.pieces!, ...LEAVES] },
+  course,
   set: set as unknown as Mission['set'],
-  structures: [galleries, gateBar],
+  structures: [galleries, gateBar, fences],
+  stout,
   objectives: [],
   setup: [
     { piece: 'upperAisle', do: 'start', in: 1 }, { piece: 'hatch', do: 'start', in: 1 },
@@ -75,7 +86,7 @@ export default {
     // Behind the scorer's table and not in it: he looks at the book that lies there.
     { spawn: { at: [605.87, -36.05, 84.05], unit: 'priest', pose: 'work', group: 'mess', fixed: true, wakes: 'seen' } },
     ...sides.flatMap((s) => held[s].map((id, i): Action => ({ person: id, kind: 'prisoner', at: id === 'NW0' ? TUTOR : i ? [areas[`cell${s}`].center[0] - 0.8, areas[`cell${s}`].center[1], areas[`cell${s}`].center[2] + 0.9] : `cell${s}` }))),
-    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
+    ...[...CABLES.map(({ id }) => id), 'breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
     { person: 'father', kind: 'neighbour', at: WALL },
     { reward: 'bottle', at: water },
     { person: 'mascot', kind: 'neighbour', at: SAINT },
@@ -145,12 +156,12 @@ export default {
         { id: 'hound', kind: 'guard', at: [LEASH[0] - 0.9, LEASH[1], LEASH[2] - 0.3], count: 1, units: ['dog'], calm: true, pose: 'sit' },
       ],
       beats: [
-        alive('outside', names, early, strays, ...life, ranks, keys, inHere, blow),
-        { id: 'four', when: (c) => c.elapsed > 2.5 && !has(c), actions: [lines.walk4] },
-        { id: 'plan', gap: 5, when: (c) => c.elapsed > 7.5 && !has(c), actions: [lines.blowIt] },
-        { id: 'two', gap: 3, when: (c) => needs(c) > 1 && c.elapsed > 11, actions: [lines.two] },
+        alive('outside', begins, names, early, strays, ...life, ranks, keys, inHere, blow),
+        { id: 'four', when: (c) => free(c) > 0.8 && !has(c), actions: [lines.walk4] },
+        { id: 'plan', gap: 5, when: (c) => free(c) > 5.5 && !has(c), actions: [lines.blowIt] },
+        { id: 'two', gap: 3, when: (c) => needs(c) > 1 && free(c) > 8, actions: [lines.two] },
         { id: 'other', when: (c) => blown(c) < 0 && since(c, 'horn/waits') > 3.5, actions: [lines.other] },
-        { id: 'names', gap: 3.5, when: (c) => c.elapsed > 15 && !c.work('blow') && c.counters.wake === undefined, actions: [lines.names] },
+        { id: 'names', gap: 3.5, when: (c) => free(c) > 12 && !c.work('blow') && c.counters.wake === undefined, actions: [lines.names] },
         { id: 'band', gap: 2, when: (c) => since(c, 'horn/have') > 0.4, actions: [lines.band] },
         { id: 'many', when: (c) => has(c) && !c.work('blow') && (!!c.near(OVERLOOK, 9) || !!c.near(CORNER, 9)), gap: 1.5, actions: [lines.many] },
       ],
@@ -280,7 +291,7 @@ export default {
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
       arrive: [cue('dock/ram'), ...CABLES.map(({ id }): Action => ({ setProp: id, active: false }))],
       beats: [
-        alive('board', once('all/free', freeAll), back, ready, register, father, ring, ball, hound, dropped, supplies, lone, pens, strays, gone, siege, flood, fall, dusk(16.6)),
+        alive('board', once('all/free', freeAll), once('bags/walkway', walkway), back, ready, register, father, ring, ball, hound, dropped, supplies, lone, pens, strays, gone, siege, flood, fall, dusk(16.6)),
         { id: 'plan', gap: 3, when: (c) => c.elapsed > 1.5 && c.big === '', actions: [lines.plan] },
         // Once more for somebody alone who is still down on the court after twenty seconds.
         { id: 'again', gap: 3, when: (c) => c.elapsed > 21.5 && c.big === '' && crew(c) === 1 && inHall(c.players[0].position)[1] < 5, actions: [lines.plan] },
@@ -298,7 +309,7 @@ export default {
       beacon: (c) => (c.counters.night !== undefined && left(c) < 3 ? null : when(c) ? BALLS : waySeats(c) ?? 'seats'),
       pressure: { limit: 8, mobs: false, specials: false },
       quiet: true,
-      arrive: [cue('strahan/dark'), cue('clock/run'), ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
+      arrive: [cue('strahan/dark'), cue('clock/run'), ...['motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
       beats: [
         alive('dark', once('all/free', freeAll), back, ready, wax, balls, register, father, ring, ball, hound, once('sat/down', sitDown), once('bags/dark', (c) => { bag(c, 'ammo', -22.6, 5); bag(c, 'heal', -22.6, 7); }), (c) => { if (c.elapsed > 38 && mark(c, 'bags/more')) bag(c, 'ammo', -22.6, 5); }, pens, strays, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4), (c) => { if (zeroed(c) && c.players.some((p) => p.health > 0)) wait(c); }),
         { id: 'lights', when: (c) => c.elapsed > 1.5, actions: [lines.dark] },
@@ -322,8 +333,9 @@ export default {
       arrive: [cue('zero/nothing'), ...['breaker', 'motor', 'buzzer', 'balls'].map((id): Action => ({ setProp: id, active: false }))],
       beats: [
         alive('zero', once('all/free', freeAll), once('sat/down', sitDown), back, register, father, ring, ball, hound, pens, strays, fall, wait, among, button, dusk(17.45)),
-        { id: 'nothing', when: (c) => c.elapsed > 1, actions: [lines.nothing] },
-        { id: 'still', gap: 2, when: (c) => c.elapsed > 4 && since(c, 'wait/over') < 0, actions: [lines.still] },
+        // First what keeps somebody from shooting: it came four seconds after zero, and the blind player had put seven bullets into a man who waited like everybody else.
+        { id: 'still', when: (c) => c.elapsed > 0.4 && since(c, 'wait/over') < 0, actions: [lines.still] },
+        { id: 'nothing', gap: 2, when: (c) => c.elapsed > 4, actions: [lines.nothing] },
       ],
       nudge: () => [lines.idleZero],
       done: (c) => since(c, 'zero/click') > 3.6,
@@ -356,24 +368,24 @@ export default {
       settle: [cue('front/coats')],
       arrive: [cue('strahan/power'), cue('front/open'), ...['breaker', 'motor', 'buzzer', 'balls', 'splice'].map((id): Action => ({ setProp: id, active: false }))],
       beats: [
-        alive('star', once('all/free', freeAll), register, father, ring, ball, hound, strays, zero, fall, climb, home, goHome, onRoad, leave),
+        alive('star', once('all/free', freeAll), once('sat/down', sitDown), register, father, ring, ball, hound, strays, zero, fall, climb, home, goHome, onRoad, leave),
         { id: 'rope', gap: 3, when: (c) => since(c, 'zero') > 3 && !!wayDown(c), actions: [lines.rope] },
         { id: 'same', when: (c) => since(c, 'zero') > 2, actions: [lines.same] },
         { id: 'walk', gap: 6, when: (c) => since(c, 'zero') > 5, actions: [lines.walk] },
       ],
       nudge: () => [lines.idleStar],
       // Whoever has gone for a drink does not keep the others here for ever. With everybody here it goes on once he has had her in his arms, or after 14 s if he does not come.
-      done: (c) => { const up = c.players.filter((p) => p.health > 0), there = up.filter((p) => Math.hypot(p.position[0] - areas.star.center[0], p.position[2] - areas.star.center[2]) < 7); if (there.length && since(c, 'there') < 0) c.counters.there = c.tick; return since(c, 'zero') > 4 && there.length > 0 && ((there.length === c.players.length && (since(c, 'father/meets') > 8 || since(c, 'there') > 14)) || since(c, 'there') > 25); },
+      done: (c) => { const up = c.players.filter((p) => p.health > 0), there = up.filter((p) => Math.hypot(p.position[0] - areas.star.center[0], p.position[2] - areas.star.center[2]) < 7); if (c.id === 'star' && there.length && since(c, 'there') < 0) c.counters.there = c.tick; return since(c, 'zero') > 4 && there.length > 0 && ((there.length === c.players.length && (since(c, 'father/meets') > 8 || since(c, 'there') > 14)) || since(c, 'there') > 25); },
     },
   ],
 } satisfies Mission;
 
-/** Begun here by a save or by somebody who skipped the rest: the stands are shut and the board lies in the tunnel. */
+/** Begun here by a save or by somebody who skipped the rest: the stands are shut and the board lies in the tunnel, and has for a while. */
 function sitDown(c: C) {
   if (c.piece('board') > 0) return;
   for (const key of ['board/lay', 'board/hits', 'board/near', 'board/shock', 'board/swings', 'board/lies', 'rows/loose', 'rows/shut']) mark(c, key);
   empty(c);
-  for (const piece of ['board', 'span', 'rowsSouth', 'rowsNorth', 'slideSouth', 'slideNorth']) c.act({ piece, do: 'start' });
+  for (const piece of ['board', 'span', 'rowsSouth', 'rowsNorth', 'slideSouth', 'slideNorth']) c.act({ piece, do: 'done' });
   c.act({ piece: 'joint', do: 'remove' });
   c.counters.flood = c.tick;
   c.counters['flood/shut'] = c.tick;

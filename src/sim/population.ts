@@ -4,6 +4,7 @@ import type { UnitId, Vec3 } from '../shared/types.ts';
 import { armed } from './second.ts';
 import { spawn } from './army.ts';
 import { groupOf, watched } from './entrance.ts';
+import { inHand } from './hand.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
 import { approachFrom, enters, outside } from './continuity.ts';
@@ -181,13 +182,18 @@ export interface Orders extends Task {
   open?: boolean;
   /** For a wave entering a hall, try cover close to its assigned doorway first. */
   atDoor?: boolean;
+  /** Metres from the place named, if anything out of sight lies within them. */
+  quick?: number;
 }
-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, ...task }: Orders = {}) {
+export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, open: far, atDoor, quick, ...task }: Orders = {}) {
   if (!plan && stay === undefined) units = armed(g, units);
   if (g.s.time && !far) {
-    const { land } = g;
-    const near = atDoor ? approachFrom(g, square, true, (j) => Math.hypot(land.x[j] - land.x[square], land.z[j] - land.z[square]) < 12) : -1;
-    square = near < 0 ? approachFrom(g, square, true) : near;
+    const { land } = g, asked = square, within = (m: number) => (i: number) => Math.hypot(land.x[i] - land.x[asked], land.z[i] - land.z[asked]) < m;
+    square = -1;
+    // Close behind the door they were given, then farther out, and only then from wherever one can walk.
+    if (atDoor) for (const m of [12, 45]) if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true, door: true, allows: within(m) });
+    if (square < 0 && quick) square = approachFrom(g, asked, { near: true, hunts: true, allows: within(quick) });
+    if (square < 0) square = approachFrom(g, asked, { near: true, hunts: true });
   }
   if (square < 0) return false;
   const spots = ranks(g, square, units.length, false, true, far);
@@ -667,14 +673,14 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
   if (goes) q.done += pace * ticks;
   else if (hunting) return wake(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
-    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i]) continue;
+    if (a.exiting[i] || a.hp[i] <= 0 || !v.pose[i] || inHand(g, i)) continue;
     const behind = q.done - rank++ * gap;
     if (behind < 0 || !along(q.way, behind)) continue;
     const dx = spot[0] - v.x[i],
       dz = spot[2] - v.z[i],
       d = Math.hypot(dx, dz);
     // At its end he is there when he is near it. The last point can lie closer to a wall than he can stand, and he pushed against it for good.
-    if (d < (goes ? 0.02 : 0.35)) continue;
+    if (d < (goes ? 0.02 : 0.35)) { if (goes) moving = true; continue; }
     const step = Math.min(1, (pace * 1.4 * ticks) / d);
     let x = v.x[i] + dx * step,
       z = v.z[i] + dz * step;

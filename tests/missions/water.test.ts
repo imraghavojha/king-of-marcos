@@ -386,8 +386,8 @@ test('the crew sets out with the first jet, from where nobody looks', () => {
 test('one that is half out is closed as well, once nobody stands at it', () => {
   const g = toCrew();
   // They have one hole less to see to, and half of the third is work somebody has done and left.
-  // On the crown behind it. Until 31 December this said 45.2, in the brace itself: since it has a body that is a place on top of it, where nobody gets a hand on it.
-  run(g, 4, { at: [wedges[1][0], -41.35, 44.1], buttons: Button.use });
+  // Before it, where everybody stands who works there. At 45.2 he stood in the fire basket, which is solid since the stage got its bodies, and his hands did not reach.
+  run(g, 4, { at: beside(1), buttons: Button.use });
   const half = g.runtime.work('wedge1');
   assert.ok(half > 0.15 && g.runtime.prop('wedge1')?.active, String(half));
   const events = run(g, 150, { at: LAWN, until: (e) => said(e, 'dam/mended1') });

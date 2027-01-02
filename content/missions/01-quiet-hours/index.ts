@@ -135,7 +135,7 @@ const neighbours: Vec3[] = [
   [3502.9, -32.2, -286.5],
   [3541.6, -32.1, -260.5],
   [3544.5, -32.1, -291.5],
-  [3480, -32.6, -322],
+  [3480, -32.22, -322],
   [3546.5, -32.1, -288.5],
   [3558.5, -32.1, -338],
   [3557.1, -32.1, -337.4],
@@ -309,6 +309,16 @@ export default {
         { id: 'power', gap: 4, when: (c) => c.elapsed > 24, actions: [cue('moment/power')] },
         { id: 'again', gap: 2, when: (c) => c.elapsed > 26 && alone(c) && !!c.near('mate', 8), actions: [cue('home/mate')] },
         // Every proof comes twice: first on a screen, then through the window next to it.
+        // Two clocks that go on after what they began with: each of them stood in a beat that comes once, stopped with it, and the second half of both talks was never heard.
+        {
+          id: 'clocks',
+          when: (c) => {
+            if (c.counters.tv || (up(c) && (c.near('tv', 3.2) || c.near('balcony', 2.5)))) c.counters.tv = (c.counters.tv ?? 0) + 1 / 30;
+            if (c.counters['met/dryer'] || c.looks('dryer', 7) || c.near('dryer', 2)) c.counters['met/dryer'] = (c.counters['met/dryer'] ?? 0) + 1 / 30;
+            return false;
+          },
+          actions: [],
+        },
         {
           id: 'tv',
           when: (c) => up(c) && (!!c.near('tv', 3.2) || !!c.near('balcony', 2.5)),
@@ -316,10 +326,7 @@ export default {
         },
         {
           id: 'glow',
-          when: (c) => {
-            if (c.counters.tv || (up(c) && (c.near('tv', 3.2) || c.near('balcony', 2.5)))) c.counters.tv = (c.counters.tv ?? 0) + 1 / 30;
-            return found(c, 'glow', c.counters.tv > 5);
-          },
+          when: (c) => found(c, 'glow', c.counters.tv > 5),
           actions: [cue('moment/glow')],
         },
         { id: 'us', gap: 1, when: (c) => c.counters.tv > 7 && alone(c) && !!c.near('mate', 11), actions: [lines.tv] },
@@ -345,10 +352,7 @@ export default {
         {
           id: 'dryer',
           gap: 1,
-          when: (c) => {
-            if (c.counters['met/dryer'] || c.looks('dryer', 7) || c.near('dryer', 2)) c.counters['met/dryer'] = (c.counters['met/dryer'] ?? 0) + 1 / 30;
-            return found(c, 'dryer', !!c.counters['met/dryer']);
-          },
+          when: (c) => found(c, 'dryer', !!c.counters['met/dryer']),
           actions: [cue('moment/dryer'), lines.dryer1],
         },
         { id: 'warning', when: (c) => c.counters['met/dryer'] > 5, actions: [lines.dryer2] },
@@ -386,6 +390,8 @@ export default {
       arrive: [
         ...morning,
         cue('moment/run'),
+        // The buzzer and its box are gone from the picture with the flat.
+        { setProp: 'buzzer', active: false }, { setProp: 'box', active: false },
         { person: 'mechanic', to: 'hall', pace: 'run' },
         ...runners,
         ...across.map(neighbour),
@@ -739,7 +745,6 @@ export default {
         // For whoever came up another way.
         { id: 'there', when: (c) => !c.alive('van'), actions: van },
         { id: 'behind', when: (c) => c.elapsed > 0.5, actions: main },
-        { id: 'engine', when: (c) => c.elapsed > 1.5, actions: [lines.dead] },
         {
           // Everything counts that a person does when they see that: look, however briefly, walk up to him, shoot.
           id: 'host',

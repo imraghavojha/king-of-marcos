@@ -33,11 +33,15 @@ export class Page {
     const feather = new T.PlaneGeometry(0.03, 0.12, 6, 18), f = feather.attributes.position; for (let i = 0; i < f.count; i++) { const v = f.getY(i) / 0.12 + 0.5; f.setX(i, f.getX(i) * (0.25 + 1.1 * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.08)))); f.setZ(i, 0.12 * f.getX(i) * f.getX(i) * 30 + 0.012 * v * v); } feather.computeVertexNormals(); add(feather, vane, this.quill).position.y = 0.15; this.quill.traverse((o) => { o.castShadow = true; });
     this.object.add(this.quill); this.object.name = 'Page';
   }
+  /** Where the palm of the hand that writes is, in the world. The nib comes out below it. */
+  palm(): [number, number, number] { const { x, y, z } = this.quill.position; return this.object.localToWorld(new T.Vector3(x + 0.056, y + 0.046, z + 0.046)).toArray() as [number, number, number]; }
   /** `t` seconds of writing, and `since` seconds after it stopped: the ink runs out of the nib. */
-  update(t: number, since: number) {
+  update(t: number, since: number, down = false) {
     const share = Math.min(0.93, 0.36 + t * 0.082 + 0.006 * Math.sin(t * 9)), x = LEFT + WIDE * share, still = since > 0 ? Math.max(0, 1 - since * 5) : 1, dip = Math.floor(t * 1.35) % 4 === 3 ? Math.max(0, Math.sin(((t * 1.35) % 1) * Math.PI)) * still : 0;
     this.line.scale.x = WIDE * share; (this.line.material as T.MeshStandardNodeMaterial).map!.repeat.set(share, 1);
     this.quill.position.set(x + 0.0012 * Math.sin(t * 21) * still, 0.0026 + 0.004 * dip, ROW + 0.0022 * Math.sin(t * 17) * still); this.quill.rotation.set(0.5 + 0.05 * Math.sin(t * 17 + 1) * still, 0.2, -0.62 + 0.04 * Math.sin(t * 13) * still, 'YXZ');
+    // He has put it down, across the page.
+    if (down) { this.quill.position.set(x + 0.012, 0.005, ROW + 0.035); this.quill.rotation.set(0, 0.5, -1.53, 'YXZ'); }
     const r = since > 0 ? 0.0034 * (1 - Math.exp(-since * 1.1)) : 0; this.blot.visible = r > 0; this.blot.scale.setScalar(Math.max(r, 1e-5)); this.blot.position.set(x, 0.0027, ROW);
   }
 }

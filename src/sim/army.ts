@@ -29,6 +29,7 @@ import { crewFactor } from './difficulty.ts';
 import { bandAims, bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, resting, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
+import { inHand, legsHeld } from './hand.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
 import { merciful, mercyTick } from './mercy.ts';
@@ -36,6 +37,7 @@ import { chase, runsFrom, strikeOnTheRun } from './chase.ts';
 import { GONE, HAND, KNEE, kneeling, LEGS, legsLeft, rearm, rising, shoved, sway } from './body.ts';
 import { spaceTick } from './space.ts';
 import { conduct, mannered, mannerTick, nerveless, offAgain, TEAM, teamOf, type Conduct } from './manner.ts';
+import { onHisWay } from './rank.ts';
 import { flankPlace, follow, secondTick, warnLine } from './second.ts';
 import { askew, glide, slid, slideTrunk } from './slide.ts';
 import { roundTrunks, THICK } from '../shared/trunks.ts';
@@ -302,7 +304,7 @@ function taken(g: Game, i: number, x: number, y: number, z: number) {
 const conducted: Conduct = { x: 0, z: 0, pace: 0 };
 const ASIDE = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1];
 /** So far down does somebody go in one step who runs for his life. */
-const DROP = 1.2;
+const DROP = 1.2, DEADLY = 4;
 /** Metres in four ticks. */
 const STRIDE = 0.59;
 /** Who is so near that a step may end in him: where he stands, or where his own step takes him. */
@@ -323,6 +325,23 @@ function besides(g: Game, i: number, x: number, y: number, z: number) {
 function thinTop(w: Game['world'], x: number, from: number, z: number, low: number) {
   const top = w.groundHeight(x, z, from);
   return top > low && [[0.22, 0], [0.16, 0.16], [0, 0.22], [-0.16, 0.16]].some(([u, v]) => w.groundHeight(x + u, z + v, top + 0.1) < top - 0.35 && w.groundHeight(x - u, z - v, top + 0.1) < top - 0.35);
+}
+/** Beyond the rail is a fall that kills, or a strip narrower than he is: the rail on its one side, and on the other the floor ends. Men fled over the railing of the new road in 2 and stood in it, on fourteen centimetres of planks nine metres up. */
+function noRoom(w: Game['world'], x: number, top: number, z: number) {
+  const floor = w.groundHeight(x, z, top + 0.1);
+  if (floor < top - DEADLY) return true;
+  // Across him, along four lines: how far it is to one side and to the other.
+  for (const [u, v] of [[1, 0], [0, 1], [0.7, 0.7], [0.7, -0.7]]) {
+    let wide = 0, drops = false;
+    for (const side of [1, -1]) for (let m = 0.07; m < 0.56; m += 0.07) {
+      const X = x + u * m * side, Z = z + v * m * side, falls = w.groundHeight(X, Z, floor + 0.41) < floor - DROP;
+      drops ||= falls;
+      if (falls || w.blocked(X, floor, Z, 0.03, 1.66)) break;
+      wide += 0.07;
+    }
+    if (drops && wide < 0.5) return true;
+  }
+  return false;
 }
 /** No floor under him. Whoever stands at the very edge has one: his way there was added up in four parts, and may end a hair beyond it. */
 function hangs(g: Game, x: number, y: number, z: number) {
@@ -424,7 +443,9 @@ function select(g: Game) {
     }
     // Whoever is in the air or on his back belongs to flying(), also if his mission has posed him again.
     if ((v.pose[i] && !a.thrown[i]) || a.diver[i] === 2) {
-      const flees = v.pose[i] === 7 && !a.herd[i];
+      const flees = v.pose[i] === 7 && !a.herd[i] && !inHand(g, i);
+      // What was left of his own run is over when the mission takes him.
+      if (!flees && v.pose[i] === 7 && !a.herd[i]) a.coast[i] = 0;
       if ((s.time + i) % 4 === 0) {
         v.phase[i] = (v.phase[i] + 0.08) % 1;
         if (flees) a.coast[i] = 0;
@@ -726,6 +747,9 @@ export function armyTick(g: Game) {
       if (!a.hp[i]) continue;
     }
     if (flying(g, i) || dazed(g, i) || (s.vehicles.length && flanked(g, i)) || heeding(g, i)) continue;
+    // His mission walks him: what he had planned for the next steps is void.
+    const held = legsHeld(g, i);
+    if (held) a.coast[i] = 0;
     if (b.flags[i] & 16) {
       if (a.delay[i]) a.delay[i]--;
       b.anim[i] = A.operate;
@@ -784,7 +808,7 @@ export function armyTick(g: Game) {
     if (slot >= ACTIVE) {
       if (s.duel?.accepted) continue;
       a.wind[i] = 0;
-      if ((s.time + i) % 8 !== 0 || d < 12) continue;
+      if (held || (s.time + i) % 8 !== 0 || d < 12) continue;
       const advance = Math.min(0.78, fit(speed[u]) * 8 * dt) / d;
       const fx = (q[0] - x) * advance,
         fz = (q[2] - z) * advance;
@@ -1378,6 +1402,13 @@ export function armyTick(g: Game) {
       dz = place.z - z;
       pace = dx * dx + dz * dz < 0.06 ? 0 : Math.min(9.5, place.pace, 0.8 + Math.hypot(dx, dz) * 4);
       mood = Mood.stand;
+      // A horse has its own way of getting round things.
+      const way = pace && u !== U.cavalry ? onHisWay(g, i, place) : 'straight';
+      if (way === 'nowhere') pace = 0;
+      else if (way === 'round') {
+        dx = a.wayX[i] - x;
+        dz = a.wayZ[i] - z;
+      }
     }
     // Round a corner or on another floor he comes on by the ordinary way, until he is near enough.
     // His contingent has a way of its own. See MANNERS.md.
@@ -1506,7 +1537,7 @@ export function armyTick(g: Game) {
         pace = Math.max(2.8, pace);
       }
     }
-    if (g.land && a.jam[i] > 24 && (waiting || (mood >= 0 && mood !== Mood.come))) {
+    if (g.land && a.jam[i] > 24 && !(place && a.detour[i]) && (waiting || (mood >= 0 && mood !== Mood.come))) {
       // He is only waiting for his turn. If he cannot get to his spot, this one will do.
       a.sentry[i] = 60 + (b.look[i] % 60);
       a.jam[i] = 0;
@@ -1565,6 +1596,7 @@ export function armyTick(g: Game) {
       X -= back * Math.sin(a.lipYaw[i]);
       Z -= back * Math.cos(a.lipYaw[i]);
     }
+    if (held) { X = x; Z = z; }
     // In the ring, in the line and stepping behind something, his eyes stay on the danger.
     b.yaw[i] = lined
       ? d < 2.6
@@ -1641,7 +1673,8 @@ export function armyTick(g: Game) {
           // And the way over there, in the steps he takes it in: what stands on the edge of it stops him in the air.
           ![1, 2, 3, 4, 5, 6].some((n) => w.blocked(x + ((tx - x) * n) / 7, top, z + ((tz - z) * n) / 7, 0.28, 1.66)) &&
           !taken(g, i, tx, top, tz) &&
-          !thinTop(w, tx, y + heightLimit, tz, y + 0.39)
+          !thinTop(w, tx, y + heightLimit, tz, y + 0.39) &&
+          !noRoom(w, tx, top, tz)
         ) {
           a.climb[i] = 18;
           if (car) counter(s, 'sim/carClimb');
@@ -1730,7 +1763,7 @@ export function armyTick(g: Game) {
           gx = X - x,
           gz = Z - z,
           still = Math.abs(gx) + Math.abs(gz) < 0.004;
-        if (n > 0) {
+        if (n > 0 && !held) {
           const far = still || flat ? floor : w.groundHeight(X + gx * n, Z + gz * n, floor + 0.42);
           if (still || (Math.abs(far - floor) < 0.42 && (flat || (!w.blocked(X + gx * n, Math.max(floor, far), Z + gz * n, wide, tall) && !w.trees?.crosses(X, floor, Z, X + gx * n, Z + gz * n, wide))))) {
             a.coast[i] = n;
@@ -1746,7 +1779,8 @@ export function armyTick(g: Game) {
       const gx = (X - x) / dt,
         gz = (Z - z) / dt,
         had = vx * vx + vz * vz,
-        kept = had > 0.01 ? Math.max(0, Math.min(1, (gx * vx + gz * vz) / had)) : 1;
+        // Held by his mission he loses nothing of it: whoever it only corrects would begin his run anew every half second.
+        kept = held ? 1 : had > 0.01 ? Math.max(0, Math.min(1, (gx * vx + gz * vz) / had)) : 1;
       keep(g, i, legX * kept, legZ * kept, a.coast[i]);
     }
   }

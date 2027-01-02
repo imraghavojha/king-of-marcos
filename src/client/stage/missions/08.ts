@@ -471,18 +471,19 @@ function theIsland(f: Frame) {
 function theBus(f: Frame) {
   const bus = carriage(f);
   if (!bus) return;
-  const called = f.is('bridge', 'page') || f.has('bus/horn'), blink = Math.sin(f.t * 6.6) > 0;
+  const called = f.is('bridge', 'page', 'complete') || f.has('bus/horn'), blink = Math.sin(f.t * 6.6) > 0;
   for (const s of [-1, 1]) {
     f.light('head' + s, bus.at(s * 0.94, 0.91, -5.8), called ? 950 : 0, 15, 0xffe5c2);
-    f.light('hazard' + s, bus.at(s * 1.1, 1, 5.3), f.is('page') ? 150 : called && blink ? 700 : 0, 7, f.is('page') ? 0xff3322 : 0xff9a20);
+    f.light('hazard' + s, bus.at(s * 1.1, 1, 5.3), f.is('page', 'complete') ? 150 : called && blink ? 700 : 0, 7, f.is('page', 'complete') ? 0xff3322 : 0xff9a20);
   }
-  f.light('busStrip', bus.at(0, 2.45, -2.2), f.is('page') ? 85 : called ? 480 : 120, 5, 0xffe2b4);
-  if (f.is('page')) {
+  f.light('busStrip', bus.at(0, 2.45, -2.2), f.is('page', 'complete') ? 85 : called ? 480 : 120, 5, 0xffe2b4);
+  // Until the picture is black: the mission is over a moment before that.
+  if (f.is('page', 'complete')) {
     // If the reader missed the bus, the prompter turns the page in silence in the empty seat.
     const reading = f.has(boardingCue(1, bus.spare));
     f.actor('prompterRides', 'elder', reading ? bus.at(-0.93, 0.63, -3.08) : bus.at(...SEATS[1]), 'sit', bus.yaw);
     // She has the script on her knees, and turns the last leaf.
-    const turned = clamp((f.elapsed - 6.2) / 0.9), page = reading ? bus.at(0.93, 1.27, -2.72) : bus.at(0.93, 1.64, -2.62);
+    const turned = f.is('page') ? clamp((f.elapsed - 6.2) / 0.9) : 1, page = reading ? bus.at(0.93, 1.27, -2.72) : bus.at(0.93, 1.64, -2.62);
     const pitch = reading ? -0.62 : -0.3;
     f.put(reading ? 'page' : 'prompterScript', 'lastPage', page, { yaw: bus.yaw + Math.PI, pitch, size: 0.72 });
     if (turned < 1) f.put('leaf', 'paper', f.at(page, 0, 0.02), { yaw: bus.yaw + Math.PI, pitch, roll: 2.7 * turned });
@@ -494,13 +495,13 @@ function theBus(f: Frame) {
 
 /** The torches fell when he was hit the second time. By the time you are on the bridge the whole house is burning. */
 function theFire(f: Frame) {
-  if (f.is('fall') || (!f.has('house/torches') && !f.is('bridge', 'page'))) return;
-  const grown = f.is('page') ? 1 : f.is('bridge') ? 0.5 + 0.5 * clamp(f.elapsed / 45) : 0.3 * clamp(f.age('house/torches') / 20), lick = (n: number) => 0.85 + 0.2 * Math.sin(f.t * 8.3 + n * 1.9) + 0.1 * Math.sin(f.t * 19 + n * 4.1);
+  if (f.is('fall') || (!f.has('house/torches') && !f.is('bridge', 'page', 'complete'))) return;
+  const grown = f.is('page', 'complete') ? 1 : f.is('bridge') ? 0.5 + 0.5 * clamp(f.elapsed / 45) : 0.3 * clamp(f.age('house/torches') / 20), lick = (n: number) => 0.85 + 0.2 * Math.sin(f.t * 8.3 + n * 1.9) + 0.1 * Math.sin(f.t * 19 + n * 4.1);
   // Along both edges of the stage, never in the middle of it: this is where somebody still has to fight.
   // Eight fires in all is what the low tier can carry.
-  for (let i = 0; i < (f.is('bridge', 'page') ? 3 : 6); i++) f.put('burn' + i, 'blaze', stagePoint((i % 2 ? 1 : -1) * (5.3 + 0.2 * i), -3.6 + 1.3 * i, 0.05), { size: 0.35 + 1.5 * grown });
+  for (let i = 0; i < (f.is('bridge', 'page', 'complete') ? 3 : 6); i++) f.put('burn' + i, 'blaze', stagePoint((i % 2 ? 1 : -1) * (5.3 + 0.2 * i), -3.6 + 1.3 * i, 0.05), { size: 0.35 + 1.5 * grown });
   for (const s of [-1, 1]) f.light('burning' + s, stagePoint(5.2 * s, 0, 1.8), 1500 * grown * lick(s + 2), 9, FIRE);
-  if (!f.is('bridge', 'page')) return;
+  if (!f.is('bridge', 'page', 'complete')) return;
   // Seen from the water: out through the roof, and in the doors.
   for (const [n, at] of ([[134.5, -26.2, 256], [141, -25.2, 268], [149, -22.2, 262], [157, -25.6, 266], [127.4, -29.4, 262]] as Vec3[]).entries()) f.put('roof' + n, 'blaze', at, { size: (1.2 + 0.5 * (n % 3)) * 2 * grown });
   for (const s of [-1, 1]) f.light('roofFire' + s, [147 + 11 * s, -21.4, 266], 9000 * grown * lick(s + 5), 40, FIRE);

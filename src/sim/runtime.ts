@@ -17,7 +17,7 @@ import type { HabitId } from '../shared/habits.ts';
 import { startHerd, stopHerd } from './herd.ts';
 import { comeIn, leads, unseenNear } from './entrance.ts';
 import { GONE } from './body.ts';
-import { hurlAt, openCourse, openPiece, removePiece, runs, startPiece, sweepOff } from './heave.ts';
+import { hurlAt, openCourse, openPiece, pieceDone, removePiece, runs, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
 import type { Action, Area, MissionContext } from './mission.ts';
@@ -192,6 +192,9 @@ export class Runtime implements MissionContext {
   used(id: string) {
     return this.g.s.used.includes(id);
   }
+  usedBy(id: string): number | undefined {
+    return this.g.s.counters['by/' + id];
+  }
   private enterPhase() {
     const { s, mission } = this.g;
     const phase = mission.objectives[s.step]?.phases?.[s.phase];
@@ -232,7 +235,8 @@ export class Runtime implements MissionContext {
     }
     s.advancing = false;
   }
-  activate(index: number, apply = true) {
+  /** `by`: the player who did it. */
+  activate(index: number, apply = true, by?: number) {
     const g = this.g,
       s = g.s,
       prop = s.props[index],
@@ -251,6 +255,7 @@ export class Runtime implements MissionContext {
     // Switched on again later, the work begins again too.
     delete s.counters['work/' + prop.id];
     if (!this.used(prop.id)) s.used.push(prop.id);
+    if (by === undefined) delete s.counters['by/' + prop.id]; else s.counters['by/' + prop.id] = by;
     this.act({ signal: prop.id });
     this.run(def.actions);
     return true;
@@ -349,6 +354,7 @@ export class Runtime implements MissionContext {
     } else if ('piece' in action) {
       if (action.do === 'open' || action.do === 'shut') openPiece(g, action.piece, action.do === 'open' ? 1 : 0);
       else if (action.do === 'remove') removePiece(g, action.piece, 'in' in action ? action.in : undefined);
+      else if (action.do === 'done') pieceDone(g, action.piece);
       else startPiece(g, action.piece, 'in' in action ? action.in : undefined, action.do === 'then');
     } else if ('dread' in action) dread(g, action);
     else if ('blow' in action) announce(g, g.point(action.blow), action);
@@ -487,6 +493,7 @@ export class Runtime implements MissionContext {
         at: s.time + (action.horn ? 75 : 0),
         units: action.send,
         ...(action.atDoor && { atDoor: true }),
+        ...(action.quick && { quick: action.quick }),
         from: [...g.point(action.from)],
         contingent: action.contingent,
         group: action.group ?? 'sent',

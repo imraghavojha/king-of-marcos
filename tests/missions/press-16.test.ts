@@ -54,3 +54,19 @@ test('the helpers are already on the far side of the heap before the crush', asy
     if (g.s.counters['breach/north/' + h.id.slice(7)] === undefined) assert.ok(x - h.position[0] > 0, h.id + ' comes towards the edge');
   });
 });
+
+test('nobody of the crowd goes up in flames on the heap: what burned under its timber is out before they come', async () => {
+  const g = new Game({ mission: '16-first-day', seed: 2, players: (['raghav', 'aadin', 'dhruv', 'mohit'] as const).map((character, id) => ({ id, name: '', character })) }, (await levelFor('16-first-day'))());
+  startAt(g, 'breach');
+  g.s.players.forEach((p, i) => { p.position = [-318.2 - (i % 2) * 0.8, -4.3, 45.2 + Math.floor(i / 2) * 1.25]; });
+  const a = g.s.army, v = a.view, burns = new Set<number>(); let came = 0;
+  for (let t = 0; t < 900 && g.runtime.big !== 'meet'; t++) {
+    const at = g.world.course!.state.gaze?.at ?? [-280, -8, 40];
+    g.s.players.forEach((p, k) => { p.health = Math.max(p.health, 60); g.input(k, { seq: g.s.time + 1, yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0, moveX: 0, moveY: 0, buttons: 0, weaponSlot: 0 }); });
+    g.tick();
+    const press = a.groups.indexOf('press'); came = 0;
+    for (let i = 0; i < v.count; i++) if (press > 0 && a.group[i] === press && a.hp[i] > 0) { came++; if (a.burn[i]) burns.add(v.id[i]); }
+  }
+  // 17 of 45 caught fire there and 12 were dead before the meeting, and in the picture nothing burned.
+  assert.equal(g.runtime.big, 'meet'); assert.equal(burns.size, 0, `${burns.size} burn`); assert.equal(came, 45);
+});

@@ -102,6 +102,8 @@ function siblings(f: Frame) {
   greets(f, she, he, van, t, near);
   for (const n of [she, he]) if (n) stood.set(n === she, { t: f.t, at: [...n.position] });
 }
+/** Where the fists of somebody who draws at a cloak are, before his feet (`drag` in tools/characters/army/gestures.py), and where `cloakCorner` ends. */
+const FISTS: Vec3 = [0, 0.53, -0.46], CORNER: Vec3 = [-0.43, 0.02, 0.76];
 /** Lena has the back open as soon as somebody comes with their man, and it stays open at the carts. It shuts behind him once he lies in it. */
 function tail(f: Frame, van: Van) {
   const patient = f.notes.find((n) => n.key === 'person:last');
@@ -123,9 +125,16 @@ function tail(f: Frame, van: Van) {
   f.put('last/cloak', 'laidCloak', f.at(at, 0, 0.02, 0, yaw), { yaw });
   // He pulls at the cloth, and not at the chest that else belongs to somebody who bends like that.
   const men = f.s.soldiers;
-  for (let i = 0; i < men.count; i++) if (gestured(men, i) === MORE.drag && Math.hypot(men.x[i] - van.position[0], men.z[i] - van.position[2]) < 8) inHand.bare.add(men.id[i]);
-  // One corner of it in both hands of the man who draws him out. He has picked it up in a moment.
-  if (f.has('last/held') && !f.has('last/loose')) f.put('last/corner', 'cloakCorner', f.at(at, -0.15, 0.033, 1.1, yaw), { yaw, size: Math.min(1, 0.45 + f.age('last/held') / 0.35) });
+  let fists: Vec3 | null = null;
+  for (let i = 0; i < men.count; i++) if (gestured(men, i) === MORE.drag && Math.hypot(men.x[i] - van.position[0], men.z[i] - van.position[2]) < 8) {
+    inHand.bare.add(men.id[i]);
+    fists = f.at([men.x[i], men.y[i], men.z[i]], ...FISTS, men.yaw[i]);
+  }
+  // One corner of it in both hands of the man who draws him out. He has picked it up in a moment. It is as long as the way from the edge to his fists, wherever he stands just now.
+  if (!fists || !f.has('last/held') || f.has('last/loose')) return;
+  const edge = f.at(at, -0.15, 0.033, 1.1, yaw), [x, y, far] = [fists[0] - edge[0], fists[1] - edge[1], fists[2] - edge[2]], wide = Math.hypot(x, far);
+  const taken = Math.min(1, 0.45 + f.age('last/held') / 0.35);
+  f.put('last/corner', 'cloakCorner', edge, { yaw: Math.atan2(x, far) - Math.atan2(CORNER[0], CORNER[2]), pitch: Math.atan2(CORNER[1], Math.hypot(CORNER[0], CORNER[2])) - Math.atan2(y, wide), size: (taken * Math.hypot(wide, y)) / Math.hypot(...CORNER) });
 }
 /** They have found each other, and then they get in. */
 function greets(f: Frame, she: Note, he: Note | undefined, van: Van, t: number, near: Vec3 | null) {

@@ -21,9 +21,12 @@ export function readable(text: string): { head: boolean; text: string }[] {
 
 export function credits(back: () => void): HTMLElement {
   const list = el('div', 'credits'), page = el('div', 'menu', list, pick('Back', back));
-  list.tabIndex = 0;
+  // Not one of the lines: up and down, the stick and the wheel move it while the light stays on Back (menu.ts, pads.ts). It fades at the end at which there is more.
+  const more = () => { list.classList.toggle('above', list.scrollTop > 4); list.classList.toggle('below', list.scrollTop + list.clientHeight < list.scrollHeight - 4); };
+  list.tabIndex = -1; list.addEventListener('scroll', more, { passive: true });
   void Promise.all([import('../../../CREDITS.md?raw'), import('../../../tools/audio/CREDITS.md?raw')]).then((files) => {
     for (const file of files) for (const line of readable(file.default)) list.append(el(line.head ? 'h2' : 'p', '', line.text));
+    more();
   }, () => { list.textContent = 'The credits are in the file CREDITS beside the game.'; });
   return page;
 }

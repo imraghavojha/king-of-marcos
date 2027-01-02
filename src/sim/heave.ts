@@ -44,6 +44,16 @@ export function startPiece(g: Game, id: string, seconds = 0, then = false) {
   if (!starts[i]) starts[i] = at;
   if (then && !thens[i]) thens[i] = Math.max(at, starts[i]);
 }
+/**
+ * It happened long ago: two minutes, and that may lie before the first tick of the game. Nothing of it is seen or heard any more, and what broke is gone.
+ * Started like any other, a later act that begins by its name alone showed it once more, with everything it does to whoever stands there.
+ */
+export function pieceDone(g: Game, id: string) {
+  const c = g.world.course!, i = c.piece(id), { state } = c;
+  state.starts[i] = g.s.time - 120 * 30 || -1;
+  if (c.def.pieces![i].cues?.some((cue) => cue.what === 'break') && !state.gone.includes(i)) state.gone.push(i);
+  shifted(g, i);
+}
 /** The way is open where it stood, or closed where it lies. Whoever has planned a way through there thinks again. */
 function shifted(g: Game, i: number) {
   g.world.revision++;

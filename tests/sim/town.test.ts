@@ -152,6 +152,24 @@ test('an authored route is followed in order', () => {
   assert.deepEqual(passed.slice(0, 4), [0, 1, 2, 0]);
 });
 
+test('a patrol that already stands on the first step of its new way walks on, and its round still ends', () => {
+  const route: Vec3[] = [[15, 0, -45], [-15, 0, -45]];
+  for (let cm = 0; cm <= 7; cm++) {
+    const g = town({ population: [{ id: 'round', kind: 'patrol', at: route[0], route, count: 1 }], pressure: { limit: 0 } }, 1, 3, [45, 0, 45]),
+      q = g.s.acts.squads[0], v = g.s.army.view, i = q.first, [from, to] = q.stops.map((k) => g.land.point(k));
+    // The first step of a new way is 4 cm long. In mission 5 the pupil stood within 2 cm of its end, was not moving, and had done his round before it began. He did that for good.
+    v.x[i] = from[0] + ((to[0] - from[0]) * cm) / 100 / Math.hypot(to[0] - from[0], to[2] - from[2]); v.z[i] = from[2];
+    Object.assign(q, { way: [], done: 0, pause: 0, stop: 1 });
+    run(g, 90);
+    assert.ok(Math.hypot(v.x[i] - from[0], v.z[i] - from[2]) > 2, `${cm} cm on his way he stands still`);
+    if (cm !== 4) continue;
+    // At the other end he stands about for two seconds at least, and then goes back.
+    let stood = 0, back = false;
+    run(g, 30 * 60, () => { const d = Math.hypot(v.x[i] - to[0], v.z[i] - to[2]); if (d < 0.5) stood++; back ||= stood > 0 && d > 5; });
+    assert.ok(stood > 60 && stood < 30 * 9, `he stood there for ${stood} ticks`);
+    assert.ok(back, 'he never goes back');
+  }
+});
 test('patrols cross the ground between the players and their goal', () => {
   let met = 0;
   for (let seed = 1; seed <= 6; seed++) {

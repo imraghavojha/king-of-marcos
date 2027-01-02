@@ -1,6 +1,6 @@
 import { ANIMS } from '../../../src/shared/constants.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { eachSoldier, host, mark, since } from './host.ts';
+import { eachSoldier, host, mark, since, user } from './host.ts';
 import { calm, cue, does, flat, move, nearest, on, pressed, rest, squad, up, type C } from './small.ts';
 import { march, scattered, unseen } from './army.ts';
 import { BARS, BEAT, HORN } from './life.ts';
@@ -67,10 +67,12 @@ export function wayIn(c: C): Vec3 {
 }
 /** Off the post, and then wherever whoever has it goes. Nobody hears four years of marching band in the first two notes. */
 export function blow(c: C) {
-  const k = c.counters;
+  const k = c.counters, { objective } = host(c).s;
+  // "Blow their horn" with the horn already in his hand, and a mark 75 m away, told nobody what was left to do.
+  if (objective?.id === 'yard' && has(c)) objective.goal = needs(c) > 1 && !has(c, 1) ? 'Take the second horn' : 'Blow the horn there';
   if (blown(c) < 0 && since(c, 'horn/waits') > ANSWERS) { cue(c, 'horn/call'); mark(c, 'horn/blown'); }
   // Hers hangs there all the time. It is the men beside it.
-  if (pressed(c, 'horn2') && mark(c, 'horn/have2')) cue(c, 'horn/have2');
+  const hers = user(c, 'horn2'); if (pressed(c, 'horn2') && mark(c, 'horn/have2')) { cue(c, 'horn/have2'); if (hers) k['horn/by1'] = hers.id; }
   on(c, 'horn2', needs(c) > 1 && !has(c, 1) && blown(c) < 0);
   HORNS.forEach((h, n) => {
     if (!has(c, n) || sounded(c, n) || blown(c) >= 0) return on(c, h.blow, false);
