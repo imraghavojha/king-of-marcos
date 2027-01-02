@@ -116,8 +116,8 @@ for (let t of sides) {
     for (let k of sides) q.box(0.51 * k, -1.24, 0.23, 0.11, 0.68, 0.46, bronze);
   }
   for (let y of [-12, -6, 0, 6, 12]) {
-    // Over the stairs there is no slab: there the beam is part of the one beside it.
-    if (t > 0) for (const [a, b] of y ? [[-15.5, 15.5]] : [[-15.5, -9], [-9, 9], [9, 15.5]]) overLobby((a + b) / 2, y).global.box((a + b) / 2, y, z + 3.83, b - a, 0.39, 0.47, wine);
+    // The two stairs come up through the middle beam's line: it ends at their wells, or one climbs through it at the height of the chest.
+    if (t > 0) for (const [a, b] of y ? [[-15.5, 15.5]] : [[-15.5, -10.2], [-7.8, 7.8], [10.2, 15.5]]) overLobby((a + b) / 2, y).global.box((a + b) / 2, y, z + 3.83, b - a, 0.39, 0.47, wine);
     for (let x of [-5, 0, 5]) {
       if (t > 0) { const o = overLobby(x, y + 1.08).global; o.box(x, y + 1.08, z + 3.96, 1.21, 0.61, 0.094, light); for (const k of sides) o.box(x + k * 0.5, y + 1.08, z + 4.04, 0.012, 0.012, 0.09, bronze, 60); }
     }

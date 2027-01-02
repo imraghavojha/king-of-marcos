@@ -111,7 +111,11 @@ One game each, and after the first difference another game is played. 2 (`out`) 
 **Broken, everywhere:** whoever was on an errand stood at the height his route was drawn at: in the floor of a piece that had risen, in the air over one that had sunk. The height now comes from the floor under his own feet (`errandTick`).
 **Proof:** `ines-02.test.ts` 5 of 5, its `:52` was red. `tests/sim/errand-floor.test.ts`, three; the risen platform is red without the repair. 74 other tests around errands. No whole game of the bot since, and no film.
 
+## Doors that a skipped act leaves open
+**Broken, 9, 10, 12, only for whoever begins a later act directly:** the jammed door on nine, the waiting room and the exit stood shut in every act after the one that opens them. Each of these acts now leaves its door open in `settle`. Measured at the start of all 29 acts and after "Continue": shut up to that act, open after it, and a person gets through. `walls-with-props.test.ts` knows all three.
+
 ## Seats of the travellers' cars (2)
+**Broken, 2, `gate`:** when the gate fell while one of them was still on his way to the car, all of them were taken off the road at once, before his eyes. The convoy now waits for the last one whom somebody can see, at most 46 s (`convoy` in `road.ts`; `seats-02.test.ts`, red without it: gone at 10 m).
 **Broken:** the ten sat in their two cars only while a player was within 60 m of them: whoever left a car behind saw it empty itself (`gate`, `out`, `motel`). Out of a wreck all four were gone in one step.
 **Now** (`toll-board.ts`, `wrecks` in `road.ts`): they stay to 95 m. Out of a wreck they climb and run, back along the road while the gate stands, else on to the motel.
 **Proof:** `tests/stage/toll-seats-02.test.ts`, four, all red without it. No whole game of the bot and no film yet.

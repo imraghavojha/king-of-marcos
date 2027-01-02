@@ -14,4 +14,4 @@ zips=("$HOME"/Library/Caches/electron/*/electron-v45.8.2-darwin-arm64.zip)
 to="${2:-$HOME/.t3/king-of-marcos-release}"
 mkdir -p "$to"
 [ -f "$to/.checked" ] || cp "$K/app/checked" "$to/.checked" 2>/dev/null || true
-exec nice -n 5 "$HOME/.nvm/versions/node/v24.21.0/bin/node" --no-warnings "$tree/tools/app/release.mjs" --to "$to" "${input[@]}" --for "${3:-mac-arm64,windows-x64,linux-x64}" --modules "$K/app/node_modules" --checked "$to/.checked" --electron-zips "$(dirname "${zips[0]}")"
+exec nice -n 5 "$HOME/.nvm/versions/node/v24.21.0/bin/node" --no-warnings "$tree/tools/app/release.mjs" --to "$to" "${input[@]}" --for "${3:-mac-arm64,windows-x64,linux-x64}" --modules "$K/app/node_modules" --checked "$to/.checked" --electron-zips "$(dirname "${zips[0]}")" ${KEEP_PACKS:+--keep-packs}

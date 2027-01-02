@@ -422,6 +422,9 @@ const FLINCH = act('flinch'),
   COWER = act('cower'),
   POINT = act('point');
 
+/** What goes on after it has hit: see `recovery`. */
+const BLOWS = new Set(['attackHigh', 'attackLow', 'thrust', 'shove']), /** Who holds his weapon in both hands has a guard for all of him, and no arms of their own to go on: share of the clip for which the blow stays his before he goes back. */ THROUGH = 0.14;
+
 function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
   const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
   const i = f | 0,
@@ -482,7 +485,8 @@ export function pose(
   // The wire phase stops at contact. Finish the specialist's arm motion while
   // returning the lower body to locomotion. An interruption cancels the sweep.
   if (fresh || !m.alive || clip.layer !== 'body' || hurry || seat) m.recovery = undefined;
-  else if (clip !== m.body && m.body.unit && m.body.hit !== undefined && m.cycle >= m.body.hit * 0.75) {
+  // Everybody's, since 1 January 2027: the sword of an ordinary man stopped in the air at the moment of the wound and went back, half a metre before the man it had hurt.
+  else if (clip !== m.body && (m.body.unit || BLOWS.has(m.body.anim)) && m.body.hit !== undefined && m.cycle >= m.body.hit * 0.75) {
     m.recovery = m.body;
     m.recoveryPhase = m.body.hit;
   }
@@ -527,7 +531,7 @@ export function pose(
   } else m.cycle = Math.min(1, m.elapsed / clip.seconds);
   // Once the simulation releases a strike, let the outgoing weapon follow through.
   if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
-  m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : on.rise && anim === 13 ? 1.8 : 6));
+  m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? (clip.layer === 'full' && BLOWS.has(m.old.anim) && m.oldCycle < m.old.hit + THROUGH ? 0.6 : 3.5) : on.rise && anim === 13 ? 1.8 : 6));
   if (m.unseated) {
     // The knockdown take starts standing and hits the ground at frame 18 of 50.
     // Unfold his legs while the horse runs on, losing the extra saddle height by impact.

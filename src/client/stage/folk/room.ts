@@ -17,7 +17,7 @@ const LINK = 1 / 30,
 const PERSON: Build = { r: 0.27, h: 1.66, mass: 75 }, SEATED: Build = { r: 0.24, h: 1.2, mass: 75 }, MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, RIDER: Build = { r: 0.35, h: 2.45, mass: 560 };
 
 /** They sit, lie, swim or climb: the chair, the bed or the water is where the author put them. Whoever comes by goes round those who sit. */
-const SITS = new Set(['sit', 'sitShake', 'sitHold', 'sitDuck', 'sitMouth', 'sitHead', 'write', 'wrap', 'eat', 'kerb', 'despair', 'huddle', 'floor', 'floorHug', 'asleep']),
+const SITS = new Set(['sit', 'sitShake', 'sitHold', 'sitDuck', 'sitMouth', 'sitHead', 'write', 'wrap', 'eat', 'kerb', 'despair', 'huddle', 'floor', 'floorHug', 'asleep', 'borne']),
   LIES = new Set(['lie', 'start', 'swim', 'afloat', 'vault', 'hauled', 'trip', 'felled', 'rises']),
   /** One of them has hold of the other. They stand nearer to each other than anybody else may, but in no wall. */
   HELD = new Set(['lead', 'led', 'clutch', 'hug', 'hugged', 'haul', 'comfort', 'support', 'tend', 'help', 'case']);

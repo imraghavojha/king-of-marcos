@@ -31,6 +31,8 @@ try {
   // Never played. With the pad alone into the controls and back, and to the first mission.
   const first = await open(null);
   assert.deepEqual(await names(first), ['Play alone', 'Play with friends', 'Settings', 'Controls', 'Credits', 'Quit']);
+  // Which build it is stands in the lower corner, clear of the lines.
+  { const { VERSION } = await import('../../src/shared/version.ts'), b = await first.evaluate(() => { const n = document.querySelector('.version'), r = n.getBoundingClientRect(); return { text: n.textContent, right: innerWidth - r.right, bottom: innerHeight - r.bottom, on: [...document.querySelectorAll('.pick')].some((p) => { const q = p.getBoundingClientRect(); return q.right > r.left && q.bottom > r.top; }) }; }); assert.ok(b.text === VERSION && b.right >= 0 && b.right < 40 && b.bottom >= 0 && b.bottom < 40 && !b.on, JSON.stringify(b)); if (process.env.SHOTS) await first.screenshot({ path: `${process.env.SHOTS}/title-version.png` }); }
   for (let i = 0; i < 3; i++) await press(first, 13);
   await press(first, 0);
   await first.getByText('Keys and mouse').waitFor();
