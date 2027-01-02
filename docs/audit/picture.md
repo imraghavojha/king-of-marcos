@@ -15,6 +15,23 @@ Helper for the picture, 1 January 2027, for Alpha 1.1. Pictures lie in `reports/
 | 4, camp fire | the pot hung in the air | no hook, no handle | `stage/bowl/kit.ts` | yes, `a-04/pot.png` |
 | 11 `wagons`, `bed`: the wagons of the wall | sacks like smooth yellow loaves, boards and wheels in flat colours, and the player stands right before them | the old kit for props (`stage/kit.ts`) paints in plain colours | `stage/things/lastmile.ts` (`wainSacks`, `wainHouse`, `wainBroken`), `missions/11.ts`, `11-wagons.ts`; bodies as before, 9 keeps the old wagons | yes, High and Low, old and new from the same place (`wain/ab.jpg`, `ab-low.jpg`), broken at the kerb (`wain/w.jpg`, `w-low.jpg`) |
 
+## Second cut, 2 January 2027, 02:30 to 03:00
+
+Repairs made by others, looked at in the running game, old and new from the same place. The entries further down describe the state before them.
+
+| Where | Commit | Answer | Seen | Not seen |
+|---|---|---|---|---|
+| 3 on Low, square holes in the floor | 39c79bc95d | yes | 3: no holes in 10 pictures, holes in all 12 before (`after/g3.jpg`, `before/g3.jpg`). 16 `class` and `quad`, 9 `saws` and `out` unchanged, 1 `home` and `drive` clean | the street of 1 |
+| 16 `king`, white line and blue surface at the start | 9e9e762002 | yes | High and Low (`after/gk.jpg`, `gk-low.jpg`) | Medium |
+| 16, the walk behind the wall | 9ee3d0be28 | yes | from above and from the side (`after/gw.jpg`) | from straight below; crouching under it |
+| 8 `page`, the last film: boards, seat in the chest | dd4111e181, 7668d51e32, c365e16d8d | yes, with all three | High, 17 pictures from 0.1 to 12 s (`second/ca.jpg` to `cc.jpg`); Low, 8 pictures (`second/cl.jpg`) | Medium; the film reached by playing |
+
+With 7668d51e32 alone the lens stood in the grab rail across the aisle for the first 2 s (`second/ga.jpg`); c365e16d8d cures that.
+
+Still there in 8 `page`:
+- High: the mouth touches the edge of the board at 8.5 s, and a bright red bar stands outside the window throughout (not on Low).
+- Low: 0.3 s after a jump to the act in the lab the theatre is missing, and one sees people and a fire where it should stand. At 0.9 s it is there. Not checked: whether it also happens when one plays up to it, and whether it was so before.
+
 ## Looked at and found good
 
 Opening and every act, two pictures each: 1, 2, 3 (to `keys`), 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 (to `ridge`), 16. 11 to 15 with the city of c599b2d39, 10 before it. The last film of 8 (`page`) was looked at by itself and has two faults, below. 14 `last` lasts 0.8 s and goes over into its ending film: seen for 12 s without a fault (`last14/g.jpg`). The tour shows black there, most likely because it holds Space and so skips that film. 15 `last` is black in the tour in the same way and is not seen.
