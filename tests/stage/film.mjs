@@ -39,7 +39,8 @@ const begin = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission
   // --entry page --mission 08-command-performance: the film as tools/films/list.ts starts it, the same start as in the meter, and only while it runs (and --after 3 seconds more).
   if (args.entry) await page.route((url) => url.pathname.endsWith('/solo-worker.ts'), async (route) => {
     const response = await route.fetch(); let body = await response.text(); const made = /let game = await make\(\);/; if (!made.test(body)) throw new Error('solo-worker.ts has changed: --entry cannot set the start');
-    body = `import { FILMS as FILMS_ } from "/tools/films/list.ts";\nimport { startAt as startAt_ } from "/src/sim/start-at.ts";\n` + body.replace(made, (line) => `${line}\n{ const e = FILMS_[data.config.mission]?.find((e) => e.film === ${JSON.stringify(args.entry)}); if (e?.act) startAt_(game, e.act); e?.prepare?.(game); }`);
+    body = `import { FILMS as FILMS_, before as before_ } from "/tools/films/list.ts";\nimport { startAt as startAt_ } from "/src/sim/start-at.ts";\n` + body.replace(made, (line) => `${line}\n{ const e = FILMS_[data.config.mission]?.find((e) => e.film === ${JSON.stringify(args.entry)}); if (e?.act) startAt_(game, e.act); e?.prepare?.(game); entry_ = e; }`).replace(/sim\.input\(data\.player, data\.frame\);/, (line) => `if (entry_) data.frame = { ...data.frame, buttons: data.frame.buttons | before_(entry_, sim) };\n${line}`).replace('let failed = 0;', 'let failed = 0, entry_;');
+    if (!body.includes('before_(entry_')) throw new Error('solo-worker.ts has changed: --entry cannot play the start');
     await route.fulfill({ response, body });
   });
   if (STAND_IN && !args.live) await page.route(new RegExp(`content/missions/${STAND_IN.file}/index\\.ts`), (r) => r.fulfill({ contentType: 'text/javascript', body: `export default ${STAND_IN.mission};` }));

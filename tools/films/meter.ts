@@ -3,7 +3,7 @@
 import './page.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { CAMPAIGN } from '../../content/missions/index.ts';
-import { FILMS, LOOKED } from './list.ts';
+import { before, FILMS, LOOKED } from './list.ts';
 import type { Fault } from './judge.ts';
 const { render } = await import('../../src/client/render/api.ts');
 const { open } = await import('./stage.ts'), { Judge } = await import('./judge.ts'), { SCENES, ENDS } = await import('../../src/client/stage/film/index.ts');
@@ -18,11 +18,10 @@ for (const e of FILMS[mission]) {
   const running = () => s.reel.active && s.reel.scene === scene;
   for (let i = 0; i < 30 * 110; i++) {
     if (performance.now() / 1000 > limit) { console.log('stopped after', limit, 's'); break; }
-    await s.step();
+    await s.step({ buttons: before(e, s.game) });
     if (from < 0) {
       if (running()) from = s.now;
       else if (!e.end && asked === 'by the mission' && s.now > (e.wait ?? 3)) { s.reel.stop(s.ctx); s.film(e.film); asked = 'by hand'; }
-      else if (e.end && asked === 'by the mission' && s.now > 45) { (s.game.s as unknown as { next: string }).next = 'complete'; asked = 'by hand'; }
       if (from < 0) { if (s.now > (e.end ? 60 : (e.wait ?? 3) + 8)) break; continue; }
     }
     const t = s.reel.time, k = s.reel.shot, turn = k !== shot || n === 0, cut = turn || render.cuts !== jumps; if (turn) cuts++; shot = k; jumps = render.cuts;
