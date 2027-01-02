@@ -11,7 +11,7 @@ import { again, barrels, dead, engine, loses, saves, together, flight, kerb, lea
 import { grab, guest, her, HER, lane, ready, takes, toward, waits, wanted } from './guest.ts';
 import { halted, hunted, riders } from './riders.ts';
 import { wagons, wall } from './wall.ts';
-import { GATE, atCamp, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, handed, hints, inside, onward, opened, riding, rode, spareBed } from './wagons.ts';
+import { GATE, atCamp, behind, boarded, boarding, camp, campAreas, campPeople, campProps, campSetup, campStructures, gap, handed, hints, inside, onward, opened, riding, rode, spareBed } from './wagons.ts';
 import { arrived, back, coming, garage, into, lost, OFF } from './into.ts';
 import { big } from './garage.ts';
 import { lines } from './lines.ts';
@@ -172,7 +172,7 @@ export function lastMile(state: Campaign = {}): Mission {
         enter: 'done',
         beacon: behind,
         arrive: [{ checkpoint: true }, { director: false }],
-        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) ready(c); }, boarding, guest, ...onFoot, wall)],
+        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) ready(c); }, boarding, gap, guest, ...onFoot, wall)],
         done: boarded,
       },
       {
@@ -182,7 +182,7 @@ export function lastMile(state: Campaign = {}): Mission {
         enter: 'done',
         beacon: onward,
         arrive: [{ checkpoint: true }, { director: false }, { weather: 'clear', hour: 17.2 }],
-        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) ready(c); }, riding, guest, ...onFoot, wall)],
+        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) ready(c); }, riding, gap, guest, ...onFoot, wall)],
         done: rode,
       },
       {
@@ -195,7 +195,7 @@ export function lastMile(state: Campaign = {}): Mission {
         pressure: { ...street, limit: 7 },
         beats: [
           alive('life', life),
-          alive('drive', (c) => { if (c.elapsed < 0.1) (handed(c), ready(c), patch(c), rested(c)); }, guest, ...wheels, saves, (c) => together(c, false), (c) => { if (c.elapsed > 3) rival(c, 'out', areas.porch.center); }, (c) => hunted(c, 16, 3, 6, ['bed', 'guest'], 3)),
+          alive('drive', (c) => { if (c.elapsed < 0.1) (handed(c), ready(c), patch(c), rested(c)); }, gap, guest, ...wheels, saves, (c) => together(c, false), (c) => { if (c.elapsed > 3) rival(c, 'out', areas.porch.center); }, (c) => hunted(c, 16, 3, 6, ['bed', 'guest'], 3)),
           // Wait until she can see her own porch from the car or the road.
           { id: 'left', when: (c) => (c.counters.her === HER.car || c.counters.her === HER.road) &&
             !!c.near(her(c), 14) && !!c.near('porch', 75) && !c.near('porch', 15), actions: [lines.gold] },
@@ -212,7 +212,7 @@ export function lastMile(state: Campaign = {}): Mission {
         quiet: true,
         pace: 'walk',
         arrive: [{ director: false }, cue('car/home')],
-        beats: [alive('still', rest, life)],
+        beats: [alive('still', rest, gap, life)],
         done: (c) => c.id === 'porch' && c.elapsed > 2.5,
       },
     ],

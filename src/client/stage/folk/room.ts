@@ -113,8 +113,10 @@ export class Room {
 }
 
 /** What the engine has to do with him, or null if somebody or something else holds him where he is. */
-function wayOf(n: Note, f: Frame): 'free' | 'sits' | 'held' | 'sim' | null {
+export function wayOf(n: Note, f: Frame): 'free' | 'sits' | 'held' | 'sim' | null {
   const pose = n.pose ?? 'wait';
+  // He rides along, whatever the height of his place: with the nose of the bus down its driver was taken for somebody outside and pushed up through the roof.
+  if (n.tips) return 'sits';
   if (LIES.has(pose) || n.role === 'sleeper' || n.carrier !== undefined || n.dismount !== undefined || n.pulled || n.fall || Math.abs(n.pitch ?? 0) + Math.abs(n.roll ?? 0) > 0.35) return null;
   if (n.leftHand || n.rightHand) return 'sits';
   if (SITS.has(pose)) return 'sits';

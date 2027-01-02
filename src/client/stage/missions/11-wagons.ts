@@ -118,11 +118,11 @@ function oxen(f: Frame) {
   }
   if (!broke) {
     const p = mix(gate, end, u * u * (3 - 2 * u)), turn = Math.atan2(-Math.sin(AWAY), -Math.cos(AWAY)) + 1.25 * u;
-    f.put('gate', 'haywain', [p[0], p[1] + 0.12 * Math.abs(Math.sin(u * 14)), p[2]], { yaw: turn, roll: 0.16 * Math.sin(u * 9) * u, far: 260 });
+    f.put('gate', 'wainSacks', [p[0], p[1] + 0.12 * Math.abs(Math.sin(u * 14)), p[2]], { yaw: turn, roll: 0.16 * Math.sin(u * 9) * u, far: 260 });
     hang(f, 'trace', f.at(at, 0, 0.9, 1.4, yaw), [p[0], p[1] + 0.7, p[2]], 0.05);
     if (u > 0) for (let i = 0; i < 3; i++) f.put('gateDust' + i, 'dust', f.at(p, Math.sin(i * 9) * 1.4, 0.3, Math.cos(i * 5) * 1.2), { size: 1.1 * u });
   } else {
-    f.put('gate', 'wainWreck', end, { yaw: 1.1, ground: true, far: 200 });
+    f.put('gate', 'wainBroken', end, { yaw: 1.1, ground: true, far: 200 });
     for (let i = 0; i < 7 && t < 4.2; i++) {
       const s = Math.sin(i * 12.9), c = Math.cos(i * 7.7), q = t - 2.35, y = 1 + (3 + 2 * c) * q - 4.9 * q * q;
       f.put('gateShard' + i, 'plank', [end[0] + s * 2.6 * q, end[1] + Math.max(0.05, y), end[2] + c * 2.6 * q], { yaw: i + q * s * 5, pitch: y > 0.05 ? q * c * 7 : 0, size: 0.6 });

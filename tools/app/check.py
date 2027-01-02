@@ -94,5 +94,11 @@ for p in sys.argv[2:sys.argv.index('--electron-zips') if electron else None]:
         for s in m['shards']:
             raw = z.read(base + 'game/packs/' + s['id'] + '.pack')
             need(len(raw) == s['size'] and hashlib.sha256(raw).hexdigest()[:32] == s['id'], 'pack ' + s['id'])
+        # The furniture of Arba is not in git and lies beside the packs: the same bytes as in the tree this was built from.
+        arba = pathlib.Path(__file__).resolve().parents[1] / 'city/heroes/arba-props'
+        for part in ['library', 'colour', 'surface']:
+            there = [n for n in names if re.fullmatch(re.escape(base + 'game/assets/' + part) + r'-[\w-]{8}\.bin', n)]
+            need(len(there) == 1, f'the furniture of Arba: {part}.bin is there {len(there)} times')
+            need(z.read(there[0]) == (arba / (part + '.bin')).read_bytes(), 'the furniture of Arba has other bytes: ' + part)
         for s in m['shell']: need(hashlib.sha256(z.read(base + 'game' + s['path'])).hexdigest()[:32] == s['hash'], s['path'])
         print(f"{pathlib.Path(p).name}: good, build {m['build']}, {len(m['shards'])} packs, {len(m['shell'])} page files, {asked} references, {pathlib.Path(p).stat().st_size / 1e9:.2f} GB")

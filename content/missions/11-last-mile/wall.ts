@@ -8,7 +8,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 /** Metres past the wall, the way out of town. */
 export const past = (at: readonly number[]) => (at[0] - areas.wall.center[0]) * OUT[0] + (at[2] - areas.wall.center[2]) * OUT[1];
-const stands = (c: C, [x, , z]: readonly number[]) => {
+export const stands = (c: C, [x, , z]: readonly number[]) => {
   const { world } = host(c);
   for (const j of world.around(x, z, 1.5)) if (world.boxes[j].b >= WALL && Math.hypot(world.boxes[j].panel.center[0] - x, world.boxes[j].panel.center[2] - z) < 0.5) return world.hp[j] > 0;
   return false;

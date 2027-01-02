@@ -83,6 +83,7 @@ const laced = (long) => ({
   ],
 });
 /** The shafts of a wagon lie before it on the ground, thin as an arm: a foot goes over them, and a wheel through them. */
+const WAINS = /^wain([0-3]|15)$/;
 const noShafts = { keep: (o) => Math.abs(o.at[0]) < 2.6 };
 export const SHAPES = {
   ...CITY_SHAPES,
@@ -105,6 +106,21 @@ export const SHAPES = {
   lowLockerDoor: { boxes: [{ at: [0.177, 0.48, -0.004], half: [0.177, 0.405, 0.016], yaw: 0 }] },
   haywain: noShafts,
   housewain: noShafts,
+  // The same wagons with another load, drawn finer: of the sacks more than half the triangles lie inside the engine's narrow board, so the survey took that board for the whole wagon, and one
+  // stood up to the hub in its wheels. These have the body they had, as high as the new load. `own`: the ones that have one beside the board, by key.
+  wainSacks: { own: WAINS, boxes: [{ at: [0.038, 0.98, 0.005], half: [2.454, 0.98, 1.074], yaw: 0 }] },
+  wainHouse: {
+    own: WAINS,
+    boxes: [
+      { at: [0.006, 0.88, 0], half: [2.305, 0.88, 1.08], yaw: 0 },
+      // The chest, the pot on the basket, and the three steps of the poles.
+      { at: [-1.3, 1.87, 0], half: [0.57, 0.12, 0.62], yaw: 0 },
+      { at: [-0.05, 1.83, 0.05], half: [0.25, 0.08, 0.25], yaw: 0 },
+      { at: [0.899, 1.98, 0.383], half: [0.16, 0.22, 0.109], yaw: 0 },
+      { at: [1.22, 2.06, 0.213], half: [0.16, 0.29, 0.117], yaw: 0 },
+      { at: [1.6, 2.06, -0.013], half: [0.22, 0.29, 0.209], yaw: 0 },
+    ],
+  },
   // The loose stalks of the hay lie anyhow, and the fitted boxes took their turn: the trough and the rail came out twice as deep as they are drawn.
   tollPicket: {
     boxes: [
@@ -148,7 +164,7 @@ const METAL =
   // Animals stand here only as something to lean on: no splinters fly from them.
   CLOTH = /tent|bag|sack|sofa|couch|^(horse|mare|ox)$/i;
 export const surfaceOf = (model) =>
-  /^(oak|table|banquet|mess|desk|crate|picnic|toll(Cart|Desk|Chest|Leaf|Wicket|Patch|Pallets|Stump|Trunk|Tree))/.test(model)
+  /^(oak|table|banquet|mess|desk|crate|picnic|wain(Sacks|House|Broken)|toll(Cart|Desk|Chest|Leaf|Wicket|Patch|Pallets|Stump|Trunk|Tree))/.test(model)
     ? 'wood'
     : /^plaster$/.test(model)
       ? 'drywall'
