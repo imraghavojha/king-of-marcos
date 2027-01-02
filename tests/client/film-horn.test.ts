@@ -15,7 +15,7 @@ test('the title horn fades on the audio clock even if there is no further pictur
   // A steady test signal cut square at the end. Any fade must come from the game.
   mix.put(1, new Int16Array(seconds * rate).fill(1000), null);
   core.say(OP.set, 0.7, 0, 0, 0, 1, 1, 0);
-  const bank = { has: () => true, pick: () => ({ slot: 1, seconds }) };
+  const bank = { manifest: { sfx: {} }, has: () => true, pick: () => ({ slot: 1, seconds }) };
   const mixer = new Mixer({ currentTime: 0 } as BaseAudioContext, bank as unknown as Scene['bank'], core as unknown as Scene['core'], 'low');
   const film = new Film({ mission: '01-quiet-hours', mixer, bank } as unknown as Scene);
   film.hear({ id: 'title/horn', position: [0, 0, 0] });

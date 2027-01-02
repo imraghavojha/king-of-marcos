@@ -5,7 +5,7 @@ import { FLAT, Mixer, NOW, URGENT } from '../../src/client/audio/mixer.ts';
 
 function route(id: string, flags: number, volume = 1) {
   const commands: number[][] = [];
-  const bank = { pick: () => ({ slot: 1, seconds: 1 }) };
+  const bank = { manifest: { sfx: {} }, pick: () => ({ slot: 1, seconds: 1 }) };
   const core = { rate: 48000, say(...args: number[]) { commands.push(args); } };
   type Inputs = ConstructorParameters<typeof Mixer>;
   const mixer = new Mixer({ currentTime: 0 } as BaseAudioContext, bank as unknown as Inputs[1], core as unknown as Inputs[2], 'low');

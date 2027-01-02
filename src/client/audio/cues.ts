@@ -90,6 +90,7 @@ export { slug } from './words.ts';
 
 /** The world steps back this long before the first word, so that it is heard as well. */
 const AHEAD = 0.22;
+const KITCHEN = 'line.mechanic.that-was-my-kitchen';
 /** Decibels for a voice nobody is seen to have. */
 const QUIET = -8;
 
@@ -290,12 +291,15 @@ export class Cues {
       // Let the attack of a blast pass, but don't hold a shouted direction through
       // the entire rumble. A later shout still waits for whoever is already speaking.
       const urgent = shouted(e.id), tail = Math.min(urgent ? 0.35 : 2.6, this.scene.fight.roarUntil - mixer.now);
-      if (urgent && !this.lastUrgent && this.lastKey && this.busy > mixer.now) {
+      // It may cut ordinary talk, never another order or a friend's warning, and never the mechanic's last word.
+      if (urgent && !this.lastUrgent && this.lastKey && this.lastKey !== KITCHEN && this.busy > mixer.now) {
         mixer.cut(this.lastKey, .055);
         this.busy = this.speakUntil = mixer.now;
       }
-      const wait = Math.max(AHEAD, urgent ? 0 : this.scene.friends.until - mixer.now, this.busy - mixer.now, tail), length = bank.seconds(key);
-      if (urgent && wait > 1.1 && this.speakFrom < mixer.now) { expireCaption(e); continue; }
+      // Behind another order it would come after the danger. A line somebody cannot go on without is late rather than lost, as in core/turns.ts.
+      if (urgent && !e.must && this.busy - mixer.now > 1.1 && this.speakFrom < mixer.now) { expireCaption(e); continue; }
+      if (urgent) this.scene.friends.yield();
+      const wait = Math.max(AHEAD, this.scene.friends.until - mixer.now, this.busy - mixer.now, tail), length = bank.seconds(key);
       this.lastKey = key;
       this.lastUrgent = urgent;
       // Beside men who must not hear it a friend speaks to you and not to the street: near he is clear because it is quiet, ten metres off he is hardly there. The others do not shout either.
@@ -304,7 +308,7 @@ export class Cues {
       this.busy = Math.max(this.busy, mixer.now + wait + length + 0.15);
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;
       // Leave the mechanic two seconds after the last syllable. A restore clears the pause.
-      if (key === 'line.mechanic.that-was-my-kitchen') {
+      if (key === KITCHEN) {
         this.kitchenUntil = mixer.now + wait + length + 2;
         this.busy = Math.max(this.busy, this.kitchenUntil);
       }
