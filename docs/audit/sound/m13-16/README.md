@@ -35,16 +35,28 @@ Each row has the exact line, intended listener, action, lead-in, next beat and a
 | Active cues without new takes | 190 |
 | No caller found | 3 |
 
-**Nine audio picks.** In mission 14, Mohit’s snapped cable, Raghav’s gun on the right and Dhruv’s gap. In 15, Raghav’s admission on horseback. In 16, Raghav’s torch carrier and rope, Mohit’s wall warning, Dhruv’s horse and “No. Go ahead.” None has been checked in play. These are the only replacement files in `candidates.json` and the `selected` list in `manifest.json`.
+**Nine audio picks.** In mission 14, Mohit’s snapped cable, Raghav’s gun on the right and Dhruv’s gap. In 15, Raghav’s admission on horseback. In 16, Raghav’s torch carrier and rope, Mohit’s wall warning, Dhruv’s horse and “No. Go ahead.” None has been checked in play. These were the initial replacement files in `candidates.json` and the `selected` list in `manifest.json`.
 
-**Still open.** No replacement cleared both passes in mission 13. The independent listener heard an even count and a jump to a younger voice at eighteen. In six blind edit tests, giving seventeen more space helped the count. Both alternate endings still sounded like a question or a fresh order. All six stayed out. See `count_trials` in the manifest. The student’s school question and thanks exceed the nominal bench intervals by 0.61 and 0.27 s. Her wolves and twelve lines change age against the existing scene. The driver’s roof call also changes age. All five stay on hold despite good individual readings. The missing surgeon recording remains missing. The king and master are uncast. The stampede needs a real shout.
+**Still open.** No replacement cleared both passes in mission 13. The independent listener heard an even count and a jump to a younger voice at eighteen. In six blind edit tests, giving seventeen more space helped the count. Both alternate endings still sounded like a question or a fresh order. All six stayed out. See `count_trials` in the manifest. The student’s school question and thanks exceed the nominal bench intervals by 0.61 and 0.27 s. Her wolves and twelve lines change age against the existing scene. The driver’s roof call also changes age. All five stay on hold despite good individual readings. The first round had no surgeon, king or master. The stampede needs a real shout.
 
-**Evidence and next step.** In the working folder, `manifest.json` records the 147 performances and rejection reasons, including independent decisions from `judge/accepted.json` and `judge/refused.json` at 17:24. The keep column above records first impressions only. `verify.py` checked every WAV’s length and channel count, reference path, review coverage, and applicable film windows. The per-render manifest is `round1a/manifest.json`. At the requested 88% quota stop I withdrew the waiting second pass before it generated any files. No job remains. The revised `round2a.json` contains 32 cues with three deliveries each. Its six projected calls use urgent references because the listener refused all four shouts. No second or third pass has been heard.
+**Evidence and next step.** In the working folder, `manifest.json` records the 147 performances and rejection reasons, including independent decisions from `judge/accepted.json` and `judge/refused.json` at 17:24. The keep column above records first impressions only. `verify.py` checked every WAV’s length and channel count, reference path, review coverage, and applicable film windows. The per-render manifest is `round1a/manifest.json`.
 
-**Resume** from a checkout containing the casting renderer. After running the command below, shuffle completed takes with the current files, listen twice and record choices before revealing names. Check identity in sequence and give the new shortlist to the independent listener. Record the remaining active cues, including the former jailer, and check timing and identity in play before integration.
+## Second pass
+
+The lead lifted the first stop and requested short batches. The original 32-cue queue entry never rendered. Its directions carry forward into smaller groups. The working folder holds each input JSON beside an output folder of the same name and a log. The sound team’s `casting/refs-v2.json` and synthetic `casting/newroles` auditions supply the local reference index `cast-local.json`.
+
+* `roof.json` produced 36 dry takes for 12 cues. All heard twice blind, then the proposed sequence twice. The listener accepted the king’s greeting, request for hands and last promise. The teacher sounds too young. The master’s bass overwhelms his commands, the cook slips into narration and the mechanic lost to the existing take. The surgeon’s early death plea turns into a public cry and his later mourning line ran long or gained extra words. No replacement submitted for those.
+* The listener heard disconnected phrases in the missing surgeon offer and the wounded king’s reply. I compared four edits twice blind against the original auditions. `linked/17-1.wav` removes 0.51 s of silence and lowers the second offer by 4 dB. `linked/12-0.wav` removes two gaps totalling 1.03 s. Both are with the listener. The manifest records the exact source takes, cut intervals and tapers.
+* Casting details for the roof. Two original surgeon designs sounded too high. The alternate is the lighter unused male design from the mechanic auditions. The mechanic uses the darker voice. Check them together.
+* `calls.json` is queued. `alarms.json` is prepared. These cover opening lines, warnings, the count and the roof instructions. Their new performances have not been heard yet. The former jailer still needs a voice.
+
+Run only one batch at a time. From a checkout containing the casting renderer, set the batch to the next outstanding group. Check its log and render manifest before resuming.
 
 ```sh
 C="$HOME/.t3/king-of-marcos-assets/sound/casting"
 D="$C/../directors/m13-16"
-HF_HUB_OFFLINE=1 tools/audio/lane.sh "$C/v/bin/python" -B tools/audio/voice/perform.py "$D/round2a.json" "$D/round2a" --model vox --refs "$C/refs-v2.json" --concise --minutes 11.5 --takes 3 --salt m13-16-round2a --no-check
+batch=calls
+HF_HUB_OFFLINE=1 tools/audio/lane.sh "$C/v/bin/python" -B tools/audio/voice/perform.py "$D/$batch.json" "$D/$batch" --model vox --refs "$D/cast-local.json" --concise --minutes 5 --takes 3 --salt "m13-16-$batch" --no-check
 ```
+
+Shuffle completed takes together with the current files and record two listens before revealing names. Update the working manifest immediately for the independent listener. Check identity in sequence and timing in play before integration.
