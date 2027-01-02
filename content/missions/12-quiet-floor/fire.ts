@@ -417,7 +417,8 @@ export function fire(c: C) {
   // Only what somebody is left to say.
   const scribe = ['copyists', 'novice/0', 'novice/1'].some((id) => alive(c, id).length), old = master(c).length > 0;
   if (scribe && past(c, 'line') && mark(c, 'said/fire')) c.act(words.fire);
-  if (old && past(c, 'smoke') && mark(c, 'said/hand')) c.act(words.hand);
+  // Said on five, where his cane is. Whoever has missed the banner and still stands on seven is told to take the banner, and one thing at a time.
+  if (old && past(c, 'smoke') && crew(c).some((p) => level(p, FIVE)) && mark(c, 'said/hand')) c.act(words.hand);
   if (old && held(c) && past(c, 'sheet') && mark(c, 'said/jump')) c.act(words.jump);
   if (scribe && past(c, 'line') && since(c, 'fire/line') > 3 && mark(c, 'said/books')) c.act(words.books);
   if (past(c, 'far') && since(c, 'fire/far') > 3.4 && mark(c, 'said/middle')) c.act(words.middle);

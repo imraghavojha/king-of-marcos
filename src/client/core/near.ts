@@ -7,16 +7,22 @@ import type { Vec3 } from '../../shared/types.ts';
 export const WITHIN = 0.35, AGAIN = 0.42, TAKES = 0.034, /** The player himself: seconds he takes for it. */ OWN_TAKES = 0.15, /** What hit him is never gone: half clear at most, and that only where the lens finds no way round it. */ HALF = 0.5;
 /** Whoever stands between the lens and the player: how much of him goes, seconds that takes, and seconds he stays so after he has stepped aside, or he would flicker. The lens does not move for him, see arm.ts. */
 export const VEIL = 0.6, VEILS = 0.1, HOLDS = 0.25;
+/** One man half clear is seen through, ten in a row are a fog in which nobody finds himself. So they share what one alone may hide: of two each goes further, and from DENSE on they are gone. Whoever is striking stays to be seen as a shade, STRIKER. */
+export const DENSE = 4, STRIKER = 0.78;
+export const veil = (layers: number, strikes = false): number => { const to = layers >= DENSE ? 1 : 1 - (1 - VEIL) / Math.max(1, layers); return strikes ? Math.min(to, STRIKER) : to; };
 /** Metres a second: faster than that nobody comes at the lens, the lens has cut. */
 const RUNS = 12;
 export class Gone<K> {
   private readonly was = new Map<K, { gone: boolean; share: number; covers: number; veiled: boolean }>();
   /** 0 whole, 1 gone. `far`: metres from the lens to its nearest side. `most`: so far it goes and no further, HALF for what hit him. `covers`: he stands before the player and hides him, then one sees the player through him, see VEIL. Ask once a picture. */
-  ask(key: K, far: number, dt: number, most = 1, covers = false): number {
+  ask(key: K, far: number, dt: number, most = 1, covers = false, strikes = false): number {
     let w = this.was.get(key); if (!w) { if (far >= WITHIN && !covers) return 0; this.was.set(key, (w = { gone: far < WITHIN, share: 0, covers: 0, veiled: false })); }
-    w.gone = far < (w.gone ? AGAIN : WITHIN); w.covers = covers ? HOLDS : Math.max(0, w.covers - dt); w.veiled = !w.gone && (w.covers > 0 || (w.veiled && w.share > 0)); const to = w.gone ? most : w.covers > 0 ? Math.min(VEIL, most) : 0, step = dt / (w.veiled ? VEILS : TAKES);
+    w.gone = far < (w.gone ? AGAIN : WITHIN); w.covers = covers ? HOLDS : Math.max(0, w.covers - dt); w.veiled = !w.gone && (w.covers > 0 || (w.veiled && w.share > 0)); if (w.covers > 0) this.counts++; const to = w.gone ? most : w.covers > 0 ? Math.min(veil(this.layers, strikes), most) : 0, step = dt / (w.veiled ? VEILS : TAKES);
     w.share = w.share > to ? Math.max(to, w.share - step) : Math.min(to, w.share + step); if (!w.gone && !w.share && !w.covers) this.was.delete(key); return w.share;
   }
+  private counts = 0; private layers = 0; /** Many stand between the lens and him: then whoever is near that line hides him too, with his shield and his hat, and whoever presses against him. */ dense = false;
+  /** Once a picture, before anybody is asked: how many stood between the two in the last one. */
+  next() { this.layers = this.counts; this.counts = 0; this.dense = this.layers >= (this.dense ? 2 : DENSE - 1); }
   private readonly last = new Map<K, number>();
   /** Metres from the lens to it when it would be gone if it went now: somebody who runs at the lens has gone before he fills the picture. Ask once a picture, before `ask`. A lens that cuts to another place is no run. */
   soon(key: K, far: number, dt: number): number {
@@ -27,7 +33,7 @@ export class Gone<K> {
   has(key: K) { return this.was.has(key); }
   /** Nobody asks for it any more. */
   forget(key: K) { this.was.delete(key); this.last.delete(key); }
-  clear() { this.was.clear(); this.last.clear(); }
+  clear() { this.was.clear(); this.last.clear(); this.counts = this.layers = 0; this.dense = false; }
   /** What is on its way or gone. */
   get size() { return this.was.size; }
 }
@@ -68,13 +74,13 @@ export function hides(eye: Readonly<Vec3>, me: Readonly<Vec3>, at: Readonly<Vec3
 export function parts(me: { seen: Vec3; blow?: Vec3[]; position: Readonly<Vec3>; down?: { hips: Readonly<Vec3>; head: Readonly<Vec3>; falls: boolean } }): Vec3[] {
   const { down, position: p, blow = [] } = me; return down?.falls ? [me.seen, ...blow, ...[down.hips, down.head].map((at): Vec3 => [p[0] + at[0], p[1] + at[1] - 1.1, p[2] + at[2]])] : blow.length ? [me.seen, ...blow] : [me.seen];
 }
-const TALL = { man: 1.9, rider: 2.7, dog: 0.85 };
+const TALL = { man: 1.9, rider: 2.7, dog: 0.85, /** Without a rider: its ears. */ horse: 1.9, /** Dead, or thrown and not up yet. */ carcass: 0.75 }, LONG = new Set<string>(['rider', 'horse', 'carcass']);
 /** Half the width of a man with all he wears: the shield on his arm, the brim of his hat, the roll on his back. While the player lies there somebody is in the way with all of that, not only with his chest. */
 export const BROAD = 0.55;
 /** The same for a soldier, a rider with his horse (it is as long as three men are wide, along `yaw`, and goes with him) or a dog. `far`: metres from the lens to him. `me`: see `parts`. `down`: the player lies there. */
-export function stands(eye: Readonly<Vec3>, me: readonly Readonly<Vec3>[], at: Readonly<Vec3>, yaw: number, who: keyof typeof TALL, down = false): { far: number; hides: boolean } {
-  const tall = TALL[who] + (down && who !== 'dog' ? 0.15 : 0), wide = down && who !== 'dog' ? BROAD : who === 'rider' ? 0.4 : 0.26; let far = Infinity, before = false;
-  for (const along of who === 'rider' ? [-0.8, 0, 0.8] : [0]) { const p: Vec3 = [at[0] - Math.sin(yaw) * along, at[1], at[2] - Math.cos(yaw) * along]; far = Math.min(far, Math.hypot(Math.max(0, Math.hypot(p[0] - eye[0], p[2] - eye[2]) - wide), Math.max(p[1] - eye[1], eye[1] - p[1] - tall, 0))); before ||= me.some((part) => hides(eye, part, p, tall, down ? wide : 0.26)); }
+export function stands(eye: Readonly<Vec3>, me: readonly Readonly<Vec3>[], at: Readonly<Vec3>, yaw: number, who: keyof typeof TALL, down = false, /** See Gone.dense. */ dense = false): { far: number; hides: boolean } {
+  const tall = TALL[who] + (down && who !== 'dog' ? 0.15 : 0), wide = down && who !== 'dog' ? BROAD : LONG.has(who) ? 0.4 : 0.26; let far = Infinity, before = false;
+  for (const along of LONG.has(who) ? [-0.8, 0, 0.8] : [0]) { const p: Vec3 = [at[0] - Math.sin(yaw) * along, at[1], at[2] - Math.cos(yaw) * along]; far = Math.min(far, Math.hypot(Math.max(0, Math.hypot(p[0] - eye[0], p[2] - eye[2]) - wide), Math.max(p[1] - eye[1], eye[1] - p[1] - tall, 0))); before ||= me.some((part) => hides(eye, part, p, tall, down ? wide : dense && who !== 'dog' ? BROAD : 0.26)); }
   return { far, hides: before };
 }
 /** The same while he lies there and somebody runs across, `vx` and `vz` metres a second: it goes before it covers him, not while it does. Seconds from now at which it is asked; it takes TAKES to go. */

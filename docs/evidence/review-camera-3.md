@@ -1,6 +1,6 @@
 # Camera: review 3 (today's stage, and him struck, falling and lying at walls)
 
-Camera reviewer 1. Attack and Compare. **Verdict: 06 and the slide of the leaning house in 09 are accepted now. Refused are two places, both for a plant without a body: 11 `chase`, he lies out of sight behind the hedge for 0.7 s (fault 13), and 09, the doorway beside the start of `lean`, where a potted plant hides him for 2.0 s as he stands (fault 16, new). Nothing else I filmed again is refused.** Left over are his own face, too large and in too wide a picture, when his back is to a wall (fault 5), and two new faults that do not decide (14, 15).
+Camera reviewer 1. Attack and Compare. **Verdict: 06 and the slide of the leaning house in 09 are accepted now. Refused are two places, both for a plant without a body: 11 `chase`, he lies out of sight behind the hedge for 0.7 s (fault 13), and 09, the doorway beside the start of `lean`, where a potted plant hides him for 2.0 s as he stands (fault 16, new). Nothing else I filmed again is refused.** Part 2, the missions I had never filmed, [has its own verdict](#part-2-the-eight-missions-i-had-never-filmed-and-driving-fast) and refuses three more places: among the many men of 07, at the bus shelter of 13 and beside the horses of 15. Left over are his own face, too large and in too wide a picture, when his back is to a wall (fault 5), and two new faults that do not decide (14, 15).
 
 My measure for refusing: he cannot be seen while somebody strikes him, or while he stands still, or for half a second and more. Shorter moments are listed, they do not decide.
 
@@ -120,3 +120,63 @@ Not seen: blows in 01 and in the gap of 16, and with his back to the shelves of 
 1. A body, or glass when it stands between, for the plant of 9 and the hedge of 11 (faults 16, 13). Then the list of section 3.
 2. His face at a wall: 112 degrees and a third of the picture, also while he aims and turns in the gap of 16 (fault 5).
 3. The boards beside `wall` 8 and the bedside table (14, 15). For movement: the rucksack (section 5).
+
+# Part 2: the eight missions I had never filmed, and driving fast
+
+**Verdict: refused are 07 `bed` (fault 17), 13 `queue` at the bus shelter (20) and 15 `field` on foot beside the horses (21). Accepted are 02, 08, 10, 14, and 03 on foot. Not filmed: the drive in 03 and the bus of 13.** Driving fast: the pickup of 02 to 68 km/h, the horse of 15 to 47, the pickup of 14 to 24, all steady. Filming ended at 23:05 on 1 January, because the graphics chip was needed for the release.
+
+Build: `41575a553` (`t3/port-physics-improve-gameplay` of 1 January, 18:40, merged into my branch), sessions `s…`. The first picture of an order is its first tick, one picture every 3 ticks, as above. A crowd means: the lab puts him 2.6 m before the thickest crowd within 120 m, nothing can kill him, then
+
+- CROWD: `wait 0.8; w 0.8; wait 0.5; s 1.5; wait 0.3; wait 3 turn 360 0; rmb 1.5; w+shift 1.5; wait 1`
+- FIGHT: `rmb 0.4; rmb+lmb 0.4; wait 2.5; s 1; wait 1; wait 2 turn 180 0; a 1; wait 1.5`
+- NARROW: walls less than 1.7 m apart, `wait 0.5; s 1; wait 0.5; wait 3 turn 360 0; rmb 2.5 turn 180 0; wait 0.5`
+- DRIVE: `w+shift 5; w+d 1.5; w+a 2; w 1; s 1.5; wait 0.5`, then `w 2; wait 3 turn 150 0; s+a 2; w+d 2`
+
+## 9. Mission by mission
+
+| Mission | Verdict | What I saw |
+|---|---|---|
+| 02 `line` | accepted | The pickup at up to 68 km/h, a curve both ways, braking, a knock against a burning car: one line behind it, the way ahead free, nothing turns by itself (`s02/0003`, `0004`). Among 52 men he is to be seen in every picture; 1060 to 1083 only his head (`0006`). [Picture](camera-3/02-crowd-drive.jpg) |
+| 03 `among`, `ride`, `house` | accepted on foot, **drive not filmed** | 31 men round him, ten blows: always there, though dark on dark (`s03/0003`, `0004`). Running straight into the corner of the diner at night, past its door and back: good (`s03r/0004`, `0005`). Inside the diner, struck four times while the ceiling comes down: in every picture (`s03c/0003`). The lab found no place narrower than 1.7 m in `house` |
+| 07 `bed`, `tide` | **refused**, `bed` | Fault 17. `tide`: fault 18 |
+| 08 `queue`, `wardrobe` | accepted | The narrow way beside the ticket office, 1.6 m (`s08/0003`), and the full hall with 45 men in the seats (`0004`, `0005`): always there. With his back to the wall of the hall his face again, 414 to 440, 105 degrees wide (fault 5). I did not film the stage acts |
+| 10 `houses` | accepted | 59 men on the square, lit: he is to be seen in the turn, in the fight and struck four times (`s10/0004`, `0005`). The fog of fault 17 in small: before the crowd, standing, 321 to 348 only his legs; in the turn 492 to 498 nothing. On the roof with its edge good (`0003`). Under the stairs: fault 19. He did not mount the horse in the house at the stairs |
+| 13 `queue` | **refused**, the bus shelter | Fault 20. In the hall, where the crowd is thickest (only 5 people near him), he is there in the turn (`s13/0004`) and in the fight (`0005`); there 828 to 840 two of five men stand undimmed right before him and only his cap or an arm shows. Running and sliding along the big window good (`0007`). **The bus is not filmed** |
+| 14 `learned` | accepted | Beside the stairs and bushes, 1.7 m (`s14/0003`), among 7 men on the slope (`0004`) and in the fight (`0005`), 21 blows: to be seen in all but single pictures. 174 nothing of him; 867 and 872 two men before him, only a shoulder; thrown low 231 to 237 his cap at the lower edge. Pickup, up to 24 km/h (`0007`, `0008`): steady, also as it runs up a pile of beams, falls on its side and is rocked back. Driving past a tree, 1265 to 1282, its branches fill the upper half; the pickup stays visible |
+| 15 `field` | **refused**, on foot among the horses | Fault 21. On the horse it is accepted: the full circle standing, aiming from the saddle (`s15/0003`), 47 km/h over the field and on the road, a bend both ways, backwards along the wall (`0007`, `0008`): steady, and he is always there |
+
+## 10. New faults of part 2
+
+**17. 07 `bed`: among many men he cannot be found for up to nine seconds while they strike him. Refused.** Seen and measured. `s07`, `--act bed`, CROWD, FIGHT and NARROW one after the other, `set --god --find crowd` put him at 460.36, -43.55, 127.72, before 64 men, 17 m from where the act begins. From tick 543 to about 830 (`0004`, `0005`) I do not find him in the picture, also not enlarged; struck at 584, 592, 639, 680, 751 and 794. Before that 363 to 410, and 120 to 144 straight after the first blow at 113. Measured: the lens is right, his head is in the picture all the time, 1.9 to 3.2 m away, and no wall is between. What hides him are the men: 40 to 50 within 4 m. Everybody between turns to glass, but ten layers of glass with shields and ladders in them are a fog, and he is dark in it. [Picture](camera-3/07-crowd.jpg)
+With god mode one stays longer than a player would live; 120 to 144 comes after 1.2 s, so it does not need that. In 02 (52 men) and 03 (31) fewer stand near him and he can be found.
+
+**18. 07 `tide`: reeds without a body.** Seen. `s07d/0003`, from the start of the act `wait 1; e; wait 2; w+shift 3`: he runs along reeds taller than he is; tick 210 to 234, where he comes to a stop, he is a dark shape between the blades that one can only guess at; before and after one sees his back. Measured: the simulation knows nothing between (3.2 of 3.2 m). No refusal, he is not quite gone. [Picture](camera-3/07-reeds.jpg)
+**19. 10, the house with the prisoners on the stairs: walking in under the slope of the stairs the lens jumps up into them, twice in a quarter of a second.** Seen and measured. `s10/0007`, `set --at -186.5,-24.54,646.53,76.61`, `w+shift`. Tick 1039: 1.2 m in one tick, the picture shows the inside of the staircase with a strip of his cap at the lower edge; 1042 he is there again; 1045 to 1047 once more; 1051 quiet. The width goes from 56 to 73 to 100 degrees in it. Measured: between lens and head the simulation knows nothing at 1040 (0.27 of 0.27 m), although the lens stands above the slope and he below. After that he is well to be seen for ten seconds. Too short to refuse. [Picture](camera-3/10-stairs.jpg)
+
+**20. 13 `queue`: at the bus shelter a poster board without a body hides him while he stands still, 0.7 s and 1.5 s. Refused.** Seen and measured. `s13/0003`, 21 m from where the act begins, `set --at -610.83,13.06,-59.38,45`, NARROW. He backs up beside the board TEXAS SLATE at the end of the shelter and stands. Tick 120 to 138: the lens is 1.0 to 1.6 m from him on the other side of the board, one sees its edge and the white back, not him. As the view turns round him, 195 to 227: the board from the front, and of him only a black piece of his gear that sticks through the paper; 231 to 235 his hands with the gun beside it; 239 nothing; 243 his head again. Nobody strikes him there. Measured: at all ten ticks I asked, the simulation knows nothing between the lens and his head, chest or hip (3.12 of 3.12 m at 204), so the lens has no reason to come nearer; and his gear goes through the board. The same kind as 13 and 16. [Picture](camera-3/13-board.jpg)
+
+**21. 15 `field`: thrown off his horse he stands beside another horse, and the lens goes into it. 1.8 s only saddle, and he is struck in it. Refused.** Seen. `s15/0004`: the act as it begins, he sits on a horse of the row; after the turn the cavalry throws him down at 461. He gets up at -1258.03, 21.77, -10.65 and aims. 519 a horse without a rider covers him, 525 his back beside it, from 528 to 582 the whole picture is saddle and back of the horse from inside; he is struck at 566; 588 he is there again. Measured: at 522 the lens is 3.12 m from his head, at 534 1.88 m, and there it stays. Inferred: it comes nearer because of the horse and stops in the middle of it, and a horse without a rider neither turns to glass nor pushes the lens out. The same once more, shorter: `s15/0005`, 813 to 822, the head of a horse fills the picture for 0.4 s. At 897 and 900, as he is struck again, the horse of the rider who strikes him covers him. God mode was on, but one blow before it does not kill. [Picture](camera-3/15-horse.jpg)
+
+## 11. Drawn, and the camera does not see it: additions to section 3
+
+| Place | Thing | Today |
+|---|---|---|
+| 13, bus shelter, -609, -57 | poster board TEXAS SLATE | **none**, it hides him (fault 20) |
+| 07 `tide`, along the bank | reeds | **none**, he can only be guessed at (fault 18) |
+| 10, house with the stairs | slope under the stairs | not known from under it (fault 19); from other sides not asked |
+| 15, the row of horses | a horse without a rider | not asked, my tool does not know where horses stand during play. On film the lens stands in it (fault 21) |
+
+## 12. Was I ever unsure which way to go
+
+Hardly to be answered from these films: the lab put me where the crowd or the narrow place was, and I gave my orders beforehand. What I noticed in passing: in 15, as the act `duel` begins ("Unhorse their captain", `s15/0007`, from tick 1084), I see no mark and no sign of the captain in the picture, and I rode 100 m away from the row without being told. In 13 and 14 an arrow with metres shows the way.
+
+## 13. What part 2 does not say
+
+Each mission was one act, in 03, 07 and 08 two or three, for about a minute: not the mission. God mode was on. Not filmed: the drive in 03, the bus of 13, the stage acts of 08, the horse of 10, a gamepad, a second player; no shot was checked against the cross. In 03 `house` my page ended by itself in the middle of the second film (about 22:55, `s03c`); I do not know whether the game or the line for the graphics chip ended it. Nothing here was seen on `b1d38f236` or later.
+
+## 14. Next, for the makers
+
+1. Many men round him (17). It is the fight this game is about, and it needs no special place: a limit on how many layers of glass may lie over each other, or him drawn through them.
+2. The lens in a horse without a rider (21).
+3. A body for the poster board of 13 (20), with plant and hedge from part 1. Then the reeds (18).
+4. The stairs of 10 (19).
