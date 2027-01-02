@@ -252,9 +252,11 @@ Gun cases were looked at and left alone: 01 `club/case` has a key, 01 `errand/ca
 | 11 | the handle of the shrine and the dog, a second time | the handle again after ten seconds, the dog after four |
 | 10 | the flask once its owner had fled | it heals |
 | 15 | the keeper, frightened | he goes, and his word with him |
+| 03 | after a shot or the end of supper: "Help him up", "Hold the shield", "Turn the tin round", "Hold the line", "Take something", "Take the pennies", "Turn the bowl over", "Hold the light", "Taste the stew" | each scene says what can be done in it and for how long (`hands` in `03-dine-in/life.ts`); then the word goes |
+| 08 | "Buy a ticket" when the seller had run, "Sew the coat shut" once they fight | the word goes with them |
 | 12 | "Follow my cane" with nobody on FIVE: an order against the one of the banner | offered only while somebody is on FIVE |
 
-Tests: `life-11.test.ts` (smith, shrine, dog), `epiphany.test.ts` (market 4). The keeper of 15 and the blind man of 12 have none, and none of the five was seen in the picture. Swept to the end: 11 and 12.
+Tests: `life-11.test.ts` (smith, shrine, dog), `epiphany.test.ts` (market 4), `dine-in.test.ts` ("what nobody is there for any more"), `command.test.ts` ("once they fight"). 03 and 08 were found by reading the code. The keeper of 15 and the blind man of 12 have none, and none of the seven was seen in the picture. Swept to the end: 11 and 12.
 
 ## Faults of others, seen in passing
 
