@@ -4,7 +4,7 @@
 
 **Integrated:** branch `t3/port-physics-improve-gameplay`, from `build`. On GitHub as `build`; nothing released. The owner's installed game is `213364adc`, broken in its fundamentals: our known-bad build.
 
-**Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. Only as many as the Mac can test; [what waits for paused teams](audit/waiting.md).
+**Owner's order:** the lead only coordinates, merges and reviews. No new helper while a message is unread. [What waits](audit/waiting.md).
 
 **Independently verified: almost nothing:** [matrix](VERIFICATION.md). Driving, camera, interactions, movement, fights, films: each refused.
 
@@ -47,10 +47,10 @@ Done: [test audit](audit/tests-changed.md), [reuse](REUSE.md), [cutscenes](audit
 9. Replays that end differently in browser and Node (7, 8, 16): repaired, not proved.
 
 ## Never tested
-Whole games by anybody who does not know the way. Real-time feel. Everything marked `·` in the matrix.
+Whole games by anybody who does not know the way. Real-time feel. Every `·` in the matrix.
 
 ## The Mac
-Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work at a time. Two places at most each, twenty minutes at most; whole runs are the lead's. Something runs at the end of a turn: `t3_background_wait`.
+Tests: `tools/heavy.sh`, three jobs of two workers, and two lanes for checks under 60 s (`KOM_QUICK=1`). Pictures: two pages work at a time. Two places each, twenty minutes at most; whole runs are the lead's.
 
 ## Next
 1. Merge interactions and ways; one whole test run on one commit.
