@@ -27,9 +27,8 @@ export const playbill: Scene = {
 /** Somebody has left a bag on that seat. It stands on her knees now, up to 1.6 m, and she reads over it. */
 const onTheBag = (): SetPiece => ({
   staged(f) {
-    const on = carriage(f), note = (key: string) => f.notes.find((n) => n.key === key), leaf = note('page'), turns = note('leaf'), reader = note('person:cast1'); if (!on || !leaf) return;
+    const on = carriage(f), note = (key: string) => f.notes.find((n) => n.key === key), leaf = note('page'), reader = note('person:cast1'); if (!on || !leaf) return;
     leaf.position = on.at(0.93, 1.64, -2.62); leaf.pitch = -0.3;
-    if (turns) { turns.position = on.at(0.93, 1.66, -2.62); turns.pitch = -0.3; }
     if (reader) { reader.leftHand = on.at(0.77, 1.62, -2.56); reader.rightHand = on.at(1.09, 1.62, -2.56); }
   },
 });
