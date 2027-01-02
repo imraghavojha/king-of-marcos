@@ -1,0 +1,49 @@
+cue	section or film	layer	section seconds	sequence seconds	pass	reason
+airPocket	moments/films/airPocket.mp4				yes	12.62 The low hit reads as contact under the moving roof. Branches and roof hide the actual impact.
+backwash	moments/films/backwash.mp4				yes	13.51 The short strike anticipates the sudden screenful of debris just before 14. The space following it works.
+breach	moments/films/breach.mp4				no	3.59 The first rasp makes the stop-sign shields comical as they come into view. Lose it. The second weight at 7.99 belongs to the crush.
+cables	moments/films/cables.mp4				yes	13.18 The low catch belongs to the blast at the cable. The second picked accent at 20.48 works as a brake when the street swells into view.
+defeat	0	all			yes	The felt piano nearly dies away before the low answer. The sparse drum strokes leave the loss hanging.
+defeat	1	all			yes	The little physical noises before and after the plucks keep this exposed phrase close and human.
+defeat	2	all			yes	The bow catches roughly on the way up. The answering high piano hangs in the gap rather than doubling it.
+defeat	3	all			yes	The last isolated plucks bring the tune back without imposing a finish.
+defeat	2	lead	[11.32, 18.18]	[72.27, 79.13]	yes	The last low sustain here is rather even, but the audible rough start and space before the next stroke earn it. No retake required.
+eightBelow	moments/films/eightBelow.mp4				no	7.27 The low accent lands on a nearly still view down the shaft. The visible swing to the broken floor comes closer to 8.4. Let that picture change take the weight.
+finale	0	all			yes	The high piano rings over the fingers moving across the low strings. The space between them carries the tune.
+finale	1	all			yes	The drum finds a walking rhythm under the clean bright lift of the melody.
+finale	2	all			no	On the high answer the bow sounds switched from note to note. Give the little passing notes a connected stroke.
+finale	3	all			no	Power has a repeated low bark that fights the lead. Take out the second bark in each pair and let the drum make the answer.
+finale	4	all			no	The lead climbs into a pinched brass sound. Keep the plucked counterline but taper off the high bow earlier.
+finale	5	all			yes	The return to plucks lets the tune speak again and the drum keeps it moving.
+finale	6	all			yes	The shallow breath of piano behind the last high plucks makes a moving release.
+finale	2	lead	[5.8, 10.68]	[55.06, 59.94]	no	The high answer steps to a new volume like a switch. Keep the passing tone under the same bow.
+finale	2	lead	[11.5, 15.1]	[60.76, 64.36]	no	That square attack repeats louder without a breath. Let the hand lighten going up.
+finale	3	power	[0.07, 2.12]	[72.19, 74.24]	no	Repeated low bark competes with the first statement. Remove the second jab.
+finale	3	power	[5.53, 7.55]	[77.65, 79.67]	no	The response sounds stamped out. Leave the drum in the gap.
+finale	3	power	[11, 13.03]	[83.12, 85.15]	no	Same bark as the opening. Break the pattern.
+finale	3	power	[16.45, 18.6]	[88.57, 90.72]	no	Fourth square answer. Give the end of the phrase back to the lead.
+finale	4	lead	[4.05, 8.07]	[97.99, 102.01]	no	Pinched high double attack with an unwavering horn tone. Taper the top of the climb.
+finale	4	lead	[12.2, 15.6]	[106.14, 109.54]	no	The same glare comes back over the sustained answer. Let the lower strings carry that lift.
+flight	moments/films/flight.mp4				yes	6.47 The low strike belongs to the rear-wheel spark. The 7.08 cut leaves the turn back to aiming clear. Keep it.
+kerb	moments/films/kerb.mp4				yes	8.18 The accent belongs to the sharp camera pivot past the pillar. The bright attack leads naturally to flight but the intervening bowed grunts distract.
+nearEnd	moments/films/nearEnd.mp4				no	4.81 The strike reads as a gunshot as much as the tower. At 25–32 the tower is burning and the player advances, yet the score sounds spent. Save the high answer for the advance and leave the earlier roof search sparse.
+outGlass	moments/films/outGlass.mp4				yes	17.70 The low strike catches the splash and the high piano at 18.73 draws attention to the far window. It hands off neatly to the outdoor guitar.
+stageFall	moments/films/stageFall.mp4				yes	6.33 Fire leaps behind the shield on the low hit. The actual mast contact is obscured.
+stageFall	moments/films/stageFall-mock.mp4				no	10.36 The same heavy hit lands on an ordinary turn with no fall in sight, then cuts short. Save the hit for the real fire or omit it.
+sunRun	moments/films/sunRun.mp4				yes	2.06 The guitar opens with the daylight just as the camera clears the opening. A convincing release after the pool.
+theme	0	all			yes	The tiny fret noises, struck body and delayed low reply give the tune a player and a place. The dry downbeat does make a second lap easy to spot.
+theme	1	all			yes	The high piano carries the phrase when the low chords disappear. Keep the quieter plucks between the piano notes.
+theme	2	all			no	Let the lead bow connect the pitches. The power layer answers with abrupt honks and the same square release keeps exposing the sampler.
+theme	3	all			yes	The high pluck answers that muted low double stop across real space. The little knocks at the end feel like a hand lifting.
+theme	2	lead	[0.1, 5.85]	[53.43, 59.18]	no	The upper answer switches on without an audible change of bow. Carry the two short notes into the next long one.
+theme	2	power	[6.72, 8.97]	[60.05, 62.3]	no	Low blunt answer, then two identical hard releases. Lose the second attack.
+theme	2	power	[13.45, 15.6]	[66.78, 68.93]	no	The same clipped response returns and gives the pattern away. Let it recede.
+theme	2	power	[19.73, 20.8]	[73.06, 74.13]	no	Last pair of little barks. Keep one and let the room answer.
+trestle	moments/films/trestle.mp4				yes	4.78 The bow catches the severe change in road angle across the editorial cut. Timing works even though the following articulation is too square.
+turns	moments/films/turns.mp4				no	9.54 The attack belongs to the tower landing, but the cut at 9.71 chops off the chord as debris flies. Leave the low string a short natural release. The picked lift contrasts well with breach.
+victory	0	all			yes	The bright picked turn has a real spring to it. The resonant drum leaves enough room for the response.
+victory	1	all			yes	The piano suggests an exhausted homecoming, with the low strings answering from further back.
+victory	2	all			no	The high square note in lead, exposed against those short dry plucks in power, makes the bow sound like a horn sample. Take the edge off the attack and taper the held note.
+victory	3	all			yes	The muted bass plucks give the floating lead direction without spelling out the beat.
+victory	2	lead	[12.1, 16.9]	[60.1, 64.9]	no	A little pickup turns into a fiercely level bright tone. Let the bow lose pressure as it rises.
+victory	2	lead	[17.7, 22.48]	[65.7, 70.48]	no	The last high note starts like a horn and ends like a released key. Let the attack grow out of the preceding note.
