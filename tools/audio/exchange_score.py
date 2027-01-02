@@ -1,6 +1,6 @@
 """Put the accepted pieces of the new score into a finished pack. Every other cue keeps its bytes.
   python exchange_score.py build OUT         OUT is an .../audio folder of its own, no link into another pack. Run it after exchange.py build
-  python exchange_score.py prove BASE OUT    untouched cues byte for byte, and the seams of the new ones in both banks -> score.json
+  python exchange_score.py prove BASE OUT [CUE...]    untouched cues byte for byte, and the seams of the new ones in both banks -> score.json
 The encoder, the gain of a cue and the low bank are pack.py's. Only the sections differ: TAKE says which ones, and in which order."""
 import hashlib, io, json, os, shutil, sys
 import numpy as np, soundfile as sf
@@ -41,14 +41,14 @@ def seam(a, n, b):
     w = 24000; tail = np.zeros((w, 2)); t = a[n:n + w]; tail[:len(t)] = t; x = np.concatenate([a[n - w:n], tail + b[:w]]); d = np.abs(np.diff(x, axis=0)).max(1)
     # The step at the seam, against the largest steps the music itself makes in the tenth of a second around it.
     near = np.concatenate([d[w - 4800:w - 2], d[w + 1:w + 4800]]); r = lambda y: db(np.sqrt((y ** 2).mean())); return dict(step=db(d[w - 1]), usual=db(np.percentile(near, 99)), before=r(x[w - 9600:w]), after=r(x[w:w + 9600]))
-def prove(base, out):
+def prove(base, out, *only):
     import pyloudnorm
     a, b = (json.load(open(p + '/sounds.json')) for p in (base, out)); sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest(); wrong = []
     for c in sorted(set(a['music']) | set(b['music'])):
         if c in TAKE: continue
         if a['music'].get(c) != b['music'].get(c) or any(sha(f'{base}/{f}/{c}.bin') != sha(f'{out}/{f}/{c}.bin') for _, f in TIERS): wrong.append(c)
     same = len(a['music']) - len([c for c in TAKE if c in a['music']]); print(same - len(wrong), 'cues byte for byte as before, wrong:', wrong or 'none'); log = {}
-    for c in TAKE:
+    for c in only or TAKE:
         for tier, f in TIERS:
             row = {}
             for who, p in (('old', base), ('new', out)):
@@ -57,7 +57,8 @@ def prove(base, out):
                 if c in ROWS: row[who]['seams'] = {f'{i}>{j}': seam(S[i][0], S[i][1], S[j][0]) for i in range(len(S)) for j in range(len(S)) if i != j}
                 else: row[who]['first'] = db(np.abs(S[0][0][:48]).max()); row[who]['last'] = db(np.abs(S[0][0][-480:]).max())
             log.setdefault(c, {})[tier] = row
-    json.dump(log, open(PAGE, 'w'), indent=1)
+    # A part at a time: what the other parts have measured stays.
+    kept = json.load(open(PAGE)) if only and os.path.exists(PAGE) else {}; json.dump({**kept, **log}, open(PAGE, 'w'), indent=1)
     for c, t in log.items():
         for tier, row in t.items():
             for who, r in row.items():

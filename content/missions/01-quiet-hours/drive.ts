@@ -413,6 +413,6 @@ export const sights = [
     { herd: 'marching', way: [on(1225).at, on(1255, 14).at], pace: 1.3, width: 8 },
     { signal: 'road/marching' },
   ]),
-  { id: 'part', when: (c: C) => men(c, 'marching').some((i) => far(c.players[0].position, [host(c).s.army.view.x[i], 0, host(c).s.army.view.z[i]]) < 21), actions: [{ herd: 'marching', way: null } as Action, { group: 'marching', pose: 'flee' } as Action] },
+  { id: 'part', when: (c: C) => men(c, 'marching').some((i) => c.players.some((p) => p.health > 0 && far(p.position, [host(c).s.army.view.x[i], 0, host(c).s.army.view.z[i]]) < 21)), actions: [{ herd: 'marching', way: null } as Action, { group: 'marching', pose: 'flee' } as Action] },
   at('bridge', 1130, [{ signal: 'road/bridge' }]),
 ];

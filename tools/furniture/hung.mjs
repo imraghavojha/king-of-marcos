@@ -71,6 +71,23 @@ export function pieces(mesh, id) {
   }
   return [...out.values()];
 }
+/** How much of its box a board fills that leans with its slope, as the low wall before the first row of the stands: measured along the slope, not upright. */
+function leaning(points, volume, { yaw, pitch }) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw),
+    C = Math.cos(pitch),
+    S = Math.sin(pitch),
+    lo = [Infinity, Infinity, Infinity],
+    hi = [-Infinity, -Infinity, -Infinity];
+  for (const [x, y, z] of points)
+    [x * c - z * s, y * C + (x * s + z * c) * S, (x * s + z * c) * C - y * S].forEach((q, k) => {
+      lo[k] = Math.min(lo[k], q);
+      hi[k] = Math.max(hi[k], q);
+    });
+  const [w, h, d] = lo.map((q, k) => hi[k] - q);
+  // It stands across the slope: a kerb or a rail that runs up with it has no upright box of its own.
+  return w > h && h > d && h > 0.6 ? volume / (w * h * d) : 0;
+}
 /** The smallest upright box round these corners: along one of its own edges or along the panel. */
 export function fitted(points, yaw) {
   let best;
@@ -215,7 +232,7 @@ export function hung(b, look, solid) {
         // Smaller than a hand's width in two directions is never more than trim, alone or together.
         if (size[0] < 0.3 || size[1] < 0.1) continue;
         // A frame, a slanting beam or a sheet does not fill its box, and a box there would stop people in the air.
-        const fills = volume / (8 * box.half[0] * box.half[1] * box.half[2]);
+        const fills = Math.max(volume / (8 * box.half[0] * box.half[1] * box.half[2]), p.pitch ? leaning(points, volume, p) : 0);
         if (!(fills > FILLS)) continue;
         box.center = box.center.map((q, k) => q + [ox, oy, oz][k]);
         box.out = outward(p, box);

@@ -131,6 +131,8 @@ export class Film implements FilmControl {
   /** Joined late: the tick at which it began for the others. */
   private since: number | null = null;
   private shot = -1; private ended = true; private startTick = -1; private heard = 0; private said = 0;
+  /** A menu lay over it a frame ago, and the pad's button is still down from there. */
+  private under = false; private kept = false;
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
   private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; hold: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
   private usual: Grade | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
@@ -143,22 +145,23 @@ export class Film implements FilmControl {
   init(ctx: ClientContext) {
     // No page, no scenes: tests run the rest of the stage without one.
     if (typeof document === 'undefined') return;
-    ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
+    this.now = ctx; ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
     const make = (tag: string, name: string, parent: HTMLElement) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
     const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
     const root = make('div', 'film', ctx.ui), veil = make('div', 'veil', root), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root), hold = make('span', '', skip), bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
     this.dom = { root, dark, veil, say, skip, hold, bar, name, title };
     // The held skip must not become a jump or a use on the first free step.
     window.addEventListener('keydown', (e) => {
-      if (!this.holds) return;
-      this.keys.add(e.code);
-      if (!e.repeat) this.hint = 2.5;
+      // A card or a menu in front of it has the keys. And who is still holding the one he pressed there has not asked for anything here.
+      if (!this.holds || this.covered) return;
+      if (!e.repeat) { this.keys.add(e.code); this.hint = 2.5; }
       if (SKIP.includes(e.code)) { e.preventDefault?.(); e.stopImmediatePropagation?.(); }
     }, true);
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.keys.clear());
   }
   get holds() { return !!this.scene && this.t < this.scene.control; }
   get active() { return !!this.scene && !this.ended; }
+  private get covered() { return !!this.now?.ui.querySelector('.screen:not([hidden]):not(.off)'); }
   get names() { return this.named > 0; }
   get facing() { return this.holds ? this.heading : null; }
   /** Seconds into the scene, for tests. */
@@ -273,7 +276,10 @@ export class Film implements FilmControl {
       else this.t = scene.cutOn.follow ? at + Math.max(0, ctx.snapshot.tick - cue.at) / 30 : Math.max(at, this.t);
     }
     if (this.holds) {
-      const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), pressed = SKIP.some((k) => this.keys.has(k)) || !!pad?.buttons[0]?.pressed;
+      const pad = navigator.getGamepads?.().find((p) => p?.mapping === 'standard'), down = !!pad?.buttons[0]?.pressed, covered = this.covered;
+      if (covered) this.keys.clear();
+      this.kept = down && (this.kept || covered || this.under); this.under = covered;
+      const pressed = SKIP.some((k) => this.keys.has(k)) || (down && !this.kept);
       this.held = pressed ? this.held + dt : 0; if (pressed) this.hint = 1;
       this.hint = Math.max(0, this.hint - dt); d.hold.textContent = ctx.usingPad ? 'Hold A' : 'Hold Space'; d.skip.classList.toggle('on', this.hint > 0); d.bar.style.transform = `scaleX(${Math.min(1, this.held / HOLD)})`;
       if (this.held >= HOLD || danger(ctx, scene) || (scene.black === undefined && ctx.local && ctx.local.state.health < this.health)) this.yield();

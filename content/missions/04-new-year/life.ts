@@ -36,7 +36,8 @@ const WAYS: Record<string, P[]> = {
   'life/falls': [[59.4, 2.2], [52, -5.6], [38, -5.6]],
   'life/dogs': [[52, -10], [50, -6], [38, -5.6]],
   'life/keeper': [[52, -10], [50, -6], [38, -5.6]],
-  'life/odds': [[38.8, 30], [41, 46], [48, 45.6]],
+  // Along the low wall before the seats as far as the mouth of the tunnel, not through it.
+  'life/odds': [[38.8, 30], [38.8, 46], [48, 45.6]],
   'life/groom': [[26.6, 70.4], [12, 76]],
   'life/ankles': [[48, 44], [48, 60]],
   'life/waltz': [[70.2, 8], [66, 3.4], [59.4, 2.2], [52, -5.6], [38, -5.6]],

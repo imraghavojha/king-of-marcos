@@ -3,7 +3,7 @@ import type { Campaign, Captain } from '../campaign.ts';
 import { unseenNear } from '../../../src/sim/entrance.ts';
 import { ranks } from './ranks.ts';
 import { areas, aisles, bays, BRIDGES, EAST, files, inStakes, ladders, mass, start, starts, structures, THEIRS, towerWays, WEST } from './places.ts';
-import { atQuad, atWall, decided, hour, keepers, openQuad, quad, wall } from './night.ts';
+import { atQuad, atWall, decided, engineStands, hour, keepers, openQuad, quad, wall } from './night.ts';
 import { fray } from './fray.ts';
 import { atBreach, big, breach, course, ruins } from './breach.ts';
 import { friends } from './friends.ts';
@@ -178,14 +178,14 @@ export function firstDay(state: Campaign = {}): FirstDay {
           })),
           alive('night', keepers, (c) => hour(c, 6.75, 0.006)),
           { id: 'where', when: (c) => c.elapsed > 6, actions: [lines.fire] },
-          { id: 'engine', gap: 4, when: (c) => c.counters['again/engine'] === undefined && !!c.near('engine', 26), actions: [lines.engine] },
+          { id: 'engine', gap: 4, when: (c) => c.counters['again/engine'] === undefined && engineStands(c) && !!c.near('engine', 26), actions: [lines.engine] },
           { id: 'round', gap: 4, when: (c) => c.counters['again/round'] === undefined && c.elapsed > 70 && !c.near('engine', 26) && !c.near('stockade', 14), actions: [lines.round] },
         ],
         // A pause can bring either call forward. Whichever came first
         // owns that line, including across a checkpoint.
         nudge: (c) => {
           if (c.near('stockade', 14)) return;
-          const beat = c.near('engine', 40) ? 'engine' : 'round';
+          const beat = engineStands(c) && c.near('engine', 40) ? 'engine' : 'round';
           if (!host(c).s.acts.beats['quad/' + beat] && mark(c, 'again/' + beat)) return [lines[beat]];
         },
         // Skipping ahead must remove the same timber the player sees fall.
