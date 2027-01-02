@@ -4,6 +4,8 @@ import type { Down } from './fallen.ts';
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const limit = (x: number, bound: number) => Math.max(-bound, Math.min(bound, x));
 const RETURN = 0.95, DOWN = 25 * Math.PI / 180, RATE = Math.PI / 2;
+/** Metres over his feet at which the lens hangs at most when he falls, and how fast it comes down to that. */
+const TALL = 2.6, SINKS = 3;
 const sides = [0, 0.19, -0.19, 0.38, -0.38, 0.6, -0.6, 0.9, -0.9, 1.25, -1.25, 1.57, -1.57, 2.1, -2.1, Math.PI];
 type Free = (target: Vec3, eye: Vec3, wallOnly?: boolean) => boolean;
 
@@ -142,6 +144,8 @@ export class Steady {
         this.height -= drop;
         this.takeoff -= drop;
       }
+      // Out of the door of a bus the lens hangs eight metres over him, and he lies on the road below the picture. From there it comes down to him.
+      if (falling && !this.catching && this.height > foot[1] + TALL) this.height = foot[1] + TALL + (this.height - foot[1] - TALL) * Math.exp(-SINKS * dt);
       this.side += turn;
       this.bearing += turn;
       const back = Math.atan2(eye[0]-foot[0],eye[2]-foot[2]);
