@@ -1,7 +1,7 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { host, mark, since, user } from '../06-home-court/host.ts';
 import { flat, heal, nearest, on, pressed, up, violence } from '../06-home-court/small.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { fit } from '../../../src/shared/stride.ts';
@@ -241,7 +241,7 @@ function birds(c: C) {
   const free = had(c, id, 'used') || had(c, id, 'spoiled'), t = turn(id, c.tick / 30)[0];
   if (!free) {
     if (broken(c, id, LOOKOUT, 24)) cue(c, id, 'spoiled');
-    else if (pressed(c, who)) { const p = nearest(c, BREAD); cue(c, id, 'used'); if (p) c.act({ signal: key(id, 'with/' + p.id) }); }
+    else if (pressed(c, who)) { const p = user(c, who) ?? nearest(c, BREAD); cue(c, id, 'used'); if (p) c.act({ signal: key(id, 'with/' + p.id) }); }
     else play(c, who, 0, [[0, 'kneel', LOOKOUT, BREAD], [8, 'stand', LOOKOUT, HATCH], [11, 'cheer', LOOKOUT, [-22, 18, 8]], [14, 'stand', HATCH, [-10, 23, -10]], [21, 'stand', LOOKOUT, BREAD], [25, 'kneel', LOOKOUT, BREAD]], t);
   } else if (Math.max(ago(c, id, 'used'), ago(c, id, 'spoiled')) < 7) play(c, who, 0, [[0, had(c, id, 'used') ? 'pray' : 'stand', LOOKOUT, BREAD]], 0);
   else if (cast(c, who).length) {
@@ -311,7 +311,8 @@ export function life(c: C) {
     else {
       on(c, group(id), false);
       if (id === 'lesson') on(c, 'life/lesson/2', false);
-      if (c.id !== 'wall') home(c, id);
+      // Between the wall and the Quad they stay: they are needed again there, and their boards and chairs were offered without them.
+      if (c.id !== 'wall' && c.id !== 'breach') home(c, id);
     }
   }
 }

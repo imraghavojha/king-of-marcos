@@ -21,6 +21,15 @@ export function since(ctx: MissionContext, key: string): number {
   const at = host(ctx).s.counters[key];
   return at === undefined ? -1 : (ctx.tick - at) / 30;
 }
+/**
+ * Who has used this prop in this tick with one press. Not the nearest one and not whoever has the key down: he may have pressed two steps away and walked up to it (shared/nears.ts),
+ * and then the key has long been let go. Nobody if a script used it, or if it was held.
+ */
+export function user(ctx: MissionContext, prop: string) {
+  const g = host(ctx); let by: number | undefined;
+  for (const e of g.events) if (e.type === 'touch' && g.s.props[e.prop]?.id === prop) by = e.player;
+  return by === undefined ? undefined : g.s.players.find((p) => p.id === by && p.health > 0);
+}
 export function forget(ctx: MissionContext, key: string) {
   delete host(ctx).s.counters[key];
 }
