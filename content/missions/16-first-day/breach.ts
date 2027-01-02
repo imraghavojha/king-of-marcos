@@ -38,11 +38,13 @@ const ARRIVES = run.at(-1)!.t;
 const LIT = 2.3;
 /** Local metres of the walk: x north along the wall, y up, z out into the field. It stands behind the palisade, chest high under its points. */
 const FLOOR = WALK.high;
+/** Half as thick as its boards. Under them it is 1.36 m high less this, and somebody who crouches is 1.29 m: under boards of 20 cm he was in them, and held. */
+const BOARD = 0.03;
 /** Keep the id: the camera leaves the piece `walk` of this mission alone by its name. */
 const walk: Piece = {
   id: 'walk', at: WALK.at, yaw: WALK.yaw,
   // Feet stand on the plain ones. What one sees is `dress`; the three posts are only there to say that it is wood.
-  blocks: [oak([-1.68, FLOOR - 0.1, -1.25], [2.32, 0.1, 1.05]), oak([-1.68, (FLOOR - 0.2) / 2, -2.24], [2.32, (FLOOR - 0.2) / 2, 0.05]), ...[-3.9, 0].map((x) => wood([x, FLOOR / 2, -0.4], [0.07, FLOOR / 2 - 0.25, 0.07]))],
+  blocks: [oak([-1.68, FLOOR - BOARD, -1.25], [2.32, BOARD, 1.05]), oak([-1.68, FLOOR / 2 - BOARD, -2.24], [2.32, FLOOR / 2 - BOARD, 0.05]), ...[-3.9, 0].map((x) => wood([x, FLOOR / 2, -0.4], [0.07, FLOOR / 2 - 0.25, 0.07]))],
   dress: [{ model: 'boardwalk', at: [0, 0, 0] }],
   // It lifts, hangs for a breath, and goes over backwards. Its own posts catch it and it stays leaning there, boards towards the yard: flat, it sank out of sight behind the low wall.
   keys: [{ t: 0.22, turn: [0, 0.05, 0], move: [0, 0.12, 0], ease: 'stop' }, { t: 1.25, turn: [0, -0.99, 0], move: [0, 0.48, 0], ease: 'fall' }, { t: 1.38, turn: [0, -0.92, 0], move: [0, 0.52, 0], ease: 'stop' }, { t: 1.52, turn: [0, -0.95, 0], move: [0, 0.5, 0], ease: 'fall' }],
@@ -52,7 +54,7 @@ const walk: Piece = {
 const NORTH_PART = 2.3;
 const walkNorth: Piece = {
   id: 'walkNorth', at: [WALK.at[0] + NORTH_PART * Math.cos(WALK.yaw), WALK.at[1], WALK.at[2] - NORTH_PART * Math.sin(WALK.yaw)], yaw: WALK.yaw,
-  blocks: [oak([0.02, FLOOR - 0.1, -1.25], [1.68, 0.1, 1.05]), oak([-0.73, (FLOOR - 0.2) / 2, -2.24], [0.93, (FLOOR - 0.2) / 2, 0.05]), wood([1.6, FLOOR / 2, -0.4], [0.07, FLOOR / 2 - 0.25, 0.07])],
+  blocks: [oak([0.02, FLOOR - BOARD, -1.25], [1.68, BOARD, 1.05]), oak([-0.73, FLOOR / 2 - BOARD, -2.24], [0.93, FLOOR / 2 - BOARD, 0.05]), wood([1.6, FLOOR / 2, -0.4], [0.07, FLOOR / 2 - 0.25, 0.07])],
   dress: [{ model: 'boardwalkNorth', at: [0, 0, 0] }],
   keys: [{ t: 0.16, turn: [0.05, 0.12, 0.05], move: [0, 0.3, 0], ease: 'stop' }, { t: 0.98, turn: [0.24, -1.32, 0.09], move: [0.1, 0.42, -0.1], ease: 'fall' }, { t: 1.1, turn: [0.23, -1.2, 0.08], move: [0.1, 0.47, -0.1], ease: 'stop' }, { t: 1.25, turn: [0.24, -1.26, 0.09], move: [0.1, 0.43, -0.1], ease: 'fall' }],
   cues: [{ t: 0.03, what: 'crack', at: [-1.6, FLOOR, -1.2], energy: 1, dust: 0.35 }, { t: 0.98, what: 'hit', at: [0, 1, -2], energy: 0.8, dust: 0.4 }],
