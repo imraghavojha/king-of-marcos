@@ -11,9 +11,9 @@ Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a
 | Cars that vanish while pushed, 11 `chase` | to be filmed: the old keys now end at a hedge |
 | The planter at CYCLO, 11 `chase` | **Exchanged.** 11° of pitch at most instead of 46, no launch, S frees it. But he now stands in it: the flowers come through the driver's door and window, and the box turns to half transparent bricks. `road/0007`, tick 238 to 322. [Picture](review-driving-5/planter.jpg) |
 | Off the bike, 11 `chase` | **Gone.** He leaves the saddle forwards, flies over the hedge, rolls. Out of sight behind it for about 0.3 s. `road/0011`, tick 183 to 200 |
-| Off the horse, 15 `field` | to be filmed |
+| Off the horse, 15 `field` | **Smaller.** No jump to the ground any more: he rises out of the saddle and comes down beside her with a roll. On the way his hip and left leg go through her hindquarters for three pictures. `horse/0003`, 5.17 to 5.23 s, tick 776 to 778. [Picture, brightened](review-driving-5/horse.jpg) |
 | Out of the car rolling backwards, 11 `chase` | **Smaller.** He steps sideways out of the way and the door falls shut. Its outer edge still goes through his head and shoulder for 0.1 s. `road/0004`, 9.57 to 9.67 s |
-| The exit from the pickup, 2 `line` | to be filmed |
+| The exit from the pickup, 2 `line` | **Holds.** At 85 km/h the door opens first, then he rolls, 47 health left (`truck/0002`, tick 602). At 15 km/h he steps out and runs it off (`truck/0005`, tick 345) |
 
 ## 2. Faults
 
@@ -24,3 +24,5 @@ Driving reviewer 5, attack and compare. Build `760e8c3b3`, seed 1, one page at a
 **3. From the water into the boat he climbs through the lifebuoy.** Seen, 5 `lake`, from 5.3 m ahead of her bow, `e; wait 5`, `lake/0011`, 4.1 to 4.7 s: the ring is behind him, then in his pack, then before his arm. [Picture](review-driving-5/ring.jpg)
 
 **4. Driving the bus under trees one sees leaves for 8 s and more.** Seen, 13 `out`, `coach/0011–0012`, tick 1660 to 2000: the lens rides in the crown, the bus is a strip behind twigs.
+
+**5. Turning the horse beside a house, the lens goes through the wall.** Seen, 15 `field`, at the yellow house where the straight gallop ends, `horse/0002`, 7.77 to 7.87 s, tick 524 to 527: a third of the picture is the inside of the house, empty, with the daylight behind it. [Picture](review-driving-5/house-lens.jpg)
