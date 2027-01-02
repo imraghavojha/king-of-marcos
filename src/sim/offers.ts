@@ -189,7 +189,7 @@ export function reachable(g: Game, p: PlayerState, pos: Vec3) {
 }
 function wants(g: Game, p: PlayerState, k: Inventory, i: number) {
   const { reward: r } = g.s.pickups[i];
-  return r !== 'heal' && r !== 'repair' && r !== 'ammo' && r !== p.holding && (isJunk(r) || usefulGun(g, p, k, r));
+  return p.holding !== 'tray' && r !== 'heal' && r !== 'repair' && r !== 'ammo' && r !== p.holding && (isJunk(r) || usefulGun(g, p, k, r));
 }
 /** A trebuchet of theirs, or one that is his already and has been wound. */
 function mans(g: Game, p: PlayerState, i: number) {

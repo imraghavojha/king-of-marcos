@@ -14,9 +14,11 @@ import { B } from '../players/data.ts';
 for (const rate of [60, 30, 20, 15]) {
   test(`the walk has continuous support and two steps per second at ${rate} Hz`, { skip: !clipsHere() }, () => {
     const contacts: number[][] = [[], []], stood = [true, true];
-    let was: number[][] | null = null, before = 0, ankleWidth = 0;
+    let was: number[][] | null = null, before = 0, ankleWidth = 0, stands_ = 0;
     shots(CRITIC.slice(0, 8), {}, (a, t, leg, s) => {
-      if (leg === 'jog stops' && !ankleWidth && Math.hypot(s.state.velocity[0], s.state.velocity[2]) < 0.05)
+      // A tenth of a second after he stands: since 1 January 2027 he stands 0.17 s after the key and not 0.23, and the last shoe comes down just then.
+      if (leg === 'jog stops' && !stands_ && Math.hypot(s.state.velocity[0], s.state.velocity[2]) < 0.05) stands_ = t;
+      if (stands_ && !ankleWidth && t >= stands_ + 0.1)
         ankleWidth = Math.abs(a.pose.p[B.footL * 3] - a.pose.p[B.footR * 3]);
       if (leg !== 'walk' || t < 2.1 || t > 4.55) return;
       const p = a.pose.p, c = Math.cos(a.yaw), n = Math.sin(a.yaw);

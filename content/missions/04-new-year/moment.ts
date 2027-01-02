@@ -166,7 +166,7 @@ export const course: CourseDef = {
     // watchtower.ts puts the rungs at x=2.52..2.50. Leave room between the climber's chest and the wood.
     // Four rungs a second at full input. The last foot clears the lip before he steps onto the boards.
     { id: 'ladder', kind: 'climb', on: 'tower', out: [1, 0], speed: 4 * 14.4 / 42, shut: true,
-      mount: { reach: 0.2, ticks: 4, speed: 2.5 },
+      mount: { reach: 0.2, ticks: 4, speed: 2.5 }, ladder: { foot: [2.51, 0, 0], rung: [0.343, 0.343], wide: 0.27, rails: 14.4 },
       points: [[3, 0.04, 0], [2.88, 0.38, 0], [2.86, 13.52, 0], [2.65, 13.99, 0], [2.28, 14.04, 0], [1.65, 13.98, 0]] },
   ],
 };

@@ -598,7 +598,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const hauling = p.dragging !== undefined || (!!(input.buttons & B.use) && input.moveY < -0.3 && (p.use === 'help' || p.use === 'drag')),
     hooked = p.hooked !== undefined,
     hauled = p.draggedBy !== undefined || hooked;
-  const b = trapped || hauling || floored || hooked ? input.buttons & ~(B.dive | B.jump | B.sprint) : input.buttons,
+  const b = trapped || hauling || floored || hooked ? input.buttons & ~(B.dive | B.jump | B.sprint) : /* Nobody hops or rolls with a full bowl on both hands. */ p.holding === 'tray' ? input.buttons & ~(B.dive | B.jump) : input.buttons,
     pressed = b & ~m.buttons,
     /** He is down because something hangs low, not because the key was held. */
     ducked = p.stance === 'crouch' && !(m.buttons & B.crouch);
@@ -919,8 +919,12 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   if (m.action === 'ladder') { v[1] = 0; if (ladder && m.leavingLadder) m.action = ''; }
   const ways = {
     top: (X: number, Z: number, limit: number) => support(world, X, Z, limit),
-    blocked: (X: number, Y: number, Z: number) => !!world.blocked?.(X, Y, Z, radius, 1.75),
+    blocked: (X: number, Y: number, Z: number) => !!world.blocked?.(X, Y, Z, radius, (stoops ??= stooped()) ? 1.29 : 1.75),
   };
+  // Crouched he goes over low as well, under a flight of stairs or a beam, and comes down crouched. Where he can only stand crouched, here or there, he
+  // stays so until he is over, whatever the key does meanwhile: let go of half way it would drop him.
+  let stoops: boolean | undefined;
+  const stooped = () => low || !!world.blocked?.(x, y, z, radius, 1.75) || (m.ticks > 0 && (m.action === 'vault' || m.action === 'climb') && !!world.blocked?.(m.x, m.y, m.z, radius, 1.75));
   if (reaches) {
     const far = Math.sqrt(dx * dx + dz * dz), keys = len > 0.25 && far > 0.01;
     if (edge(ways, x, y, z, keys ? -dx / far : sin, keys ? -dz / far : cos, 0, m, !keys, world) > 0) {
@@ -948,7 +952,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
     m.action = '';
     if (m.buffered && m.grace) {
       m.grace = m.buffered = 0;
-      const high = edge(ways, x, y, z, sin, cos, grounded ? -v[0] * sin - v[2] * cos : 0, m, len <= 0.2, world);
+      const high = p.holding === 'tray' ? 0 : edge(ways, x, y, z, sin, cos, grounded ? -v[0] * sin - v[2] * cos : 0, m, len <= 0.2, world);
       if (high > 0) {
         m.action = high < CHEST ? 'vault' : 'climb';
         m.ticks = high < CHEST ? VAULT : CLIMB;
@@ -961,6 +965,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       grounded &&
       !m.cooldown &&
       wet < 0.45 &&
+      p.holding !== 'tray' &&
       (pressed & B.dive || (pressed & B.crouch && (gait.on ? v[0] ** 2 + v[2] ** 2 > 16 : sprint || v[0] ** 2 + v[2] ** 2 > 31)))
     ) {
       const dive = !!(pressed & B.dive);
@@ -999,7 +1004,7 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       goes = went === 'up' && m.action === 'climb' && far > 0.1 && support(world, pos[0], pos[2], pos[1] + STEP) < pos[1] - 0.5 ? 'on' : went;
     if (goes === 'off') m.ticks = 0;
     else {
-      p.stance = goes === 'up' || !--m.ticks ? 'stand' : 'mantle';
+      p.stance = goes !== 'up' && --m.ticks ? 'mantle' : low || world.blocked?.(pos[0], pos[1], pos[2], radius, 1.75) ? 'crouch' : 'stand';
       if (goes === 'up') m.ticks = 0;
       return p;
     }

@@ -5,12 +5,27 @@ of the drawn result says so, with the command beside it. "Seen" means somebody l
 
 Orders: `docs/owner/2026-12-31.md`. What a man's body may do: `docs/FUNDAMENTALS.md`, `docs/LOCOMOTION.md`, `src/sim/BODY.md`.
 
+## Where I would look first to refuse this
+
+As of 1 January 2027. Whoever reviews: these are the places I trust least. Nothing here is approved.
+
+1. Letting go of the rails at the top of a ladder (06 west ladder, 04 tower): for about four pictures both wrists are bent outwards.
+2. A man shot down on something narrow (01, a chair in the bedroom): head down, legs in the air. Open.
+3. Down beside a wall: calf 14 to 22 cm in the bedroom wall of 01, an arm or a leg up to 32 cm in it on the way down. Open.
+4. Patrols in 06: two men come inside each other at 29.8 s instead of 12.6 s, and stay so for 97 looks. Later, not gone.
+5. Raghav's long coat between his thighs, and shoes on edges: 5 cm through one in 03, 18 cm on soldier 54 in 13.
+6. Backing away at full speed in 04: one shoe slides 11 cm (`tools/characters/keys.ts`, bowl, S after the stop).
+7. The table of the sixteen missions (section 5) is empty: I have films and replays of single places, not two minutes of play in each.
+8. Throwing, and backing away from a blast in the same moment: his head jerks with 7.0 g in one picture, 6 is allowed (`motion/leaps.test.ts`, `slow.test.ts`). Mine, since he starts quicker.
+9. Sprinting sideways onto a flight downwards: for one picture the trailing shoe is 43.2 cm high instead of 43 (`mover.test.ts`, "sidestepping onto a descending flight"). Mine, same cause; three attempts did nothing.
+10. Shot down and aiming in rubble with a wall behind him (03, the booths): see the section on weapons. In the open the cross is free.
+
 ## 1. Faults of the player
 
 | Where, when | What | Cause | State |
 |---|---|---|---|
 | 01, after the opening film | Shoulders swell to balls under the shirt while the arms hang | The sleeve bones kept the arms of the film's last pose | Repaired: the shoulder follows the drawn arm |
-| all | The key answers late: 0.4 s and more to a jog, longer to stand | Low push in `gait.ts` | Repaired: jog in 0.30 s, stands in 0.23 s, turned back at zero after 0.3 s. **Exception:** out of a sprint he stands after 0.40 s, on purpose: 6 m/s has weight |
+| all | The key answers late: 0.4 s and more to a jog, longer to stand | Low push in `gait.ts` | Repaired: jog in 0.30 s, stands in 0.23 s, turned back at zero after 0.3 s. Since 1 January out of a sprint too: full speed after 0.30 s, standing after 0.24 s (for some hours 0.27 and 0.20 s, which one saw as a jerk of the head). The exception of 0.40 s was refused by the review |
 | all | Joints jump when one move follows another | Two poses were swapped, not led over | Repaired, see 3 for the numbers |
 | all | A shoe slides when he stops, and when the hands or a new step take it over | The hips lagged behind what the legs asked for; the shoe was planted flat although it was drawn on its toe | In work: `mover/stairs.ts`, `mover/contact.ts` |
 | 01, wall beside the window | Pressed sideways into the wall he bends far over | not looked into yet | open |
@@ -468,12 +483,36 @@ Open:
 - A man-at-arms of 13 (s54) moves his left shoe 18 cm in one picture, as before.
 - One shoe of 11 cm is left in 04.
 - The counter was run on four missions, not on all 16.
-- **`getup.test.ts` 1 and 2 are red since this piece.** The test throws a running man and takes what falls come of it; with other shoes they are others, and now one of them shows a fault that was there. Out of 240 falls each (`tools/characters/physical/rises.mjs 60`, seeds 1 to 4), before and after: outside 1.15 to 2.4 s 5 and 6 (the slowest 2.43 and 2.55 s); told to run, a knee the wrong way 2 and 5, for up to 0.35 s. Medians and sliding are the same. 2 and 5 are too few to say that it has not become more frequent. The limits stay, the getting up has to be repaired.
+- **`getup.test.ts` 1 and 2 went red with this piece. Asked with 24 seeds of 60 falls each, the same before and after** (`tools/characters/physical/rises.mjs 60`):
+  - *Getting up too slowly: yes, more frequent.* 9 falls of 1,440 before, 21 after, 12 new ones and none gone. Cause: a touch that was refused is tried again in the next picture (see above), and a shoe still on its way to a man who stands still was set down 25 cm too early. He stood wide, 4 cm too low, and never came up. Repaired in `mover/contact.ts` (`comes`): 9 again, the same ones as before the piece. Those 9 stand after 1.5 s and then turn a quarter on the spot; the ruler counts the turn.
+  - *A knee the wrong way when he gets up to run: no, not more frequent.* 39 falls of 2,880 before, 40 after, 15 and 16 of them only in one of the two. It was there. Cause: the ankle passes 5 cm under the joint of the hip, there the knee has to go round, and a rule that keeps a knee from being lifted over his back sent it the long way. Repaired in `physical/getup.ts` for the shin that folds under him: from 22 falls and 5.3 s to 13 falls and 0.8 s of 1,440, none longer than 0.1 s. Tried and thrown away: the rule off whenever his hips do not face the ground (278 falls), the knee always round before him (no difference), the ankle kept 20 cm from the hip (88 falls).
+  - **Test 2 is still red:** 0.1 s, the limit of 0.02 s stays. Before it was 0.42 s.
 - **A crouched man cannot climb where he cannot stand up** (`movement.ts:916` asks for 1.75 m whatever he does; `top-down-crate.test.ts:47`, found by missions 1 5 9 13). Next piece.
 
 - **For the weapon team:** open the bag (B) and the gun is gone from the picture from one to the next, and half a second after it is closed it is back in his hands at once, 13 pictures after they closed round nothing. `players/index.ts:262` says "empty" and `combat/rig.ts:251` hides the gun for it; the way to the sling that a change of weapon has (`combat/away.ts`) is not used there. Where a mission wants guns lowered (4, first act) his hands are empty and it is the same. Seen in `hand-take.jpg` and `gun-gone.jpg`, before and after alike.
 
 Films in the real game, the same keys, before and after, the lens set beside him because his own view cuts the shoes off: `/tmp/mvanim/show/12-shoes/before` and `after`, each with `free-side.mp4` (4: sprint, reverse at second 4.5, stop at 5.8), `site-side.mp4` (14: the same) and `site-hand.mp4` (14: bag open at 0.3, closed at 1.5). What one sees: in 4, when he turns back, the rear leg hung half a metre behind him over the ground and now comes under him (`free-turn.jpg`); his left hand goes down to the gun's place and up from it instead of being there at once (`hand-take.jpg`, upper row before). At the stop (`free-stop.jpg`) I see no difference with the naked eye; there only the counter tells them apart.
+
+## 1 January 2027, evening: the independent review of movement, refused, point by point
+
+`docs/evidence/codex/review-movement-1.md`. Measured with the reviewer's own keys by `tools/characters/keys.ts`: the real game, the real body, every tick in numbers, no graphics chip. Before = `f59af5570`.
+
+| What was refused | Cause | Changed | Before | After |
+|---|---|---|---|---|
+| Standing out of a sprint too late (12, 5), full speed too late (1) | `PUSH` in `src/shared/gait.ts`, on purpose | pushes and brakes harder; the landing shoe is over its spot before it comes down (`mover/stairs.ts`, `pace`) | full speed later than 0.45 s, standing after 0.40 s | 0.27 s and 0.20 s |
+| A shoe slides out of the roll (3 kitchen) | The roll was drawn to its end, and the steps began behind it from nowhere | he is up at 0.46 s, the steps are led from where his shoes are drawn, and a begun step lands (`players/animator.ts` `moved`, `mover/index.ts` `rose`, `risen`) | 70 cm walking on, 80 cm to a stand | none over 3 cm |
+| The tray floats (3) | The stage drew it before the chest of the game, his hands knew nothing of it | `holding: 'tray'`, `players/tray.ts`: tray and hands go with the drawn trunk, after the turn; no roll, no jump, no climb with it; it falls when he reaches for his gun, is thrown down or falls | follows behind his shoulder | both wrists within 16 cm of their end of it in every picture |
+| Off a ladder at the top he climbs on in the air (6, 4) | The climb was a clip by time, without rungs | `players/ladder.ts`: hands and boots on the real rungs by place, then the rails, one boot over and then the other | 64 of 67 pictures without two holds | under 5 % |
+
+Permanent tests, each shown to fail on the state before: `tests/characters/ladder-top.test.ts`, `out-of-a-roll.test.ts`, `tray.test.ts`. One old test was changed: `mover.test.ts` "on the drawn stairs of the city" counts from the 44th picture and not the 50th, because he is over the flight sooner; what it asks is the same.
+
+Films, before and after: `/tmp/mvanim/show/14-move/{before,after}` (ladder06, roll, kitchen, tray, stop, tower).
+
+In other teams' files, for these: `content/missions/03-dine-in/kitchen.ts`, `hall.ts`, `04-new-year/moment.ts`, `06-home-court/ladder.ts`, `src/client/stage/missions/03.ts`, `06.ts`, `src/client/stage/props.ts`, `index.ts`, `score.ts`.
+
+Not repaired: pressed against a cabinet he draws the tray in, yet its front edge can still be a hand's breadth in the wood (he stands 35 cm from a wall, the tray is 40 cm deep). Stepping on to the ladder of 06 a boot moves 7.6 cm in two pictures; one single picture of 4 cm as he comes up in the kitchen, facing east.
+
+**Also since the last handover.** Crouched he climbs a low wall he can see over (`tests/sim/over.test.ts`; `top-down-crate.test.ts` is green again). Men of a patrol walk behind their leader and not through him (`tests/sim/patrol-row.test.ts`): helps in 06, and changes nothing among the pairs in 01 and 13, which are not patrols.
 
 ## After every change of `compute.ts`
 
@@ -487,3 +526,35 @@ Films in the real game, the same keys, before and after, the lens set beside him
 | Medium | 0.53 / 2.74 / 9.37 ms | 0.60 / 2.80 / 9.24 ms |
 
 **Found on the way, not mine:** on Low the picture is much darker and harder than on High and Medium, in 1, 10 and 16, and beards and hair are missing.
+
+## 1 January 2027, night: the weapon in his hands, points 1 to 5 of the refused review of the fights
+
+Review: `docs/evidence/codex/review-fights-1.md`. Developer tested, nothing approved. Films before and after: `/tmp/mvanim/show/15-weapons/{before,after}`.
+
+1. **The cross shows one thing, the shot hits another (06 keys).** The ray from the gun to the mark knew scenery only, so a man in between was hit without a sign. Two ways are possible: let the shot go where
+   the cross stands, or show what it meets. The Last of Us and the open shooters with a camera over the shoulder trace twice, from the lens to the mark and from the gun to it, and what is in between is hit;
+   the other way he would shoot through the man before his barrel. So it is shown: the red × that marks a wall now marks a man too, on him. And the cross asks with the same shape that the game hits with, which it did not.
+   16 wall: the × also comes where the wall is nearer than the barrel is long. The rifle still points up to 34 degrees upwards there. `core/aim.ts`, `tests/core/sight.test.ts` (3 new).
+2. **A grenade pressed while he racks disappears (10).** The press is kept for 2 s and thrown as soon as the hand is free. A fall, a hook or a load in his hands drops it. `sim/players.ts`, `tests/sim/throw.test.ts` (5).
+3. **The throw has no hand (08 herald).** The grenade is in the hand that goes back for 0.2 s, then it flies and the arm follows through. So every throw on foot is 0.2 s later than before. The film shows both, and the burst behind the set.
+4. **His own body lies under the cross (03 house).** The lens for whoever lies there looks at his hips, and the middle of the picture is the cross. Aiming or shooting it now hangs over his shoulder and looks where his hand points
+   (`core/lying.ts`, a test over 96 cases, red before). Three attempts. The first was right in the open and wrong in the reviewer's place: the film showed his body filling the picture, because booth and rubble pushed the lens to 30 cm
+   from him. The second goes up where there is no room behind him. The third keeps its place and glides, because it jumped between two places. In the film
+   (`blast`, thrown by a blast in the booths and aiming at once) his body filled the cross for about half a second and stood in it again later. Now it is in the cross for one or two tenths, then the lens sits low over
+   a slab for four tenths and sees floor only, then the sight is free, with one short dip at 2.9 s. Better, not good. Three attempts are used up; a fourth would have to choose the place before he lands, and a piece of wall stands in the left third of the picture either way.
+5. **Hit before he can react as he gets up (06 keys).** It was no blow but a push: 57 to 54. Blows and shots waited for him, pushes and grabs did not, and a push begun before he fell stood still while he lay there and went on when he stood.
+   In 36 of 81 cases something hit him within half a second, now in none. `sim/players.ts`, `tests/sim/up-again.test.ts`.
+
+Open: 6 (a blow that misses hurts), 7 (the pistol beside him), 8 (the shoe beside his head on landing, strokes in the air).
+
+Seen on the way, for others. Camera: thrown by a blast in the booth corner of 03 (2660.3, -335.3), not shot down, a piece of wall fills half the picture for more than a second, before and after (`/tmp/mvanim/show/15-weapons/camera-wall`).
+
+### What the quicker start cost, and what was done about it
+
+The order "0.30 s to full speed, 0.25 s to stand" had made fourteen tests of `characters/motion` red, and my earlier hand-overs did not say so: I had read only the end of the list. All but the two in points 8 and 9 above are answered:
+* He braked harder than asked (0.20 s, 5 g in a turn): now 0.24 s. His head stays under 6 g over the whole course again.
+* Out of a sprint his back goes on going back for 0.17 s after his feet stand, and his knees give by 2 cm. `mover/sprint.ts`, `mover/index.ts`.
+* Crouching out of a walk he hung for a third of a second over a shoe 60 cm behind him: the last step was sent out there while it was under way. `mover/stairs.ts`.
+* Out of a dive the first shoe lands closer, so that he rises over it.
+* Rewritten, with the reason beside them: four in `motion/gait.test.ts` (the old times themselves), `loaded-walk.test.ts` (asks 0.1 s after he stands), `home-court.test.ts` "zero" (he is quick enough to be seen by the man before), `logic-03.test.ts` (the tray
+  is a thing in his hands now), and a rounding in `stance.test.ts`. No limit was widened in the drawn body. Somebody else should look at these.

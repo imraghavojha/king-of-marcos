@@ -67,7 +67,7 @@ export function pockets() {
     const busy = b.tending !== undefined;
     const found = s.pickups?.find(q => (q.reward === 'heal' || q.reward === 'repair' || isJunk(q.reward)) && Math.hypot(q.position[0]-p.position[0],q.position[1]-p.position[1],q.position[2]-p.position[2]) <= 2);
     const find = found?.reward;
-    const item: Find | null = p.holding ?? (find === 'heal' ? 'dressing' : find === 'repair' ? 'repair' : find && isJunk(find) ? find :
+    const item: Find | null = (p.holding === 'tray' ? undefined : p.holding) ?? (find === 'heal' ? 'dressing' : find === 'repair' ? 'repair' : find && isJunk(find) ? find :
       WEAPON_STATS[p.weapon].reload.length && p.reserve >= bundle(p.weapon) ? p.weapon : null);
     const near = s.players.some(q => q !== p && q.health > 0 && Math.hypot(q.position[0]-p.position[0],q.position[1]-p.position[1],q.position[2]-p.position[2]) <= 1.5);
     const selected = age < OPEN ? 'Opening…' : busy ? 'Dressing wound' : b.offering !== undefined ? 'Offering ' + label(held).toLowerCase() :

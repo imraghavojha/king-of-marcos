@@ -11,6 +11,7 @@ import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
 import { inCans } from '../../combat/seat.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { borne } from '../../core/borne.ts';
 
 // Black, violet neon, red lamps. The hall is the one warm room in it, until the violet comes in through the roof.
 const NEON = 0x9a4dff, RED = 0xff3524, WARM = 0xffb469, FIRE = 0xff8a36, NIGHT = 0x8fa4d8, FLOUR = 0xf1ead8;
@@ -259,6 +260,8 @@ function idleHands(f: Frame) {
     f.light(id + 'Light', off(floor, 0, 0, 2.3), 160 * hum(f), 3, NEON);
   }
 }
+/** Where a tray was in whose hands last, for when he lets go of it. */
+const held_ = new Map<number, { at: Vec3; yaw: number; high: number }>();
 /** Before supper: four bowls on trays, on the counter, in somebody's hands, or where they were wanted. */
 export function bringing(f: Frame) {
   if (!f.is('kitchen', 'supper') || f.has('now/over')) return;
@@ -284,9 +287,12 @@ export function bringing(f: Frame) {
     }
     if (state === 2 && p) {
       // It leans before it goes over, and everybody can see that.
-      const slides = f.recent('tray/slides/' + who, 0.9) ? 0.3 * Math.sin(f.age('tray/slides/' + who) * 11) : 0, spilt = (f.cues.get('tray/spilt/' + who) ?? -1) >= held, at = f.at(p.position, -0.42 * Math.sin(p.yaw), p.stance === 'crouch' ? 0.8 : 1.08, -0.42 * Math.cos(p.yaw));
-      f.put('tray' + k, 'tray', at, { yaw: p.yaw, roll: slides, size: 1.05 });
-      f.put('trayBowl' + k, spilt ? 'soupBowlEmpty' : 'soupBowl', f.at(at, 0.12 * slides, 0.04), { roll: slides, yaw: p.yaw });
+      const slides = f.recent('tray/slides/' + who, 0.9) ? 0.3 * Math.sin(f.age('tray/slides/' + who) * 11) : 0, spilt = (f.cues.get('tray/spilt/' + who) ?? -1) >= held, has = borne.get(p.id), age = f.age(`tray/${id}/${who}`), up = age < 0.35 ? age / 0.35 : 1,
+        // Where his hands have it in this picture. It comes off the counter with them.
+        to = has?.position ?? f.at(p.position, -0.42 * Math.sin(p.yaw), p.stance === 'crouch' ? 0.8 : 1.08, -0.42 * Math.cos(p.yaw)), at = up < 1 ? mix(trays[k], to, up * up * (3 - 2 * up)) : to, turned = has?.yaw ?? p.yaw, tips = has?.pitch ?? 0;
+      held_.set(who, { at: [...to] as Vec3, yaw: turned, high: to[1] - p.position[1] });
+      f.put('tray' + k, 'tray', at, { yaw: turned, pitch: tips, roll: slides, size: 1.05 });
+      f.put('trayBowl' + k, spilt ? 'soupBowlEmpty' : 'soupBowl', f.at(at, 0.12 * slides, 0.04), { roll: slides, pitch: tips, yaw: turned });
       if (!spilt) f.put('traySteam' + k, 'steam', f.at(at, 0, 0.32), { size: 0.24 });
       if (spilt && f.recent('tray/spilt/' + who, 2)) for (let i = 0; i < 3; i++) f.put(`slop${k}${i}`, 'steam', f.at(p.position, 0.3 * Math.cos(i * 2), 0.15 + f.age('tray/spilt/' + who) * 0.3, 0.3 * Math.sin(i * 2)), { size: 0.5 });
     } else if (state <= 1 && f.is('kitchen')) {
@@ -300,6 +306,13 @@ export function bringing(f: Frame) {
       // HEAD is at his face. The bowl belongs on the table.
       f.put('served' + k, 'soupBowl', id === 'his' ? room(-1.55, -3.06, 0.816) : f.at(goes[id].to, 0, 0.8));
     }
+  }
+  // Out of his hands it falls, lies there for a while, and the next one stands on the counter.
+  for (const [who, was] of held_) {
+    const t = f.cues.has('tray/spilt/' + who) ? f.age('tray/spilt/' + who) : 99; if (t > 7) continue;
+    const down = Math.min(was.high - 0.02, 4.9 * t * t), lies = clamp(down / Math.max(0.1, was.high - 0.02)), at = f.at(was.at, 0.1 * lies, -down);
+    f.put('fell/tray' + who, 'tray', at, { yaw: was.yaw + 0.5 * lies, roll: 0.5 * Math.sin(Math.PI * lies), size: 1.05 });
+    f.put('fell/bowl' + who, 'soupBowlEmpty', f.at(at, 0.34 * lies, 0.04 * (1 - lies) + 0.07 * lies), { yaw: was.yaw, roll: 1.5 * lies });
   }
   if (f.is('kitchen')) f.light('pass', room(5, 4.4, 2), ready ? 420 : 95, 4, WARM);
   // He who mended the van still has his lamp.

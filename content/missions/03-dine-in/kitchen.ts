@@ -76,6 +76,12 @@ function balance(c: C, i: number, p: PlayerState, id: Bowl) {
   if (was < SLIDES && now >= SLIDES) c.act(cue('tray/slides/' + i));
   if (now < 1) return;
   n[k] = 0;
+  spills(c, i, id);
+}
+/** Out of his hands, by running with it or because he let it go: for his gun, in a fall, under a blow. */
+function spills(c: C, i: number, id: Bowl) {
+  const { counters: n } = c;
+  letsGo(c, i);
   // After the third he has stopped filling them to the brim.
   if ((n.spilt ?? 0) >= MANY) return;
   n.spilt = (n.spilt ?? 0) + 1;
@@ -84,7 +90,10 @@ function balance(c: C, i: number, p: PlayerState, id: Bowl) {
   c.act(n.spilt === 1 ? lines.spilt : lines.spilt2);
   back(c, id);
 }
+const letsGo = (c: C, i: number) => { const p = host(c).s.players[i]; if (p?.holding === 'tray') delete p.holding; };
 function back(c: C, id: Bowl) {
+  const by = c.counters[`tray/${id}/by`];
+  if (by !== undefined) letsGo(c, by);
   delete c.counters[`tray/${id}/by`];
   delete c.counters[`tray/${id}/carrier`];
   delete c.counters[`tray/${id}/version`];
@@ -164,6 +173,10 @@ export function kitchen(c: C) {
     if (bowl(c, id) === ON_COUNTER) {
       const free = (j: number) => !holds(c, j), i = pressed(c, 'take/' + id) ? whose(c, trays[k], free, 'take/' + id) : reaches(c, 'take/' + id, free);
       if (i >= 0) {
+        // Both hands are under it now (shared/toss.ts). What was in one of them lies where he stands.
+        const q = g.s.players[i];
+        if (q.holding && q.holding !== 'tray') g.s.pickups.push({ position: [...q.position], reward: q.holding });
+        q.holding = 'tray';
         n['tray/' + id] = CARRIED;
         n[`tray/${id}/by`] = i;
         const carrier = c.players[i].id;
@@ -178,7 +191,7 @@ export function kitchen(c: C) {
     }
     if (bowl(c, id) === CARRIED) {
       const has = (j: number) => n[`tray/${id}/by`] === j, i = pressed(c, 'give/' + id) ? whose(c, goes[id].at, has, 'give/' + id) : reaches(c, 'give/' + id, has);
-      if (i >= 0) { n['tray/' + id] = SERVED; mark(c, id + '/at'); c.act(cue('tray/down/' + id)); moved(); }
+      if (i >= 0) { letsGo(c, i); n['tray/' + id] = SERVED; mark(c, id + '/at'); c.act(cue('tray/down/' + id)); moved(); }
     }
     // Nobody is offered what he cannot do: both hands full, or none of it in them.
     const now = bowl(c, id), offered = { take: now === ON_COUNTER && whose(c, trays[k], (j) => !holds(c, j)) >= 0, give: now === CARRIED && whose(c, goes[id].at, (j) => n[`tray/${id}/by`] === j) >= 0 };
@@ -186,6 +199,7 @@ export function kitchen(c: C) {
     if (now !== CARRIED) continue;
     const i = n[`tray/${id}/by`], p = c.players[i];
     if (!p || p.health <= 0) { back(c, id); continue; }
+    if (g.s.players[i].holding !== 'tray') { spills(c, i, id); continue; }
     g.s.players[i].aiming = false;
     balance(c, i, p, id);
   }
