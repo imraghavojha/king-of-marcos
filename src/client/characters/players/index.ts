@@ -204,7 +204,7 @@ export class Body {
     if (!this.animator.mover || e.type !== 'body' || e.what === 'fall') this.flesh.event(e);
     const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) this.keeps = false;
-    if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
+    if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' && this.shown.state.vehicle === null) { /* His arm is back already, and comes forward as the key's throw ends, below. */ } else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'tug' && e.player === this.id) a.tug();
     // Every push he stands is seen on him, whatever it came from: a blast's in his hips as well.
     else if (e.type === 'body' && e.player && e.who === this.id && (e.what === 'stagger' || e.what === 'shove')) { if (e.cause === 'blast') a.reaction.contact(e.push, a.yaw); a.sway.pushed(e.push, a.yaw); }
@@ -224,7 +224,7 @@ export class Body {
     const pressed = (p.motion?.buttons ?? 0) & ~this.buttons; this.buttons = p.motion?.buttons ?? 0;
     // Empty hands are called a knife in his state. They strike with either key, and that is seen.
     const bare = !!p.unarmed && !p.holding && p.hooked === undefined;
-    if ((pressed & Button.melee || (bare && pressed & Button.fire)) && p.stance === 'stand' && (bare || (p.weapon !== 'knife' && p.weapon !== 'poleaxe'))) a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed' && !p.holding) a.play('throw');
+    if ((pressed & Button.melee || (bare && pressed & Button.fire)) && p.stance === 'stand' && (bare || (p.weapon !== 'knife' && p.weapon !== 'poleaxe'))) a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.vehicle !== null && !p.holding) a.play('throw');
     // The thing in his hand flies when he lets go of the key, not when he presses it.
     if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
@@ -291,7 +291,7 @@ export class Body {
       }
     }
     const riding = this.boarding.show(dt, s, this.rig, a.pose, this.group, this.mount);
-    this.held.update(this.unpack.out || p.holding === 'tray' ? null : p.holding ?? null, a, this.rig, this.group);
+    this.held.update(this.unpack.out || p.holding === 'tray' ? null : p.holding ?? (p.arming ? 'grenade' : null), a, this.rig, this.group);
     const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
     if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
     if (this.speech && !this.speech.update(dt, a.face)) this.speech = null;

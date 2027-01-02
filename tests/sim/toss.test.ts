@@ -57,7 +57,10 @@ test('use takes it, the key throws it when it is let go, and grenades wait their
   assert.equal(g.s.missiles[0].kind, 'bottle');
   assert.equal(g.s.kit[0].grenades, 3);
   run(g, 60);
+  // His arm goes back for six ticks before a grenade leaves it: since 1 January 2027, see tests/sim/throw.test.ts. Before, it flew in the tick of the key and no hand had moved.
   run(g, 1, { buttons: B.throwItem });
+  assert.equal(g.s.kit[0].grenades, 3);
+  run(g, 6);
   assert.equal(g.s.kit[0].grenades, 2);
 });
 // Mission 1 begins without a weapon. Two blind players pressed G there, the screen said "Throw", and the bottle stayed in his hand.

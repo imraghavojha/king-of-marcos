@@ -29,6 +29,7 @@ export class Prediction {
   private seq=-1;
   private buttons=0;
   private cooldown=0;
+  private lob=0;
   private readonly filtered:SimEvent[]=[];
   private readonly loadout:WeaponId[]=[];
   driven=false;
@@ -36,7 +37,7 @@ export class Prediction {
 
   reset() {
     for(const entry of this.entries){entry.pending=false;entry.seq=-1;}
-    this.buttons=this.cursor=this.cooldown=0;
+    this.buttons=this.cursor=this.cooldown=this.lob=0;
     this.seq=-1;
     this.loadout.length=this.filtered.length=0;
   }
@@ -59,14 +60,17 @@ export class Prediction {
     this.buttons=frame.buttons;
     this.cooldown=this.cooldown>0?Math.max(-.999,this.cooldown-(frame.seq-this.seq)):0;
     this.seq=frame.seq;
+    // A grenade is never guessed: the arm goes back first (sim/players.ts), and the host says when it flies. Until then no gun goes off here either.
+    if (pressed&Button.throwItem && p.stance!=='downed' && p.vehicle===null && !p.holding && !oneHand(p) && p.dragging===undefined && p.hooked===undefined) this.lob=7;
     if (this.cooldown>0 || p.stance==='dead') return;
+    if (this.lob>0) { if(--this.lob===0 && p.arming) this.cooldown+=TICK_RATE*60/WEAPON_STATS.grenade.rpm; return; }
     const ride = p.vehicle === null ? undefined : ctx.snapshot?.vehicles?.find(v => v.id === p.vehicle);
     if (p.vehicle !== null && p.deck === undefined && (!ride || ride.settles || !canUseWeaponInSeat(p.id, ride))) return;
     if (noHand(p) || p.unarmed || p.floored || p.carrying || p.holding === 'tray' || ctx.snapshot?.weaponsLowered) return;
     // One hand is on a friend's collar, on the rope or on the edge. The host puts the pistol into the other.
     const single=oneHand(p) || p.dragging!==undefined || p.hooked!==undefined;
     // With something off the street in his hand the key throws that, and it is no shot.
-    const grenade=!!(pressed&Button.throwItem) && p.stance!=='downed' && !single && !p.holding;
+    const grenade=!!(pressed&Button.throwItem) && p.vehicle!==null && p.stance!=='downed' && !single && !p.holding;
     if(!grenade && (!(frame.buttons&Button.fire)||pressed&(Button.melee|Button.reload)))return;
     const weapon=grenade?'grenade':p.stance==='downed'||single?p.weapon:this.loadout[frame.weaponSlot]??p.weapon;
     const spec=WEAPON_STATS[weapon];
