@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for f628eded1. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for 0b7864b68. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -13,7 +13,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | **F** | r | · |
 | 06 Home Court | **F** | · | · | · | r | r | r | **F** | · | r |
 | 07 High Water | **F** | · | **F** | · | **F** | · | · | **F** | · | r |
-| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | r | r |
+| 08 Command Performance | **F** | **F** | **F** | **F** | **F** | r | r | **F** | **F** | r |
 | 09 Top Down | **F** | r | · | **F** | **F** | r | r | **F** | r | **F** |
 | 10 Epiphany | **F** | · | · | · | r | · | · | **F** | · | r |
 | 11 Last Mile | **F** | · | **F** | · | **F** | · | · | r | · | r |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | **F** | · | **V** | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 1 verified, 60 failed, 0 developer tested, 44 to be repeated, 0 not applicable, 55 not tested.
+Of 160: 1 verified, 61 failed, 0 developer tested, 43 to be repeated, 0 not applicable, 55 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -112,3 +112,4 @@ Of 160: 1 verified, 60 failed, 0 developer tested, 44 to be repeated, 0 not appl
 - 07 `bed`, camera: Among 64 men found at once most of the time, before over 9 s gone. Still gone 0.6, 1.2 and 1.0 s, struck in two of them. c07/0003-0004. (034e64ecb, camera reviewer 1; [evidence](evidence/review-camera-4.md))
 - 03 `house`, camera: On foot round the parked Suburban the lens goes through its inside, 0.5 s without him, no blow (fault 23). The drive is not filmed. c03/0003 tick 415-435, 487-527. (034e64ecb, camera reviewer 1; [evidence](evidence/review-camera-4.md))
 - 09 `ward`, camera: The potted plant in the doorway still hides him standing still, 1.9 s to the end of the film (fault 16). c09/0003 tick 276-332. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
+- 08 `page`, cutscenes: A wall of boards goes through the driving bus and the lens, 0.4 s, whole picture at tick 117 (fault 24). Hedge gone. c08/0003. (4e764e1a0, camera reviewer 1; [evidence](evidence/review-camera-4.md))
