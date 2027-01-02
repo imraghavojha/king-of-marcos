@@ -32,3 +32,19 @@ for (const rate of [44100,48000]) {
     assert.ok(rms(.52)>.002 && rms(.52)<rms(2.5)*.45);
   });
 }
+
+test('a sustained low note yields before the words without a step at onset', () => {
+  const rate = 48000, core = dsp(rate, OP, {voices: 2, lean: false, meter: false}, () => {});
+  const send = (...args) => { const cmd = new Float64Array(SIZE); cmd.set(args); core.command(cmd,0); };
+  send(OP.set,1,0,0,0,1,1,0);
+  const amplitude = .08, omega = 2*Math.PI*22/rate;
+  core.put(1, small(Float32Array.from({length:rate},(_,i)=>amplitude*Math.cos(omega*i))),null);
+  core.put(2,new Int16Array(rate/4),null);
+  send(OP.start,0,1,0,1,0,0,0,BUS.music,0,1,20000);
+  send(OP.start,1,2,rate/2,1,0,0,0,BUS.line,0,1,20000);
+  const l=new Float32Array(rate), r=new Float32Array(128);
+  for(let i=0;i<rate;i+=128) core.render(l.subarray(i,i+128),r,i);
+  const peak = (a,b) => Math.max(...l.subarray(rate*a,rate*b).map(Math.abs));
+  assert.ok(peak(.48,.50) < peak(.35,.4)*.47, 'already low before the first word');
+  for(let i=.4*rate;i<.8*rate;i++) assert.ok(Math.abs(l[i]-l[i-1]) <= amplitude*omega+1/16384, 'step at sample '+i);
+});

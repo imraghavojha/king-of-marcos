@@ -24,7 +24,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
 
   interface Take { a: Int16Array; b: Int16Array | null; n: number }
   class Voice {
-    focus = 0; on = false; take: Take | null = null; slot = -1; begin = 0; bus = 1; mode = 0;
+    focus = 0; quietEntry = false; on = false; take: Take | null = null; slot = -1; begin = 0; bus = 1; mode = 0;
     p = 0; rate = 1; rateTo = 1; loopFrom = 0; loopTo = 0; last = Infinity;
     /** Level, send and filter: where they are and where they go. `k` is how much of the way in one block. */
     level = 0; levelTo = 0; send = 0; sendTo = 0; cut = 1; cutTo = 1; k = 1; stopping = false; waited = 0;
@@ -33,7 +33,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     y1 = 0; y2 = 0; q1 = 0; q2 = 0; h1 = 0;
   }
   let request: Voice | undefined, rescue: Voice | undefined;
-  let crashGain = 1, crowdGain = 1, shotGain = 1, lineGain = 1;
+  let crashGain = 1, crowdGain = 1, shotGain = 1, lineGain = 1, speaking = false;
   // The dry local attack has its own path past the speech EQ. It still goes
   // through hearing loss, the master limiter, night mode and the FX slider.
   const ATTACK = 7;
@@ -243,7 +243,11 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     const close = v.focus === FOCUS.rescue;
     const shot = v.focus === FOCUS.shot;
     const competing = v.focus === FOCUS.horn || v.focus === FOCUS.pictureHorn || v.focus === FOCUS.crash || v.focus === FOCUS.impact;
-    const focus = competing || v.bus === BUS.music ? shotGain * lineGain
+    // A fresh effect has no preceding samples to ramp from. Keep a quiet
+    // entrance quiet through the attack ramp, even on a same-block start.
+    if (v.fresh) v.quietEntry = competing && speaking;
+    if (!speaking) v.quietEntry = false;
+    const focus = competing || v.bus === BUS.music ? shotGain * (v.quietEntry ? .32 : lineGain)
       : v.bus === BUS.world || v.bus === BUS.loud || v.bus === BUS.voice ? shotGain : 1;
     const tail = shot ? Math.max(0.22, Math.min(1, 1 - (now - v.begin - RATE * .045) / (RATE * .06))) : 1;
     const level = v.level * focus * tail * (v.focus === FOCUS.crash ? crashGain : v.bus === BUS.voice ? crowdGain : 1);
@@ -326,16 +330,20 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     now = frame;
     // Inspect the scheduled voices before mixing any of them. The order of
     // channel allocation must not decide whether a horn beats the first word.
-    let attack = false, line = !!set.speaks && set.voices > 0;
+    let attack = false, ahead = false;
+    speaking = false;
     for (let i = 0; i < voices.length; i++) {
       const v = voices[i];
-      if (!v.on || v.stopping || v.levelTo <= 0 || v.begin > frame + N) continue;
+      if (!v.on || v.stopping || v.levelTo <= 0) continue;
+      if (v.bus === BUS.line && set.voices > 0 && v.begin <= frame + N + .06 * RATE) ahead = true;
+      if (v.begin >= frame + N) continue;
       if (v.focus === FOCUS.shot && frame < v.begin + .041 * RATE) attack = true;
-      if (v.bus === BUS.line && set.voices > 0) line = true;
+      if (v.bus === BUS.line && set.voices > 0) speaking = true;
     }
     shotGain += ((attack ? .29 : 1) - shotGain) * pace(attack ? .001 : .047);
-    // Attenuate even the first sample when a horn and a line land together.
-    lineGain = line ? .32 : lineGain + (1 - lineGain) * pace(.18);
+    // The voice gain interpolation in sound() joins successive blocks.
+    // Start 60 ms ahead so the existing bed is down by the first consonant.
+    lineGain += ((ahead ? .32 : 1) - lineGain) * pace(ahead ? .012 : .18);
     // Friends schedule calls 80 ms ahead. Ease ongoing impacts down 60 ms before the first vowel.
     const asking = set.voices > 0 && request?.on && !request.stopping && request.focus === FOCUS.request &&
       frame >= request.begin - RATE * 0.06 && frame < request.begin + RATE * 0.5;
@@ -349,7 +357,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
       if (!v.on || v.begin >= frame + N) continue;
       // Do not advance the read head until the words clear or the deadline
       // passes. Keep the original begin sample as the clock for this wait.
-      if (line && v.fresh && v.focus === FOCUS.horn && frame + N <= v.begin + RATE * HORN_WAIT) continue;
+      if (speaking && v.fresh && v.focus === FOCUS.horn && frame + N <= v.begin + RATE * HORN_WAIT) continue;
       if (!v.take) {
         v.take = takes.get(v.slot) ?? null;
         // Its samples are still on their way from the other thread. Late is better than never, for a fifth of a second.
