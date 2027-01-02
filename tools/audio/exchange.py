@@ -105,7 +105,7 @@ def build(base, out):
     for k in sorted(set(old) | set(data)):
         b = data[k][0] if k in data else cut(old[k]); e = dict(old[k]) if k in old else dict(group='line' if k.startswith('line.') else k.split(':')[-1].rsplit('.', 1)[0], text=new[k]['text'] if k.startswith('line.') else '', lang='')
         e['v'] = [at, len(b), round(data[k][1], 3) if k in data else old[k]['v'][2]]; voice[k] = e; parts.append(b); at += len(b)
-    man['voice'] = voice
+    man['voice'] = voice; man['music'] = json.load(open(out + '/sounds.json'))['music']  # the score in OUT is exchange_score.py's
     for f, b in (('voice.bin', b''.join(parts)), ('sounds.json', json.dumps(man, separators=(',', ':'), sort_keys=True).encode())):
         open(f'{out}/{f}.new', 'wb').write(b); os.replace(f'{out}/{f}.new', f'{out}/{f}')
     json.dump(log, open(PAGE + '/levels.json', 'w'), indent=1); off = [l for l in log if abs(l['loudness'] - l['aim']) > 1]
