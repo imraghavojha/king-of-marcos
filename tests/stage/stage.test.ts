@@ -631,28 +631,30 @@ for (const [mission, id, phase, slug, set, key] of [
     }
   });
 
-test('the civilian wrist solves for a world grip on a rotated character without stretching', packed, async () => {
-  const { reach } = await import('../../src/client/stage/reach.ts');
-  const T = await import('three/webgpu');
-  await wardrobe(bench());
-  const a = performer('owner'),
-    mesh = a.mesh;
-  mesh.position.set(136, -3.73, 67);
-  mesh.rotation.y = -1.16;
-  a.animate('read', 4.61, false);
-  for (const side of [-1, 1] as const) {
-    const target = mesh.localToWorld(new T.Vector3(side * 0.21, 1.29, -0.397));
-    reach(mesh, side, target.toArray());
-    const wrist = mesh.skeleton.bones[side === 1 ? 16 : 9],
-      finger = wrist.children[0];
-    const grip = wrist.localToWorld(finger.position.clone().setLength(0.07));
-    assert.ok(grip.distanceTo(target) < 0.005, grip.distanceTo(target).toFixed(3));
-    const before = wrist.position.length();
-    reach(mesh, side, [1000, 1000, 1000]);
-    assert.equal(wrist.position.length(), before);
-    assert.ok(wrist.quaternion.toArray().every(Number.isFinite));
-  }
-  mesh.skeleton.dispose();
+test('the hand of a civilian is where the scene puts it, closed, on a rotated character and without stretching', packed, async () => {
+  const T = await import('three/webgpu'), { gather, onStage } = await import('../../src/client/stage/people.ts');
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(60, 1.7, 0.1, 500), ctx = { ...bench()!, scene, camera, local: null } as unknown as NonNullable<Parameters<typeof wardrobe>[0]>;
+  await wardrobe(ctx);
+  camera.position.set(138, -2, 67);
+  const a = performer('owner'), mesh = a.mesh, yaw = -1.16;
+  mesh.name = 'stage/holder'; scene.add(mesh);
+  mesh.position.set(136, -3.73, 67); mesh.rotation.y = yaw; mesh.updateMatrixWorld();
+  const world = (x: number, y: number, z: number) => mesh.localToWorld(new T.Vector3(x, y, z)).toArray() as [number, number, number];
+  const play = (left: [number, number, number], right: [number, number, number]) => {
+    const note = { key: 'holder', model: 'actor', role: 'owner', pose: 'read', position: [136, -3.73, 67], yaw, leftHand: left, rightHand: right };
+    gather({ t: 0, notes: [note], s: { tick: 1, players: [], soldiers: { count: 0 }, props: [], people: [], vehicles: [] } } as never, ctx, 1 / 30);
+    a.animate('read', 4.61, false); scene.updateMatrixWorld();
+    const s = [...onStage()].find((o) => o.body)!, joint = (i: number) => new T.Vector3(s.body.p[i * 3], s.body.p[i * 3 + 1], s.body.p[i * 3 + 2]).multiplyScalar(s.body.tall);
+    return [[8, 9], [15, 16]].map(([e, w]) => ({ elbow: joint(e), wrist: joint(w), long: joint(e).distanceTo(joint(w)), tall: s.body.tall, world: s.world.clone() }));
+  };
+  const goals = [world(-0.21, 1.29, -0.397), world(0.21, 1.29, -0.397)] as const, near = play(...goals);
+  near.forEach(({ elbow, wrist, tall, world: m }, i) => {
+    const grip = wrist.clone().add(wrist.clone().sub(elbow).setLength(0.055 * tall)).applyMatrix4(m), off = grip.distanceTo(new T.Vector3(...goals[i]));
+    // In the first picture already: he comes into it with the thing in his hands.
+    assert.ok(off < 0.005, `${off.toFixed(3)} m beside it`);
+  });
+  const far = play([1000, 1000, 1000], [1000, 1000, 1000]);
+  far.forEach(({ long, wrist }, i) => { assert.ok(Math.abs(long - near[i].long) < 1e-4); assert.ok(wrist.toArray().every(Number.isFinite)); });
 });
 
 test('delivery opens the hatch on the replacement vehicle at the live catch', chain('11-last-mile'), () => {

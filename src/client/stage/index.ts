@@ -9,7 +9,6 @@ import type { SimEvent } from '../../shared/types.ts';
 import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
-import { reach } from './reach.ts';
 import { beamPose, shoulderPose, slungPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
@@ -50,6 +49,7 @@ import { tied } from '../../../content/missions/02-toll-road/camp.ts';
 import { performer, roles, wardrobe } from './people.ts';
 import { Torch } from './torch.ts';
 import { Timeline, type Note } from './score.ts';
+import { quills } from './quills.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
@@ -59,7 +59,7 @@ import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
 import type { combatFor } from '../combat/index.ts';
 import { Blocking } from './film/blocking.ts';
-import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
+import { close, ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageCut, onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
 /** Cloth and wood of mission 2. Made when the first of it is drawn. */
@@ -323,8 +323,6 @@ export function create(): ClientModule & { film(id: string): void } {
       n.carrier !== undefined,
       n.fall,
     );
-    if (item.actor && n.leftHand) reach(item.actor.mesh, -1, n.leftHand);
-    if (item.actor && n.rightHand) reach(item.actor.mesh, 1, n.rightHand);
   }
   let score: Awaited<ReturnType<typeof loadScore>> = null;
   return {
@@ -430,7 +428,7 @@ export function create(): ClientModule & { film(id: string): void } {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
           if (e.phase === 'restore') { resetLoose(ctx); timeline.reset(); takes.reset(); torch.reset(); arrivals.reset(); }
           if (e.phase.startsWith('film/') && !ctx.transport.watches) asked = e.phase.slice(5);
-          if (e.phase === 'complete' && ENDS[e.id] && !film.active) film.play(ENDS[e.id], ctx);
+          if (e.phase === 'complete') close(film, e.id, ctx);
           if (e.phase.startsWith('moment/')) signals.push(e.phase.slice(7));
           pending.push(e);
         } else if (e.type === 'line' || e.type === 'panelBreak' || e.type === 'collapse') pending.push(e);
@@ -467,6 +465,7 @@ export function create(): ClientModule & { film(id: string): void } {
       if (film.active) shock.reset();
       else part('shock', () => shock.apply(f, ctx.level!.world));
       around.struck = shock.eyes;
+      part('quills', () => quills(f));
       film.staged(f);
       const cut = film.takeCut() || brought, sees = seen(ctx);
       part('arrivals', () => arrivals.apply(f, sees, [f.eye!], ctx.level!.world, cut));

@@ -34,7 +34,8 @@ const world = { origin: [0, 0, 0] as Vec3, yaw: 0 };
 // the players' hands on the other path. The swords take over on the actual cut.
 export const beside: Scene = {
   place: world, control: 42, home: [41, 42], facing: [-1.44, 0],
-  cast: ([x, y, z]) => Math.hypot(x - ROOF_SEAT.origin[0], y - ROOF_SEAT.origin[1], z - ROOF_SEAT.origin[2]) < 0.28 ? seat : undefined,
+  // The bench is solid: the body is set down on top of it or pushed beside it. Whoever is that near is the one who sits.
+  cast: ([x, y, z]) => Math.hypot(x - ROOF_SEAT.origin[0], z - ROOF_SEAT.origin[2]) < 0.7 && Math.abs(y - ROOF_SEAT.origin[1]) < 0.7 ? seat : undefined,
   cutOn: { signal: 'sky/litter', at: 7, follow: true },
   shots: [
     // The litter waits on the north boards until the first pull. Look
@@ -45,7 +46,7 @@ export const beside: Scene = {
       look: [[3.5, [-15.44, 24.31, -8.61]], [7, [-15.75, 24.3, -8.49]]], lens: [[3.5, 39], [7, 42]] },
     { at: 7, eye: [[7, [-12, 25.08, -15.45]], [12, [4.4, 25.4, -17.8]]],
       look: [[7, [-11.4, 24.24, -11.65]], [9.5, [-1.3, 24.2, -12.63]], [12, [8.8, 24.22, -13.6]]], lens: [[7, 43], [12, 39]], hand: 0.34 },
-    { at: 12, eye: [[12, [-7.39, 24.73, -12.27]], [17, [-7.86, 24.66, -12.77]]],
+    { at: 12, eye: [[12, [-7.02, 24.73, -12.2]], [17, [-7.4, 24.66, -12.72]]],
       look: [[12, [-8.76, 24.32, -9.34]], [16.95, [-8.99, 24.28, -9.44]]], lens: [[12, 30], [17, 34]], hand: 0.4 },
     { at: 17, eye: [[17, [-13.7, 25.2, -16.8]], [21.6, [1.53, 25.57, -18.6]]],
       look: [[17, [-11.4, 24.5, -11.65]], [19.3, [-1.3, 24.52, -12.63]], [21.6, [8.8, 24.7, -13.6]]], lens: [[17, 35], [21.6, 31]] },
@@ -63,7 +64,8 @@ export const absent: Scene = {
   ...beside, cast: undefined,
   shots: [
     { ...beside.shots[2], at: 0 },
-    { at: 12, eye: [[12, [-11.48, 24.48, -11.32]], [17, [-12.15, 24.59, -11.97]]],
+    // From the bench's side: at the other end of the boards the horse waits, and its head stood a metre before the lens.
+    { at: 12, eye: [[12, [-11.9, 24.48, -10.15]], [17, [-12.5, 24.59, -10.6]]],
       look: [[12, [-14.22, 24.23, -8.91]], [17, [-15.33, 24.42, -8.66]]], lens: [[12, 39], [17, 44]], hand: 0.35 },
     ...beside.shots.slice(4),
   ],
