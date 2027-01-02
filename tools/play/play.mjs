@@ -154,15 +154,17 @@ async function serve() {
     });
   }
   const over = async () => { rmSync(socket, { force: true }); await session.close().catch(() => {}); process.exit(0); };
-  let busy = Promise.resolve();
+  // An order that waits for the graphics chip is no silence: on a full evening that alone took more than twelve minutes, and the game was closed before the first key.
+  let busy = Promise.resolve(), orders = 0;
   createServer((line) => {
     let text = ''; line.on('error', () => {});
     line.on('data', (d) => {
       text += d; if (!text.includes('\n')) return;
       const message = JSON.parse(text); last = Date.now();
       if (message.stop) { line.end('{}'); void over(); return; }
-      busy = busy.then(() => (message.beside ? page.evaluate(standAt, message.beside).then(() => play('wait 0.2')) : play(message.say, message.every, message.film))).then((answer) => line.end(JSON.stringify(answer)), (error) => line.end(JSON.stringify({ error: String(error.message ?? error) }))).then(() => { last = Date.now(); });
+      orders++;
+      busy = busy.then(() => (message.beside ? page.evaluate(standAt, message.beside).then(() => play('wait 0.2')) : play(message.say, message.every, message.film))).then((answer) => line.end(JSON.stringify(answer)), (error) => line.end(JSON.stringify({ error: String(error.message ?? error) }))).then(() => { orders--; last = Date.now(); });
     });
   }).listen(socket);
-  setInterval(() => { if (Date.now() - last > IDLE) void over(); }, 30_000);
+  setInterval(() => { if (Date.now() - last > (orders ? 4 * IDLE : IDLE)) void over(); }, 30_000);
 }

@@ -1,6 +1,6 @@
 import type { Action, Encounter, Group, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, bars, building, gaps, rooms, seats, start, structures } from './places.ts';
+import { areas, bars, building, gaps, ON_THE_WAY_HOME, rooms, seats, start, structures } from './places.ts';
 import { aboard, bus, readyToLeave, cast, marks, depart, evening, everybody, freed, next, onBoards, onstage, stopped, ties } from './show.ts';
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
@@ -66,6 +66,7 @@ const chase: Encounter[] = [
 
 export default {
   id: '08-command-performance', supplies: 'lean', voices, day: 6, contingent: 'household', start, yaw: -1.42, areas, course: { ...course, pieces: [...course.pieces!, ...tables] }, set: set as unknown as Mission['set'], structures, objectives: [],
+  felled: ON_THE_WAY_HOME,
   // Whoever is on the stage plays on, and the house stays in its seats until the play tells it otherwise.
   unmoved: ['company', 'extras', 'herald/company', 'seats*', 'life/*', 'inspector'],
   setup: [

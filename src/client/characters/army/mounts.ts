@@ -1,3 +1,4 @@
+import { casts, type Gone, HALF, stands, TAKES } from '../../core/near.ts';
 import { Incline, animalFloor, clothFloor } from './incline.ts';
 import type { WorldQuery } from '../../core/context.ts';
 import { fitRider, reinTravel } from './rider.ts';
@@ -139,6 +140,8 @@ export class MountHorse {
   alive = true;
   gait = 'idle';
   readonly id: number;
+  /** 0 whole, 1 gone, for the lens. */
+  veil = 0;
   /** 0 to 1, only for staged horses. */
   graze = 0;
   constructor(data: MotionData, seed: number, id = -1, barding: Barding = 'none', coat?: number) {
@@ -398,12 +401,15 @@ export class MountHorse {
     const d = point.fromArray(this.position).distanceTo(ctx.camera.position);
     let lod = d < 9 ? 0 : d < 20 ? 1 : d < 50 ? 2 : 3;
     while (lod < 3 && c.solid.written + this.outfit.solid[lod] > c.solid.capacity * 0.75) lod++;
-    if (this.slot < 0 || !c.solid.add(this.slot, lod, this.outfit.solid[lod])) {
+    const veiled = this.slot >= 0 && this.veil > 0.03 && c.cards.add(this.slot | 32768, lod, this.outfit.solid[lod]);
+    if (this.slot < 0 || (!veiled && !c.solid.add(this.slot, lod, this.outfit.solid[lod]))) {
       support.horseFallback(ctx, this);
       return;
     }
     c.cards.add(this.slot, lod, this.outfit.cards[lod]);
-    if (d < 62) c.shadow.add(this.slot, 3, this.outfit.solid[3]);
+    const mask = veiled ? Math.round(this.veil * 255) : 0;
+    if (this.outfit.dress[60] !== mask) { this.outfit.dress[60] = mask; c.redress(this.slot, 60, 61); }
+    if (d < 62 && casts(this.veil)) c.shadow.add(this.slot, 3, this.outfit.solid[3]);
     if (this.dirty) {
       c.redress(this.slot, this.bed ? 29 : 42, 63);
       this.dirty = false;
@@ -479,7 +485,15 @@ export class Mounts {
     this.gl = gl;
     this.support = support;
   }
-  update(ctx: ClientContext, dt: number, frame: number, vehicles: VehicleState[]) {
+  /** A horse without a soldier on it goes for the lens and for the player behind it as the soldiers do. Nobody asked it, and the lens stood in its saddle. His own stays under him, and one that somebody else rides goes half at most, or he sits in the air. */
+  private thins(horse: MountHorse, v: VehicleState, ctx: ClientContext, dt: number, gone: Gone<object>) {
+    const me = ctx.local, c = ctx.camera.position;
+    if (!me || ctx.film?.active || me.state.vehicle === v.id || Math.hypot(horse.position[0] - c.x, horse.position[2] - c.z) > 7) { gone.forget(horse); return 0; }
+    const ridden = v.occupants.length > 0, drives = me.state.vehicle !== null;
+    const { far, hides } = stands([c.x, c.y, c.z], me.atHim && !drives && !ridden ? [me.position] : [], horse.position, horse.yaw, horse.alive ? 'horse' : 'carcass');
+    const u = me.state.velocity; return gone.ask(horse, drives ? far - TAKES * Math.hypot(u[0] - v.velocity[0], u[2] - v.velocity[2]) : gone.soon(horse, far, dt), dt, ridden ? HALF : 1, hides);
+  }
+  update(ctx: ClientContext, dt: number, frame: number, vehicles: VehicleState[], gone?: Gone<object>) {
     standOn(ctx);
     const before = ctx.previous?.vehicles;
     for (const v of vehicles) {
@@ -498,6 +512,7 @@ export class Mounts {
             break;
           }
       horse.vehicle(v, old, ctx.alpha, dt, frame, ctx);
+      horse.veil = gone ? this.thins(horse, v, ctx, dt, gone) : 0;
       horse.draw(this.gpu, this.gl, ctx, this.support);
     }
     for (const v of staged.get(ctx.scene)?.values() ?? []) {
@@ -505,12 +520,14 @@ export class Mounts {
       if (!horse) this.byId.set(v.id, (horse = new MountHorse(this.data, 0x51c3 ^ (v.id & 255), v.id, v.staged.barding ?? 'cloth', v.staged.coat)));
       horse.graze = v.staged.graze;
       horse.vehicle(v, v, 1, dt, frame, ctx);
+      horse.veil = gone ? this.thins(horse, v, ctx, dt, gone) : 0;
       horse.draw(this.gpu, this.gl, ctx, this.support);
     }
     if (this.byId.size)
       for (const horse of this.byId.values())
         if (horse.frame !== frame) {
           horse.release(this.gpu);
+          gone?.forget(horse);
           this.byId.delete(horse.id);
         }
   }

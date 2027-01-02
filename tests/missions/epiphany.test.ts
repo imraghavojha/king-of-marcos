@@ -1384,6 +1384,8 @@ test('market 4: a place that is kept. He brushes the snow off it, and pours for 
   arm(h);
   run(h, 3, { at: [SEAT[0] - 5, SEAT[1], SEAT[2]] });
   assert.ok(h.s.counters['seat/over'] !== undefined && h.s.props.find((q) => q.id === 'flask')!.active, 'it stays where it is');
+  // He has run, and his flask is as good as before.
+  assert.ok(said(run(h, 2, { at: [SEAT[0] - 0.2, SEAT[1], SEAT[2] + 1.7], look: SEAT, buttons: Button.use | Button.crouch }), 'seat/shared'), 'it is offered and gives nothing');
 });
 test('nobody is lost: whoever walks out of town hears it, and is back with the others after twenty seconds', () => {
   for (const far of [[40, 0, 636], [-180, 0, 860], [-190, 0, 540]] as Vec3[]) {

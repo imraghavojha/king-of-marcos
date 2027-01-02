@@ -45,6 +45,8 @@ const next = (c: C) => {
 };
 
 export default {
+  // Trees of the town that grew through a stair or a floor here (tools/lab/trunks.ts).
+  felled: [[-1039.01, 62.76], [-986.23, 49.65], [-1363.24, 191.09], [-1353.58, 211.37], [-1356.36, 206.03], [-1326.08, 243.12], [-1339.36, 233.61], [-1305.96, 257.16], [-1297.28, 263.33], [-1285.37, 271.53]],
   id: '15-open-gym', supplies: 'army',
   // Horses keep out of walls and columns with head and croup, and never squeeze through. See horse.ts.
   firmHorses: true,
