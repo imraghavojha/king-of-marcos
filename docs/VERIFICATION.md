@@ -1,6 +1,6 @@
 # Verification
 
-Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for eca319e38. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
+Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.jsonl), for a53f3e674. Do not edit by hand. Rules: [ACCEPTANCE.md](ACCEPTANCE.md).
 
 **F** failed · d developer tested · **V** independently verified · r needs revalidation (something of it has changed since) · – not applicable · `·` not tested. A mission is as good as its worst act.
 
@@ -8,7 +8,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 |---|---|---|---|---|---|---|---|---|---|---|
 | 01 Quiet Hours | **F** | r | **F** | **F** | **F** | · | · | r | **F** | **F** |
 | 02 Toll Road | **F** | r | **F** | · | · | r | · | **F** | r | r |
-| 03 Dine In | **F** | · | · | · | · | · | · | **F** | · | r |
+| 03 Dine In | **F** | · | · | · | · | · | · | **F** | · | **F** |
 | 04 New Year | **F** | r | **F** | · | **F** | r | r | **F** | r | r |
 | 05 Still Water | **F** | r | **F** | **F** | **F** | r | r | **F** | r | · |
 | 06 Home Court | **F** | · | · | · | **V** | r | r | **F** | · | r |
@@ -23,7 +23,7 @@ Made by `node tools/verify.mjs` from [evidence/results.jsonl](evidence/results.j
 | 15 Open Gym | **F** | · | **F** | · | · | · | · | · | · | · |
 | 16 First Day | **F** | **F** | · | **F** | r | r | **F** | **F** | r | · |
 
-Of 160: 1 verified, 57 failed, 0 developer tested, 41 to be repeated, 0 not applicable, 61 not tested.
+Of 160: 1 verified, 58 failed, 0 developer tested, 40 to be repeated, 0 not applicable, 61 not tested.
 
 ## Known failures
 - 01, physics: 2 severe cases of bodies in one whole game, seed 1, alone (cc66c5ca5, lead; [evidence](evidence/contact-2026-12-30.md))
@@ -101,3 +101,10 @@ Of 160: 1 verified, 57 failed, 0 developer tested, 41 to be repeated, 0 not appl
 - 15 `field`, driving: On film the horse is good: brakes at walls, turns where it stands, comes through trees, clean dismount. But at 47 km/h into a rider it stops dead and nobody falls (measured). ho, m15b. Finding 8. (be6e5eab6, driving reviewer 3; [evidence](evidence/review-driving-3.md))
 - 11 `chase`, camera: Thrown off the dirt bike he lies 0.7 s behind a hedge without a body (fault 13). r11b/0003, tick 249-269. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
 - 09 `ward`, camera: Doorway at 146.77,-7.39,70.4, the floor where lean begins, he stands still: a potted plant without a body hides him 2.0 s completely. m09b/0005, tick 603-662 (fault 16). Put there by the lab. (eca319e38, camera reviewer 1; [evidence](evidence/review-camera-3.md))
+- 01 `card before the film`, progression: Start is lit and dead for Enter, Space and E, from a fresh save, app and browser page; numpad Enter, mouse and pad start it (fault 1). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
+- 03 `card before the film`, progression: The same: eight Enters in 5.5 s, nothing (fault 1). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
+- 03 `another date chosen`, progression: Start mission on another date replaces the checkpoint of this one without a question (fault 3). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
+- 08 `wardrobe, signs`, interactions: Goal on a pale wall 1.5:1, mark on his own head (faults 2, 9). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
+- 10 `list, signs`, interactions: Goal 1.5:1 and caption 2.0:1 on bright ground, mark on his own head (faults 2, 9). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
+- 07 `drift, signs`, interactions: Pull him in on a blank wall, and the key changes between it and Get in six times in 2 s while he turns (fault 4). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
+- 12 `quiet, signs`, interactions: The mark of the way on his own head at -405.9,3.2,33.6 (fault 9). (5590786c6, menus reviewer 1; [evidence](evidence/review-menus-1.md))
