@@ -235,6 +235,8 @@ function shore(f: Frame) {
   // the reeds and the turn onto the slope, where the shore ends.
   f.lamp('bankReeds', [883, -36.8, -541], true, 40 + 390 * shore);
   f.lamp('bankSlope', [880.5, -34.91, -561.5], true, 40 + 440 * (1 - round));
+  // By day and in this fog a small flame is not seen from the boat, and the hotel across the water looks like the way: so the ground along the way up the bank is lit, from the jetty on.
+  if (shore > 0) { for (const [i, at] of ([[881.5, -35.4, -529], [883, -35.2, -541], [880.5, -33, -561.5]] as Vec3[]).entries()) f.light('upTheBank' + i, at, 26000 * shore, 13, FLAME, 150); }
   // In front of the tanks, one for each of them.
   // The hall comes down on them. Without a roof over them they would light it up from below.
   if (!f.has('glass/falls')) [-9.2, -7.8, -6.4, 5.8, 7.2, 8.6, 10].forEach((x, i) => f.lamp('lobby' + i, hall(x, 0.23, 1.1 + (i % 2) * 0.4), true, i % 2 ? 0 : 120));
@@ -339,6 +341,8 @@ function bank(f: Frame) {
   if (down) f.light('lastGap', f.at(wick, 0, 0.05), 26, 2, FLAME);
   else if (!out) { f.put('lastFlame', 'flame', f.at(wick, 0, 0.18), { size: 1.2 }); f.light('lastLight', f.at(wick, 0, 0.5), 520, 12, FLAME, 190); }
   else if (t >= 0 && t < 5) f.put('lastSmoke', 'fume', f.at(wick, 0, 0.6 + t * 0.2), { size: 0.4 });
+  // Whoever steps out of the cabin stands above it and behind a corner: until the first bell it lights the whole bank below him.
+  if (f.is('call') && !down && !out && !f.has('call/bell')) f.light('lastBank', f.at(wick, 0, 2.6), 14000, 22, FLAME, 190);
 }
 /** Three herons that stand still until somebody comes. */
 function herons(f: Frame) {
@@ -559,6 +563,16 @@ function theatre(f: Frame) {
   if (!f.has('house/free')) {
     const pulse = 0.5 + 0.5 * Math.cos(f.t * 3);
     const vent = house(-6, -2.55, 11);
+    // From the boat and from the water above it, this is the one warm place in a green lake. Without it he looked at the holes of sky, and they are bright everywhere.
+    // It goes by whether somebody is under water now: he may have dived once in the act before.
+    const down = f.s.objective?.target;
+    if (down && f.is('house') && !found && !iron && !f.s.players.some((p) => p.under)) {
+      // The place is inside the tin box. So the lamp stands on its lid, and the light falls on the side he looks at.
+      const who = f.s.players[0]?.position ?? down, far = Math.hypot(who[0] - down[0], who[2] - down[2]) || 1, to = (m: number, y: number): Vec3 => [down[0] + (who[0] - down[0]) / far * Math.min(m, far), LAKE + y, down[2] + (who[2] - down[2]) / far * Math.min(m, far)];
+      f.light('diveHere', to(3, 1.2), 9000 + 2500 * pulse, 9, SUN, 130);
+      for (let i = 0; i < 3; i++) f.put('diveBreath' + i, 'bubbles', f.at(to(2.2, 0.06), Math.sin(i * 2.1) * 0.9, 0, Math.cos(i * 2.1) * 0.9), { yaw: f.t * 0.3 + i, size: 1.1 + 0.3 * pulse });
+      f.lamp('diveLamp', [down[0], LAKE + 1.33, down[2]], true, 900);
+    }
     f.light('air/vent', vent, (found && !iron ? 180 : 1100) + 300 * pulse, 6, SUN);
     if (found || iron) for (let i = 0; i < 7; i++) {
       const t = (i / 7 + f.t * 0.24) % 1, u = iron ? 1 - t : t;

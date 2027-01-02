@@ -53,6 +53,8 @@ const goHome = (c: C) => {
 };
 
 export default {
+  // Trees of the town that grew through a stair or a floor here (tools/lab/trunks.ts).
+  felled: [[-515.66, 32.18], [-378.42, 51.01], [-339.67, 34.82]],
   id: '12-quiet-floor', supplies: 'lean', voices,
   day: 11,
   // These roles have their own reactions to sound. A generic turn to

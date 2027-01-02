@@ -150,7 +150,8 @@ export function talk(c: C) {
   if (c.used('stay')) mark(c, 'mast/held');
   if (since(c, 'mast/slips') > 0.9 && mark(c, 'said/slips')) c.act(lines.slips);
   if (c.used('radio') && mark(c, 'said/broken')) c.act(since(c, 'warn/0') < 0 ? lines.hello : lines.crackle);
-  if (since(c, 'mast/down') > 1.4 && !c.used('mast') && mark(c, 'said/mast')) c.act(lines.mast);
+  // Not over the radio: a shout waits 1.7 s for its turn, and then it is never said.
+  if (since(c, 'mast/down') > 1.4 && (calm(c, 0.1) || since(c, 'mast/down') > 5) && !c.used('mast') && mark(c, 'said/mast')) c.act(lines.mast);
   const t = since(c, 'door/heard');
   if (t > 0.4 && !opened(c) && mark(c, 'said/door')) c.act(lines.door);
   if (t > 4.4 && !opened(c) && mark(c, 'said/bar')) c.act(lines.bar);

@@ -80,6 +80,9 @@ export const scenes: readonly Scene[] = [
     { t: 18, who: { 0: [off(TABLE, 0, -1), 'point', off(TABLE, 0, 4)] }, cue: 'no' }, { t: 24, who: { 2: [off(TABLE, -0.6, 3.2), 'pray', TABLE] } }, { t: 34, who: { 0: [off(TABLE, 0, -1), 'idle', TABLE], 1: [off(TABLE, -0.1, 2.2), 'spot', TABLE], 2: [off(TABLE, -0.1, 1), 'kneel', TABLE] } },
   ], watch(c) {
     // Paid is paid. The two at the door let a ticket in, whatever it has over its shoulder.
+    const id = 'buy', q = c.prop(id), open = c.counters['life/ticket/off'] === undefined;
+    // Nobody sells any once they have run.
+    if (q && !c.used(id) && q.active !== open) c.act({ setProp: id, active: open });
     if (used(c, 'buy') && mark(c, 'ticket')) say(c, 'ticket', 'sold');
     if (c.counters['ticket'] === undefined || loud(c)) return;
     const a = host(c).s.army;
@@ -90,6 +93,8 @@ export const scenes: readonly Scene[] = [
     { t: 0, who: { 0: [chair, 'brace', off(chair, 0, 2)] }, cue: 'stitch' }, { t: 12, who: { 0: [chair, 'stagger', off(chair, 0, 2)] }, cue: 'ouch' }, { t: 14, who: { 0: [chair, 'brace', off(chair, 0, 2)] } }, { t: 24, who: { 0: [chair, 'brace', off(chair, 2, 0)] }, cue: 'turn' }, { t: 36, who: { 0: [chair, 'spot', off(chair, 0, -2)] } },
   ], watch(c) {
     // A coat that is sewn shut over a gun forgives one mistake.
+    const q = c.prop('sew'), open = !loud(c);
+    if (q && !c.used('sew') && q.active !== open) c.act({ setProp: 'sew', active: open });
     if (used(c, 'sew') && mark(c, 'sewn')) say(c, 'needle', 'sewn');
   } },
   // 6 Row one, on the aisle. He has seen everything they have done here since 1974, and he brought soup.

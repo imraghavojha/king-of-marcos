@@ -243,7 +243,20 @@ Gun cases were looked at and left alone: 01 `club/case` has a key, 01 `errand/ca
 **Seen in the picture:** mission 9 `ward`, the table of the surgeon: the red bag under it among three canvas ones; real and plain side by side in the kitchen of 10 (trial row, removed again). The two toolboxes stood half behind a table there. Not seen: 1, 3, 4, and 11 with its real ones. In 10 the shelves of that kitchen carry small red boxes with a white label; from far they are red and white too.
 
 **For the team of 14:** the key "Take the cartridges" cannot be reached. It is offered until somebody is within 6.5 m of the three in plain sight (`aim()` in `life.ts`), and the chest stands 2.4 m from them. Tried once by hand: no key at the chest.
-**For the team of 11, read only:** once the smith has run away (`life/smith/spoiled`), "Repair the car" is still offered and does nothing, because `smith()` returns before it looks at the press.
+
+**Everything offered, pressed once (1 January).** A script stands in front of every thing with a word, in the first act in which it is there, presses or holds, calm and again after two shots beside it, and compares with the same seconds without the press. What changes nothing is a find. Later states of the same thing are not in it, nor crews of more than one.
+
+| Mission | Was offered and gave nothing | Now |
+|---|---|---|
+| 11 | "Repair the car" once the smith had fled, or with no damaged car near | only while he is there and a damaged car stands within 30 m |
+| 11 | the handle of the shrine and the dog, a second time | the handle again after ten seconds, the dog after four |
+| 10 | the flask once its owner had fled | it heals |
+| 15 | the keeper, frightened | he goes, and his word with him |
+| 03 | after a shot or the end of supper: "Help him up", "Hold the shield", "Turn the tin round", "Hold the line", "Take something", "Take the pennies", "Turn the bowl over", "Hold the light", "Taste the stew" | each scene says what can be done in it and for how long (`hands` in `03-dine-in/life.ts`); then the word goes |
+| 08 | "Buy a ticket" when the seller had run, "Sew the coat shut" once they fight | the word goes with them |
+| 12 | "Follow my cane" with nobody on FIVE: an order against the one of the banner | offered only while somebody is on FIVE |
+
+Tests: `life-11.test.ts` (smith, shrine, dog), `epiphany.test.ts` (market 4), `dine-in.test.ts` ("what nobody is there for any more"), `command.test.ts` ("once they fight"). 03 and 08 were found by reading the code. The keeper of 15 and the blind man of 12 have none, and none of the seven was seen in the picture. Swept to the end: 11 and 12.
 
 ## Faults of others, seen in passing
 
@@ -351,8 +364,8 @@ Done with it so far:
 | 16, 13 | the ladders they put up | he stood more than a metre away with his gun in his hands, and the ladder fell by itself | the mark is at the ladder's head; he walks up to it, both hands take the top rung (13: the ends of its rails), it goes out with them and then falls. What gets out of his reach he lets go of, here and everywhere ([16](../evidence/review-interactions-1/after/16-ladder-hands.jpg), [13](../evidence/review-interactions-1/after/13-ladder-hands.jpg)) |
 | 06 | the two horns | taken from the post a horn hung in the air a hand's breadth beside him, and was gone as soon as it had sounded | it hangs by its strap across his pack for as long as the evening outside lasts; with the key held it comes round him into his open hand and to his lips, sounds on for a moment, and goes back (`blown` in `score.ts`, one way for whatever goes to a mouth) |
 | 07 | the beam from the pile | on his shoulder in one picture, and gone in one when he shot, climbed or got in | comes up from the pile once his hand has been there; what he lets go of falls beside him and lies along the ground (`falls: true` on a note, `src/client/stage/falls.ts`; only a picture, it stops nobody) |
-| 08, 05, 07 | costumes, the wet coat, the life jacket | on him with the press | on him when his hand has had it. The tree is 1.5 m tall and changes over at once |
-| 05 | the wet coat after a short press from a step away | he walked up, and nobody had it: the mission asked who holds the key in that tick, and by then he had let go | whose hand arrived has it: `user()` in `content/missions/06-home-court/host.ts`, used for everything in 3, 5, 6, 7, 13 and 16 that only one of them can have. When the walking map brings `runtime.usedBy()`, this becomes one line that calls it |
+| 08, 05, 07 | costumes, the wet coat, the life jacket | on him with the press | on him when his hand has had it. The tree is 1.5 m tall and changes over at once. The costume he takes off the rack in 08 does not go with his hand: written, never seen on film before the freeze of Alpha 1.1, so the word is out again (`TAKEN` in `takes.ts`) |
+| 05 | the wet coat after a short press from a step away | he walked up, and nobody had it: the mission asked who holds the key in that tick, and by then he had let go | whose hand arrived has it: `user()` in `content/missions/06-home-court/host.ts`, used for everything in 3, 5, 6, 7, 13 and 16 that only one of them can have. It is one line that asks `runtime.usedBy()` |
 | 07 | the pile of beams | its sign stood inside the pile and did not show from two sides | 0.55 m higher |
 | 07, 05 | a beam, a wet coat, for whoever has one already | "Pick up plank" stayed beside him while the beam lay on his shoulder (film of 1 January), and a press did nothing | `each` in the prop names the counter that says who has his. To him it is not offered, to his friends it is. Prompt, press and mark go by the same line (`propInReach()`) |
 | all | the walk to a thing, along a pile or a table | up to two seconds of sliding | 0.4 s and 0.6 s for every metre, and then it is done from where he stands |
