@@ -402,7 +402,8 @@ function escape(c: C) {
 }
 
 /** The last minute. Whoever is close is in the bus, behind its driver, and it goes. Nobody is hurt from here on. */
-const HOME: Vec3[] = [[128, -36, 326], [98, -35.6, 318], [70, -35, 300], [40, -34, 280]];
+// North of the young tree at (123.7, 325.4): the closing shot is taken inside the bus, and it stood still at that trunk after three seconds.
+const HOME: Vec3[] = [[130, -36, 322.3], [118, -35.9, 322], [98, -35.6, 318], [70, -35, 300], [40, -34, 280]];
 export function depart(c: C) {
   const g = host(c), b = bus(c), a = g.s.army, v = a.view;
   // For the whole ride: a last press of the key that got somebody in does not put them back out on the bank.

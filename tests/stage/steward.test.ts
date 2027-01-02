@@ -8,7 +8,6 @@ import type { Mission } from '../../src/sim/mission.ts';
 import type { Snapshot } from '../../src/shared/types.ts';
 import { steward } from '../../src/client/stage/film/scenes/toll-road.ts';
 import { gather, onStage, performer, wardrobe } from '../../src/client/stage/people.ts';
-import { reach } from '../../src/client/stage/reach.ts';
 import { Frame } from '../../src/client/stage/score.ts';
 import { areas } from '../../content/missions/02-toll-road/places.ts';
 
@@ -24,7 +23,7 @@ test('when he stands and holds it out the tray lies on his hand, his forearm und
     piece.staged!(f, t);
     const him = f.notes.find((n) => n.key === 'steward')!, tray = f.notes.find((n) => n.key === 'stewardTray')!, light = f.notes.find((n) => n.key === 'stewardLamp')!;
     camera.position.set(him.position[0] + 1, him.position[1] + 1.6, him.position[2] - 3);
-    gather(f, ctx, 1 / 30); a.mesh.position.set(...him.position); a.mesh.rotation.set(0, him.yaw, 0); a.animate(him.pose!, t, false); reach(a.mesh, -1, him.leftHand!); reach(a.mesh, 1, him.rightHand!); scene.updateMatrixWorld();
+    gather(f, ctx, 1 / 30); a.mesh.position.set(...him.position); a.mesh.rotation.set(0, him.yaw, 0); a.animate(him.pose!, t, false); scene.updateMatrixWorld();
     const s = onStage()[0];
     if (!s || k < 12 * 30) continue;
     const p = s.body.p, joint = (i: number) => new T.Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).multiplyScalar(s.body.tall).applyMatrix4(s.world), out = new T.Vector3(...tray.position);
