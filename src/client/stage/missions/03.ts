@@ -56,7 +56,7 @@ function sign(f: Frame) {
   if (t > T.roof) f.light('neonBelow', at(0, 2.2, -0.9), 1100 * n, 11, NEON);
   f.light('neonLane', room(-9.5, -4, 3.4), (t < T.roof ? 630 : 260) * n, 8, NEON);
   if (t < 0) return t;
-  // The roof was not made for that. What was the roof comes down first, then the night, and then it rains on the soup.
+  // The roof was not made for that. What was the roof comes down first, then the night, and the rain of the street falls on the soup.
   if (t > T.roof - 0.1 && t < T.roof + 2.4) for (let i = 0; i < 5; i++) { const k = t - T.roof + 0.1; f.put('shaken' + i, 'dust', room(-3 + i * 1.3, -4.6 - (i % 2) * 1.6, 3.1 - k * 1.1), { size: 0.7 + k * 0.3, yaw: i }); }
   if (t > T.through - 0.1) {
     const k = t - T.through + 0.1;
@@ -65,7 +65,6 @@ function sign(f: Frame) {
       f.put('burst' + i, i % 2 ? 'steam' : 'dust', room(-0.6 + Math.cos(a) * out, -5 + Math.sin(a) * out, 0.6 + (i % 3) * 0.5 + k * 0.15), { size: 1.4 + k * 0.9 });
     }
     f.light('sky', room(-0.5, -5.2, 4.6), 1500, 12, NIGHT);
-    for (let i = 0; i < 18; i++) { const u = (f.t * (1.5 + (i % 4) * 0.13) + i * 0.381) % 1; f.put('rain' + i, 'spray', room(-2.9 + ((i * 7) % 13) * 0.4, -7.3 + ((i * 5) % 11) * 0.42, 4.6 * (1 - u) + 0.6), { size: 0.7, yaw: i }); }
   }
   if (t > T.hangs && t < T.down + 6) for (let i = 0; i < 3; i++) if (Math.sin(f.t * 17 + i * 2.6) > 0.8) f.light('arc' + i, at(-1.8 + i * 1.8, 2.9), 900, 5, 0xe8e2ff);
   return t;
