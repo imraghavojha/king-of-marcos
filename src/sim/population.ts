@@ -43,6 +43,8 @@ export interface Squad {
   stop: number;
   /** Since this tick no player has been near men who are awake. */
   lost: number;
+  /** Metres to the nearest player when that was last said. */
+  near?: number;
   /** What life they have between them. Less than this means that somebody has hurt them since. */
   life: number;
   /** Where each man stood at first: x, y, z. */
@@ -53,8 +55,6 @@ export interface Squad {
   alert: number;
   /** Sent by the director. They leave the game when nobody needs them any more. */
   hired: boolean;
-  /** Metres from the nearest player, at its closest, for one that was sent from more than ninety away. */
-  near?: number;
 }
 export interface Waiting {
   act: number;
@@ -751,10 +751,12 @@ function settle(g: Game, q: Squad, lead: number) {
   const s = g.s,
     a = s.army,
     v = a.view;
-  const far = away(g, v.x[lead], v.z[lead]);
-  if (far < 90) q.lost = s.time;
-  // Whoever has been sent for and still comes nearer has lost nobody: the nearest place out of sight can be 120 m away, and the crew of mission 7 was taken back from there before anybody had seen it.
-  else if (q.hired && far < (q.near ?? Infinity) - 1) { q.near = far; q.lost = s.time; }
+  // Whoever still comes nearer has lost nobody. A group that a mission sent in from a hundred and twenty metres off was taken home again after twelve seconds, on its way.
+  const d = away(g, v.x[lead], v.z[lead]);
+  if (d < 90 || d < (q.near ?? Infinity) - 4) {
+    q.lost = s.time;
+    q.near = d;
+  }
   if (s.time - q.lost < 360 || v.engine[lead] || a.boss[lead]) return;
   if (q.hired) {
     for (let i = q.first; i < q.first + q.count; i++) if (!a.exiting[i] && a.hp[i] > 0 && !hidden(g, v.x[i], v.y[i], v.z[i])) return;
