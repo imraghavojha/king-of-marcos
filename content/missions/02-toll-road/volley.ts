@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { overEdge, past } from '../../../src/sim/stray.ts';
 import { eyeHeight } from '../../../src/shared/movement.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -74,6 +75,8 @@ export function volley(c: C, w: Volley) {
       if (t === WARN) g.events.push({ type: 'rangedWarning', soldier: v.id[i], player: c.players[k].id, unit: 'crossbowman', position: from, ticks: LOOSE - WARN });
       // One in three is meant for him. The rest make the noise.
       else if (w.beside) shoot(c, from, k, v.id[i], (n % 2 ? -1 : 1) * (1.1 + (v.id[i] % 3) * 0.35), w.along);
+      // With friends as well: past whoever hangs there, and past the one beside him.
+      else if (overEdge(c.players[k])) shoot(c, from, k, v.id[i], 1, past(g, c.players[k], from[0], from[2], v.id[i]));
       else shoot(c, from, k, v.id[i], n % 3 === 0 ? 0 : ((v.id[i] * 7) % 5 - 2) * 0.55 + 0.4);
       n++;
     }
