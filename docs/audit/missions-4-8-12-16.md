@@ -60,3 +60,21 @@ Earlier contact cases: 04 `ours/4` in another prisoner (0.04 m) now never nearer
 - 16 takes the lab 544 s of computing against 120 to 155 s for the other three (older record). Probably why it broke a 700 s limit; not measured further.
 
 **Next step:** the six jumps left in 16, then the chairs of `class-16`. 04 and 08 have helpers of their own.
+
+## After Alpha 1.1
+
+Seen or measured in the night of 2 January, not repaired:
+
+- **12 `fire`, High:** in the very first picture of a direct start, boards and a slab of stone lie half transparent across the lower two thirds, in front of the lens (seen twice, at -413.16, 26.2, 14.17). Gone in the next picture, 0.9 s of play later. On Low it is not there. Cause not known; the desk beside the player does not look like it.
+- **12 gallery:** the flat floor is put in while the house loads (`world/buildings/alkek.ts`), until the library is baked again. `model.py` has the right tile already; then both functions and their two calls can go.
+- **Stage:** `stage.test.ts`, "a co-op retry at the foot of the heap restarts the guard's climb": 'hide' instead of 'run', red on `2766e8487` too. Not looked into.
+- **16, attackers in plain sight at the palisade** (-307.5, -5.0, 27.5): by the code they appear on the ladder inside the siege tower (`ladders.ts`), behind its boards. Probably the contact counter does not know the tower. Not proved by a picture. Three more cases "in the slab of 82", 0.2 s long, have not been looked at.
+- **16, the walk behind the wall:** its boards are thinner now (`BOARD` in `breach.ts`). Its fall has not been seen in a picture since.
+- **16 `king`:** whoever walks in through the front door, instead of starting there, may still have its open leaf beside the lens for a moment.
+- **16 `life-16`:** `HAND.english` stands at about the desk's z + 0.35. In "on foot, quad" the one who follows in the test stops at -294.31, -8.68, 28.91.
+- **16 `tower-lanes-16`, unfinished:** counts 155 instead of 119; red, one man inside something at -264.32, 9.93.
+- **4, the Champion, unfinished:** bolts and shots stop at his plate (`armor()` gives -1 with `guardBoss`), a stab at the bare side did not hit, and who struck him is not credited. Begun as `striker` in `champion.ts`; its last test in `duel-04` is red.
+- **4:** a leg of the one who carries the sleeper is stretched for a moment when he stops.
+- **Dead code:** `src/client/stage/arrivals.ts`, about line 160, `fire/saved`: nobody sends it since `56e2444bf`.
+
+The two unfinished ones are on the branch `t3/4-and-16-unfinished`. It is red on purpose: do not merge it as it is.
