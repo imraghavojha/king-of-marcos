@@ -8,7 +8,7 @@ import { wound } from './combat.ts';
 import { before } from './jostle.ts';
 import { fits } from './horse.ts';
 import { drop } from './kick.ts';
-import { unit as U } from './state.ts';
+import { anim as A, unit as U } from './state.ts';
 
 // The last word on where everybody is. Plans, scenes, pushes, horses and cars have all said by now where they want somebody to be. That was a wish.
 // Here the engine moves everybody there at once, past walls, furniture, cars and each other, and where it leaves them is where they are: for the
@@ -22,6 +22,8 @@ const MAN: Build = { r: 0.28, h: 1.72, mass: 85 }, HEAVY: Build = { r: 0.3, h: 1
 const SETTLED = new Set([1, 2, 4]);
 /** Metres over the floor from which somebody hangs in the air, and in a pose: his author may have sat him on something the world does not know. A step of a stair is less. */
 const HANGS = 0.45, POSED = 0.6, /** From which he does not come down on his feet. */ DEEP = 1.2, /** Metres a second he gains in a tick, and with which it kills him, as in army.ts. */ GAINS = 0.6, KILLS = 12;
+/** A mission stands him there with both hands on something. He has the pose of somebody who walks, and whoever squeezed past shoved him into his friend (the two at the door of 10). */
+const atWork = (b: Game['s']['army']['view'], i: number) => b.pose[i] === 8 && b.anim[i] === A.operate;
 const heavy = new Set<number>([U.knight, U.boss, U.porter]);
 
 interface Kept { space: Space; bodies: Bodies; people: Map<string, number>; /** Where the people of the stage stood on something at the end of the last tick. */ stood: Map<string, Vec3>; /** How high the soldiers were at the end of it, by number. */ left: Map<number, number>; next: number; state: Game['s']; /** Nobody has been moved in it yet. */ anew: boolean }
@@ -71,7 +73,7 @@ export function authority(g: Game) {
     // Into the saddle or out of it, or over somebody's shoulder: then he is in his horse or on that man, and goes where they go.
     if ((s.counters[`saddle/${b.id[i]}`] ?? -9) >= s.time - 1) continue;
     const mounted = !!(b.flags[i] & 8), build = mounted ? RIDER : b.unit[i] === U.dog ? DOG : heavy.has(b.unit[i]) ? HEAVY : MAN;
-    moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !here && !known(was, i, key) })]);
+    moved.push([i, bodies.want(key, mounted ? Kind.horse : Kind.person, x, b.y[i], z, mounted ? b.yaw[i] : 0, { build, firm: !!(b.pose[i] && b.pose[i] < 7) || atWork(b, i) || a.stun[i] > 0 && !a.thrown[i] && !a.vx[i], loose: !!a.thrown[i], drops: a.vy[i] < 0, fresh: !here && !known(was, i, key) })]);
   }
   for (const h of s.people) {
     if (h.mode === 'carry' || h.mode === 'drag' || h.kind === 'wounded' || h.hang || h.grip !== undefined || h.health === 0 || h.down || s.climbs.has(h.id) || h.position[1] < -800) continue;

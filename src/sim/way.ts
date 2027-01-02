@@ -24,7 +24,9 @@ const ABOUT = 1.07, ROUND = 1.15;
  *  is worth so many on foot, a climb as well, and only a way round that is a good deal longer than that sends him across. */
 const WET = 0.7, SWIM = 2.5, DROP = 3, CLIMB = 1.15, CLIMBS = 8, LONGER = 1.3, ACROSS = 90;
 /** So many metres of his next steps are tried with a body so wide. */
-const BODY = 3, SLIM = 0.31, TALL = 1.75, FOOT = 0.41, HIP = 0.8;
+const BODY = 3, SLIM = 0.31, TALL = 1.75, /** He steps 41 cm up, his shins begin at 40: with exactly that he hung at the edge every tenth time. */ FOOT = 0.4, HIP = 0.8;
+/** Metres he rather walks round than jumps up a step that is too high for his foot (14, the trench of the first act: he stood in it). */
+const HOPS = 20;
 /** Steps within which he looks for the nearest place, where no way leads to the place itself. */
 const FARTHEST = 1200;
 
@@ -62,15 +64,22 @@ function open(land: Land, a: number, b: number) {
 /** A wall stands in this direction, a few steps on. */
 const walled = (g: Game, { position: [x, y, z] }: PlayerState, u: number, v: number) => g.world.covered(x, y + 1, z, x + u * WALL, y + 1, z + v * WALL);
 
+/** Does his body get along this step, where an edge too high for his foot stands at his shoulder? The boxes of the town let shoulders pass over a slab, the engine does not: he ran on the spot in
+ *  half a metre between two slabs (14), and beside one. Asked only there: it costs far more than a look at the ground. */
+function squeezes({ world: w }: Game, p: PlayerState, x: number, y: number, z: number) {
+  const high = (u: number, v: number) => w.groundHeight(x + u, z + v, y + HIP) > y + FOOT;
+  for (let d = 0; d < 8; d++) { const k = d < 4 ? SLIM : SLIM * Math.SQRT1_2; if (high(SIDES[d * 2] * k, SIDES[d * 2 + 1] * k)) break; if (d === 7) return true; }
+  return !w.walk?.(p).blocked?.(x, y, z, SLIM, TALL);
+}
 /** Do his shoulders and his feet get through the first metres of it, from where he really stands? The map knows only the middle of each square, and he may stand half a metre beside it: before a post, not before the gap. */
-function fits({ world: w }: Game, [x, y, z]: Vec3, to: Vec3, far = BODY) {
-  const d = Math.hypot(to[0] - x, to[2] - z), n = Math.ceil(Math.min(d, far) / 0.2);
+function fits(g: Game, p: PlayerState, to: Vec3, far = BODY) {
+  const w = g.world, [x, y, z] = p.position, d = Math.hypot(to[0] - x, to[2] - z), n = Math.ceil(Math.min(d, far) / 0.2);
   // Somebody who leans on a wall stands nearer to it than anybody would be sent.
   const r = w.blocked(x, y, z, SLIM, TALL) ? 0.2 : SLIM;
   for (let k = 1, floor = y; k <= n; k++) {
     const t = Math.min(k * 0.2, d) / d, u = x + (to[0] - x) * t, v = z + (to[2] - z) * t, h = w.groundHeight(u, v, floor + FOOT);
     // Soldiers climb half a metre, a player does not without a jump: 30 cm further on the same planks are often low enough.
-    if (floor - h > 1 || w.groundHeight(u, v, floor + HIP) > floor + FOOT || w.blocked(u, h, v, r, TALL)) return false;
+    if (floor - h > 1 || w.groundHeight(u, v, floor + HIP) > floor + FOOT || w.blocked(u, h, v, r, TALL) || (k * 0.2 <= BODY && !squeezes(g, p, u, h, v))) return false;
     floor = h;
   }
   return true;
@@ -79,8 +88,8 @@ function fits({ world: w }: Game, [x, y, z]: Vec3, to: Vec3, far = BODY) {
 const FINE = 14, GRAIN = 0.25, WIDE = FINE * 2 + 1;
 const from = new Int16Array(WIDE * WIDE), level = new Float32Array(WIDE * WIDE), line = new Int16Array(WIDE * WIDE);
 /** The next metres once more with his own body on a finer net: the last of these places that he gets to, and how far towards it he can go straight. */
-function finely(g: Game, [x, y, z]: Vec3, places: Vec3[]): { at: Vec3; step: number; straight: boolean } | null {
-  const w = g.world, start = FINE * WIDE + FINE, place = (i: number): Vec3 => [x + ((i % WIDE) - FINE) * GRAIN, level[i], z + (Math.floor(i / WIDE) - FINE) * GRAIN];
+function finely(g: Game, p: PlayerState, places: Vec3[]): { at: Vec3; step: number; straight: boolean } | null {
+  const w = g.world, [x, y, z] = p.position, start = FINE * WIDE + FINE, place = (i: number): Vec3 => [x + ((i % WIDE) - FINE) * GRAIN, level[i], z + (Math.floor(i / WIDE) - FINE) * GRAIN];
   from.fill(-1);
   from[start] = start; level[start] = y; line[0] = start;
   let best = -1, step = -1;
@@ -91,13 +100,13 @@ function finely(g: Game, [x, y, z]: Vec3, places: Vec3[]): { at: Vec3; step: num
       const a = (i % WIDE) + SIDES[d * 2], b = Math.floor(i / WIDE) + SIDES[d * 2 + 1], j = b * WIDE + a;
       if (a < 0 || b < 0 || a >= WIDE || b >= WIDE || from[j] >= 0) continue;
       const u = x + (a - FINE) * GRAIN, v = z + (b - FINE) * GRAIN, floor = w.groundHeight(u, v, Y + FOOT);
-      if (Y - floor > 1 || w.groundHeight(u, v, Y + HIP) > Y + FOOT || w.blocked(u, floor, v, SLIM, TALL)) continue;
+      if (Y - floor > 1 || w.groundHeight(u, v, Y + HIP) > Y + FOOT || w.blocked(u, floor, v, SLIM, TALL) || !squeezes(g, p, u, floor, v)) continue;
       from[j] = i; level[j] = floor; line[n++] = j;
     }
   }
   if (best < 0 || best === start) return null;
   let to = best;
-  while (from[to] !== start && !fits(g, [x, y, z], place(to))) to = from[to];
+  while (from[to] !== start && !fits(g, p, place(to))) to = from[to];
   return { at: place(to), step, straight: to === best };
 }
 const SIDES = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1];
@@ -107,6 +116,7 @@ const waysOf = (g: Game) => { let w = known.get(g); if (!w || w.land !== g.land)
 function reach(g: Game, aim: number, here: number, id: number, doors = false, end = false): Reach | 'none' | null {
   const { land } = g, { places } = waysOf(g), from = (field: Field): Reach => {
     field.doors = doors;
+    field.hops = HOPS;
     field.fill(land, aim, land.x[aim], land.z[aim], 0, 0, 0, 5000, 0);
     return { aim, revision: land.revision, cuts: land.cuts, field, done: false, rest: new Map() };
   };
@@ -180,7 +190,7 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   // Close to a post or between two seats the square under him may be one from where nobody gets anywhere, and the free one is the next.
   if (all === 'none' && aim >= 0) for (let n = 0; n < 9 && all === 'none'; n++) {
     const next = land.at(Math.floor(x) + (n % 3) - 0.5, y, Math.floor(z) + Math.floor(n / 3) - 0.5, 0.6);
-    if (next < 0 || next === here || !fits(g, p.position, land.point(next))) continue;
+    if (next < 0 || next === here || !fits(g, p, land.point(next))) continue;
     const there = reach(g, aim, next, p.id);
     if (there && there !== 'none') { all = there; here = next; }
   }
@@ -212,17 +222,17 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   /** He sees it, at the height of a chest, and gets there by running at it, with his shoulders and over nothing. It takes all of it: there are windows and railings, and stairs seen from below or from their side. */
   const plain = (to: Vec3, at: number) => {
     const X = to[0] - x, Z = to[2] - z, d = Math.hypot(X, Z), u = d ? (Z / d) * SHOULDER : 0, v = d ? (-X / d) * SHOULDER : 0;
-    return field.cost[here] - field.cost[at] <= DETOUR * (Math.abs(X) + Math.abs(Z)) + STEP && open(land, here, at) && fits(g, p.position, to) && !g.world.covered(x, y + 1.5, z, to[0], to[1] + 1.2, to[2])
+    return field.cost[here] - field.cost[at] <= DETOUR * (Math.abs(X) + Math.abs(Z)) + STEP && open(land, here, at) && fits(g, p, to) && !g.world.covered(x, y + 1.5, z, to[0], to[1] + 1.2, to[2])
       && [1, -1].every((side) => !g.world.covered(x + side * u, y + KNEE, z + side * v, to[0] + side * u, to[1] + KNEE, to[2] + side * v));
   };
   const ahead = (at: Vec3, square: number) => ({ at, far: Math.hypot(at[0] - x, at[1] - y, at[2] - z) + rest(land, way, square) });
   /** What he has been shown stays while the walk to it is as good as straight: a trunk that passes before it for a moment takes nothing away. */
-  const still = (to: Vec3, at: number) => { const d = Math.hypot(to[0] - x, to[2] - z), walk = rest(land, way, here) - rest(land, way, at); return walk < d * 1.08 + 0.5 && walk > d * 0.9 - 1 && fits(g, p.position, to); };
+  const still = (to: Vec3, at: number) => { const d = Math.hypot(to[0] - x, to[2] - z), walk = rest(land, way, here) - rest(land, way, at); return walk < d * 1.08 + 0.5 && walk > d * 0.9 - 1 && fits(g, p, to); };
   if (!end && steps.length <= FAR && (plain(target, aim) || (!p.way && p.far !== undefined && still(target, aim)))) return straight;
   const round = rest(land, way, here), longer = !p.way && p.far !== undefined ? 1 : LONGER;
   if (!end && round > flat * longer + 5 && round > across(g, p.position, target, flat) * longer + 5) return straight;
   // Under a roof there is no open country: there he was shown the place through three walls, as long as none of them stood within nine metres (6, from the locker room to the gym).
-  if (!end && flat > NEAR && land.kind(here) !== 'room' && round < flat * (p.way ? ABOUT : ROUND) + 2 && !walled(g, p, dx / flat, dz / flat) && fits(g, p.position, target, p.way ? WHOLE : WALL)) return { far: round };
+  if (!end && flat > NEAR && land.kind(here) !== 'room' && round < flat * (p.way ? ABOUT : ROUND) + 2 && !walled(g, p, dx / flat, dz / flat) && fits(g, p, target, p.way ? WHOLE : WALL)) return { far: round };
   // The one he is going to stays until he is there, or has lost sight of it.
   if (p.way && (p.way[0] - x) ** 2 + (p.way[2] - z) ** 2 > REACHED * REACHED) {
     const at = land.near(p.way, 1, part);
@@ -236,7 +246,7 @@ export function wayFrom(g: Game, p: PlayerState, target: Vec3): { at?: Vec3; far
   // Right before something narrow, a stair at a slant or the end of a wall: there a metre is too coarse. Whoever is led by the finer net stays on it
   // until his next steps lie straight before him, or the map calls him back halfway (10, in the yard at [-203, 674] and below the court at [-176, 696]).
   const finer = !!p.way && (Math.abs(p.way[0] % 1) !== 0.5 || Math.abs(p.way[2] % 1) !== 0.5);
-  if (finer || (k === 1 && !fits(g, p.position, at))) { const fine = finely(g, p.position, steps.slice(1, 6).map((i) => land.point(i))); if (fine && (k === 1 || !fine.straight)) return ahead(fine.at, steps[fine.step + 1]); }
+  if (finer || (k === 1 && !fits(g, p, at))) { const fine = finely(g, p, steps.slice(1, 6).map((i) => land.point(i))); if (fine && (k === 1 || !fine.straight)) return ahead(fine.at, steps[fine.step + 1]); }
   return ahead(at, steps[k]);
 }
 
@@ -254,9 +264,9 @@ export function tellWay(g: Game) {
   // One after the other, the one that was begun first.
   const open = w?.places.find((q) => q.waits.size && !q.now.done);
   if (open) {
-    const { field } = open.now, had = field.count;
+    const { field } = open.now;
     field.go(w!.land, PORTION);
-    open.now.done = field.count === had;
+    open.now.done = field.over;
   }
   // Whoever waits for his way is asked between the others.
   const turn = s.time % EVERY, waits = w ? [...new Set(w.places.flatMap((q) => [...q.waits]))] : [], p = players[turn] ?? players.find((q) => q.id === waits[turn % waits.length]), goal = p && goalOf(g, p);

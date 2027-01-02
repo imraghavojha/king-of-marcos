@@ -1,4 +1,5 @@
 import { roundTrunks } from '../shared/trunks.ts';
+import { inHand } from './hand.ts';
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, counter } from './state.ts';
@@ -145,6 +146,7 @@ export function herdTick(g: Game) {
         continue;
       }
       if (a.startle[i] || a.flinch[i] || a.stun[i]) continue;
+      if (inHand(g, i)) { a.coast[i] = 0; continue; }
       if ((s.time + i) % every) {
         if (a.coast[i]) {
           a.coast[i]--;
