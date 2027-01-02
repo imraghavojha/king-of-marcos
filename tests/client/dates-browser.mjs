@@ -42,7 +42,7 @@ try {
   const lose = await open({ done: 15, at: id('03'), slot: id('03') });
   await lose.pick('Play alone'); await lose.page.getByRole('button', { name: 'Start mission' }).waitFor(); await lose.press('Enter'); assert.equal(await lose.lit(), 'Continue', 'on the date of his checkpoint he goes on');
   await lose.page.locator('.days .pick.on').focus(); await lose.press('ArrowUp', 'Enter', 'Enter'); await lose.page.getByText(`You lose your checkpoint in ${TITLES[id('03')].place}.`).waitFor(); await lose.shot('lose'); assert.equal(await lose.lit(), 'Back');
-  await lose.press('Enter'); await lose.page.getByRole('button', { name: 'Start mission' }).waitFor(); assert.deepEqual(await lose.chosen(), [1, line(id('02')), true], 'Back keeps the date');
+  await lose.press('Enter'); await lose.page.locator('.days').waitFor(); assert.deepEqual(await lose.chosen(), [1, line(id('02')), true], 'Back keeps the date');
   await lose.pick('Start mission'); await lose.press(DOWN, A); await lose.leads('mission=02'); await lose.page.close();
   // The same for the game with friends that waits on this computer.
   const host = await open({ done: 3, at: id('04'), host: id('03') }); await host.pick('Play with friends'); await host.pick('Open my game'); await host.page.locator('.days').waitFor(); await host.press('ArrowUp', 'Enter', 'Enter');

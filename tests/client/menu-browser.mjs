@@ -119,7 +119,7 @@ try {
   // All sixteen are finished.
   const done = (await import('../../content/missions/index.ts')).CAMPAIGN;
   const last = await open({ version: 2, done, campaign: { freed: { kitchen: true } }, at: done.at(-1), character: 'raghav', name: '', difficulty: 'regular' });
-  await last.getByRole('button', { name: 'Play alone' }).click();
+  await last.getByRole('button', { name: 'Play alone' }).click(); await last.locator('.days').waitFor();
   // Sixteen dates: whichever way the list is scrolled, no line is cut in half, and what stands below it is on the screen.
   for (const [width, height] of [[1280, 800], [1920, 1080], [960, 540]]) for (const end of [0, 1e4]) {
     await last.setViewportSize({ width, height });
