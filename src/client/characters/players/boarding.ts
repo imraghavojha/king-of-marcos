@@ -10,7 +10,7 @@ import { press } from './hands.ts';
 
 const local = new Matrix4(), shift = new Matrix4(), spin = new Quaternion(), q = new Float32Array(4);
 const hip = new Vector3(), point = new Vector3(), axis = new Vector3(), target = new Vector3();
-const bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1, 1), old = new Quaternion();
+const lag = new Vector3(), bend = new Vector3(), sides = ['L', 'R'] as const, ONE = new Vector3(1, 1, 1), old = new Quaternion();
 
 /** His gun goes where he is drawn, by `shift`. The wrist it is set into last (combat/grip.ts) as well: that one stayed where he would stand in the end, and the rifle hung there in the air, a metre outside the bus. */
 function carry(mount: Object3D) {
@@ -584,6 +584,8 @@ export class Boarding {
     if (!s.simple && this.door >= 0 && k < 0.89 && car.has(car.model.parts[this.door].name)) {
       this.pushes(rig,draw,car,route.side < 0 ? 'L' : 'R',route.side,smooth(0.89,0.54,k)*smooth(0,0.1,u)*smooth(1,0.85,u));
     }
+    // The way out was laid beside the car. It rolls on, or stands higher than he does, and he is left behind: his shoes are where he is, like his hips, not where the car has gone. His legs were drawn out after it and snapped back in one picture.
+    if (!this.entering) lag.copy(this.destination).sub(point.copy(route.outside).applyMatrix4(car.body)).multiplyScalar(smooth(0.33,1,u));
     for (const S of sides) {
       const foot = B[`foot${S}`], side = S==='L' ? -1 : 1, outer = side === route.side;
       const inSeat = smooth(outer ? 0.47 : 0,outer ? 1 : 0.64,k);
@@ -594,8 +596,7 @@ export class Boarding {
       const path = clamp(d + (next-f+0.22)*1.22,0,route.approach);
       route.at(path/route.length,point); if (!steps) point.x += 0.125*side;
       point.y = (steps ? 0.08 + route.tread(point.x) : (route.boat ? route.outside.y : route.door.y) - 0.84) + Math.sin(Math.PI*next)*0.135 + 0.16*Math.sin(Math.PI*inSeat);
-      if (!this.entering && !route.boat && !steps) point.y += Math.min(0,route.outside.y-route.door.y)*(1-inSeat);
-      point.applyMatrix4(car.body);
+      point.applyMatrix4(car.body); if (!this.entering) point.addScaledVector(lag,1-inSeat);
       if (steps) point.add(axis.set(0.11*side,0,0).applyQuaternion(group.quaternion));
       point.applyMatrix4(local);
       const take = (1-inSeat)*smooth(0,0.12,u)*smooth(1,0.86,u);
