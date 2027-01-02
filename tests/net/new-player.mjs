@@ -46,9 +46,9 @@ try {
   const [{ createServer }, { startServer }] = await Promise.all([import('vite'), import('../../server/main.ts')]);
   vite = await createServer({ cacheDir: `node_modules/.vite-new-player-${pad ? 'pad' : 'keys'}`, logLevel: 'error', server: { middlewareMode: true, hmr: false, watch: null } });
   browser = await chrome(['--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']);
-  const contexts = [], app = async (i) => {
+  const app = async (i) => {
     if (!servers[i]) { servers[i] = await startServer({ desktop: true, saveDir: join(dir, String(i)), host: '127.0.0.1', port: 0, site: '/nonexistent', log() {} }); servers[i].site.handle = (req, res) => vite.middlewares(req, res); }
-    const context = contexts[i] ??= await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage(); page.setDefaultTimeout(30_000); page.on('pageerror', (e) => errors.push(`${i}: ${String(e).slice(0, 300)}`)); await headless(page);
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); page.setDefaultTimeout(30_000); page.on('pageerror', (e) => errors.push(`${i}: ${String(e).slice(0, 300)}`)); await headless(page);
     await page.addInitScript((pad) => {
       if (location.protocol !== 'http:') return;
       window.desktop = { quit() { window.__quit = true; } }; if (!localStorage.getItem('kom-settings')) localStorage.setItem('kom-settings', JSON.stringify({ tier: 'low' }));
@@ -69,7 +69,8 @@ try {
   });
   await step(me, '05 leave', async () => { await me.waitForFunction(() => window.__game.ctx.snapshot.tick > 150, null, { timeout: 30_000 }); await menu(me); was = await state(me); await choose(me, 'Leave'); await button(me, 'Play alone').waitFor(); await me.waitForTimeout(500); assert.match(await lit(me), /^Continue/, 'Continue is not the first line'); });
   await step(me, '06 quit', async () => { await choose(me, 'Quit'); await me.waitForFunction(() => window.__quit, null, { timeout: 4000 }); });
-  await me.close(); me = await app(0);
+  // The same profile, so the save is there. Each app has a port of its own, and with it a store of its own.
+  { const old = me; me = await app(0); await old.close(); }
   await step(me, '07 opened again, Continue', async () => { await me.waitForFunction(() => /^Continue/.test(document.activeElement?.textContent ?? ''), null, { timeout: 6000 }); await take(me); await enter(me); const now = await state(me); note(`     left at ${was.act}, tick ${was.tick}; continued at ${now.act}, tick ${now.tick}, ${far(was, now).toFixed(2)} m away`); assert.equal(now.act, was.act); assert.ok(far(was, now) < 1, 'somewhere else'); await walks(me, 'after Continue'); });
   await step(me, '08 leave again', async () => { await menu(me); await choose(me, 'Leave'); await button(me, 'Play alone').waitFor(); });
   const host = await app(1); let code;
