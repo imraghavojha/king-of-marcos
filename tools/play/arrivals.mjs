@@ -34,10 +34,11 @@ while (list.length) {
         for (const until = Date.now() + 8000; lab.shownTick < lab.tick && Date.now() < until;) await new Promise((r) => setTimeout(r, 1));
         return [lab.tick, !!window.__game.ctx.film?.holds, lab.apart, lab.build === lab.replay.build];
       }, FRAME);
-      let [tick] = [await tickNow()], held = false, filmed = false, parted = null; const seen = [], shots = [...facts.shots], sides = ['ahead', 'right', 'back', 'left'];
+      let [tick] = [await tickNow()], held = false, filmed = false, parted = null, older = false; const seen = [], shots = [...facts.shots], sides = ['ahead', 'right', 'back', 'left'];
       for (let guard = 0; shots.length && guard < 3000; guard++) {
         const [now, film, apart, same] = await step();
-        if (!same) throw new Error(`${name}: the tape was made with another build of the game`);
+        // The same keys in another build of the game mostly lead to the same place. Whether they did is measured at the end.
+        if (!same) older = true;
         // A small difference between two machines of the same language: the place below says whether it matters.
         if (apart !== null) parted ??= apart;
         tick = now;
@@ -56,10 +57,12 @@ while (list.length) {
         }) });
       }
       if (held) await page.keyboard.up('Space');
+      const off = Math.hypot(...facts.at.map((v, i) => v - seen[0].at[i]));
+      if (off > 1 || seen[0].act !== facts.act) throw new Error(`${name}: ends in ${seen[0].act}, ${off.toFixed(1)} m from the place of the tape${older ? ', which is of another build: make it anew' : ''}`);
       const files = sides.map((s) => join(out, `${name}.${s}.jpg`)), words = files.flatMap((f) => ['-i', f]);
       execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-y', ...words, '-filter_complex', '[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack,scale=1920:-2', '-q:v', '3', join(out, `${name}.jpg`)]);
       for (const f of files) rmSync(f);
-      writeFileSync(join(out, `${name}.json`), JSON.stringify({ ...facts, filmed, parted, off: Math.hypot(...facts.at.map((v, i) => v - seen[0].at[i])), seen, errors: session.errors().slice(0, 4) }, null, 1));
+      writeFileSync(join(out, `${name}.json`), JSON.stringify({ ...facts, filmed, parted, older, off, seen, errors: session.errors().slice(0, 4) }, null, 1));
       console.log(name, 'done', `${((Date.now() - started) / 1000).toFixed(0)} s`, filmed ? 'film skipped' : '', parted === null ? '' : `parted at ${parted}, stands ${Math.hypot(...facts.at.map((v, i) => v - seen[0].at[i])).toFixed(1)} m from the place of the tape`, seen.some((s) => s.film) ? 'STILL A FILM ON A PICTURE' : '', session.errors().slice(0, 2).join(' | ').slice(0, 300));
     } catch (error) { console.log('FAILED', name, String(error).slice(0, 600)); if (!session) break; }
   }

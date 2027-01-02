@@ -280,6 +280,8 @@ function market(f: Frame) {
   // The first brazier cannot be seen around the bend from the alley.
   // Put the near lantern just past the wall so the next one is
   // visible before someone reaches the flame.
+  // Three doors in the back wall, and the middle one was the brightest. The way through the house to the two of them begins at the left one.
+  if (f.is('market')) f.light('throughHouse', [-204.1, -21.9, 647.6], 3400, 10, FLAME, 120);
   f.lamp('alleyTurn', [-215.25, -23.44, 651], true, f.is('market') ? 370 : 85);
   f.lamp('alleyDoor', [-211.5, -23.44, 660.5], true, f.is('market') ? 415 : 85);
   // The feet of both ladders, and the gap in the parapet they lead to. In the dark a ladder is only another line on a wall.

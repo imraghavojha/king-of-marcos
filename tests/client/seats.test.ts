@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Seats, DRAWN } from '../../src/client/combat/seat.ts';
+import { Seats, DRAWN, inCans } from '../../src/client/combat/seat.ts';
 import { SIGNAL } from '../../content/missions/16-first-day/night.ts';
 import { Game } from '../../src/sim/index.ts';
 import { building, config, wall } from '../sim/arenas.ts';
@@ -36,4 +36,10 @@ test('a fire of a mission stays on its tower, and goes with it', () => {
   assert.ok(seats.find(w, at, 1.6, () => false)!.embers);
   assert.deepEqual(seats.find(w, [0, 0.3, 0], 1.6)!.at, [0, 0.3, 0]);
   assert.deepEqual(DRAWN[0], SIGNAL);
+});
+test('a cooking fire in a can comes out over the rim and is no wider than the can', () => {
+  const { world: w } = world(), seats = new Seats(), free = seats.find(w, [200, 0, 200], 0.9)!;
+  inCans([[200, 0, 200]]);
+  const f = seats.find(w, [200.03, 0, 200], 0.9)!, foot = f.at[1] - 0.15 * f.size;
+  assert.ok(free.mouth === undefined && f.mouth! < 0.297 && foot > 0.4 && foot < 0.595, JSON.stringify(f));
 });

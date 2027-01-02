@@ -9,6 +9,7 @@ import { BOWLS, goes } from '../../../../content/missions/03-dine-in/kitchen.ts'
 import { BOY } from '../../../../content/missions/03-dine-in/boy.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
+import { inCans } from '../../combat/seat.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { borne } from '../../core/borne.ts';
 
@@ -26,8 +27,11 @@ const hum = (f: Frame) => (1 - 0.32 * clamp((Math.sin(f.t * 1.7) - 0.94) / 0.06)
 const hung = new Course(course), SIGN = hung.piece('sign'), BELTED = hung.piece('belt'), still = hung.state;
 /** Seconds since something happened that stays so. Whoever was not there to see it is told by the mission a second later. */
 const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) : f.has('now/' + now) ? 99 : -1);
-function fire(f: Frame, key: string, at: Vec3, cd: number, radius: number) {
+inCans(fires.map(([at]) => at));
+/** `own`: the simulation has no fire there, so the flames come from here. */
+function fire(f: Frame, key: string, at: Vec3, cd: number, radius: number, own = false) {
   f.put(key + 'can', 'fireCan', at, { ground: true });
+  if (own) f.put(key + 'flames', 'torchFire', f.at(at, 0, 0.46), { size: 0.72 + 0.06 * Math.sin(f.t * 2.3 + at[0]) });
   f.light(key, f.at(at, 0, 1.3), cd * flicker(f, at[0]), radius, FIRE);
 }
 /** A rope between two points, piece by piece. A piece reaches upwards from where it is put. */
@@ -53,7 +57,7 @@ function sign(f: Frame) {
   if (t > T.roof) f.light('neonBelow', at(0, 2.2, -0.9), 1100 * n, 11, NEON);
   f.light('neonLane', room(-9.5, -4, 3.4), (t < T.roof ? 630 : 260) * n, 8, NEON);
   if (t < 0) return t;
-  // The roof was not made for that. What was the roof comes down first, then the night, and then it rains on the soup.
+  // The roof was not made for that. What was the roof comes down first, then the night, and the rain of the street falls on the soup.
   if (t > T.roof - 0.1 && t < T.roof + 2.4) for (let i = 0; i < 5; i++) { const k = t - T.roof + 0.1; f.put('shaken' + i, 'dust', room(-3 + i * 1.3, -4.6 - (i % 2) * 1.6, 3.1 - k * 1.1), { size: 0.7 + k * 0.3, yaw: i }); }
   if (t > T.through - 0.1) {
     const k = t - T.through + 0.1;
@@ -62,7 +66,6 @@ function sign(f: Frame) {
       f.put('burst' + i, i % 2 ? 'steam' : 'dust', room(-0.6 + Math.cos(a) * out, -5 + Math.sin(a) * out, 0.6 + (i % 3) * 0.5 + k * 0.15), { size: 1.4 + k * 0.9 });
     }
     f.light('sky', room(-0.5, -5.2, 4.6), 1500, 12, NIGHT);
-    for (let i = 0; i < 18; i++) { const u = (f.t * (1.5 + (i % 4) * 0.13) + i * 0.381) % 1; f.put('rain' + i, 'spray', room(-2.9 + ((i * 7) % 13) * 0.4, -7.3 + ((i * 5) % 11) * 0.42, 4.6 * (1 - u) + 0.6), { size: 0.7, yaw: i }); }
   }
   if (t > T.hangs && t < T.down + 6) for (let i = 0; i < 3; i++) if (Math.sin(f.t * 17 + i * 2.6) > 0.8) f.light('arc' + i, at(-1.8 + i * 1.8, 2.9), 900, 5, 0xe8e2ff);
   return t;
@@ -230,7 +233,7 @@ function hearths(f: Frame) {
   for (const [k, q] of stoves.entries()) {
     const [does, age] = last(f, 'told' + k, 'sits', 'wood', 'calls', 'tells', 'hush'), high = does === 'hush' ? 0.35 : does === 'calls' || does === 'tells' ? 1.5 : 1;
     if (f.has('camp/rude')) continue;
-    fire(f, 'stove' + k, q.fire, 1100 * high, 9);
+    fire(f, 'stove' + k, q.fire, 1100 * high, 9, true);
     if (does === 'wood' && age < 4) f.put('sparks' + k, 'steam', f.at(q.fire, 0, 1.1 + age * 0.3), { size: 0.3 });
     f.put('stoveBox' + k, 'crate', f.at(q.man, 0.5, 0, 0.35), { ground: true, size: 0.5, yaw: k });
   }
@@ -372,6 +375,8 @@ function washing(f: Frame) {
   for (const s of [-1, 1]) for (const [k, u] of [-5.4, 5.4].entries()) f.put(`washEdge${s}${k}`, 'stripe', bay(u, 1.7 * s, 4.1), { yaw: turn, pitch: 1.57, size: 1.1 });
   // Red as long as it works, green when somebody may drive out.
   f.light('washOut', bay(6.6, 2.4, 2.6), 620, 6, t > BELT.out ? 0x5cff8a : RED);
+  // Here they wait for her, behind the wash: the one warm light among the cold ones.
+  if (f.is('home') && !f.has('home/lights')) { f.lamp('homeLamp', bay(19, 2.4, 0.05), true, 900); f.light('homeGlow', bay(19, 0.6, 2.4), 3000, 11, WARM); }
   if (!runs) return;
   // Strips of cloth, thrown outwards. They close on the car while it goes by.
   const near = t > 0 ? -FROM_WASH + 0.44 * t : -9;
@@ -432,7 +437,7 @@ function road(f: Frame) {
   const me = f.is('ride') && f.s.players.find((p) => p.health > 0);
   if (!me) return;
   // Only those ahead and the last one behind: the lights are few, and what has been passed says nothing any more.
-  for (const [i, at] of ROAD_FIRES.entries()) if (at[0] < me.position[0] + 14 && at[0] > me.position[0] - 75) fire(f, 'road' + i, at, 1500, 11);
+  for (const [i, at] of ROAD_FIRES.entries()) if (at[0] < me.position[0] + 14 && at[0] > me.position[0] - 75) fire(f, 'road' + i, at, 1500, 11, true);
 }
 
 /** Two lamps come round the corner, side by side, as far apart as they are on a car. Then they are further apart. */
@@ -490,6 +495,8 @@ export const dineIn: Score = (f) => {
   // The door he is sent to stands open, and it is the brightest thing on that side.
   if (f.is('among')) f.light('frontStep', f.at('porch', 0, 1.45), 1850, 7, WARM);
   f.light('neonBack', room(0, 12.6, 3), 1500, 12, RED);
+  // To her van: out at the back. The kitchen has three openings and was lit the same in all of them.
+  if (f.is('lane')) { f.lamp('backLamp', room(1.15, 9.9, 2.25), true, 900); f.light('backDoor', room(0, 8.6, 2), 5200, 10, WARM); }
   for (const x of [-4.6, 4.6]) f.light('red' + x, room(x, -11.2, 2.5), 1500 * flicker(f, x), 9, RED);
   // Shut, and somebody in it: the lamp over the cold room goes round, slowly, and the rest of the kitchen is dim beside it. With every
   // blow the cold comes out along the top of the door. Seen from the hall there is one thing in there that asks for somebody.
