@@ -2,7 +2,7 @@ import type { Vec3 } from '../../shared/types.ts';
 import type { World } from '../../sim/world.ts';
 
 /** Where a fire of the simulation is drawn, and how large. `embers`: what fed it is gone, but whoever steps there still burns. */
-export interface Seat { at: Vec3; size: number; embers: boolean }
+export interface Seat { at: Vec3; size: number; embers: boolean; /** Half the width of the can it burns in. */ mouth?: number }
 
 /** The wire rounds a position to a sixteenth of a metre. */
 const SAME = 0.05;
@@ -12,6 +12,10 @@ const FAR = 6, BURST = 0.35;
 const HANGS = 1.2;
 /** The one fire of a mission that burns for good on something only the stage knows: the signal tower of mission 16 (`SIGNAL` in its night.ts). */
 export const DRAWN: readonly Vec3[] = [[-138.4, -4.2, 8]];
+
+/** Cooking fires in cans, which only the stage knows: the ground under each. Their flames come out over the rim. */
+const cans: Vec3[] = [], RIM = 0.595, MOUTH = 0.27, TALL = 0.75;
+export function inCans(list: readonly Vec3[]): void { for (const at of list) if (!cans.some((c) => c[0] === at[0] && c[2] === at[2])) cans.push(at); }
 
 /**
  * The simulation lights every burning panel at its middle and with one and the same size, so a pole of five centimetres carried the
@@ -36,6 +40,9 @@ export class Seats {
   find(world: World | null, at: Vec3, radius: number, held?: (at: Vec3) => boolean): Seat | null {
     if (world !== this.world) { this.world = world; this.panels.clear(); }
     if (!world) return { at, size: radius, embers: false };
+    const can = cans.find((c) => Math.hypot(c[0] - at[0], c[1] - at[1], c[2] - at[2]) < 0.15);
+    // The renderer sets the foot of a flame a little deeper than it is told, and the coals lie a hand below the rim.
+    if (can) { const size = Math.min(radius, TALL); return { at: [can[0], can[1] + RIM - 0.1 + 0.15 * size, can[2]], size, embers: false, mouth: MOUTH }; }
     const i = this.panel(world, at);
     if (i >= 0) {
       if (!world.active(i)) return this.fallen(world, at, true);

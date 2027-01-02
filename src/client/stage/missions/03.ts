@@ -9,6 +9,7 @@ import { BOWLS, goes } from '../../../../content/missions/03-dine-in/kitchen.ts'
 import { BOY } from '../../../../content/missions/03-dine-in/boy.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
+import { inCans } from '../../combat/seat.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Black, violet neon, red lamps. The hall is the one warm room in it, until the violet comes in through the roof.
@@ -25,8 +26,11 @@ const hum = (f: Frame) => (1 - 0.32 * clamp((Math.sin(f.t * 1.7) - 0.94) / 0.06)
 const hung = new Course(course), SIGN = hung.piece('sign'), BELTED = hung.piece('belt'), still = hung.state;
 /** Seconds since something happened that stays so. Whoever was not there to see it is told by the mission a second later. */
 const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) : f.has('now/' + now) ? 99 : -1);
-function fire(f: Frame, key: string, at: Vec3, cd: number, radius: number) {
+inCans(fires.map(([at]) => at));
+/** `own`: the simulation has no fire there, so the flames come from here. */
+function fire(f: Frame, key: string, at: Vec3, cd: number, radius: number, own = false) {
   f.put(key + 'can', 'fireCan', at, { ground: true });
+  if (own) f.put(key + 'flames', 'torchFire', f.at(at, 0, 0.46), { size: 0.72 + 0.06 * Math.sin(f.t * 2.3 + at[0]) });
   f.light(key, f.at(at, 0, 1.3), cd * flicker(f, at[0]), radius, FIRE);
 }
 /** A rope between two points, piece by piece. A piece reaches upwards from where it is put. */
@@ -229,7 +233,7 @@ function hearths(f: Frame) {
   for (const [k, q] of stoves.entries()) {
     const [does, age] = last(f, 'told' + k, 'sits', 'wood', 'calls', 'tells', 'hush'), high = does === 'hush' ? 0.35 : does === 'calls' || does === 'tells' ? 1.5 : 1;
     if (f.has('camp/rude')) continue;
-    fire(f, 'stove' + k, q.fire, 1100 * high, 9);
+    fire(f, 'stove' + k, q.fire, 1100 * high, 9, true);
     if (does === 'wood' && age < 4) f.put('sparks' + k, 'steam', f.at(q.fire, 0, 1.1 + age * 0.3), { size: 0.3 });
     f.put('stoveBox' + k, 'crate', f.at(q.man, 0.5, 0, 0.35), { ground: true, size: 0.5, yaw: k });
   }
@@ -419,7 +423,7 @@ function road(f: Frame) {
   const me = f.is('ride') && f.s.players.find((p) => p.health > 0);
   if (!me) return;
   // Only those ahead and the last one behind: the lights are few, and what has been passed says nothing any more.
-  for (const [i, at] of ROAD_FIRES.entries()) if (at[0] < me.position[0] + 14 && at[0] > me.position[0] - 75) fire(f, 'road' + i, at, 1500, 11);
+  for (const [i, at] of ROAD_FIRES.entries()) if (at[0] < me.position[0] + 14 && at[0] > me.position[0] - 75) fire(f, 'road' + i, at, 1500, 11, true);
 }
 
 /** Two lamps come round the corner, side by side, as far apart as they are on a car. Then they are further apart. */
