@@ -505,7 +505,7 @@ export class Army implements ClientModule {
       this.falls.update(dt, ctx, c);
     }
     this.gone.next();
-    if (hasVehicles) this.mounts!.update(ctx, dt, this.frame, vehicles);
+    if (hasVehicles) this.mounts!.update(ctx, dt, this.frame, vehicles, this.gone);
     const dense = ctx.tier === 'low' && closeCount > 42;
     let count = 0,
       band = 0,
